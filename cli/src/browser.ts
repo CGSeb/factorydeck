@@ -14,7 +14,7 @@ function isSet(value: string | undefined): boolean {
   return value !== undefined && value !== '';
 }
 
-function isWsl({ env, procVersion }: BrowserSource): boolean {
+export function isWsl({ env, procVersion }: BrowserSource): boolean {
   if (isSet(env['WSL_DISTRO_NAME'])) return true;
   return /microsoft|wsl/i.test(procVersion());
 }

@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Context } from './context.ts';
+import { execCommand } from './exec.ts';
 import { HOME_VARIABLE, cliHome } from './home.ts';
 import { run } from './run.ts';
 
 const EXIT_INTERRUPTED = 130;
 const REQUEST_TIMEOUT_MS = 10_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 function procVersion(): string {
   try {
@@ -48,6 +50,8 @@ function context(): Context {
     procVersion,
     fetch,
     timeoutMs: REQUEST_TIMEOUT_MS,
+    uploadTimeoutMs: UPLOAD_TIMEOUT_MS,
+    exec: execCommand,
     hostname: hostname(),
     now: () => Date.now(),
     sleep: (ms) => delay(ms),

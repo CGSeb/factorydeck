@@ -27,12 +27,12 @@ describe('help', () => {
     expect(MAIN_HELP[0]).toBe('Usage: factorydeck <command> [options]');
     expect(
       MAIN_HELP.filter((line) =>
-        /^ {2}(login|logout|status|--server)\b/.test(line),
+        /^ {2}(login|logout|status|push|--server)\b/.test(line),
       ),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 
-  it.each(['login', 'logout', 'status'] as const)(
+  it.each(['login', 'logout', 'status', 'push'] as const)(
     'prints the help of %s for <command> --help, without its server URL',
     async (command) => {
       expect(await runIn(context, [command, '--help'])).toEqual({
@@ -40,7 +40,8 @@ describe('help', () => {
         stdout: COMMAND_HELP[command],
         stderr: [],
       });
-      const url = command === 'status' ? [] : ['http://a.test/x'];
+      const url =
+        command === 'status' || command === 'push' ? [] : ['http://a.test/x'];
       expect(await runIn(context, ['-h', command, ...url])).toEqual({
         code: 0,
         stdout: COMMAND_HELP[command],
@@ -97,10 +98,10 @@ describe('help', () => {
   });
 
   it('prints the help with exit 2 for an unknown command', async () => {
-    expect(await runIn(context, ['push'])).toEqual({
+    expect(await runIn(context, ['pull'])).toEqual({
       code: 2,
       stdout: [],
-      stderr: ['Unknown command: push.', ...MAIN_HELP],
+      stderr: ['Unknown command: pull.', ...MAIN_HELP],
     });
   });
 });
@@ -132,7 +133,7 @@ describe('version', () => {
 
   it.each([
     [['--version=2'], 'Option --version takes no value.'],
-    [['push', '--version'], 'Unknown command: push.'],
+    [['pull', '--version'], 'Unknown command: pull.'],
     [
       ['login', 'not-a-url', '--version'],
       'Invalid server URL: not-a-url. It needs http:// or https://.',
@@ -156,6 +157,11 @@ describe('usage errors', () => {
       'Unexpected argument: http://b.test.',
     ],
     [['status', 'http://a.test'], 'Unexpected argument: http://a.test.'],
+    [['push', 'http://a.test'], 'Unexpected argument: http://a.test.'],
+    [
+      ['push', '--server', 'ftp://a.test'],
+      'Invalid server URL: ftp://a.test. It needs http:// or https://.',
+    ],
     [['login', '--server'], 'Option --server needs a URL.'],
     [
       ['login', 'example.test'],

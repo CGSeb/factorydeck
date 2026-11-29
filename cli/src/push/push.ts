@@ -1,0 +1,142 @@
+import type { Context, Output } from '../context.ts';
+import { type ServerEntry, readCredentials } from '../credentials.ts';
+import { credentialsPath, homeFile } from '../home.ts';
+import { releaseLock, takeLock } from './lock.ts';
+import { type PushSession, findSessions } from './logs.ts';
+import { type Destinations, resolveDestinations } from './projects.ts';
+import {
+  type PushFailure,
+  type ServerLog,
+  type ServerResult,
+  pushServer,
+} from './server-push.ts';
+import { type PushState, readState, serverLogs, writeState } from './state.ts';
+
+const EXIT_OK = 0;
+const EXIT_FAILURE = 1;
+
+function byOrigin(
+  sessions: readonly PushSession[],
+  destinations: Destinations,
+  only: string | undefined,
+): Map<string, ServerLog[]> {
+  const servers = new Map<string, ServerLog[]>();
+  for (const session of sessions) {
+    const entry = destinations.bySession.get(session.key);
+    if (entry === undefined) continue;
+    const origin = entry.dashboardOrigin;
+    if (only !== undefined && origin !== only) continue;
+    const remote = entry.remote === null ? null : `https://${entry.remote}`;
+    const logs = servers.get(origin) ?? [];
+    logs.push(...session.logs.map((log) => ({ log, remote })));
+    servers.set(origin, logs);
+  }
+  return servers;
+}
+
+export function failureLine(origin: string, failure: PushFailure): string {
+  switch (failure.kind) {
+    case 'unreachable':
+      return `Could not reach ${origin}, will send next time.`;
+    case 'token':
+      return `Token refused by ${origin}: run factorydeck login ${origin}.`;
+    case 'mismatch':
+      return `Offset mismatch on ${origin}, will send next time.`;
+    case 'refused':
+      return `${origin} refused the data: ${failure.error} (${failure.status}).`;
+  }
+}
+
+function report(origin: string, result: ServerResult, output: Output): void {
+  if (result.batches > 0) {
+    output.out(
+      `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent.`,
+    );
+  } else if (result.failure === undefined) {
+    output.out(`${origin}: nothing new.`);
+  }
+  if (result.failure !== undefined) {
+    output.err(failureLine(origin, result.failure));
+  }
+}
+
+interface Run {
+  context: Context;
+  state: PushState;
+  statePath: string;
+}
+
+async function pushAll(
+  run: Run,
+  servers: Map<string, ServerLog[]>,
+  tokens: Record<string, ServerEntry>,
+): Promise<number> {
+  const { context, state } = run;
+  const origins = [...servers.keys()].sort();
+  let code = EXIT_OK;
+  for (const origin of origins.filter((item) => tokens[item] === undefined)) {
+    context.output.err(
+      `Not logged in to ${origin}: run factorydeck login ${origin}.`,
+    );
+    code = EXIT_FAILURE;
+  }
+  for (const origin of origins) {
+    const token = tokens[origin]?.token;
+    if (token === undefined) continue;
+    const result = await pushServer(
+      { origin, token, context },
+      servers.get(origin) ?? [],
+      serverLogs(state, origin),
+      () => writeState(run.statePath, state),
+    );
+    report(origin, result, context.output);
+    if (result.failure !== undefined) code = EXIT_FAILURE;
+  }
+  return code;
+}
+
+async function pushLocked(
+  only: string | undefined,
+  context: Context,
+): Promise<number> {
+  const startedAt = new Date(context.now()).toISOString();
+  const statePath = homeFile(context, 'state.json');
+  const state = await readState(statePath);
+  const { servers: tokens } = await readCredentials(credentialsPath(context));
+  const sessions = await findSessions(context);
+  const destinations = await resolveDestinations(sessions, state, context);
+  for (const root of destinations.invalidRoots) {
+    context.output.err(`Invalid dashboard.url in ${root}`);
+  }
+  const servers = byOrigin(sessions, destinations, only);
+  let code = EXIT_OK;
+  if (servers.size === 0) {
+    context.output.out(
+      only === undefined
+        ? 'No factory project has a dashboard.url.'
+        : `No factory project has a dashboard.url on ${only}.`,
+    );
+  } else {
+    code = await pushAll({ context, state, statePath }, servers, tokens);
+  }
+  const finishedAt = new Date(context.now()).toISOString();
+  state.lastPush = { startedAt, finishedAt, exitCode: code };
+  await writeState(statePath, state);
+  return code;
+}
+
+export async function push(
+  only: string | undefined,
+  context: Context,
+): Promise<number> {
+  const lock = homeFile(context, 'push.lock');
+  if (!(await takeLock(lock))) {
+    context.output.out('Another push is running.');
+    return EXIT_OK;
+  }
+  try {
+    return await pushLocked(only, context);
+  } finally {
+    await releaseLock(lock);
+  }
+}

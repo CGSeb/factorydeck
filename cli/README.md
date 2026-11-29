@@ -20,6 +20,17 @@ factorydeck login https://deck.example.test
 
 It prints a code and opens a page of your FactoryDeck in your browser: check that the code matches and approve the login. `factorydeck status` shows the servers you are logged in to, and `factorydeck logout <url>` logs out. `factorydeck --help` lists every command.
 
+## Send your sessions
+
+Add the address of your team's FactoryDeck to `docs/agents/factory.yml` in each project:
+
+```yaml
+dashboard:
+  url: https://deck.example.test
+```
+
+Then `factorydeck push` sends what is new in your sessions of those projects. The logs themselves stay on your machine: only the figures of a batch are sent.
+
 ## Documentation
 
 Commands, files and exit codes: [docs/product/cli.md](https://github.com/CGSeb/factorydeck/blob/main/docs/product/cli.md).

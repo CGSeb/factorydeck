@@ -42,6 +42,10 @@ function optionError({ values }: Raw): string | undefined {
   return undefined;
 }
 
+function takesServerUrl(command: CommandName): boolean {
+  return command === 'login' || command === 'logout';
+}
+
 type Origin = { origin: string | undefined } | { message: string };
 
 function originOf(url: string | undefined): Origin {
@@ -52,7 +56,7 @@ function originOf(url: string | undefined): Origin {
 
 function serverOf(command: CommandName, raw: Raw): Origin {
   const rest = raw.positionals.slice(1);
-  const takesUrl = command !== 'status';
+  const takesUrl = takesServerUrl(command);
   const extra = rest[takesUrl ? 1 : 0];
   if (extra !== undefined) return { message: `Unexpected argument: ${extra}.` };
   const flag = raw.values['server'];
@@ -110,7 +114,7 @@ export function parseArguments(argv: string[]): Parsed {
   if ('message' in server) return { kind: 'usage', command, ...server };
   const shown = shownInstead(raw, command);
   if (shown !== undefined) return shown;
-  if (command !== 'status' && server.origin === undefined) {
+  if (takesServerUrl(command) && server.origin === undefined) {
     return { kind: 'usage', command, message: 'Missing server URL.' };
   }
   return { kind: 'run', command, origin: server.origin };

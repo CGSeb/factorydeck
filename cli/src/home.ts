@@ -40,6 +40,10 @@ export function cliHome(source: HomeSource): string {
   return paths.resolve(source.cwd, value);
 }
 
+export function homeFile(source: HomeSource, name: string): string {
+  return pathsOf(source.platform).join(cliHome(source), name);
+}
+
 export function credentialsPath(source: HomeSource): string {
-  return pathsOf(source.platform).join(cliHome(source), 'credentials.json');
+  return homeFile(source, 'credentials.json');
 }
