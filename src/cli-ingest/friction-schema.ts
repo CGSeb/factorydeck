@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { TOOL_ERROR_CATEGORIES } from '../ingest/frictions.ts';
+import {
+  type BatchStopBlockedDetails,
+  type BatchToolErrorDetails,
+  MAX_DETAIL_HEAD_LENGTH,
+  MAX_DETAIL_TEXT_LENGTH,
+} from './batch.ts';
 
 export const MAX_RECORD_ID_LENGTH = 200;
 export const COMPACTION_TRIGGERS = ['auto', 'manual'] as const;
@@ -24,6 +30,28 @@ function notFor(kind: string) {
   return z.null({ message: `Field does not apply to a ${kind}` }).optional();
 }
 
+function detailText(max: number) {
+  return z
+    .string()
+    .max(max, `Text is over ${max} characters`)
+    .refine((value) => !value.includes('\0'), 'Text holds a NUL character');
+}
+
+const head = detailText(MAX_DETAIL_HEAD_LENGTH);
+const fullText = detailText(MAX_DETAIL_TEXT_LENGTH);
+
+const toolErrorDetailsSchema = z.object({
+  shell: z.boolean(),
+  input: head,
+  output: fullText,
+  outputHead: head.nullable(),
+});
+
+const stopBlockedDetailsSchema = z.object({
+  message: fullText,
+  messageHead: head,
+});
+
 const base = {
   recordId,
   position: whole,
@@ -42,6 +70,7 @@ const toolErrorSchema = z.object({
     .regex(COMMAND_HASH, 'Expected a SHA-256 hash in lower-case hex')
     .nullable()
     .default(null),
+  details: toolErrorDetailsSchema.nullable().optional(),
   hookCommand: notFor('tool-error'),
   trigger: notFor('tool-error'),
   preTokens: notFor('tool-error'),
@@ -52,6 +81,7 @@ const stopBlockedSchema = z.object({
   ...base,
   kind: z.literal('stop-blocked'),
   hookCommand: z.string().min(1, 'Hook command is empty'),
+  details: stopBlockedDetailsSchema.nullable().optional(),
   tool: notFor('stop-blocked'),
   category: notFor('stop-blocked'),
   program: notFor('stop-blocked'),
@@ -74,6 +104,7 @@ const compactionSchema = z.object({
   exitCode: notFor('compaction'),
   commandHash: notFor('compaction'),
   hookCommand: notFor('compaction'),
+  details: notFor('compaction'),
 });
 
 export const frictionSchema = z.discriminatedUnion('kind', [
@@ -83,6 +114,48 @@ export const frictionSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type BatchFriction = z.infer<typeof frictionSchema>;
+
+export interface FrictionDetailColumns {
+  shell: boolean | null;
+  input: string | null;
+  output: string;
+  outputHead: string | null;
+}
+
+export function frictionDetailColumns(
+  item: BatchFriction,
+): FrictionDetailColumns | undefined {
+  switch (item.kind) {
+    case 'tool-error':
+      return item.details == null ? undefined : toolErrorDetail(item.details);
+    case 'stop-blocked':
+      return item.details == null ? undefined : stopBlockedDetail(item.details);
+    case 'compaction':
+      return undefined;
+  }
+}
+
+function toolErrorDetail(
+  details: BatchToolErrorDetails,
+): FrictionDetailColumns {
+  return {
+    shell: details.shell,
+    input: details.input,
+    output: details.output,
+    outputHead: details.outputHead,
+  };
+}
+
+function stopBlockedDetail(
+  details: BatchStopBlockedDetails,
+): FrictionDetailColumns {
+  return {
+    shell: null,
+    input: null,
+    output: details.message,
+    outputHead: details.messageHead,
+  };
+}
 
 export interface FrictionColumns {
   recordUuid: string;

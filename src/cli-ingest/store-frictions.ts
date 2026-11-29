@@ -1,7 +1,40 @@
-import { friction } from '../db/schema.ts';
+import { friction, frictionDetail } from '../db/schema.ts';
 import { type Transaction, insertChunks } from '../ingest/store.ts';
 import type { BatchThread } from './batch.ts';
-import { frictionColumns } from './friction-schema.ts';
+import {
+  type FrictionDetailColumns,
+  frictionColumns,
+  frictionDetailColumns,
+} from './friction-schema.ts';
+
+interface FrictionKey {
+  recordUuid: string;
+  kind: string;
+  position: number;
+}
+
+interface StoredFriction extends FrictionKey {
+  id: number;
+}
+
+function keyOf({ recordUuid, kind, position }: FrictionKey): string {
+  return JSON.stringify([recordUuid, kind, position]);
+}
+
+function firstDetails(
+  thread: BatchThread,
+): Map<string, FrictionDetailColumns | undefined> {
+  const details = new Map<string, FrictionDetailColumns | undefined>();
+  for (const item of thread.frictions) {
+    const key = keyOf({
+      recordUuid: item.recordId,
+      kind: item.kind,
+      position: item.position,
+    });
+    if (!details.has(key)) details.set(key, frictionDetailColumns(item));
+  }
+  return details;
+}
 
 export async function storeFrictions(
   tx: Transaction,
@@ -14,11 +47,30 @@ export async function storeFrictions(
     subAgentId: thread.subAgentId,
     agent: thread.agent,
   }));
-  await insertChunks(rows, (chunk) =>
-    tx
+  const stored: StoredFriction[] = [];
+  await insertChunks(rows, async (chunk) => {
+    const inserted = await tx
       .insert(friction)
       .values(chunk)
       .onConflictDoNothing()
-      .returning({ id: friction.id }),
+      .returning({
+        id: friction.id,
+        recordUuid: friction.recordUuid,
+        kind: friction.kind,
+        position: friction.position,
+      });
+    stored.push(...inserted);
+    return inserted;
+  });
+  const details = firstDetails(thread);
+  const detailRows = stored.flatMap((row) => {
+    const columns = details.get(keyOf(row));
+    return columns === undefined ? [] : [{ frictionId: row.id, ...columns }];
+  });
+  await insertChunks(detailRows, (chunk) =>
+    tx
+      .insert(frictionDetail)
+      .values(chunk)
+      .returning({ id: frictionDetail.frictionId }),
   );
 }

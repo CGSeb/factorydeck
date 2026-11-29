@@ -180,4 +180,21 @@ describe('checkBatch', () => {
       }),
     ).toEqual({ status: 'too-large', limit: 'records' });
   });
+
+  it('counts a friction with details as one record', () => {
+    const frictions = Array.from({ length: MAX_RECORDS }, (_, index) => ({
+      kind: 'stop-blocked',
+      recordId: `r${index}`,
+      position: 0,
+      at: AT,
+      hookCommand: '~/hook.sh',
+      details: { message: 'Blocked', messageHead: 'Blocked' },
+    }));
+    expect(
+      checkBatch({
+        parserVersion: 1,
+        threads: [{ ...mainThread('a', []), frictions }],
+      }).status,
+    ).toBe('ok');
+  });
 });
