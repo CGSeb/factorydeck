@@ -3,6 +3,7 @@ import {
   cutHead,
   cutTail,
   nonBlankLines,
+  textHead,
 } from './log-texts.ts';
 import type {
   LogTexts,
@@ -16,8 +17,6 @@ export const REMOTE_DETAILS = "Details stay on the developer's machine.";
 export const NO_OUTPUT = 'No output.';
 export const MAX_OUTPUT_TAIL_LINES = 40;
 export const MAX_OUTPUT_TAIL_LENGTH = 4000;
-export const MAX_RESULT_LINES = 20;
-export const MAX_RESULT_LENGTH = 2000;
 
 export const SEPARATOR = ' · ';
 const MIN_FENCE = 3;
@@ -67,10 +66,6 @@ export function issueLabel(
     : `#${String(number)} ${known}`;
 }
 
-function headLines(text: string, lines: number): string {
-  return nonBlankLines(text).slice(0, lines).join('\n');
-}
-
 export function outputTail(output: string): string {
   return cutTail(
     nonBlankLines(output).slice(-MAX_OUTPUT_TAIL_LINES).join('\n'),
@@ -78,13 +73,8 @@ export function outputTail(output: string): string {
   );
 }
 
-export function resultHead(output: string): string {
-  return cutHead(headLines(output, MAX_RESULT_LINES), MAX_RESULT_LENGTH);
-}
-
-export function messageHead(message: string): string {
-  return cutHead(headLines(message, MAX_RESULT_LINES), MAX_RESULT_LENGTH);
-}
+export const resultHead = textHead;
+export const messageHead = textHead;
 
 export function storedReportTexts(
   stored: StoredTexts,

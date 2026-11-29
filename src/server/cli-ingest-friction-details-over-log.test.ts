@@ -70,6 +70,7 @@ describe('stored details over a local log', () => {
       },
     ]);
     await ingest(db, folder, { ...EVERY_PROJECT_HAS_FACTORY, home: HOME });
+    expect(await db.select().from(frictionDetail)).toEqual([]);
     const [source] = await select(
       db,
       sql`select id, kind, agent, source_path, record_uuid, position

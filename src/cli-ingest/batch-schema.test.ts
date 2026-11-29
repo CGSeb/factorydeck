@@ -6,6 +6,7 @@ import {
   checkBatch,
   fileKeyOf,
 } from './batch-schema.ts';
+import { PARSER_VERSION } from './batch.ts';
 
 const AT = '2026-03-12T10:00:00.000Z';
 
@@ -42,6 +43,12 @@ function invalid(threads: unknown[], parserVersion: unknown = 1) {
     ? { error: result.error, path: result.path }
     : result.status;
 }
+
+describe('the parser version', () => {
+  it('is 2, so that the frictions sent before get their details', () => {
+    expect(PARSER_VERSION).toBe(2);
+  });
+});
 
 describe('checkBatch', () => {
   it('accepts a batch and ignores unknown fields', () => {

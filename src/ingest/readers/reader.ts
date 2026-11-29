@@ -1,5 +1,7 @@
 import {
+  type BatchStopBlockedDetails,
   type BatchThread,
+  type BatchToolErrorDetails,
   MAX_READER_STATE_BYTES,
   type ReaderState,
   isReaderState,
@@ -34,7 +36,11 @@ export type ReaderThread = Omit<BatchThread, 'remote' | 'frictions'>;
 export type ReaderFriction = Omit<
   FrictionRow,
   'sourcePath' | 'sessionId' | 'subAgentId' | 'agent' | 'at' | 'recordUuid'
-> & { recordId: string; at: string };
+> & {
+  recordId: string;
+  at: string;
+  details?: BatchToolErrorDetails | BatchStopBlockedDetails | null;
+};
 
 export type ReadResult =
   | {
@@ -50,6 +56,7 @@ export type ReadResult =
 
 export interface PendingCall extends CallSummary {
   id: string;
+  input?: string;
 }
 
 export function jsonState(state: unknown): ReaderState {
@@ -84,16 +91,29 @@ export function readerFrictions(
   );
 }
 
+export interface PendingInputs {
+  summarize: (call: KnownCall) => CallSummary;
+  inputs: ReadonlyMap<string, string>;
+}
+
 export function pendingCalls(
   before: readonly PendingCall[],
   seen: Iterable<[string, KnownCall]>,
   answered: ReadonlySet<string>,
-  summarize: (call: KnownCall) => CallSummary,
+  { summarize, inputs }: PendingInputs,
 ): PendingCall[] {
   const calls = new Map(before.map((call) => [call.id, call]));
   for (const [id, call] of seen) {
+    const input = inputs.get(id) ?? calls.get(id)?.input;
+    const { name, program, commandHash } = summarize(call);
     calls.delete(id);
-    calls.set(id, { id, ...summarize(call) });
+    calls.set(id, {
+      id,
+      name,
+      program,
+      commandHash,
+      ...(input === undefined ? {} : { input }),
+    });
   }
   return [...calls.values()]
     .filter((call) => !answered.has(call.id))
@@ -137,7 +157,8 @@ export function isPendingCalls(value: unknown): value is PendingCall[] {
         text(call['id']) &&
         text(call['name']) &&
         textOrNull(call['program']) &&
-        textOrNull(call['commandHash']),
+        textOrNull(call['commandHash']) &&
+        (call['input'] === undefined || text(call['input'])),
     )
   );
 }
@@ -204,8 +225,24 @@ function fits(state: unknown): boolean {
   return stateSize(state) <= MAX_READER_STATE_BYTES;
 }
 
+function withoutOldestInput(
+  calls: readonly PendingCall[],
+): PendingCall[] | undefined {
+  const index = calls.findIndex((call) => call.input !== undefined);
+  const call = calls[index];
+  if (call === undefined) return undefined;
+  const { input: _input, ...kept } = call;
+  return calls.with(index, kept);
+}
+
 export function fitCalls<T extends { toolCalls: PendingCall[] }>(state: T): T {
   let fitted = state;
+  for (;;) {
+    if (fits(fitted)) return fitted;
+    const toolCalls = withoutOldestInput(fitted.toolCalls);
+    if (toolCalls === undefined) break;
+    fitted = { ...fitted, toolCalls };
+  }
   while (!fits(fitted) && fitted.toolCalls.length > 0) {
     fitted = { ...fitted, toolCalls: fitted.toolCalls.slice(1) };
   }

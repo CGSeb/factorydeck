@@ -10,6 +10,8 @@
 - **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`).
 - **Compaction** (`compaction`): the conversation was compacted, with its trigger (`auto`, `manual`) and the tokens before and after when the log gives them. Compactions are recorded but are not frictions: only [Context peaks](#context-peaks) reads them.
 
+A friction sent by `factorydeck push` also carries its details: the command or input, the output and the hook's message its occurrences show, cleaned as the local occurrences clean them (see [Frictions](cli.md#frictions) of the CLI). Known secret formats are masked before a friction leaves the machine; others are sent as written.
+
 A friction belongs to its thread, and takes the role and work item its calls get there; in a main thread split by [markers](roles-and-work-items.md#work-item-marker), the marker in force at its time.
 
 ### Categories of a tool error

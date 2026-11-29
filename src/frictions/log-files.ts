@@ -1,7 +1,8 @@
 import { text } from '../features/values.ts';
 import { CODEX } from '../ingest/codex-files.ts';
 import { readClaudeLine } from './claude-occurrences.ts';
-import { codexCalls, readCodexLine } from './codex-occurrences.ts';
+import { readCodexLine } from './codex-occurrences.ts';
+import { codexCalls } from './codex-results.ts';
 import { logLines } from './log-lines.ts';
 import { type FileReading, type LogTarget, allSettled } from './log-reading.ts';
 import type { LogTexts } from './occurrence-types.ts';

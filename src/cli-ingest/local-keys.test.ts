@@ -25,6 +25,7 @@ import {
   writeLog,
 } from '../test/session-logs.ts';
 import { checkBatch } from './batch-schema.ts';
+import { PARSER_VERSION } from './batch.ts';
 import { olderParser } from './offsets.ts';
 import { type Sender, storeBatch } from './store-batch.ts';
 
@@ -63,7 +64,7 @@ async function readLocally() {
   return ingest(db, folder, EVERY_PROJECT_HAS_FACTORY);
 }
 
-async function send(threads: unknown[], parserVersion = 1) {
+async function send(threads: unknown[], parserVersion = PARSER_VERSION) {
   const checked = checkBatch({ parserVersion, threads });
   if (checked.status !== 'ok') throw new Error(JSON.stringify(checked));
   const [row] = await db
@@ -137,7 +138,10 @@ describe('file keys', () => {
 });
 
 describe('the parser version of a key read locally', () => {
-  async function olderThan(serverVersion: number, parserVersion = 1) {
+  async function olderThan(
+    serverVersion: number,
+    parserVersion = PARSER_VERSION - 1,
+  ) {
     const checked = checkBatch({ parserVersion, threads: [sentSession()] });
     if (checked.status !== 'ok') throw new Error(JSON.stringify(checked));
     const { threads } = checked.batch;
@@ -149,22 +153,22 @@ describe('the parser version of a key read locally', () => {
   it("is the server's parser version", async () => {
     await writeSession();
     await readLocally();
-    expect(await olderThan(2)).toEqual({
+    expect(await olderThan(PARSER_VERSION)).toEqual({
       fileKey: 'claude-code/session-b/main',
-      parserVersion: 2,
+      parserVersion: PARSER_VERSION,
     });
-    expect(await olderThan(2, 2)).toBeUndefined();
+    expect(await olderThan(PARSER_VERSION, PARSER_VERSION)).toBeUndefined();
   });
 
   it('is none for a key never stored', async () => {
-    expect(await olderThan(2)).toBeUndefined();
+    expect(await olderThan(PARSER_VERSION)).toBeUndefined();
   });
 
   it('is the one a CLI stored, once a CLI sent the key', async () => {
     await writeSession();
     await readLocally();
-    await send([sentSession()]);
-    expect(await olderThan(2)).toBeUndefined();
+    await send([sentSession()], PARSER_VERSION - 1);
+    expect(await olderThan(PARSER_VERSION)).toBeUndefined();
   });
 });
 
