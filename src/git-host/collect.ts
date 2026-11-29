@@ -36,6 +36,7 @@ import {
 } from './types.ts';
 
 export const TOKEN_UNREADABLE = 'Token cannot be decrypted: set it again';
+export const UNKNOWN_GIT_HOST = 'Unknown git host';
 
 export interface CollectOptions {
   secretKey: SecretKey;
@@ -62,8 +63,15 @@ interface TokenProject {
   ciphertext: string;
 }
 
+interface UnknownHost {
+  slug: string;
+  name: string;
+  remote: string;
+  gitHost: null;
+}
+
 interface Targets {
-  collected: TokenProject[];
+  collected: (TokenProject | UnknownHost)[];
   missingTokens: MissingToken[];
 }
 
@@ -90,8 +98,12 @@ async function targets(db: Database): Promise<Targets> {
   for (const { id, slug, remote, storedGitHost, ciphertext } of rows) {
     const name = names.label(slug);
     const gitHost = gitHostOf(remote, storedGitHost);
-    if (ciphertext === null || gitHost === null) {
+    if (ciphertext === null) {
       result.missingTokens.push({ project: slug, name });
+      continue;
+    }
+    if (gitHost === null) {
+      result.collected.push({ slug, name, remote, gitHost });
       continue;
     }
     result.collected.push({ id, slug, name, remote, gitHost, ciphertext });
@@ -220,6 +232,16 @@ async function collectProject(
   }
 }
 
+async function unknownHost(
+  db: Database,
+  { slug, name, remote }: UnknownHost,
+): Promise<Outcome> {
+  await saveFailure(db, remote, null, UNKNOWN_GIT_HOST);
+  return {
+    failure: { project: slug, name, gitHost: null, reason: UNKNOWN_GIT_HOST },
+  };
+}
+
 export async function collect(
   db: Database,
   {
@@ -240,7 +262,10 @@ export async function collect(
   };
   const run: Run = { db, secretKey, runHostCli, hostCli, timeoutMs };
   for (const target of collected) {
-    const outcome = await collectProject(run, target, now());
+    const outcome =
+      target.gitHost === null
+        ? await unknownHost(db, target)
+        : await collectProject(run, target, now());
     if ('failure' in outcome) {
       result.failures.push(outcome.failure);
       continue;

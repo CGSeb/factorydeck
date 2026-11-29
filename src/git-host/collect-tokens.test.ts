@@ -229,6 +229,31 @@ describe('collection with each project token', () => {
   });
 });
 
+describe('a token on an unknown git host', () => {
+  it('fails the project with Unknown git host, not the no-token line', async () => {
+    const app = await addProject(db, work, 'app', github());
+    const api = await addProject(db, work, 'api', gitlab());
+    await db
+      .update(projectTable)
+      .set({ gitHost: null })
+      .where(eq(projectTable.slug, app));
+
+    const result = await collectAll();
+
+    expect(collectSummary(result)).toEqual([
+      'Collected 1 projects: 1 issues and 0 pull or merge requests updated.',
+      'Could not read the git host for app: Unknown git host.',
+    ]);
+    expect(result.missingTokens).toEqual([]);
+    expect(await cliCalls(app)).toEqual([]);
+    expect((await issueDetail(db, api, 7))?.title).toBe('Add refunds');
+    expect(await collectionStatus(db, { manager: true })).toMatchObject({
+      failures: [{ project: app, gitHost: null, reason: 'Unknown git host' }],
+      missingTokens: [],
+    });
+  });
+});
+
 describe('collection status', () => {
   it('lists the projects without a token to a manager only, after the failures, by name', async () => {
     const zeta = await addProject(db, work, 'zeta', github());

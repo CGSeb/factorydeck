@@ -7,7 +7,6 @@ import {
   projectRequest,
 } from '../db/schema.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
-import { gitHostOf as storedGitHostOf } from '../team/git-host-token.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { issueMilestones } from './milestones.ts';
 import { type StageLabels, issueOutcome } from './outcome.ts';
@@ -217,21 +216,11 @@ async function missingTokens(
   failed: ReadonlySet<string>,
 ): Promise<MissingToken[]> {
   const rows = await db
-    .select({
-      slug: project.slug,
-      remote: project.remote,
-      gitHost: project.gitHost,
-      ciphertext: project.tokenCiphertext,
-    })
+    .select({ slug: project.slug, ciphertext: project.tokenCiphertext })
     .from(project);
   const missing = new Set(
     rows
-      .filter(
-        (row) =>
-          (row.ciphertext === null ||
-            storedGitHostOf(row.remote, row.gitHost) === null) &&
-          !failed.has(row.slug),
-      )
+      .filter((row) => row.ciphertext === null && !failed.has(row.slug))
       .map((row) => row.slug),
   );
   return names
