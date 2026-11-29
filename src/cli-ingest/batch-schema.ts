@@ -8,7 +8,7 @@ import {
   type ReaderState,
   fileKeyOf,
 } from './batch.ts';
-import { frictionSchema } from './friction-schema.ts';
+import { NUL_CHARACTER, frictionSchema, text } from './friction-schema.ts';
 
 export {
   AGENTS,
@@ -35,8 +35,7 @@ export const MAX_PARSER_VERSION = 2_147_483_647;
 export const UPDATE_SERVER = 'Update the server';
 export const PARSER_TOO_OLD = 'Parser too old, update the CLI';
 
-const id = z
-  .string()
+const id = text()
   .min(1, 'Id is empty')
   .max(MAX_ID_LENGTH, `Id is over ${MAX_ID_LENGTH} characters`)
   .refine((value) => !value.includes('/'), 'Id contains /');
@@ -49,6 +48,17 @@ export function isFileKey(value: string): boolean {
     id.safeParse(sessionId).success &&
     id.safeParse(thread).success
   );
+}
+
+function holdsNul(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('\0');
+  if (Array.isArray(value)) return value.some(holdsNul);
+  if (typeof value === 'object' && value !== null) {
+    return Object.entries(value).some(
+      ([key, item]) => key.includes('\0') || holdsNul(item),
+    );
+  }
+  return false;
 }
 
 function serialised(value: unknown): string | undefined {
@@ -66,19 +76,21 @@ const readerStateSchema = z
     'Expected a JSON value, null allowed',
   )
   .superRefine((value, context) => {
-    const text = serialised(value);
-    if (text === undefined) {
+    const json = serialised(value);
+    if (json === undefined) {
       context.addIssue({
         code: 'custom',
         message: 'readerState cannot be serialised as JSON',
       });
     } else if (
-      new TextEncoder().encode(text).byteLength > MAX_READER_STATE_BYTES
+      new TextEncoder().encode(json).byteLength > MAX_READER_STATE_BYTES
     ) {
       context.addIssue({
         code: 'custom',
         message: `readerState is over ${MAX_READER_STATE_BYTES} bytes`,
       });
+    } else if (holdsNul(value)) {
+      context.addIssue({ code: 'custom', message: NUL_CHARACTER });
     }
   });
 
@@ -89,40 +101,45 @@ const time = z.iso.datetime({
 });
 
 const apiCallSchema = z.object({
-  requestKey: z.string().min(1, 'Record key is empty'),
+  requestKey: text()
+    .min(1, 'Record key is empty')
+    .max(MAX_ID_LENGTH, `Record key is over ${MAX_ID_LENGTH} characters`),
   at: time,
-  model: z.string(),
+  model: text(),
   inputTokens: whole,
   cacheWriteTokens: whole,
   cacheReadTokens: whole,
   outputTokens: whole,
 });
 
-const recordId = z
-  .string()
+const recordId = text()
   .min(1, 'Record id is empty')
   .max(MAX_ID_LENGTH, `Record id is over ${MAX_ID_LENGTH} characters`);
 
 const skillLaunchSchema = z.object({
   recordId,
   at: time,
-  skill: z.string().min(1, 'Skill is empty'),
+  skill: text()
+    .min(1, 'Skill is empty')
+    .max(MAX_ID_LENGTH, `Skill is over ${MAX_ID_LENGTH} characters`),
   subAgentId: id.nullable().optional(),
 });
 
 const promptSchema = z.object({
   recordId,
   at: time,
-  promptId: z.string().nullable().default(null),
-  command: z.string().min(1, 'Command is empty').nullable().default(null),
+  promptId: text()
+    .max(MAX_ID_LENGTH, `Prompt id is over ${MAX_ID_LENGTH} characters`)
+    .nullable()
+    .default(null),
+  command: text().min(1, 'Command is empty').nullable().default(null),
 });
 
 const closingLineSchema = z.object({
   recordId,
   at: time,
   position: whole,
-  line: z
-    .string()
+  line: text()
     .min(1, 'Line is empty')
     .max(
       CLOSING_LINE_MAX_LENGTH,
@@ -131,33 +148,33 @@ const closingLineSchema = z.object({
 });
 
 const sessionFieldsSchema = z.object({
-  cwd: z.string().nullable().default(null),
-  gitBranch: z.string().default(''),
-  gitBranches: z.array(z.string()).default([]),
-  title: z.string().default(''),
+  cwd: text().nullable().default(null),
+  gitBranch: text().default(''),
+  gitBranches: z.array(text()).default([]),
+  title: text().default(''),
   firstAt: time.nullable().default(null),
   lastAt: time.nullable().default(null),
   turnEnded: z.boolean().default(false),
 });
 
 const subAgentFieldsSchema = z.object({
-  toolUseId: z.string().default(''),
-  agentType: z.string().default(''),
-  description: z.string().default(''),
-  model: z.string().default(''),
-  cwd: z.string().nullable().default(null),
-  gitBranch: z.string().default(''),
+  toolUseId: text().default(''),
+  agentType: text().default(''),
+  description: text().default(''),
+  model: text().default(''),
+  cwd: text().nullable().default(null),
+  gitBranch: text().default(''),
   firstAt: time.nullable().default(null),
   lastAt: time.nullable().default(null),
 });
 
 const threadSchema = z
   .object({
-    fileKey: z.string(),
+    fileKey: text(),
     agent: z.enum(AGENTS),
     sessionId: id,
     subAgentId: id.nullable().default(null),
-    remote: z.string().nullable().default(null),
+    remote: text().nullable().default(null),
     from: whole,
     readTo: whole,
     readerState: readerStateSchema,
