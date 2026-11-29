@@ -36,8 +36,11 @@ export function portOf(server: Server): number {
   return typeof address === 'object' && address ? address.port : 0;
 }
 
-export async function waitFor(check: () => boolean): Promise<void> {
-  for (let i = 0; i < 100 && !check(); i++) {
+export async function waitFor(
+  check: () => boolean,
+  attempts = 100,
+): Promise<void> {
+  for (let i = 0; i < attempts && !check(); i++) {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }

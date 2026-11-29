@@ -77,7 +77,7 @@ describe('pnpm start', () => {
       folder,
     );
     try {
-      await waitFor(() => run.output().includes('FactoryDeck on'));
+      await waitFor(() => run.output().includes('Database schema up to date'));
       expect(run.output()).not.toContain('configuration');
       const signIn = await fetch(`http://127.0.0.1:${port}/api/auth/sign-in`, {
         method: 'POST',

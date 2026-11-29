@@ -95,9 +95,9 @@ describe('pnpm start', () => {
       for (let i = 0; i < 2; i++) {
         const run = start(await env());
         running.push(run);
-        await waitFor(() => run.output().includes('FactoryDeck on'));
+        await waitFor(() => run.output().includes('Setup code'));
         expect(run.output()).toMatch(
-          /^No account yet\. Setup code: [A-Z2-9]{8}\nFactoryDeck on /,
+          /^FactoryDeck on http:\/\/127\.0\.0\.1:\d+\nDatabase schema up to date \(0 migrations applied\)\.\nNo account yet\. Setup code: [A-Z2-9]{8}\n$/,
         );
         codes.push(codeLine.exec(run.output())?.[1] ?? '');
         expect(run.output().match(/Setup code/g)).toHaveLength(1);
@@ -119,13 +119,13 @@ describe('pnpm start', () => {
       const set = await env();
       const run = start(set);
       running.push(run);
-      await waitFor(() => run.output().includes('FactoryDeck on'));
+      await waitFor(() => run.output().includes('Database schema up to date'));
       const state = await fetch(
         `http://127.0.0.1:${set['FACTORYDECK_PORT']}/api/auth/state`,
       );
       expect(await state.json()).toEqual({ setup: false });
       expect(run.output()).toBe(
-        `FactoryDeck on http://127.0.0.1:${set['FACTORYDECK_PORT']}\n`,
+        `FactoryDeck on http://127.0.0.1:${set['FACTORYDECK_PORT']}\nDatabase schema up to date (0 migrations applied).\n`,
       );
       run.child.kill();
       await run.exited;
@@ -176,7 +176,7 @@ describe('pnpm start', () => {
     };
     try {
       let body: unknown;
-      await waitFor(() => run.output().includes('FactoryDeck on'));
+      await waitFor(() => run.output().includes('Database schema up to date'));
       const signIn = await fetch(`http://127.0.0.1:${port}/api/auth/sign-in`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

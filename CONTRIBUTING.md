@@ -10,7 +10,7 @@ You need Node.js 24+, pnpm and Docker (or any PostgreSQL 16+ server).
 cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
 pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434
-pnpm db:migrate
+pnpm db:migrate         # optional: pnpm start applies pending migrations itself
 pnpm ingest             # read new Claude Code and Codex session logs into the database
 pnpm collect            # read issues and pull or merge requests from each project's git host
 ```
@@ -20,7 +20,7 @@ To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip
 ## Running it
 
 - `pnpm dev` runs the API and the Vite dev server together: open `http://127.0.0.1:5173`, which reloads on UI changes and proxies `/api` to the API.
-- `pnpm build` then `pnpm start` serves the built UI and the JSON API on `http://127.0.0.1:4317`.
+- `pnpm build` then `pnpm start` serves the built UI and the JSON API on `http://127.0.0.1:4317`. At start, the server applies the pending migrations of `drizzle/` before it answers any data route; `pnpm db:migrate` (drizzle-kit) stays for development, and takes no lock, so do not run it while a server starts.
 - `pnpm build` then `pnpm demo [--port <n>]` serves synthetic sessions and issues on `http://127.0.0.1:4318`, in a `factorydeck_demo_<port>` database of its own. Use it to try a change, and for any screenshot.
 - `pnpm storybook` opens the component catalogue on `http://127.0.0.1:6006`.
 
