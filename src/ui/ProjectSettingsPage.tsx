@@ -160,14 +160,19 @@ function SettingsContent({
 }
 
 function useSettings(loadProjects: LoadProjects, slug: string) {
+  const saves = useRef(0);
   const [version, setVersion] = useState(0);
-  const view = useRefreshing(
+  const loaded = useRefreshing(
     `project-settings:${String(version)}`,
-    loadProjects,
+    async () => {
+      const view = await loadProjects();
+      return view && { view, version, refreshSeconds: view.refreshSeconds };
+    },
     'projects',
   );
+  const view = loaded?.view;
   const [saved, setSaved] = useState<{
-    from: ProjectsView;
+    version: number;
     project: ListedProject;
   }>();
   const found =
@@ -175,13 +180,16 @@ function useSettings(loadProjects: LoadProjects, slug: string) {
       ? view.projects.find((project) => project.slug === slug)
       : undefined;
   const project =
-    saved !== undefined && saved.from === view && saved.project.slug === slug
+    saved !== undefined &&
+    loaded !== undefined &&
+    loaded.version < saved.version &&
+    saved.project.slug === slug
       ? saved.project
       : found;
   const onSaved = (next: ListedProject): void => {
-    if (view === undefined) return;
-    setSaved({ from: view, project: next });
-    setVersion((previous) => previous + 1);
+    saves.current += 1;
+    setSaved({ version: saves.current, project: next });
+    setVersion(saves.current);
   };
   return { view, project, onSaved };
 }
