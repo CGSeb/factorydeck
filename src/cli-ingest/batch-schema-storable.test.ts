@@ -252,4 +252,20 @@ describe('checkBatch values PostgreSQL cannot store', () => {
       });
     },
   );
+
+  it.each([
+    ['a string', '\ud800'],
+    ['a nested string', { open: [1, { text: 'a\udc00b' }] }],
+    ['a key', { nested: { '\ud800': 1 } }],
+  ])('refuses a lone surrogate in a readerState %s', (_name, readerState) => {
+    const result = invalid([{ ...mainThread('s'), readerState }]);
+    expect(result).toEqual({
+      error: 'Text is not valid Unicode',
+      path: 'threads.0.readerState',
+    });
+  });
+
+  it('accepts a surrogate pair in a readerState', () => {
+    expect(ok({ ...mainThread('s'), readerState: { '😀': '😀' } })).toBe('ok');
+  });
 });

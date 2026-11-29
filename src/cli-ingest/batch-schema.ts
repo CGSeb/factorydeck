@@ -50,20 +50,25 @@ export function isFileKey(value: string): boolean {
   );
 }
 
-function holdsNul(value: unknown): boolean {
+const LONE_SURROGATE = /\p{Cs}/u;
+
+function jsonbTextError(text: string): string | undefined {
+  if (text.includes('\0')) return NUL_CHARACTER;
+  return LONE_SURROGATE.test(text) ? 'Text is not valid Unicode' : undefined;
+}
+
+function unstorableInJsonb(value: unknown): string | undefined {
   const pending: unknown[] = [value];
   while (pending.length > 0) {
     const item = pending.pop();
-    if (typeof item === 'string' && item.includes('\0')) return true;
-    if (Array.isArray(item)) {
-      pending.push(...(item as unknown[]));
-    } else if (typeof item === 'object' && item !== null) {
+    const error = typeof item === 'string' ? jsonbTextError(item) : undefined;
+    if (error !== undefined) return error;
+    if (typeof item === 'object' && item !== null) {
       const entries: [string, unknown][] = Object.entries(item);
-      if (entries.some(([key]) => key.includes('\0'))) return true;
-      pending.push(...entries.map(([, child]) => child));
+      pending.push(...entries.flat());
     }
   }
-  return false;
+  return undefined;
 }
 
 function serialised(value: unknown): string | undefined {
@@ -94,8 +99,9 @@ const readerStateSchema = z
         code: 'custom',
         message: `readerState is over ${MAX_READER_STATE_BYTES} bytes`,
       });
-    } else if (holdsNul(value)) {
-      context.addIssue({ code: 'custom', message: NUL_CHARACTER });
+    } else {
+      const message = unstorableInJsonb(value);
+      if (message !== undefined) context.addIssue({ code: 'custom', message });
     }
   });
 
