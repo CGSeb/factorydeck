@@ -102,6 +102,8 @@ bugs:
 
 build:
   parallel_workers: 3
+  # Review rounds of a branch before it ships: a review, and the builder's fix when it has findings.
+  review_rounds: 3
   branch_name: feat/<NNN>-<short-name>
   # The repository's own commit convention, or none.
   commit_convention: 'type: :gitmoji: Subject'
@@ -112,7 +114,7 @@ build:
   code_comments: directives-only
   auto_merge: true
   serenity_threshold: 80
-  main_branch_protection: false
+  main_branch_protection: true
 
 # A pull request that changes one of these needs a person, whatever its score: they hold the
 # rules the agents are graded by. The feature map of the verification skill is the exception.
