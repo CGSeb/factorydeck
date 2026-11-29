@@ -7,20 +7,18 @@ import { UNASSIGNED_ROLE } from './types.ts';
 import { DEFAULT_ROLES } from './default-roles.ts';
 import {
   DEFAULT_WORK_ITEM_RULES,
+  WORK_ITEM_SOURCES,
+  type WorkItemSource,
   compiledWorkItemRule,
 } from './default-work-items.ts';
 
 export const MAIN_ROLE = 'main';
-export { DEFAULT_ROLES, UNASSIGNED_ROLE };
-
-export const WORK_ITEM_SOURCES = [
-  'marker',
-  'description',
-  'branch',
-  'title',
-] as const;
-
-export type WorkItemSource = (typeof WORK_ITEM_SOURCES)[number];
+export {
+  DEFAULT_ROLES,
+  UNASSIGNED_ROLE,
+  WORK_ITEM_SOURCES,
+  type WorkItemSource,
+};
 
 export interface RoleRule {
   name: string;

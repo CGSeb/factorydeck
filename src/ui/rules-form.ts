@@ -1,75 +1,74 @@
 import { type FormEvent, useRef, useState } from 'react';
-import { DEFAULT_ROLE_RULES } from '../roles/default-roles.ts';
 import type { ListedProject } from './projects-api.ts';
 import { useSavedFlag } from './project-settings-form.ts';
-import type {
-  LoadRoleRules,
-  RoleRuleField,
-  RoleRulesView,
-  SaveRoleRules,
-  StoredRoleRule,
-} from './role-rules-api.ts';
+import type { LoadRules, RulesView, SaveRules } from './rules-api.ts';
 import {
+  type Cells,
   type RuleErrors,
   type RuleFocus,
   type RuleRow,
+  type RuleShape,
   deletedFocus,
-  errorsOf,
+  errorsOfOutcome,
   movedFocus,
   movedRows,
-  rowsOf,
-  rulesOfRows,
-  sameRules,
-} from './role-rules-rows.ts';
+  rowsOfRules,
+  rulesOfRowsOf,
+  sameRulesOf,
+} from './rules-rows.ts';
 import { useRefreshing } from './skills-api.ts';
 
-export {
-  LEAVE_QUESTION,
-  NO_RULE,
-  SAVE_RULES,
-  type RowErrors,
-  type RuleFocus,
-  type RuleRow,
-} from './role-rules-rows.ts';
-function useLastRules(
-  view: RoleRulesView | undefined,
-): StoredRoleRule[] | undefined {
-  const [last, setLast] = useState<StoredRoleRule[]>();
+export interface RulesKind<Rule, F extends string> extends RuleShape<Rule, F> {
+  scope: string;
+  defaults: readonly Rule[];
+  blank: Cells<F>;
+  firstField: F;
+}
+
+function useLastRules<Rule>(
+  view: RulesView<Rule> | undefined,
+): Rule[] | undefined {
+  const [last, setLast] = useState<Rule[]>();
   if (view?.status === 'ok' && view.rules !== last) setLast(view.rules);
   return view?.status === 'ok' ? view.rules : last;
 }
 
-function useRulesView(project: ListedProject, loadRules: LoadRoleRules) {
+function useRulesView<Rule>(
+  scope: string,
+  project: ListedProject,
+  loadRules: LoadRules<Rule>,
+) {
   const [version, setVersion] = useState(0);
   const view = useRefreshing(
-    `role-rules:${String(project.id)}:${String(version)}`,
+    `${scope}:${String(project.id)}:${String(version)}`,
     () => loadRules(project.id),
-    `role-rules:${String(project.id)}`,
+    `${scope}:${String(project.id)}`,
   );
   const [answered, setAnswered] = useState<{
-    from: RoleRulesView | undefined;
-    rules: StoredRoleRule[];
+    from: RulesView<Rule> | undefined;
+    rules: Rule[];
   }>();
   const last = useLastRules(view);
   const rules =
     answered !== undefined && answered.from === view ? answered.rules : last;
-  const onSaved = (saved: StoredRoleRule[]): void => {
+  const onSaved = (saved: Rule[]): void => {
     setAnswered({ from: view, rules: saved });
     setVersion((previous) => previous + 1);
   };
   return { view, rules, onSaved };
 }
 
-type RuleActions = Pick<
-  RoleRulesForm,
+type RuleActions<Rule, F extends string> = Pick<
+  RulesForm<Rule, F>,
   'change' | 'add' | 'move' | 'remove' | 'reset'
 >;
 
-function ruleActions(
-  rows: readonly RuleRow[],
-  edit: (next: RuleRow[], focus?: RuleFocus) => void,
+function ruleActions<Rule, F extends string>(
+  kind: RulesKind<Rule, F>,
+  rows: readonly RuleRow<F>[],
+  edit: (next: RuleRow<F>[], focus?: RuleFocus<F>) => void,
   newKey: () => string,
-): RuleActions {
+): RuleActions<Rule, F> {
   return {
     change: (index, field, value) => {
       edit(
@@ -79,10 +78,10 @@ function ruleActions(
       );
     },
     add: () => {
-      edit(
-        [...rows, { key: newKey(), name: '', description: '', agentType: '' }],
-        { index: rows.length, control: 'name' },
-      );
+      edit([...rows, { ...kind.blank, key: newKey() }], {
+        index: rows.length,
+        control: kind.firstField,
+      });
     },
     move: (index, by) => {
       edit(movedRows(rows, index, by), movedFocus(index, by, rows.length));
@@ -94,28 +93,31 @@ function ruleActions(
       );
     },
     reset: () => {
-      edit(rowsOf(DEFAULT_ROLE_RULES, newKey));
+      edit(rowsOfRules(kind, kind.defaults, newKey));
     },
   };
 }
 
-interface SubmitSources {
+interface SubmitSources<Rule, F extends string> {
+  kind: RulesKind<Rule, F>;
   project: ListedProject;
-  saveRules: SaveRoleRules;
-  edits: RuleRow[] | undefined;
+  saveRules: SaveRules<Rule, F>;
+  edits: RuleRow<F>[] | undefined;
   changed: boolean;
   setEdits: (
-    update: (previous: RuleRow[] | undefined) => RuleRow[] | undefined,
+    update: (previous: RuleRow<F>[] | undefined) => RuleRow<F>[] | undefined,
   ) => void;
-  onSaved: (rules: StoredRoleRule[]) => void;
+  onSaved: (rules: Rule[]) => void;
   setSaved: (shown: boolean) => void;
-  setFocus: (focus: RuleFocus) => void;
+  setFocus: (focus: RuleFocus<F>) => void;
 }
 
-function useRulesSubmit(sources: SubmitSources) {
+function useRulesSubmit<Rule, F extends string>(
+  sources: SubmitSources<Rule, F>,
+) {
   const { project, saveRules, edits, changed, setEdits, onSaved, setSaved } =
     sources;
-  const [errors, setErrors] = useState<RuleErrors>({ rows: {} });
+  const [errors, setErrors] = useState<RuleErrors<F>>({ rows: {} });
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -126,7 +128,10 @@ function useRulesSubmit(sources: SubmitSources) {
     setSaving(true);
     setErrors({ rows: {} });
     setSaved(false);
-    const outcome = await saveRules(project.id, rulesOfRows(sent));
+    const outcome = await saveRules(
+      project.id,
+      rulesOfRowsOf(sources.kind, sent),
+    );
     busy.current = false;
     setSaving(false);
     if (outcome.status === 'saved') {
@@ -135,7 +140,7 @@ function useRulesSubmit(sources: SubmitSources) {
       setSaved(true);
       return;
     }
-    setErrors(errorsOf(outcome, sent, project.name));
+    setErrors(errorsOfOutcome(outcome, sent, project.name));
     if (outcome.status === 'invalid' && outcome.field !== 'rules') {
       sources.setFocus({ index: outcome.rule ?? 0, control: outcome.field });
     }
@@ -143,15 +148,15 @@ function useRulesSubmit(sources: SubmitSources) {
   return { errors, saving, submit };
 }
 
-export interface RoleRulesForm {
-  view: RoleRulesView | undefined;
-  rows: RuleRow[] | undefined;
+export interface RulesForm<Rule, F extends string> {
+  view: RulesView<Rule> | undefined;
+  rows: RuleRow<F>[] | undefined;
   changed: boolean;
-  errors: RuleErrors;
+  errors: RuleErrors<F>;
   saving: boolean;
   saved: boolean;
-  focus: RuleFocus | undefined;
-  change: (index: number, field: RoleRuleField, value: string) => void;
+  focus: RuleFocus<F> | undefined;
+  change: (index: number, field: F, value: string) => void;
   add: () => void;
   move: (index: number, by: -1 | 1) => void;
   remove: (index: number) => void;
@@ -159,15 +164,16 @@ export interface RoleRulesForm {
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
-export function useRoleRulesForm(
+export function useRulesForm<Rule, F extends string>(
+  kind: RulesKind<Rule, F>,
   project: ListedProject,
-  loadRules: LoadRoleRules,
-  saveRules: SaveRoleRules,
-): RoleRulesForm {
-  const { view, rules, onSaved } = useRulesView(project, loadRules);
-  const [edits, setEdits] = useState<RuleRow[]>();
+  loadRules: LoadRules<Rule>,
+  saveRules: SaveRules<Rule, F>,
+): RulesForm<Rule, F> {
+  const { view, rules, onSaved } = useRulesView(kind.scope, project, loadRules);
+  const [edits, setEdits] = useState<RuleRow<F>[]>();
   const [saved, setSaved] = useSavedFlag();
-  const [focus, setFocus] = useState<RuleFocus>();
+  const [focus, setFocus] = useState<RuleFocus<F>>();
   const fresh = useRef(0);
   const newKey = (): string => {
     fresh.current += 1;
@@ -175,15 +181,21 @@ export function useRoleRulesForm(
   };
   const shown =
     edits ??
-    (rules === undefined ? undefined : rowsOf(rules, (i) => `s${String(i)}`));
+    (rules === undefined
+      ? undefined
+      : rowsOfRules(kind, rules, (i) => `s${String(i)}`));
   const changed =
-    edits !== undefined && (rules === undefined || !sameRules(edits, rules));
-  const edit = (next: RuleRow[], nextFocus?: RuleFocus): void => {
-    setEdits(rules !== undefined && sameRules(next, rules) ? undefined : next);
+    edits !== undefined &&
+    (rules === undefined || !sameRulesOf(kind, edits, rules));
+  const edit = (next: RuleRow<F>[], nextFocus?: RuleFocus<F>): void => {
+    setEdits(
+      rules !== undefined && sameRulesOf(kind, next, rules) ? undefined : next,
+    );
     setFocus(nextFocus);
     setSaved(false);
   };
   const { errors, saving, submit } = useRulesSubmit({
+    kind,
     project,
     saveRules,
     edits,
@@ -201,7 +213,7 @@ export function useRoleRulesForm(
     saving,
     saved,
     focus,
-    ...ruleActions(shown ?? [], edit, newKey),
+    ...ruleActions(kind, shown ?? [], edit, newKey),
     submit,
   };
 }

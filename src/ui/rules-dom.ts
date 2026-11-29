@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { RuleFocus } from './role-rules-rows.ts';
+import type { RuleFocus } from './rules-rows.ts';
 
 export function useFocusTarget(
-  focus: RuleFocus | undefined,
+  focus: RuleFocus<string> | undefined,
 ): (element: HTMLElement | null) => void {
   const body = useRef<HTMLElement | null>(null);
   useEffect(() => {

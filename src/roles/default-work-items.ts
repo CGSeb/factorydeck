@@ -1,5 +1,14 @@
-import type { WorkItemRule, WorkItemSource } from './config.ts';
+import type { WorkItemRule } from './config.ts';
 import { markerCapture } from './work-item-pattern.ts';
+
+export const WORK_ITEM_SOURCES = [
+  'marker',
+  'description',
+  'branch',
+  'title',
+] as const;
+
+export type WorkItemSource = (typeof WORK_ITEM_SOURCES)[number];
 
 export interface StoredWorkItemRule {
   from: WorkItemSource;
