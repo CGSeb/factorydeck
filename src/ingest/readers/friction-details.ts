@@ -22,7 +22,8 @@ import {
 } from '../../frictions/log-texts.ts';
 import { CODEX_SHELL_TOOLS } from '../codex-format.ts';
 import { recordUuidOf } from '../friction-rows.ts';
-import { SHELL_TOOLS, toolErrorsOf } from '../frictions.ts';
+import { textAt } from '../codex-reading.ts';
+import { SHELL_TOOLS, UNKNOWN_TOOL, toolErrorsOf } from '../frictions.ts';
 import { maskSecrets } from '../mask-secrets.ts';
 import type { LogRecord } from '../records.ts';
 import type { PendingCall, ReaderFriction } from './reader.ts';
@@ -164,6 +165,46 @@ export interface CodexDetailsInput {
 export interface CodexDetails {
   frictions: ReaderFriction[];
   inputs: ReadonlyMap<string, string>;
+  customCalls: ReadonlyMap<string, string>;
+  settled: ReadonlySet<string>;
+}
+
+function customCallOf(record: LogRecord): [string, string] | undefined {
+  const payload = record['payload'];
+  if (
+    record.type !== 'response_item' ||
+    textAt(payload, 'type') !== 'custom_tool_call'
+  ) {
+    return undefined;
+  }
+  const callId = textAt(payload, 'call_id');
+  return callId === undefined
+    ? undefined
+    : [callId, textAt(payload, 'name') ?? UNKNOWN_TOOL];
+}
+
+function customOutputOf(record: LogRecord): string | undefined {
+  const payload = record['payload'];
+  return record.type === 'response_item' &&
+    textAt(payload, 'type') === 'custom_tool_call_output'
+    ? textAt(payload, 'call_id')
+    : undefined;
+}
+
+function track(
+  record: LogRecord,
+  resultId: string | undefined,
+  calls: { customCalls: Map<string, string>; settled: Set<string> },
+): void {
+  const custom = customCallOf(record);
+  if (custom !== undefined) calls.customCalls.set(...custom);
+  for (const id of [customOutputOf(record), resultId]) {
+    if (id !== undefined) calls.settled.add(id);
+  }
+}
+
+function callKeyOf(callId: string | undefined, offset: number): string {
+  return callId === undefined ? `offset:${String(offset)}` : `call:${callId}`;
 }
 
 export function withCodexDetails(
@@ -171,21 +212,19 @@ export function withCodexDetails(
   { records, from, home, earlier }: CodexDetailsInput,
 ): CodexDetails {
   const known = codexCalls(maskedInputText);
-  for (const { id, input, ...call } of earlier) {
-    known.calls.set(id, call);
+  for (const { id, input, inputOnly, ...call } of earlier) {
+    if (inputOnly !== true) known.calls.set(id, call);
     if (input !== undefined) known.inputs.set(id, input);
   }
   const sources: DetailSources = { errors: new Map(), stops: new Map() };
+  const customCalls = new Map<string, string>();
+  const settled = new Set<string>();
   for (const { record, offset } of records) {
     const result = resultOf(record, known, home);
+    track(record, result?.callId, { customCalls, settled });
     if (result?.failed !== true) continue;
     const { callId } = result;
-    const key = keyOf(
-      callId === undefined
-        ? `offset:${String(from + offset)}`
-        : `call:${callId}`,
-      0,
-    );
+    const key = keyOf(callKeyOf(callId, from + offset), 0);
     if (sources.errors.has(key)) continue;
     sources.errors.set(key, {
       input:
@@ -197,5 +236,7 @@ export function withCodexDetails(
   return {
     frictions: attach(frictions, sources, CODEX_SHELL_TOOLS, home),
     inputs: known.inputs,
+    customCalls,
+    settled,
   };
 }

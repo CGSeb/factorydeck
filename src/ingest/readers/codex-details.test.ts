@@ -114,4 +114,39 @@ describe('the details of Codex frictions', () => {
       details: { input: 'pnpm deploy --token [secret]', output: 'boom' },
     });
   });
+
+  it('keeps the input of a custom tool call whose patch fails in the next batch, until it is settled', () => {
+    const patch = '*** Begin Patch\n+API_KEY=abc\n*** End Patch';
+    const first = chunkOf([
+      sessionMeta({ id: 'root' }),
+      item(1, {
+        type: 'custom_tool_call',
+        name: 'apply_patch',
+        call_id: 'p1',
+        input: patch,
+      }),
+    ]);
+    const second = chunkOf([
+      event(2, {
+        type: 'patch_apply_end',
+        call_id: 'p1',
+        success: false,
+        stderr: 'conflict',
+      }),
+    ]);
+    const before = readCodex(first);
+    expect(before.readerState).toMatchObject({
+      toolCalls: [{ id: 'p1', inputOnly: true }],
+    });
+    const after = readCodex(second, first.length, before.readerState);
+    expect(frictionOf(after, 'call:p1')).toMatchObject({
+      tool: 'apply_patch',
+      details: {
+        shell: false,
+        input: '*** Begin Patch\n+API_KEY=[secret]\n*** End Patch',
+        output: 'conflict',
+      },
+    });
+    expect(after.readerState).toMatchObject({ toolCalls: [] });
+  });
 });

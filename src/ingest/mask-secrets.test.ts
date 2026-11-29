@@ -21,6 +21,7 @@ describe('maskSecrets', () => {
     ],
     ['authorization: basic dXNlcjpwYXNz', 'authorization: basic [secret]'],
     ['psql https://user:pass@db.test/app', 'psql https://[secret]@db.test/app'],
+    ['psql https://u:p@ss@db.test/app', 'psql https://[secret]@db.test/app'],
     [
       'curl -s -u admin:hunter2 https://api.test',
       'curl -s -u [secret] https://api.test',
@@ -88,6 +89,9 @@ describe('maskSecrets', () => {
     ['repeated assignments', 'k=v '.repeat(1_250_000)],
     ['repeated schemes', 'a://b:c'.repeat(700_000)],
     ['repeated PEM heads', '-----BEGIN PRIVATE KEY-----'.repeat(180_000)],
+    ['repeated flags', '--a'.repeat(1_700_000)],
+    ['repeated secret flags', '--key'.repeat(1_000_000)],
+    ['repeated at signs in a URL', `a://u:${'@'.repeat(5_000_000)}`],
     ['an unclosed quote', `TOKEN="${'x'.repeat(5_000_000)}`],
   ])('masks an output of about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();

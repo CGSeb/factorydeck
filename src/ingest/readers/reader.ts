@@ -57,6 +57,7 @@ export type ReadResult =
 export interface PendingCall extends CallSummary {
   id: string;
   input?: string;
+  inputOnly?: true;
 }
 
 export function jsonState(state: unknown): ReaderState {
@@ -124,10 +125,9 @@ export function callMap(
   calls: readonly PendingCall[],
 ): Map<string, CallSummary> {
   return new Map(
-    calls.map(({ id, name, program, commandHash }) => [
-      id,
-      { name, program, commandHash },
-    ]),
+    calls.flatMap(({ id, name, program, commandHash, inputOnly }) =>
+      inputOnly === true ? [] : [[id, { name, program, commandHash }]],
+    ),
   );
 }
 
@@ -158,7 +158,8 @@ export function isPendingCalls(value: unknown): value is PendingCall[] {
         text(call['name']) &&
         textOrNull(call['program']) &&
         textOrNull(call['commandHash']) &&
-        (call['input'] === undefined || text(call['input'])),
+        (call['input'] === undefined || text(call['input'])) &&
+        (call['inputOnly'] === undefined || call['inputOnly'] === true),
     )
   );
 }
@@ -231,6 +232,7 @@ function withoutOldestInput(
   const index = calls.findIndex((call) => call.input !== undefined);
   const call = calls[index];
   if (call === undefined) return undefined;
+  if (call.inputOnly === true) return calls.toSpliced(index, 1);
   const { input: _input, ...kept } = call;
   return calls.with(index, kept);
 }

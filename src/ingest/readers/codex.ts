@@ -20,8 +20,10 @@ import {
   decodeCodexState,
   freshCodexState,
 } from './codex-state.ts';
-import { withCodexDetails } from './friction-details.ts';
+import { type CodexDetails, withCodexDetails } from './friction-details.ts';
 import {
+  MAX_PENDING_CALLS,
+  type PendingCall,
   type ReadResult,
   type ReaderInput,
   type ReaderThread,
@@ -85,6 +87,24 @@ function threadFields(
   };
 }
 
+function customPending(details: CodexDetails): PendingCall[] {
+  return [...details.customCalls].flatMap(([id, name]) => {
+    const input = details.inputs.get(id);
+    return input === undefined || details.settled.has(id)
+      ? []
+      : [
+          {
+            id,
+            name,
+            program: null,
+            commandHash: null,
+            input,
+            inputOnly: true as const,
+          },
+        ];
+  });
+}
+
 function nextState(
   before: CodexReaderState,
   rows: CodexRows,
@@ -92,10 +112,20 @@ function nextState(
     span: Span;
     turn: TurnState;
     lines: number;
-    inputs: ReadonlyMap<string, string>;
+    details: CodexDetails;
   },
 ): CodexReaderState {
+  const { details } = read;
   const answered = new Set(rows.outputs.map((output) => output.callId));
+  for (const call of before.toolCalls) {
+    if (call.inputOnly === true && details.settled.has(call.id)) {
+      answered.add(call.id);
+    }
+  }
+  const pending = pendingCalls(before.toolCalls, rows.toolCalls, answered, {
+    summarize: (call) => callSummary(call),
+    inputs: details.inputs,
+  });
   return {
     ...before,
     lines: before.lines + read.lines,
@@ -103,10 +133,9 @@ function nextState(
     turn: read.turn,
     firstAt: isoOf(read.span.firstAt),
     lastAt: isoOf(read.span.lastAt),
-    toolCalls: pendingCalls(before.toolCalls, rows.toolCalls, answered, {
-      summarize: (call) => callSummary(call),
-      inputs: read.inputs,
-    }),
+    toolCalls: [...pending, ...customPending(details)].slice(
+      -MAX_PENDING_CALLS,
+    ),
   };
 }
 
@@ -152,7 +181,7 @@ export function readCodexLog(input: CodexInput): ReadResult {
     home: input.home,
     earlier: before.toolCalls,
   });
-  const read = { span, turn, lines: parsed.lines, inputs: details.inputs };
+  const read = { span, turn, lines: parsed.lines, details };
   const state = fitCalls({
     ...nextState(before, rows, read),
     model: usage.model,

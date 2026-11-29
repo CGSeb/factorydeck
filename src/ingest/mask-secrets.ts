@@ -9,13 +9,13 @@ const TOKEN =
 const AUTH_SCHEME = /\b(Bearer|Basic)([ \t]+)[A-Za-z0-9._~+/=-]+/gi;
 
 const URL_CREDENTIALS =
-  /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]*@/g;
+  /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/]*@/g;
 
 const CURL_LINE = /\bcurl\b[^\n]*/g;
 const CURL_USER = /(\s-u[ \t]*)[^\s:'"]+:[^\s'"]+/g;
 
 const ASSIGNMENT =
-  /(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))[ \t]*[=:][ \t]*|--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
+  /(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
 const SECRET_NAME = /(?:token|secret|key)$|passw(?:or)?d/i;
 const QUOTED_VALUE = {
   '"': /"(?:[^"\\\n]|\\.)*"?/y,
