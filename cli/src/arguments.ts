@@ -1,11 +1,17 @@
 import { parseArgs } from 'node:util';
 import { type CommandName, isCommand } from './help.ts';
+import { HOOKS_ACTIONS, type HooksAction } from './hooks/hooks.ts';
 import { invalidServerUrl, serverOrigin } from './origin.ts';
 
 export type Parsed =
   | { kind: 'help'; command: CommandName | undefined }
   | { kind: 'version' }
-  | { kind: 'run'; command: CommandName; origin: string | undefined }
+  | {
+      kind: 'run';
+      command: Exclude<CommandName, 'hooks'>;
+      origin: string | undefined;
+    }
+  | { kind: 'hooks'; action: HooksAction }
   | { kind: 'usage'; command: CommandName | undefined; message: string };
 
 const KNOWN_OPTIONS = new Set(['help', 'server', 'version']);
@@ -98,6 +104,32 @@ function withoutCommand(raw: Raw): Parsed {
   );
 }
 
+function isHooksAction(name: string): name is HooksAction {
+  return HOOKS_ACTIONS.some((action) => action === name);
+}
+
+function hooksOf(raw: Raw): Parsed {
+  const usage = (message: string): Parsed => ({
+    kind: 'usage',
+    command: 'hooks',
+    message,
+  });
+  const [, action, extra] = raw.positionals;
+  if (raw.values['server'] !== undefined) {
+    return usage('Option --server does not apply to hooks.');
+  }
+  if (action !== undefined && !isHooksAction(action)) {
+    return usage(`Unknown hooks action: ${action}.`);
+  }
+  if (extra !== undefined) return usage(`Unexpected argument: ${extra}.`);
+  const shown = shownInstead(raw, 'hooks');
+  if (shown !== undefined) return shown;
+  if (action === undefined) {
+    return usage('Missing hooks action: install or uninstall.');
+  }
+  return { kind: 'hooks', action };
+}
+
 export function parseArguments(argv: string[]): Parsed {
   const raw = read(argv);
   const name = raw.positionals[0];
@@ -110,6 +142,7 @@ export function parseArguments(argv: string[]): Parsed {
     return { kind: 'usage', command, message: `Unknown command: ${name}.` };
   }
   if (command === undefined) return withoutCommand(raw);
+  if (command === 'hooks') return hooksOf(raw);
   const server = serverOf(command, raw);
   if ('message' in server) return { kind: 'usage', command, ...server };
   const shown = shownInstead(raw, command);

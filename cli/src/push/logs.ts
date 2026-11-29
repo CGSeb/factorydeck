@@ -38,7 +38,7 @@ function lastLine(text: string | undefined): string {
   return (text ?? '').trim().split(/\r?\n/).at(-1)?.trim() ?? '';
 }
 
-function configuredFolder(
+export function configuredFolder(
   context: Context,
   name: string,
   fallback: string[],

@@ -24,6 +24,8 @@ export interface Context extends HomeSource, BrowserSource, Http {
   startBackground: (args: string[]) => Promise<void>;
   drainInput: () => Promise<void>;
   output: Output;
+  nodePath: string;
+  entryFile: string;
 }
 
 const MACHINE_LENGTH = 80;

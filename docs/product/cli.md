@@ -17,7 +17,7 @@ factorydeck login https://deck.example.test
 
 `npm i -g factorydeck@latest` upgrades it. `factorydeck --version` (or `-v`) prints `factorydeck <version>`, then `parser <n>`, the version of the log parser it sends sessions with, on stdout with exit 0. A usage error still wins over it, as over `--help`.
 
-The published package holds one bundled file, `dist/main.js`, with the shared modules of `src/` it imports and the code of the libraries it uses (today `zod` and `yaml`), so it installs no dependency; plus its `README.md` and `LICENSE`. No test, story or source map is published.
+The published package holds one bundled file, `dist/main.js`, with the shared modules of `src/` it imports and the code of the libraries it uses (today `zod`, `yaml` and `smol-toml`), so it installs no dependency; plus its `README.md` and `LICENSE`. No test, story or source map is published.
 
 ### Installing for development
 
@@ -72,6 +72,7 @@ Checks every server that has a token, in parallel, with `GET /api/cli/me`, and p
 
 ```
 https://deck.example.test  Ada ada@example.test  ada-laptop  ok
+Hooks: Claude Code, Codex
 Last push: 2026-03-12 10:30, ok
 ```
 
@@ -80,6 +81,7 @@ The line is the origin, the account's name and email, the machine name, and the 
 - It exits with code 1 when a server is not `ok`, 0 otherwise.
 - With no token: `Not logged in. Run factorydeck login <url>.` (exit 0).
 - With `--server <url>`, it checks only that server, or prints `Not logged in to <origin>.` (exit 0).
+- Then it prints the agents whose [hooks](#factorydeck-hooks-install) are installed, Claude Code first, then Codex: `Hooks: Claude Code, Codex`, or `Hooks: none`. An agent whose recorded command names a file that is gone (the Node or the CLI entry file, after an upgrade or a move) shows `Claude Code (command missing: <path>)`: run `factorydeck hooks install` again. A settings file that cannot be read counts as no hook, without changing the exit code.
 - Last, it prints the last push of this machine, from `lastPush` of [`state.json`](#files), even with no server logged in and without changing the exit code: `Last push: <YYYY-MM-DD HH:MM>, <result>`, the local time it started, where `<result>` is `ok` (exit code 0), `running` (not finished, and `push.lock` is held by a live process), or `failed (see <CLI folder>/push.log)` (another exit code, or not finished with no live lock). With no push yet: `Last push: never`.
 
 ### factorydeck push
@@ -131,7 +133,7 @@ A first `409 Offset mismatch` asks the offsets of the listed logs again and send
 
 #### From an agent's hook
 
-`factorydeck push --hook` is made for the hooks of a coding agent (a `Stop` hook, Codex `notify`…): it starts the push in a detached background process and exits at once with code 0, printing nothing, whatever happens, so sending never slows down or breaks the agent.
+`factorydeck push --hook` is made for the hooks of a coding agent (a `Stop` hook, Codex `notify`…), which [`factorydeck hooks install`](#factorydeck-hooks-install) adds: it starts the push in a detached background process and exits at once with code 0, printing nothing, whatever happens, so sending never slows down or breaks the agent.
 
 - Under `--hook`, everything exits 0 with no output, usage errors included, and extra arguments are ignored (Codex `notify` appends a JSON argument). Only the command and `--server` are read: a command other than `push`, or an invalid `--server`, starts nothing. `--server <url>` is passed on to the background push.
 - What the agent writes on standard input is read and ignored: drained for at most 1 second or 1 MB, and not read at all on a terminal.
@@ -148,6 +150,68 @@ A first `409 Offset mismatch` asks the offsets of the listed logs again and send
 ```
 
 Skips (the window, a running push) are not logged. Only the push that holds `push.lock` trims the log, at the end of each run, by an atomic rewrite to its last 1000 lines; a failed start appends a single line.
+
+### factorydeck hooks install
+
+Adds, in the user settings of each coding agent found on the machine, a hook that runs [`factorydeck push --hook`](#from-an-agents-hook), so every turn sends the sessions without anyone thinking of it. The project's own settings are never touched.
+
+| Agent       | Folder (found when it exists)               | File            | Hook                                                                  |
+| ----------- | ------------------------------------------- | --------------- | --------------------------------------------------------------------- |
+| Claude Code | `CLAUDE_CONFIG_DIR`, by default `~/.claude` | `settings.json` | a `command` hook on `Stop` and on `SessionEnd`, each in its own group |
+| Codex       | `CODEX_HOME`, by default `~/.codex`         | `config.toml`   | the `notify` program                                                  |
+
+`CLAUDE_CONFIG_DIR` and `CODEX_HOME` follow the rules of `FACTORYDECK_CLI_HOME`: empty counts as unset, `~` and `~/` are expanded, a relative path is resolved from the current folder.
+
+The hook command is `"<node path>" "<real path of the CLI's entry file>" push --hook`, quoted, so it works without `factorydeck` or `node` on the agent's `PATH`. For Claude Code it is the `command` of a `{ "type": "command" }` hook, in a group with no `matcher`:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/usr/local/bin/node\" \"/usr/local/lib/node_modules/factorydeck/dist/main.js\" push --hook"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "…same…" }] }]
+  }
+}
+```
+
+For Codex it is the top-level `notify` array, with each path written as a TOML literal string:
+
+```toml
+notify = ['/usr/local/bin/node', '/usr/local/lib/node_modules/factorydeck/dist/main.js', 'push', '--hook']
+```
+
+It prints one line per agent, Claude Code first, then Codex:
+
+| Line                                                                                  | When                                                                  |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Claude Code: hooks installed.` / `Codex: notify installed.`                          | a hook was added (for Claude Code, on at least one of the two events) |
+| `Claude Code: hooks updated.` / `Codex: notify updated.`                              | a hook of FactoryDeck with another path was replaced                  |
+| `<agent>: already installed.`                                                         | nothing to change: the file is not rewritten                          |
+| `Codex: notify already used by <program>; add factorydeck push --hook to it by hand.` | Codex already runs another `notify` program, left as it is            |
+| `<agent>: not found.`                                                                 | the agent's folder does not exist                                     |
+| `<agent>: could not read <path>.` (stderr)                                            | the file does not parse, or is valid JSON or TOML of the wrong shape  |
+| `<agent>: could not write <path>.` (stderr)                                           | the file cannot be written                                            |
+
+- **Which entries are FactoryDeck's.** An entry is FactoryDeck's when its command ends with `push --hook` and contains `factorydeck`; for Codex, the `notify` array read as one command. One with another path (a new Node, a moved install) is replaced, never added twice; a duplicate is removed.
+- **Everything else stays.** Every other setting and hook of the files stays as it is. `settings.json` keeps its key order and is written back as JSON indented with 2 spaces, ending with a newline; only the missing event is added. In `config.toml`, only the top-level `notify` changes, so comments and the rest of the file stay as they are: a new `notify` line goes before the first table header (and the comment lines right above it), followed by a blank line; an existing one is replaced over the whole span it covers, even over several lines.
+- **Files.** A missing `settings.json` or `config.toml` in an existing folder is created; an empty one counts as empty settings. A file that is a symbolic link is written next to its target, atomically, keeping its mode; any file is written through a temporary file and a rename, read right before.
+- **Each agent on its own.** A file that cannot be read or written stops that agent only. The exit code is 1 when an agent could not be read or written, 0 otherwise (`not found`, `already installed` and the `notify already used` notice included).
+- **From an npx cache.** Run with `npx` (an entry file whose path contains `_npx`), the hook would point to a cache npm may delete: it prints `Install globally first: npm i -g factorydeck` and exits 1, writing nothing.
+- **Under WSL**, it writes the Linux home only and prints `Claude Code (Windows): run factorydeck hooks install from Windows.` after the Claude Code line.
+
+### factorydeck hooks uninstall
+
+Removes only what `install` added: the entries of FactoryDeck on `Stop` and `SessionEnd`, then any group, event array or `hooks` object they leave empty; and a `notify` of FactoryDeck, with the blank line `install` added after it. A `notify` of another program stays. It prints one line per agent: `Claude Code: hooks removed.`, `Codex: notify removed.`, `<agent>: not installed.` (the file, when it exists, is not rewritten) or `<agent>: not found.`, with the same `could not read` and `could not write` errors and exit codes as `install`.
+
+`factorydeck hooks` without `install` or `uninstall`, with another word, an extra argument or `--server` is a usage error (exit 2).
 
 ### Help and exit codes
 
