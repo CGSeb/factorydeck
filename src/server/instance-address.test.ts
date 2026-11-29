@@ -68,6 +68,15 @@ describe('publicUrlOf', () => {
     expect(() => publicUrlOf(raw)).toThrow(URL_REFUSED(raw));
   });
 
+  it('names a value with control characters on one line', () => {
+    expect(() => hostOf('1.2.3.4\nx')).toThrow(
+      'FACTORYDECK_HOST must be an IP address, not 1.2.3.4\\nx.',
+    );
+    expect(() => publicUrlOf('http://a.test\n/x\t')).toThrow(
+      URL_REFUSED('http://a.test\\n/x'),
+    );
+  });
+
   it('names the trimmed value', () => {
     expect(() => publicUrlOf('  deck.example.test ')).toThrow(
       URL_REFUSED('deck.example.test'),

@@ -7,6 +7,12 @@ export interface InstanceAddress {
   publicUrl: string | undefined;
 }
 
+function shown(value: string): string {
+  return value.replaceAll(/\p{Cc}/gu, (character) =>
+    JSON.stringify(character).slice(1, -1),
+  );
+}
+
 function trimmed(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -15,7 +21,9 @@ export function hostOf(raw: unknown): string {
   const value = trimmed(raw);
   if (value === '') return DEFAULT_HOST;
   if (isIP(value) === 0) {
-    throw new Error(`FACTORYDECK_HOST must be an IP address, not ${value}.`);
+    throw new Error(
+      `FACTORYDECK_HOST must be an IP address, not ${shown(value)}.`,
+    );
   }
   return value;
 }
@@ -24,7 +32,7 @@ export function publicUrlOf(raw: unknown): string | undefined {
   const value = trimmed(raw);
   if (value === '') return undefined;
   const refused = new Error(
-    `FACTORYDECK_PUBLIC_URL must be an http:// or https:// URL with no path, query or credentials, not ${value}.`,
+    `FACTORYDECK_PUBLIC_URL must be an http:// or https:// URL with no path, query or credentials, not ${shown(value)}.`,
   );
   let url: URL;
   try {

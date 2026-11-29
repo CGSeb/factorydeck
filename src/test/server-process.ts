@@ -14,7 +14,12 @@ export interface Run {
 
 export function start(env: Record<string, string>, cwd?: string): Run {
   const child = spawn(process.execPath, [MAIN], {
-    env: { PATH: process.env.PATH, ...env },
+    env: {
+      PATH: process.env.PATH,
+      FACTORYDECK_HOST: '',
+      FACTORYDECK_PUBLIC_URL: '',
+      ...env,
+    },
     cwd,
   });
   let output = '';
