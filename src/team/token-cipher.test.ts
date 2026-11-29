@@ -50,7 +50,7 @@ describe('encryptToken', () => {
     expect(decryptToken(KEY, 5, stored)).toBeUndefined();
     expect(decryptToken(Buffer.alloc(32, 8), 4, stored)).toBeUndefined();
     const [version, iv, tag, ciphertext = ''] = stored.split(':');
-    const changed = `${ciphertext.slice(0, -1)}${ciphertext.endsWith('A') ? 'B' : 'A'}`;
+    const changed = `${ciphertext.startsWith('A') ? 'B' : 'A'}${ciphertext.slice(1)}`;
     expect(
       decryptToken(KEY, 4, [version, iv, tag, changed].join(':')),
     ).toBeUndefined();
