@@ -58,17 +58,20 @@ function heldServer() {
   };
 }
 
-function shown(): { title: string; name: string } {
+const REMOTE = 'github.com/example/atlas-tools';
+
+function shown(): { title: string; name: string; remote: string } {
   return {
     title: screen.getByRole('heading', { level: 1 }).textContent,
     name: screen.getByLabelText<HTMLInputElement>('Name').value,
+    remote: screen.getByLabelText<HTMLInputElement>('Git remote').value,
   };
 }
 
 describe('ProjectSettingsPage', () => {
   afterEach(cleanup);
 
-  it('shows the saved name next to Saved when a refresh answered during the save', async () => {
+  it('shows the saved name and remote next to Saved when a refresh answered during the save', async () => {
     const server = heldServer();
     render(
       memoryDataRouter('/projects/atlas', [
@@ -85,6 +88,9 @@ describe('ProjectSettingsPage', () => {
     );
     const field = await screen.findByLabelText<HTMLInputElement>('Name');
     fireEvent.change(field, { target: { value: 'Atlas tools' } });
+    fireEvent.change(screen.getByLabelText('Git remote'), {
+      target: { value: REMOTE },
+    });
     fireEvent.click(screen.getByRole('button', { name: SAVE }));
     const sent = server.lists();
     await waitFor(() => {
@@ -105,6 +111,9 @@ describe('ProjectSettingsPage', () => {
     );
     expect(new Set(reads.map((read) => read.name))).toEqual(
       new Set(['Atlas tools']),
+    );
+    expect(new Set(reads.map((read) => read.remote))).toEqual(
+      new Set([REMOTE]),
     );
   });
 });
