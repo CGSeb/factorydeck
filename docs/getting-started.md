@@ -41,7 +41,9 @@ Everything goes in the root `.env`; [`.env.example`](../.env.example) documents 
 | Variable                               | Default              | What it does                                  |
 | -------------------------------------- | -------------------- | --------------------------------------------- |
 | `DATABASE_URL`                         |                      | The PostgreSQL database to use.               |
-| `FACTORYDECK_PORT`                     | `4317`               | The port of the server, on `127.0.0.1` only.  |
+| `FACTORYDECK_PORT`                     | `4317`               | The port of the server.                       |
+| `FACTORYDECK_HOST`                     | `127.0.0.1`          | The IP address the server listens on.         |
+| `FACTORYDECK_PUBLIC_URL`               |                      | The URL people use to reach the instance.     |
 | `CLAUDE_PROJECTS_DIR`                  | `~/.claude/projects` | Where to read Claude Code logs.               |
 | `CODEX_SESSIONS_DIR`                   | `~/.codex/sessions`  | Where to read Codex logs; skipped if missing. |
 | `FACTORYDECK_INGEST_INTERVAL_SECONDS`  | `10`                 | How often to read new session logs.           |
@@ -52,6 +54,18 @@ Everything goes in the root `.env`; [`.env.example`](../.env.example) documents 
 `FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
 
 The server collects a project's issues and pull requests only with its token: once the key is set, a manager opens the project's settings page (`/projects/<slug>`) and sets a token that can read the repository (a GitHub fine-grained token with read access to its issues, pull requests, contents and metadata, or a GitLab token with `read_api`). Until then the warning banner shows the manager `No git host token for <project>`. See [Data](product/data.md#git-host).
+
+### Hosting for a team
+
+By default the server listens on `127.0.0.1`, so only this machine reaches it. To serve a team, set `FACTORYDECK_HOST` to the IP address to listen on: `0.0.0.0` listens on every IPv4 address, `::` on every address. A host name is refused. An address that is not on the machine stops the server with `Address <host> is not available on this machine. Set FACTORYDECK_HOST in .env.` An IPv6 address on a machine without IPv6 stops it with `Address <host> needs IPv6, which is not available on this machine. Set FACTORYDECK_HOST in .env.`
+
+Behind a reverse proxy, set `FACTORYDECK_PUBLIC_URL` to the URL people use, such as `https://deck.example.test`: `http://` or `https://`, with no path, query or credentials (a trailing `/` is fine). The server then starts with:
+
+```
+FactoryDeck on https://deck.example.test (listening on 0.0.0.0:4317)
+```
+
+The login URL the CLI prints and the link of `pnpm account:reset-link` point to it, whatever address a request came in on; requests on another address (a health check, `127.0.0.1`) are still served. An `https` public URL makes the session cookie `Secure`, so signing in then works only over https, or on `127.0.0.1` and `localhost`, which browsers treat as secure. FactoryDeck does not serve https itself: the reverse proxy does. `pnpm dev` and `pnpm demo` ignore both variables and stay on `127.0.0.1`.
 
 ## Your workflow, your vocabulary
 

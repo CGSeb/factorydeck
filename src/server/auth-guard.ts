@@ -71,7 +71,7 @@ export function jsonBodyGuard(): MiddlewareHandler {
 
 export function sessionGuard(
   auth: AuthSource,
-  { fromDatabase }: ApiContext,
+  { fromDatabase, publicUrl }: ApiContext,
 ): MiddlewareHandler<AuthEnv> {
   return async (c, next) => {
     if (isOpen(c)) return next();
@@ -84,7 +84,7 @@ export function sessionGuard(
       return c.json({ error: 'Not signed in' }, 401);
     }
     c.set('account', signedIn.account);
-    if (token !== undefined) setSessionCookie(c, token);
+    if (token !== undefined) setSessionCookie(c, token, publicUrl);
     return next();
   };
 }

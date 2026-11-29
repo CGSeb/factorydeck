@@ -60,13 +60,13 @@ The server checks for an account once it listens, then prints its address. If th
 
 A successful setup signs the new manager in: it records their last sign-in time and sets the cookie `factorydeck_session`, which holds a random 32-byte token.
 
-| Attribute  | Value                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| `HttpOnly` | Always: page scripts cannot read it.                                                                |
-| `SameSite` | `Lax`.                                                                                              |
-| `Path`     | `/`.                                                                                                |
-| `Max-Age`  | 30 days.                                                                                            |
-| `Secure`   | When the request came over HTTPS, directly or through a proxy that sets `X-Forwarded-Proto: https`. |
+| Attribute  | Value                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HttpOnly` | Always: page scripts cannot read it.                                                                                                               |
+| `SameSite` | `Lax`.                                                                                                                                             |
+| `Path`     | `/`.                                                                                                                                               |
+| `Max-Age`  | 30 days.                                                                                                                                           |
+| `Secure`   | When `FACTORYDECK_PUBLIC_URL` is an `https` URL, or the request came over HTTPS, directly or through a proxy that sets `X-Forwarded-Proto: https`. |
 
 FactoryDeck stores only the SHA-256 hash of the token, with the session's creation time and last use time.
 
@@ -304,9 +304,9 @@ A failure answers as a [role change](#changing-a-role) does. It shows its messag
 
 ### On the server
 
-`pnpm account:reset-link <email> --origin <url>` prints a reset link for that account on stdout, alone, as the Team page creates it, so a team whose only manager forgot their password gets back in. `--origin <url>` (or `--origin=<url>`) is required; only its origin is kept, so a trailing `/` or a path is dropped. The email is normalised as at sign-in (trimmed, lower case). Errors go to stderr and exit with code 1, checked in this order:
+`pnpm account:reset-link <email> --origin <url>` prints a reset link for that account on stdout, alone, as the Team page creates it, so a team whose only manager forgot their password gets back in. The link starts with the origin of `--origin <url>` (or `--origin=<url>`): only its origin is kept, so a trailing `/` or a path is dropped. Without `--origin`, it starts with `FACTORYDECK_PUBLIC_URL` of `.env`; `--origin` is required only when that is unset or empty, and an explicit `--origin` wins over it. The email is normalised as at sign-in (trimmed, lower case). Errors go to stderr and exit with code 1, checked in this order:
 
-1. A missing email or `--origin`, an extra argument, an unknown option, or an `--origin` that is not an `http:` or `https:` URL: `Usage: pnpm account:reset-link <email> --origin <url>`.
+1. A missing email, a missing `--origin` without `FACTORYDECK_PUBLIC_URL`, an extra argument, an unknown option, or an `--origin` that is not an `http:` or `https:` URL: `Usage: pnpm account:reset-link <email> --origin <url>, or set FACTORYDECK_PUBLIC_URL in .env`. Without `--origin`, an invalid `FACTORYDECK_PUBLIC_URL` prints the server's message for it instead (see [Hosting for a team](../getting-started.md#hosting-for-a-team)).
 2. A database that does not answer: `Database unreachable. Start it with pnpm db:up.`
 3. An unknown or deactivated email: `No active account with this email`.
 

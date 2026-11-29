@@ -9,7 +9,7 @@ flowchart LR
     ingest(["pnpm ingest"])
     collect(["pnpm collect"])
     db[("PostgreSQL")]
-    app["FactoryDeck<br/>127.0.0.1:4317"]
+    app["FactoryDeck<br/>127.0.0.1:4317 by default"]
     logs --> ingest
     codex --> ingest
     ingest --> db
@@ -32,6 +32,8 @@ flowchart LR
 ```
 
 Sessions that match no rule still count, under an **unassigned** role, so the totals are always complete.
+
+The server answers on `127.0.0.1` unless `FACTORYDECK_HOST` names another IP address. A team reaches it through a reverse proxy at the address `FACTORYDECK_PUBLIC_URL` declares, which the links it gives out (the CLI login URL, the reset link of `pnpm account:reset-link`) point to: see [Hosting for a team](getting-started.md#hosting-for-a-team).
 
 ## What is stored
 

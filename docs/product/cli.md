@@ -309,7 +309,7 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
 - `machine` is trimmed, then 1 to 80 characters; otherwise `400` with `{ "error": "Machine is required" }`, `{ "error": "Machine must be at most 80 characters" }` or `{ "error": "Machine holds a NUL character" }` and `"field": "machine"`. Unknown fields are ignored.
 - Like every JSON route, a body that is not `application/json` answers `415` with `{ "error": "JSON body expected" }`, and a body over 1 MB answers `413` (see [Without a session](accounts.md#without-a-session)).
 - `userCode` is 8 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1` or `I`), shown `XXXX-XXXX`. The instance reads a code without letter case, dashes and spaces, so `wdjb mjht` is the same code.
-- `verificationUrl` is `<origin>/cli?code=<userCode>`, from the origin of the CLI's request: its `Host`, and `https` when the request came over HTTPS directly or with `X-Forwarded-Proto: https`.
+- `verificationUrl` is `<origin>/cli?code=<userCode>`. `<origin>` is `FACTORYDECK_PUBLIC_URL` when it is set, whatever the request's `Host`. Otherwise it is the origin of the CLI's request: its `Host`, and `https` when the request came over HTTPS directly or with `X-Forwarded-Proto: https`.
 - A login request lives 10 minutes: at 10 minutes or more it is expired. Pending requests live in the server's memory, so a restart cancels them. At most 1000 are pending at once; beyond, `POST /api/cli/login` answers `503` with `{ "error": "Too many pending logins, try again later" }`.
 
 ### Polling

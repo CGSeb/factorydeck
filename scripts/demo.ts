@@ -23,6 +23,7 @@ import {
 import { collect, collectSummary } from '../src/git-host/collect.ts';
 import { factoryFile } from '../src/ingest/factory.ts';
 import { ingest, summaryLine } from '../src/ingest/ingest.ts';
+import { LOCAL_ONLY } from './local-only.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -96,6 +97,7 @@ const server = spawn(
     stdio: 'inherit',
     env: {
       ...process.env,
+      ...LOCAL_ONLY,
       DATABASE_URL: demoUrl,
       CLAUDE_PROJECTS_DIR: folder,
       CODEX_SESSIONS_DIR: codexFolder,

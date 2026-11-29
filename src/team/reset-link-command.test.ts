@@ -55,12 +55,14 @@ describe('runResetLink', () => {
   let out: string[];
   let err: string[];
   let up: boolean;
+  let publicUrl: () => string | undefined;
 
   beforeEach(async () => {
     ({ db, close } = await createTestDatabase());
     out = [];
     err = [];
     up = true;
+    publicUrl = () => undefined;
   });
 
   afterEach(async () => {
@@ -77,6 +79,7 @@ describe('runResetLink', () => {
       out: (line) => out.push(line),
       err: (line) => err.push(line),
       now: () => NOW,
+      publicUrl: () => publicUrl(),
     });
   }
 
@@ -152,5 +155,40 @@ describe('runResetLink', () => {
     ).toBe(1);
     expect(err).toEqual([USAGE, DATABASE_UNREACHABLE, NO_ACCOUNT]);
     expect(out).toEqual([]);
+  });
+
+  it('uses FACTORYDECK_PUBLIC_URL without --origin, and --origin first', async () => {
+    await addAccount('ada@example.test');
+    publicUrl = () => 'https://deck.example.test';
+    expect(await run(['ada@example.test'])).toBe(0);
+    expect(
+      await run(['ada@example.test', '--origin', 'http://127.0.0.1:4317/']),
+    ).toBe(0);
+    expect(err).toEqual([]);
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatch(
+      /^https:\/\/deck\.example\.test\/reset\/[A-Za-z0-9_-]{43}$/,
+    );
+    expect(out[1]).toMatch(
+      /^http:\/\/127\.0\.0\.1:4317\/reset\/[A-Za-z0-9_-]{43}$/,
+    );
+  });
+
+  it('reports an invalid FACTORYDECK_PUBLIC_URL only when --origin is missing', async () => {
+    await addAccount('ada@example.test');
+    publicUrl = () => {
+      throw new Error('FACTORYDECK_PUBLIC_URL must be valid');
+    };
+    expect(await run(['ada@example.test'])).toBe(1);
+    expect(err).toEqual(['FACTORYDECK_PUBLIC_URL must be valid']);
+    expect(
+      await run(['ada@example.test', '--origin', 'https://deck.test']),
+    ).toBe(0);
+    expect(out).toHaveLength(1);
+  });
+
+  it('still asks for --origin without FACTORYDECK_PUBLIC_URL', async () => {
+    expect(await run(['ada@example.test'])).toBe(1);
+    expect(err).toEqual([USAGE]);
   });
 });

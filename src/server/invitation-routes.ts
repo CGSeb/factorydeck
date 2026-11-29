@@ -80,7 +80,7 @@ export function teamInvitationRoutes(
 
 export function invitationAuthRoutes(
   source: InvitationSource,
-  { fromDatabase }: Pick<ApiContext, 'fromDatabase'>,
+  { fromDatabase, publicUrl }: Pick<ApiContext, 'fromDatabase' | 'publicUrl'>,
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   routes.post('/', async (c) => {
@@ -107,7 +107,7 @@ export function invitationAuthRoutes(
       case 'invalid':
         return c.json({ error: result.error, field: result.field }, 400);
       case 'created':
-        setSessionCookie(c, result.sessionToken);
+        setSessionCookie(c, result.sessionToken, publicUrl);
         return c.json(result.account, 201);
     }
   });

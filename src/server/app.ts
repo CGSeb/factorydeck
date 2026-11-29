@@ -42,6 +42,7 @@ export interface AppOptions {
   schemaReady?: (() => boolean) | undefined;
   /** Folder of the built UI; when it holds no `index.html`, the UI is reported as not built. */
   uiDir: string;
+  publicUrl?: string | undefined;
   overview: OverviewSource;
   sessions: SessionSource;
   skills: SkillSource;
@@ -111,7 +112,7 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
     checkDatabase,
     overview.refreshSeconds,
     overview.updatedAt,
-    schemaReady,
+    { schemaReady, publicUrl: options.publicUrl },
   );
   const { refreshSeconds, updatedAt, fromDatabase } = context;
 

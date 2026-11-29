@@ -59,7 +59,8 @@ function machineError(value: unknown): string | undefined {
   return undefined;
 }
 
-function originOf(c: Context): string {
+function originOf(c: Context, publicUrl: string | undefined): string {
+  if (publicUrl !== undefined) return publicUrl;
   const url = new URL(c.req.url);
   const host = c.req.header('host') ?? url.host;
   return `${overHttps(c) ? 'https' : 'http'}://${host}`;
@@ -88,7 +89,7 @@ function bearerGuard(
 function loginRoutes(
   routes: Hono<CliEnv>,
   { logins, connections }: CliSource,
-  { fromDatabase }: ApiContext,
+  { fromDatabase, publicUrl }: ApiContext,
 ): void {
   routes.post('/login', async (c) => {
     const { machine } = await jsonObject(c);
@@ -102,7 +103,7 @@ function loginRoutes(
     return c.json({
       deviceCode: started.deviceCode,
       userCode,
-      verificationUrl: `${originOf(c)}/cli?code=${userCode}`,
+      verificationUrl: `${originOf(c, publicUrl)}/cli?code=${userCode}`,
       expiresIn: LOGIN_LIFETIME_MS / 1000,
       interval: POLL_INTERVAL_MS / 1000,
     });

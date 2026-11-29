@@ -39,6 +39,12 @@ export const h: AuthHarness = {
   set lockWaitMs(value) {
     harness().lockWaitMs = value;
   },
+  get publicUrl() {
+    return harness().publicUrl;
+  },
+  set publicUrl(value) {
+    harness().publicUrl = value;
+  },
   get secretKey() {
     return harness().secretKey;
   },
