@@ -136,7 +136,22 @@ export const Saving: Story = {
   },
 };
 
+const saveRenamed = fn(savingAnswer({ status: 'saved', project: renamed }));
+
 export const Saved: Story = {
+  args: {
+    saveProject: saveRenamed,
+    loadProjects: () =>
+      Promise.resolve(
+        projectsResponse(
+          saveRenamed.mock.calls.length === 0
+            ? someProjects
+            : someProjects.map((project) =>
+                project.id === renamed.id ? renamed : project,
+              ),
+        ),
+      ),
+  },
   play: async ({ args, canvasElement }) => {
     const canvas = await rename(canvasElement, 'Atlas tools');
     await userEvent.click(canvas.getByRole('button', { name: SAVE }));

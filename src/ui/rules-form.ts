@@ -38,22 +38,31 @@ function useRulesView<Rule>(
   project: ListedProject,
   loadRules: LoadRules<Rule>,
 ) {
+  const saves = useRef(0);
   const [version, setVersion] = useState(0);
-  const view = useRefreshing(
+  const loaded = useRefreshing(
     `${scope}:${String(project.id)}:${String(version)}`,
-    () => loadRules(project.id),
+    async () => {
+      const view = await loadRules(project.id);
+      return view && { view, version, refreshSeconds: view.refreshSeconds };
+    },
     `${scope}:${String(project.id)}`,
   );
+  const view = loaded?.view;
   const [answered, setAnswered] = useState<{
-    from: RulesView<Rule> | undefined;
+    version: number;
     rules: Rule[];
   }>();
   const last = useLastRules(view);
   const rules =
-    answered !== undefined && answered.from === view ? answered.rules : last;
+    answered !== undefined &&
+    (loaded === undefined || loaded.version < answered.version)
+      ? answered.rules
+      : last;
   const onSaved = (saved: Rule[]): void => {
-    setAnswered({ from: view, rules: saved });
-    setVersion((previous) => previous + 1);
+    saves.current += 1;
+    setAnswered({ version: saves.current, rules: saved });
+    setVersion(saves.current);
   };
   return { view, rules, onSaved };
 }
