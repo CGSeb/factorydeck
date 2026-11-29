@@ -362,6 +362,13 @@
   margin-top: 2px;
 }
 
+.fd-banner-message a {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .fd-banner-action {
   height: 36px;
   padding: 0 var(--fd-space-4);

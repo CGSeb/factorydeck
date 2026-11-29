@@ -20,11 +20,12 @@ function httpFail(status: number, reason: string): never {
 
 const given = process.argv.slice(2);
 const hostname = given.indexOf('--hostname');
-const tokenMode = hostname !== -1;
-const args = tokenMode
-  ? given.filter((_, index) => index !== hostname && index !== hostname + 1)
-  : given;
+const args =
+  hostname === -1
+    ? given
+    : given.filter((_, index) => index !== hostname && index !== hostname + 1);
 const token = process.env['GH_TOKEN'] ?? process.env['GITLAB_TOKEN'] ?? '';
+const tokenMode = token !== '';
 const dataPath = tokenMode ? token : fakeGitHostToken(process.cwd());
 
 function readData(): string {
@@ -42,7 +43,13 @@ const root = dirname(dirname(dataPath));
 if (data.log !== undefined) {
   appendFileSync(
     data.log,
-    `${JSON.stringify({ args: given, cwd: process.cwd() })}\n`,
+    `${JSON.stringify({
+      args: given,
+      cwd: process.cwd(),
+      factory: fakeFactoryAnswer(data, root, args) !== undefined,
+      env: Object.keys(process.env).sort(),
+      token,
+    })}\n`,
   );
 }
 
@@ -252,9 +259,9 @@ function factoryEndpoint(): boolean {
 }
 
 function answer(): void {
-  if (tokenMode && factoryEndpoint()) return;
-  if (!tokenMode && data.fail !== undefined) fail(data.fail);
-  if (!tokenMode && data.hang === true) {
+  if (factoryEndpoint()) return;
+  if (data.fail !== undefined) fail(data.fail);
+  if (data.hang === true) {
     setTimeout(() => undefined, 600_000);
   } else if (data.host === 'github') {
     github();

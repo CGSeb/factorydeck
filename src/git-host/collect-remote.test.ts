@@ -11,10 +11,12 @@ import {
   rootRemote,
   session,
 } from '../db/schema.ts';
-import { writeFakeGitHostData } from '../demo/fake-git-host.ts';
+import {
+  FACTORY_WORKFLOW,
+  writeFakeGitHostData,
+} from '../demo/fake-git-host.ts';
 import { fakeCollection } from '../demo/fake-git-host-token.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { addProject, calls, github } from '../test/git-host.ts';
+import { T1, addProject, calls, ghIssue, github } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { type CollectResult, collect } from './collect.ts';
 import { collectionStatus, issueDetail } from './query.ts';
@@ -34,7 +36,7 @@ afterEach(async () => {
 });
 
 async function collectAll(): Promise<CollectResult> {
-  return collect(db, { ...(await fakeCollection()), hasFactory });
+  return collect(db, await fakeCollection());
 }
 
 async function remoteOf(slug: string): Promise<string> {
@@ -68,8 +70,8 @@ describe('git host data by remote', () => {
     const result = await collectAll();
 
     expect(result).toMatchObject({ projects: 1, failures: [] });
-    expect(await calls(app)).toEqual([]);
-    expect((await calls(clone)).length).toBeGreaterThan(0);
+    expect((await calls(app)).length).toBeGreaterThan(0);
+    expect(await calls(clone)).toEqual([]);
     expect(
       (await db.select({ remote: gitHostProject.remote }).from(gitHostProject))
         .map((row) => row.remote)
@@ -102,12 +104,75 @@ describe('git host data by remote', () => {
     expect((await collectionStatus(db)).failures).toEqual([]);
   });
 
-  it('shows the git host data of a project whose root has no factory file left', async () => {
+  it('collects a project with no session and no local checkout', async () => {
+    const app = await addProject(db, work, 'app', {
+      ...github(),
+      remoteFactory: `version: 2\nrepository:\n  git_host: github\n${FACTORY_WORKFLOW}`,
+    });
+    await rm(join(app, 'docs'), { recursive: true, force: true });
+    await db.delete(session);
+    await db.delete(rootRemote);
+
+    expect(await collectAll()).toMatchObject({ projects: 1, failures: [] });
+    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+  });
+
+  it('follows a changed remote: the new remote is read in full at the next run', async () => {
     const app = await addProject(db, work, 'app', github());
     await collectAll();
-    await rm(join(app, 'docs'), { recursive: true, force: true });
+    const moved = 'github.com/example-org/moved';
+    await db
+      .update(project)
+      .set({ remote: moved })
+      .where(eq(project.slug, app));
+    await writeFakeGitHostData(app, {
+      ...github(),
+      repository: 'example-org/moved',
+      issues: [ghIssue(7, T1)],
+      requests: [],
+      log: join(app, 'calls.log'),
+    });
+    await rm(join(app, 'calls.log'));
 
-    expect(await hasFactory(app)).toBe(false);
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect(await collectAll()).toMatchObject({ projects: 1, issues: 1 });
+    expect(await issueDetail(db, app, 1)).toBeNull();
+    expect((await issueDetail(db, app, 7))?.title).toBe('Issue 7');
+    const [first] = await calls(app);
+    expect(first?.args).toContain('example-org/moved');
+    expect(first?.args).toContain('sort:updated-asc');
+  });
+
+  it('writes nothing for a project whose remote changes during the run', async () => {
+    const app = await addProject(db, work, 'app', github());
+    const fake = await fakeCollection();
+    const result = await collect(db, {
+      ...fake,
+      runHostCli: async (call) => {
+        await db
+          .update(project)
+          .set({ remote: 'github.com/example-org/moved' })
+          .where(eq(project.slug, app));
+        return fake.runHostCli(call);
+      },
+    });
+
+    expect(result.failures).toEqual([]);
+    expect(await db.select().from(gitHostIssue)).toEqual([]);
+    expect(await db.select().from(gitHostProject)).toEqual([]);
+  });
+
+  it('writes nothing for a project removed during the run', async () => {
+    const app = await addProject(db, work, 'app', github());
+    const fake = await fakeCollection();
+    await collect(db, {
+      ...fake,
+      runHostCli: async (call) => {
+        await db.delete(project).where(eq(project.slug, app));
+        return fake.runHostCli(call);
+      },
+    });
+
+    expect(await db.select().from(gitHostIssue)).toEqual([]);
+    expect(await db.select().from(gitHostProject)).toEqual([]);
   });
 });

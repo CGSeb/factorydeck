@@ -1,6 +1,15 @@
 import { execFile } from 'node:child_process';
+import {
+  CLI_OF,
+  HOST_CLI_TIMEOUT_MS,
+  type HostCliOptions,
+  type HostCliSandbox,
+  type SandboxTarget,
+  inHostCliSandbox,
+} from '../team/host-cli.ts';
 
-export const CLI_TIMEOUT_MS = 60_000;
+export const CLI_TIMEOUT_MS = HOST_CLI_TIMEOUT_MS;
+export const NO_TEMPORARY_FOLDER = 'Could not create a temporary folder';
 
 export type RunCli = (args: string[]) => Promise<unknown>;
 
@@ -39,36 +48,62 @@ function failure(
   );
 }
 
-export function cliRunner(
+function execute(
   cli: string,
-  cwd: string,
-  timeoutMs: number = CLI_TIMEOUT_MS,
+  args: string[],
+  { env, cwd }: HostCliSandbox,
+  timeoutMs: number,
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      cli,
+      args,
+      {
+        cwd,
+        env,
+        timeout: timeoutMs,
+        maxBuffer: 256 * 1024 * 1024,
+        encoding: 'utf8',
+      },
+      (error, stdout, stderr) => {
+        if (error !== null) {
+          reject(failure({ cli, timeoutMs }, error, { stdout, stderr }));
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout) as unknown);
+        } catch {
+          reject(new Error(`${cli} did not return JSON: ${firstLine(stdout)}`));
+        }
+      },
+    );
+  });
+}
+
+export function withHostname(args: string[], host: string): string[] {
+  return args[0] === 'api'
+    ? ['api', '--hostname', host, ...args.slice(1)]
+    : args;
+}
+
+export function cliRunner(
+  target: SandboxTarget,
+  {
+    commands = {},
+    timeoutMs = CLI_TIMEOUT_MS,
+    serverEnv,
+    tempRoot,
+  }: HostCliOptions = {},
 ): RunCli {
-  return (args) =>
-    new Promise((resolve, reject) => {
-      execFile(
-        cli,
-        args,
-        {
-          cwd,
-          timeout: timeoutMs,
-          maxBuffer: 256 * 1024 * 1024,
-          encoding: 'utf8',
-          env: { ...process.env, GH_PROMPT_DISABLED: '1', NO_COLOR: '1' },
-        },
-        (error, stdout, stderr) => {
-          if (error !== null) {
-            reject(failure({ cli, timeoutMs }, error, { stdout, stderr }));
-            return;
-          }
-          try {
-            resolve(JSON.parse(stdout) as unknown);
-          } catch {
-            reject(
-              new Error(`${cli} did not return JSON: ${firstLine(stdout)}`),
-            );
-          }
-        },
-      );
-    });
+  const cli = commands[target.gitHost] ?? CLI_OF[target.gitHost];
+  return async (args) => {
+    const done = await inHostCliSandbox(
+      target,
+      { serverEnv, tempRoot },
+      (sandbox) =>
+        execute(cli, withHostname(args, target.host), sandbox, timeoutMs),
+    );
+    if (!done.ok) throw new Error(NO_TEMPORARY_FOLDER);
+    return done.value;
+  };
 }

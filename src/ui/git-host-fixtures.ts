@@ -1,6 +1,7 @@
 import type {
   CollectionFailure,
   CollectionResponse,
+  MissingToken,
   IssueDetail,
 } from '../git-host/types.ts';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
@@ -113,8 +114,15 @@ export const apiFailure: CollectionFailure = {
 export function collectionResponse(
   collectedAt: string | null = hoursAgo(0.05),
   failures: CollectionFailure[] = [],
+  missingTokens: MissingToken[] = [],
 ): CollectionResponse {
-  return { status: 'ok', refreshSeconds: 3600, collectedAt, failures };
+  return {
+    status: 'ok',
+    refreshSeconds: 3600,
+    collectedAt,
+    failures,
+    missingTokens,
+  };
 }
 
 export function collectionLoaderOf(

@@ -51,3 +51,26 @@ export const CollectionErrors: Story = {
     await expect(within(canvasElement).queryByRole('button')).toBeNull();
   },
 };
+
+export const MissingTokens: Story = {
+  args: {
+    missing: [],
+    failures: [appFailure],
+    missingTokens: [
+      { project: 'example-api', name: 'example-api' },
+      { project: 'shop-web', name: 'Shop web' },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = canvas.getAllByRole('listitem');
+    await expect(lines.map((line) => line.textContent)).toEqual([
+      'Could not read GitHub for example-app: gh not found.',
+      'No git host token for example-api: set one in its settings.',
+      'No git host token for Shop web: set one in its settings.',
+    ]);
+    await expect(
+      canvas.getByRole('link', { name: 'Shop web' }),
+    ).toHaveAttribute('href', '/projects/shop-web');
+  },
+};

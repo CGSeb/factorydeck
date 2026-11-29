@@ -9,6 +9,7 @@ import {
   signedInAuth,
 } from '../test/skill-source.ts';
 import { type OverviewSource, createApp } from './app.ts';
+import type { AuthSource } from './auth-routes.ts';
 import type { GitHostSource } from './git-host-routes.ts';
 import type { SessionSource } from './session-routes.ts';
 
@@ -24,7 +25,7 @@ const sessions: SessionSource = {
   detail: () => Promise.reject(new Error('Not used')),
 };
 
-function app(gitHost: GitHostSource, up = true) {
+function app(gitHost: GitHostSource, up = true, auth = signedInAuth) {
   return createApp({
     checkDatabase: () => Promise.resolve(up),
     uiDir: '/nonexistent/factorydeck-ui',
@@ -35,7 +36,7 @@ function app(gitHost: GitHostSource, up = true) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost,
-    auth: signedInAuth,
+    auth,
     stats: unusedStats,
   });
 }
@@ -50,6 +51,7 @@ const status: CollectionStatus = {
       reason: 'glab not found',
     },
   ],
+  missingTokens: [],
 };
 
 describe('/api/git-host', () => {
@@ -80,6 +82,37 @@ describe('/api/git-host', () => {
     }).request('/api/git-host/refresh', { method: 'POST' });
     expect(response.status).toBe(200);
     expect(events).toEqual(['refresh', 'status']);
+  });
+
+  it('tells the status whether the viewer is a manager', async () => {
+    const viewers: unknown[] = [];
+    const source: GitHostSource = {
+      status: (viewer) => {
+        viewers.push(viewer);
+        return Promise.resolve(status);
+      },
+      refresh: () => Promise.resolve(),
+    };
+    const dev: AuthSource = {
+      ...signedInAuth,
+      authenticate: () =>
+        Promise.resolve({
+          id: 2,
+          email: 'grace@example.test',
+          name: 'Grace',
+          role: 'dev',
+        }),
+    };
+    await app(source).request('/api/git-host');
+    await app(source, true, dev).request('/api/git-host');
+    await app(source, true, dev).request('/api/git-host/refresh', {
+      method: 'POST',
+    });
+    expect(viewers).toEqual([
+      { manager: true },
+      { manager: false },
+      { manager: false },
+    ]);
   });
 
   it('says when the database is unreachable', async () => {

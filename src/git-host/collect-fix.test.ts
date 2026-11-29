@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostProject, gitHostRequest } from '../db/schema.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { T2, addProject, calls, remoteOfRoot } from '../test/git-host.ts';
 import {
   closed,
@@ -45,7 +44,6 @@ describe('reading the fix lines of reports already stored', () => {
       });
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
@@ -63,7 +61,6 @@ describe('reading the fix lines of reports already stored', () => {
 
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     const later = await calls(root);

@@ -1,8 +1,7 @@
-import { desc, eq, isNotNull, max, sql } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { UNASSIGNED_PROJECT, project, projectSession } from '../db/schema.ts';
-import type { FactoryCheck } from '../ingest/factory.ts';
-import { folderName } from '../projects/label.ts';
+import { project } from '../db/schema.ts';
+import { projectNames } from '../projects/names.ts';
 import {
   NO_SECRET_KEY,
   gitHostOf,
@@ -10,7 +9,6 @@ import {
   repositoryPathOf,
 } from '../team/git-host-token.ts';
 import {
-  CLI_OF,
   type GitHostKind,
   type HostCliOptions,
   type RunHostCli,
@@ -30,12 +28,16 @@ import {
   saveRunFinished,
   saveSuccess,
 } from './store.ts';
-import { type CollectionFailure, failureMessage } from './types.ts';
+import {
+  type CollectionFailure,
+  type MissingToken,
+  failureMessage,
+  missingTokenMessage,
+} from './types.ts';
 
 export const TOKEN_UNREADABLE = 'Token cannot be decrypted: set it again';
 
 export interface CollectOptions {
-  hasFactory: FactoryCheck;
   secretKey: SecretKey;
   hostCli?: HostCliOptions;
   runHostCli?: RunHostCli;
@@ -48,54 +50,53 @@ export interface CollectResult {
   issues: number;
   requests: number;
   failures: CollectionFailure[];
+  missingTokens: MissingToken[];
 }
 
 interface TokenProject {
   id: number;
+  slug: string;
+  name: string;
   remote: string;
   gitHost: GitHostKind;
   ciphertext: string;
 }
 
-interface CollectedRoot {
-  root: string;
-  project: TokenProject;
+interface Targets {
+  collected: TokenProject[];
+  missingTokens: MissingToken[];
 }
 
-async function tokenRoots(
-  db: Database,
-  hasFactory: FactoryCheck,
-): Promise<CollectedRoot[]> {
-  const lastAt = max(projectSession.lastAt);
-  const rows = await db
-    .select({
-      root: projectSession.root,
-      id: project.id,
-      remote: project.remote,
-      storedGitHost: project.gitHost,
-      ciphertext: project.tokenCiphertext,
-    })
-    .from(projectSession)
-    .innerJoin(project, eq(project.slug, projectSession.project))
-    .where(isNotNull(project.tokenCiphertext))
-    .groupBy(
-      projectSession.root,
-      project.id,
-      project.remote,
-      project.gitHost,
-      project.tokenCiphertext,
-    )
-    .orderBy(sql`${desc(lastAt)} nulls last`, projectSession.root);
-  const chosen = new Set<string>();
-  const roots: CollectedRoot[] = [];
-  for (const { root, id, remote, storedGitHost, ciphertext } of rows) {
+async function targets(db: Database): Promise<Targets> {
+  const [rows, names] = await Promise.all([
+    db
+      .select({
+        id: project.id,
+        slug: project.slug,
+        remote: project.remote,
+        storedGitHost: project.gitHost,
+        ciphertext: project.tokenCiphertext,
+      })
+      .from(project)
+      .orderBy(asc(project.slug)),
+    projectNames(db),
+  ]);
+  const order = new Map(
+    names.options().map((option, index) => [option.project, index]),
+  );
+  const rank = (slug: string): number => order.get(slug) ?? order.size;
+  rows.sort((a, b) => rank(a.slug) - rank(b.slug));
+  const result: Targets = { collected: [], missingTokens: [] };
+  for (const { id, slug, remote, storedGitHost, ciphertext } of rows) {
+    const name = names.label(slug);
     const gitHost = gitHostOf(remote, storedGitHost);
-    if (ciphertext === null || gitHost === null || chosen.has(remote)) continue;
-    if (root === UNASSIGNED_PROJECT || !(await hasFactory(root))) continue;
-    chosen.add(remote);
-    roots.push({ root, project: { id, remote, gitHost, ciphertext } });
+    if (ciphertext === null || gitHost === null) {
+      result.missingTokens.push({ project: slug, name });
+      continue;
+    }
+    result.collected.push({ id, slug, name, remote, gitHost, ciphertext });
   }
-  return roots.sort((a, b) => (a.root < b.root ? -1 : a.root > b.root ? 1 : 0));
+  return result;
 }
 
 async function changesOf(
@@ -147,60 +148,59 @@ interface Run {
   runHostCli: RunHostCli;
   hostCli: HostCliOptions;
   timeoutMs: number;
-  factories: Map<number, Promise<RemoteFactory>>;
 }
 
-function remoteFactory(
+type ReadFactory =
+  | { ok: true; token: string; factory: Extract<RemoteFactory, { ok: true }> }
+  | { ok: false; reason: string };
+
+async function remoteFactory(
   run: Run,
   { id, remote, gitHost, ciphertext }: TokenProject,
-): Promise<RemoteFactory> {
-  const known = run.factories.get(id);
-  if (known !== undefined) return known;
-  const read = (async (): Promise<RemoteFactory> => {
-    if (run.secretKey.status !== 'ok') {
-      return { ok: false, reason: NO_SECRET_KEY };
-    }
-    const token = decryptToken(run.secretKey.key, id, ciphertext);
-    if (token === undefined) return { ok: false, reason: TOKEN_UNREADABLE };
-    const target = {
-      gitHost,
-      host: hostOf(remote),
-      path: repositoryPathOf(remote),
-    };
-    return readRemoteFactory(run.runHostCli, target, token);
-  })();
-  run.factories.set(id, read);
-  return read;
+): Promise<ReadFactory> {
+  if (run.secretKey.status !== 'ok')
+    return { ok: false, reason: NO_SECRET_KEY };
+  const token = decryptToken(run.secretKey.key, id, ciphertext);
+  if (token === undefined) return { ok: false, reason: TOKEN_UNREADABLE };
+  const target = {
+    gitHost,
+    host: hostOf(remote),
+    path: repositoryPathOf(remote),
+  };
+  const factory = await readRemoteFactory(run.runHostCli, target, token);
+  return factory.ok ? { ok: true, token, factory } : factory;
 }
 
 function readerFor(
   run: Run,
   { gitHost, remote }: TokenProject,
-  root: string,
+  token: string,
 ): GitHostReader {
-  const cli = run.hostCli.commands?.[gitHost] ?? CLI_OF[gitHost];
-  const runCli = cliRunner(cli, root, run.timeoutMs);
+  const runCli = cliRunner(
+    { gitHost, host: hostOf(remote), token },
+    { ...run.hostCli, timeoutMs: run.timeoutMs },
+  );
   const repository = repositoryPathOf(remote);
   return gitHost === 'github'
     ? githubReader(runCli, repository)
     : gitlabReader(runCli, repository);
 }
 
-async function collectRoot(
+async function collectProject(
   run: Run,
-  { root, project: target }: CollectedRoot,
+  target: TokenProject,
   startedAt: Date,
 ): Promise<Outcome> {
   const { db } = run;
   const { gitHost } = target;
   try {
-    const factory = await remoteFactory(run, target);
-    if (!factory.ok) throw new Error(factory.reason);
+    const read = await remoteFactory(run, target);
+    if (!read.ok) throw new Error(read.reason);
     const repository = target.remote.toLowerCase();
     const state = await projectState(db, target.remote);
     const replace = readsInFull(state, gitHost, repository);
     const since = replace || state === undefined ? null : state.syncedFrom;
-    const reader = readerFor(run, target, root);
+    const reader = readerFor(run, target, read.token);
     const changes = await changesOf(db, target.remote, reader, since);
     await saveSuccess(db, target.remote, {
       gitHost,
@@ -208,21 +208,21 @@ async function collectRoot(
       startedAt,
       replace,
       changes,
-      settings: factory.settings,
+      settings: read.factory.settings,
     });
     return { changes };
   } catch (error) {
     const reason = reasonOf(error);
     await saveFailure(db, target.remote, gitHost, reason);
-    const name = folderName(root);
-    return { failure: { project: root, name, gitHost, reason } };
+    return {
+      failure: { project: target.slug, name: target.name, gitHost, reason },
+    };
   }
 }
 
 export async function collect(
   db: Database,
   {
-    hasFactory,
     secretKey,
     hostCli = {},
     runHostCli = hostCliRunner(hostCli),
@@ -230,22 +230,17 @@ export async function collect(
     now = () => new Date(),
   }: CollectOptions,
 ): Promise<CollectResult> {
+  const { collected, missingTokens } = await targets(db);
   const result: CollectResult = {
     projects: 0,
     issues: 0,
     requests: 0,
     failures: [],
+    missingTokens,
   };
-  const run: Run = {
-    db,
-    secretKey,
-    runHostCli,
-    hostCli,
-    timeoutMs,
-    factories: new Map(),
-  };
-  for (const root of await tokenRoots(db, hasFactory)) {
-    const outcome = await collectRoot(run, root, now());
+  const run: Run = { db, secretKey, runHostCli, hostCli, timeoutMs };
+  for (const target of collected) {
+    const outcome = await collectProject(run, target, now());
     if ('failure' in outcome) {
       result.failures.push(outcome.failure);
       continue;
@@ -263,4 +258,8 @@ export function collectSummary(result: CollectResult): string[] {
     `Collected ${String(result.projects)} projects: ${String(result.issues)} issues and ${String(result.requests)} pull or merge requests updated.`,
     ...result.failures.map(failureMessage),
   ];
+}
+
+export function missingTokenLines(result: CollectResult): string[] {
+  return result.missingTokens.map(missingTokenMessage);
 }

@@ -33,7 +33,10 @@ export const fakeHostCli: RunHostCli = async ({
   const data = await fakeData(token);
   if (data === undefined) return { ok: false, failure: 'unauthorized' };
   if (data.log !== undefined) {
-    await appendFile(data.log, `${JSON.stringify({ args, cwd: tmpdir() })}\n`);
+    await appendFile(
+      data.log,
+      `${JSON.stringify({ args, cwd: tmpdir(), factory: true })}\n`,
+    );
   }
   const answer = fakeFactoryAnswer(data, dirname(dirname(token)), args);
   if (answer?.status !== 200) return { ok: false, failure: 'not-found' };

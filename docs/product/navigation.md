@@ -54,6 +54,7 @@ A warning banner above the content of every page lists, one line per project in 
 
 - `Factory configuration not found for <project name>: <root>/docs/agents/factory.yml. Its data is kept, but new sessions are no longer read.`, as information only, without a button;
 - `Could not read <GitHub|GitLab> for <project name>: <reason>.` for a failed collection, without a button.
+- to a manager only, after the failure lines, `No git host token for <project name>: set one in its settings.` for each project of `/projects` without a [git host token](projects.md#git-host-token) and without a failure line, the project name linking to its settings page `/projects/<slug>`, without a button.
 
 ## First-manager screen
 

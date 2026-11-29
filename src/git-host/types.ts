@@ -172,9 +172,15 @@ export interface CollectionFailure {
   reason: string;
 }
 
+export interface MissingToken {
+  project: string;
+  name: string;
+}
+
 export interface CollectionStatus {
   collectedAt: string | null;
   failures: CollectionFailure[];
+  missingTokens: MissingToken[];
 }
 
 export type CollectionResponse =
@@ -188,4 +194,10 @@ export function failureMessage({
 }: Pick<CollectionFailure, 'name' | 'gitHost' | 'reason'>): string {
   const host = gitHost === null ? 'the git host' : GIT_HOST_LABELS[gitHost];
   return `Could not read ${host} for ${name}: ${reason.replace(/\.+$/, '')}.`;
+}
+
+export function missingTokenMessage({
+  name,
+}: Pick<MissingToken, 'name'>): string {
+  return `No git host token for ${name}`;
 }

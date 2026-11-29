@@ -3,7 +3,6 @@ import type { Database } from '../db/client.ts';
 import { giveDemoTokens } from './projects.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { ingest } from '../ingest/ingest.ts';
 import { autonomyStats } from '../stats/autonomy.ts';
 import { bugStats } from '../stats/bugs.ts';
@@ -25,7 +24,7 @@ beforeEach(async () => {
   await writeDemoSessions(folder, NOW, projects);
   await ingest(db, folder);
   await giveDemoTokens(db, projects);
-  await collect(db, { ...(await fakeCollection()), hasFactory });
+  await collect(db, await fakeCollection());
 });
 
 afterEach(async () => {

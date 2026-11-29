@@ -12,7 +12,6 @@ import type { Database } from '../db/client.ts';
 import { featureDetail, listFeatures } from '../features/query.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { ingest } from '../ingest/ingest.ts';
 import { usageOverview } from '../overview/query.ts';
 import { loadWorkflowConfig } from '../roles/config.ts';
@@ -193,7 +192,7 @@ describe('demo sessions with the git host collected', () => {
 
   beforeAll(async () => {
     await openDemo();
-    collected = await collect(db, { ...(await fakeCollection()), hasFactory });
+    collected = await collect(db, await fakeCollection());
   });
 
   afterAll(closeDemo);

@@ -8,7 +8,6 @@ import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
 import { issueDetail } from '../git-host/query.ts';
 import type { IssueOutcome } from '../git-host/types.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { T1, T2, addProject, ghIssue, ghRequest, success } from './git-host.ts';
 import { createTestDatabase } from './postgres.ts';
 
@@ -111,7 +110,6 @@ export function outcomeContext(): OutcomeContext {
       const root = await addProject(database(), work, 'app', data);
       const result = await collect(database(), {
         ...(await fakeCollection()),
-        hasFactory,
         now: () => now,
       });
       expect(result.failures).toEqual([]);

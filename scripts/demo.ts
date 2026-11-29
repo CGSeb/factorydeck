@@ -22,7 +22,7 @@ import {
   writeDemoSessions,
 } from '../src/demo/sessions.ts';
 import { collect, collectSummary } from '../src/git-host/collect.ts';
-import { factoryFile, hasFactory } from '../src/ingest/factory.ts';
+import { factoryFile } from '../src/ingest/factory.ts';
 import { ingest, summaryLine } from '../src/ingest/ingest.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -83,9 +83,7 @@ try {
   if (!values['no-projects']) await addDemoProjects(db, now, projects);
   console.log(summaryLine(await ingest(db, folder, { codexFolder })));
   console.log(
-    collectSummary(await collect(db, { ...fakeCollection, hasFactory })).join(
-      '\n',
-    ),
+    collectSummary(await collect(db, { ...fakeCollection })).join('\n'),
   );
   if (values['lost-factory']) {
     await rm(factoryFile(demoProjectRoot(projects, EXAMPLE_API)));

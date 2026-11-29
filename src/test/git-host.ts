@@ -36,11 +36,20 @@ export async function remoteOfRoot(
   return found.remote;
 }
 
-const CallSchema = z.object({ args: z.array(z.string()), cwd: z.string() });
+const CallSchema = z.object({
+  args: z.array(z.string()),
+  cwd: z.string(),
+  factory: z.boolean().optional(),
+  env: z.array(z.string()).optional(),
+  token: z.string().optional(),
+});
 
-async function loggedCalls(
-  root: string,
-): Promise<{ args: string[]; cwd: string }[]> {
+interface Call {
+  args: string[];
+  cwd: string;
+}
+
+async function logged(root: string): Promise<z.infer<typeof CallSchema>[]> {
   const text = await readFile(join(root, 'calls.log'), 'utf8').catch(() => '');
   return text
     .split('\n')
@@ -48,20 +57,34 @@ async function loggedCalls(
     .map((line) => CallSchema.parse(JSON.parse(line)));
 }
 
-export async function calls(
+async function loggedCalls(root: string, factory: boolean): Promise<Call[]> {
+  return (await logged(root))
+    .filter((call) => (call.factory === true) === factory)
+    .map(({ args, cwd }) => ({ args, cwd }));
+}
+
+export async function cliCalls(
   root: string,
-): Promise<{ args: string[]; cwd: string }[]> {
-  return (await loggedCalls(root)).filter(
-    (call) => !call.args.includes('--hostname'),
+): Promise<{ args: string[]; env: string[]; token: string }[]> {
+  return (await logged(root)).flatMap(({ args, env, token }) =>
+    env === undefined || token === undefined ? [] : [{ args, env, token }],
   );
 }
 
-export async function hostCalls(
-  root: string,
-): Promise<{ args: string[]; cwd: string }[]> {
-  return (await loggedCalls(root)).filter((call) =>
-    call.args.includes('--hostname'),
-  );
+function withoutHostname(args: string[]): string[] {
+  const at = args.indexOf('--hostname');
+  return at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)];
+}
+
+export async function calls(root: string): Promise<Call[]> {
+  return (await loggedCalls(root, false)).map(({ args, cwd }) => ({
+    args: withoutHostname(args),
+    cwd,
+  }));
+}
+
+export function hostCalls(root: string): Promise<Call[]> {
+  return loggedCalls(root, true);
 }
 
 export const T0 = '2026-03-01T10:00:00Z';

@@ -60,7 +60,7 @@ function inherited(serverEnv: NodeJS.ProcessEnv): Record<string, string> {
 }
 
 function tokenEnv(
-  { gitHost, host, token }: HostCliCall,
+  { gitHost, host, token }: Pick<HostCliCall, 'gitHost' | 'host' | 'token'>,
   configDir: string,
 ): Record<string, string> {
   if (gitHost === 'github') {
@@ -166,6 +166,40 @@ async function temporaryFolders(root: string): Promise<Folders | undefined> {
   }
 }
 
+export interface HostCliSandbox {
+  env: Record<string, string>;
+  cwd: string;
+}
+
+export type SandboxTarget = Pick<HostCliCall, 'gitHost' | 'host' | 'token'>;
+
+export async function inHostCliSandbox<T>(
+  target: SandboxTarget,
+  {
+    serverEnv = process.env,
+    tempRoot = tmpdir(),
+  }: {
+    serverEnv?: NodeJS.ProcessEnv | undefined;
+    tempRoot?: string | undefined;
+  },
+  use: (sandbox: HostCliSandbox) => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false }> {
+  const folders = await temporaryFolders(tempRoot);
+  if (folders === undefined) return { ok: false };
+  const { folder, configDir, workDir } = folders;
+  try {
+    const env = {
+      ...inherited(serverEnv),
+      ...tokenEnv(target, configDir),
+      GH_PROMPT_DISABLED: '1',
+      NO_COLOR: '1',
+    };
+    return { ok: true, value: await use({ env, cwd: workDir }) };
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
 export function hostCliRunner({
   commands = {},
   timeoutMs = HOST_CLI_TIMEOUT_MS,
@@ -173,26 +207,19 @@ export function hostCliRunner({
   tempRoot = tmpdir(),
 }: HostCliOptions = {}): RunHostCli {
   return async (call) => {
-    const folders = await temporaryFolders(tempRoot);
-    if (folders === undefined) return { ok: false, failure: 'unreachable' };
-    const { folder, configDir, workDir } = folders;
-    try {
-      const env = {
-        ...inherited(serverEnv),
-        ...tokenEnv(call, configDir),
-        GH_PROMPT_DISABLED: '1',
-        NO_COLOR: '1',
-      };
-      return await run({
-        command: commands[call.gitHost] ?? CLI_OF[call.gitHost],
-        args: call.args,
-        env,
-        cwd: workDir,
-        timeoutMs,
-        raw: call.raw === true,
-      });
-    } finally {
-      await rm(folder, { recursive: true, force: true });
-    }
+    const done = await inHostCliSandbox(
+      call,
+      { serverEnv, tempRoot },
+      ({ env, cwd }) =>
+        run({
+          command: commands[call.gitHost] ?? CLI_OF[call.gitHost],
+          args: call.args,
+          env,
+          cwd,
+          timeoutMs,
+          raw: call.raw === true,
+        }),
+    );
+    return done.ok ? done.value : { ok: false, failure: 'unreachable' };
   };
 }

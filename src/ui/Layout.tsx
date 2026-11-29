@@ -9,6 +9,7 @@ import {
 import type {
   CollectionFailure,
   CollectionResponse,
+  MissingToken,
 } from '../git-host/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type { FactoryResponse, MissingFactory } from '../projects/types.ts';
@@ -151,13 +152,33 @@ export const renderRouterLink: RenderLink = ({ href, ...props }) => (
   <Link to={href} {...props} />
 );
 
+interface BannerLines {
+  missing: MissingFactory[];
+  failures: CollectionFailure[];
+  missingTokens: MissingToken[];
+}
+
+function bannerLines(
+  factory: Extract<FactoryResponse, { status: 'ok' }> | undefined,
+  collected: Extract<CollectionResponse, { status: 'ok' }> | undefined,
+): BannerLines {
+  return {
+    missing: factory?.missing ?? [],
+    failures: collected?.failures ?? [],
+    missingTokens: collected?.missingTokens ?? [],
+  };
+}
+
+function hasLines(banner: BannerLines): boolean {
+  return Object.values(banner).some((lines: unknown[]) => lines.length > 0);
+}
+
 function viewOf(
   status: FactoryResponse | undefined,
   collection: CollectionResponse | undefined,
 ): {
   collectedAt: string | null | undefined;
-  missing: MissingFactory[];
-  failures: CollectionFailure[];
+  banner: BannerLines;
   projects: ProjectOption[];
   welcome: boolean;
 } {
@@ -165,8 +186,7 @@ function viewOf(
   const collected = okOrUndefined(collection);
   return {
     collectedAt: collected?.collectedAt,
-    missing: factory?.missing ?? [],
-    failures: collected?.failures ?? [],
+    banner: bannerLines(factory, collected),
     projects: factory?.projects ?? [],
     welcome: factory?.hasSessions === false,
   };
@@ -251,7 +271,7 @@ export function Layout({
     version + loads,
   );
   const bugTickets = useBugTickets(status);
-  const { collectedAt, missing, failures, projects, welcome } = viewOf(
+  const { collectedAt, banner, projects, welcome } = viewOf(
     status,
     collection.status,
   );
@@ -274,8 +294,8 @@ export function Layout({
         account={account}
       />
       <div className="fd-shell-content">
-        {missing.length + failures.length > 0 && (
-          <FactoryBanner missing={missing} failures={failures} />
+        {hasLines(banner) && (
+          <FactoryBanner {...banner} renderLink={renderRouterLink} />
         )}
         <main
           className={`fd-column fd-main${welcome ? ' fd-main-welcome' : ''}`}
