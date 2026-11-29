@@ -27,7 +27,7 @@ const LOCK_NOT_AVAILABLE = '55P03';
 
 class Busy extends Error {}
 
-function errorCode(error: unknown): string | undefined {
+export function errorCode(error: unknown): string | undefined {
   let current: unknown = error;
   while (typeof current === 'object' && current !== null) {
     if ('code' in current && typeof current.code === 'string') {

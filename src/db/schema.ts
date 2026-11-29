@@ -225,6 +225,16 @@ export const friction = pgTable(
   ],
 );
 
+export const frictionDetail = pgTable('friction_detail', {
+  frictionId: bigint('friction_id', { mode: 'number' })
+    .primaryKey()
+    .references(() => friction.id, { onDelete: 'cascade' }),
+  shell: boolean(),
+  input: text(),
+  output: text().notNull(),
+  outputHead: text('output_head'),
+});
+
 export const skippedFile = pgTable(
   'skipped_file',
   {

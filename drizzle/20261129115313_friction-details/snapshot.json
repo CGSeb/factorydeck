@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0f2261b1-290d-44e3-b4cc-8b526669097c",
+  "prevIds": [
+    "19c227ca-e505-48fe-b701-998eb57586b2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "friction_detail"
+      ],
+      "writes": [
+        "s|tbl|public.friction_detail",
+        "n|tbl|public.friction_detail",
+        "e|tbl|public.friction_detail",
+        "n|rel|public.friction_detail",
+        "n|type|public.friction_detail",
+        "n|rel|public.friction_detail_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "friction_detail"
+      ],
+      "writes": [
+        "s|fk|public.friction_detail.friction_detail_friction_id_friction_id_fkey",
+        "n|fk|public.friction_detail.friction_detail_friction_id_friction_id_fkey",
+        "e|fk|public.friction_detail.friction_detail_friction_id_friction_id_fkey",
+        "n|con|public.friction_detail.friction_detail_friction_id_friction_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.friction_detail",
+        "n|sch|public",
+        "n|tbl|public.friction",
+        "n|sch|public",
+        "n|col|public.friction_detail.friction_id",
+        "n|col|public.friction.id",
+        "e|uniqueness|public.friction.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "friction_detail",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "friction_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "shell",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "input",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "output",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "output_head",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "friction_detail_friction_id_friction_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "friction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "friction",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friction_detail",
+        "name": "friction_detail_pkey",
+        "columns": [
+          "friction_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

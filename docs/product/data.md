@@ -115,7 +115,7 @@ Collection runs at server start, then every `FACTORYDECK_COLLECT_INTERVAL_MINUTE
 
 ## What is stored
 
-Figures and labels, not conversations: token counts, models and times, session titles, sub-agent descriptions, branches, skill and slash command names, closing lines, and for each friction its kind, tool, category, program, exit code, a hash of its command and the command of a refusing hook. No prompt, tool output, command text, error message or file content is stored.
+Figures and labels, not conversations: token counts, models and times, session titles, sub-agent descriptions, branches, skill and slash command names, closing lines, and for each friction its kind, tool, category, program, exit code, a hash of its command and the command of a refusing hook. No prompt or file content is stored, and the local ingestion stores no tool output, command text or error message. The details of a friction sent by a [CLI](cli.md#frictions) are stored with it: the command or input of a tool error, its output and its first lines, or the message of a stop block and its first lines.
 
 Opening the occurrences of a friction row reads their commands and errors from the logs on this computer for that request only; they are never written to the database, a cache, a file or the server's output ([Frictions](frictions.md#occurrences)).
 

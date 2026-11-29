@@ -15,7 +15,11 @@ import {
   TOO_MANY_FILE_KEYS,
   checkOffsetsRequest,
 } from '../cli-ingest/offsets-schema.ts';
-import type { Sender, StoreResult } from '../cli-ingest/store-batch.ts';
+import {
+  type Sender,
+  type StoreResult,
+  errorCode,
+} from '../cli-ingest/store-batch.ts';
 import type { ApiContext } from './api-context.ts';
 import type { CliEnv } from './cli-routes.ts';
 
@@ -26,6 +30,7 @@ export const INGEST_PATH = '/api/cli/ingest';
 export const BUSY = 'Busy, try again';
 export const UPDATE_SERVER = 'Update the server';
 export const PARSER_TOO_OLD = 'Parser too old, update the CLI';
+export const STORE_FAILED = 'Could not store the batch';
 const GZIP = new Set(['gzip', 'x-gzip']);
 const IDENTITY = new Set(['', 'identity']);
 const unzip = promisify(gunzip);
@@ -173,7 +178,13 @@ export function ingestRoute(
     const { account, machine } = c.get('cli');
     const result = await fromDatabase(() =>
       store(checked.batch, { accountId: account.id, machine }),
-    );
+    ).catch((error: unknown) => {
+      console.error(
+        `Could not store a CLI batch (${errorCode(error) ?? 'no code'})`,
+      );
+      return undefined;
+    });
+    if (result === undefined) return c.json({ error: STORE_FAILED }, 500);
     if (result.status === 'unreachable') return c.json(result, 503);
     return storedAnswer(c, result);
   });
