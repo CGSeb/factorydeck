@@ -79,6 +79,21 @@ function shownInstead(
   return undefined;
 }
 
+function withoutCommand(raw: Raw): Parsed {
+  const flag = raw.values['server'];
+  const server = originOf(typeof flag === 'string' ? flag : undefined);
+  if ('message' in server) {
+    return { kind: 'usage', command: undefined, ...server };
+  }
+  return (
+    shownInstead(raw, undefined) ?? {
+      kind: 'usage',
+      command: undefined,
+      message: '',
+    }
+  );
+}
+
 export function parseArguments(argv: string[]): Parsed {
   const raw = read(argv);
   const name = raw.positionals[0];
@@ -90,11 +105,7 @@ export function parseArguments(argv: string[]): Parsed {
   if (name !== undefined && command === undefined) {
     return { kind: 'usage', command, message: `Unknown command: ${name}.` };
   }
-  if (command === undefined) {
-    return (
-      shownInstead(raw, command) ?? { kind: 'usage', command, message: '' }
-    );
-  }
+  if (command === undefined) return withoutCommand(raw);
   const server = serverOf(command, raw);
   if ('message' in server) return { kind: 'usage', command, ...server };
   const shown = shownInstead(raw, command);

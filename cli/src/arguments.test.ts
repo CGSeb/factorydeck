@@ -70,6 +70,24 @@ describe('help', () => {
     expect(ran.stderr[0]).toBe(message);
   });
 
+  it.each([
+    [['--help', '--server', 'ftp://a.test']],
+    [['--version', '--server', 'ftp://a.test']],
+    [['--server', 'ftp://a.test']],
+  ])(
+    'prints an invalid --server URL and the help on stderr without a command in %j',
+    async (argv) => {
+      expect(await runIn(context, argv)).toEqual({
+        code: 2,
+        stdout: [],
+        stderr: [
+          'Invalid server URL: ftp://a.test. It needs http:// or https://.',
+          ...MAIN_HELP,
+        ],
+      });
+    },
+  );
+
   it('prints the help on stderr with exit 2 without a command', async () => {
     expect(await runIn(context, [])).toEqual({
       code: 2,
