@@ -46,7 +46,9 @@ function RoleSource({
   return settings === undefined ? (
     <>{text}</>
   ) : (
-    <Link to={settings}>{text}</Link>
+    <Link className="fd-role-source-link" to={settings}>
+      {text}
+    </Link>
   );
 }
 

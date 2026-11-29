@@ -133,12 +133,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.fd-page-summary a {
+.fd-role-source-link {
   color: var(--fd-link);
   text-decoration: none;
 }
 
-.fd-page-summary a:hover {
+.fd-role-source-link:hover {
   color: var(--fd-link-hover);
 }
 
