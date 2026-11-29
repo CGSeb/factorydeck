@@ -92,6 +92,42 @@ describe('the logs factorydeck push reads', () => {
     );
   });
 
+  it('finds cmd.exe under /mnt/c with a minimal PATH, and skips a missing Windows home', async () => {
+    const windows = path.join(context.homedir, 'windows');
+    context.platform = 'linux';
+    context.procVersion = () => 'Linux version 6.6 microsoft-standard-WSL2';
+    const asked: string[] = [];
+    let profile: string | undefined = 'C:\\Users\\dev\r\n';
+    context.exec = (command, args, cwd) => {
+      asked.push(command);
+      if (command === '/mnt/c/Windows/System32/cmd.exe') {
+        return Promise.resolve(profile);
+      }
+      if (command === 'cmd.exe') return Promise.resolve(undefined);
+      if (command === 'wslpath') return Promise.resolve(`${windows}\n`);
+      return execCommand(command, args, cwd);
+    };
+    await writeSession(context, 's-1', shop.root, ['r1']);
+    await writeLines(
+      path.join(windows, '.claude', 'projects', '-w', 's-win.jsonl'),
+      assistantLine(shop.root, 'r2'),
+    );
+    const ran = await runIn(context, ['push']);
+    expect(asked.slice(0, 3)).toEqual([
+      'cmd.exe',
+      '/mnt/c/Windows/System32/cmd.exe',
+      'wslpath',
+    ]);
+    expect(ran.stdout).toEqual([
+      `${dashboard.origin}: 2 sessions, 2 API calls, 0 frictions sent.`,
+    ]);
+    profile = undefined;
+    await writeSession(context, 's-2', shop.root, ['r3']);
+    expect((await runIn(context, ['push'])).stdout).toEqual([
+      `${dashboard.origin}: 1 sessions, 1 API calls, 0 frictions sent.`,
+    ]);
+  });
+
   it('keeps sending a project whose folder is gone, with the dashboard and remote it had', async () => {
     const log = await writeSession(context, 's-1', shop.root, ['r1']);
     await runIn(context, ['push']);

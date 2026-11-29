@@ -72,6 +72,7 @@ Checks every server that has a token, in parallel, with `GET /api/cli/me`, and p
 
 ```
 https://deck.example.test  Ada ada@example.test  ada-laptop  ok
+Last push: 2026-03-12 10:30, ok
 ```
 
 The line is the origin, the account's name and email, the machine name, and the result: `ok`, `token refused` (`401`), `unreachable` (no answer within 10 seconds, or `503`) or `unexpected answer (HTTP <n>)`. Columns are padded only on a terminal. The account and the machine come from the credentials file, so they show even when the server cannot be reached. `status` never rewrites the file: a refused token stays until `logout` or the next `login`.
@@ -79,6 +80,7 @@ The line is the origin, the account's name and email, the machine name, and the 
 - It exits with code 1 when a server is not `ok`, 0 otherwise.
 - With no token: `Not logged in. Run factorydeck login <url>.` (exit 0).
 - With `--server <url>`, it checks only that server, or prints `Not logged in to <origin>.` (exit 0).
+- Last, it prints the last push of this machine, from `lastPush` of [`state.json`](#files), even with no server logged in and without changing the exit code: `Last push: <YYYY-MM-DD HH:MM>, <result>`, the local time it started, where `<result>` is `ok` (exit code 0), `running` (not finished, and `push.lock` is held by a live process), or `failed (see <CLI folder>/push.log)` (another exit code, or not finished with no live lock). With no push yet: `Last push: never`.
 
 ### factorydeck push
 
@@ -125,7 +127,27 @@ dashboard:
 
 A first `409 Offset mismatch` asks the offsets of the listed logs again and sends them from the server's offset. `<error>` is the answer's `error`, or `Unexpected answer` without one. A refused log is not skipped: it fails again next time.
 
-**One at a time.** A push holds `push.lock` in the CLI folder while it runs. A second push prints `Another push is running.` and exits with code 0; a lock whose process is gone is taken over.
+**One at a time.** A push holds `push.lock` in the CLI folder while it runs. A second push prints `Another push is running.` and exits with code 0; a lock whose process is gone is taken over. Once it holds the lock, a push writes `lastPush.startedAt` to `state.json` and clears `pendingSince`. A manual push that ends with a `pendingSince` (a hook came while it ran) starts a [background push](#from-an-agents-hook), which sends it after the window.
+
+#### From an agent's hook
+
+`factorydeck push --hook` is made for the hooks of a coding agent (a `Stop` hook, Codex `notify`…): it starts the push in a detached background process and exits at once with code 0, printing nothing, whatever happens, so sending never slows down or breaks the agent.
+
+- Under `--hook`, everything exits 0 with no output, usage errors included, and extra arguments are ignored (Codex `notify` appends a JSON argument). Only the command and `--server` are read: a command other than `push`, or an invalid `--server`, starts nothing. `--server <url>` is passed on to the background push.
+- What the agent writes on standard input is read and ignored: drained for at most 1 second or 1 MB, and not read at all on a terminal.
+- The background push is started with the same Node and entry file as the hook, in the user's home folder, with its own output ignored; the CLI folder and the log folders are passed on as absolute paths. A failed start appends `<time> Could not start the push: <error>` to `push.log` and still exits 0.
+- Under WSL with a minimal `PATH`, it finds `cmd.exe` at `/mnt/c/Windows/System32/cmd.exe` (and converts the Windows home itself when `wslpath` is missing); a missing Windows home is skipped.
+
+**The 30-second window.** A background push that finds the last push (`lastPush.startedAt`, manual pushes included) started less than 30 seconds ago does not send at once: it records `pendingSince` in `state.json`, waits until the 30 seconds are over, then sends. A start time in the future (a clock change) does not wait. A background push that finds another push running records `pendingSince` and ends at once. A push that ends with a `pendingSince` recorded since it started runs once more after its window, so a burst of hook calls sends once, then once more with everything that came during it, and the end of a session always goes.
+
+**The log.** The background push writes its summary and errors to `push.log` in the CLI folder, one line each: `<ISO 8601 UTC time> <line>`, errors prefixed `error:`, for example:
+
+```
+2026-03-12T09:30:04.000Z https://deck.example.test: 2 sessions, 41 API calls, 3 frictions sent.
+2026-03-12T09:31:10.000Z error: Could not reach https://deck.example.test, will send next time.
+```
+
+Skips (the window, a running push) are not logged. Only the push that holds `push.lock` trims the log, at the end of each run, by an atomic rewrite to its last 1000 lines; a failed start appends a single line.
 
 ### Help and exit codes
 
@@ -160,6 +182,8 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
 }
 ```
 
+`push.log` there holds the lines of the [background push](#from-an-agents-hook), kept to the last 1000.
+
 `state.json` there holds what [`push`](#factorydeck-push) last had accepted, written atomically the same way:
 
 ```json
@@ -185,13 +209,15 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
     "startedAt": "2026-03-12T09:30:00.000Z",
     "finishedAt": "2026-03-12T09:30:04.000Z",
     "exitCode": 0
-  }
+  },
+  "pendingSince": null
 }
 ```
 
 - Per server origin and file key: the `readTo` and reader state last accepted, the parser version the server keeps for that key (the batch's after a thread sent from `0`, the stored one after a later thread), and the log's `size` when it was all sent (the `readTo` while a split log is still being sent).
 - `projects`: the `dashboard.url` origin and normalised remote of each root last pushed, used once its folder is gone.
-- `lastPush`: when the last push started and ended, and its exit code.
+- `lastPush`: when the last push started and ended, and its exit code; `finishedAt` and `exitCode` are `null` while it runs.
+- `pendingSince`: when a hook push was first skipped by the window or by a running push since the last push started, or `null`; a missing `pendingSince` counts as `null`.
 - A missing or unreadable `state.json` counts as no state: the server's offsets are used.
 
 `credentials.json` is written atomically (a temporary file with mode `600`, then a rename), and read again right before each write, so two logins at once keep both servers. A missing or empty file holds no server. A file that cannot be read or is not valid prints `Could not read <path>.`, exits with code 1, and is left as it is; one that cannot be written prints `Could not write <path>.` with exit 1.

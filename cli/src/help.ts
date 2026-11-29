@@ -48,7 +48,8 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     'Usage: factorydeck status',
     '',
     'Lists each server this machine is logged in to: its address, the account,',
-    'the machine name, and ok or why the server refuses the token.',
+    'the machine name, and ok or why the server refuses the token, then the time',
+    'and result of the last push.',
     '',
     'Options:',
     '  --server <url>  Show only this server',
@@ -62,5 +63,7 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     '',
     'Options:',
     '  --server <url>  Send only the projects whose dashboard.url is this server',
+    '  --hook          Push in the background and return at once, for agent hooks;',
+    '                  the push writes its summary and errors to push.log',
   ],
 };

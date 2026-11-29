@@ -144,13 +144,14 @@ describe('factorydeck status', () => {
     const ran = await runIn(context, ['status']);
     expect(ran.code).toBe(1);
     expect(ran.stderr).toEqual([]);
-    expect(ran.stdout).toEqual(
-      [
+    expect(ran.stdout).toEqual([
+      ...[
         `${down}  Bo bo@example.test  desk  unreachable`,
         `${server.origin}  Ada ada@example.test  test-laptop  ok`,
         `${refused}  Ada ada@example.test  test-laptop  token refused`,
       ].sort(),
-    );
+      'Last push: never',
+    ]);
   });
 
   it('never rewrites the file, and keeps a refused token', async () => {
@@ -175,6 +176,7 @@ describe('factorydeck status', () => {
     expect(ran.stdout).toEqual([
       `${server.origin.padEnd(width)}  Ada ada@example.test  m1         ok`,
       `${second}  Bo bo@example.test    machine-2  ok`,
+      'Last push: never',
     ]);
   });
 
@@ -195,6 +197,7 @@ describe('factorydeck status', () => {
         code: 1,
         stdout: [
           `${server.origin}  Ada ada@example.test  test-laptop  ${result}`,
+          'Last push: never',
         ],
         stderr: [],
       });
@@ -204,7 +207,10 @@ describe('factorydeck status', () => {
   it('says when no server has a token', async () => {
     expect(await runIn(context, ['status'])).toEqual({
       code: 0,
-      stdout: ['Not logged in. Run factorydeck login <url>.'],
+      stdout: [
+        'Not logged in. Run factorydeck login <url>.',
+        'Last push: never',
+      ],
       stderr: [],
     });
   });
@@ -222,6 +228,7 @@ describe('factorydeck status', () => {
     ]);
     expect(ran.stdout).toEqual([
       `${server.origin}  Ada ada@example.test  test-laptop  ok`,
+      'Last push: never',
     ]);
     const missing = await runIn(context, [
       'status',
@@ -230,7 +237,7 @@ describe('factorydeck status', () => {
     ]);
     expect(missing).toEqual({
       code: 0,
-      stdout: ['Not logged in to https://c.example.test.'],
+      stdout: ['Not logged in to https://c.example.test.', 'Last push: never'],
       stderr: [],
     });
   });

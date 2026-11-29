@@ -4,7 +4,8 @@ import { CredentialsError } from './credentials.ts';
 import { COMMAND_HELP, type CommandName, MAIN_HELP } from './help.ts';
 import { login } from './login.ts';
 import { logout } from './logout.ts';
-import { push } from './push/push.ts';
+import { HOOK_FLAG, backgroundPush, hookPush } from './push/background.ts';
+import { BACKGROUND_FLAG, push } from './push/push.ts';
 import { status } from './status.ts';
 import { VERSION_LINES } from './version.ts';
 
@@ -28,6 +29,8 @@ function dispatch(
 }
 
 export async function run(argv: string[], context: Context): Promise<number> {
+  if (argv.includes(HOOK_FLAG)) return hookPush(argv, context);
+  if (argv.includes(BACKGROUND_FLAG)) return backgroundPush(argv, context);
   const parsed = parseArguments(argv);
   const { output } = context;
   if (parsed.kind === 'version') {

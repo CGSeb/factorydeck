@@ -21,6 +21,8 @@ export interface Context extends HomeSource, BrowserSource, Http {
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   launch: Launch;
+  startBackground: (args: string[]) => Promise<void>;
+  drainInput: () => Promise<void>;
   output: Output;
 }
 

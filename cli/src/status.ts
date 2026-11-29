@@ -1,7 +1,9 @@
 import type { Context } from './context.ts';
 import { type ServerEntry, readCredentials } from './credentials.ts';
-import { credentialsPath } from './home.ts';
+import { credentialsPath, homeFile } from './home.ts';
 import { type Answer, request } from './http.ts';
+import { lockHeld } from './push/lock.ts';
+import { type PushState, readState } from './push/state.ts';
 
 const OK = 'ok';
 
@@ -53,6 +55,38 @@ function selected(
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
+function two(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function localMinute(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  return `${day} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+async function pushResult(
+  lastPush: NonNullable<PushState['lastPush']>,
+  context: Context,
+): Promise<string> {
+  if (lastPush.exitCode === 0) return OK;
+  if (
+    lastPush.exitCode === null &&
+    (await lockHeld(homeFile(context, 'push.lock')))
+  ) {
+    return 'running';
+  }
+  return `failed (see ${homeFile(context, 'push.log')})`;
+}
+
+export async function lastPushLine(context: Context): Promise<string> {
+  const { lastPush } = await readState(homeFile(context, 'state.json'));
+  if (lastPush === null) return 'Last push: never';
+  const result = await pushResult(lastPush, context);
+  return `Last push: ${localMinute(lastPush.startedAt)}, ${result}`;
+}
+
 export async function status(
   only: string | undefined,
   context: Context,
@@ -65,6 +99,7 @@ export async function status(
         ? 'Not logged in. Run factorydeck login <url>.'
         : `Not logged in to ${only}.`,
     );
+    context.output.out(await lastPushLine(context));
     return 0;
   }
   const rows = await Promise.all(
@@ -73,5 +108,6 @@ export async function status(
   for (const line of formatRows(rows, context.output.terminal)) {
     context.output.out(line);
   }
+  context.output.out(await lastPushLine(context));
   return rows.every((row) => row[3] === OK) ? 0 : 1;
 }

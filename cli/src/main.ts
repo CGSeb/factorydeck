@@ -2,10 +2,12 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
+import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Context } from './context.ts';
 import { execCommand } from './exec.ts';
-import { HOME_VARIABLE, cliHome } from './home.ts';
+import { drainInput } from './input.ts';
+import { HOME_VARIABLE, type HomeSource, cliHome } from './home.ts';
 import { run } from './run.ts';
 
 const EXIT_INTERRUPTED = 130;
@@ -35,6 +37,27 @@ function launch(command: string, args: string[]): Promise<boolean> {
   });
 }
 
+function startBackground(args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [...process.execArgv, path.resolve(process.argv[1] ?? ''), ...args],
+      { detached: true, stdio: 'ignore', windowsHide: true, cwd: homedir() },
+    );
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+function absoluteFolder(name: string, source: HomeSource): void {
+  const value = (process.env[name] ?? '').trim();
+  if (value === '' || value === '~' || value.startsWith('~/')) return;
+  process.env[name] = path.resolve(source.cwd, value);
+}
+
 function context(): Context {
   const source = {
     env: process.env,
@@ -45,6 +68,8 @@ function context(): Context {
   if ((process.env[HOME_VARIABLE] ?? '').trim() !== '') {
     process.env[HOME_VARIABLE] = cliHome(source);
   }
+  absoluteFolder('CLAUDE_PROJECTS_DIR', source);
+  absoluteFolder('CODEX_SESSIONS_DIR', source);
   return {
     ...source,
     procVersion,
@@ -56,6 +81,8 @@ function context(): Context {
     now: () => Date.now(),
     sleep: (ms) => delay(ms),
     launch,
+    startBackground,
+    drainInput: () => drainInput(process.stdin),
     output: {
       out: (line) => process.stdout.write(`${line}\n`),
       err: (line) => process.stderr.write(`${line}\n`),
