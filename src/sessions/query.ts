@@ -106,7 +106,7 @@ function summaryOf(
     gitBranches: texts(row['git_branches']),
     workItem:
       lastMarker(markers, id)?.workItem ??
-      workItemOf(rulesFor(config, text(row['root']), project), {
+      workItemOf(rulesFor(config, project), {
         branch: gitBranch,
         title,
       }),
@@ -275,7 +275,7 @@ async function storedSessionDetail(
     names,
   );
   const agents = subAgentsOf(agentRows, usageRows, summary, {
-    rules: rulesFor(config, text(row['root']), text(row['project'])),
+    rules: rulesFor(config, text(row['project'])),
     markers,
   });
   const { project, workItem } = summary;

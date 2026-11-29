@@ -31,7 +31,7 @@ function roleOfRow(
 ): string {
   const subAgent = text(row['sub_agent']);
   if (subAgent === '') return markerOfRow(markers, row)?.role ?? MAIN_ROLE;
-  return roleOf(rulesFor(config, text(row['root']), text(row['project'])), {
+  return roleOf(rulesFor(config, text(row['project'])), {
     agentType: text(row['agent_type']),
     description: text(row['description']),
   });

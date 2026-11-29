@@ -1,6 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import { type Server, createServer } from 'node:net';
-import { writeFile } from 'node:fs/promises';
+import type { Server } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashPassword } from '../auth/secrets.ts';
@@ -14,45 +12,14 @@ import {
   sessionsFolder,
   writeLog,
 } from '../test/session-logs.ts';
-
-const MAIN = join(import.meta.dirname, 'main.ts');
-const DATABASE_URL = 'postgres://user:secret@127.0.0.1:1/factorydeck';
-
-interface Run {
-  child: ChildProcess;
-  output: () => string;
-  exited: Promise<number | null>;
-}
-
-function start(env: Record<string, string>): Run {
-  const child = spawn(process.execPath, [MAIN], {
-    env: { PATH: process.env.PATH, ...env },
-  });
-  let output = '';
-  child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
-  const exited = new Promise<number | null>((resolve) =>
-    child.once('exit', resolve),
-  );
-  return { child, output: () => output, exited };
-}
-
-function occupy(): Promise<Server> {
-  return new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => resolve(server));
-  });
-}
-
-function portOf(server: Server): number {
-  const address = server.address();
-  return typeof address === 'object' && address ? address.port : 0;
-}
-
-async function waitFor(check: () => boolean): Promise<void> {
-  for (let i = 0; i < 100 && !check(); i++) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
+import {
+  DATABASE_URL,
+  type Run,
+  occupy,
+  portOf,
+  start,
+  waitFor,
+} from '../test/server-process.ts';
 
 const running: Run[] = [];
 const occupied: Server[] = [];
@@ -106,20 +73,6 @@ describe('pnpm start', () => {
     expect(run.output()).toContain('FACTORYDECK_PORT');
     expect(run.output()).toContain('FACTORYDECK_INGEST_INTERVAL_SECONDS');
     expect(run.output()).toContain('FACTORYDECK_INACTIVE_AFTER_MINUTES');
-  });
-
-  it('exits with code 1 listing every error of an invalid configuration', async () => {
-    const folder = await sessionsFolder();
-    const config = join(folder, 'factorydeck.yml');
-    await writeFile(
-      config,
-      'version: 1\ncolour: blue\nprojects:\n  code/app: {}\n',
-    );
-    const run = start({ DATABASE_URL, FACTORYDECK_CONFIG: config });
-    expect(await run.exited).toBe(1);
-    expect(run.output()).toContain(`Invalid configuration in ${config}:\n`);
-    expect(run.output()).toContain('  colour: unknown key');
-    expect(run.output()).toContain('  projects["code/app"]: ');
   });
 
   it('logs a setup code at start while no account exists, and nothing once one does', async () => {

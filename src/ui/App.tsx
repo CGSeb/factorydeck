@@ -242,12 +242,10 @@ function DashboardRoutes(
   props: AppProps & { account: SidebarAccount | undefined; team: boolean },
 ): ReactElement {
   const {
-    loadOverview,
     loadSessions,
     loadSession,
     loadSkills,
     loadSkill,
-    loadRoles,
     loadFeatures,
     loadFeature,
   } = props;
@@ -285,9 +283,7 @@ function DashboardRoutes(
         />
         <Route
           path="roles"
-          element={
-            <RolesPage loadRoles={loadRoles} loadOverview={loadOverview} />
-          }
+          element={<RolesPage {...props} manager={props.team} />}
         />
         {teamRoute(props)}
         {projectsRoute(props)}

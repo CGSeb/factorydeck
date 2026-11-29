@@ -4,12 +4,7 @@ Every thread (a session's main thread, each sub-agent) gets a **role** and a **w
 
 Role rules and work item rules belong to each project and live in the database ([role rules](#role-rules), [work item rules](#work-item-rules)); a session of no project uses the default rules, which fit the `build-feature` and `fix-bug` workflows of factorydeck-skills.
 
-## The configuration file
-
-`factorydeck.yml` at the repository root (ignored by git), or the path in `FACTORYDECK_CONFIG` (relative to the repository root; `~` is the home folder). It no longer holds any rule: its `roles` and `work_items` keys, global and per project, are ignored, whatever they hold. Role rules and work item rules come only from the database.
-
-- It is read once at start-up. It is never written by FactoryDeck and never holds secrets. `pnpm ingest` does not read it. A missing file is not an error.
-- An invalid file ends `pnpm start` and `pnpm dev` with exit code 1 and `Invalid configuration in <path>:`, then one line per error naming its key path (`projects["code/app"]`). Invalid: YAML that does not parse, an unknown key, a wrong type, a project key that is not absolute or `~`-based (`~bob/x` is invalid), two project keys equal after `~` expansion and without a trailing `/`.
+Managers edit them on each project's [settings page](projects.md#project-settings), in the [Role rules](#role-rules-section) and [Work item rules](#work-item-rules-section) sections. They live only in the database: no configuration file holds them.
 
 ## Roles
 
@@ -63,7 +58,7 @@ A manager edits a project's role rules in the `Role rules` section of its [setti
 | `debugger`     | `^Debug `                    |
 | `bug-checker`  | `check-bug`                  |
 
-The Roles page says where its roles come from: `Role rules of each project`.
+The Roles page says where its roles come from: with one project chosen, `Rules of <project name>` (the name the project pill shows; a name cut at 60 characters shows in full as the line's tooltip), a link to the project's settings page for a manager (except for the sessions of no project); with `All projects`, `Rules of each project`.
 
 ## Work items
 
