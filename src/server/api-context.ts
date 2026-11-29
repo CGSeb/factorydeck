@@ -27,8 +27,10 @@ export function apiContext(
   checkDatabase: DatabaseCheck,
   refreshSeconds: number,
   updatedAt: () => Date | undefined,
-  schemaReady: () => boolean = () => true,
-  publicUrl?: string,
+  {
+    schemaReady = () => true,
+    publicUrl,
+  }: { schemaReady?: () => boolean; publicUrl?: string | undefined } = {},
 ): ApiContext {
   const unreachable: Unreachable = { status: 'unreachable', refreshSeconds };
   return {

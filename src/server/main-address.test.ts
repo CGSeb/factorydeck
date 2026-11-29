@@ -53,6 +53,34 @@ describe('pnpm start with FACTORYDECK_HOST and FACTORYDECK_PUBLIC_URL', () => {
     },
   );
 
+  it('prints the public URL start line first, then the schema and setup lines', async () => {
+    const scratch = await createScratchDatabase();
+    const folder = await sessionsFolder();
+    const port = await freePort();
+    const run = start({
+      DATABASE_URL: scratch.url,
+      CLAUDE_PROJECTS_DIR: folder,
+      FACTORYDECK_PORT: String(port),
+      FACTORYDECK_HOST: '0.0.0.0',
+      FACTORYDECK_PUBLIC_URL: 'https://deck.example.test',
+    });
+    running.push(run);
+    try {
+      await waitFor(() => run.output().includes('Setup code'));
+      expect(run.output()).toMatch(
+        new RegExp(
+          `^FactoryDeck on https://deck\\.example\\.test \\(listening on 0\\.0\\.0\\.0:${port}\\)\\n` +
+            'Database schema up to date \\(0 migrations applied\\)\\.\\n' +
+            'No account yet\\. Setup code: [A-Z2-9]{8}\\n$',
+        ),
+      );
+    } finally {
+      run.child.kill();
+      await run.exited;
+      await scratch.drop();
+    }
+  });
+
   it('reports another invalid variable before an invalid address', async () => {
     const run = start({
       DATABASE_URL: DATABASE_URL,

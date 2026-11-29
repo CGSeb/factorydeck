@@ -112,8 +112,7 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
     checkDatabase,
     overview.refreshSeconds,
     overview.updatedAt,
-    schemaReady,
-    options.publicUrl,
+    { schemaReady, publicUrl: options.publicUrl },
   );
   const { refreshSeconds, updatedAt, fromDatabase } = context;
 
