@@ -3,13 +3,12 @@ import { isAbsolute } from 'node:path';
 import { parseDocument } from 'yaml';
 import { z } from 'zod';
 import { expandHome } from '../config/env.ts';
-import {
-  captureProblem,
-  markerCapture,
-  markerProblem,
-} from './work-item-pattern.ts';
 import { UNASSIGNED_ROLE } from './types.ts';
 import { DEFAULT_ROLES } from './default-roles.ts';
+import {
+  DEFAULT_WORK_ITEM_RULES,
+  compiledWorkItemRule,
+} from './default-work-items.ts';
 
 export const MAIN_ROLE = 'main';
 export { DEFAULT_ROLES, UNASSIGNED_ROLE };
@@ -46,19 +45,12 @@ export interface WorkflowConfig {
   rules: WorkflowRules;
   projects: Map<string, Partial<WorkflowRules>>;
   projectRoles?: Map<string, RoleRule[]> | undefined;
+  projectWorkItems?: Map<string, WorkItemRule[]> | undefined;
 }
 
 export const DEFAULT_RULES: WorkflowRules = {
   roles: [...DEFAULT_ROLES],
-  workItems: [
-    {
-      from: 'marker',
-      pattern: /^Work item: #(\d+)(?: \((?<role>[a-z][a-z0-9-]*)\))?$/i,
-      capture: 1,
-    },
-    { from: 'description', pattern: /#(\d+)/i },
-    { from: 'title', pattern: /#(\d+)/i },
-  ],
+  workItems: DEFAULT_WORK_ITEM_RULES.map(compiledWorkItemRule),
 };
 
 export const DEFAULT_CONFIG: WorkflowConfig = {
@@ -74,38 +66,9 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-const Pattern = z.string().transform((value, ctx) => {
-  try {
-    return new RegExp(value, 'i');
-  } catch (error) {
-    ctx.addIssue({
-      code: 'custom',
-      message: `not a valid regular expression: ${errorText(error)}`,
-    });
-    return z.NEVER;
-  }
-});
-
-const WorkItemRuleSchema = z
-  .strictObject({ from: z.enum(WORK_ITEM_SOURCES), pattern: Pattern })
-  .superRefine((rule, ctx) => {
-    const problem =
-      rule.from === 'marker'
-        ? markerProblem(rule.pattern)
-        : captureProblem(rule.pattern);
-    if (problem !== undefined) {
-      ctx.addIssue({ code: 'custom', path: ['pattern'], message: problem });
-    }
-  })
-  .transform((rule): WorkItemRule =>
-    rule.from === 'marker'
-      ? { ...rule, capture: markerCapture(rule.pattern) }
-      : rule,
-  );
-
 const RulesSchema = {
   roles: z.unknown().optional(),
-  work_items: z.array(WorkItemRuleSchema).optional(),
+  work_items: z.unknown().optional(),
 };
 
 function projectKeyProblem(key: string): string | undefined {
@@ -205,15 +168,9 @@ export function parseWorkflowConfig(
   return {
     path,
     exists: true,
-    rules: {
-      roles: DEFAULT_RULES.roles,
-      workItems: file.work_items ?? DEFAULT_RULES.workItems,
-    },
+    rules: DEFAULT_RULES,
     projects: new Map(
-      Object.entries(file.projects ?? {}).map(([key, rules]) => [
-        projectKey(key),
-        rules.work_items === undefined ? {} : { workItems: rules.work_items },
-      ]),
+      Object.keys(file.projects ?? {}).map((key) => [projectKey(key), {}]),
     ),
   };
 }
@@ -237,9 +194,11 @@ export function rulesFor(
   const override = config.projects.get(root);
   const projectRoles =
     project === undefined ? undefined : config.projectRoles?.get(project);
+  const projectWorkItems =
+    project === undefined ? undefined : config.projectWorkItems?.get(project);
   return {
     roles: projectRoles ?? override?.roles ?? config.rules.roles,
-    workItems: override?.workItems ?? config.rules.workItems,
+    workItems: projectWorkItems ?? config.rules.workItems,
   };
 }
 

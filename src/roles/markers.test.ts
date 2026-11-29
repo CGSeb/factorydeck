@@ -6,7 +6,8 @@ import type { FeatureQuery } from '../features/types.ts';
 import { usageOverview } from '../overview/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import { DEFAULT_CONFIG, parseWorkflowConfig } from './config.ts';
+import { withWorkItems } from '../test/role-rules.ts';
+import { DEFAULT_CONFIG } from './config.ts';
 import { listRoles } from './query.ts';
 
 const APP = '/work/marker-app';
@@ -21,10 +22,7 @@ const allTime: FeatureQuery = {
   now: NOW,
 };
 const week: FeatureQuery = { ...allTime, period: '7d' };
-const titleOnly = parseWorkflowConfig(
-  "version: 1\nwork_items:\n  - from: title\n    pattern: '#(\\d+)'",
-  '/configs/factorydeck.yml',
-);
+const titleOnly = withWorkItems([{ from: 'title', pattern: '#(\\d+)' }]);
 
 function at(hour: number): Date {
   return new Date(`2026-05-19T${String(hour).padStart(2, '0')}:00:00Z`);

@@ -2,55 +2,97 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, projectRule } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
-import type { RoleRule, WorkflowConfig } from './config.ts';
+import {
+  type RoleRule,
+  WORK_ITEM_SOURCES,
+  type WorkItemRule,
+  type WorkItemSource,
+  type WorkflowConfig,
+} from './config.ts';
 import {
   DEFAULT_ROLE_RULES,
   type StoredRoleRule,
   compiledRoleRule,
 } from './default-roles.ts';
+import {
+  DEFAULT_WORK_ITEM_RULES,
+  type StoredWorkItemRule,
+  compiledWorkItemRule,
+} from './default-work-items.ts';
 
 export const ROLE_KIND = 'role';
+export const WORK_ITEM_KIND = 'work_item';
 
-export interface RoleRuleStore {
-  rules: (projectId: number) => Promise<StoredRoleRule[] | undefined>;
-  replace: (
-    projectId: number,
-    rules: readonly StoredRoleRule[],
-  ) => Promise<StoredRoleRule[] | undefined>;
+export interface RuleStore<T> {
+  rules: (projectId: number) => Promise<T[] | undefined>;
+  replace: (projectId: number, rules: readonly T[]) => Promise<T[] | undefined>;
 }
 
-const storedColumns = {
-  name: projectRule.name,
-  description: projectRule.description,
-  agentType: projectRule.agentType,
-};
+export type RoleRuleStore = RuleStore<StoredRoleRule>;
+export type WorkItemRuleStore = RuleStore<StoredWorkItemRule>;
 
-function storedOf(row: {
+interface RuleRow {
   name: string | null;
   description: string | null;
   agentType: string | null;
-}): StoredRoleRule {
-  return {
+  source: string | null;
+  pattern: string | null;
+}
+
+interface RuleKind<T> {
+  kind: string;
+  columns: (rule: T) => Partial<RuleRow>;
+  of: (row: RuleRow) => T;
+}
+
+const ruleColumns = {
+  name: projectRule.name,
+  description: projectRule.description,
+  agentType: projectRule.agentType,
+  source: projectRule.source,
+  pattern: projectRule.pattern,
+};
+
+function isSource(value: string | null): value is WorkItemSource {
+  return WORK_ITEM_SOURCES.some((source) => source === value);
+}
+
+const ROLE_RULES: RuleKind<StoredRoleRule> = {
+  kind: ROLE_KIND,
+  columns: ({ name, description, agentType }) => ({
+    name,
+    description,
+    agentType,
+  }),
+  of: (row) => ({
     name: row.name ?? '',
     description: row.description,
     agentType: row.agentType,
-  };
-}
+  }),
+};
 
-async function insertRoleRules(
+const WORK_ITEM_RULES: RuleKind<StoredWorkItemRule> = {
+  kind: WORK_ITEM_KIND,
+  columns: ({ from, pattern }) => ({ source: from, pattern }),
+  of: (row) => ({
+    from: isSource(row.source) ? row.source : 'title',
+    pattern: row.pattern ?? '',
+  }),
+};
+
+async function insertRules<T>(
   tx: Database | Transaction,
+  { kind, columns }: RuleKind<T>,
   projectId: number,
-  rules: readonly StoredRoleRule[],
+  rules: readonly T[],
 ): Promise<void> {
   if (rules.length === 0) return;
   await tx.insert(projectRule).values(
     rules.map((rule, position) => ({
       projectId,
-      kind: ROLE_KIND,
+      kind,
       position,
-      name: rule.name,
-      description: rule.description,
-      agentType: rule.agentType,
+      ...columns(rule),
     })),
   );
 }
@@ -59,27 +101,32 @@ export function insertDefaultRoleRules(
   tx: Database | Transaction,
   projectId: number,
 ): Promise<void> {
-  return insertRoleRules(tx, projectId, DEFAULT_ROLE_RULES);
+  return insertRules(tx, ROLE_RULES, projectId, DEFAULT_ROLE_RULES);
 }
 
-async function rulesOf(
-  db: Database | Transaction,
+export function insertDefaultWorkItemRules(
+  tx: Database | Transaction,
   projectId: number,
-): Promise<StoredRoleRule[]> {
+): Promise<void> {
+  return insertRules(tx, WORK_ITEM_RULES, projectId, DEFAULT_WORK_ITEM_RULES);
+}
+
+async function rulesOf<T>(
+  db: Database | Transaction,
+  { kind, of }: RuleKind<T>,
+  projectId: number,
+): Promise<T[]> {
   const rows = await db
-    .select(storedColumns)
+    .select(ruleColumns)
     .from(projectRule)
     .where(
-      and(
-        eq(projectRule.projectId, projectId),
-        eq(projectRule.kind, ROLE_KIND),
-      ),
+      and(eq(projectRule.projectId, projectId), eq(projectRule.kind, kind)),
     )
     .orderBy(asc(projectRule.position));
-  return rows.map(storedOf);
+  return rows.map(of);
 }
 
-export function roleRuleStore(db: Database): RoleRuleStore {
+function ruleStore<T>(db: Database, ruleKind: RuleKind<T>): RuleStore<T> {
   return {
     rules: async (projectId) => {
       const [found] = await db
@@ -87,7 +134,7 @@ export function roleRuleStore(db: Database): RoleRuleStore {
         .from(project)
         .where(eq(project.id, projectId))
         .limit(1);
-      return found === undefined ? undefined : rulesOf(db, projectId);
+      return found === undefined ? undefined : rulesOf(db, ruleKind, projectId);
     },
     replace: (projectId, rules) =>
       db.transaction(async (tx) => {
@@ -102,43 +149,60 @@ export function roleRuleStore(db: Database): RoleRuleStore {
           .where(
             and(
               eq(projectRule.projectId, projectId),
-              eq(projectRule.kind, ROLE_KIND),
+              eq(projectRule.kind, ruleKind.kind),
             ),
           );
-        await insertRoleRules(tx, projectId, rules);
-        return rulesOf(tx, projectId);
+        await insertRules(tx, ruleKind, projectId, rules);
+        return rulesOf(tx, ruleKind, projectId);
       }),
   };
 }
 
-export async function roleRulesByProject(
-  db: Database,
-): Promise<Map<string, RoleRule[]>> {
-  const rows = await db
-    .select({ slug: project.slug, ...storedColumns })
-    .from(project)
-    .leftJoin(
-      projectRule,
-      and(
-        eq(projectRule.projectId, project.id),
-        eq(projectRule.kind, ROLE_KIND),
-      ),
-    )
-    .orderBy(asc(project.slug), asc(projectRule.position));
-  const bySlug = new Map<string, RoleRule[]>();
-  for (const row of rows) {
-    const rules = bySlug.get(row.slug) ?? [];
-    if (row.name !== null) rules.push(compiledRoleRule(storedOf(row)));
-    bySlug.set(row.slug, rules);
-  }
-  return bySlug;
+export function roleRuleStore(db: Database): RoleRuleStore {
+  return ruleStore(db, ROLE_RULES);
 }
 
-export async function withProjectRoles(
+export function workItemRuleStore(db: Database): WorkItemRuleStore {
+  return ruleStore(db, WORK_ITEM_RULES);
+}
+
+export interface ProjectRules {
+  roles: Map<string, RoleRule[]>;
+  workItems: Map<string, WorkItemRule[]>;
+}
+
+export async function rulesByProject(db: Database): Promise<ProjectRules> {
+  const rows = await db
+    .select({ slug: project.slug, kind: projectRule.kind, ...ruleColumns })
+    .from(project)
+    .leftJoin(projectRule, eq(projectRule.projectId, project.id))
+    .orderBy(
+      asc(project.slug),
+      asc(projectRule.kind),
+      asc(projectRule.position),
+    );
+  const roles = new Map<string, RoleRule[]>();
+  const workItems = new Map<string, WorkItemRule[]>();
+  for (const row of rows) {
+    const projectRoles = roles.get(row.slug) ?? [];
+    const projectWorkItems = workItems.get(row.slug) ?? [];
+    if (row.kind === ROLE_KIND) {
+      projectRoles.push(compiledRoleRule(ROLE_RULES.of(row)));
+    } else if (row.kind === WORK_ITEM_KIND) {
+      projectWorkItems.push(compiledWorkItemRule(WORK_ITEM_RULES.of(row)));
+    }
+    roles.set(row.slug, projectRoles);
+    workItems.set(row.slug, projectWorkItems);
+  }
+  return { roles, workItems };
+}
+
+export async function withProjectRules(
   db: Database,
   config: WorkflowConfig,
 ): Promise<WorkflowConfig> {
-  return { ...config, projectRoles: await roleRulesByProject(db) };
+  const { roles, workItems } = await rulesByProject(db);
+  return { ...config, projectRoles: roles, projectWorkItems: workItems };
 }
 
 export async function roleOrder(

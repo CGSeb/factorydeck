@@ -1,14 +1,11 @@
 export const MARKER_ROLE_GROUP = 'role';
 
+export const GROUPS_UNREADABLE = 'Its capture groups could not be read';
+export const NAMED_GROUP = `The only named group allowed is "${MARKER_ROLE_GROUP}"`;
+export const ROLE_GROUP_MARKER_ONLY = `Only a marker rule may have a "${MARKER_ROLE_GROUP}" group`;
+
 export function captureGroups(pattern: RegExp): number {
   return (new RegExp(`${pattern.source}|`).exec('')?.length ?? 1) - 1;
-}
-
-export function captureProblem(pattern: RegExp): string | undefined {
-  const groups = captureGroups(pattern);
-  return groups === 1
-    ? undefined
-    : `needs exactly one capture group, found ${String(groups)}`;
 }
 
 interface Group {
@@ -37,21 +34,27 @@ function groupsOf(source: string): Group[] {
   return groups;
 }
 
-export function markerProblem(pattern: RegExp): string | undefined {
+export function groupsProblem(
+  pattern: RegExp,
+  marker: boolean,
+): string | undefined {
   const groups = groupsOf(pattern.source);
-  if (groups.length !== captureGroups(pattern)) {
-    return 'its capture groups could not be read';
+  if (groups.length !== captureGroups(pattern)) return GROUPS_UNREADABLE;
+  const counted = marker
+    ? groups.filter((group) => group.name === undefined)
+    : groups;
+  if (counted.length !== 1) {
+    const what = marker ? 'unnamed capture group' : 'capture group';
+    return `Needs exactly one ${what}, found ${String(counted.length)}`;
   }
-  const unnamed = groups.filter((group) => group.name === undefined).length;
-  if (unnamed !== 1) {
-    return `needs exactly one unnamed capture group, found ${String(unnamed)}`;
-  }
-  const other = groups.find(
-    (group) => group.name !== undefined && group.name !== MARKER_ROLE_GROUP,
+  const named = groups.find(
+    (group) =>
+      group.name !== undefined && !(marker && group.name === MARKER_ROLE_GROUP),
   );
-  return other === undefined
-    ? undefined
-    : `the only named group allowed is "${MARKER_ROLE_GROUP}", found "${String(other.name)}"`;
+  if (named === undefined) return undefined;
+  return named.name === MARKER_ROLE_GROUP
+    ? ROLE_GROUP_MARKER_ONLY
+    : NAMED_GROUP;
 }
 
 export function markerCapture(pattern: RegExp): number {

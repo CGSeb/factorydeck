@@ -2,28 +2,14 @@
 
 Every thread (a session's main thread, each sub-agent) gets a **role** and a **work item** (the issue it works on). Every API call then belongs to exactly one role and to at most one issue, so the totals of every page add up and nothing is dropped.
 
-Role rules belong to each project and live in the database ([below](#role-rules)); a session of no project uses the default role rules. Work item rules come from a configuration file; without one, the defaults fit the `build-feature` and `fix-bug` workflows of factorydeck-skills.
+Role rules and work item rules belong to each project and live in the database ([role rules](#role-rules), [work item rules](#work-item-rules)); a session of no project uses the default rules, which fit the `build-feature` and `fix-bug` workflows of factorydeck-skills.
 
 ## The configuration file
 
-`factorydeck.yml` at the repository root (ignored by git), or the path in `FACTORYDECK_CONFIG` (relative to the repository root; `~` is the home folder). [`factorydeck.example.yml`](../../factorydeck.example.yml) documents every key and holds the defaults.
+`factorydeck.yml` at the repository root (ignored by git), or the path in `FACTORYDECK_CONFIG` (relative to the repository root; `~` is the home folder). It no longer holds any rule: its `roles` and `work_items` keys, global and per project, are ignored, whatever they hold. Role rules and work item rules come only from the database.
 
-- It is read once at start-up and applies to all data already ingested, without re-ingesting. It is never written by FactoryDeck and never holds secrets. `pnpm ingest` does not read it.
-- A missing file is not an error: the defaults apply. A missing key takes its default; an empty list is a value (`work_items: []` means no work item rule).
-- The `roles` keys, global and per project, are ignored, whatever they hold: role rules come only from the database.
-- An invalid file ends `pnpm start` and `pnpm dev` with exit code 1 and `Invalid configuration in <path>:`, then one line per error naming its key path (`work_items[2].pattern`). Invalid: YAML that does not parse, an unknown key, a wrong type, a pattern that does not compile, a work item pattern without exactly one capture group, a project key that is not absolute or `~`-based (`~bob/x` is invalid), two project keys equal after `~` expansion and without a trailing `/`.
-
-```yaml
-version: 1
-work_items: # the first rule that matches wins
-  - from: marker # marker | description | branch | title
-    pattern: '^Work item: #(\d+)(?: \((?<role>[a-z][a-z0-9-]*)\))?$'
-projects: # optional, keyed by project root
-  ~/code/my-app:
-    work_items: [...] # replaces the global list for that project
-```
-
-Patterns are JavaScript regular expressions, case-insensitive, matched anywhere unless anchored. A project's `work_items` replace the global list for that project; they are not merged.
+- It is read once at start-up. It is never written by FactoryDeck and never holds secrets. `pnpm ingest` does not read it. A missing file is not an error.
+- An invalid file ends `pnpm start` and `pnpm dev` with exit code 1 and `Invalid configuration in <path>:`, then one line per error naming its key path (`projects["code/app"]`). Invalid: YAML that does not parse, an unknown key, a wrong type, a project key that is not absolute or `~`-based (`~bob/x` is invalid), two project keys equal after `~` expansion and without a trailing `/`.
 
 ## Roles
 
@@ -33,7 +19,7 @@ Patterns are JavaScript regular expressions, case-insensitive, matched anywhere 
 
 ### Role rules
 
-Each project holds its own ordered list of role rules, in the table `project_rule` (`kind` `role`, by `position` from 0, with `name`, `description` and `agent_type`; the table also holds the work item rules of a later version). A rule has a name and one or two patterns: `description`, matched against the description the sub-agent was started with, and `agent_type`, matched against its type. Patterns are JavaScript regular expressions, case-insensitive, matched anywhere unless anchored; with both, both must match. The first matching rule wins.
+Each project holds its own ordered list of role rules, in the table `project_rule` (`kind` `role`, by `position` from 0, with `name`, `description` and `agent_type`; the table also holds the [work item rules](#work-item-rules)). A rule has a name and one or two patterns: `description`, matched against the description the sub-agent was started with, and `agent_type`, matched against its type. Patterns are JavaScript regular expressions, case-insensitive, matched anywhere unless anchored; with both, both must match. The first matching rule wins.
 
 - A project added gets the default role rules below, in their order; the projects that existed before role rules were stored got them too. A project with no role rule has none: its sub-agents take their type as role, never the defaults.
 - The rules are read from the database at each request, for the project each session belongs to ([data](data.md)): a saved change applies at once to every page and to every stored thread, without re-ingesting. When two managers save at once, the last save wins.
@@ -92,18 +78,46 @@ For each thread, the rules are tried in order; the first whose pattern matches i
 
 A sub-agent with no match takes the work item of its main thread at the time of its first record. A main thread with no match has none (`—`).
 
-**Defaults**: `marker`, then `description` with `#(\d+)`, then `title` with `#(\d+)`. A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) is offered, commented out, in the example file.
+**Default work item rules**, in this order:
+
+| `from`        | Pattern                                                 |
+| ------------- | ------------------------------------------------------- |
+| `marker`      | `^Work item: #(\d+)(?: \((?<role>[a-z][a-z0-9-]*)\))?$` |
+| `description` | `#(\d+)`                                                |
+| `title`       | `#(\d+)`                                                |
+
+A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
+
+### Work item rules
+
+Each project holds its own ordered list of work item rules, in the table `project_rule` (`kind` `work_item`, by `position` from 0, with `source`, the rule's `from`, and `pattern`). Patterns are JavaScript regular expressions, case-insensitive, matched anywhere unless anchored.
+
+- A project added gets the default work item rules above, in their order; the projects that existed before work item rules were stored got them too. A project with no work item rule has none (an empty list), never the defaults: its threads get no work item, and it reads no marker.
+- The rules are read from the database at each request, for the project each session belongs to ([data](data.md)): a saved change applies at once to every page and to every stored thread, without re-ingesting. When two managers save at once, the last save wins.
+- Patterns are stored exactly as typed, without slashes or flags.
+
+`GET /api/admin/projects/<id>/rules/work_item` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "rules": [{ "from", "pattern" }] }` in order; `503` with `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable.
+
+`PUT /api/admin/projects/<id>/rules/work_item` with `{ "rules": [{ "from", "pattern" }] }` replaces the project's work item rules and answers `200` with `{ "rules": [...] }` in the same shape. Other fields of a rule are ignored. Lengths count UTF-16 code units.
+
+Both routes check, in order, the checks shared by every route under `/api/admin/` ([projects](projects.md#admin-routes)), then `404` with `{ "error": "Not found" }` when `<id>` is not a positive integer or no project has it (also one removed meanwhile), then the body. A refused body saves nothing and answers `400` with `{ "error", "rule", "field" }`: `rule` counts from 0, and the first failing rule in list order wins, then its fields in the order `from`, `pattern`, and within a pattern the checks in the order of the table.
+
+| `field`             | `error`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules` (no `rule`) | `Give a list of rules` when `rules` is missing or not a list (also a body that is not a JSON object); `At most 50 rules`.                                                                                                                                                                                                                                                                                                                                                                          |
+| `from`              | `Use marker, description, branch or title`: `from` is missing or another value.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `pattern`           | `Pattern is required` (missing, `null` or empty); `At most 500 characters`; `Not a valid regular expression: <reason>` (also a pattern that is not text); `Its capture groups could not be read`; `Needs exactly one capture group, found <n>` (for `marker`: `Needs exactly one unnamed capture group, found <n>`); then `The only named group allowed is "role"` for a named group of another name, and `Only a marker rule may have a "role" group` for a `role` group outside a `marker` rule. |
 
 ### Work item marker
 
 An agent ends its work with a closing line such as `Work item: #88 (spec-writer)`, and its session's calls go to issue #88 under the role `spec-writer`, without renaming the session. The `write-spec` and `check-spec` skills of factorydeck-skills write it.
 
-- A marker is a closing line (the last line of an assistant reply in the main thread) that a `marker` rule matches. Its pattern has one unnamed capture group, the issue, and may have a named group `role`; anything else is a configuration error.
+- A marker is a closing line (the last line of an assistant reply in the main thread) that a `marker` rule matches. Its pattern has one unnamed capture group, the issue, and may have a named group `role`; the [routes](#work-item-rules) refuse anything else. A list may hold two `marker` rules.
 - When a session has markers, its main-thread calls are split at them, whatever the rule's position: a call goes to the issue of the first marker at or after its time; calls after the last marker go to the last one. The other rules then give the main thread no work item. Two markers at the same time: the later one in the file wins.
 - Calls split to a marker with a role take that role; without a role, or with `main` or `unassigned`, they stay `main`. A session then counts as one thread in each role its calls fall in.
 - A sub-agent in a session with markers skips the `title` rule, and with no match of its own takes the issue in force at its first record.
 - The session's `Work item` shown in lists is the last marker's issue.
-- A file whose `work_items` leaves the `marker` rule out reads no marker.
+- A project whose work item rules leave the `marker` rule out reads no marker.
 
 ## Orchestration share
 

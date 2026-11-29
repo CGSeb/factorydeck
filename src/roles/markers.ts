@@ -62,7 +62,7 @@ export function markersOf(
     const sessionId = String(row['session_id']);
     const at = time(row['at']);
     const match = markerOf(
-      rulesFor(config, String(row['root'])),
+      rulesFor(config, String(row['root']), String(row['project'])),
       String(row['line']),
     );
     if (at === null || match === null) continue;

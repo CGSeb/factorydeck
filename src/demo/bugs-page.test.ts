@@ -40,7 +40,7 @@ describe('demo sessions on the bugs page', () => {
   it('cover the three groups of the bugs page and each kind of fix', async () => {
     await collect(db, { ...(await fakeCollection()), hasFactory });
     const path = join(await sessionsFolder(), 'factorydeck.yml');
-    await writeDemoConfig(path, projects);
+    await writeDemoConfig(path);
     const config = loadWorkflowConfig(path);
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(
@@ -76,7 +76,7 @@ describe('demo sessions on the bugs page', () => {
   it('has a bug in its second version and one in its third', async () => {
     await collect(db, { ...(await fakeCollection()), hasFactory });
     const path = join(await sessionsFolder(), 'factorydeck.yml');
-    await writeDemoConfig(path, projects);
+    await writeDemoConfig(path);
     const config = loadWorkflowConfig(path);
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(

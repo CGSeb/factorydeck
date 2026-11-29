@@ -71,7 +71,7 @@ await writeDemoCodexSessions(
   demoProjectRoot(projects, EXAMPLE_APP),
 );
 const config = join(folder, 'factorydeck.yml');
-await writeDemoConfig(config, projects);
+await writeDemoConfig(config);
 
 const fakeCollection = await fakeGitHostCollection();
 const { db, close } = createDatabase(demoUrl);

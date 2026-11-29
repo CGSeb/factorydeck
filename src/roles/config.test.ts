@@ -62,9 +62,7 @@ describe('loadWorkflowConfig', () => {
     );
     const config = loadWorkflowConfig(path);
     expect(config.exists).toBe(true);
-    expect(config.rules.roles).toEqual(DEFAULT_RULES.roles);
-    expect(config.rules.workItems).toHaveLength(1);
-    expect(config.rules.workItems[0]?.from).toBe('branch');
+    expect(config.rules).toEqual(DEFAULT_RULES);
   });
 
   it('reports a file it cannot read', async () => {
@@ -76,9 +74,13 @@ describe('loadWorkflowConfig', () => {
 });
 
 describe('parseWorkflowConfig', () => {
-  it('replaces the global work items with a project override', () => {
+  it('ignores the work_items keys, global and per project, even invalid ones', () => {
     const text = [
       'version: 1',
+      'work_items:',
+      '  - from: body',
+      '    pattern: "("',
+      '    label: x',
       'projects:',
       '  /work/app/:',
       '    work_items: []',
@@ -87,12 +89,14 @@ describe('parseWorkflowConfig', () => {
       '      - from: title',
       "        pattern: 'issue (\\d+)'",
     ].join('\n');
-    expect(rulesOf(text, '/work/app').workItems).toEqual([]);
-    const lib = rulesOf(text, join(homedir(), 'code', 'lib'));
-    expect(lib.workItems.map((rule) => rule.pattern.source)).toEqual([
-      'issue (\\d+)',
-    ]);
-    expect(rulesOf(text, '/elsewhere').workItems).toEqual(
+    expect(rulesOf(text).workItems).toEqual(DEFAULT_RULES.workItems);
+    expect(rulesOf(text, '/work/app').workItems).toEqual(
+      DEFAULT_RULES.workItems,
+    );
+    expect(rulesOf(text, join(homedir(), 'code', 'lib')).workItems).toEqual(
+      DEFAULT_RULES.workItems,
+    );
+    expect(rulesOf('version: 1\nwork_items: []\n').workItems).toEqual(
       DEFAULT_RULES.workItems,
     );
   });
@@ -136,68 +140,17 @@ describe('parseWorkflowConfig', () => {
         [
           'version: 1',
           'colour: blue',
-          'work_items:',
-          '  - from: title',
-          "    pattern: '#(\\d+)'",
+          'projects:',
+          '  /work/app:',
           '    label: x',
         ].join('\n'),
       ),
     ).toEqual(
       expect.arrayContaining([
         '  colour: unknown key',
-        '  work_items[0].label: unknown key',
+        '  projects["/work/app"].label: unknown key',
       ]),
     );
-  });
-
-  it('reports a wrong type with its key path', () => {
-    expect(
-      errorLines(
-        [
-          'version: 1',
-          'work_items:',
-          '  - from: title',
-          "    pattern: '#(\\d+)'",
-          '  - from: title',
-          '    pattern: [1]',
-        ].join('\n'),
-      ),
-    ).toEqual([expect.stringMatching(/^ {2}work_items\[1\]\.pattern: /)]);
-    expect(
-      errorLines(
-        "version: 1\nwork_items:\n  - from: body\n    pattern: '#(\\d+)'\n",
-      ),
-    ).toEqual([expect.stringMatching(/^ {2}work_items\[0\]\.from: /)]);
-  });
-
-  it('reports a regular expression that does not compile', () => {
-    expect(
-      errorLines(
-        'version: 1\nwork_items:\n  - from: title\n    pattern: "("\n',
-      ),
-    ).toEqual([
-      expect.stringMatching(
-        /^ {2}work_items\[0\]\.pattern: not a valid regular expression: /,
-      ),
-    ]);
-  });
-
-  it('reports a work item pattern without exactly one capture group', () => {
-    expect(
-      errorLines(
-        [
-          'version: 1',
-          'work_items:',
-          '  - from: title',
-          "    pattern: '#\\d+'",
-          '  - from: title',
-          "    pattern: '(#)(\\d+)'",
-        ].join('\n'),
-      ),
-    ).toEqual([
-      '  work_items[0].pattern: needs exactly one capture group, found 0',
-      '  work_items[1].pattern: needs exactly one capture group, found 2',
-    ]);
   });
 
   it('reports a project key that is neither absolute nor under ~', () => {

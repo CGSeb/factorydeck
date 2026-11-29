@@ -30,7 +30,11 @@ import { ingest } from '../ingest/ingest.ts';
 import { overviewData } from '../overview/kinds.ts';
 import { type WorkflowConfig, loadWorkflowConfig } from '../roles/config.ts';
 import { factoryStatus } from '../projects/remove.ts';
-import { roleRuleStore, withProjectRoles } from '../roles/project-rules.ts';
+import {
+  roleRuleStore,
+  withProjectRules,
+  workItemRuleStore,
+} from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { readyCounts } from '../sidebar/ready.ts';
@@ -125,6 +129,7 @@ function accountSources(
     admin: {
       projects: projectStore(db),
       roleRules: roleRuleStore(db),
+      workItemRules: workItemRuleStore(db),
       gitHostTokens: {
         secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
         store: gitHostTokenStore(db),
@@ -192,7 +197,7 @@ async function main(): Promise<void> {
   const env = validateEnv(process.env);
   const config = loadWorkflowConfig(workflowConfigPath(env));
   const { db } = createDatabase(env.DATABASE_URL);
-  const rules = () => withProjectRoles(db, config);
+  const rules = () => withProjectRules(db, config);
   const folder = sessionsFolder(env);
   const stateOptions = {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,

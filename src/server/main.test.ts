@@ -113,15 +113,13 @@ describe('pnpm start', () => {
     const config = join(folder, 'factorydeck.yml');
     await writeFile(
       config,
-      'version: 1\nwork_items:\n  - from: body\n    pattern: "("\n',
+      'version: 1\ncolour: blue\nprojects:\n  code/app: {}\n',
     );
     const run = start({ DATABASE_URL, FACTORYDECK_CONFIG: config });
     expect(await run.exited).toBe(1);
     expect(run.output()).toContain(`Invalid configuration in ${config}:\n`);
-    expect(run.output()).toContain('  work_items[0].from: ');
-    expect(run.output()).toContain(
-      '  work_items[0].pattern: not a valid regular expression',
-    );
+    expect(run.output()).toContain('  colour: unknown key');
+    expect(run.output()).toContain('  projects["code/app"]: ');
   });
 
   it('logs a setup code at start while no account exists, and nothing once one does', async () => {

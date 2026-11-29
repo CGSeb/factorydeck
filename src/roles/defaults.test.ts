@@ -49,10 +49,8 @@ describe('default role rules', () => {
     expect(rulesFor(config, '/p')).toEqual(DEFAULT_RULES);
   });
 
-  it('has no work item rule with work_items: [], and keeps the default roles', () => {
-    const rules = rulesOf('version: 1\nwork_items: []\n');
-    expect(rules.workItems).toEqual([]);
-    expect(rules.roles).toEqual(DEFAULT_RULES.roles);
+  it('ignores work_items: [] of the file, and keeps the default work items', () => {
+    expect(rulesOf('version: 1\nwork_items: []\n')).toEqual(DEFAULT_RULES);
   });
 
   it('ignores roles: [] and project roles of the file', () => {

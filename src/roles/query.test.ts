@@ -4,12 +4,9 @@ import { apiCall, session, subAgent } from '../db/schema.ts';
 import { usageOverview } from '../overview/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import {
-  DEFAULT_CONFIG,
-  type WorkflowConfig,
-  parseWorkflowConfig,
-} from './config.ts';
-import { roleRule, withRoles } from '../test/role-rules.ts';
+import { DEFAULT_CONFIG, type WorkflowConfig } from './config.ts';
+import { roleRule, withRoles, withWorkItems } from '../test/role-rules.ts';
+import { DEFAULT_WORK_ITEM_RULES } from './default-work-items.ts';
 import { listRoles } from './query.ts';
 import type { RoleUsage } from './types.ts';
 
@@ -26,17 +23,9 @@ const config: WorkflowConfig = withRoles(
     roleRule('Explore', '^Search '),
   ],
   {},
-  parseWorkflowConfig(
-    [
-      'version: 1',
-      'projects:',
-      '  /work/lib/:',
-      '    work_items:',
-      '      - from: branch',
-      "        pattern: '^[a-z]+/(\\d+)-'",
-    ].join('\n'),
-    '/configs/factorydeck.yml',
-  ),
+  withWorkItems([...DEFAULT_WORK_ITEM_RULES], {
+    '/work/lib': [{ from: 'branch', pattern: '^[a-z]+/(\\d+)-' }],
+  }),
 );
 
 let db: Database;

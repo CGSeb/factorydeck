@@ -1,0 +1,23 @@
+import type { WorkItemRule, WorkItemSource } from './config.ts';
+import { markerCapture } from './work-item-pattern.ts';
+
+export interface StoredWorkItemRule {
+  from: WorkItemSource;
+  pattern: string;
+}
+
+export const DEFAULT_WORK_ITEM_RULES: readonly StoredWorkItemRule[] = [
+  {
+    from: 'marker',
+    pattern: '^Work item: #(\\d+)(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$',
+  },
+  { from: 'description', pattern: '#(\\d+)' },
+  { from: 'title', pattern: '#(\\d+)' },
+];
+
+export function compiledWorkItemRule(rule: StoredWorkItemRule): WorkItemRule {
+  const pattern = new RegExp(rule.pattern, 'i');
+  return rule.from === 'marker'
+    ? { from: rule.from, pattern, capture: markerCapture(pattern) }
+    : { from: rule.from, pattern };
+}

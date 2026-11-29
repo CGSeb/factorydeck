@@ -33,7 +33,10 @@ function field(body: unknown, name: string): unknown {
   return Object.entries(body).find(([key]) => key === name)?.[1];
 }
 
-export function roleRuleClient(harness: () => AuthHarness): RoleRuleClient {
+export function roleRuleClient(
+  harness: () => AuthHarness,
+  kind = 'role',
+): RoleRuleClient {
   const send = (
     method: 'POST' | 'PUT',
     path: string,
@@ -50,7 +53,7 @@ export function roleRuleClient(harness: () => AuthHarness): RoleRuleClient {
         }),
     );
   const path = (id: number | string): string =>
-    `/api/admin/projects/${String(id)}/rules/role`;
+    `/api/admin/projects/${String(id)}/rules/${kind}`;
   return {
     path,
     manager: async () => {
