@@ -17,7 +17,7 @@ Every API route needs a signed-in account, except the few listed under [Without 
 
 ## The first manager
 
-A new instance has no account. While it has none, each start of the server creates a **setup code** and writes it to the server's log:
+A new instance has no account. While it has none, each start of the server creates a **setup code** and writes it to the server's log, once the start-up migrations are applied:
 
 ```
 No account yet. Setup code: K7MQ2XRD
@@ -110,7 +110,7 @@ When the app loads, it reads `GET /api/auth/state`, then `GET /api/auth/me` only
 
 ### The unreachable screen
 
-When the state or the account cannot be read at load, the app shows the unreachable screen instead of the sign-in screen, at the address asked for: the card of the sign-in screen with the logo, the message (`Database unreachable. Start it with pnpm db:up.` on a `503`, `Could not reach the server` on no answer, a `500`, a `502` from a proxy, or a body that is not the one expected), then a `Retry` button, which takes the focus. The message is announced to screen readers.
+When the state or the account cannot be read at load, the app shows the unreachable screen instead of the sign-in screen, at the address asked for. The server answers `503` while the database does not answer, and also while it applies its migrations at start, so the same screen shows then: the card of the sign-in screen with the logo, the message (`Database unreachable. Start it with pnpm db:up.` on a `503`, `Could not reach the server` on no answer, a `500`, a `502` from a proxy, or a body that is not the one expected), then a `Retry` button, which takes the focus. The message is announced to screen readers.
 
 `Retry` reads `Retrying…` and is disabled while it runs, and keeps the focus. It reads the state and the account again: an account opens the page asked for, a `401` the sign-in screen, `setup: true` the first-manager screen, and a failure keeps the unreachable screen with its new message. Nothing retries by itself.
 

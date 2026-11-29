@@ -39,6 +39,7 @@ export interface OverviewSource {
 
 export interface AppOptions {
   checkDatabase: DatabaseCheck;
+  schemaReady?: (() => boolean) | undefined;
   /** Folder of the built UI; when it holds no `index.html`, the UI is reported as not built. */
   uiDir: string;
   overview: OverviewSource;
@@ -104,11 +105,13 @@ function mountSections(
 /** The FactoryDeck HTTP app: the JSON API under `/api/`, the UI everywhere else. */
 export function createApp(options: AppOptions): Hono<AuthEnv> {
   const { checkDatabase, uiDir, overview } = options;
+  const schemaReady = options.schemaReady ?? (() => true);
   const app = new Hono<AuthEnv>();
   const context = apiContext(
     checkDatabase,
     overview.refreshSeconds,
     overview.updatedAt,
+    schemaReady,
   );
   const { refreshSeconds, updatedAt, fromDatabase } = context;
 
@@ -119,11 +122,14 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
     sessionGuard(options.auth, context),
   );
 
-  app.get('/api/health', async (c) =>
-    (await checkDatabase())
+  app.get('/api/health', async (c) => {
+    if (!(await checkDatabase())) {
+      return c.json({ status: 'degraded', database: 'unreachable' }, 503);
+    }
+    return schemaReady()
       ? c.json({ status: 'ok', database: 'ok' })
-      : c.json({ status: 'degraded', database: 'unreachable' }, 503),
-  );
+      : c.json({ status: 'degraded', database: 'migrating' }, 503);
+  });
   app.get('/api/overview', async (c) => {
     const period = c.req.query('period');
     const timeZone = c.req.query('tz') ?? '';

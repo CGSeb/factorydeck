@@ -12,20 +12,22 @@ cd factorydeck
 cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
 pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434
-pnpm db:migrate
 pnpm build
 pnpm start              # http://127.0.0.1:4317
 ```
+
+At each start, the server brings the database schema up to date: it applies the migrations of `drizzle/` it ships with, so upgrading is updating the code and restarting the server. While the database does not answer, the server listens anyway and retries every 5 seconds; its pages show `Database unreachable` until the migrations are applied. A migration that fails on a database that answers stops the server with `Migration failed: <message>`, and none of the pending migrations stays applied.
 
 While it runs, the server reads new session logs every few seconds and collects from the git host every few minutes. You can also run `pnpm ingest` and `pnpm collect` by hand.
 
 ## First start
 
-On its first start, while no account exists, the server writes a setup code to its log, just before the address it listens on:
+On its first start, while no account exists, the server writes a setup code to its log, once the migrations are applied:
 
 ```
-No account yet. Setup code: K7MQ2XRD
 FactoryDeck on http://127.0.0.1:4317
+Database schema up to date (32 migrations applied).
+No account yet. Setup code: K7MQ2XRD
 ```
 
 Use it to create the first account, a manager: see [Accounts](product/accounts.md#the-first-manager). A restart prints a new code until the first account exists, then none.

@@ -97,7 +97,7 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
 ## Get started
 
 1. Install the factory in your projects: follow the [factorydeck-skills install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory`.
-2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration.
+2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration. The server brings its database schema up to date at each start, so upgrading is updating it and restarting it.
 3. Connect your machine to your team's FactoryDeck with the CLI (Node 22 or later):
 
    ```sh

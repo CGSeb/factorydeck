@@ -56,11 +56,12 @@ import { resetLinks } from '../team/reset-links.ts';
 import { type AppOptions, createApp } from './app.ts';
 import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
-import { databaseCheck } from './health.ts';
+import { type DatabaseCheck, databaseCheck } from './health.ts';
 import { type IngestLoop, startIngestLoop } from './ingest-loop.ts';
 import { HOST, listen } from './listen.ts';
 import type { StatsSource } from './stats-routes.ts';
-import { UI_DIST_DIR } from './paths.ts';
+import { applyMigrations, migrateUntilApplied } from './migrations.ts';
+import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 
 function startCollection(
   db: Database,
@@ -186,30 +187,46 @@ async function startSetup(setup: Setup): Promise<void> {
   });
 }
 
+async function migrateSchema(
+  url: string,
+  checkDatabase: DatabaseCheck,
+): Promise<number> {
+  const result = await migrateUntilApplied({
+    apply: () => applyMigrations(url, MIGRATIONS_DIR),
+    databaseAnswers: checkDatabase,
+    onUnreachable: (message) => {
+      console.error(`Database unreachable, migrations pending: ${message}`);
+    },
+  });
+  if (result.status === 'failed') {
+    console.error(`Migration failed: ${result.message}`);
+    process.exit(1);
+  }
+  return result.applied;
+}
+
 async function main(): Promise<void> {
   loadRootEnvFile();
   const env = validateEnv(process.env);
   const { db } = createDatabase(env.DATABASE_URL);
+  const checkDatabase = databaseCheck(db);
   const rules = () => withProjectRules(db, DEFAULT_CONFIG);
   const folder = sessionsFolder(env);
   const stateOptions = {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
   };
-  const collection = startCollection(
-    db,
-    env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
-    secretKey(env.FACTORYDECK_SECRET_KEY),
-  );
-  const ingestion = startIngestion(db, folder, env);
+  let schemaReady = false;
+  const loops: { collection?: CollectLoop; ingestion?: IngestLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
-    checkDatabase: databaseCheck(db),
+    checkDatabase,
+    schemaReady: () => schemaReady,
     uiDir: UI_DIST_DIR,
     overview: {
       load: (query) => overviewData(db, query),
       sessionsFolder: folder,
       refreshSeconds: env.FACTORYDECK_INGEST_INTERVAL_SECONDS,
-      updatedAt: ingestion.lastFinishedAt,
+      updatedAt: () => loops.ingestion?.lastFinishedAt(),
     },
     ...ruledSources(db, rules, stateOptions),
     skills: {
@@ -221,7 +238,7 @@ async function main(): Promise<void> {
     },
     gitHost: {
       status: (viewer) => collectionStatus(db, viewer),
-      refresh: () => collection.refresh(),
+      refresh: () => loops.collection?.refresh() ?? Promise.resolve(),
     },
     stats: statsSource(db, rules),
     sidebar: { ready: (project) => readyCounts(db, project) },
@@ -229,8 +246,17 @@ async function main(): Promise<void> {
     ...accountSources(db, env),
   });
   await listen(app, env.FACTORYDECK_PORT);
-  await startSetup(setup);
   console.log(`FactoryDeck on http://${HOST}:${env.FACTORYDECK_PORT}`);
+  const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
+  schemaReady = true;
+  console.log(`Database schema up to date (${applied} migrations applied).`);
+  await startSetup(setup);
+  loops.ingestion = startIngestion(db, folder, env);
+  loops.collection = startCollection(
+    db,
+    env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
+    secretKey(env.FACTORYDECK_SECRET_KEY),
+  );
 }
 
 main().catch((error: unknown) => {

@@ -26,13 +26,14 @@ export function apiContext(
   checkDatabase: DatabaseCheck,
   refreshSeconds: number,
   updatedAt: () => Date | undefined,
+  schemaReady: () => boolean = () => true,
 ): ApiContext {
   const unreachable: Unreachable = { status: 'unreachable', refreshSeconds };
   return {
     refreshSeconds,
     updatedAt: () => updatedAt()?.toISOString() ?? null,
     fromDatabase: async (load) => {
-      if (!(await checkDatabase())) return unreachable;
+      if (!schemaReady() || !(await checkDatabase())) return unreachable;
       try {
         return await load();
       } catch (error) {
