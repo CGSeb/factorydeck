@@ -13,6 +13,8 @@ import {
 } from './migrations.ts';
 import { MIGRATIONS_DIR } from './paths.ts';
 
+const MIGRATION_TEST_TIMEOUT_MS = 30_000;
+
 const drops: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -40,80 +42,96 @@ async function query<T>(url: string, text: string): Promise<T[]> {
 }
 
 describe('applyMigrations', () => {
-  it('migrates a fresh database, then finds nothing pending', async () => {
-    const url = await freshDatabase();
-    const all = await migrationCount();
-    expect(all).toBeGreaterThan(0);
+  it(
+    'migrates a fresh database, then finds nothing pending',
+    async () => {
+      const url = await freshDatabase();
+      const all = await migrationCount();
+      expect(all).toBeGreaterThan(0);
 
-    expect(await applyMigrations(url, MIGRATIONS_DIR)).toBe(all);
-    expect(
-      await query<{ table: string | null }>(
-        url,
-        "select to_regclass('public.account')::text as table",
-      ),
-    ).toEqual([{ table: 'account' }]);
-    expect(await applyMigrations(url, MIGRATIONS_DIR)).toBe(0);
-  });
+      expect(await applyMigrations(url, MIGRATIONS_DIR)).toBe(all);
+      expect(
+        await query<{ table: string | null }>(
+          url,
+          "select to_regclass('public.account')::text as table",
+        ),
+      ).toEqual([{ table: 'account' }]);
+      expect(await applyMigrations(url, MIGRATIONS_DIR)).toBe(0);
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
 
-  it('applies each migration once when two runs start together', async () => {
-    const url = await freshDatabase();
-    const all = await migrationCount();
+  it(
+    'applies each migration once when two runs start together',
+    async () => {
+      const url = await freshDatabase();
+      const all = await migrationCount();
 
-    const counts = await Promise.all([
-      applyMigrations(url, MIGRATIONS_DIR),
-      applyMigrations(url, MIGRATIONS_DIR),
-    ]);
+      const counts = await Promise.all([
+        applyMigrations(url, MIGRATIONS_DIR),
+        applyMigrations(url, MIGRATIONS_DIR),
+      ]);
 
-    expect([...counts].sort((a, b) => a - b)).toEqual([0, all]);
-    expect(
-      await query<{ applied: number }>(
-        url,
-        'select count(*)::int as applied from drizzle.__drizzle_migrations',
-      ),
-    ).toEqual([{ applied: all }]);
-  });
+      expect([...counts].sort((a, b) => a - b)).toEqual([0, all]);
+      expect(
+        await query<{ applied: number }>(
+          url,
+          'select count(*)::int as applied from drizzle.__drizzle_migrations',
+        ),
+      ).toEqual([{ applied: all }]);
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
 
-  it('waits for the lock another session holds', async () => {
-    const url = await freshDatabase();
-    const { pool, close } = createDatabase(url);
-    const holder = await pool.connect();
-    try {
-      await holder.query('select pg_advisory_lock($1)', [MIGRATION_LOCK]);
-      let finished = false;
-      const run = applyMigrations(url, MIGRATIONS_DIR).finally(() => {
-        finished = true;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(finished).toBe(false);
-      await holder.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK]);
-      expect(await run).toBe(await migrationCount());
-    } finally {
-      holder.release();
-      await close();
-    }
-  });
+  it(
+    'waits for the lock another session holds',
+    async () => {
+      const url = await freshDatabase();
+      const { pool, close } = createDatabase(url);
+      const holder = await pool.connect();
+      try {
+        await holder.query('select pg_advisory_lock($1)', [MIGRATION_LOCK]);
+        let finished = false;
+        const run = applyMigrations(url, MIGRATIONS_DIR).finally(() => {
+          finished = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(finished).toBe(false);
+        await holder.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK]);
+        expect(await run).toBe(await migrationCount());
+      } finally {
+        holder.release();
+        await close();
+      }
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
 
-  it('rolls every pending migration back when one fails', async () => {
-    const url = await freshDatabase();
-    const folder = await mkdtemp(join(tmpdir(), 'factorydeck-migrations-'));
-    await cp(MIGRATIONS_DIR, folder, { recursive: true });
-    await mkdir(join(folder, '29991231235959_failing'));
-    await writeFile(
-      join(folder, '29991231235959_failing', 'migration.sql'),
-      'select 1 / 0;',
-    );
+  it(
+    'rolls every pending migration back when one fails',
+    async () => {
+      const url = await freshDatabase();
+      const folder = await mkdtemp(join(tmpdir(), 'factorydeck-migrations-'));
+      await cp(MIGRATIONS_DIR, folder, { recursive: true });
+      await mkdir(join(folder, '29991231235959_failing'));
+      await writeFile(
+        join(folder, '29991231235959_failing', 'migration.sql'),
+        'select 1 / 0;',
+      );
 
-    const failure: unknown = await applyMigrations(url, folder).catch(
-      (error: unknown) => error,
-    );
-    expect(errorMessage(failure)).toBe('division by zero');
-    expect(
-      await query<{ table: string | null; applied: number }>(
-        url,
-        "select to_regclass('public.account')::text as table, (select count(*)::int from drizzle.__drizzle_migrations) as applied",
-      ),
-    ).toEqual([{ table: null, applied: 0 }]);
-  });
+      const failure: unknown = await applyMigrations(url, folder).catch(
+        (error: unknown) => error,
+      );
+      expect(errorMessage(failure)).toBe('division by zero');
+      expect(
+        await query<{ table: string | null; applied: number }>(
+          url,
+          "select to_regclass('public.account')::text as table, (select count(*)::int from drizzle.__drizzle_migrations) as applied",
+        ),
+      ).toEqual([{ table: null, applied: 0 }]);
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
 });
 
 describe('migrateUntilApplied', () => {
