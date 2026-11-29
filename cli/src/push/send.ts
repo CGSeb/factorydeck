@@ -1,8 +1,13 @@
 import { z } from 'zod';
 import {
+  PARSER_VERSION,
   type ReaderState,
   isReaderState,
 } from '../../../src/cli-ingest/batch.ts';
+import {
+  PARSER_TOO_OLD,
+  UPDATE_SERVER,
+} from '../../../src/cli-ingest/batch-schema.ts';
 import {
   MAX_OFFSET_KEYS,
   OFFSET_MISMATCH,
@@ -14,6 +19,8 @@ import { type Answer, errorOf, request } from '../http.ts';
 export type Failure =
   | { kind: 'unreachable' }
   | { kind: 'token' }
+  | { kind: 'paused' }
+  | { kind: 'too-old' }
   | { kind: 'refused'; error: string; status: number };
 
 export type Sent =
@@ -48,6 +55,8 @@ const mismatchSchema = z.object({
   error: z.literal(OFFSET_MISMATCH),
   mismatches: z.array(z.object({ fileKey: z.string() })),
 });
+
+const versionSchema = z.object({ parserVersion: z.number().int().min(1) });
 
 const UNEXPECTED = 'Unexpected answer';
 
@@ -107,6 +116,9 @@ export async function sendBatch(server: Server, body: Buffer): Promise<Sent> {
         fileKeys: mismatch.data.mismatches.map((item) => item.fileKey),
       };
     }
+    const error = errorOf(answer.body);
+    if (error === UPDATE_SERVER) return { kind: 'paused' };
+    if (error === PARSER_TOO_OLD) return { kind: 'too-old' };
   }
   return failureOf(answer);
 }
@@ -143,4 +155,23 @@ export async function askOffsets(
     for (const [key, value] of part.offsets) offsets.set(key, value);
   }
   return { kind: 'ok', offsets };
+}
+
+export async function checkVersion(
+  server: Server,
+): Promise<Failure | undefined> {
+  const { context } = server;
+  const answer = await request(context, `${server.origin}/api/cli/version`, {
+    method: 'GET',
+    token: server.token,
+  });
+  if (answer.reached && answer.status === 404) return { kind: 'paused' };
+  if (!answer.reached || answer.status !== 200) return failureOf(answer);
+  const parsed = versionSchema.safeParse(answer.body);
+  if (!parsed.success) {
+    return { kind: 'refused', error: UNEXPECTED, status: 200 };
+  }
+  return parsed.data.parserVersion < PARSER_VERSION
+    ? { kind: 'paused' }
+    : undefined;
 }

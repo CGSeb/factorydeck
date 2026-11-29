@@ -42,15 +42,24 @@ export function failureLine(origin: string, failure: PushFailure): string {
       return `Token refused by ${origin}: run factorydeck login ${origin}.`;
     case 'mismatch':
       return `Offset mismatch on ${origin}, will send next time.`;
+    case 'paused':
+      return `${origin} runs an older FactoryDeck: sending with this CLI is paused until it is updated.`;
+    case 'too-old':
+      return `${origin} has data from a newer parser. Update the CLI: npm i -g factorydeck`;
     case 'refused':
       return `${origin} refused the data: ${failure.error} (${failure.status}).`;
   }
 }
 
+function resentPart(resent: number): string {
+  if (resent === 0) return '';
+  return `, ${resent} ${resent === 1 ? 'log' : 'logs'} resent`;
+}
+
 function report(origin: string, result: ServerResult, output: Output): void {
   if (result.batches > 0) {
     output.out(
-      `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent.`,
+      `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent${resentPart(result.resent.size)}.`,
     );
   } else if (result.failure === undefined) {
     output.out(`${origin}: nothing new.`);

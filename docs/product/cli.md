@@ -101,22 +101,27 @@ dashboard:
 
 **How.** For each server, sorted by origin:
 
-1. It picks the logs it has no local entry for, whose size changed, or whose local `parserVersion` is below the CLI's; an unchanged log is not sent. It asks their [offsets](#offsets) 500 keys a request, 5000 logs at a time. The server's answer always wins over the local state.
-2. Each log is read from the server's `readTo` with its reader state; a log never sent, or shorter than its `readTo` (rewritten), is read from `0`.
-3. Threads go in batches within the limits of the [answers table](#answers): a log too big for one batch is split into threads with consecutive `from` and `readTo`, sent in consecutive batches. A single line over 20 MB is skipped: a thread moves `readTo` past it with no record. A log that grew without a whole record still sends a thread, so `readTo` moves on. Each batch is gzip-compressed and has 60 seconds to be answered.
-4. The local state is saved after each accepted batch.
+1. It asks the server's parser version with `GET /api/cli/version` (10 seconds to answer), once per push. A server whose version is below the CLI's `PARSER_VERSION`, or that answers `404` (a server from before resending), gets nothing: see [Errors](#factorydeck-push). A server above the CLI's is sent to as usual.
+2. It picks the logs it has no local entry for, whose size changed, or whose local `parserVersion` is below the CLI's; an unchanged log is not sent. It asks their [offsets](#offsets) 500 keys a request, 5000 logs at a time. The server's answer always wins over the local state.
+3. Each log is read from the server's `readTo` with its reader state; a log never sent, or shorter than its `readTo` (rewritten), is read from `0`. A log the server stored at a `parserVersion` below the CLI's is **resent**: read again from `0` and sent with `from: 0`, which [replaces its records](#parser-versions-and-resending) on the server.
+4. Threads go in batches within the limits of the [answers table](#answers): a log too big for one batch is split into threads with consecutive `from` and `readTo`, sent in consecutive batches. A single line over 20 MB is skipped: a thread moves `readTo` past it with no record. A log that grew without a whole record still sends a thread, so `readTo` moves on. Each batch is gzip-compressed and has 60 seconds to be answered.
+5. The local state is saved after each accepted batch.
 
-**Output.** One line per server, on stdout, once its sending ends: `<origin>: <s> sessions, <c> API calls, <f> frictions sent.` or `<origin>: nothing new.`, where `<s>` counts distinct sessions with an accepted thread, `<c>` adds the `apiCalls` of the accepted batches' answers and `<f>` their frictions. Lines about skipped projects and servers come first, on stderr. There is no progress line. With no project left: `No factory project has a dashboard.url.` (with `--server`: `No factory project has a dashboard.url on <origin>.`), exit 0.
+**Resending after a parser upgrade.** A CLI with a higher `PARSER_VERSION` corrects what an older one sent, for every log still on the machine. Resent logs count toward the batch limits like any others, so a large resend takes several batches; a resend cut short continues next time from the server's `readTo`, at the new version. An offset mismatch during a resend is retried once, from the server's offset when the server already holds the new version, else from `0`. A log no longer on the machine is not resent, and its data on the server stays as it was.
+
+**Output.** One line per server, on stdout, once its sending ends: `<origin>: <s> sessions, <c> API calls, <f> frictions sent.` or `<origin>: nothing new.`, where `<s>` counts distinct sessions with an accepted thread, `<c>` adds the `apiCalls` of the accepted batches' answers and `<f>` their frictions. When logs were resent, the line ends with `, <r> logs resent.` (`, 1 log resent.`), where `<r>` counts the logs resent because of their parser version whose first batch was accepted; their API calls and frictions also count in `<c>` and `<f>`. Lines about skipped projects and servers come first, on stderr. There is no progress line. With no project left: `No factory project has a dashboard.url.` (with `--server`: `No factory project has a dashboard.url on <origin>.`), exit 0.
 
 **Errors.** Each one stops that server only, keeps what it accepted, and makes the exit code 1; the other servers send as usual. A failure part-way prints the summary of what was accepted, then the error on stderr.
 
-| Case                                                                 | Message                                                      |
-| -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| No token for the server                                              | `Not logged in to <origin>: run factorydeck login <origin>.` |
-| `401`                                                                | `Token refused by <origin>: run factorydeck login <origin>.` |
-| No answer within 60 seconds, or `503`                                | `Could not reach <origin>, will send next time.`             |
-| `409 Offset mismatch` a second time for one batch                    | `Offset mismatch on <origin>, will send next time.`          |
-| Any other answer (`400`, `404`, `413`, `415`, `429`, another `409`…) | `<origin> refused the data: <error> (<status>).`             |
+| Case                                                                        | Message                                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| No token for the server                                                     | `Not logged in to <origin>: run factorydeck login <origin>.`                               |
+| `401`                                                                       | `Token refused by <origin>: run factorydeck login <origin>.`                               |
+| No answer within 60 seconds (10 for the version), or `503`                  | `Could not reach <origin>, will send next time.`                                           |
+| `409 Offset mismatch` a second time for one batch                           | `Offset mismatch on <origin>, will send next time.`                                        |
+| A version below the CLI's, `404` to the version, or `409 Update the server` | `<origin> runs an older FactoryDeck: sending with this CLI is paused until it is updated.` |
+| `409 Parser too old, update the CLI`                                        | `<origin> has data from a newer parser. Update the CLI: npm i -g factorydeck`              |
+| Any other answer (`400`, `404`, `413`, `415`, `429`, another `409`…)        | `<origin> refused the data: <error> (<status>).`                                           |
 
 A first `409 Offset mismatch` asks the offsets of the listed logs again and sends them from the server's offset. `<error>` is the answer's `error`, or `Unexpected answer` without one. A refused log is not skipped: it fails again next time.
 
@@ -493,4 +498,4 @@ When the parser improves, the figures of past sessions are corrected by sending 
 - A batch with a thread whose key was stored at a newer `parserVersion` answers `409 Parser too old, update the CLI` with that key and its stored version, and stores nothing. The stored versions are read under the ingestion lock, after the removed sessions are set aside and before the offsets are checked. A key never sent by a CLI but read by the local ingestion counts as stored at the instance's `PARSER_VERSION`.
 - A thread with `from` above `0` and a `parserVersion` above the stored one is accepted and keeps the stored version, so the CLI still sends that log again from `0`.
 - Each batch of a resend is its own transaction: until the last one, the pages show the part sent again so far, and a push cut short resumes from the stored `readTo`. Two machines sending one key are served one after the other; the second gets a `409` when its batch no longer fits.
-- How a CLI decides to send a log again, and what it keeps on the machine, belongs to the CLI.
+- How a CLI decides to send a log again, and what it keeps on the machine, belongs to the CLI: see [factorydeck push](#factorydeck-push).

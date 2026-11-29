@@ -133,11 +133,7 @@ describe('factorydeck push errors', () => {
       { error: 'Body is not valid JSON', path: '' },
       'Body is not valid JSON',
     ],
-    [
-      409,
-      { error: 'Update the server', parserVersion: 0 },
-      'Update the server',
-    ],
+    [409, { error: 'Not a known refusal' }, 'Not a known refusal'],
     [404, undefined, 'Unexpected answer'],
   ])(
     'prints a refusal (%i) and fails again next time',
