@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostProject } from '../db/schema.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { T2, addProject, calls, remoteOfRoot } from '../test/git-host.ts';
 import {
   closed,
@@ -54,7 +53,6 @@ describe('reading the closing keywords of requests already stored', () => {
       });
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
@@ -71,7 +69,6 @@ describe('reading the closing keywords of requests already stored', () => {
 
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     expect((await calls(root)).at(-1)?.args.join(' ')).toContain('updated:');

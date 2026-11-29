@@ -2,7 +2,6 @@ import { asc } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
 import type { FakeGitHostData } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { T0, T1, T2, addProject, calls, ghRequest } from '../test/git-host.ts';
 import {
   type Row,
@@ -198,7 +197,6 @@ describe('merged after a person', () => {
       });
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     const [first] = await calls(root);

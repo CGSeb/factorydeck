@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostIssue, gitHostProject } from '../db/schema.ts';
 import { reopenedOnce } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import {
   T1,
   T2,
@@ -47,7 +46,6 @@ describe('reading the close and reopen events of issues already stored', () => {
       });
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
@@ -68,7 +66,6 @@ describe('reading the close and reopen events of issues already stored', () => {
 
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     expect((await calls(root)).at(-1)?.args.join(' ')).toContain('updated:');

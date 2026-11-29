@@ -4,7 +4,7 @@ FactoryDeck reads the projects where the [factorydeck-skills](https://github.com
 
 ## Install
 
-You need Node.js 24+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install and sign in to [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli).
+You need Node.js 24+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli) where the server runs; no sign-in is needed, since the server uses each project's own token.
 
 ```bash
 git clone https://github.com/CGSeb/factorydeck.git
@@ -48,7 +48,9 @@ Everything goes in the root `.env`; [`.env.example`](../.env.example) documents 
 | `FACTORYDECK_CONFIG`                   | `factorydeck.yml`    | The configuration file; it holds no rule.     |
 | `FACTORYDECK_SECRET_KEY`               |                      | The key that encrypts git host tokens.        |
 
-`FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved, and only projects with a token are collected from their git host.
+`FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
+
+The server collects a project's issues and pull requests only with its token: once the key is set, a manager opens the project's settings page (`/projects/<slug>`) and sets a token that can read the repository (a GitHub fine-grained token with read access to its issues, pull requests, contents and metadata, or a GitLab token with `read_api`). Until then the warning banner shows the manager `No git host token for <project>`. See [Data](product/data.md#git-host).
 
 ## Your workflow, your vocabulary
 

@@ -4,7 +4,6 @@ import {
   FACTORY_WORKFLOW,
   writeFakeGitHostData,
 } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { T1, T2, ghRequest } from '../test/git-host.ts';
 import {
   type Row,
@@ -158,7 +157,6 @@ describe('serenity report and merge', () => {
     );
     await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       now: () => new Date(T2),
     });
     expect(await outcomeOf(root, 1)).toMatchObject({

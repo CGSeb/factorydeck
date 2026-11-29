@@ -17,7 +17,6 @@ import {
   FAKE_SECRET_KEY,
   fakeCollection,
 } from '../demo/fake-git-host-token.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
 import { encryptToken, secretKey } from '../team/token-cipher.ts';
 import { addProject, calls, hostCalls } from '../test/git-host.ts';
@@ -39,7 +38,6 @@ function run(extra: Partial<Parameters<typeof collect>[1]> = {}) {
   return (async () =>
     collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
       ...extra,
     }))();
 }

@@ -5,7 +5,6 @@ import type { Database } from '../db/client.ts';
 import { giveDemoTokens } from './projects.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import { ingest } from '../ingest/ingest.ts';
 import { loadWorkflowConfig } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
@@ -38,7 +37,7 @@ afterEach(async () => {
 
 describe('demo sessions on the bugs page', () => {
   it('cover the three groups of the bugs page and each kind of fix', async () => {
-    await collect(db, { ...(await fakeCollection()), hasFactory });
+    await collect(db, await fakeCollection());
     const path = join(await sessionsFolder(), 'factorydeck.yml');
     await writeDemoConfig(path);
     const config = loadWorkflowConfig(path);
@@ -74,7 +73,7 @@ describe('demo sessions on the bugs page', () => {
   });
 
   it('has a bug in its second version and one in its third', async () => {
-    await collect(db, { ...(await fakeCollection()), hasFactory });
+    await collect(db, await fakeCollection());
     const path = join(await sessionsFolder(), 'factorydeck.yml');
     await writeDemoConfig(path);
     const config = loadWorkflowConfig(path);

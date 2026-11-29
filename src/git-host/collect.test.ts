@@ -15,7 +15,6 @@ import {
   installFakeGitHost,
   writeFakeGitHostData,
 } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import {
   addProject,
   calls,
@@ -61,7 +60,7 @@ function project(name: string, data: FakeGitHostData): Promise<string> {
 async function collectAll(
   options: Partial<CollectOptions> = {},
 ): Promise<CollectResult> {
-  return collect(db, { ...(await fakeCollection()), hasFactory, ...options });
+  return collect(db, { ...(await fakeCollection()), ...options });
 }
 
 describe('collect', () => {
@@ -72,7 +71,7 @@ describe('collect', () => {
       'Collected 1 projects: 2 issues and 3 pull or merge requests updated.',
     ]);
     const log = await calls(root);
-    expect(log.every((call) => call.cwd === root)).toBe(true);
+    expect(log.every((call) => call.cwd !== root)).toBe(true);
     expect(
       log.every(
         (call) =>
@@ -254,17 +253,25 @@ describe('collect', () => {
     ]);
   });
 
-  it('skips projects without the factory and unassigned sessions', async () => {
-    await db
-      .insert(session)
-      .values([{ id: 'plain', project: join(work, 'plain') }, { id: 'none' }]);
+  it('skips a project without a token and names it', async () => {
+    const app = await project('app', github());
+    await db.update(projectTable).set({ tokenCiphertext: null });
     expect(await collectAll()).toEqual({
       projects: 0,
       issues: 0,
       requests: 0,
       failures: [],
+      missingTokens: [{ project: app, name: 'app' }],
     });
+    expect(await db.select().from(gitHostIssue)).toEqual([]);
     expect((await collectionStatus(db)).collectedAt).not.toBeNull();
+  });
+
+  it('ignores sessions with no project', async () => {
+    await db
+      .insert(session)
+      .values([{ id: 'plain', project: join(work, 'plain') }, { id: 'none' }]);
+    expect(await collectAll()).toMatchObject({ projects: 0, failures: [] });
   });
 
   it('stops collecting a root once its remote belongs to no project', async () => {

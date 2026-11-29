@@ -171,6 +171,30 @@ export const RefreshClearsCollectionError: Story = {
   },
 };
 
+export const MissingTokenBanner: Story = {
+  args: {
+    loadCollection: collectionLoaderOf(
+      collectionResponse(
+        new Date().toISOString(),
+        [],
+        [{ project: 'example-app', name: 'example-app' }],
+      ),
+    ),
+  },
+  decorators: [at('/')],
+  play: async ({ canvasElement }) => {
+    const banner = await within(canvasElement).findByRole('region', {
+      name: 'Factory configuration',
+    });
+    await expect(banner).toHaveTextContent(
+      'No git host token for example-app: set one in its settings.',
+    );
+    await expect(
+      within(banner).getByRole('link', { name: 'example-app' }),
+    ).toHaveAttribute('href', '/projects/example-app');
+  },
+};
+
 export const RefreshStillRunning: Story = {
   args: { refreshCollection: pendingRefresher() },
   decorators: [at('/')],

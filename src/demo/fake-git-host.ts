@@ -147,6 +147,23 @@ function factoryText(data: FakeGitHostData, root: string): FakeFactoryAnswer {
   }
 }
 
+function fileKind(
+  host: FakeGitHostData['host'],
+  repository: string,
+  path: string,
+  args: readonly string[],
+): 'raw' | 'metadata' | undefined {
+  if (host === 'gitlab') {
+    const file = `${repository}/repository/files/${FACTORY_PATH}`;
+    if (path === `${file}/raw`) return 'raw';
+    return path === file ? 'metadata' : undefined;
+  }
+  if (path !== `${repository}/contents/${FACTORY_PATH}`) return undefined;
+  return args.includes('Accept: application/vnd.github.raw')
+    ? 'raw'
+    : 'metadata';
+}
+
 export function fakeFactoryAnswer(
   data: FakeGitHostData,
   root: string,
@@ -166,11 +183,15 @@ export function fakeFactoryAnswer(
   if (path === repository) {
     return { status: 200, text: JSON.stringify({ default_branch: branch }) };
   }
-  const file =
-    data.host === 'github'
-      ? `${repository}/contents/${FACTORY_PATH}`
-      : `${repository}/repository/files/${FACTORY_PATH}/raw`;
-  if (path !== file) return undefined;
+  const kind = fileKind(data.host, repository, path, args);
+  if (kind === undefined) return undefined;
   if (endpoint.searchParams.get('ref') !== branch) return { status: 404 };
-  return factoryText(data, root);
+  const answer = factoryText(data, root);
+  if (kind === 'raw' || answer.status !== 200) return answer;
+  return {
+    status: 200,
+    text: JSON.stringify(
+      data.host === 'github' ? { type: 'file' } : { file_name: 'factory.yml' },
+    ),
+  };
 }

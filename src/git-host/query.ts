@@ -1,7 +1,12 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { projectGitHost, projectIssue, projectRequest } from '../db/schema.ts';
-import { projectNames } from '../projects/names.ts';
+import {
+  project,
+  projectGitHost,
+  projectIssue,
+  projectRequest,
+} from '../db/schema.ts';
+import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { issueMilestones } from './milestones.ts';
 import { type StageLabels, issueOutcome } from './outcome.ts';
@@ -21,6 +26,7 @@ import type {
   IssueLabel,
   IssueOutcome,
   IssueState,
+  MissingToken,
   WorkItemIssue,
 } from './types.ts';
 
@@ -204,8 +210,28 @@ export async function issueDetail(
   };
 }
 
+async function missingTokens(
+  db: Database,
+  names: ProjectNames,
+  failed: ReadonlySet<string>,
+): Promise<MissingToken[]> {
+  const rows = await db
+    .select({ slug: project.slug, ciphertext: project.tokenCiphertext })
+    .from(project);
+  const missing = new Set(
+    rows
+      .filter((row) => row.ciphertext === null && !failed.has(row.slug))
+      .map((row) => row.slug),
+  );
+  return names
+    .options()
+    .filter((option) => missing.has(option.project))
+    .map((option) => ({ project: option.project, name: option.name }));
+}
+
 export async function collectionStatus(
   db: Database,
+  { manager }: { manager: boolean } = { manager: false },
 ): Promise<CollectionStatus> {
   const [finishedAt, rows, names] = await Promise.all([
     runFinishedAt(db),
@@ -231,5 +257,15 @@ export async function collectionStatus(
       compareText(a.name.toLowerCase(), b.name.toLowerCase()) ||
       compareText(a.project, b.project),
   );
-  return { collectedAt: finishedAt?.toISOString() ?? null, failures };
+  return {
+    collectedAt: finishedAt?.toISOString() ?? null,
+    failures,
+    missingTokens: manager
+      ? await missingTokens(
+          db,
+          names,
+          new Set(failures.map((failure) => failure.project)),
+        )
+      : [],
+  };
 }

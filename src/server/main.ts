@@ -63,39 +63,34 @@ import { HOST, listen } from './listen.ts';
 import type { StatsSource } from './stats-routes.ts';
 import { UI_DIST_DIR } from './paths.ts';
 
-function lazyCollection(
+function startCollection(
   db: Database,
   intervalMinutes: number,
   key: SecretKey,
-): () => CollectLoop {
-  let collection: CollectLoop | undefined;
-  return () => {
-    collection ??= startCollectLoop({
-      run: async () => {
-        await collect(db, { hasFactory, secretKey: key });
-      },
-      intervalMs: intervalMinutes * 60_000,
-      onError: (error) => {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(`Git host collection failed: ${message}`);
-      },
-    });
-    return collection;
-  };
+): CollectLoop {
+  return startCollectLoop({
+    run: async () => {
+      await collect(db, { secretKey: key });
+    },
+    intervalMs: intervalMinutes * 60_000,
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Git host collection failed: ${message}`);
+    },
+  });
 }
 
 function startIngestion(
   db: Database,
   folder: string,
   env: Pick<Env, 'FACTORYDECK_INGEST_INTERVAL_SECONDS' | 'CODEX_SESSIONS_DIR'>,
-  afterRun: () => void,
 ): IngestLoop {
   let lastError = '';
   return startIngestLoop({
     run: async () => {
       const result = await ingest(db, folder, {
         codexFolder: codexSessionsFolder(env),
-      }).finally(afterRun);
+      });
       lastError = '';
       return result.status === 'done';
     },
@@ -202,12 +197,12 @@ async function main(): Promise<void> {
   const stateOptions = {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
   };
-  const collectionLoop = lazyCollection(
+  const collection = startCollection(
     db,
     env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
     secretKey(env.FACTORYDECK_SECRET_KEY),
   );
-  const ingestion = startIngestion(db, folder, env, () => collectionLoop());
+  const ingestion = startIngestion(db, folder, env);
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
     checkDatabase: databaseCheck(db),
@@ -227,8 +222,8 @@ async function main(): Promise<void> {
       factoryStatus: () => factoryStatus(db, hasFactory),
     },
     gitHost: {
-      status: () => collectionStatus(db),
-      refresh: () => collectionLoop().refresh(),
+      status: (viewer) => collectionStatus(db, viewer),
+      refresh: () => collection.refresh(),
     },
     stats: statsSource(db, rules),
     sidebar: { ready: (project) => readyCounts(db, project) },

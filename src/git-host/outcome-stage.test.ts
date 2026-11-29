@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitHostProject } from '../db/schema.ts';
 import { FACTORY_WORKFLOW, reopenedOnce } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
 import {
   T1,
   T2,
@@ -83,7 +82,6 @@ describe('issue stage', () => {
     await writeFile(file, config.replace('    review: agent:review\n', ''));
     const result = await collect(ctx.db(), {
       ...(await fakeCollection()),
-      hasFactory,
     });
     expect(collectSummary(result)).toEqual([
       'Collected 0 projects: 0 issues and 0 pull or merge requests updated.',
@@ -130,7 +128,7 @@ describe('upgrade', () => {
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
       });
-    await collect(ctx.db(), { ...(await fakeCollection()), hasFactory });
+    await collect(ctx.db(), await fakeCollection());
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     expect(await outcomeOf(root, 1)).toMatchObject({
