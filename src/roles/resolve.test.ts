@@ -1,20 +1,19 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { roleRule } from '../test/role-rules.ts';
+import { roleRule, workItemRules } from '../test/role-rules.ts';
 import { summarizeRoles } from './query.ts';
+import type { StoredWorkItemRule } from './default-work-items.ts';
 import {
   DEFAULT_CONFIG,
   DEFAULT_RULES,
   type WorkflowRules,
   loadWorkflowConfig,
-  parseWorkflowConfig,
   roleOf,
-  rulesFor,
   workItemOf,
 } from './config.ts';
 
-function rulesOf(text: string): WorkflowRules {
-  return rulesFor(parseWorkflowConfig(text, '/configs/factorydeck.yml'), '/p');
+function rulesOf(...workItems: StoredWorkItemRule[]): WorkflowRules {
+  return { ...DEFAULT_RULES, workItems: workItemRules(...workItems) };
 }
 
 describe('roleOf', () => {
@@ -193,9 +192,7 @@ describe('workItemOf', () => {
   });
 
   it('reads the branch with a branch rule', () => {
-    const rules = rulesOf(
-      "version: 1\nwork_items:\n  - from: branch\n    pattern: '^[a-z]+/(\\d+)-'\n",
-    );
+    const rules = rulesOf({ from: 'branch', pattern: '^[a-z]+/(\\d+)-' });
     expect(
       workItemOf(rules, { branch: 'feat/52-export', title: 'Fix #9' }),
     ).toBe(52);
@@ -203,14 +200,8 @@ describe('workItemOf', () => {
 
   it('skips a capture that is not a positive whole number', () => {
     const rules = rulesOf(
-      [
-        'version: 1',
-        'work_items:',
-        '  - from: title',
-        "    pattern: 'issue (\\w+)'",
-        '  - from: title',
-        "    pattern: '#(\\d+)'",
-      ].join('\n'),
+      { from: 'title', pattern: 'issue (\\w+)' },
+      { from: 'title', pattern: '#(\\d+)' },
     );
     expect(workItemOf(rules, { branch: '', title: 'issue abc #0' })).toBe(null);
     expect(workItemOf(rules, { branch: '', title: 'issue abc #5' })).toBe(5);

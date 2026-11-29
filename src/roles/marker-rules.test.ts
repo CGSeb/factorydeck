@@ -1,39 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { workItemRules } from '../test/role-rules.ts';
 import {
+  DEFAULT_CONFIG,
   DEFAULT_RULES,
   type WorkflowRules,
-  parseWorkflowConfig,
   workItemOf,
 } from './config.ts';
 import { markerAt, markerOf, markersOf } from './markers.ts';
 
-const PATH = '/configs/factorydeck.yml';
-
-function markerFile(...patterns: string[]): string {
-  return [
-    'version: 1',
-    'work_items:',
-    ...patterns.flatMap((pattern) => [
-      '  - from: marker',
-      `    pattern: '${pattern}'`,
-    ]),
-  ].join('\n');
-}
-
-function errorLines(text: string): string[] {
-  try {
-    parseWorkflowConfig(text, PATH);
-  } catch (error) {
-    const [, ...lines] = String(
-      error instanceof Error ? error.message : error,
-    ).split('\n');
-    return lines;
-  }
-  throw new Error('Expected an invalid configuration');
-}
-
-function rulesOf(text: string): WorkflowRules {
-  return parseWorkflowConfig(text, PATH).rules;
+function markerRules(pattern: string): WorkflowRules {
+  return { roles: [], workItems: workItemRules({ from: 'marker', pattern }) };
 }
 
 describe('marker rules', () => {
@@ -86,9 +62,7 @@ describe('marker rules', () => {
   });
 
   it('takes the unnamed group as the issue, wherever the role group is', () => {
-    const rules = rulesOf(
-      markerFile('^\\[(?<role>[a-z-]+)\\] (?:issue )?#(\\d+)$'),
-    );
+    const rules = markerRules('^\\[(?<role>[a-z-]+)\\] (?:issue )?#(\\d+)$');
     expect(rules.workItems[0]?.capture).toBe(2);
     expect(markerOf(rules, '[spec-writer] issue #31')).toEqual({
       workItem: 31,
@@ -97,34 +71,12 @@ describe('marker rules', () => {
     expect(markerOf(rules, '[x] #(3)')).toBeNull();
   });
 
-  it('reads no marker from a file whose list has no marker rule', () => {
-    const rules = rulesOf(
-      "version: 1\nwork_items:\n  - from: title\n    pattern: '#(\\d+)'",
-    );
+  it('reads no marker for a project whose list has no marker rule', () => {
+    const rules = {
+      roles: [],
+      workItems: workItemRules({ from: 'title', pattern: '#(\\d+)' }),
+    };
     expect(markerOf(rules, 'Work item: #88')).toBeNull();
-  });
-
-  it('reports invalid marker patterns as configuration errors', () => {
-    expect(
-      errorLines(
-        markerFile(
-          'Work item: #\\d+',
-          '#(\\d+) (\\w+)',
-          '#(\\d+) (?<agent>\\w+)',
-          '#(?<role>\\d+)',
-          '#((\\d+)',
-          '#[(](\\d+)',
-        ),
-      ),
-    ).toEqual([
-      '  work_items[0].pattern: needs exactly one unnamed capture group, found 0',
-      '  work_items[1].pattern: needs exactly one unnamed capture group, found 2',
-      '  work_items[2].pattern: the only named group allowed is "role", found "agent"',
-      '  work_items[3].pattern: needs exactly one unnamed capture group, found 0',
-      expect.stringMatching(
-        /^ {2}work_items\[4\]\.pattern: not a valid regular expression: /,
-      ),
-    ]);
   });
 });
 
@@ -137,7 +89,7 @@ describe('markersOf', () => {
   });
 
   it('keeps the later of two markers with the same time', () => {
-    const markers = markersOf({ ...emptyConfig(), rules: DEFAULT_RULES }, [
+    const markers = markersOf(DEFAULT_CONFIG, [
       row('2026-01-01T10:00:00Z', 'Work item: #1'),
       row('2026-01-01T10:00:00Z', 'Work item: #2 (spec-writer)'),
       row('2026-01-01T10:05:00Z', 'Nothing to see #4'),
@@ -151,7 +103,3 @@ describe('markersOf', () => {
     expect(markerAt(undefined, '2026-01-01T12:00:00Z')).toBeUndefined();
   });
 });
-
-function emptyConfig() {
-  return parseWorkflowConfig('version: 1', PATH);
-}

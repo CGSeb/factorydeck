@@ -5,9 +5,12 @@ import { project, rootRemote } from '../db/schema.ts';
 import { fakeGitHostToken } from './fake-git-host.ts';
 import { giveFakeToken } from './fake-git-host-token.ts';
 import type { StoredRoleRule } from '../roles/default-roles.ts';
+import type { StoredWorkItemRule } from '../roles/default-work-items.ts';
 import {
   insertDefaultRoleRules,
+  insertDefaultWorkItemRules,
   roleRuleStore,
+  workItemRuleStore,
 } from '../roles/project-rules.ts';
 import {
   EXAMPLE_API,
@@ -53,6 +56,10 @@ const API_ROLE_RULES: StoredRoleRule[] = [
   { name: 'api-builder', description: '^Add ', agentType: null },
 ];
 
+const API_WORK_ITEM_RULES: StoredWorkItemRule[] = [
+  { from: 'branch', pattern: '^[a-z]+/(\\d+)-' },
+];
+
 export async function addDemoProjects(
   db: Database,
   now: Date,
@@ -73,7 +80,11 @@ export async function addDemoProjects(
   for (const { id, slug } of added) {
     if (slug === EXAMPLE_API) {
       await roleRuleStore(db).replace(id, API_ROLE_RULES);
-    } else await insertDefaultRoleRules(db, id);
+      await workItemRuleStore(db).replace(id, API_WORK_ITEM_RULES);
+    } else {
+      await insertDefaultRoleRules(db, id);
+      await insertDefaultWorkItemRules(db, id);
+    }
   }
   if (projects !== undefined) await giveDemoTokens(db, projects);
 }

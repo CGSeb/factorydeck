@@ -106,7 +106,7 @@ function summaryOf(
     gitBranches: texts(row['git_branches']),
     workItem:
       lastMarker(markers, id)?.workItem ??
-      workItemOf(rulesFor(config, text(row['root'])), {
+      workItemOf(rulesFor(config, text(row['root']), project), {
         branch: gitBranch,
         title,
       }),

@@ -19,7 +19,7 @@ import {
   rulesFor,
 } from './config.ts';
 import { DEFAULT_ROLE_RULES } from './default-roles.ts';
-import { roleRuleStore, withProjectRoles } from './project-rules.ts';
+import { roleRuleStore, withProjectRules } from './project-rules.ts';
 import { listRoles } from './query.ts';
 
 const AT = new Date('2026-03-12T10:00:00Z');
@@ -56,7 +56,7 @@ async function rolesOf(slug: string): Promise<string[]> {
   const list = await listRoles(
     db,
     { ...query, project: slug },
-    await withProjectRoles(db, DEFAULT_CONFIG),
+    await withProjectRules(db, DEFAULT_CONFIG),
   );
   return list.roles.map((row) => row.role).sort();
 }
@@ -126,7 +126,7 @@ describe('role rules of a project', () => {
       db,
       'app-1',
       { inactiveAfterMinutes: 30, now: AT },
-      await withProjectRoles(db, DEFAULT_CONFIG),
+      await withProjectRules(db, DEFAULT_CONFIG),
     );
     expect(detail?.subAgents.map((agent) => agent.role).sort()).toEqual([
       'coder',
@@ -134,7 +134,7 @@ describe('role rules of a project', () => {
     ]);
   });
 
-  it('ignore the roles of factorydeck.yml and keep its work items', async () => {
+  it('ignore the roles and work items of factorydeck.yml', async () => {
     const file = parseWorkflowConfig(
       [
         'version: 1',
@@ -152,15 +152,11 @@ describe('role rules of a project', () => {
       ].join('\n'),
       '/configs/factorydeck.yml',
     );
-    const config = await withProjectRoles(db, file);
+    const config = await withProjectRules(db, file);
     expect(
       rulesFor(config, '/work/lib', '/work/lib').roles.map((rule) => rule.name),
     ).toEqual(['maker']);
-    expect(
-      rulesFor(config, '/work/lib', '/work/lib').workItems.map(
-        (rule) => rule.from,
-      ),
-    ).toEqual(['branch']);
+    expect(rulesFor(config, '/work/lib', '/work/lib').workItems).toEqual([]);
     const list = await listRoles(db, query, config);
     expect(list.roles.map((row) => row.role)).not.toContain('filed');
   });
@@ -199,7 +195,7 @@ describe('role rules of a project', () => {
   });
 
   it('give a session of no project the default role rules', async () => {
-    const config = await withProjectRoles(db, DEFAULT_CONFIG);
+    const config = await withProjectRules(db, DEFAULT_CONFIG);
     const rules = rulesFor(config, '/work/elsewhere');
     expect(rules.roles).toEqual(DEFAULT_RULES.roles);
     expect(

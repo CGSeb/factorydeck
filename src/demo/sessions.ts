@@ -232,19 +232,6 @@ export async function writeDemoSessions(
   }
 }
 
-export function demoProjectOverride(projects: string): string {
-  return `
-projects:
-  ${demoProjectRoot(projects, EXAMPLE_API)}:
-    work_items:
-      - from: branch
-        pattern: '^[a-z]+/(\\d+)-'
-`;
-}
-
-export async function writeDemoConfig(
-  path: string,
-  projects: string,
-): Promise<void> {
-  await writeFile(path, `version: 1\n${demoProjectOverride(projects)}`);
+export async function writeDemoConfig(path: string): Promise<void> {
+  await writeFile(path, 'version: 1\n');
 }

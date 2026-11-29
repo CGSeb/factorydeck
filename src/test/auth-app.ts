@@ -22,7 +22,7 @@ import { teamCliConnections } from '../team/cli-connections.ts';
 import { changeStatus } from '../team/account-status.ts';
 import { changeRole } from '../team/change-role.ts';
 import { invitations } from '../team/invitations.ts';
-import { roleRuleStore } from '../roles/project-rules.ts';
+import { roleRuleStore, workItemRuleStore } from '../roles/project-rules.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
@@ -107,6 +107,7 @@ function accountSources(
     admin: {
       projects: projectStore(db, () => harness.clock),
       roleRules: roleRuleStore(db),
+      workItemRules: workItemRuleStore(db),
       gitHostTokens: {
         secretKey: secretKey(harness.secretKey),
         store: gitHostTokenStore(db, () => harness.clock),

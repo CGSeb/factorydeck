@@ -1,5 +1,12 @@
-import { MAIN_ROLE, UNASSIGNED_ROLE } from './config.ts';
+import {
+  MAIN_ROLE,
+  UNASSIGNED_ROLE,
+  WORK_ITEM_SOURCES,
+  type WorkItemSource,
+} from './config.ts';
 import type { StoredRoleRule } from './default-roles.ts';
+import type { StoredWorkItemRule } from './default-work-items.ts';
+import { groupsProblem } from './work-item-pattern.ts';
 
 export const MAX_RULES = 50;
 export const MAX_PATTERN_LENGTH = 500;
@@ -15,6 +22,8 @@ export const ROLE_NAME_LENGTH = `At most ${String(MAX_ROLE_NAME_LENGTH)} charact
 export const PATTERN_REQUIRED = 'Give a description or an agent type pattern';
 export const PATTERN_LENGTH = `At most ${String(MAX_PATTERN_LENGTH)} characters`;
 export const PATTERN_TYPE = 'Not a valid regular expression: not text';
+export const SOURCE_REQUIRED = 'Use marker, description, branch or title';
+export const WORK_ITEM_PATTERN_REQUIRED = 'Pattern is required';
 
 export type RoleRuleField = 'name' | 'description' | 'agentType';
 
@@ -26,6 +35,18 @@ export interface RoleRulesError {
 
 export type RoleRuleFields =
   { ok: true; rules: StoredRoleRule[] } | ({ ok: false } & RoleRulesError);
+
+export type WorkItemRuleField = 'from' | 'pattern';
+
+export interface WorkItemRulesError {
+  error: string;
+  field: 'rules' | WorkItemRuleField;
+  rule?: number;
+}
+
+export type WorkItemRuleFields =
+  | { ok: true; rules: StoredWorkItemRule[] }
+  | ({ ok: false } & WorkItemRulesError);
 
 type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -72,11 +93,7 @@ function patternOf(value: unknown): Checked<string | null> {
     : { ok: false, error: problem };
 }
 
-function ruleOf(
-  value: unknown,
-):
-  | { ok: true; rule: StoredRoleRule }
-  | { ok: false; error: string; field: RoleRuleField } {
+function ruleOf(value: unknown): RuleCheck<StoredRoleRule, RoleRuleField> {
   const fields = isRecord(value) ? value : {};
   const name = nameOf(fields['name']);
   if (!name.ok) return { ok: false, error: name.error, field: 'name' };
@@ -101,7 +118,17 @@ function ruleOf(
   };
 }
 
-export function roleRuleFields(body: Record<string, unknown>): RoleRuleFields {
+type RuleCheck<T, F> =
+  { ok: true; rule: T } | { ok: false; error: string; field: F };
+
+type ListCheck<T, F> =
+  | { ok: true; rules: T[] }
+  | { ok: false; error: string; field: 'rules' | F; rule?: number };
+
+function ruleList<T, F>(
+  body: Record<string, unknown>,
+  check: (value: unknown) => RuleCheck<T, F>,
+): ListCheck<T, F> {
   const list = body['rules'];
   if (!Array.isArray(list)) {
     return { ok: false, error: RULES_REQUIRED, field: 'rules' };
@@ -109,9 +136,9 @@ export function roleRuleFields(body: Record<string, unknown>): RoleRuleFields {
   if (list.length > MAX_RULES) {
     return { ok: false, error: TOO_MANY_RULES, field: 'rules' };
   }
-  const rules: StoredRoleRule[] = [];
+  const rules: T[] = [];
   for (const [index, value] of list.entries()) {
-    const checked = ruleOf(value);
+    const checked = check(value);
     if (!checked.ok) {
       return {
         ok: false,
@@ -123,4 +150,50 @@ export function roleRuleFields(body: Record<string, unknown>): RoleRuleFields {
     rules.push(checked.rule);
   }
   return { ok: true, rules };
+}
+
+export function roleRuleFields(body: Record<string, unknown>): RoleRuleFields {
+  return ruleList(body, ruleOf);
+}
+
+function sourceOf(value: unknown): WorkItemSource | undefined {
+  return WORK_ITEM_SOURCES.find((source) => source === value);
+}
+
+function workItemPatternOf(
+  value: unknown,
+  from: WorkItemSource,
+): Checked<string> {
+  if (value === undefined || value === null || value === '') {
+    return { ok: false, error: WORK_ITEM_PATTERN_REQUIRED };
+  }
+  if (typeof value !== 'string') return { ok: false, error: PATTERN_TYPE };
+  if (value.length > MAX_PATTERN_LENGTH) {
+    return { ok: false, error: PATTERN_LENGTH };
+  }
+  const compiled = compileProblem(value);
+  if (compiled !== undefined) return { ok: false, error: compiled };
+  const groups = groupsProblem(new RegExp(value, 'i'), from === 'marker');
+  return groups === undefined
+    ? { ok: true, value }
+    : { ok: false, error: groups };
+}
+
+function workItemRuleOf(
+  value: unknown,
+): RuleCheck<StoredWorkItemRule, WorkItemRuleField> {
+  const fields = isRecord(value) ? value : {};
+  const from = sourceOf(fields['from']);
+  if (from === undefined) {
+    return { ok: false, error: SOURCE_REQUIRED, field: 'from' };
+  }
+  const pattern = workItemPatternOf(fields['pattern'], from);
+  if (!pattern.ok) return { ok: false, error: pattern.error, field: 'pattern' };
+  return { ok: true, rule: { from, pattern: pattern.value } };
+}
+
+export function workItemRuleFields(
+  body: Record<string, unknown>,
+): WorkItemRuleFields {
+  return ruleList(body, workItemRuleOf);
 }
