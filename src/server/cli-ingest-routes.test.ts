@@ -64,17 +64,17 @@ describe('POST /api/cli/ingest', () => {
     expect(shown?.subAgents.map((agent) => agent.id)).toEqual(['b1', 'b2']);
   });
 
-  it('stores nothing twice when the same batch comes again', async () => {
+  it('stores nothing twice when the same batch comes again from 0, counting the calls it replaces', async () => {
     await addProject(app.h().db);
     await send(twoSessions());
     const first = await stored();
     expect(await send(twoSessions())).toEqual({
       status: 200,
-      body: { sessions: 2, threads: 5, apiCalls: 0 },
+      body: { sessions: 2, threads: 5, apiCalls: 7 },
     });
     const second = await stored();
-    expect(second.calls.map((row) => row.id)).toEqual(
-      first.calls.map((row) => row.id),
+    expect(second.calls.map((row) => row.requestKey)).toEqual(
+      first.calls.map((row) => row.requestKey),
     );
     expect(second.subAgents).toHaveLength(3);
     expect((await overview()).totals.apiCalls).toBe(7);
@@ -110,7 +110,11 @@ describe('POST /api/cli/ingest', () => {
         {
           parserVersion: 1,
           threads: [
-            mainThread('s-1', { calls: [call('s-1-r9', minutes(9))] }),
+            {
+              ...mainThread('s-1', { calls: [call('s-1-r9', minutes(9))] }),
+              from: 4096,
+              readTo: 8192,
+            },
             subAgentThread('s-1', 'a1'),
           ],
         },
@@ -181,10 +185,10 @@ describe('POST /api/cli/ingest', () => {
       ],
     });
     expect((await stored()).sessions[0]?.remote).toBe('github.com/acme/other');
-    await send({ parserVersion: 2, threads: [mainThread('s-1')] });
+    await send({ parserVersion: 1, threads: [mainThread('s-1')] });
     expect((await stored()).sessions[0]?.remote).toBe(NORMAL_REMOTE);
     await send({
-      parserVersion: 2,
+      parserVersion: 1,
       threads: [
         subAgentThread('s-1', 'a2', {
           remote: 'git@github.com:acme/other.git',
@@ -196,7 +200,11 @@ describe('POST /api/cli/ingest', () => {
 
   it('replaces the fields of a thread but keeps its earliest first time', async () => {
     await send({ parserVersion: 1, threads: [mainThread('s-1')] });
-    const later = mainThread('s-1', { firstAt: minutes(3) });
+    const later = {
+      ...mainThread('s-1', { firstAt: minutes(3) }),
+      from: 4096,
+      readTo: 8192,
+    };
     if (later.session !== undefined) later.session.title = 'Renamed';
     await send({ parserVersion: 1, threads: [later] });
     const [row] = (await stored()).sessions;
@@ -204,7 +212,13 @@ describe('POST /api/cli/ingest', () => {
     expect(row?.firstAt?.toISOString()).toBe(minutes(0));
     await send({
       parserVersion: 1,
-      threads: [mainThread('s-1', { firstAt: minutes(-5) })],
+      threads: [
+        {
+          ...mainThread('s-1', { firstAt: minutes(-5) }),
+          from: 8192,
+          readTo: 9000,
+        },
+      ],
     });
     expect((await stored()).sessions[0]?.firstAt?.toISOString()).toBe(
       minutes(-5),

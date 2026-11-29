@@ -6,6 +6,7 @@ import {
   type BatchLimit,
   MAX_BATCH_BYTES,
   MAX_DECOMPRESSED_BYTES,
+  PARSER_VERSION,
   checkBatch,
 } from '../cli-ingest/batch-schema.ts';
 import {
@@ -23,6 +24,8 @@ export type ReadOffsets = (fileKeys: string[]) => Promise<OffsetsAnswer>;
 
 export const INGEST_PATH = '/api/cli/ingest';
 export const BUSY = 'Busy, try again';
+export const UPDATE_SERVER = 'Update the server';
+export const PARSER_TOO_OLD = 'Parser too old, update the CLI';
 const GZIP = new Set(['gzip', 'x-gzip']);
 const IDENTITY = new Set(['', 'identity']);
 const unzip = promisify(gunzip);
@@ -95,6 +98,16 @@ function parseJson(bytes: Buffer): { value: unknown } | undefined {
   }
 }
 
+function isNewerParser(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const version = 'parserVersion' in value ? value.parserVersion : undefined;
+  return (
+    typeof version === 'number' &&
+    Number.isInteger(version) &&
+    version > PARSER_VERSION
+  );
+}
+
 function tooLarge(c: Context, limit: BatchLimit): Response {
   return c.json({ error: 'Batch too large', limit }, 413);
 }
@@ -108,6 +121,26 @@ function unsupportedMedia(c: Context): Response | undefined {
     return c.json({ error: 'Content-Encoding must be gzip' }, 415);
   }
   return undefined;
+}
+
+function storedAnswer(c: Context, result: StoreResult): Response {
+  switch (result.status) {
+    case 'busy':
+      return c.json({ error: BUSY }, 503);
+    case 'too-old': {
+      const { fileKey, parserVersion } = result;
+      return c.json({ error: PARSER_TOO_OLD, fileKey, parserVersion }, 409);
+    }
+    case 'mismatch':
+      return c.json(
+        { error: OFFSET_MISMATCH, mismatches: result.mismatches },
+        409,
+      );
+    case 'stored': {
+      const { status: _stored, ...counts } = result;
+      return c.json(counts, 200);
+    }
+  }
 }
 
 export function ingestRoute(
@@ -126,6 +159,12 @@ export function ingestRoute(
         body.status === 'invalid' ? body.error : 'Body is not valid JSON';
       return c.json({ error, path: '' }, 400);
     }
+    if (isNewerParser(json.value)) {
+      return c.json(
+        { error: UPDATE_SERVER, parserVersion: PARSER_VERSION },
+        409,
+      );
+    }
     const checked = checkBatch(json.value);
     if (checked.status === 'invalid') {
       return c.json({ error: checked.error, path: checked.path }, 400);
@@ -136,15 +175,7 @@ export function ingestRoute(
       store(checked.batch, { accountId: account.id, machine }),
     );
     if (result.status === 'unreachable') return c.json(result, 503);
-    if (result.status === 'busy') return c.json({ error: BUSY }, 503);
-    if (result.status === 'mismatch') {
-      return c.json(
-        { error: OFFSET_MISMATCH, mismatches: result.mismatches },
-        409,
-      );
-    }
-    const { status: _stored, ...counts } = result;
-    return c.json(counts, 200);
+    return storedAnswer(c, result);
   });
 }
 

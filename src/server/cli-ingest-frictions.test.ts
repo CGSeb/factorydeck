@@ -19,6 +19,10 @@ import {
 import { useIngestApp } from '../test/cli-ingest-app.ts';
 
 const app = useIngestApp();
+
+function withoutIds(rows: { id: number }[]) {
+  return rows.map(({ id: _id, ...row }) => row);
+}
 const { send } = app;
 
 const QUERY = {
@@ -110,18 +114,27 @@ describe('POST /api/cli/ingest with frictions', () => {
     await send(batch());
     const first = await storedFrictions(app.h().db);
     expect(await send(batch())).toMatchObject({ status: 200 });
-    expect(await storedFrictions(app.h().db)).toEqual(first);
+    expect(withoutIds(await storedFrictions(app.h().db))).toEqual(
+      withoutIds(first),
+    );
   });
 
   it('keeps the first friction stored for a file key, record, kind and position', async () => {
     await addProject(app.h().db);
-    await send(batch([failedCommand('rec-1', 0)]));
-    await send(
-      batch([
-        { ...failedCommand('rec-1', 0), exitCode: 9 },
-        failedCommand('rec-1', 1),
-      ]),
-    );
+    const first = batch([failedCommand('rec-1', 0)]);
+    await send(first);
+    const next = batch([
+      { ...failedCommand('rec-1', 0), exitCode: 9 },
+      failedCommand('rec-1', 1),
+    ]);
+    await send({
+      ...next,
+      threads: next.threads.map((thread) => ({
+        ...thread,
+        from: thread.readTo,
+        readTo: thread.readTo * 2,
+      })),
+    });
     const rows = (await storedFrictions(app.h().db)).filter(
       (row) => row.subAgentId === null,
     );

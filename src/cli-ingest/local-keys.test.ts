@@ -25,6 +25,7 @@ import {
   writeLog,
 } from '../test/session-logs.ts';
 import { checkBatch } from './batch-schema.ts';
+import { olderParser } from './offsets.ts';
 import { type Sender, storeBatch } from './store-batch.ts';
 
 let db: Database;
@@ -110,7 +111,7 @@ describe('file keys', () => {
   it('counts once a session read locally and sent by a CLI', async () => {
     await writeSession();
     await readLocally();
-    expect(await send([sentSession()])).toMatchObject({ apiCalls: 0 });
+    expect(await send([sentSession()])).toMatchObject({ apiCalls: 1 });
     expect(await db.select().from(apiCall)).toHaveLength(2);
     expect(await db.select().from(session)).toHaveLength(1);
   });
@@ -132,6 +133,38 @@ describe('file keys', () => {
     expect((await db.select().from(session)).map((row) => row.id)).toEqual([
       's-cli',
     ]);
+  });
+});
+
+describe('the parser version of a key read locally', () => {
+  async function olderThan(serverVersion: number, parserVersion = 1) {
+    const checked = checkBatch({ parserVersion, threads: [sentSession()] });
+    if (checked.status !== 'ok') throw new Error(JSON.stringify(checked));
+    const { threads } = checked.batch;
+    return db.transaction((tx) =>
+      olderParser(tx, threads, parserVersion, serverVersion),
+    );
+  }
+
+  it("is the server's parser version", async () => {
+    await writeSession();
+    await readLocally();
+    expect(await olderThan(2)).toEqual({
+      fileKey: 'claude-code/session-b/main',
+      parserVersion: 2,
+    });
+    expect(await olderThan(2, 2)).toBeUndefined();
+  });
+
+  it('is none for a key never stored', async () => {
+    expect(await olderThan(2)).toBeUndefined();
+  });
+
+  it('is the one a CLI stored, once a CLI sent the key', async () => {
+    await writeSession();
+    await readLocally();
+    await send([sentSession()]);
+    expect(await olderThan(2)).toBeUndefined();
   });
 });
 

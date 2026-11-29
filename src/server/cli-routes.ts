@@ -1,4 +1,5 @@
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
+import { PARSER_VERSION } from '../cli-ingest/batch.ts';
 import type { CliConnections, CliSignedIn } from '../cli-login/connections.ts';
 import {
   LOGIN_LIFETIME_MS,
@@ -151,6 +152,7 @@ export function cliRoutes(
   if (source.offsets !== undefined) {
     offsetsRoute(routes, source.offsets, context);
   }
+  routes.get('/version', (c) => c.json({ parserVersion: PARSER_VERSION }));
   routes.get('/me', (c) => {
     const { account, machine } = c.get('cli');
     return c.json({ account, machine });
