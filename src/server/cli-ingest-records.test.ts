@@ -75,6 +75,16 @@ function markedBatch(): BatchInput {
   };
 }
 
+function withoutIds(records: Awaited<ReturnType<typeof storedRecords>>) {
+  const strip = <T extends { id: number }>(rows: T[]) =>
+    rows.map(({ id: _id, ...row }) => row);
+  return {
+    launches: strip(records.launches),
+    prompts: strip(records.prompts),
+    closing: strip(records.closing),
+  };
+}
+
 async function storedRecords() {
   const { db } = app.h();
   const [launches, prompts, closing] = await Promise.all([
@@ -201,15 +211,15 @@ describe('POST /api/cli/ingest with skill launches, prompts and closing lines', 
     expect(story?.roles.map((row) => row.role)).toEqual(['builder']);
   });
 
-  it('stores them once when the same batch comes twice, with the answer of #232', async () => {
+  it('stores them once when the same batch comes twice from 0, counting the calls it replaces', async () => {
     await addProject(app.h().db);
     await send(markedBatch());
     const first = await storedRecords();
     expect(await send(markedBatch())).toEqual({
       status: 200,
-      body: { sessions: 1, threads: 2, apiCalls: 0 },
+      body: { sessions: 1, threads: 2, apiCalls: 3 },
     });
-    expect(await storedRecords()).toEqual(first);
+    expect(withoutIds(await storedRecords())).toEqual(withoutIds(first));
     expect((await skills()).launches).toBe(3);
   });
 

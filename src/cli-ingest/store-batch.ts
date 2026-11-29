@@ -5,7 +5,8 @@ import { LOCK_KEY } from '../ingest/lock.ts';
 import type { Transaction } from '../ingest/store.ts';
 import type { Batch, BatchCounts, BatchThread } from './batch.ts';
 import type { OffsetMismatch } from './offsets-schema.ts';
-import { offsetMismatches } from './offsets.ts';
+import { type OlderParser, offsetMismatches, olderParser } from './offsets.ts';
+import { forgetThread } from './replace-thread.ts';
 import { type Sender, storeThread, useSubAgentCwds } from './store-thread.ts';
 
 export type { Sender } from './store-thread.ts';
@@ -18,6 +19,7 @@ export interface StoreOptions {
 export type StoreResult =
   | ({ status: 'stored' } & BatchCounts)
   | { status: 'busy' }
+  | ({ status: 'too-old' } & OlderParser)
   | { status: 'mismatch'; mismatches: OffsetMismatch[] };
 
 export const LOCK_WAIT_MS = 30_000;
@@ -59,15 +61,17 @@ async function storeOffset(
 ): Promise<void> {
   const values = {
     readTo: thread.readTo,
-    parserVersion,
     readerState: thread.readerState,
     sessionId: thread.sessionId,
     updatedAt: now,
   };
   await tx
     .insert(ingestFile)
-    .values({ fileKey: thread.fileKey, ...values })
-    .onConflictDoUpdate({ target: ingestFile.fileKey, set: values });
+    .values({ fileKey: thread.fileKey, parserVersion, ...values })
+    .onConflictDoUpdate({
+      target: ingestFile.fileKey,
+      set: thread.from === 0 ? { ...values, parserVersion } : values,
+    });
 }
 
 async function removedOf(
@@ -99,10 +103,13 @@ export async function storeBatch(
       const threads = batch.threads.filter(
         (thread) => !removed.has(thread.sessionId),
       );
+      const older = await olderParser(tx, threads, batch.parserVersion);
+      if (older !== undefined) return { status: 'too-old', ...older };
       const mismatches = await offsetMismatches(tx, threads);
       if (mismatches.length > 0) return { status: 'mismatch', mismatches };
       for (const thread of threads) {
         sessionIds.add(thread.sessionId);
+        if (thread.from === 0) await forgetThread(tx, thread);
         apiCalls += (await storeThread(tx, thread, sender)).apiCalls;
         await storeOffset(tx, thread, batch.parserVersion, at);
       }
