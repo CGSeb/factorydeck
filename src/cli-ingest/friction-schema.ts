@@ -18,8 +18,13 @@ const time = z.iso.datetime({
   message: 'Expected an ISO 8601 time with an offset',
 });
 
-const recordId = z
-  .string()
+export const NUL_CHARACTER = 'Text holds a NUL character';
+
+export function text(): z.ZodString {
+  return z.string().refine((value) => !value.includes('\0'), NUL_CHARACTER);
+}
+
+const recordId = text()
   .min(1, 'Record id is empty')
   .max(
     MAX_RECORD_ID_LENGTH,
@@ -34,7 +39,7 @@ function detailText(max: number) {
   return z
     .string()
     .max(max, `Text is over ${max} characters`)
-    .refine((value) => !value.includes('\0'), 'Text holds a NUL character');
+    .refine((value) => !value.includes('\0'), NUL_CHARACTER);
 }
 
 const head = detailText(MAX_DETAIL_HEAD_LENGTH);
@@ -61,9 +66,9 @@ const base = {
 const toolErrorSchema = z.object({
   ...base,
   kind: z.literal('tool-error'),
-  tool: z.string().min(1, 'Tool is empty'),
+  tool: text().min(1, 'Tool is empty'),
   category: z.enum(TOOL_ERROR_CATEGORIES),
-  program: z.string().nullable().default(null),
+  program: text().nullable().default(null),
   exitCode: z.number().int().nullable().default(null),
   commandHash: z
     .string()
@@ -80,7 +85,7 @@ const toolErrorSchema = z.object({
 const stopBlockedSchema = z.object({
   ...base,
   kind: z.literal('stop-blocked'),
-  hookCommand: z.string().min(1, 'Hook command is empty'),
+  hookCommand: text().min(1, 'Hook command is empty'),
   details: stopBlockedDetailsSchema.nullable().optional(),
   tool: notFor('stop-blocked'),
   category: notFor('stop-blocked'),

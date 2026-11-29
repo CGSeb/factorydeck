@@ -55,6 +55,7 @@ function machineError(value: unknown): string | undefined {
   if (Array.from(value.trim()).length > MAX_MACHINE) {
     return `Machine must be at most ${MAX_MACHINE} characters`;
   }
+  if (value.includes('\0')) return 'Machine holds a NUL character';
   return undefined;
 }
 

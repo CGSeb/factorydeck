@@ -107,6 +107,7 @@ describe('isFileKey', () => {
     ['claude-code/s1/main/extra', false],
     ['claude-code//main', false],
     [`claude-code/${'x'.repeat(201)}/main`, false],
+    ['claude-code/a\u0000b/main', false],
     ['', false],
     ['__proto__', false],
   ])('%s is well formed: %s', (key, expected) => {
