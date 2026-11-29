@@ -53,6 +53,31 @@ describe('factorydeck hooks install in Codex', () => {
     expect(await readFile(codexFile(h), 'utf8')).toBe(text);
   });
 
+  it.each([
+    ['x = """\nabc\n# hi"""\n[t]\na = 1\n'],
+    ['foo = 1\n[t]\na = 1\n'],
+    ['a = { b = 1 }\n  [t]\nc = 1\n'],
+    ['# top\n\n# about t\n[t]\na = 1\n'],
+  ])(
+    'inserts notify at the top level of %j and removes it without a trace',
+    async (text) => {
+      await agents(h);
+      await writeFile(codexFile(h), text);
+      await runIn(h.context, ['hooks', 'install']);
+      const saved = parse(await readFile(codexFile(h), 'utf8'));
+      expect(saved['notify']).toEqual(args(h));
+      expect({ ...saved, notify: undefined }).toEqual({
+        ...parse(text),
+        notify: undefined,
+      });
+      expect((await runIn(h.context, ['hooks', 'install'])).stdout).toContain(
+        'Codex: already installed.',
+      );
+      await runIn(h.context, ['hooks', 'uninstall']);
+      expect(await readFile(codexFile(h), 'utf8')).toBe(text);
+    },
+  );
+
   it('replaces a notify written over several lines', async () => {
     await agents(h);
     const text = [

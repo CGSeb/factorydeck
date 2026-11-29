@@ -103,7 +103,9 @@ function insertionPoint(text: string, topEnd: number): number {
   while (point > 0) {
     const previous = text.lastIndexOf('\n', point - 2) + 1;
     const line = text.slice(previous, point);
-    if (!COMMENT.test(line)) break;
+    if (!COMMENT.test(line) || parsed(text.slice(0, previous)) === undefined) {
+      break;
+    }
     point = previous;
   }
   return point;
@@ -131,10 +133,36 @@ function replaced(config: CodexConfig, span: Span, line: string): string {
   return `${text.slice(0, span.start)}${line}${ending}${text.slice(span.end)}`;
 }
 
+function withoutNotify(text: string): string | undefined {
+  const table = parsed(text);
+  if (table === undefined) return undefined;
+  Reflect.deleteProperty(table, 'notify');
+  return JSON.stringify(table);
+}
+
+function keepsTheRest(
+  before: string,
+  after: string,
+  notify: string[] | undefined,
+): boolean {
+  const written = parsed(after)?.['notify'];
+  const same =
+    notify === undefined
+      ? written === undefined
+      : isStringArray(written) && written.join('\0') === notify.join('\0');
+  return same && withoutNotify(after) === withoutNotify(before);
+}
+
 export function installCodex(
   config: CodexConfig,
   args: string[],
-): CodexInstall {
+): CodexInstall | undefined {
+  const result = plannedInstall(config, args);
+  if ('usedBy' in result || result.change === 'unchanged') return result;
+  return keepsTheRest(config.text, result.text, args) ? result : undefined;
+}
+
+function plannedInstall(config: CodexConfig, args: string[]): CodexInstall {
   const line = notifyLine(args);
   const { notify, span } = config;
   if (notify === undefined || span === undefined) {
@@ -155,13 +183,18 @@ function blankAt(text: string, index: number): number {
   return text.startsWith('\n', index) ? 1 : 0;
 }
 
-export function uninstallCodex(config: CodexConfig): string | undefined {
+export function uninstallCodex(
+  config: CodexConfig,
+): { text: string } | 'not installed' | undefined {
   const { notify, span, text } = config;
   if (notify === undefined || span === undefined || !isOurNotify(notify)) {
-    return undefined;
+    return 'not installed';
   }
   const before = text.slice(0, span.start);
+  const blank = blankAt(text, span.end);
   const atBlank = span.start === 0 || /\n\r?\n$/.test(before);
-  const blank = atBlank ? blankAt(text, span.end) : 0;
-  return `${before}${text.slice(span.end + blank)}`;
+  const beforeHeader = /^[ \t]*[[#]/.test(text.slice(span.end + blank));
+  const dropped = blank > 0 && (atBlank || beforeHeader) ? blank : 0;
+  const next = `${before}${text.slice(span.end + dropped)}`;
+  return keepsTheRest(text, next, undefined) ? { text: next } : undefined;
 }

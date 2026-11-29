@@ -123,6 +123,21 @@ describe('factorydeck status with hooks', () => {
       `Hooks: Claude Code (command missing: ${h.context.entryFile}), Codex (command missing: ${h.context.entryFile})`,
     );
   });
+
+  it('checks only the paths of a hand-written command', async () => {
+    await agents(h);
+    await writeFile(
+      claudeFile(h),
+      JSON.stringify({
+        hooks: { Stop: [ourGroup(h, 'factorydeck push --hook')] },
+      }),
+    );
+    await writeFile(
+      codexFile(h),
+      "notify = ['factorydeck', 'push', '--hook']\n",
+    );
+    expect(await hooksLine()).toBe('Hooks: Claude Code, Codex');
+  });
 });
 
 describe('hooks arguments', () => {

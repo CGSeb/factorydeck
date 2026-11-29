@@ -27,7 +27,7 @@ export const HOOKS_ACTIONS = ['install', 'uninstall'] as const;
 
 export type HooksAction = (typeof HOOKS_ACTIONS)[number];
 
-type Plan = { message: string; text?: string } | undefined;
+type Plan = { message: string; text?: string } | 'unwritable' | undefined;
 
 interface Agent {
   name: string;
@@ -76,6 +76,7 @@ const codex: Agent = {
     const config = readCodex(text);
     if (config === undefined) return undefined;
     const result = installCodex(config, args);
+    if (result === undefined) return 'unwritable';
     if ('usedBy' in result) {
       return {
         message: `notify already used by ${result.usedBy}; add factorydeck push --hook to it by hand`,
@@ -92,15 +93,16 @@ const codex: Agent = {
     const config = readCodex(text);
     if (config === undefined) return undefined;
     const next = uninstallCodex(config);
-    return next === undefined
-      ? { message: 'not installed' }
-      : { message: 'notify removed', text: next };
+    if (next === undefined) return 'unwritable';
+    return next === 'not installed'
+      ? { message: next }
+      : { message: 'notify removed', text: next.text };
   },
   installedPaths: (text) => {
     const notify = readCodex(text)?.notify;
     return notify === undefined || !isOurNotify(notify)
       ? undefined
-      : notify.slice(0, -HOOK_TAIL.length);
+      : notify.slice(0, -HOOK_TAIL.length).filter((part) => /[\\/]/.test(part));
   },
 };
 
@@ -124,7 +126,10 @@ async function apply(
     err(`${agent.name}: could not read ${file}.`);
     return false;
   }
-  if (result.text !== undefined && !(await writeKeeping(file, result.text))) {
+  if (
+    result === 'unwritable' ||
+    (result.text !== undefined && !(await writeKeeping(file, result.text)))
+  ) {
     err(`${agent.name}: could not write ${file}.`);
     return false;
   }
