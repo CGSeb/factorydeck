@@ -167,8 +167,8 @@ describe('the parser version of a key read locally', () => {
   it('is the one a CLI stored, once a CLI sent the key', async () => {
     await writeSession();
     await readLocally();
-    await send([sentSession()], PARSER_VERSION - 1);
-    expect(await olderThan(PARSER_VERSION)).toBeUndefined();
+    await send([sentSession()]);
+    expect(await olderThan(PARSER_VERSION + 1, PARSER_VERSION)).toBeUndefined();
   });
 });
 
