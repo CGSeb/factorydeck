@@ -1,0 +1,65 @@
+import { isIP } from 'node:net';
+
+export const DEFAULT_HOST = '127.0.0.1';
+
+export interface InstanceAddress {
+  host: string;
+  publicUrl: string | undefined;
+}
+
+function trimmed(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+export function hostOf(raw: unknown): string {
+  const value = trimmed(raw);
+  if (value === '') return DEFAULT_HOST;
+  if (isIP(value) === 0) {
+    throw new Error(`FACTORYDECK_HOST must be an IP address, not ${value}.`);
+  }
+  return value;
+}
+
+export function publicUrlOf(raw: unknown): string | undefined {
+  const value = trimmed(raw);
+  if (value === '') return undefined;
+  const refused = new Error(
+    `FACTORYDECK_PUBLIC_URL must be an http:// or https:// URL with no path, query or credentials, not ${value}.`,
+  );
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw refused;
+  }
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    url.href !== `${url.origin}/`
+  ) {
+    throw refused;
+  }
+  return url.origin;
+}
+
+export function instanceAddress(raw: Record<string, unknown>): InstanceAddress {
+  const host = hostOf(raw['FACTORYDECK_HOST']);
+  return { host, publicUrl: publicUrlOf(raw['FACTORYDECK_PUBLIC_URL']) };
+}
+
+export function hostPort(host: string, port: number): string {
+  return isIP(host) === 6 ? `[${host}]:${port}` : `${host}:${port}`;
+}
+
+export function startLine(
+  { host, publicUrl }: InstanceAddress,
+  port: number,
+): string {
+  const listening = hostPort(host, port);
+  return publicUrl === undefined
+    ? `FactoryDeck on http://${listening}`
+    : `FactoryDeck on ${publicUrl} (listening on ${listening})`;
+}
+
+export function securesCookies(publicUrl: string | undefined): boolean {
+  return publicUrl?.startsWith('https:') ?? false;
+}

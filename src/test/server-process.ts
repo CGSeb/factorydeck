@@ -8,6 +8,7 @@ export const DATABASE_URL = 'postgres://user:secret@127.0.0.1:1/factorydeck';
 export interface Run {
   child: ChildProcess;
   output: () => string;
+  errors: () => string;
   exited: Promise<number | null>;
 }
 
@@ -17,12 +18,16 @@ export function start(env: Record<string, string>, cwd?: string): Run {
     cwd,
   });
   let output = '';
+  let errors = '';
   child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
+  child.stderr.on('data', (chunk: Buffer) => {
+    output += chunk.toString();
+    errors += chunk.toString();
+  });
   const exited = new Promise<number | null>((resolve) =>
     child.once('exit', resolve),
   );
-  return { child, output: () => output, exited };
+  return { child, output: () => output, errors: () => errors, exited };
 }
 
 export function occupy(): Promise<Server> {

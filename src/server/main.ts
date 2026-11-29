@@ -58,7 +58,8 @@ import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
 import { type DatabaseCheck, databaseCheck } from './health.ts';
 import { type IngestLoop, startIngestLoop } from './ingest-loop.ts';
-import { HOST, listen } from './listen.ts';
+import { instanceAddress, startLine } from './instance-address.ts';
+import { listen } from './listen.ts';
 import type { StatsSource } from './stats-routes.ts';
 import { applyMigrations, migrateUntilApplied } from './migrations.ts';
 import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
@@ -208,6 +209,7 @@ async function migrateSchema(
 async function main(): Promise<void> {
   loadRootEnvFile();
   const env = validateEnv(process.env);
+  const address = instanceAddress(process.env);
   const { db } = createDatabase(env.DATABASE_URL);
   const checkDatabase = databaseCheck(db);
   const rules = () => withProjectRules(db, DEFAULT_CONFIG);
@@ -222,6 +224,7 @@ async function main(): Promise<void> {
     checkDatabase,
     schemaReady: () => schemaReady,
     uiDir: UI_DIST_DIR,
+    publicUrl: address.publicUrl,
     overview: {
       load: (query) => overviewData(db, query),
       sessionsFolder: folder,
@@ -245,8 +248,8 @@ async function main(): Promise<void> {
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
     ...accountSources(db, env),
   });
-  await listen(app, env.FACTORYDECK_PORT);
-  console.log(`FactoryDeck on http://${HOST}:${env.FACTORYDECK_PORT}`);
+  await listen(app, address.host, env.FACTORYDECK_PORT);
+  console.log(startLine(address, env.FACTORYDECK_PORT));
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);

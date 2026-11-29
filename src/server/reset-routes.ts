@@ -30,7 +30,7 @@ function gone(c: Context): Response {
 
 export function resetRoutes(
   resets: ResetSource,
-  { fromDatabase }: ApiContext,
+  { fromDatabase, publicUrl }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.post('/', async (c) => {
@@ -51,7 +51,7 @@ export function resetRoutes(
       case 'invalid':
         return c.json({ error: result.error, field: result.field }, 400);
       case 'saved':
-        setSessionCookie(c, result.sessionToken);
+        setSessionCookie(c, result.sessionToken, publicUrl);
         return c.json(result.account, 200);
     }
   });

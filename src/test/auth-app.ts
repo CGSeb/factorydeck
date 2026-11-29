@@ -64,6 +64,7 @@ export interface AuthHarness {
   cliLogins: PendingLogins;
   lockWaitMs: number;
   secretKey: string | undefined;
+  publicUrl: string | undefined;
   hostCli: RunHostCli;
   app: (up?: boolean) => Server;
   addAccount: (
@@ -141,12 +142,14 @@ export async function authHarness(
     cliLogins: pendingLogins({ now: () => harness.clock.getTime() }),
     lockWaitMs: 30_000,
     secretKey: undefined,
+    publicUrl: undefined,
     hostCli: () => Promise.reject(new Error('Not used')),
     close,
     app: (up = true) =>
       createApp({
         checkDatabase: () => Promise.resolve(up),
         uiDir,
+        publicUrl: harness.publicUrl,
         overview,
         sessions,
         skills: unusedSkills,

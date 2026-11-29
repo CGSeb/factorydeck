@@ -1,6 +1,7 @@
 import { loadRootEnvFile, validateEnv } from '../config/env.ts';
 import { createDatabase } from '../db/client.ts';
 import { databaseCheck } from '../server/health.ts';
+import { publicUrlOf } from '../server/instance-address.ts';
 import { runResetLink } from './reset-link-command.ts';
 
 loadRootEnvFile();
@@ -15,4 +16,5 @@ process.exitCode = await runResetLink(process.argv.slice(2), {
   err: (line) => {
     console.error(line);
   },
+  publicUrl: () => publicUrlOf(process.env['FACTORYDECK_PUBLIC_URL']),
 });

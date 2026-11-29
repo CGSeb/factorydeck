@@ -6,6 +6,7 @@ import { type SignInLimit, signInLimit } from '../auth/sign-in-limit.ts';
 import type { Setup } from '../auth/setup.ts';
 import type { Account } from '../auth/types.ts';
 import type { ApiContext } from './api-context.ts';
+import { securesCookies } from './instance-address.ts';
 
 export type AuthSource = Pick<Setup, 'needed' | 'run'> &
   SignInSessions & { signInLimit?: SignInLimit };
@@ -25,12 +26,12 @@ export function overHttps(c: Context): boolean {
   );
 }
 
-function cookieOptions(c: Context) {
+function cookieOptions(c: Context, publicUrl: string | undefined) {
   return {
     httpOnly: true,
     sameSite: 'Lax',
     path: '/',
-    secure: overHttps(c),
+    secure: overHttps(c) || securesCookies(publicUrl),
   } as const;
 }
 
@@ -38,9 +39,13 @@ export function sessionToken(c: Context): string | undefined {
   return getCookie(c, SESSION_COOKIE);
 }
 
-export function setSessionCookie(c: Context, token: string): void {
+export function setSessionCookie(
+  c: Context,
+  token: string,
+  publicUrl: string | undefined,
+): void {
   setCookie(c, SESSION_COOKIE, token, {
-    ...cookieOptions(c),
+    ...cookieOptions(c, publicUrl),
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
@@ -67,7 +72,7 @@ async function jsonObject(c: Context): Promise<Record<string, unknown>> {
 
 export function authRoutes(
   auth: AuthSource,
-  { fromDatabase }: ApiContext,
+  { fromDatabase, publicUrl }: ApiContext,
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   const limit = auth.signInLimit ?? signInLimit();
@@ -90,7 +95,7 @@ export function authRoutes(
       case 'invalid':
         return c.json({ error: result.error, field: result.field }, 400);
       case 'created':
-        setSessionCookie(c, result.sessionToken);
+        setSessionCookie(c, result.sessionToken, publicUrl);
         return c.json(result.account, 201);
     }
   });
@@ -109,14 +114,14 @@ export function authRoutes(
         return c.json({ error: 'Wrong email or password' }, 401);
       case 'signed-in':
         if (attempt.status === 'counted') attempt.clear();
-        setSessionCookie(c, result.sessionToken);
+        setSessionCookie(c, result.sessionToken, publicUrl);
         return c.json(result.account, 200);
     }
   });
   routes.post('/sign-out', async (c) => {
     const result = await fromDatabase(() => auth.signOut(sessionToken(c)));
     if (result !== undefined) return c.json(result, 503);
-    deleteCookie(c, SESSION_COOKIE, cookieOptions(c));
+    deleteCookie(c, SESSION_COOKIE, cookieOptions(c, publicUrl));
     return c.body(null, 204);
   });
   routes.get('/me', (c) => c.json(c.get('account')));

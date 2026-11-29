@@ -3,7 +3,8 @@ import type { Database } from '../db/client.ts';
 import type { DatabaseCheck } from '../server/health.ts';
 import { activeAccountId, createResetLink } from './reset-links.ts';
 
-export const USAGE = 'Usage: pnpm account:reset-link <email> --origin <url>';
+export const USAGE =
+  'Usage: pnpm account:reset-link <email> --origin <url>, or set FACTORYDECK_PUBLIC_URL in .env';
 export const NO_ACCOUNT = 'No active account with this email';
 export const DATABASE_UNREACHABLE =
   'Database unreachable. Start it with pnpm db:up.';
@@ -22,6 +23,7 @@ export interface ResetLinkIo {
   out: (line: string) => void;
   err: (line: string) => void;
   now?: () => Date;
+  publicUrl?: () => string | undefined;
 }
 
 function originOf(value: string): string | undefined {
@@ -37,6 +39,7 @@ function originOf(value: string): string | undefined {
 
 export function resetLinkArgs(
   args: readonly string[],
+  publicUrl: () => string | undefined = () => undefined,
 ): ResetLinkArgs | undefined {
   let parsed;
   try {
@@ -55,7 +58,11 @@ export function resetLinkArgs(
   if (positionals.length !== 1 || email === undefined || email.trim() === '') {
     return undefined;
   }
-  if (given === undefined || more.length > 0) return undefined;
+  if (more.length > 0) return undefined;
+  if (given === undefined) {
+    const fallback = publicUrl();
+    return fallback === undefined ? undefined : { email, origin: fallback };
+  }
   const origin = originOf(given);
   return origin === undefined ? undefined : { email, origin };
 }
@@ -102,7 +109,13 @@ export async function runResetLink(
   args: readonly string[],
   io: ResetLinkIo,
 ): Promise<number> {
-  const parsed = resetLinkArgs(args);
+  let parsed: ResetLinkArgs | undefined;
+  try {
+    parsed = resetLinkArgs(args, io.publicUrl);
+  } catch (error) {
+    io.err(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
   if (parsed === undefined) {
     io.err(USAGE);
     return 1;

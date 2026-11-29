@@ -2,7 +2,7 @@
 
 What every page shares: the first-manager screen, the sign-in screen, the reset screen, the unreachable screen, the sidebar, the project select, the period, the refresh, the theme, the banners, and how figures, empty states and errors read.
 
-FactoryDeck serves its pages and its JSON API from one Node process, on `127.0.0.1` only (`FACTORYDECK_PORT`, default 4317). Any path that is not `/api/…` serves the app, so a reload or a shared link works on every page.
+FactoryDeck serves its pages and its JSON API from one Node process, on the IP address `FACTORYDECK_HOST` (default `127.0.0.1`) and the port `FACTORYDECK_PORT` (default 4317). When `FACTORYDECK_PUBLIC_URL` is set, absolute links point to it, but a request on another address is served all the same (see [Hosting for a team](../getting-started.md#hosting-for-a-team)). Any path that is not `/api/…` serves the app, so a reload or a shared link works on every page.
 
 ## Sidebar
 
