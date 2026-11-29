@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -162,8 +163,12 @@ describe('factorydeck push errors', () => {
     const log = await writeSession(context, 's-big', big.root, ids);
     expect((await stat(log)).size).toBeGreaterThan(4 * 1024 * 1024);
     let calls = 0;
+    let duringSecondBatch = '';
     dashboard.server.route('POST /api/cli/ingest', () => {
       calls += 1;
+      if (calls === 2) {
+        duringSecondBatch = readFileSync(statePath(context), 'utf8');
+      }
       return calls === 1
         ? { status: 200, body: { sessions: 2, threads: 2, apiCalls: 9 } }
         : { status: 400, body: { error: 'Bad batch' } };
@@ -193,6 +198,11 @@ describe('factorydeck push errors', () => {
       readToOf('claude-code/s-1/main'),
     );
     expect(saved.lastPush?.exitCode).toBe(1);
+    const whileRunning = JSON.parse(duringSecondBatch) as typeof saved;
+    expect(whileRunning.lastPush).toBeNull();
+    expect(
+      whileRunning.servers[origin()]?.['claude-code/s-big/main']?.readTo,
+    ).toBe(bigReadTo);
   }, 30_000);
 
   it('says another push is running while the lock is held, and takes over a stale lock', async () => {
