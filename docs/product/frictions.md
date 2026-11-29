@@ -93,15 +93,17 @@ A Markdown report of every friction of the selection, for one project, to paste 
 - Under each of the first 20 groups of that order, `### Occurrences`: up to 3, latest first (for a reported group, only those after the latest report that held it), each the latest of a distinct command (another tool: a distinct input, among its 30 latest frictions; a stop block: any), filled with the next latest ones. Each has a `#### <date time> · <role> · <issue or unassigned> · <session title> (<session id>)` line, then:
   - a shell error: its command in a `bash` fence (up to 2000 characters), `Exit code <n>` when known, the last 40 non-empty lines of its output in a `text` fence (up to 4000 characters, `…` at the start past that), or `No output.`;
   - another tool: its input as compact JSON in a `json` fence (up to 2000 characters; an input recorded as plain text is written as a JSON string) and the first 20 non-empty lines of its result in a `text` fence (up to 2000 characters);
-  - a stop block: the hook's message, first 20 non-empty lines, in a `text` fence.
+  - a stop block: the hook's message, first 20 non-empty lines, in a `text` fence (up to 2000 characters).
 
-  Texts are cleaned as the [occurrences](#occurrences) are. A fence is one backtick longer than the longest run of backticks in its text, and at least three. When the log or the record is gone: `The session log is no longer on this computer.` For a friction sent by a CLI: `Details stay on the developer's machine.`, then `Exit code <n>` for a shell error when known. Groups and their keys are built from recorded fields, so frictions read on this computer and sent by a CLI share groups and tags.
+  Each occurrence takes its texts in the order of the [occurrences](#occurrences): its stored details first, then a log on this computer. A friction with stored details is written as a local one, from the stored texts: for a shell error, its command and the tail of its stored output (which can start with `… <n> earlier lines not shown.`); for another tool, its input and the head of its stored head, or of its stored output when there is no head; for a stop block, the head of its stored message head. Whether a tool error is a shell error comes from its recorded tool, as for its group, never from the `shell` the CLI sent. The distinct commands and inputs that choose the occurrences are read from the same texts.
+
+  Texts read from a log are cleaned as the [occurrences](#occurrences) are; stored texts arrive cleaned and masked by the CLI. A fence is one backtick longer than the longest run of backticks in its text, and at least three. When the log or the record is gone: `The session log is no longer on this computer.` For a friction sent by a CLI without details: `Details stay on the developer's machine.`, then `Exit code <n>` for a shell error when known. Groups and their keys are built from recorded fields, so frictions read on this computer and sent by a CLI share groups and tags.
 
 - Past 20 groups: `<k> more groups are listed without occurrences.`
 - `## Reported before, not seen since`: the reported groups with no friction since, which leave `## Groups` and have no section; one line each, ``- `<key>` · reported on <date time> · <frictions> before``, sorted by frictions then key. Left out when empty. When every group of the selection is there, the report has no `## Groups`.
 - `## Context`: `Median context peak: <tokens> · <k> of <n> threads compacted`, as on the page; left out under a kind.
 
-Texts are read from the session logs at each request and never written to the database, a cache, a file or the server's output.
+Texts come from the stored details, or from the session logs at each request; the report writes them nowhere.
 
 ### Reported frictions
 
