@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CODEX } from '../ingest/codex-files.ts';
 import { event, item } from '../test/codex-logs.ts';
-import { excerptOf, isShellTool } from './occurrences.ts';
+import { excerptOf, isShellTool } from './occurrence-excerpts.ts';
 import { HOME, at, read, readRaw } from '../test/occurrence-logs.ts';
 import { sessionsFolder, writeLog } from '../test/session-logs.ts';
 

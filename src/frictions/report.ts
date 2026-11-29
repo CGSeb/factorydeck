@@ -7,13 +7,9 @@ import { PERIOD_LABELS } from '../overview/types.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { formatTokens } from '../ui/format.ts';
 import { type FrictionQuery, type FrictionWindow, loadWindow } from './load.ts';
-import {
-  detailsOf,
-  isShellTool,
-  latestOccurrences,
-  locationOf,
-  readLogTexts,
-} from './occurrences.ts';
+import { locationOf, readLogTexts } from './log-files.ts';
+import { isShellTool } from './occurrence-excerpts.ts';
+import { detailsOf, latestOccurrences } from './occurrences.ts';
 import { statsOfWindow } from './query.ts';
 import {
   type ReportGroup,

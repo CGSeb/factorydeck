@@ -1,10 +1,7 @@
 import type { LogTexts } from '../frictions/occurrence-types.ts';
 import { CLAUDE_CODE } from '../ingest/frictions.ts';
-import {
-  type LogLocation,
-  excerptOf,
-  readLogTexts,
-} from '../frictions/occurrences.ts';
+import { type LogLocation, readLogTexts } from '../frictions/log-files.ts';
+import { excerptOf } from '../frictions/occurrence-excerpts.ts';
 
 export const HOME = '/home/dev';
 
@@ -18,6 +15,7 @@ export function at(
   }: { position?: number; kind?: string; agent?: string } = {},
 ): LogLocation {
   return {
+    id: 0,
     agent,
     path,
     target: {
