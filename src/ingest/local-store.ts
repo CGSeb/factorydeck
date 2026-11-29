@@ -18,15 +18,17 @@ export async function storeFrictions(
   path: string,
   { thread, frictions }: ThreadRead,
 ): Promise<number> {
-  const rows = frictions.map(({ recordId, at, ...fields }) => ({
-    ...fields,
-    sourcePath: path,
-    recordUuid: recordId,
-    at: new Date(at),
-    sessionId: thread.sessionId,
-    subAgentId: thread.subAgentId,
-    agent: thread.agent,
-  }));
+  const rows = frictions.map(
+    ({ recordId, at, details: _details, ...fields }) => ({
+      ...fields,
+      sourcePath: path,
+      recordUuid: recordId,
+      at: new Date(at),
+      sessionId: thread.sessionId,
+      subAgentId: thread.subAgentId,
+      agent: thread.agent,
+    }),
+  );
   return insertChunks(rows, (chunk) =>
     run.tx
       .insert(friction)

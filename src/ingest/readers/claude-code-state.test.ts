@@ -87,10 +87,10 @@ describe('the Claude Code reader state', () => {
           name: 'Bash',
           program: 'pnpm',
           commandHash: commandHash('pnpm build'),
+          input: 'pnpm build',
         },
       ],
     });
-    expect(JSON.stringify(first.readerState)).not.toContain('pnpm build');
     const next = readOrThrow(
       mainReader(
         chunkOf([

@@ -1,6 +1,10 @@
 import { fileKeyOf } from '../../cli-ingest/batch.ts';
 import { CODEX, codexMetaOf, parseCodexRecord } from '../codex-format.ts';
-import { codexFrictionRows, readCodexChunk } from '../codex-records.ts';
+import {
+  type CodexState,
+  codexFrictionRows,
+  readCodexChunk,
+} from '../codex-records.ts';
 import type { CodexRows } from '../codex-reading.ts';
 import { callSummary } from '../frictions.ts';
 import {
@@ -16,7 +20,10 @@ import {
   decodeCodexState,
   freshCodexState,
 } from './codex-state.ts';
+import { type CodexDetails, withCodexDetails } from './friction-details.ts';
 import {
+  MAX_PENDING_CALLS,
+  type PendingCall,
   type ReadResult,
   type ReaderInput,
   type ReaderThread,
@@ -80,12 +87,45 @@ function threadFields(
   };
 }
 
+function customPending(details: CodexDetails): PendingCall[] {
+  return [...details.customCalls].flatMap(([id, name]) => {
+    const input = details.inputs.get(id);
+    return input === undefined || details.settled.has(id)
+      ? []
+      : [
+          {
+            id,
+            name,
+            program: null,
+            commandHash: null,
+            input,
+            inputOnly: true as const,
+          },
+        ];
+  });
+}
+
 function nextState(
   before: CodexReaderState,
   rows: CodexRows,
-  read: { span: Span; turn: TurnState; lines: number },
+  read: {
+    span: Span;
+    turn: TurnState;
+    lines: number;
+    details: CodexDetails;
+  },
 ): CodexReaderState {
+  const { details } = read;
   const answered = new Set(rows.outputs.map((output) => output.callId));
+  for (const call of before.toolCalls) {
+    if (call.inputOnly === true && details.settled.has(call.id)) {
+      answered.add(call.id);
+    }
+  }
+  const pending = pendingCalls(before.toolCalls, rows.toolCalls, answered, {
+    summarize: (call) => callSummary(call),
+    inputs: details.inputs,
+  });
   return {
     ...before,
     lines: before.lines + read.lines,
@@ -93,13 +133,23 @@ function nextState(
     turn: read.turn,
     firstAt: isoOf(read.span.firstAt),
     lastAt: isoOf(read.span.lastAt),
-    toolCalls: pendingCalls(
-      before.toolCalls,
-      rows.toolCalls,
-      answered,
-      (call) => callSummary(call),
+    toolCalls: [...pending, ...customPending(details)].slice(
+      -MAX_PENDING_CALLS,
     ),
   };
+}
+
+function usageOf(before: CodexReaderState): CodexState {
+  return {
+    lines: before.lines,
+    model: before.model,
+    usageRecords: before.usageRecords,
+    lastTotal: before.lastTotal,
+  };
+}
+
+function spanOf(before: CodexReaderState): Span {
+  return { firstAt: dateOf(before.firstAt), lastAt: dateOf(before.lastAt) };
 }
 
 export function readCodexLog(input: CodexInput): ReadResult {
@@ -108,16 +158,8 @@ export function readCodexLog(input: CodexInput): ReadResult {
   const before = startState(input, parsed.records[0]?.record);
   if (before === undefined) return { status: 'restart' };
   const fileKey = fileKeyOf(CODEX, log.sessionId, log.subAgentId);
-  const usage = {
-    lines: before.lines,
-    model: before.model,
-    usageRecords: before.usageRecords,
-    lastTotal: before.lastTotal,
-  };
-  const span: Span = {
-    firstAt: dateOf(before.firstAt),
-    lastAt: dateOf(before.lastAt),
-  };
+  const usage = usageOf(before);
+  const span = spanOf(before);
   const turn = { ...before.turn };
   const rows = readCodexChunk(parsed.records, {
     source: {
@@ -133,8 +175,15 @@ export function readCodexLog(input: CodexInput): ReadResult {
     toolCalls: callMap(before.toolCalls),
   });
   if (rows.dropTokenCountCalls && from > 0) return { status: 'restart' };
+  const details = withCodexDetails(readerFrictions(codexFrictionRows(rows)), {
+    records: parsed.records,
+    from,
+    home: input.home,
+    earlier: before.toolCalls,
+  });
+  const read = { span, turn, lines: parsed.lines, details };
   const state = fitCalls({
-    ...nextState(before, rows, { span, turn, lines: parsed.lines }),
+    ...nextState(before, rows, read),
     model: usage.model,
     usageRecords: usage.usageRecords,
     lastTotal: usage.lastTotal,
@@ -154,7 +203,7 @@ export function readCodexLog(input: CodexInput): ReadResult {
       ...threadFields(state, log),
       ...batchRecords({ ...rows, launches: [] }),
     },
-    frictions: readerFrictions(codexFrictionRows(rows)),
+    frictions: details.frictions,
     readTo,
     readerState,
     skipped: parsed.skipped,

@@ -1,4 +1,4 @@
-export const PARSER_VERSION = 1;
+export const PARSER_VERSION = 2;
 
 export const AGENTS = ['claude-code', 'codex'] as const;
 export type Agent = (typeof AGENTS)[number];

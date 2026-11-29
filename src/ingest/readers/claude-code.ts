@@ -22,6 +22,7 @@ import {
   decodeClaudeCodeState,
   freshClaudeCodeState,
 } from './claude-code-state.ts';
+import { claudeCallInputs, withClaudeDetails } from './friction-details.ts';
 import {
   type LogIdentity,
   type ReadResult,
@@ -146,7 +147,11 @@ function contextOf({ state, main, rows }: Read): Partial<ClaudeCodeState> {
   };
 }
 
-function nextState(read: Read, collector: FrictionCollector): ClaudeCodeState {
+function nextState(
+  read: Read,
+  collector: FrictionCollector,
+  inputs: ReadonlyMap<string, string>,
+): ClaudeCodeState {
   const answered = new Set(
     read.records.flatMap(({ record }) => toolResultIdsOf(record)),
   );
@@ -159,7 +164,7 @@ function nextState(read: Read, collector: FrictionCollector): ClaudeCodeState {
       read.state.toolCalls,
       collector.toolCalls,
       answered,
-      (call) => callSummary(call, SHELL_TOOLS),
+      { summarize: (call) => callSummary(call, SHELL_TOOLS), inputs },
     ),
   });
 }
@@ -222,9 +227,11 @@ export function readClaudeCodeLog(input: ClaudeCodeInput): ReadResult {
     { ...source, home: input.home },
     from,
   );
+  const inputs = claudeCallInputs(parsed.records, input.home);
   const state = nextState(
     { state: before, span, main, rows, records: parsed.records },
     collector,
+    inputs,
   );
   const readTo = from + parsed.consumed;
   const readerState = jsonState(state);
@@ -242,8 +249,15 @@ export function readClaudeCodeLog(input: ClaudeCodeInput): ReadResult {
         : { session: sessionFields(state) }),
       ...batchRecords(rows),
     },
-    frictions: readerFrictions(
-      frictionRows(collector, callMap(before.toolCalls)),
+    frictions: withClaudeDetails(
+      readerFrictions(frictionRows(collector, callMap(before.toolCalls))),
+      {
+        records: parsed.records,
+        from,
+        home: input.home,
+        inputs,
+        earlier: before.toolCalls,
+      },
     ),
     readTo,
     readerState,

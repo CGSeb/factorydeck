@@ -12,6 +12,8 @@ export interface Received {
   authorization: string | undefined;
   encoding: string | undefined;
   body: unknown;
+  bytes: number;
+  decompressedBytes: number;
 }
 
 export type Reply =
@@ -26,7 +28,21 @@ export interface FakeServer {
   close: () => Promise<void>;
 }
 
-function readBody(request: IncomingMessage): Promise<unknown> {
+interface Body {
+  body: unknown;
+  bytes: number;
+  decompressedBytes: number;
+}
+
+function parsed(text: string): unknown {
+  try {
+    return text === '' ? undefined : JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function readBody(request: IncomingMessage): Promise<Body> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     request.on('data', (chunk: Buffer) => {
@@ -35,12 +51,12 @@ function readBody(request: IncomingMessage): Promise<unknown> {
     request.on('end', () => {
       const raw = Buffer.concat(chunks);
       const gzipped = request.headers['content-encoding'] === 'gzip';
-      const text = (gzipped ? gunzipSync(raw) : raw).toString('utf8');
-      try {
-        resolve(text === '' ? undefined : JSON.parse(text));
-      } catch {
-        resolve(text);
-      }
+      const decompressed = gzipped ? gunzipSync(raw) : raw;
+      resolve({
+        body: parsed(decompressed.toString('utf8')),
+        bytes: raw.length,
+        decompressedBytes: decompressed.length,
+      });
     });
   });
 }
@@ -69,13 +85,13 @@ export async function startFakeServer(): Promise<FakeServer> {
   const routes = new Map<string, Handler>();
   const received: Received[] = [];
   const server: Server = createServer((request, response) => {
-    void readBody(request).then((body) => {
+    void readBody(request).then((read) => {
       const entry: Received = {
         method: request.method ?? '',
         path: request.url ?? '',
         authorization: request.headers.authorization,
         encoding: request.headers['content-encoding'],
-        body,
+        ...read,
       };
       received.push(entry);
       const handler = routes.get(`${entry.method} ${entry.path}`);

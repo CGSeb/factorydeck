@@ -1,3 +1,5 @@
+import { checkBatch } from '../cli-ingest/batch-schema.ts';
+import { PARSER_VERSION } from '../cli-ingest/batch.ts';
 import type {
   ReadResult,
   ReaderFriction,
@@ -5,6 +7,23 @@ import type {
 } from '../ingest/readers/reader.ts';
 
 type Read = Extract<ReadResult, { status: 'read' }>;
+
+export function frictionOf(read: Read, recordId: string): ReaderFriction {
+  const found = read.frictions.find(
+    (friction) => friction.recordId === recordId,
+  );
+  if (found === undefined) throw new Error(`No friction ${recordId}`);
+  return found;
+}
+
+export function isValidBatch(read: Read): boolean {
+  return (
+    checkBatch({
+      parserVersion: PARSER_VERSION,
+      threads: [{ ...read.thread, remote: null, frictions: read.frictions }],
+    }).status === 'ok'
+  );
+}
 
 export type PartReader = (
   bytes: Buffer,
