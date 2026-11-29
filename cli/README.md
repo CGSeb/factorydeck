@@ -31,6 +31,8 @@ dashboard:
 
 Then `factorydeck push` sends what is new in your sessions of those projects. The logs themselves stay on your machine: only the figures of a batch are sent.
 
+From an agent's hook, run `factorydeck push --hook`: it starts the push in the background and returns at once, printing nothing, and the push writes its summary and errors to `push.log` in the CLI folder. `factorydeck status` shows the time and result of the last push.
+
 ## Documentation
 
 Commands, files and exit codes: [docs/product/cli.md](https://github.com/CGSeb/factorydeck/blob/main/docs/product/cli.md).

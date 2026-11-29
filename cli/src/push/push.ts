@@ -10,7 +10,15 @@ import {
   type ServerResult,
   pushServer,
 } from './server-push.ts';
-import { type PushState, readState, serverLogs, writeState } from './state.ts';
+import {
+  type PushState,
+  readState,
+  saveKeepingPending,
+  serverLogs,
+  writeState,
+} from './state.ts';
+
+export const BACKGROUND_FLAG = '--background';
 
 const EXIT_OK = 0;
 const EXIT_FAILURE = 1;
@@ -96,7 +104,7 @@ async function pushAll(
       { origin, token, context },
       servers.get(origin) ?? [],
       serverLogs(state, origin),
-      () => writeState(run.statePath, state),
+      () => saveKeepingPending(run.statePath, state),
     );
     report(origin, result, context.output);
     if (result.failure !== undefined) code = EXIT_FAILURE;
@@ -104,13 +112,8 @@ async function pushAll(
   return code;
 }
 
-async function pushLocked(
-  only: string | undefined,
-  context: Context,
-): Promise<number> {
-  const startedAt = new Date(context.now()).toISOString();
-  const statePath = homeFile(context, 'state.json');
-  const state = await readState(statePath);
+async function pushFrom(run: Run, only: string | undefined): Promise<number> {
+  const { context, state } = run;
   const { servers: tokens } = await readCredentials(credentialsPath(context));
   const sessions = await findSessions(context);
   const destinations = await resolveDestinations(sessions, state, context);
@@ -118,20 +121,44 @@ async function pushLocked(
     context.output.err(`Invalid dashboard.url in ${root}`);
   }
   const servers = byOrigin(sessions, destinations, only);
-  let code = EXIT_OK;
   if (servers.size === 0) {
     context.output.out(
       only === undefined
         ? 'No factory project has a dashboard.url.'
         : `No factory project has a dashboard.url on ${only}.`,
     );
-  } else {
-    code = await pushAll({ context, state, statePath }, servers, tokens);
+    return EXIT_OK;
   }
-  const finishedAt = new Date(context.now()).toISOString();
-  state.lastPush = { startedAt, finishedAt, exitCode: code };
+  return pushAll(run, servers, tokens);
+}
+
+export async function pushLocked(
+  only: string | undefined,
+  context: Context,
+): Promise<number> {
+  const startedAt = new Date(context.now()).toISOString();
+  const statePath = homeFile(context, 'state.json');
+  const state = await readState(statePath);
+  state.lastPush = { startedAt, finishedAt: null, exitCode: null };
+  state.pendingSince = null;
   await writeState(statePath, state);
-  return code;
+  let code = EXIT_FAILURE;
+  try {
+    code = await pushFrom({ context, state, statePath }, only);
+    return code;
+  } finally {
+    const finishedAt = new Date(context.now()).toISOString();
+    state.lastPush = { startedAt, finishedAt, exitCode: code };
+    await saveKeepingPending(statePath, state);
+  }
+}
+
+export function backgroundArguments(only: string | undefined): string[] {
+  return [
+    'push',
+    BACKGROUND_FLAG,
+    ...(only === undefined ? [] : ['--server', only]),
+  ];
 }
 
 export async function push(
@@ -147,5 +174,11 @@ export async function push(
     return await pushLocked(only, context);
   } finally {
     await releaseLock(lock);
+    const { pendingSince } = await readState(homeFile(context, 'state.json'));
+    if (pendingSince !== null) {
+      await context
+        .startBackground(backgroundArguments(undefined))
+        .catch(() => undefined);
+    }
   }
 }

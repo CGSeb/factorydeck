@@ -12,6 +12,7 @@ export interface FakeContext extends Context {
   stderr: string[];
   sleeps: number[];
   launched: [string, string[]][];
+  started: string[][];
   clock: number;
 }
 
@@ -31,6 +32,7 @@ export async function fakeContext(): Promise<FakeContext> {
     stderr: [],
     sleeps: [],
     launched: [],
+    started: [],
     clock: Date.UTC(2026, 0, 2, 3, 4, 5),
     env: { FACTORYDECK_CLI_HOME: home },
     platform: 'darwin',
@@ -52,6 +54,11 @@ export async function fakeContext(): Promise<FakeContext> {
       context.launched.push([command, args]);
       return Promise.resolve(true);
     },
+    startBackground: (args) => {
+      context.started.push(args);
+      return Promise.resolve();
+    },
+    drainInput: () => Promise.resolve(),
     output: {
       out: (line) => context.stdout.push(line),
       err: (line) => context.stderr.push(line),

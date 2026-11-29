@@ -22,8 +22,8 @@ const projectSchema = z.object({
 
 const lastPushSchema = z.object({
   startedAt: z.string(),
-  finishedAt: z.string(),
-  exitCode: z.number().int(),
+  finishedAt: z.string().nullable(),
+  exitCode: z.number().int().nullable(),
 });
 
 const stateSchema = z.object({
@@ -31,6 +31,7 @@ const stateSchema = z.object({
   servers: z.record(z.string(), z.record(z.string(), logEntrySchema)),
   projects: z.record(z.string(), projectSchema),
   lastPush: lastPushSchema.nullable(),
+  pendingSince: z.string().nullable().default(null),
 });
 
 export type LogEntry = z.infer<typeof logEntrySchema>;
@@ -38,7 +39,13 @@ export type ProjectEntry = z.infer<typeof projectSchema>;
 export type PushState = z.infer<typeof stateSchema>;
 
 export function emptyState(): PushState {
-  return { version: 1, servers: {}, projects: {}, lastPush: null };
+  return {
+    version: 1,
+    servers: {},
+    projects: {},
+    lastPush: null,
+    pendingSince: null,
+  };
 }
 
 function parseJson(text: string): unknown {
@@ -58,6 +65,21 @@ export async function readState(file: string): Promise<PushState> {
 
 export function writeState(file: string, state: PushState): Promise<void> {
   return writeAtomically(file, `${JSON.stringify(state)}\n`);
+}
+
+export async function saveKeepingPending(
+  file: string,
+  state: PushState,
+): Promise<void> {
+  state.pendingSince ??= (await readState(file)).pendingSince;
+  await writeState(file, state);
+}
+
+export async function markPending(file: string, time: string): Promise<void> {
+  const state = await readState(file);
+  if (state.pendingSince !== null) return;
+  state.pendingSince = time;
+  await writeState(file, state);
 }
 
 export function serverLogs(

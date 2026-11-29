@@ -1,9 +1,20 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type FakeServer, startFakeServer } from './test/fake-server.ts';
+import {
+  type FakeServer,
+  closedOrigin,
+  startFakeServer,
+} from './test/fake-server.ts';
 
 const MAIN = path.join(import.meta.dirname, 'main.ts');
 
@@ -16,7 +27,11 @@ interface Exited {
   stderr: string;
 }
 
-function start(argv: string[], home: string): ChildProcess {
+function start(
+  argv: string[],
+  home: string,
+  input: 'ignore' | 'pipe' = 'ignore',
+): ChildProcess {
   return spawn(process.execPath, [MAIN, ...argv], {
     cwd: root,
     env: {
@@ -24,7 +39,7 @@ function start(argv: string[], home: string): ChildProcess {
       HOME: root,
       FACTORYDECK_CLI_HOME: home,
     },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: [input, 'pipe', 'pipe'],
   });
 }
 
@@ -101,4 +116,25 @@ describe('the factorydeck command', () => {
     expect(result.code).toBe(130);
     expect(await readdir(root)).not.toContain('home');
   });
+
+  it('returns at once from push --hook with no token and an unreachable server, and starts the push in the background', async () => {
+    const down = await closedOrigin();
+    const home = path.join(root, 'home');
+    await mkdir(home, { recursive: true });
+    await writeFile(path.join(home, 'push.lock'), String(process.pid));
+    const began = performance.now();
+    const child = start(
+      ['push', '--hook', '--server', down, '{"type":"x"}'],
+      home,
+      'pipe',
+    );
+    child.stdin?.end('{"hook_event_name":"Stop"}\n');
+    const result = await exited(child);
+    expect(performance.now() - began).toBeLessThan(1000);
+    expect(result).toEqual({ code: 0, stdout: '', stderr: '' });
+    const state = path.join(home, 'state.json');
+    await expect
+      .poll(() => readFile(state, 'utf8').catch(() => ''), { timeout: 10_000 })
+      .toMatch(/"pendingSince":"\d{4}-\d\d-\d\dT[\d:.]+Z"/);
+  }, 20_000);
 });

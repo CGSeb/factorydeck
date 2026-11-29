@@ -195,7 +195,11 @@ describe('factorydeck push errors', () => {
     );
     expect(saved.lastPush?.exitCode).toBe(1);
     const whileRunning = JSON.parse(duringSecondBatch) as typeof saved;
-    expect(whileRunning.lastPush).toBeNull();
+    expect(whileRunning.lastPush).toEqual({
+      startedAt: saved.lastPush?.startedAt,
+      finishedAt: null,
+      exitCode: null,
+    });
     expect(
       whileRunning.servers[origin()]?.['claude-code/s-big/main']?.readTo,
     ).toBe(bigReadTo);

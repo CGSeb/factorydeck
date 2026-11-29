@@ -79,3 +79,8 @@ export async function releaseLock(file: string): Promise<void> {
     await rm(file, { force: true });
   }
 }
+
+export async function lockHeld(file: string): Promise<boolean> {
+  const text = await readText(file);
+  return text !== undefined && !holderGone(text);
+}

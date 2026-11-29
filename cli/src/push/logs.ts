@@ -50,13 +50,24 @@ function configuredFolder(
   return path.resolve(context.cwd, value);
 }
 
+const CMD_FALLBACK = '/mnt/c/Windows/System32/cmd.exe';
+
+async function windowsProfile(context: Context): Promise<string> {
+  for (const command of ['cmd.exe', CMD_FALLBACK]) {
+    const profile = lastLine(
+      await context.exec(command, ['/c', 'echo %USERPROFILE%']),
+    );
+    if (profile !== '') return profile;
+  }
+  return '';
+}
+
 async function windowsHome(context: Context): Promise<LogHome | undefined> {
-  const profile = lastLine(
-    await context.exec('cmd.exe', ['/c', 'echo %USERPROFILE%']),
-  );
+  const profile = await windowsProfile(context);
   if (profile === '' || profile.includes('%')) return undefined;
-  const linux = lastLine(await context.exec('wslpath', ['-u', profile]));
-  if (linux === '') return undefined;
+  const converted = lastLine(await context.exec('wslpath', ['-u', profile]));
+  const linux = converted === '' ? wslPath(profile) : converted;
+  if (linux === profile) return undefined;
   return {
     home: profile,
     claude: path.join(linux, '.claude', 'projects'),
