@@ -57,7 +57,7 @@ The server collects a project's issues and pull requests only with its token: on
 
 ### Hosting for a team
 
-By default the server listens on `127.0.0.1`, so only this machine reaches it. To serve a team, set `FACTORYDECK_HOST` to the IP address to listen on: `0.0.0.0` listens on every IPv4 address, `::` on every address. A host name is refused. An address that is not on the machine stops the server with `Address <host> is not available on this machine. Set FACTORYDECK_HOST in .env.`
+By default the server listens on `127.0.0.1`, so only this machine reaches it. To serve a team, set `FACTORYDECK_HOST` to the IP address to listen on: `0.0.0.0` listens on every IPv4 address, `::` on every address. A host name is refused. An address that is not on the machine stops the server with `Address <host> is not available on this machine. Set FACTORYDECK_HOST in .env.` An IPv6 address on a machine without IPv6 stops it with `Address <host> needs IPv6, which is not available on this machine. Set FACTORYDECK_HOST in .env.`
 
 Behind a reverse proxy, set `FACTORYDECK_PUBLIC_URL` to the URL people use, such as `https://deck.example.test`: `http://` or `https://`, with no path, query or credentials (a trailing `/` is fine). The server then starts with:
 

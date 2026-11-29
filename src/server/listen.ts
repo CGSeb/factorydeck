@@ -1,7 +1,7 @@
 import { type ServerType, serve } from '@hono/node-server';
 import type { Hono } from 'hono';
 
-function listenError(
+export function listenError(
   error: NodeJS.ErrnoException,
   host: string,
   port: number,
@@ -14,6 +14,11 @@ function listenError(
   if (error.code === 'EADDRNOTAVAIL') {
     return new Error(
       `Address ${host} is not available on this machine. Set FACTORYDECK_HOST in .env.`,
+    );
+  }
+  if (error.code === 'EAFNOSUPPORT') {
+    return new Error(
+      `Address ${host} needs IPv6, which is not available on this machine. Set FACTORYDECK_HOST in .env.`,
     );
   }
   return error;
