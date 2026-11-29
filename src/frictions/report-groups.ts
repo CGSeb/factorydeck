@@ -1,5 +1,5 @@
 import { text } from '../features/values.ts';
-import { isShellTool } from './occurrences.ts';
+import { isShellTool } from './occurrence-excerpts.ts';
 import type { LoadedRow } from './threads.ts';
 import {
   type FrictionCategory,

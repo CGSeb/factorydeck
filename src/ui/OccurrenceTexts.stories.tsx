@@ -241,6 +241,35 @@ export const SentByCli: Story = {
   },
 };
 
+export const StoredDetails: Story = {
+  name: 'An occurrence with stored details',
+  args: { occurrence: { ...shellError, details: 'stored' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('pnpm format; pnpm lint && pnpm typecheck'),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText(`Exit code ${String(shellError.exitCode)}`),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText(/Found 2 errors in 2 files\./).textContent,
+    ).toBe(TAIL_ERROR);
+    await expect(canvas.queryByText(REMOTE_DETAILS)).toBeNull();
+    const box = await openOutput(canvasElement);
+    await expect(
+      await within(box).findByText(/Found 2 errors in 2 files\./),
+    ).toBeVisible();
+    await expect(box.textContent).toBe(FULL_OUTPUT);
+  },
+};
+
+export const StoredDetailsDark: Story = {
+  ...StoredDetails,
+  name: 'An occurrence with stored details, dark',
+  globals: { theme: 'dark' },
+};
+
 export const SentByCliDark: Story = {
   ...SentByCli,
   name: 'An occurrence sent by a CLI, dark',

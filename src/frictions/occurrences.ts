@@ -1,23 +1,19 @@
 import { homedir } from 'node:os';
-import { sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { friction, frictionDetail } from '../db/schema.ts';
 import { text } from '../features/values.ts';
-import { CODEX, CODEX_SHELL_TOOLS } from '../ingest/codex-files.ts';
-import { SHELL_TOOLS } from '../ingest/frictions.ts';
 import { select } from '../overview/query.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
-import { readClaudeLine } from './claude-occurrences.ts';
-import { codexCalls, readCodexLine } from './codex-occurrences.ts';
 import { type FrictionQuery, loadWindow } from './load.ts';
-import { logLines } from './log-lines.ts';
-import { type FileReading, type LogTarget, allSettled } from './log-reading.ts';
+import { type LogLocation, locationOf, readLogTexts } from './log-files.ts';
+import { fullOutput } from './log-texts.ts';
 import {
-  fullOutput,
-  hasMoreThan,
-  headExcerpt,
-  shortInput,
-  tailExcerpt,
-} from './log-texts.ts';
+  excerptOf,
+  isShellTool,
+  storedExcerpt,
+  storedOutput,
+} from './occurrence-excerpts.ts';
 import {
   type FrictionOccurrence,
   type FullOutput,
@@ -25,10 +21,10 @@ import {
   MAX_OCCURRENCES,
   type OccurrenceDetails,
   type OccurrenceRow,
-  type OccurrenceTexts,
+  type StoredTexts,
 } from './occurrence-types.ts';
 import { inPeriodOf, roleFrictionsOf, tableSources } from './selection.ts';
-import type { LoadedRow, Row } from './threads.ts';
+import type { LoadedRow } from './threads.ts';
 import { FRICTION_KINDS, REPEATED_FAILURES, categoryOf } from './types.ts';
 
 export interface OccurrenceQuery extends FrictionQuery {
@@ -78,103 +74,84 @@ export function latestOccurrences(rows: readonly LoadedRow[]): LoadedRow[] {
     .slice(0, MAX_OCCURRENCES);
 }
 
-export interface LogLocation {
-  target: LogTarget;
-  agent: string;
-  path: string;
-}
-
 interface Located extends LogLocation {
   row: LoadedRow;
-}
-
-export function locationOf(source: Row, key: string): LogLocation {
-  return {
-    agent: text(source['agent']),
-    path: text(source['source_path']),
-    target: {
-      key,
-      recordUuid: text(source['record_uuid']),
-      position: Number(source['position'] ?? 0),
-      kind: text(source['kind']),
-    },
-  };
 }
 
 function locate(row: LoadedRow, index: number): Located {
   return { row, ...locationOf(row.source, String(index)) };
 }
 
-export function isShellTool(agent: string, tool: string | null): boolean {
-  if (tool === null) return false;
-  return agent === CODEX ? CODEX_SHELL_TOOLS.has(tool) : SHELL_TOOLS.has(tool);
+interface StoredRow {
+  kind: string;
+  shell: boolean | null;
+  input: string | null;
+  output: string;
+  outputHead: string | null;
 }
 
-export function excerptOf(
-  texts: LogTexts,
-  shell: boolean,
-): { texts: OccurrenceTexts; hasMore: boolean } {
-  if (texts.kind === 'stop-blocked') {
-    const message = headExcerpt(texts.message);
+function storedTextsOf(row: StoredRow): StoredTexts {
+  if (row.kind === 'stop-blocked') {
     return {
-      texts: { kind: 'stop-blocked', message },
-      hasMore: hasMoreThan(texts.message, message),
+      kind: 'stop-blocked',
+      message: row.output,
+      messageHead: row.outputHead,
     };
   }
-  const error = shell ? tailExcerpt(texts.output) : headExcerpt(texts.output);
   return {
-    texts: {
-      kind: 'tool-error',
-      input: shortInput(texts.input),
-      error,
-      shell,
-    },
-    hasMore: hasMoreThan(texts.output, error),
+    kind: 'tool-error',
+    shell: row.shell ?? false,
+    input: row.input ?? '',
+    output: row.output,
+    outputHead: row.outputHead,
   };
 }
 
-async function readFile(
-  path: string,
-  agent: string,
-  reading: FileReading,
-): Promise<void> {
-  const claudeCalls = new Map<string, string>();
-  const known = codexCalls();
-  try {
-    for await (const line of logLines(path)) {
-      if (agent === CODEX) readCodexLine(reading, known, line);
-      else readClaudeLine(reading, claudeCalls, line);
-      if (allSettled(reading)) return;
-    }
-  } catch {
-    return;
+export async function readStoredTexts(
+  db: Database,
+  located: readonly LogLocation[],
+): Promise<Map<string, StoredTexts>> {
+  const ids = [...new Set(located.map((item) => item.id))].filter(
+    (id) => id > 0,
+  );
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: frictionDetail.frictionId,
+      kind: friction.kind,
+      shell: frictionDetail.shell,
+      input: frictionDetail.input,
+      output: frictionDetail.output,
+      outputHead: frictionDetail.outputHead,
+    })
+    .from(frictionDetail)
+    .innerJoin(friction, eq(friction.id, frictionDetail.frictionId))
+    .where(inArray(frictionDetail.frictionId, ids));
+  const byId = new Map(rows.map((row) => [row.id, storedTextsOf(row)]));
+  const stored = new Map<string, StoredTexts>();
+  for (const item of located) {
+    const texts = byId.get(item.id);
+    if (texts !== undefined) stored.set(item.target.key, texts);
   }
+  return stored;
 }
 
-export async function readLogTexts(
+export interface LoadedTexts {
+  stored: Map<string, StoredTexts>;
+  found: Map<string, LogTexts | null>;
+}
+
+export async function loadTexts(
+  db: Database,
   located: readonly LogLocation[],
   home: string,
-): Promise<Map<string, LogTexts | null>> {
-  const files = new Map<string, LogLocation[]>();
-  for (const item of located) {
-    const fileKey = `${item.agent}\n${item.path}`;
-    files.set(fileKey, [...(files.get(fileKey) ?? []), item]);
-  }
-  const found = new Map<string, LogTexts | null>();
-  await Promise.all(
-    [...files.values()].map(async (items) => {
-      const [first] = items;
-      if (first === undefined || first.path === '') return;
-      const reading: FileReading = {
-        targets: items.map((item) => item.target),
-        home,
-        found: new Map(),
-      };
-      await readFile(first.path, first.agent, reading);
-      for (const [key, texts] of reading.found) found.set(key, texts);
-    }),
+): Promise<LoadedTexts> {
+  const stored = await readStoredTexts(db, located);
+  const found = await readLogTexts(
+    located.filter((item) => !stored.has(item.target.key)),
+    home,
   );
-  return found;
+  return { stored, found };
 }
 
 export async function sentFileKeys(
@@ -197,8 +174,10 @@ export async function detailsOf(
   db: Database,
   located: readonly LogLocation[],
   found: ReadonlyMap<string, LogTexts | null>,
+  stored: ReadonlyMap<string, StoredTexts> = new Map(),
 ): Promise<Map<string, OccurrenceDetails>> {
   const read = (item: LogLocation): boolean =>
+    stored.has(item.target.key) ||
     (found.get(item.target.key) ?? null) !== null;
   const sent = await sentFileKeys(
     db,
@@ -206,6 +185,7 @@ export async function detailsOf(
   );
   return new Map(
     located.map((item): [string, OccurrenceDetails] => {
+      if (stored.has(item.target.key)) return [item.target.key, 'stored'];
       if (read(item)) return [item.target.key, 'local'];
       return [item.target.key, sent.has(item.path) ? 'remote' : 'gone'];
     }),
@@ -221,12 +201,17 @@ export async function frictionOccurrences(
   const loaded = await loadWindow(db, query, config);
   const rows = roleFrictionsOf(loaded, query.role).filter(inPeriodOf(loaded));
   const located = latestOccurrences(rowFrictions(rows, query)).map(locate);
-  const found = await readLogTexts(located, home);
-  const details = await detailsOf(db, located, found);
+  const { stored, found } = await loadTexts(db, located, home);
+  const details = await detailsOf(db, located, found, stored);
   return located.map(({ row, agent, target }) => {
+    const kept = stored.get(target.key);
     const texts = found.get(target.key) ?? null;
     const excerpt =
-      texts === null ? null : excerptOf(texts, isShellTool(agent, row.tool));
+      kept === undefined
+        ? texts === null
+          ? null
+          : excerptOf(texts, isShellTool(agent, row.tool))
+        : storedExcerpt(kept);
     return {
       id: Number(row.source['id']),
       at: row.at,
@@ -260,7 +245,9 @@ export async function frictionOutput(
   );
   if (source === undefined) return undefined;
   const location = locationOf(source, OUTPUT_KEY);
-  const found = await readLogTexts([location], home);
+  const { stored, found } = await loadTexts(db, [location], home);
+  const kept = stored.get(OUTPUT_KEY);
+  if (kept !== undefined) return { gone: false, text: storedOutput(kept) };
   const texts = found.get(OUTPUT_KEY) ?? null;
   if (texts === null) {
     const details = await detailsOf(db, [location], found);

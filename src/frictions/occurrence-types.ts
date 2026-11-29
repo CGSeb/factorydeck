@@ -103,7 +103,22 @@ export type OccurrenceTexts =
   | { kind: 'tool-error'; input: string; error: string; shell: boolean }
   | { kind: 'stop-blocked'; message: string };
 
-export const OCCURRENCE_DETAILS = ['local', 'gone', 'remote'] as const;
+export type StoredTexts =
+  | {
+      kind: 'tool-error';
+      shell: boolean;
+      input: string;
+      output: string;
+      outputHead: string | null;
+    }
+  | { kind: 'stop-blocked'; message: string; messageHead: string | null };
+
+export const OCCURRENCE_DETAILS = [
+  'stored',
+  'local',
+  'gone',
+  'remote',
+] as const;
 
 export type OccurrenceDetails = (typeof OCCURRENCE_DETAILS)[number];
 
