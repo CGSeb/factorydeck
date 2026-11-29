@@ -25,6 +25,31 @@ import {
 const h = useHooked();
 
 describe('factorydeck hooks install in Codex', () => {
+  it.each([['install'], ['uninstall']])(
+    'refuses to %s when the change would alter more than notify',
+    async (action) => {
+      await agents(h);
+      const text =
+        "\"\\u006eotify\" = ['/old/node', '/old/factorydeck/main.js', 'push', '--hook']\n[t]\na = 1\n";
+      await writeFile(codexFile(h), text);
+      const ran = await runIn(h.context, ['hooks', action]);
+      expect(ran.code).toBe(1);
+      expect(ran.stderr).toEqual([`Codex: could not write ${codexFile(h)}.`]);
+      expect(await readFile(codexFile(h), 'utf8')).toBe(text);
+    },
+  );
+
+  it('says when a file cannot be written', async () => {
+    await agents(h);
+    await chmod(h.codexDir, 0o500);
+    const ran = await runIn(h.context, ['hooks', 'install']);
+    await chmod(h.codexDir, 0o700);
+    expect(ran.code).toBe(1);
+    expect(ran.stdout).toEqual(['Claude Code: hooks installed.']);
+    expect(ran.stderr).toEqual([`Codex: could not write ${codexFile(h)}.`]);
+    await expect(stat(codexFile(h))).rejects.toThrow(/ENOENT/);
+  });
+
   it('writes notify before the first table header and its comments, keeping the rest', async () => {
     await agents(h);
     const text = [
