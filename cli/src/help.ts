@@ -1,4 +1,10 @@
-export const COMMAND_NAMES = ['login', 'logout', 'status', 'push'] as const;
+export const COMMAND_NAMES = [
+  'login',
+  'logout',
+  'status',
+  'push',
+  'hooks',
+] as const;
 
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -14,6 +20,8 @@ export const MAIN_HELP = [
   '  logout <url>    Log out of a FactoryDeck server and forget its token',
   '  status          Show the servers you are logged in to and check each token',
   "  push            Send what is new in your factory sessions to each project's dashboard",
+  '  hooks install   Make Claude Code and Codex push after each turn',
+  '  hooks uninstall Remove the hooks that hooks install added',
   '',
   'Options:',
   '  --server <url>  Use this server instead, e.g. http://127.0.0.1:4317 in development',
@@ -65,5 +73,15 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     '  --server <url>  Send only the projects whose dashboard.url is this server',
     '  --hook          Push in the background and return at once, for agent hooks;',
     '                  the push writes its summary and errors to push.log',
+  ],
+  hooks: [
+    'Usage: factorydeck hooks install',
+    '       factorydeck hooks uninstall',
+    '',
+    'install adds a hook that runs factorydeck push --hook to the user settings',
+    'of each coding agent found on this machine: on Stop and SessionEnd in the',
+    'settings.json of Claude Code (CLAUDE_CONFIG_DIR, default ~/.claude), and as',
+    'the notify program in the config.toml of Codex (CODEX_HOME, default ~/.codex).',
+    'uninstall removes only what install added. Both print one line per agent.',
   ],
 };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -58,6 +58,15 @@ function absoluteFolder(name: string, source: HomeSource): void {
   process.env[name] = path.resolve(source.cwd, value);
 }
 
+function entryFile(): string {
+  const file = path.resolve(process.argv[1] ?? '');
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
+
 function context(): Context {
   const source = {
     env: process.env,
@@ -83,6 +92,8 @@ function context(): Context {
     launch,
     startBackground,
     drainInput: () => drainInput(process.stdin),
+    nodePath: process.execPath,
+    entryFile: entryFile(),
     output: {
       out: (line) => process.stdout.write(`${line}\n`),
       err: (line) => process.stderr.write(`${line}\n`),

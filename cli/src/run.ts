@@ -2,6 +2,7 @@ import { type Parsed, parseArguments } from './arguments.ts';
 import type { Context } from './context.ts';
 import { CredentialsError } from './credentials.ts';
 import { COMMAND_HELP, type CommandName, MAIN_HELP } from './help.ts';
+import { hooks } from './hooks/hooks.ts';
 import { login } from './login.ts';
 import { logout } from './logout.ts';
 import { HOOK_FLAG, backgroundPush, hookPush } from './push/background.ts';
@@ -18,9 +19,10 @@ function helpOf(command: CommandName | undefined): string[] {
 }
 
 function dispatch(
-  parsed: Extract<Parsed, { kind: 'run' }>,
+  parsed: Extract<Parsed, { kind: 'run' | 'hooks' }>,
   context: Context,
 ): Promise<number> {
+  if (parsed.kind === 'hooks') return hooks(parsed.action, context);
   const { command, origin } = parsed;
   if (command === 'status') return status(origin, context);
   if (command === 'push') return push(origin, context);

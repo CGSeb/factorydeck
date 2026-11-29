@@ -38,6 +38,8 @@ export async function fakeContext(): Promise<FakeContext> {
     platform: 'darwin',
     homedir: root,
     cwd: root,
+    nodePath: path.join(root, 'bin', 'node'),
+    entryFile: path.join(root, 'factorydeck', 'dist', 'main.js'),
     procVersion: () => '',
     fetch,
     timeoutMs: 2_000,

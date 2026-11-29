@@ -1,6 +1,7 @@
 import type { Context } from './context.ts';
 import { type ServerEntry, readCredentials } from './credentials.ts';
 import { credentialsPath, homeFile } from './home.ts';
+import { hooksLine } from './hooks/hooks.ts';
 import { type Answer, request } from './http.ts';
 import { lockHeld } from './push/lock.ts';
 import { type PushState, readState } from './push/state.ts';
@@ -99,6 +100,7 @@ export async function status(
         ? 'Not logged in. Run factorydeck login <url>.'
         : `Not logged in to ${only}.`,
     );
+    context.output.out(await hooksLine(context));
     context.output.out(await lastPushLine(context));
     return 0;
   }
@@ -108,6 +110,7 @@ export async function status(
   for (const line of formatRows(rows, context.output.terminal)) {
     context.output.out(line);
   }
+  context.output.out(await hooksLine(context));
   context.output.out(await lastPushLine(context));
   return rows.every((row) => row[3] === OK) ? 0 : 1;
 }
