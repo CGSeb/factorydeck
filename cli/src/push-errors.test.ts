@@ -176,6 +176,23 @@ describe('factorydeck push errors', () => {
     expect(ran.stderr).toEqual([
       `${origin()} refused the data: Bad batch (400).`,
     ]);
+    const [accepted] = dashboard.server.received
+      .filter((r) => r.path === '/api/cli/ingest')
+      .map((r) => r.body as { threads: { fileKey: string; readTo: number }[] });
+    const readToOf = (key: string): number | undefined =>
+      accepted?.threads.find((t) => t.fileKey === key)?.readTo;
+    const bigReadTo = readToOf('claude-code/s-big/main');
+    expect(bigReadTo).toBeLessThan((await stat(log)).size);
+    const saved = await readState(statePath(context));
+    const entries = saved.servers[origin()] ?? {};
+    expect(entries['claude-code/s-big/main']).toMatchObject({
+      readTo: bigReadTo,
+      size: bigReadTo,
+    });
+    expect(entries['claude-code/s-1/main']?.readTo).toBe(
+      readToOf('claude-code/s-1/main'),
+    );
+    expect(saved.lastPush?.exitCode).toBe(1);
   }, 30_000);
 
   it('says another push is running while the lock is held, and takes over a stale lock', async () => {
