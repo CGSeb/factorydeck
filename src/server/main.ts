@@ -4,7 +4,6 @@ import {
   loadRootEnvFile,
   sessionsFolder,
   validateEnv,
-  workflowConfigPath,
 } from '../config/env.ts';
 import { signInSessions } from '../auth/sessions.ts';
 import { signInLimit } from '../auth/sign-in-limit.ts';
@@ -28,7 +27,7 @@ import { collectionStatus } from '../git-host/query.ts';
 import { hasFactory } from '../ingest/factory.ts';
 import { ingest } from '../ingest/ingest.ts';
 import { overviewData } from '../overview/kinds.ts';
-import { type WorkflowConfig, loadWorkflowConfig } from '../roles/config.ts';
+import { DEFAULT_CONFIG, type WorkflowConfig } from '../roles/config.ts';
 import { factoryStatus } from '../projects/remove.ts';
 import {
   roleRuleStore,
@@ -190,9 +189,8 @@ async function startSetup(setup: Setup): Promise<void> {
 async function main(): Promise<void> {
   loadRootEnvFile();
   const env = validateEnv(process.env);
-  const config = loadWorkflowConfig(workflowConfigPath(env));
   const { db } = createDatabase(env.DATABASE_URL);
-  const rules = () => withProjectRules(db, config);
+  const rules = () => withProjectRules(db, DEFAULT_CONFIG);
   const folder = sessionsFolder(env);
   const stateOptions = {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,

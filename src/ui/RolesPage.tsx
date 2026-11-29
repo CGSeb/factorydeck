@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { Link } from 'react-router';
 import type { OverviewResponse, Period } from '../overview/types.ts';
 import type { RoleListResponse } from '../roles/types.ts';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -12,12 +13,16 @@ import {
   byTokensDescending,
   colorsOfModels,
   colorsOfRoles,
+  roleSourceSettings,
+  roleSourceText,
 } from './roles-view.ts';
+import { useProjectOptions } from './layout-outlet.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
 
 export interface RolesPageProps {
   loadRoles: LoadRoles;
   loadOverview: LoadOverview;
+  manager?: boolean | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -29,7 +34,21 @@ const page: CSSProperties = {
   gap: 'var(--fd-space-6)',
 };
 
-export const ROLE_SOURCE_TEXT = 'Role rules of each project';
+function RoleSource({
+  project,
+  manager,
+}: {
+  project: string | undefined;
+  manager: boolean;
+}): ReactElement {
+  const text = roleSourceText(project, useProjectOptions());
+  const settings = manager ? roleSourceSettings(project) : undefined;
+  return settings === undefined ? (
+    <>{text}</>
+  ) : (
+    <Link to={settings}>{text}</Link>
+  );
+}
 
 function ModelsContent({
   response,
@@ -74,6 +93,7 @@ function RolesContent({
 export function RolesPage({
   loadRoles,
   loadOverview,
+  manager = false,
 }: RolesPageProps): ReactElement {
   const [filters, setFilters] = useSkillFilters();
   const key = JSON.stringify(filters);
@@ -88,7 +108,13 @@ export function RolesPage({
     <div style={page}>
       <PageHeader
         title="Roles"
-        {...(response?.status === 'ok' ? { summary: ROLE_SOURCE_TEXT } : {})}
+        {...(response?.status === 'ok'
+          ? {
+              summary: (
+                <RoleSource project={filters.project} manager={manager} />
+              ),
+            }
+          : {})}
         pending={response === undefined}
         slot={
           <PeriodPills

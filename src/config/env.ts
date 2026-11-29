@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 const EnvSchema = z.object({
@@ -35,11 +35,6 @@ const EnvSchema = z.object({
     (value) =>
       typeof value === 'string' && value.trim() === '' ? undefined : value,
     z.string().optional(),
-  ),
-  FACTORYDECK_CONFIG: z.preprocess(
-    (value) =>
-      typeof value === 'string' && value.trim() === '' ? undefined : value,
-    z.string().trim().min(1).optional(),
   ),
 });
 
@@ -90,12 +85,4 @@ export function expandHome(path: string): string {
     return join(homedir(), path.slice(1));
   }
   return path;
-}
-
-export function workflowConfigPath(
-  env: Pick<Env, 'FACTORYDECK_CONFIG'>,
-): string {
-  const configured = env.FACTORYDECK_CONFIG;
-  if (configured === undefined) return join(ROOT, 'factorydeck.yml');
-  return resolve(ROOT, expandHome(configured));
 }

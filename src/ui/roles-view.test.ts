@@ -9,10 +9,46 @@ import {
 import {
   byTokensDescending,
   colorsOfRoles,
+  roleSourceSettings,
+  roleSourceText,
   roleTotals,
   tokensPerThread,
 } from './roles-view.ts';
 import { splitTokens } from './token-fixtures.ts';
+
+describe('roleSourceText', () => {
+  const projects = [
+    { project: 'example-app', name: 'Example app' },
+    { project: 'example-lib', name: 'Example lib' },
+  ];
+
+  it('names each project with All projects', () => {
+    expect(roleSourceText(undefined, projects)).toBe('Rules of each project');
+  });
+
+  it('names the project chosen, by the name the project pill shows', () => {
+    expect(roleSourceText('example-lib', projects)).toBe(
+      'Rules of Example lib',
+    );
+  });
+
+  it('falls back to the project key while its name is unknown', () => {
+    expect(roleSourceText('example-api', [])).toBe('Rules of example-api');
+  });
+});
+
+describe('roleSourceSettings', () => {
+  it('links one project to its settings page, keeping it chosen', () => {
+    expect(roleSourceSettings('example app')).toBe(
+      '/projects/example%20app?project=example+app',
+    );
+  });
+
+  it('links nothing with All projects or for sessions of no project', () => {
+    expect(roleSourceSettings(undefined)).toBeUndefined();
+    expect(roleSourceSettings('unassigned')).toBeUndefined();
+  });
+});
 
 function usage(
   role: string,

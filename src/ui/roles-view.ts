@@ -2,6 +2,29 @@ import type { TokenCounts } from '../overview/types.ts';
 import type { RoleUsage } from '../roles/types.ts';
 import { categoryColor, roleColors } from './design/palette.ts';
 import { MISSING, formatTokens } from './format.ts';
+import { type ProjectOption, UNASSIGNED_PROJECT } from '../projects/label.ts';
+import { withProject } from './project-param.ts';
+import { projectLabel } from './ProjectSelect.tsx';
+import { projectSettingsPath } from './projects-view.ts';
+
+export const EACH_PROJECT_RULES = 'Rules of each project';
+
+export function roleSourceText(
+  project: string | undefined,
+  projects: ProjectOption[],
+): string {
+  return project === undefined
+    ? EACH_PROJECT_RULES
+    : `Rules of ${projectLabel(project, projects)}`;
+}
+
+export function roleSourceSettings(
+  project: string | undefined,
+): string | undefined {
+  return project === undefined || project === UNASSIGNED_PROJECT
+    ? undefined
+    : withProject(projectSettingsPath(project), project);
+}
 
 export interface RoleTotals {
   threads: number;

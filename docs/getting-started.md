@@ -45,7 +45,6 @@ Everything goes in the root `.env`; [`.env.example`](../.env.example) documents 
 | `FACTORYDECK_INGEST_INTERVAL_SECONDS`  | `10`                 | How often to read new session logs.           |
 | `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`                  | How often to collect from the git host.       |
 | `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`                 | When a quiet session shows as inactive.       |
-| `FACTORYDECK_CONFIG`                   | `factorydeck.yml`    | The configuration file; it holds no rule.     |
 | `FACTORYDECK_SECRET_KEY`               |                      | The key that encrypts git host tokens.        |
 
 `FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
@@ -54,12 +53,12 @@ The server collects a project's issues and pull requests only with its token: on
 
 ## Your workflow, your vocabulary
 
-Every team splits agent work differently. FactoryDeck reads your workflow from configuration instead of guessing it:
+Every team splits agent work differently. FactoryDeck reads your workflow from the rules of each project instead of guessing it:
 
 - **Roles**: how to recognise a role (planner, builder, reviewer, shipper, or your own) from a sub-agent's description or type.
 - **Work items**: how to find the issue or pull request a session works on, for example `#52` in a sub-agent description, or a branch name.
 - **Outcomes**: which labels, checks or comments mean "merged", "needs rework" or a quality score.
 
-Each project added starts with the roles of the `build-feature` and `fix-bug` workflows of factorydeck-skills (builder, reviewer, shipper, reworker, spec-checker, debugger, bug-checker); its role rules are stored with the project ([Roles and work items](product/roles-and-work-items.md#role-rules)). It also starts with the default work item rules, stored with the project too ([work item rules](product/roles-and-work-items.md#work-item-rules)): work items are read from `Work item: #<number>` closing lines, then from `#<number>` in sub-agent descriptions and session titles. A manager changes them through the project's routes, and the change applies at once.
+Each project added starts with the roles of the `build-feature` and `fix-bug` workflows of factorydeck-skills (builder, reviewer, shipper, reworker, spec-checker, debugger, bug-checker); its role rules are stored with the project ([Roles and work items](product/roles-and-work-items.md#role-rules)). It also starts with the default work item rules, stored with the project too ([work item rules](product/roles-and-work-items.md#work-item-rules)): work items are read from `Work item: #<number>` closing lines, then from `#<number>` in sub-agent descriptions and session titles. A manager edits them in the `Role rules` and `Work item rules` sections of the project's settings page (`Projects`, then the project), and the change applies at once. There is no configuration file to keep in sync: the rules live only in the database.
 
 To see how sessions, issues and outcomes are linked, read [How FactoryDeck works](how-it-works.md).

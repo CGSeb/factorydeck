@@ -303,7 +303,7 @@ export function Layout({
           {welcome ? (
             <WelcomePanel />
           ) : (
-            <Outlet key={version} context={outlet} />
+            <Outlet key={version} context={{ ...outlet, projects }} />
           )}
         </main>
       </div>

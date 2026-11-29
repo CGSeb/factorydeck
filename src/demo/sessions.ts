@@ -231,7 +231,3 @@ export async function writeDemoSessions(
     }
   }
 }
-
-export async function writeDemoConfig(path: string): Promise<void> {
-  await writeFile(path, 'version: 1\n');
-}

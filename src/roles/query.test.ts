@@ -22,7 +22,6 @@ const config: WorkflowConfig = withRoles(
     roleRule('reviewer', '^Review '),
     roleRule('Explore', '^Search '),
   ],
-  {},
   withWorkItems([...DEFAULT_WORK_ITEM_RULES], {
     '/work/lib': [{ from: 'branch', pattern: '^[a-z]+/(\\d+)-' }],
   }),

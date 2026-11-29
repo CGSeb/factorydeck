@@ -18,7 +18,6 @@ import {
   EXAMPLE_API,
   EXAMPLE_APP,
   demoProjectRoot,
-  writeDemoConfig,
   writeDemoSessions,
 } from '../src/demo/sessions.ts';
 import { collect, collectSummary } from '../src/git-host/collect.ts';
@@ -70,8 +69,6 @@ await writeDemoCodexSessions(
   now,
   demoProjectRoot(projects, EXAMPLE_APP),
 );
-const config = join(folder, 'factorydeck.yml');
-await writeDemoConfig(config);
 
 const fakeCollection = await fakeGitHostCollection();
 const { db, close } = createDatabase(demoUrl);
@@ -102,7 +99,6 @@ const server = spawn(
       DATABASE_URL: demoUrl,
       CLAUDE_PROJECTS_DIR: folder,
       CODEX_SESSIONS_DIR: codexFolder,
-      FACTORYDECK_CONFIG: config,
       FACTORYDECK_PORT: String(port),
       FACTORYDECK_SECRET_KEY: FAKE_SECRET_KEY,
       PATH: [

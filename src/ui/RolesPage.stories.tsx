@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { CATEGORY_COLORS, UNASSIGNED_COLOR } from './design/palette.ts';
+import type { LayoutOutletContext } from './layout-outlet.ts';
 import {
   CUSTOM_ORDER,
   customRoles,
@@ -16,6 +17,14 @@ import {
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
 import { splitTokens } from './token-fixtures.ts';
+
+const OUTLET: LayoutOutletContext = {
+  projectRemoved: () => undefined,
+  projects: [
+    { project: '/home/dev/example-app', name: 'Example app' },
+    { project: '/home/dev/example-lib', name: 'Example lib' },
+  ],
+};
 
 function Location(): ReactElement {
   const { search } = useLocation();
@@ -35,15 +44,17 @@ const meta = {
         ]}
       >
         <Routes>
-          <Route
-            path="/roles"
-            element={
-              <>
-                <Story />
-                <Location />
-              </>
-            }
-          />
+          <Route element={<Outlet context={OUTLET} />}>
+            <Route
+              path="/roles"
+              element={
+                <>
+                  <Story />
+                  <Location />
+                </>
+              }
+            />
+          </Route>
         </Routes>
       </MemoryRouter>
     ),
@@ -84,7 +95,7 @@ export const DefaultRoles: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Roles' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Role rules of each project')).toBeVisible();
+    await expect(canvas.getByText('Rules of each project')).toBeVisible();
     await expect(
       canvas.getByRole('button', { name: 'All time', pressed: true }),
     ).toBeVisible();
@@ -149,7 +160,7 @@ export const CustomConfiguration: Story = {
     );
     const writer = within(roles).getByRole('row', { name: /^writer/ });
     await expect(within(writer).getAllByRole('cell')[2]).toHaveTextContent('—');
-    await expect(canvas.getByText('Role rules of each project')).toBeVisible();
+    await expect(canvas.getByText('Rules of each project')).toBeVisible();
   },
 };
 
@@ -200,10 +211,38 @@ export const OneProject: Story = {
     const canvas = within(canvasElement);
     const roles = await canvas.findByRole('table', { name: 'By role' });
     await waitFor(() => expect(rowNames(roles)).toEqual(['main', 'Total']));
+    await expect(canvas.getByText('Rules of Example lib')).toBeVisible();
+    await expect(canvas.queryByRole('link')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
     await expect(
       canvas.getByRole('status', { name: 'Address' }),
     ).toHaveTextContent('?period=30d&project=%2Fhome%2Fdev%2Fexample-lib');
+  },
+};
+
+export const OneProjectForManager: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  parameters: {
+    entry: '/roles?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', {
+      name: 'Rules of Example lib',
+    });
+    await expect(link).toHaveAttribute(
+      'href',
+      '/projects/%2Fhome%2Fdev%2Fexample-lib?project=%2Fhome%2Fdev%2Fexample-lib',
+    );
+  },
+};
+
+export const AllProjectsForManager: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Rules of each project');
+    await expect(canvas.queryByRole('link')).toBeNull();
   },
 };
 

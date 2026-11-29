@@ -11,13 +11,7 @@ import {
 import { sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { roleRule } from '../test/role-rules.ts';
-import {
-  DEFAULT_CONFIG,
-  DEFAULT_RULES,
-  parseWorkflowConfig,
-  roleOf,
-  rulesFor,
-} from './config.ts';
+import { DEFAULT_CONFIG, DEFAULT_RULES, roleOf, rulesFor } from './config.ts';
 import { DEFAULT_ROLE_RULES } from './default-roles.ts';
 import { roleRuleStore, withProjectRules } from './project-rules.ts';
 import { listRoles } from './query.ts';
@@ -132,33 +126,6 @@ describe('role rules of a project', () => {
       'coder',
       'general-purpose',
     ]);
-  });
-
-  it('ignore the roles and work items of factorydeck.yml', async () => {
-    const file = parseWorkflowConfig(
-      [
-        'version: 1',
-        'roles:',
-        '  - name: filed',
-        "    description: '^Build '",
-        'projects:',
-        '  /work/lib:',
-        '    roles:',
-        '      - name: filed',
-        "        description: '^Build '",
-        '    work_items:',
-        '      - from: branch',
-        "        pattern: '^[a-z]+/(\\d+)-'",
-      ].join('\n'),
-      '/configs/factorydeck.yml',
-    );
-    const config = await withProjectRules(db, file);
-    expect(
-      rulesFor(config, '/work/lib', '/work/lib').roles.map((rule) => rule.name),
-    ).toEqual(['maker']);
-    expect(rulesFor(config, '/work/lib', '/work/lib').workItems).toEqual([]);
-    const list = await listRoles(db, query, config);
-    expect(list.roles.map((row) => row.role)).not.toContain('filed');
   });
 
   it('follow a session linked to its project by its own remote', async () => {

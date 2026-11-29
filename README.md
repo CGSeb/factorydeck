@@ -107,6 +107,8 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
 
    Approve the login in the browser page it opens. [The CLI](docs/product/cli.md) describes its commands.
 
+4. Adjust how sessions get their roles and issues, if your workflow differs from factorydeck-skills: a manager edits each project's role rules and work item rules on its settings page (`Projects`, then the project). They live in the database, with no configuration file to keep in sync ([Roles and work items](docs/product/roles-and-work-items.md)).
+
 > [!NOTE]
 > FactoryDeck is in early development. There is no release yet. Want to look around first? `pnpm demo` serves synthetic data.
 

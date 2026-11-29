@@ -13,7 +13,6 @@ import { createTestDatabase } from '../test/postgres.ts';
 import {
   DEFAULT_CONFIG,
   DEFAULT_RULES,
-  parseWorkflowConfig,
   rulesFor,
   workItemOf,
 } from './config.ts';
@@ -199,38 +198,9 @@ describe('work item rules of a project', () => {
     expect(await workItems('/work/lib')).toEqual({ 'lib-1': 7 });
   });
 
-  it('ignore the work_items keys of factorydeck.yml', async () => {
-    const file = parseWorkflowConfig(
-      [
-        'version: 1',
-        'work_items:',
-        '  - from: branch',
-        "    pattern: '^[a-z]+/(\\d+)-'",
-        'projects:',
-        '  /work/lib:',
-        '    work_items: []',
-      ].join('\n'),
-      '/configs/factorydeck.yml',
-    );
-    const config = await withProjectRules(db, file);
-    expect(
-      rulesFor(config, '/work/lib', '/work/lib').workItems.map(
-        (rule) => rule.from,
-      ),
-    ).toEqual(['branch']);
-    expect(
-      rulesFor(config, '/work/app', '/work/app').workItems.map(
-        (rule) => rule.from,
-      ),
-    ).toEqual(['title']);
-    expect(rulesFor(config, '/elsewhere').workItems).toEqual(
-      DEFAULT_RULES.workItems,
-    );
-  });
-
   it('give a session of no project the default work item rules', async () => {
     const config = await withProjectRules(db, DEFAULT_CONFIG);
-    const rules = rulesFor(config, '/work/elsewhere', 'elsewhere');
+    const rules = rulesFor(config, 'elsewhere');
     expect(rules.workItems).toEqual(DEFAULT_RULES.workItems);
     expect(workItemOf(rules, { branch: 'feat/9-x', title: 'Fix #4' })).toBe(4);
   });
