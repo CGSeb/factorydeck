@@ -7,9 +7,9 @@ import { PERIOD_LABELS } from '../overview/types.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { formatTokens } from '../ui/format.ts';
 import { type FrictionQuery, type FrictionWindow, loadWindow } from './load.ts';
-import { locationOf, readLogTexts } from './log-files.ts';
+import { locationOf } from './log-files.ts';
 import { isShellTool } from './occurrence-excerpts.ts';
-import { detailsOf, latestOccurrences } from './occurrences.ts';
+import { detailsOf, latestOccurrences, loadTexts } from './occurrences.ts';
 import { statsOfWindow } from './query.ts';
 import {
   type ReportGroup,
@@ -23,7 +23,10 @@ import {
   type ReportHeader,
   reportMarkdown,
 } from './report-markdown.ts';
-import type { ReportOccurrence } from './report-occurrences.ts';
+import {
+  type ReportOccurrence,
+  storedReportTexts,
+} from './report-occurrences.ts';
 import {
   type EarlierReport,
   type GroupStatus,
@@ -168,9 +171,15 @@ async function occurrencesOf(
   const located = [...candidates.values()]
     .flat()
     .map((row) => locationOf(row.source, rowKey(row)));
-  const found = await readLogTexts(located, home);
-  const details = await detailsOf(db, located, found);
-  const textsOf = (row: LoadedRow) => found.get(rowKey(row)) ?? null;
+  const { stored, found } = await loadTexts(db, located, home);
+  const details = await detailsOf(db, located, found, stored);
+  const shellOf = (row: LoadedRow) => isShellTool(agentOf(row), row.tool);
+  const textsOf = (row: LoadedRow) => {
+    const kept = stored.get(rowKey(row));
+    return kept === undefined
+      ? (found.get(rowKey(row)) ?? null)
+      : storedReportTexts(kept, shellOf(row));
+  };
   return new Map(
     shown.map((group) => {
       const rows = candidates.get(group.key) ?? [];
@@ -198,7 +207,7 @@ async function occurrencesOf(
             row.sessionTitle === ''
               ? row.sessionId.slice(0, 8)
               : row.sessionTitle,
-          shell: isShellTool(agentOf(row), row.tool),
+          shell: shellOf(row),
           exitCode: row.exitCode,
           details: details.get(rowKey(row)) ?? 'gone',
           texts: textsOf(row),

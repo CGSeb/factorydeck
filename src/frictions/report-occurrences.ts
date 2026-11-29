@@ -4,7 +4,11 @@ import {
   cutTail,
   nonBlankLines,
 } from './log-texts.ts';
-import type { LogTexts, OccurrenceDetails } from './occurrence-types.ts';
+import type {
+  LogTexts,
+  OccurrenceDetails,
+  StoredTexts,
+} from './occurrence-types.ts';
 import { UNASSIGNED_ISSUE } from './report-groups.ts';
 
 export const GONE = 'The session log is no longer on this computer.';
@@ -79,7 +83,24 @@ export function resultHead(output: string): string {
 }
 
 export function messageHead(message: string): string {
-  return headLines(message, MAX_RESULT_LINES);
+  return cutHead(headLines(message, MAX_RESULT_LINES), MAX_RESULT_LENGTH);
+}
+
+export function storedReportTexts(
+  stored: StoredTexts,
+  shell: boolean,
+): LogTexts {
+  if (stored.kind === 'stop-blocked') {
+    return {
+      kind: 'stop-blocked',
+      message: stored.messageHead ?? stored.message,
+    };
+  }
+  return {
+    kind: 'tool-error',
+    input: stored.input,
+    output: shell ? stored.output : (stored.outputHead ?? stored.output),
+  };
 }
 
 function textBlock(text: string, language: string): string[] {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { jsonInput, occurrenceLines } from './report-occurrences.ts';
+import {
+  jsonInput,
+  occurrenceLines,
+  storedReportTexts,
+} from './report-occurrences.ts';
 
 const BASE = {
   at: '2026-03-17T08:00:00.000Z',
@@ -48,5 +52,64 @@ describe('occurrenceLines', () => {
         '```text\npatch failed\n```',
       ].join('\n'),
     );
+  });
+
+  it('cuts a local stop block message at 2000 characters', () => {
+    const lines = occurrenceLines(
+      {
+        ...BASE,
+        details: 'local',
+        texts: {
+          kind: 'stop-blocked',
+          message: `${'m'.repeat(1500)}\n${'n'.repeat(1500)}`,
+        },
+      },
+      (at) => at.slice(0, 16),
+    );
+    expect(lines.at(-1)).toBe(
+      `\`\`\`text\n${'m'.repeat(1500)}\n${'n'.repeat(499)}…\n\`\`\``,
+    );
+  });
+});
+
+describe('storedReportTexts', () => {
+  const toolError = {
+    kind: 'tool-error',
+    shell: false,
+    input: 'pnpm test',
+    output: 'full output',
+    outputHead: 'head',
+  } as const;
+
+  it('takes the output of a shell error and the head of another tool, whatever the stored shell', () => {
+    expect(storedReportTexts(toolError, true)).toEqual({
+      kind: 'tool-error',
+      input: 'pnpm test',
+      output: 'full output',
+    });
+    expect(storedReportTexts({ ...toolError, shell: true }, false)).toEqual({
+      kind: 'tool-error',
+      input: 'pnpm test',
+      output: 'head',
+    });
+    expect(
+      storedReportTexts({ ...toolError, outputHead: null }, false),
+    ).toMatchObject({ output: 'full output' });
+  });
+
+  it('takes the head of a stop block message, or the message without one', () => {
+    const stop = {
+      kind: 'stop-blocked',
+      message: 'all',
+      messageHead: 'head',
+    } as const;
+    expect(storedReportTexts(stop, false)).toEqual({
+      kind: 'stop-blocked',
+      message: 'head',
+    });
+    expect(storedReportTexts({ ...stop, messageHead: null }, false)).toEqual({
+      kind: 'stop-blocked',
+      message: 'all',
+    });
   });
 });
