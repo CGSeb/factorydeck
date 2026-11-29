@@ -76,7 +76,7 @@ Texts are cleaned (colour codes, the `<tool_use_error>` tag, the `Exit code` lin
 
 Texts are read from the session log at each request, line by line up to the record, and never written to the database, a cache, a file or the server's output. When the log or the record is gone: `The session log is no longer on this computer.`
 
-A friction [sent by a CLI](cli.md#frictions) holds no text. The instance first looks for its record in a log on this computer; when it is not there and the friction's file key is one a CLI sent, the occurrence shows `Exit code <n>` when known, then `Details stay on the developer's machine.` in place of its command and message, and never `Show full output`. Otherwise, `The session log is no longer on this computer.`
+A friction [sent by a CLI](cli.md#frictions) may hold its command or input, output and message as `details`, stored in `friction_detail`, but the occurrences do not show them yet. The instance first looks for its record in a log on this computer; when it is not there and the friction's file key is one a CLI sent, the occurrence shows `Exit code <n>` when known, then `Details stay on the developer's machine.` in place of its command and message, and never `Show full output`. Otherwise, `The session log is no longer on this computer.`
 
 ## Report
 
