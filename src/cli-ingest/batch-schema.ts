@@ -51,12 +51,17 @@ export function isFileKey(value: string): boolean {
 }
 
 function holdsNul(value: unknown): boolean {
-  if (typeof value === 'string') return value.includes('\0');
-  if (Array.isArray(value)) return value.some(holdsNul);
-  if (typeof value === 'object' && value !== null) {
-    return Object.entries(value).some(
-      ([key, item]) => key.includes('\0') || holdsNul(item),
-    );
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (typeof item === 'string' && item.includes('\0')) return true;
+    if (Array.isArray(item)) {
+      pending.push(...(item as unknown[]));
+    } else if (typeof item === 'object' && item !== null) {
+      const entries: [string, unknown][] = Object.entries(item);
+      if (entries.some(([key]) => key.includes('\0'))) return true;
+      pending.push(...entries.map(([, child]) => child));
+    }
   }
   return false;
 }

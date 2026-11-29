@@ -237,4 +237,19 @@ describe('checkBatch values PostgreSQL cannot store', () => {
     });
     expect(JSON.stringify(result)).not.toContain('\\u0000');
   });
+
+  it.each([4000, 4300])(
+    'checks a readerState of %i nested arrays without throwing',
+    (depth) => {
+      const nested: unknown = JSON.parse('['.repeat(depth) + ']'.repeat(depth));
+      expect(ok({ ...mainThread('s'), readerState: nested })).toBe('ok');
+      const withNul: unknown = JSON.parse(
+        '['.repeat(depth) + '"\\u0000"' + ']'.repeat(depth),
+      );
+      expect(invalid([{ ...mainThread('s'), readerState: withNul }])).toEqual({
+        error: 'Text holds a NUL character',
+        path: 'threads.0.readerState',
+      });
+    },
+  );
 });

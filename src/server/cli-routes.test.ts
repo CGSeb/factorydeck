@@ -76,6 +76,7 @@ describe('POST /api/cli/login', () => {
     [{ machine: '   ' }, 'Machine is required'],
     [{ machine: 3 }, 'Machine is required'],
     [{ machine: 'é'.repeat(81) }, 'Machine must be at most 80 characters'],
+    [{ machine: 'a\u0000b' }, 'Machine holds a NUL character'],
   ])('refuses the machine of %j', async (body, error) => {
     const response = await post('/api/cli/login', body);
     expect(response.status).toBe(400);
