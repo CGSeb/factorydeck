@@ -1,4 +1,8 @@
-import type { Batch, BatchThread } from '../../../src/cli-ingest/batch.ts';
+import {
+  type Batch,
+  type BatchThread,
+  PARSER_VERSION,
+} from '../../../src/cli-ingest/batch.ts';
 import { checkBatch } from '../../../src/cli-ingest/batch-schema.ts';
 import {
   type StoredOffset,
@@ -15,6 +19,8 @@ export interface FakeDashboard {
   server: FakeServer;
   origin: string;
   token: string;
+  version: number;
+  versionReplies: Reply[];
   stored: Map<string, StoredOffset>;
   batches: Batch[];
   ingestReplies: Reply[];
@@ -80,6 +86,8 @@ export async function startFakeDashboard(
     server,
     origin: server.origin,
     token,
+    version: PARSER_VERSION,
+    versionReplies: [],
     stored: new Map(),
     batches: [],
     ingestReplies: [],
@@ -87,6 +95,12 @@ export async function startFakeDashboard(
     offsetRequests: [],
     close: () => server.close(),
   };
+  server.route('GET /api/cli/version', (received) => {
+    const forced = dashboard.versionReplies.shift();
+    if (forced !== undefined) return forced;
+    if (!authorized(dashboard, received)) return REFUSED;
+    return { status: 200, body: { parserVersion: dashboard.version } };
+  });
   server.route('POST /api/cli/ingest/offsets', (received) => {
     const checked = checkOffsetsRequest(received.body);
     const fileKeys = checked.status === 'ok' ? checked.fileKeys : [];

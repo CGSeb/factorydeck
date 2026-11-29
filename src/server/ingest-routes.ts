@@ -6,7 +6,9 @@ import {
   type BatchLimit,
   MAX_BATCH_BYTES,
   MAX_DECOMPRESSED_BYTES,
+  PARSER_TOO_OLD,
   PARSER_VERSION,
+  UPDATE_SERVER,
   checkBatch,
 } from '../cli-ingest/batch-schema.ts';
 import {
@@ -28,8 +30,6 @@ export type ReadOffsets = (fileKeys: string[]) => Promise<OffsetsAnswer>;
 
 export const INGEST_PATH = '/api/cli/ingest';
 export const BUSY = 'Busy, try again';
-export const UPDATE_SERVER = 'Update the server';
-export const PARSER_TOO_OLD = 'Parser too old, update the CLI';
 export const STORE_FAILED = 'Could not store the batch';
 const GZIP = new Set(['gzip', 'x-gzip']);
 const IDENTITY = new Set(['', 'identity']);

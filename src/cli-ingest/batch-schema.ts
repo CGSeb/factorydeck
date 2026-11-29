@@ -32,6 +32,8 @@ export const MAX_THREADS = 2000;
 export const MAX_RECORDS = 20_000;
 export const MAX_ID_LENGTH = 200;
 export const MAX_PARSER_VERSION = 2_147_483_647;
+export const UPDATE_SERVER = 'Update the server';
+export const PARSER_TOO_OLD = 'Parser too old, update the CLI';
 
 const id = z
   .string()

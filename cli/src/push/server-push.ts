@@ -3,7 +3,13 @@ import type { StoredOffset } from '../../../src/cli-ingest/offsets-schema.ts';
 import { type BuiltBatch, collectSteps, packBatch } from './batches.ts';
 import type { PushLog } from './logs.ts';
 import type { Cursor } from './read-log.ts';
-import { type Failure, type Server, askOffsets, sendBatch } from './send.ts';
+import {
+  type Failure,
+  type Server,
+  askOffsets,
+  checkVersion,
+  sendBatch,
+} from './send.ts';
 import type { LogEntry } from './state.ts';
 
 export const LOGS_PER_ROUND = 5000;
@@ -19,6 +25,7 @@ export interface ServerResult {
   sessions: Set<string>;
   apiCalls: number;
   frictions: number;
+  resent: Set<string>;
   batches: number;
   failure: PushFailure | undefined;
 }
@@ -27,6 +34,7 @@ interface Round {
   server: Server;
   entries: Record<string, LogEntry>;
   result: ServerResult;
+  resending: Set<string>;
   save: () => Promise<void>;
 }
 
@@ -38,8 +46,14 @@ function needsAsking(entry: LogEntry | undefined, size: number): boolean {
   );
 }
 
-function place(cursor: Cursor, stored: StoredOffset | null): void {
-  const fromStart = stored === null || cursor.log.size < stored.readTo;
+function place(
+  round: Round,
+  cursor: Cursor,
+  stored: StoredOffset | null,
+): void {
+  const older = stored !== null && stored.parserVersion < PARSER_VERSION;
+  if (older) round.resending.add(cursor.log.fileKey);
+  const fromStart = stored === null || older || cursor.log.size < stored.readTo;
   Object.assign(cursor, {
     done: false,
     from: fromStart ? 0 : stored.readTo,
@@ -48,7 +62,11 @@ function place(cursor: Cursor, stored: StoredOffset | null): void {
   });
 }
 
-function cursorOf(item: ServerLog, stored: StoredOffset | null): Cursor {
+function cursorOf(
+  round: Round,
+  item: ServerLog,
+  stored: StoredOffset | null,
+): Cursor {
   const cursor: Cursor = {
     log: item.log,
     remote: item.remote,
@@ -57,7 +75,7 @@ function cursorOf(item: ServerLog, stored: StoredOffset | null): Cursor {
     parserVersion: PARSER_VERSION,
     done: false,
   };
-  place(cursor, stored);
+  place(round, cursor, stored);
   return cursor;
 }
 
@@ -81,6 +99,9 @@ function accept(round: Round, batch: BuiltBatch, apiCalls: number): void {
     remember(round, cursor, cursor.done ? cursor.log.size : thread.readTo);
     result.sessions.add(`${thread.agent}/${thread.sessionId}`);
     result.frictions += thread.frictions.length;
+    if (round.resending.has(cursor.log.fileKey)) {
+      result.resent.add(cursor.log.fileKey);
+    }
   }
   result.apiCalls += apiCalls;
   result.batches += 1;
@@ -95,7 +116,7 @@ async function replace(
   if (answer.kind !== 'ok') return answer;
   for (const cursor of cursors) {
     const stored = answer.offsets.get(cursor.log.fileKey);
-    if (stored !== undefined) place(cursor, stored);
+    if (stored !== undefined) place(round, cursor, stored);
   }
   return undefined;
 }
@@ -136,7 +157,7 @@ async function pushRound(
   );
   if (answer.kind !== 'ok') return answer;
   const cursors = items.map((item) =>
-    cursorOf(item, answer.offsets.get(item.log.fileKey) ?? null),
+    cursorOf(round, item, answer.offsets.get(item.log.fileKey) ?? null),
   );
   const failure = await sendCursors(round, cursors);
   await round.save();
@@ -153,10 +174,19 @@ export async function pushServer(
     sessions: new Set(),
     apiCalls: 0,
     frictions: 0,
+    resent: new Set(),
     batches: 0,
     failure: undefined,
   };
-  const round: Round = { server, entries, result, save };
+  result.failure = await checkVersion(server);
+  if (result.failure !== undefined) return result;
+  const round: Round = {
+    server,
+    entries,
+    result,
+    resending: new Set(),
+    save,
+  };
   const asked = logs.filter(({ log }) =>
     needsAsking(entries[log.fileKey], log.size),
   );
