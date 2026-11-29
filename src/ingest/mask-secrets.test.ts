@@ -36,6 +36,9 @@ describe('maskSecrets', () => {
     ['deploy --password=abc&x=1', 'deploy --password=[secret]&x=1'],
     ['mysql_passwd = abc;', 'mysql_passwd = [secret];'],
     ['{"key":"v"}', '{"key":"[secret]"}'],
+    ['{"cmd":"API_KEY=\\"abc def\\""}', '{"cmd":"API_KEY=\\"[secret]\\""}'],
+    ['{"password":"a\\"b c"}', '{"password":"[secret]"}'],
+    ['{"cmd":"API_KEY=\\"$KEY\\""}', '{"cmd":"API_KEY=\\"$KEY\\""}'],
     ['primaryKey: 42, sortKey: 7', 'primaryKey: [secret], sortKey: [secret]'],
     [`aws AKIA${'ABCDEFGHIJ012345'}`, 'aws [secret]'],
     [
@@ -92,6 +95,8 @@ describe('maskSecrets', () => {
     ['repeated flags', '--a'.repeat(1_700_000)],
     ['repeated secret flags', '--key'.repeat(1_000_000)],
     ['repeated at signs in a URL', `a://u:${'@'.repeat(5_000_000)}`],
+    ['repeated escaped quotes', 'A_KEY=\\"'.repeat(625_000)],
+    ['an unclosed escaped quote', `A_KEY=\\"${'x'.repeat(5_000_000)}`],
     ['an unclosed quote', `TOKEN="${'x'.repeat(5_000_000)}`],
   ])('masks an output of about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();

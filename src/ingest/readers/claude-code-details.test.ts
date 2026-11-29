@@ -209,4 +209,31 @@ describe('the details of Claude Code frictions', () => {
       state.toolCalls.every((pending) => pending.commandHash !== null),
     ).toBe(true);
   });
+
+  it('masks a quoted secret written to a .env, escaped in the compact JSON of its input', () => {
+    const read = readClaude(
+      chunkOf([
+        call(
+          'a1',
+          1,
+          toolUse('t-write', 'Write', {
+            file_path: `${HOME}/app/.env`,
+            content: 'DB_PASSWORD="hunter two"\nPORT=5432\n',
+          }),
+        ),
+        toolError(
+          'u1',
+          2,
+          't-write',
+          'Permission to use Write has been denied.',
+        ),
+      ]),
+    );
+    expect(frictionOf(read, 'u1')).toMatchObject({
+      details: {
+        input:
+          '{"file_path":"~/app/.env","content":"DB_PASSWORD=\\"[secret]\\"\\nPORT=5432\\n"}',
+      },
+    });
+  });
 });

@@ -21,6 +21,8 @@ const QUOTED_VALUE = {
   '"': /"(?:[^"\\\n]|\\.)*"?/y,
   "'": /'(?:[^'\\\n]|\\.)*'?/y,
 };
+const ESCAPED_QUOTE = '\\"';
+const ESCAPED_VALUE = /\\"(?:[^"\\\n]|\\[^"])*(?:\\")?/y;
 const PLAIN_VALUE = /\$\{[^}\s]*\}|[^\s"'&;,}]*/y;
 const REFERENCE = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}\s]*\})$/;
 
@@ -50,7 +52,21 @@ function keptValue(value: string): boolean {
   return value === '' || value === SECRET || REFERENCE.test(value);
 }
 
+function escapedValue(text: string, at: number): { end: number; text: string } {
+  ESCAPED_VALUE.lastIndex = at;
+  const value = ESCAPED_VALUE.exec(text)?.[0] ?? ESCAPED_QUOTE;
+  const closed = value.length > 2 && value.endsWith(ESCAPED_QUOTE);
+  const inner = value.slice(2, closed ? -2 : undefined);
+  return {
+    end: at + value.length,
+    text: keptValue(inner)
+      ? value
+      : `${ESCAPED_QUOTE}${SECRET}${ESCAPED_QUOTE}`,
+  };
+}
+
 function maskedValue(text: string, at: number): { end: number; text: string } {
+  if (text.startsWith(ESCAPED_QUOTE, at)) return escapedValue(text, at);
   const quote = text[at];
   if (quote === '"' || quote === "'") {
     const pattern = QUOTED_VALUE[quote];
