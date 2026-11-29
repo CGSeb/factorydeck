@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useId, useRef, useState } from 'react';
+import { type ReactElement, useId, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Field } from './AddProjectDialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -29,12 +29,13 @@ import {
 } from './projects-view.ts';
 import type { LoadRoleRules, SaveRoleRules } from './role-rules-api.ts';
 import { RoleRulesSection } from './RoleRulesSection.tsx';
-import {
-  SettingsLeavePrompt,
-  type Unsaved,
-  type UnsavedSection,
-} from './SettingsLeavePrompt.tsx';
+import { SettingsLeavePrompt, useUnsaved } from './SettingsLeavePrompt.tsx';
 import { useRefreshing } from './skills-api.ts';
+import type {
+  LoadWorkItemRules,
+  SaveWorkItemRules,
+} from './work-item-rules-api.ts';
+import { WorkItemRulesSection } from './WorkItemRulesSection.tsx';
 import './invitations.css';
 import './projects.css';
 
@@ -43,9 +44,16 @@ export interface ProjectSettingsPageProps {
   saveProject: SaveProject;
   loadRoleRules?: LoadRoleRules | undefined;
   saveRoleRules?: SaveRoleRules | undefined;
+  loadWorkItemRules?: LoadWorkItemRules | undefined;
+  saveWorkItemRules?: SaveWorkItemRules | undefined;
   saveToken?: SaveToken | undefined;
   removeToken?: RemoveToken | undefined;
 }
+
+export type ProjectSettingsSections = Omit<
+  ProjectSettingsPageProps,
+  'loadProjects' | 'saveProject'
+>;
 
 const LOADING = 'Loading…';
 const PROJECTS_PATH = '/projects';
@@ -178,47 +186,28 @@ function useSettings(loadProjects: LoadProjects, slug: string) {
   return { view, project, onSaved };
 }
 
-function useUnsaved(): {
-  unsaved: Unsaved;
-  onRulesChanged: (changed: boolean) => void;
-  onGitHostChanged: (changed: boolean) => void;
-} {
-  const [unsaved, setUnsaved] = useState<Unsaved>({});
-  const report = useCallback((section: UnsavedSection, changed: boolean) => {
-    setUnsaved((previous) =>
-      previous[section] === changed
-        ? previous
-        : { ...previous, [section]: changed },
-    );
-  }, []);
-  const onRulesChanged = useCallback(
-    (changed: boolean) => {
-      report('rules', changed);
-    },
-    [report],
-  );
-  const onGitHostChanged = useCallback(
-    (changed: boolean) => {
-      report('gitHost', changed);
-    },
-    [report],
-  );
-  return { unsaved, onRulesChanged, onGitHostChanged };
-}
-
 function LaterSections({
   project,
   secretKey,
-  sources: { loadRoleRules, saveRoleRules, saveToken, removeToken },
+  sources: {
+    loadRoleRules,
+    saveRoleRules,
+    loadWorkItemRules,
+    saveWorkItemRules,
+    saveToken,
+    removeToken,
+  },
   onSaved,
   onRulesChanged,
+  onWorkItemRulesChanged,
   onGitHostChanged,
 }: {
   project: ListedProject;
   secretKey: boolean;
-  sources: Omit<ProjectSettingsPageProps, 'loadProjects' | 'saveProject'>;
+  sources: ProjectSettingsSections;
   onSaved: (project: ListedProject) => void;
   onRulesChanged: (changed: boolean) => void;
+  onWorkItemRulesChanged: (changed: boolean) => void;
   onGitHostChanged: (changed: boolean) => void;
 }): ReactElement {
   return (
@@ -230,6 +219,15 @@ function LaterSections({
           loadRoleRules={loadRoleRules}
           saveRoleRules={saveRoleRules}
           onChanged={onRulesChanged}
+        />
+      )}
+      {loadWorkItemRules !== undefined && saveWorkItemRules !== undefined && (
+        <WorkItemRulesSection
+          key={`work-item-rules-${String(project.id)}`}
+          project={project}
+          loadWorkItemRules={loadWorkItemRules}
+          saveWorkItemRules={saveWorkItemRules}
+          onChanged={onWorkItemRulesChanged}
         />
       )}
       {saveToken !== undefined && removeToken !== undefined && (

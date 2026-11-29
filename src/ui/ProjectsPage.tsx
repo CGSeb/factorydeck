@@ -5,7 +5,6 @@ import { DataTable } from './components/DataTable.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { formatDateTime } from './format.ts';
-import type { RemoveToken, SaveToken } from './git-host-token-api.ts';
 import { GIT_HOST, gitHostCell } from './git-host-view.ts';
 import { useProject, withProject } from './project-param.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
@@ -24,8 +23,10 @@ import {
   addRemoteValue,
   projectsSummary,
 } from './projects-view.ts';
-import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
-import type { LoadRoleRules, SaveRoleRules } from './role-rules-api.ts';
+import {
+  ProjectSettingsPage,
+  type ProjectSettingsSections,
+} from './ProjectSettingsPage.tsx';
 import { type ProjectRow, useRemoval } from './project-removal.ts';
 import { RemoveProjectDialog } from './RemoveProjectDialog.tsx';
 import { RemotesNotAdded } from './RemotesNotAdded.tsx';
@@ -261,15 +262,11 @@ function ProjectsRoutePage(props: ProjectsPageProps): ReactElement {
   return <ProjectsPage {...props} onRemoved={onRemoved} />;
 }
 
-export interface ProjectsSources {
+export interface ProjectsSources extends ProjectSettingsSections {
   loadProjects?: LoadProjects | undefined;
   addProject?: AddProject | undefined;
   saveProject?: SaveProject | undefined;
   removeProject?: RemoveProject | undefined;
-  loadRoleRules?: LoadRoleRules | undefined;
-  saveRoleRules?: SaveRoleRules | undefined;
-  saveToken?: SaveToken | undefined;
-  removeToken?: RemoveToken | undefined;
 }
 
 export function projectsRoute({

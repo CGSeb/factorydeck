@@ -49,7 +49,7 @@ A manager edits a project's role rules in the `Role rules` section of its [setti
 - **Refusals** keep the edits. A `400` shows its message under the field it names (`name`, `description` or `agentType`) of the rule at its `rule` index, and the focus moves to that field; a `400` on `rules` shows under the section. If the project was removed meanwhile, `<name> is no longer in FactoryDeck.` shows under the section; a `503` shows `Database unreachable. Start it with pnpm db:up.` there, and any other failure the API's message or `Could not reach the server`.
 - **Loading**: `Loading…` until the rules are read; `Database unreachable. Start it with pnpm db:up.` while the database is unreachable.
 - **Refresh**: the section reloads the rules every `refreshSeconds`. Without unsaved changes it shows the new rules; with unsaved changes it keeps them.
-- **Leaving with unsaved changes**: an in-app link to another page asks `Leave without saving the rules?` in a dialog, with `Stay` (focused; also `Escape` or a click outside) and `Leave`. Closing or reloading the tab shows the browser's own prompt. This question also covers a token typed in the [Git host section](projects.md#the-git-host-section) of the same page; with only a token typed, the page asks `Leave without saving the token?`.
+- **Leaving with unsaved changes**: an in-app link to another page asks `Leave without saving the rules?` in a dialog, with `Stay` (focused; also `Escape` or a click outside) and `Leave`; its text reads `Your changes to the role rules are lost.` Closing or reloading the tab shows the browser's own prompt. The page asks this one question when the role rules, the [work item rules](#work-item-rules-section) or both have unsaved changes (then `Your changes to the role rules and the work item rules are lost.`). It also covers a token typed in the [Git host section](projects.md#the-git-host-section) of the same page; with only a token typed, the page asks `Leave without saving the token?`.
 
 **Default role rules**, each on the sub-agent's description; they match the descriptions `build-feature` and `fix-bug` give their agents:
 
@@ -107,6 +107,17 @@ Both routes check, in order, the checks shared by every route under `/api/admin/
 | `rules` (no `rule`) | `Give a list of rules` when `rules` is missing or not a list (also a body that is not a JSON object); `At most 50 rules`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `from`              | `Use marker, description, branch or title`: `from` is missing or another value.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `pattern`           | `Pattern is required` (missing, `null` or empty); `At most 500 characters`; `Not a valid regular expression: <reason>` (also a pattern that is not text); `Its capture groups could not be read`; `Needs exactly one capture group, found <n>` (for `marker`: `Needs exactly one unnamed capture group, found <n>`); then `The only named group allowed is "role"` for a named group of another name, and `Only a marker rule may have a "role" group` for a `role` group outside a `marker` rule. |
+
+#### Work item rules section
+
+A manager edits a project's work item rules in the `Work item rules` section of its [settings page](projects.md#project-settings), after `Role rules`. It reads and saves through the routes above, and is built and behaves like the [Role rules section](#role-rules-section), with these differences:
+
+- **Rows**: one row per rule, in order, with `From` (a select of `marker`, `description`, `branch` and `title`, in that order) and `Pattern` (in a monospace font), then `Move up` (↑), `Move down` (↓) and `Delete`. Assistive technology reads `From of rule 2` and `Pattern of rule 2`.
+- **No rule**: `No work item rule: threads have no work item.` in place of the rows.
+- `Add rule` appends a rule from `description` with an empty pattern and focuses its `From`; `Reset to defaults` fills the section with the [default work item rules](#work-items), without confirmation.
+- **Save rules** sends the whole list, every pattern as typed (an empty pattern is sent empty, and refused with `Pattern is required`).
+- **Refusals**: a `400` shows its message under the `From` or `Pattern` of the rule at its `rule` index, and the focus moves there; a `400` on `rules` shows under the section.
+- **Leaving with unsaved changes** asks `Leave without saving the rules?`, `Your changes to the work item rules are lost.`; the page asks once whichever rules sections have unsaved changes. Saving one rules section leaves the other's edits alone, and the refresh keeps a section with unsaved changes as it is.
 
 ### Work item marker
 

@@ -1,29 +1,12 @@
-import { type ReactElement, useId } from 'react';
-import { Panel } from './components/Panel.tsx';
-import { StatusLine } from './components/StatusLine.tsx';
-import { errorProps } from './invite-dialog-state.ts';
-import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { SAVED, SAVING } from './project-settings-form.ts';
+import type { ReactElement } from 'react';
 import type { ListedProject } from './projects-api.ts';
-import { noLongerThere } from './projects-view.ts';
 import type {
   LoadRoleRules,
   RoleRuleField,
   SaveRoleRules,
 } from './role-rules-api.ts';
-import {
-  NO_RULE,
-  type RoleRulesForm,
-  type RowErrors,
-  type RuleRow,
-  SAVE_RULES,
-  useRoleRulesForm,
-} from './role-rules-form.ts';
-import { useReportChanged } from './leave-guard.ts';
-import { useFocusTarget } from './role-rules-dom.ts';
-import './components/controls.css';
-import './setup-page.css';
-import './projects.css';
+import { NO_RULE, ROLE_RULES_KIND } from './role-rules-rows.ts';
+import { type RuleColumn, RulesSection } from './RulesSection.tsx';
 
 export interface RoleRulesSectionProps {
   project: ListedProject;
@@ -32,253 +15,11 @@ export interface RoleRulesSectionProps {
   onChanged?: ((changed: boolean) => void) | undefined;
 }
 
-const LOADING = 'Loading…';
-
-const COLUMNS: readonly { field: RoleRuleField; label: string }[] = [
+const COLUMNS: readonly RuleColumn<RoleRuleField>[] = [
   { field: 'name', label: 'Name' },
-  { field: 'description', label: 'Description pattern' },
-  { field: 'agentType', label: 'Agent type pattern' },
+  { field: 'description', label: 'Description pattern', pattern: true },
+  { field: 'agentType', label: 'Agent type pattern', pattern: true },
 ];
-
-const MOVES: readonly {
-  by: -1 | 1;
-  control: 'up' | 'down';
-  label: string;
-  glyph: string;
-}[] = [
-  { by: -1, control: 'up', label: 'up', glyph: '↑' },
-  { by: 1, control: 'down', label: 'down', glyph: '↓' },
-];
-
-function PatternCell({
-  id,
-  field,
-  label,
-  value,
-  error,
-  onChange,
-}: {
-  id: string;
-  field: RoleRuleField;
-  label: string;
-  value: string;
-  error: string | undefined;
-  onChange: (value: string) => void;
-}): ReactElement {
-  return (
-    <td className="fd-rule-cell">
-      <input
-        id={id}
-        className="fd-rule-input"
-        data-control={field}
-        data-pattern={field === 'name' ? undefined : 'true'}
-        type="text"
-        autoComplete="off"
-        spellCheck={false}
-        aria-label={label}
-        value={value}
-        {...errorProps(id, error)}
-        onChange={(event) => {
-          onChange(event.currentTarget.value);
-        }}
-      />
-      <p id={`${id}-error`} className="fd-setup-error" role="alert">
-        {error}
-      </p>
-    </td>
-  );
-}
-
-function RuleButtons({
-  index,
-  count,
-  form,
-}: {
-  index: number;
-  count: number;
-  form: RoleRulesForm;
-}): ReactElement {
-  return (
-    <td className="fd-rule-actions">
-      <div className="fd-rule-buttons">
-        {MOVES.map(({ by, control, label, glyph }) => (
-          <button
-            key={control}
-            type="button"
-            className="fd-control fd-rule-button"
-            data-control={control}
-            aria-label={`Move rule ${String(index + 1)} ${label}`}
-            title={`Move ${label}`}
-            disabled={by === -1 ? index === 0 : index === count - 1}
-            onClick={() => {
-              form.move(index, by);
-            }}
-          >
-            {glyph}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="fd-control fd-rule-button"
-          data-control="delete"
-          aria-label={`Delete rule ${String(index + 1)}`}
-          onClick={() => {
-            form.remove(index);
-          }}
-        >
-          Delete
-        </button>
-      </div>
-    </td>
-  );
-}
-
-function RuleRowView({
-  row,
-  index,
-  count,
-  errors,
-  form,
-}: {
-  row: RuleRow;
-  index: number;
-  count: number;
-  errors: RowErrors | undefined;
-  form: RoleRulesForm;
-}): ReactElement {
-  const id = useId();
-  return (
-    <tr>
-      {COLUMNS.map(({ field, label }) => (
-        <PatternCell
-          key={field}
-          id={`${id}-${field}`}
-          field={field}
-          label={`${label} of rule ${String(index + 1)}`}
-          value={row[field]}
-          error={errors?.[field]}
-          onChange={(value) => {
-            form.change(index, field, value);
-          }}
-        />
-      ))}
-      <RuleButtons index={index} count={count} form={form} />
-    </tr>
-  );
-}
-
-function RulesTable({
-  rows,
-  form,
-}: {
-  rows: RuleRow[];
-  form: RoleRulesForm;
-}): ReactElement {
-  if (rows.length === 0) return <StatusLine>{NO_RULE}</StatusLine>;
-  return (
-    <div className="fd-table-scroll">
-      <table className="fd-rules-table">
-        <thead>
-          <tr>
-            {COLUMNS.map(({ field, label }) => (
-              <th key={field} scope="col">
-                {label}
-              </th>
-            ))}
-            <th scope="col">
-              <span className="fd-visually-hidden">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <RuleRowView
-              key={row.key}
-              row={row}
-              index={index}
-              count={rows.length}
-              errors={form.errors.rows[row.key]}
-              form={form}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function RulesForm({
-  rows,
-  form,
-}: {
-  rows: RuleRow[];
-  form: RoleRulesForm;
-}): ReactElement {
-  const target = useFocusTarget(form.focus);
-  return (
-    <form
-      ref={target}
-      className="fd-rules-form"
-      noValidate
-      aria-busy={form.saving}
-      onSubmit={(event) => void form.submit(event)}
-    >
-      <RulesTable rows={rows} form={form} />
-      <div className="fd-rules-edit">
-        <button
-          type="button"
-          className="fd-control fd-dialog-button"
-          data-control="add"
-          onClick={form.add}
-        >
-          Add rule
-        </button>
-        <button
-          type="button"
-          className="fd-control fd-dialog-button"
-          onClick={form.reset}
-        >
-          Reset to defaults
-        </button>
-      </div>
-      <p className="fd-setup-error" role="alert">
-        {form.errors.section}
-      </p>
-      <div className="fd-project-settings-actions">
-        <button
-          type="submit"
-          className="fd-control fd-dialog-button"
-          data-primary="true"
-          disabled={form.saving || !form.changed}
-        >
-          {form.saving ? SAVING : SAVE_RULES}
-        </button>
-        <span className="fd-project-settings-saved" role="status">
-          {form.saved ? SAVED : ''}
-        </span>
-      </div>
-    </form>
-  );
-}
-
-function SectionBody({
-  project,
-  form,
-}: {
-  project: ListedProject;
-  form: RoleRulesForm;
-}): ReactElement {
-  if (form.rows !== undefined && (form.changed || form.view?.status === 'ok')) {
-    return <RulesForm rows={form.rows} form={form} />;
-  }
-  if (form.view?.status === 'unreachable') {
-    return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
-  }
-  if (form.view?.status === 'missing') {
-    return <StatusLine>{noLongerThere(project.name)}</StatusLine>;
-  }
-  return <StatusLine>{LOADING}</StatusLine>;
-}
 
 export function RoleRulesSection({
   project,
@@ -286,11 +27,16 @@ export function RoleRulesSection({
   saveRoleRules,
   onChanged,
 }: RoleRulesSectionProps): ReactElement {
-  const form = useRoleRulesForm(project, loadRoleRules, saveRoleRules);
-  useReportChanged(form.changed, onChanged);
   return (
-    <Panel heading="Role rules">
-      <SectionBody project={project} form={form} />
-    </Panel>
+    <RulesSection
+      heading="Role rules"
+      kind={ROLE_RULES_KIND}
+      columns={COLUMNS}
+      noRule={NO_RULE}
+      project={project}
+      loadRules={loadRoleRules}
+      saveRules={saveRoleRules}
+      onChanged={onChanged}
+    />
   );
 }

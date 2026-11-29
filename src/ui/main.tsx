@@ -60,6 +60,10 @@ import {
 } from './projects-api.ts';
 import { activeChanger } from './account-status-api.ts';
 import { roleRulesLoader, roleRulesSaver } from './role-rules-api.ts';
+import {
+  workItemRulesLoader,
+  workItemRulesSaver,
+} from './work-item-rules-api.ts';
 
 const gate = authGate();
 const loadOverview = overviewLoader(gate.fetch);
@@ -112,6 +116,8 @@ const saveProject = projectSaver(gate.fetch);
 const removeProject = projectRemover(gate.fetch);
 const loadRoleRules = roleRulesLoader(gate.fetch);
 const saveRoleRules = roleRulesSaver(gate.fetch);
+const loadWorkItemRules = workItemRulesLoader(gate.fetch);
+const saveWorkItemRules = workItemRulesSaver(gate.fetch);
 const saveToken = tokenSaver(gate.fetch);
 const removeToken = tokenRemover(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
@@ -164,6 +170,8 @@ if (root) {
       removeProject={removeProject}
       loadRoleRules={loadRoleRules}
       saveRoleRules={saveRoleRules}
+      loadWorkItemRules={loadWorkItemRules}
+      saveWorkItemRules={saveWorkItemRules}
       saveToken={saveToken}
       removeToken={removeToken}
       loadCliConnections={loadCliConnections}
