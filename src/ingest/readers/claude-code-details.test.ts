@@ -236,4 +236,33 @@ describe('the details of Claude Code frictions', () => {
       },
     });
   });
+
+  it('masks the secrets of a .mcp.json written by the agent, escaped in its input', () => {
+    const content = '{\n  "apiKey": "abc def",\n  "token": "xyz"\n}';
+    const read = readClaude(
+      chunkOf([
+        call(
+          'a1',
+          1,
+          toolUse('t-write', 'Write', {
+            file_path: `${HOME}/app/.mcp.json`,
+            content,
+          }),
+        ),
+        toolError(
+          'u1',
+          2,
+          't-write',
+          'Permission to use Write has been denied.',
+        ),
+      ]),
+    );
+    const input = frictionOf(read, 'u1').details;
+    expect(input).toMatchObject({
+      input: JSON.stringify({
+        file_path: '~/app/.mcp.json',
+        content: '{\n  "apiKey": "[secret]",\n  "token": "[secret]"\n}',
+      }),
+    });
+  });
 });

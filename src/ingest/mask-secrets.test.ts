@@ -36,6 +36,38 @@ describe('maskSecrets', () => {
     ['deploy --password=abc&x=1', 'deploy --password=[secret]&x=1'],
     ['mysql_passwd = abc;', 'mysql_passwd = [secret];'],
     ['{"key":"v"}', '{"key":"[secret]"}'],
+    [
+      '{"content":"{\\n  \\"apiKey\\": \\"abc def\\",\\n  \\"token\\":\\"xyz\\"\\n}"}',
+      '{"content":"{\\n  \\"apiKey\\": \\"[secret]\\",\\n  \\"token\\":\\"[secret]\\"\\n}"}',
+    ],
+    [
+      '{"content":"{\\"name\\": \\"app\\"}"}',
+      '{"content":"{\\"name\\": \\"app\\"}"}',
+    ],
+    [
+      'curl -u "admin:hunter two" https://api.test',
+      'curl -u "[secret]" https://api.test',
+    ],
+    [
+      "curl -u 'admin:hunter2' https://api.test",
+      "curl -u '[secret]' https://api.test",
+    ],
+    [
+      'curl --user admin:hunter2 https://api.test',
+      'curl --user [secret] https://api.test',
+    ],
+    [
+      'curl --user=admin:hunter2 https://api.test',
+      'curl --user=[secret] https://api.test',
+    ],
+    [
+      'curl --user "admin:hunter2" https://api.test',
+      'curl --user "[secret]" https://api.test',
+    ],
+    [
+      "curl --user='admin:hunter2' https://api.test",
+      "curl --user='[secret]' https://api.test",
+    ],
     ['{"cmd":"API_KEY=\\"abc def\\""}', '{"cmd":"API_KEY=\\"[secret]\\""}'],
     ['{"password":"a\\"b c"}', '{"password":"[secret]"}'],
     ['{"cmd":"API_KEY=\\"$KEY\\""}', '{"cmd":"API_KEY=\\"$KEY\\""}'],
@@ -97,6 +129,8 @@ describe('maskSecrets', () => {
     ['repeated at signs in a URL', `a://u:${'@'.repeat(5_000_000)}`],
     ['repeated escaped quotes', 'A_KEY=\\"'.repeat(625_000)],
     ['an unclosed escaped quote', `A_KEY=\\"${'x'.repeat(5_000_000)}`],
+    ['repeated escaped names', '\\"api_key\\":'.repeat(380_000)],
+    ['repeated curl users', `curl${' -u "a:b'.repeat(625_000)}`],
     ['an unclosed quote', `TOKEN="${'x'.repeat(5_000_000)}`],
   ])('masks an output of about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();

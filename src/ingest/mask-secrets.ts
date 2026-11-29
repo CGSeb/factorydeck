@@ -12,10 +12,11 @@ const URL_CREDENTIALS =
   /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/]*@/g;
 
 const CURL_LINE = /\bcurl\b[^\n]*/g;
-const CURL_USER = /(\s-u[ \t]*)[^\s:'"]+:[^\s'"]+/g;
+const CURL_USER =
+  /(\s(?:-u[ \t]*|--user(?:[ \t]+|=)))("[^"\n]*:[^"\n]*"|'[^'\n]*:[^'\n]*'|[^\s:'"]+:[^\s'"]+)/g;
 
 const ASSIGNMENT =
-  /(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
+  /(?:(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))|\\"([A-Za-z0-9_][A-Za-z0-9_.-]*)\\")[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
 const SECRET_NAME = /(?:token|secret|key)$|passw(?:or)?d/i;
 const QUOTED_VALUE = {
   '"': /"(?:[^"\\\n]|\\.)*"?/y,
@@ -44,7 +45,11 @@ function maskPem(text: string): string {
 
 function maskCurlUser(text: string): string {
   return text.replaceAll(CURL_LINE, (line) =>
-    line.replaceAll(CURL_USER, `$1${SECRET}`),
+    line.replaceAll(CURL_USER, (_match, flag: string, credentials: string) => {
+      const quote =
+        credentials[0] === '"' || credentials[0] === "'" ? credentials[0] : '';
+      return `${flag}${quote}${SECRET}${quote}`;
+    }),
   );
 }
 
@@ -93,7 +98,7 @@ function maskAssignments(text: string): string {
   for (;;) {
     const match = ASSIGNMENT.exec(text);
     if (match === null) return result + text.slice(from);
-    const name = match[2] ?? match[3] ?? match[4] ?? '';
+    const name = match[2] ?? match[3] ?? match[4] ?? match[5] ?? '';
     if (!SECRET_NAME.test(name)) continue;
     const valueAt = ASSIGNMENT.lastIndex;
     const value = maskedValue(text, valueAt);
