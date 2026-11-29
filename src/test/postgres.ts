@@ -9,7 +9,7 @@ import {
   type Database,
   createDatabase,
 } from '../db/client.ts';
-import { dropLater } from './scratch-drops.ts';
+import { dropLater, waitForDropSlot } from './scratch-drops.ts';
 
 /** Connections each scratch pool keeps: test files run in parallel, often from several worktrees at once, on one server. */
 const SCRATCH_POOL_SIZE = 2;
@@ -155,13 +155,26 @@ async function migratedTemplate(
   }
 }
 
+async function withAdmin(
+  server: string,
+  action: (admin: pg.Client) => Promise<void>,
+): Promise<void> {
+  const admin = new pg.Client({ connectionString: server });
+  await admin.connect();
+  try {
+    await action(admin);
+  } finally {
+    await admin.end();
+  }
+}
+
 /** Runs `action` once: later calls return the first call's promise. */
 function once(action: () => Promise<void>): () => Promise<void> {
   let done: Promise<void> | undefined;
   return () => (done ??= action());
 }
 
-/** A new database on the test server, migrated unless `migrate` is false; `drop` drops it before the test file ends. */
+/** A new database on the test server, migrated unless `migrate` is false; `drop` drops it in the background, before the test file ends. */
 export async function createScratchDatabase({
   linkRoots = true,
   migrate: migrated = true,
@@ -171,27 +184,21 @@ export async function createScratchDatabase({
 }> {
   const server = postgresUrl();
   const name = `factorydeck_test_${randomUUID().replaceAll('-', '')}`;
-  const admin = new pg.Client({ connectionString: server });
-  await admin.connect();
-  try {
+  await waitForDropSlot();
+  await withAdmin(server, async (admin) => {
     const template = migrated
       ? ` template ${await migratedTemplate(admin, server, linkRoots)}`
       : '';
     await admin.query(`create database ${name}${template}`);
-  } catch (error) {
-    await admin.end();
-    throw error;
-  }
+  });
   return {
     url: databaseUrl(server, name),
     drop: once(async () => {
-      dropLater(async () => {
-        try {
+      dropLater(() =>
+        withAdmin(server, async (admin) => {
           await admin.query(`drop database if exists ${name} with (force)`);
-        } finally {
-          await admin.end();
-        }
-      });
+        }),
+      );
     }),
   };
 }
