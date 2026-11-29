@@ -6,14 +6,13 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Context } from './context.ts';
 import { execCommand } from './exec.ts';
+import { drainInput } from './input.ts';
 import { HOME_VARIABLE, type HomeSource, cliHome } from './home.ts';
 import { run } from './run.ts';
 
 const EXIT_INTERRUPTED = 130;
 const REQUEST_TIMEOUT_MS = 10_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
-const INPUT_TIMEOUT_MS = 1_000;
-const INPUT_LIMIT_BYTES = 1024 * 1024;
 
 function procVersion(): string {
   try {
@@ -53,28 +52,6 @@ function startBackground(args: string[]): Promise<void> {
   });
 }
 
-function drainInput(): Promise<void> {
-  const input = process.stdin;
-  if (input.isTTY) return Promise.resolve();
-  return new Promise((resolve) => {
-    let size = 0;
-    const done = (): void => {
-      clearTimeout(timer);
-      input.removeAllListeners('data');
-      input.destroy();
-      resolve();
-    };
-    const timer = setTimeout(done, INPUT_TIMEOUT_MS);
-    input.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size >= INPUT_LIMIT_BYTES) done();
-    });
-    input.once('end', done);
-    input.once('error', done);
-    input.resume();
-  });
-}
-
 function absoluteFolder(name: string, source: HomeSource): void {
   const value = (process.env[name] ?? '').trim();
   if (value === '' || value === '~' || value.startsWith('~/')) return;
@@ -105,7 +82,7 @@ function context(): Context {
     sleep: (ms) => delay(ms),
     launch,
     startBackground,
-    drainInput,
+    drainInput: () => drainInput(process.stdin),
     output: {
       out: (line) => process.stdout.write(`${line}\n`),
       err: (line) => process.stderr.write(`${line}\n`),
