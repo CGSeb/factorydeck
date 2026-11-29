@@ -4,11 +4,13 @@ import {
   type ServerResponse,
   createServer,
 } from 'node:http';
+import { gunzipSync } from 'node:zlib';
 
 export interface Received {
   method: string;
   path: string;
   authorization: string | undefined;
+  encoding: string | undefined;
   body: unknown;
 }
 
@@ -26,12 +28,14 @@ export interface FakeServer {
 
 function readBody(request: IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {
-    let text = '';
-    request.setEncoding('utf8');
-    request.on('data', (chunk: string) => {
-      text += chunk;
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
     });
     request.on('end', () => {
+      const raw = Buffer.concat(chunks);
+      const gzipped = request.headers['content-encoding'] === 'gzip';
+      const text = (gzipped ? gunzipSync(raw) : raw).toString('utf8');
       try {
         resolve(text === '' ? undefined : JSON.parse(text));
       } catch {
@@ -70,6 +74,7 @@ export async function startFakeServer(): Promise<FakeServer> {
         method: request.method ?? '',
         path: request.url ?? '',
         authorization: request.headers.authorization,
+        encoding: request.headers['content-encoding'],
         body,
       };
       received.push(entry);

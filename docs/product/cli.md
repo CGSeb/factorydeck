@@ -17,7 +17,7 @@ factorydeck login https://deck.example.test
 
 `npm i -g factorydeck@latest` upgrades it. `factorydeck --version` (or `-v`) prints `factorydeck <version>`, then `parser <n>`, the version of the log parser it sends sessions with, on stdout with exit 0. A usage error still wins over it, as over `--help`.
 
-The published package holds one bundled file, `dist/main.js`, with the shared modules of `src/` it imports and the code of the libraries it uses (today `zod`; `yaml` and `smol-toml` once the CLI reads logs and configuration), so it installs no dependency; plus its `README.md` and `LICENSE`. No test, story or source map is published.
+The published package holds one bundled file, `dist/main.js`, with the shared modules of `src/` it imports and the code of the libraries it uses (today `zod` and `yaml`), so it installs no dependency; plus its `README.md` and `LICENSE`. No test, story or source map is published.
 
 ### Installing for development
 
@@ -80,6 +80,48 @@ The line is the origin, the account's name and email, the machine name, and the 
 - With no token: `Not logged in. Run factorydeck login <url>.` (exit 0).
 - With `--server <url>`, it checks only that server, or prints `Not logged in to <origin>.` (exit 0).
 
+### factorydeck push
+
+Sends what is new in the developer's factory sessions to the dashboard each project names, as [batches](#sending-sessions): the logs themselves never leave the machine.
+
+**Which sessions.** It reads the Claude Code session logs (`CLAUDE_PROJECTS_DIR`, default `~/.claude/projects`) and the Codex rollouts (`CODEX_SESSIONS_DIR`, default `~/.codex/sessions`), finds each session's root as the [local ingestion](data.md#factory-projects-only) does, and keeps the sessions of the roots whose `docs/agents/factory.yml` has a `dashboard.url`:
+
+```yaml
+dashboard:
+  url: https://deck.example.test
+```
+
+- `dashboard.url` follows the [server rules](#servers): its origin names the server. Missing or empty, the project is skipped silently; not a string, not an `http://` or `https://` URL, or a `factory.yml` that is not valid YAML prints `Invalid dashboard.url in <root>` on stderr, and the project is skipped (exit 0).
+- A root without `docs/agents/factory.yml` is skipped, even when it was sent before. A root whose folder is gone keeps the `dashboard.url` and remote of its last push on this machine; never pushed from here, its sessions are skipped.
+- Once a project has a `dashboard.url`, every session of it still on the machine is sent, older ones included. Nothing is sent for the other projects.
+- Under WSL, it also reads the Claude Code and Codex folders of the Windows home (`cmd.exe /c echo %USERPROFILE%`, converted with `wslpath`), and a Windows working directory `X:\a\b` counts as `/mnt/x/a/b`. A missing folder is skipped silently. A log found in both homes under one file key is sent from the larger file.
+- `--server <url>` sends only the projects whose `dashboard.url` has that origin.
+
+**What is sent.** Each server gets its projects' sessions with its own token from `credentials.json`. Each thread carries the `origin` remote of its root, in the normalised form of [Remotes](projects.md#remotes) written `https://<host>/<path>`, so no user name or password leaves the machine; a root without `origin`, or whose `origin` is not a git remote, sends `null`. Nothing but the batch fields is sent.
+
+**How.** For each server, sorted by origin:
+
+1. It picks the logs it has no local entry for, whose size changed, or whose local `parserVersion` is below the CLI's; an unchanged log is not sent. It asks their [offsets](#offsets) 500 keys a request, 5000 logs at a time. The server's answer always wins over the local state.
+2. Each log is read from the server's `readTo` with its reader state; a log never sent, or shorter than its `readTo` (rewritten), is read from `0`.
+3. Threads go in batches within the limits of the [answers table](#answers): a log too big for one batch is split into threads with consecutive `from` and `readTo`, sent in consecutive batches. A single line over 20 MB is skipped: a thread moves `readTo` past it with no record. A log that grew without a whole record still sends a thread, so `readTo` moves on. Each batch is gzip-compressed and has 60 seconds to be answered.
+4. The local state is saved after each accepted batch.
+
+**Output.** One line per server, on stdout, once its sending ends: `<origin>: <s> sessions, <c> API calls, <f> frictions sent.` or `<origin>: nothing new.`, where `<s>` counts distinct sessions with an accepted thread, `<c>` adds the `apiCalls` of the accepted batches' answers and `<f>` their frictions. Lines about skipped projects and servers come first, on stderr. There is no progress line. With no project left: `No factory project has a dashboard.url.` (with `--server`: `No factory project has a dashboard.url on <origin>.`), exit 0.
+
+**Errors.** Each one stops that server only, keeps what it accepted, and makes the exit code 1; the other servers send as usual. A failure part-way prints the summary of what was accepted, then the error on stderr.
+
+| Case                                                                 | Message                                                      |
+| -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| No token for the server                                              | `Not logged in to <origin>: run factorydeck login <origin>.` |
+| `401`                                                                | `Token refused by <origin>: run factorydeck login <origin>.` |
+| No answer within 60 seconds, or `503`                                | `Could not reach <origin>, will send next time.`             |
+| `409 Offset mismatch` a second time for one batch                    | `Offset mismatch on <origin>, will send next time.`          |
+| Any other answer (`400`, `404`, `413`, `415`, `429`, another `409`…) | `<origin> refused the data: <error> (<status>).`             |
+
+A first `409 Offset mismatch` asks the offsets of the listed logs again and sends them from the server's offset. `<error>` is the answer's `error`, or `Unexpected answer` without one. A refused log is not skipped: it fails again next time.
+
+**One at a time.** A push holds `push.lock` in the CLI folder while it runs. A second push prints `Another push is running.` and exits with code 0; a lock whose process is gone is taken over.
+
 ### Help and exit codes
 
 `factorydeck --help` prints `Usage: factorydeck <command> [options]` and one line per command and for `--server`; `factorydeck <command> --help` describes the command. Both go to stdout with exit 0.
@@ -113,7 +155,41 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
 }
 ```
 
-The file is written atomically (a temporary file with mode `600`, then a rename), and read again right before each write, so two logins at once keep both servers. A missing or empty file holds no server. A file that cannot be read or is not valid prints `Could not read <path>.`, exits with code 1, and is left as it is; one that cannot be written prints `Could not write <path>.` with exit 1.
+`state.json` there holds what [`push`](#factorydeck-push) last had accepted, written atomically the same way:
+
+```json
+{
+  "version": 1,
+  "servers": {
+    "https://deck.example.test": {
+      "claude-code/4f1c…/main": {
+        "readTo": 18342,
+        "readerState": { "v": 1 },
+        "parserVersion": 1,
+        "size": 18342
+      }
+    }
+  },
+  "projects": {
+    "/home/dev/shop": {
+      "dashboardOrigin": "https://deck.example.test",
+      "remote": "github.com/acme/shop"
+    }
+  },
+  "lastPush": {
+    "startedAt": "2026-03-12T09:30:00.000Z",
+    "finishedAt": "2026-03-12T09:30:04.000Z",
+    "exitCode": 0
+  }
+}
+```
+
+- Per server origin and file key: the `readTo` and reader state last accepted, the parser version the server keeps for that key (the batch's after a thread sent from `0`, the stored one after a later thread), and the log's `size` when it was all sent (the `readTo` while a split log is still being sent).
+- `projects`: the `dashboard.url` origin and normalised remote of each root last pushed, used once its folder is gone.
+- `lastPush`: when the last push started and ended, and its exit code.
+- A missing or unreadable `state.json` counts as no state: the server's offsets are used.
+
+`credentials.json` is written atomically (a temporary file with mode `600`, then a rename), and read again right before each write, so two logins at once keep both servers. A missing or empty file holds no server. A file that cannot be read or is not valid prints `Could not read <path>.`, exits with code 1, and is left as it is; one that cannot be written prints `Could not write <path>.` with exit 1.
 
 ## Connecting the CLI
 

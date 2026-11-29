@@ -8,7 +8,15 @@ export interface Output {
   terminal: boolean;
 }
 
+export type Exec = (
+  command: string,
+  args: string[],
+  cwd?: string,
+) => Promise<string | undefined>;
+
 export interface Context extends HomeSource, BrowserSource, Http {
+  uploadTimeoutMs: number;
+  exec: Exec;
   hostname: string;
   now: () => number;
   sleep: (ms: number) => Promise<void>;

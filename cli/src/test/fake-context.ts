@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Context } from '../context.ts';
+import { execCommand } from '../exec.ts';
 import { run } from '../run.ts';
 
 export interface FakeContext extends Context {
@@ -38,6 +39,8 @@ export async function fakeContext(): Promise<FakeContext> {
     procVersion: () => '',
     fetch,
     timeoutMs: 2_000,
+    uploadTimeoutMs: 2_000,
+    exec: execCommand,
     hostname: 'test-laptop',
     now: () => context.clock,
     sleep: (ms) => {

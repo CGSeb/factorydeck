@@ -1,4 +1,4 @@
-export const COMMAND_NAMES = ['login', 'logout', 'status'] as const;
+export const COMMAND_NAMES = ['login', 'logout', 'status', 'push'] as const;
 
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -13,6 +13,7 @@ export const MAIN_HELP = [
   '  login <url>     Log in to a FactoryDeck server by approving it in your browser',
   '  logout <url>    Log out of a FactoryDeck server and forget its token',
   '  status          Show the servers you are logged in to and check each token',
+  "  push            Send what is new in your factory sessions to each project's dashboard",
   '',
   'Options:',
   '  --server <url>  Use this server instead, e.g. http://127.0.0.1:4317 in development',
@@ -51,5 +52,15 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     '',
     'Options:',
     '  --server <url>  Show only this server',
+  ],
+  push: [
+    'Usage: factorydeck push',
+    '',
+    'Reads the Claude Code and Codex session logs of this machine and sends what',
+    'is new to the dashboard named by dashboard.url in the docs/agents/factory.yml',
+    'of each project. Only figures are sent, never the logs themselves.',
+    '',
+    'Options:',
+    '  --server <url>  Send only the projects whose dashboard.url is this server',
   ],
 };

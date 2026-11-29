@@ -4,6 +4,7 @@ import { CredentialsError } from './credentials.ts';
 import { COMMAND_HELP, type CommandName, MAIN_HELP } from './help.ts';
 import { login } from './login.ts';
 import { logout } from './logout.ts';
+import { push } from './push/push.ts';
 import { status } from './status.ts';
 import { VERSION_LINES } from './version.ts';
 
@@ -21,6 +22,7 @@ function dispatch(
 ): Promise<number> {
   const { command, origin } = parsed;
   if (command === 'status') return status(origin, context);
+  if (command === 'push') return push(origin, context);
   if (origin === undefined) return Promise.resolve(EXIT_USAGE);
   return command === 'login' ? login(origin, context) : logout(origin, context);
 }
