@@ -15,6 +15,7 @@ import {
   colorsOfRoles,
   roleSourceSettings,
   roleSourceText,
+  roleSourceTitle,
 } from './roles-view.ts';
 import { useProjectOptions } from './layout-outlet.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
@@ -41,12 +42,14 @@ function RoleSource({
   project: string | undefined;
   manager: boolean;
 }): ReactElement {
-  const text = roleSourceText(project, useProjectOptions());
+  const projects = useProjectOptions();
+  const text = roleSourceText(project, projects);
+  const title = roleSourceTitle(project, projects);
   const settings = manager ? roleSourceSettings(project) : undefined;
   return settings === undefined ? (
-    <>{text}</>
+    <span title={title}>{text}</span>
   ) : (
-    <Link className="fd-role-source-link" to={settings}>
+    <Link className="fd-role-source-link" to={settings} title={title}>
       {text}
     </Link>
   );

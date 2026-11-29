@@ -3,8 +3,20 @@ import type { ModelUsage, OverviewResponse } from '../overview/types.ts';
 import { okResponse, weekOverview } from './fixtures.ts';
 import type { LoadOverview } from './overview-api.ts';
 import type { LoadRoles } from './roles-api.ts';
+import type { LayoutOutletContext } from './layout-outlet.ts';
 import { optionsOf } from './project-fixtures.ts';
 import { splitTokens } from './token-fixtures.ts';
+
+export const LONG_NAME = `Example ${'very '.repeat(12)}long project name`;
+
+export const ROLES_OUTLET: LayoutOutletContext = {
+  projectRemoved: () => undefined,
+  projects: [
+    { project: '/home/dev/example-app', name: 'Example app' },
+    { project: '/home/dev/example-lib', name: 'Example lib' },
+    { project: '/home/dev/example-long', name: LONG_NAME },
+  ],
+};
 
 const PROJECTS = ['/home/dev/example-app', '/home/dev/example-lib'];
 

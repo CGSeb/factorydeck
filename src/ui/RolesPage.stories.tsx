@@ -3,9 +3,10 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { CATEGORY_COLORS, UNASSIGNED_COLOR } from './design/palette.ts';
-import type { LayoutOutletContext } from './layout-outlet.ts';
 import {
   CUSTOM_ORDER,
+  LONG_NAME,
+  ROLES_OUTLET,
   customRoles,
   modelsLoader,
   oneModel,
@@ -17,14 +18,6 @@ import {
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
 import { splitTokens } from './token-fixtures.ts';
-
-const OUTLET: LayoutOutletContext = {
-  projectRemoved: () => undefined,
-  projects: [
-    { project: '/home/dev/example-app', name: 'Example app' },
-    { project: '/home/dev/example-lib', name: 'Example lib' },
-  ],
-};
 
 function Location(): ReactElement {
   const { search } = useLocation();
@@ -44,7 +37,7 @@ const meta = {
         ]}
       >
         <Routes>
-          <Route element={<Outlet context={OUTLET} />}>
+          <Route element={<Outlet context={ROLES_OUTLET} />}>
             <Route
               path="/roles"
               element={
@@ -234,6 +227,20 @@ export const OneProjectForManager: Story = {
       'href',
       '/projects/%2Fhome%2Fdev%2Fexample-lib?project=%2Fhome%2Fdev%2Fexample-lib',
     );
+  },
+};
+
+export const LongProjectName: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  parameters: {
+    entry: '/roles?period=all&project=%2Fhome%2Fdev%2Fexample-long',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', {
+      name: `Rules of ${LONG_NAME.slice(0, 60)}…`,
+    });
+    await expect(link).toHaveAttribute('title', LONG_NAME);
   },
 };
 

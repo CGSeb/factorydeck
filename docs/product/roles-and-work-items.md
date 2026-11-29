@@ -58,7 +58,7 @@ A manager edits a project's role rules in the `Role rules` section of its [setti
 | `debugger`     | `^Debug `                    |
 | `bug-checker`  | `check-bug`                  |
 
-The Roles page says where its roles come from: with one project chosen, `Rules of <project name>` (the name the project pill shows), a link to the project's settings page for a manager (except for the sessions of no project); with `All projects`, `Rules of each project`.
+The Roles page says where its roles come from: with one project chosen, `Rules of <project name>` (the name the project pill shows; a name cut at 60 characters shows in full as the line's tooltip), a link to the project's settings page for a manager (except for the sessions of no project); with `All projects`, `Rules of each project`.
 
 ## Work items
 

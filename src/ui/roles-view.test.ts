@@ -11,6 +11,7 @@ import {
   colorsOfRoles,
   roleSourceSettings,
   roleSourceText,
+  roleSourceTitle,
   roleTotals,
   tokensPerThread,
 } from './roles-view.ts';
@@ -34,6 +35,25 @@ describe('roleSourceText', () => {
 
   it('falls back to the project key while its name is unknown', () => {
     expect(roleSourceText('example-api', [])).toBe('Rules of example-api');
+  });
+});
+
+describe('roleSourceTitle', () => {
+  const long = `Example ${'very '.repeat(12)}long app`;
+
+  it('gives the full name when the line cuts it at 60 characters', () => {
+    const projects = [{ project: 'example-app', name: long }];
+    expect(roleSourceText('example-app', projects)).toBe(
+      `Rules of ${long.slice(0, 60)}…`,
+    );
+    expect(roleSourceTitle('example-app', projects)).toBe(long);
+  });
+
+  it('gives none when the name fits, the name is unknown or with All projects', () => {
+    const projects = [{ project: 'example-app', name: 'Example app' }];
+    expect(roleSourceTitle('example-app', projects)).toBeUndefined();
+    expect(roleSourceTitle('example-api', projects)).toBeUndefined();
+    expect(roleSourceTitle(undefined, projects)).toBeUndefined();
   });
 });
 
