@@ -209,14 +209,15 @@ describe('POST /api/auth/setup', () => {
     expect(logged.join('\n')).not.toContain(PASSWORD.trim());
   });
 
-  it('sets Secure on the cookie over HTTPS, directly or behind a proxy', async () => {
-    const server = await startedApp();
-    const proxied = await post(server, first, { 'x-forwarded-proto': 'https' });
+  it('sets Secure on the cookie behind an HTTPS proxy', async () => {
+    const proxied = await post(await startedApp(), first, {
+      'x-forwarded-proto': 'https',
+    });
     expect(proxied.status).toBe(201);
     expect(proxied.headers.get('set-cookie')).toMatch(/; Secure(;|$)/);
+  });
 
-    await close();
-    ({ db, close } = await createTestDatabase());
+  it('sets Secure on the cookie over direct HTTPS', async () => {
     const direct = await post(
       await startedApp(),
       first,

@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asc } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Database } from '../db/client.ts';
 import { session } from '../db/schema.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
@@ -96,27 +97,33 @@ describe('project resolution', () => {
 });
 
 describe('project of ingested sessions', () => {
+  let db: Database;
+  let close: () => Promise<void>;
+
+  beforeEach(async () => {
+    ({ db, close } = await createTestDatabase());
+  });
+
+  afterEach(async () => {
+    await close();
+  });
+
   it('stores worktree and gone-folder sessions under their factory repository', async () => {
-    const { db, close } = await createTestDatabase();
-    try {
-      const { repo, worktree } = await gitRepoWithWorktree();
-      await installFactory(repo);
-      const folder = await sessionsFolder();
-      const log = (id: string, cwd: string) =>
-        writeLog(join(folder, 'p', `${id}.jsonl`), [
-          assistant({ uuid: id, at: 0, cwd }, { requestId: id }),
-        ]);
-      await log('in-worktree', worktree);
-      await log('gone-inside', join(repo, '.claude', 'worktrees', 'removed'));
-      await log('gone-outside', '/nowhere/old-app');
-      await ingest(db, folder);
-      const rows = await db.select().from(session).orderBy(asc(session.id));
-      expect(rows.map((row) => [row.id, row.project])).toEqual([
-        ['gone-inside', repo],
-        ['in-worktree', repo],
+    const { repo, worktree } = await gitRepoWithWorktree();
+    await installFactory(repo);
+    const folder = await sessionsFolder();
+    const log = (id: string, cwd: string) =>
+      writeLog(join(folder, 'p', `${id}.jsonl`), [
+        assistant({ uuid: id, at: 0, cwd }, { requestId: id }),
       ]);
-    } finally {
-      await close();
-    }
+    await log('in-worktree', worktree);
+    await log('gone-inside', join(repo, '.claude', 'worktrees', 'removed'));
+    await log('gone-outside', '/nowhere/old-app');
+    await ingest(db, folder);
+    const rows = await db.select().from(session).orderBy(asc(session.id));
+    expect(rows.map((row) => [row.id, row.project])).toEqual([
+      ['gone-inside', repo],
+      ['in-worktree', repo],
+    ]);
   });
 });
