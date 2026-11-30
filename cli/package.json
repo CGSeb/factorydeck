@@ -1,6 +1,6 @@
 {
   "name": "factorydeck",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0",
   "type": "module",
   "description": "The command line of FactoryDeck: sends your agent sessions to your team's dashboard.",
   "license": "MIT",
