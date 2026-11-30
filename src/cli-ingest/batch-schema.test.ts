@@ -45,8 +45,8 @@ function invalid(threads: unknown[], parserVersion: unknown = 1) {
 }
 
 describe('the parser version', () => {
-  it('is 3, so that the stop blocks dropped before are recovered', () => {
-    expect(PARSER_VERSION).toBe(3);
+  it('is 4, so that the friction details stored before are masked again', () => {
+    expect(PARSER_VERSION).toBe(4);
   });
 });
 
