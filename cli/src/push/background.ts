@@ -1,17 +1,21 @@
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Context, Output } from '../context.ts';
-import { writeAtomically } from '../credentials.ts';
+import type { Context } from '../context.ts';
 import { homeFile } from '../home.ts';
 import { serverOrigin } from '../origin.ts';
 import { releaseLock, takeLock } from './lock.ts';
 import { backgroundArguments, pushLocked } from './push.ts';
+import {
+  appendLine,
+  logOutput,
+  messageOf,
+  pushLogPath,
+  stamp,
+  trimLog,
+} from './push-log.ts';
 import { type PushState, markPending, readState } from './state.ts';
 
 export const HOOK_FLAG = '--hook';
 export const WINDOW_MS = 30_000;
-export const LOG_LINES = 1000;
 
 const EXIT_OK = 0;
 
@@ -32,55 +36,6 @@ function pushTarget(argv: string[]): Target | undefined {
   if (typeof server !== 'string') return undefined;
   const origin = serverOrigin(server);
   return origin === undefined ? undefined : { only: origin };
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function stamp(context: Context): string {
-  return new Date(context.now()).toISOString();
-}
-
-export function pushLogPath(context: Context): string {
-  return homeFile(context, 'push.log');
-}
-
-async function appendLine(file: string, line: string): Promise<void> {
-  try {
-    await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-    await appendFile(file, `${line}\n`, { encoding: 'utf8', mode: 0o600 });
-  } catch {
-    return;
-  }
-}
-
-async function trimLog(file: string): Promise<void> {
-  const text = await readFile(file, 'utf8').catch(() => '');
-  const lines = text.split('\n');
-  if (lines.at(-1) === '') lines.pop();
-  if (lines.length <= LOG_LINES) return;
-  const kept = `${lines.slice(-LOG_LINES).join('\n')}\n`;
-  await writeAtomically(file, kept).catch(() => undefined);
-}
-
-interface LogOutput {
-  output: Output;
-  flushed: () => Promise<void>;
-}
-
-function logOutput(context: Context, file: string): LogOutput {
-  let chain = Promise.resolve();
-  const writer =
-    (prefix: string) =>
-    (line: string): void => {
-      const text = `${stamp(context)} ${prefix}${line}`;
-      chain = chain.then(() => appendLine(file, text));
-    };
-  return {
-    output: { out: writer(''), err: writer('error: '), terminal: false },
-    flushed: () => chain,
-  };
 }
 
 export function windowLeft(state: PushState, now: number): number {

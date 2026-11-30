@@ -10,6 +10,7 @@ import {
   type ServerResult,
   pushServer,
 } from './server-push.ts';
+import { logOutput, messageOf, pushLogPath, trimLog } from './push-log.ts';
 import {
   type PushState,
   readState,
@@ -161,18 +162,53 @@ export function backgroundArguments(only: string | undefined): string[] {
   ];
 }
 
+interface ErrorLog {
+  output: Output;
+  recording: <T>(action: () => Promise<T>) => Promise<T>;
+}
+
+function errorLog(context: Context, file: string): ErrorLog {
+  const log = logOutput(context, file);
+  const { out, err, terminal } = context.output;
+  return {
+    output: {
+      out,
+      err: (line) => {
+        err(line);
+        log.output.err(line);
+      },
+      terminal,
+    },
+    recording: async (action) => {
+      try {
+        return await action();
+      } catch (error) {
+        log.output.err(messageOf(error));
+        throw error;
+      } finally {
+        await log.flushed();
+      }
+    },
+  };
+}
+
 export async function push(
   only: string | undefined,
   context: Context,
 ): Promise<number> {
   const lock = homeFile(context, 'push.lock');
-  if (!(await takeLock(lock))) {
+  const file = pushLogPath(context);
+  const log = errorLog(context, file);
+  if (!(await log.recording(() => takeLock(lock)))) {
     context.output.out('Another push is running.');
     return EXIT_OK;
   }
   try {
-    return await pushLocked(only, context);
+    return await log.recording(() =>
+      pushLocked(only, { ...context, output: log.output }),
+    );
   } finally {
+    await trimLog(file);
     await releaseLock(lock);
     const { pendingSince } = await readState(homeFile(context, 'state.json'));
     if (pendingSince !== null) {
