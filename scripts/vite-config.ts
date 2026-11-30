@@ -27,7 +27,7 @@ export function uiDevConfig(apiPort: number): InlineConfig {
       host: HOST,
       port: DEV_UI_PORT,
       strictPort: true,
-      proxy: { '/api': `http://${HOST}:${apiPort}` },
+      proxy: { '/api': { target: `http://${HOST}:${apiPort}` } },
     },
   };
 }
