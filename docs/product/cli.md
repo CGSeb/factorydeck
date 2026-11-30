@@ -8,12 +8,34 @@ The CLI is the `factorydeck` command, in the `cli/` package of the repository (a
 
 ### Installing
 
-The CLI is published on npm as `factorydeck` and needs Node 22 or later:
+The CLI is published on npm as `factorydeck`. Four steps connect a machine, with the address of your instance in place of `https://deck.example.test`:
 
-```sh
-npm i -g factorydeck
-factorydeck login https://deck.example.test
-```
+1. Install the CLI (Node 22 or later):
+
+   ```sh
+   npm install -g factorydeck
+   ```
+
+2. Log in to the instance, then approve the login in your browser:
+
+   ```sh
+   factorydeck login https://deck.example.test
+   ```
+
+3. Name the instance in `docs/agents/factory.yml` of each project. Only the projects that have it are sent. The file is committed in the repository: one person adds the block with `/setup-factory` (dashboard option) and commits it; whoever clones the project afterwards has nothing to do.
+
+   ```yaml
+   dashboard:
+     url: https://deck.example.test
+   ```
+
+4. Install the agents' hooks ([`factorydeck hooks install`](#factorydeck-hooks-install)):
+
+   ```sh
+   factorydeck hooks install
+   ```
+
+Sessions are then sent as your agent works.
 
 `npm i -g factorydeck@latest` upgrades it. `factorydeck --version` (or `-v`) prints `factorydeck <version>`, then `parser <n>`, the version of the log parser it sends sessions with, on stdout with exit 0. A usage error still wins over it, as over `--help`.
 
@@ -384,10 +406,30 @@ Each approved login creates a **CLI connection**: the account, the machine name,
 
 - **Header**: `CLI connections`, with the summary `<n> machines` (`1 machine`). The page has no period pills; the project select stays in the sidebar and changes nothing here.
 - **Table**: the columns `Machine`, `Connected` (the day the connection was made, `2 Mar 2026`) and `Last used` (`just now`, `3 min ago`, `2 h ago`, `5 d ago`), each with the exact date and time in a tooltip, and a `Disconnect` button at the end of each row. Rows are sorted by last use, most recent first. An expired connection is not listed.
-- **Empty**: `No machine connected. Run factorydeck login <this site's address> in a terminal.`, with the address of the page (`https://deck.example.test`).
+- **Empty**: with no machine connected, the [install guide](#the-install-guide) takes the place of the table.
+- **Connect another machine**: with at least one machine connected, this button under the table opens and closes the [install guide](#the-install-guide) under it. The guide is closed when the page opens. When the first machine appears while the guide is shown, the table shows and the guide stays open under it, until the person closes it or leaves the page.
 - **Disconnect** asks `Disconnect <machine>?` with `Its CLI stops sending until you log in again.`, and the buttons `Cancel` and `Disconnect` (in the danger colour). Confirming deletes the connection: the row goes away, the summary follows, and its token is refused from the next request. The focus moves to the `Disconnect` button of the row that took its place (the new last row when it was the last), or to the page when no machine is left. While it runs, the button reads `Disconnecting…` and the dialog cannot be closed. A connection that was already gone (disconnected from another tab, expired) counts as disconnected. When the database or the server does not answer, the dialog stays open with `Database unreachable. Start it with pnpm db:up.` or `Could not reach the server`, so the person can try again.
 
-The page loads like the others: the header keeps the place of its summary while the list loads, under it `Loading…`, and it reloads every `refreshSeconds`. A `503` shows the unreachable message.
+The page loads like the others: the header keeps the place of its summary while the list loads, under it `Loading…`, and it reloads every `refreshSeconds`. A `503` shows the unreachable message. While the list loads, or when the server does not answer, neither the guide nor the button shows.
+
+### The install guide
+
+Titled `Connect a machine`, it gives four numbered steps, where `<address>` is the address of the page (`https://deck.example.test`):
+
+1. `Install the CLI (Node 22 or later):` `npm install -g factorydeck`
+2. `Log in to this instance, then approve the login in your browser:` `factorydeck login <address>`
+3. `Name this instance in docs/agents/factory.yml of each project. Only the projects that have it are sent.`, the block below, then `The file is committed in the repository: one person adds the block with /setup-factory (dashboard option) and commits it; whoever clones the project afterwards has nothing to do.`
+
+   ```yaml
+   dashboard:
+     url: <address>
+   ```
+
+4. `Install the agents' hooks:` `factorydeck hooks install`
+
+After the last step: `Sessions are then sent as your agent works.`
+
+Each command and the `dashboard:` block has its own `Copy` button, which puts exactly that text in the clipboard. The button then reads `Copied` for 2 seconds, or `Could not copy` for 4 seconds when the clipboard refuses; the text to copy is then selected.
 
 ### Routes of the page
 

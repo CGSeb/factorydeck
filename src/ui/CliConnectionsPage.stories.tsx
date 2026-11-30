@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ComponentProps, type ReactElement, useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
@@ -12,6 +13,7 @@ import {
   pendingDisconnect,
   someConnections,
 } from './cli-connections-fixtures.ts';
+import type { LoadCliConnections } from './cli-connections-api.ts';
 import { CliConnectionsPage } from './CliConnectionsPage.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 
@@ -68,22 +70,100 @@ export const Loading: Story = {
     await expect(
       canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
     ).not.toBeNull();
+    await expectNeither(canvasElement);
   },
 };
+
+const GUIDE = 'Connect a machine';
+const ANOTHER = 'Connect another machine';
+
+function queryGuide(canvasElement: HTMLElement): HTMLElement | null {
+  return within(canvasElement).queryByRole('region', { name: GUIDE });
+}
+
+function queryToggle(canvasElement: HTMLElement): HTMLElement | null {
+  return within(canvasElement).queryByRole('button', { name: ANOTHER });
+}
+
+async function expectNeither(canvasElement: HTMLElement): Promise<void> {
+  await expect(queryGuide(canvasElement)).toBeNull();
+  await expect(queryToggle(canvasElement)).toBeNull();
+}
 
 export const Empty: Story = {
   args: { loadCliConnections: connectionsLoaderOf(connectionsResponse([])) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const line = await canvas.findByText(/^No machine connected\./);
-    await expect(line).toHaveTextContent(
-      `No machine connected. Run factorydeck login ${DEMO_ORIGIN} in a terminal.`,
-    );
-    await expect(line.querySelector('code')).toHaveTextContent(
-      `factorydeck login ${DEMO_ORIGIN}`,
-    );
+    const guide = await canvas.findByRole('region', { name: GUIDE });
+    await expect(guide).toHaveTextContent(`factorydeck login ${DEMO_ORIGIN}`);
+    await expect(canvas.queryByText(/No machine connected/)).toBeNull();
     await expect(canvas.getByText('0 machines')).toBeVisible();
     await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(queryToggle(canvasElement)).toBeNull();
+  },
+};
+
+export const GuideClosed: Story = {
+  name: 'Guide closed under the table',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = await canvas.findByRole('table', { name: 'CLI connections' });
+    const toggle = canvas.getByRole('button', { name: ANOTHER });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      table.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await expect(queryGuide(canvasElement)).toBeNull();
+  },
+};
+
+export const GuideOpen: Story = {
+  name: 'Guide open under the table',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = await canvas.findByRole('button', { name: ANOTHER });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(queryGuide(canvasElement)).toBeVisible();
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(queryGuide(canvasElement)).toBeNull();
+    await userEvent.click(toggle);
+    await expect(queryGuide(canvasElement)).toBeVisible();
+  },
+};
+
+function firstMachineArrives(): LoadCliConnections {
+  let calls = 0;
+  return () => {
+    calls += 1;
+    return Promise.resolve(
+      calls < 3
+        ? { status: 'ok', refreshSeconds: 0.2, connections: [] }
+        : connectionsResponse(someConnections.slice(0, 1)),
+    );
+  };
+}
+
+function FirstMachinePage(
+  props: ComponentProps<typeof CliConnectionsPage>,
+): ReactElement {
+  const [load] = useState(firstMachineArrives);
+  return <CliConnectionsPage {...props} loadCliConnections={load} />;
+}
+
+export const FirstMachine: Story = {
+  name: 'First machine appears',
+  render: (args) => <FirstMachinePage {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const guide = await canvas.findByRole('region', { name: GUIDE });
+    await canvas.findByRole('table', { name: 'CLI connections' });
+    await expect(queryGuide(canvasElement)).toBe(guide);
+    const toggle = canvas.getByRole('button', { name: ANOTHER });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(toggle);
+    await expect(queryGuide(canvasElement)).toBeNull();
   },
 };
 
@@ -192,8 +272,9 @@ export const DisconnectedLast: Story = {
     );
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByText(/^No machine connected\./),
+      await canvas.findByRole('region', { name: GUIDE }),
     ).toBeVisible();
+    await expect(queryToggle(canvasElement)).toBeNull();
     await waitFor(() =>
       expect(
         canvasElement.querySelector('.fd-cli-connections-page'),
@@ -234,5 +315,6 @@ export const LoadError: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(UNREACHABLE_MESSAGE)).toBeVisible();
     await expect(canvas.queryByRole('table')).toBeNull();
+    await expectNeither(canvasElement);
   },
 };

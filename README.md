@@ -99,14 +99,33 @@ FactoryDeck shows only the projects where the factory is installed. Session logs
 
 1. Install the factory in your projects: follow the [factorydeck-skills install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory`.
 2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration. The server brings its database schema up to date at each start, so upgrading is updating it and restarting it. To host an instance for a team with the Docker image and Docker Compose, follow the [hosting guide](docs/deploy.md).
-3. Connect your machine to your team's FactoryDeck with the CLI (Node 22 or later):
+3. Connect your machine to your team's FactoryDeck with the CLI, in four steps, with your instance's address in place of `https://deck.example.test`:
+   1. Install the CLI (Node 22 or later):
 
-   ```sh
-   npm i -g factorydeck
-   factorydeck login https://deck.example.test
-   ```
+      ```sh
+      npm install -g factorydeck
+      ```
 
-   Approve the login in the browser page it opens, then name the instance in each project's `docs/agents/factory.yml` (`dashboard: url:`) and run `factorydeck push`, or `factorydeck hooks install` to send sessions as your agent works. [The CLI](docs/product/cli.md) describes its commands.
+   2. Log in to the instance, then approve the login in the browser page it opens:
+
+      ```sh
+      factorydeck login https://deck.example.test
+      ```
+
+   3. Name the instance in `docs/agents/factory.yml` of each project. Only the projects that have it are sent. The file is committed in the repository: one person adds the block with `/setup-factory` (dashboard option) and commits it; whoever clones the project afterwards has nothing to do.
+
+      ```yaml
+      dashboard:
+        url: https://deck.example.test
+      ```
+
+   4. Install the agents' hooks:
+
+      ```sh
+      factorydeck hooks install
+      ```
+
+   Sessions are then sent as your agent works. [The CLI](docs/product/cli.md) describes its commands. The instance's `CLI connections` page shows the same steps with its own address.
 
 4. Adjust how sessions get their roles and issues, if your workflow differs from factorydeck-skills: a manager edits each project's role rules and work item rules on its settings page (`Projects`, then the project). They live in the database, with no configuration file to keep in sync ([Roles and work items](docs/product/roles-and-work-items.md)).
 

@@ -1,8 +1,9 @@
-import { type ReactElement, useRef } from 'react';
+import { type ReactElement, useId, useRef, useState } from 'react';
 import { Route } from 'react-router';
 import { DataTable } from './components/DataTable.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
+import { CliInstallGuide } from './CliInstallGuide.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import type {
   CliConnectionItem,
@@ -12,14 +13,15 @@ import type {
 } from './cli-connections-api.ts';
 import {
   CLI_CONNECTIONS_TITLE,
+  CONNECT_ANOTHER,
   DISCONNECT,
   DISCONNECTING,
   DISCONNECT_TEXT,
   disconnectTitle,
-  loginCommand,
   machinesSummary,
 } from './cli-connections-view.ts';
 import { formatAgo, formatDateTime } from './format.ts';
+import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
 import {
@@ -35,6 +37,7 @@ export interface CliConnectionsPageProps {
   loadCliConnections: LoadCliConnections;
   disconnectCliConnection: DisconnectCliConnection;
   origin?: string | undefined;
+  copy?: WriteClipboard | undefined;
   now?: Date | undefined;
 }
 
@@ -124,13 +127,15 @@ function ConnectionsTable({
   );
 }
 
-function EmptyLine({ origin }: { origin: string }): ReactElement {
-  return (
-    <StatusLine>
-      No machine connected. Run <code>{loginCommand(origin)}</code> in a
-      terminal.
-    </StatusLine>
-  );
+function useGuide(empty: boolean): { open: boolean; toggle: () => void } {
+  const [open, setOpen] = useState(false);
+  if (empty && !open) setOpen(true);
+  return {
+    open,
+    toggle: () => {
+      setOpen((previous) => !previous);
+    },
+  };
 }
 
 function stayOpen(): void {}
@@ -172,25 +177,47 @@ function DisconnectDialog({
 function ConnectionsContent({
   view,
   origin,
+  copy,
   now,
   onDisconnect,
 }: {
   view: CliConnectionsView | undefined;
   origin: string;
+  copy: WriteClipboard;
   now: Date;
   onDisconnect: (connection: CliConnectionItem) => void;
 }): ReactElement {
+  const guideId = useId();
+  const empty = view?.status === 'ok' && view.connections.length === 0;
+  const guide = useGuide(empty);
   if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
-  if (view.connections.length === 0) return <EmptyLine origin={origin} />;
   return (
-    <ConnectionsTable
-      connections={view.connections}
-      now={now}
-      onDisconnect={onDisconnect}
-    />
+    <>
+      {!empty && (
+        <ConnectionsTable
+          connections={view.connections}
+          now={now}
+          onDisconnect={onDisconnect}
+        />
+      )}
+      {!empty && (
+        <button
+          type="button"
+          className="fd-control fd-cli-guide-button fd-cli-another"
+          aria-expanded={guide.open}
+          aria-controls={guide.open ? guideId : undefined}
+          onClick={guide.toggle}
+        >
+          {CONNECT_ANOTHER}
+        </button>
+      )}
+      {guide.open && (
+        <CliInstallGuide id={guideId} origin={origin} copy={copy} />
+      )}
+    </>
   );
 }
 
@@ -198,6 +225,7 @@ export function CliConnectionsPage({
   loadCliConnections,
   disconnectCliConnection,
   origin = window.location.origin,
+  copy = writeClipboard,
   now: fixedNow,
 }: CliConnectionsPageProps): ReactElement {
   const now = useNow(fixedNow);
@@ -229,6 +257,7 @@ export function CliConnectionsPage({
       <ConnectionsContent
         view={view}
         origin={origin}
+        copy={copy}
         now={now}
         onDisconnect={ask}
       />
