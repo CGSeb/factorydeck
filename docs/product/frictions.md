@@ -7,7 +7,7 @@
 The [log readers](data.md#session-logs) record each friction with its thread, time and coding agent; the friction itself never holds the text of an error or a command (the details a [CLI](cli.md#frictions) sends are stored apart). Kinds and categories are the same for every agent; each agent's log format has its own reader.
 
 - **Tool error** (`tool-error`): a tool call whose result reports an error. Fields: the tool's name as the log writes it (`Bash`, `Edit`, `mcp__server__tool`; `unknown` when its call is not found), a category, and for a shell command its program, exit code and the SHA-256 of the trimmed command.
-- **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`).
+- **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`), empty when the hook entry names none; those form one group.
 - **Compaction** (`compaction`): the conversation was compacted, with its trigger (`auto`, `manual`) and the tokens before and after when the log gives them. Compactions are recorded but are not frictions: only [Context peaks](#context-peaks) reads them.
 
 A friction sent by `factorydeck push` also carries its details: the command or input, the output and the hook's message its occurrences show, cleaned as the [occurrences](#occurrences) describe (see [Frictions](cli.md#frictions) of the CLI). Known secret formats are masked before a friction leaves the machine; others are sent as written.
@@ -53,7 +53,7 @@ One full-width column, in this order; a block left out leaves no gap:
 - **By tool**: `Tool`, `Errors`, `Main category`, `Threads`, sorted by errors then name.
 - **Failed commands** (category `command-failed`): `Program` (`—` for none), `Failures`, `Exit codes` (distinct, ascending, at most 5 then `, …`), `Distinct commands`, sorted by failures then program.
 - **Repeated failures**: one row per thread and command with 3 failures or more: `Program`, `Failures`, `Role`, `Issue`, `Session`, `Last`. With none: `No command failed 3 times in one thread.`
-- **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip), `Blocks`, `Sessions`, `Last`.
+- **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip; `—` without a command), `Blocks`, `Sessions`, `Last`.
 - **By role**: `Role`, `Threads` (as `/roles` counts them), `Frictions`, `Per thread` (one decimal), `Main kind`; sorted by per thread, then frictions, then name.
 - **Issues with the most frictions**: `Issue`, `Project` (only with `All projects`), `Stage`, `Frictions`, `Repeated failures`; sorted by frictions then number; left out under an issue filter.
 - **Context peaks** (with `All` only).

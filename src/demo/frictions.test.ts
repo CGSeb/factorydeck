@@ -53,6 +53,7 @@ describe('demo frictions', () => {
     expect(
       rows.some((row) => row.hookCommand?.startsWith('node ~/') === true),
     ).toBe(true);
+    expect(rows.some((row) => row.hookCommand === '')).toBe(true);
     const repeated = rows.filter(
       (row) => row.sessionId === 'demo-app-1' && row.subAgentId === null,
     );
