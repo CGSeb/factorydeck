@@ -127,7 +127,7 @@ export const RemovingTheLastProject: Story = {
     await waitFor(() =>
       expect(
         canvas.getByRole('heading', {
-          name: 'Install the factory in a project',
+          name: 'Waiting for a project',
         }),
       ).toBeVisible(),
     );

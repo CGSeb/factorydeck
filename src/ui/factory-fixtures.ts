@@ -26,6 +26,7 @@ export function factoryResponse(
     status: 'ok',
     refreshSeconds: 3600,
     hasSessions,
+    pendingRemoteCount: 0,
     missing,
     projects,
     bugTickets,

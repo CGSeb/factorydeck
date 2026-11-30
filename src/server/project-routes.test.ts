@@ -29,6 +29,7 @@ const sessions: SessionSource = {
 
 const status: FactoryStatus = {
   hasSessions: true,
+  pendingRemoteCount: 2,
   projects: [{ project: '/work/old-app', name: 'old-app' }],
   bugTickets: ['/work/old-app'],
   missing: [

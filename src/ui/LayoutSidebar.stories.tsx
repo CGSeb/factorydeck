@@ -50,7 +50,7 @@ export const NoSessionYetFolded: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', {
-      name: 'Install the factory in a project',
+      name: 'Waiting for a project',
     });
     await expect(
       canvas.getByRole('button', { name: 'Expand sidebar' }),

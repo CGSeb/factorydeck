@@ -8,7 +8,7 @@ import { formatDateTime } from './format.ts';
 import { GIT_HOST, gitHostCell } from './git-host-view.ts';
 import { useProject, withProject } from './project-param.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { useProjectRemoved } from './layout-outlet.ts';
+import { useProjectChanges } from './layout-outlet.ts';
 import type {
   AddProject,
   LoadProjects,
@@ -257,9 +257,11 @@ export function ProjectsPage({
   );
 }
 
-function ProjectsRoutePage(props: ProjectsPageProps): ReactElement {
-  const onRemoved = useProjectRemoved();
-  return <ProjectsPage {...props} onRemoved={onRemoved} />;
+function ProjectsRoutePage({
+  addProject,
+  ...props
+}: ProjectsPageProps): ReactElement {
+  return <ProjectsPage {...props} {...useProjectChanges(addProject)} />;
 }
 
 export interface ProjectsSources extends ProjectSettingsSections {
