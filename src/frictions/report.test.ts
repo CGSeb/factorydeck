@@ -23,7 +23,6 @@ function report(query: Partial<ReportQuery> = {}): Promise<string> {
     db,
     { period: '7d', timeZone: 'UTC', project: APP, now: NOW, ...query },
     DEFAULT_CONFIG,
-    '/home/dev',
   );
 }
 
@@ -155,10 +154,10 @@ describe('frictionReport groups', () => {
     ]);
   });
 
-  it('says when the session log is gone', async () => {
+  it('says when no details were sent, after the exit code', async () => {
     const first = section(await report(), '## 1. Command failed · Bash · pnpm');
     expect(first).toContain(
-      '#### 2026-03-17 08:11 · main · unassigned · Fix login (`app-1`)\n\nThe session log is no longer on this computer.\n\nExit code 127\n',
+      '#### 2026-03-17 08:11 · main · unassigned · Fix login (`app-1`)\n\nExit code 127\n\nNo details were sent for this friction.\n',
     );
   });
 
@@ -203,7 +202,6 @@ describe('frictionReport past 20 groups', () => {
         scratch.db,
         { period: '7d', timeZone: 'UTC', project: APP, now: NOW },
         DEFAULT_CONFIG,
-        '/home/dev',
       );
       expect(text.match(/^### Occurrences$/gm)).toHaveLength(20);
       const last = section(text, '## 21. Other · T20');

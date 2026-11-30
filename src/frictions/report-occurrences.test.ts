@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_DETAILS } from './occurrence-types.ts';
 import {
   jsonInput,
   occurrenceLines,
@@ -34,7 +35,6 @@ describe('occurrenceLines', () => {
     const lines = occurrenceLines(
       {
         ...BASE,
-        details: 'local',
         texts: {
           kind: 'tool-error',
           input: '*** Begin Patch\nx',
@@ -54,11 +54,10 @@ describe('occurrenceLines', () => {
     );
   });
 
-  it('cuts a local stop block message at 2000 characters', () => {
+  it('cuts a stop block message at 2000 characters', () => {
     const lines = occurrenceLines(
       {
         ...BASE,
-        details: 'local',
         texts: {
           kind: 'stop-blocked',
           message: `${'m'.repeat(1500)}\n${'n'.repeat(1500)}`,
@@ -69,6 +68,55 @@ describe('occurrenceLines', () => {
     expect(lines.at(-1)).toBe(
       `\`\`\`text\n${'m'.repeat(1500)}\n${'n'.repeat(499)}…\n\`\`\``,
     );
+  });
+});
+
+describe('occurrenceLines of a shell error', () => {
+  const format = (at: string) => at.slice(0, 16);
+
+  it('cuts the command at 2000 characters and keeps the end of the output', () => {
+    const output = [
+      ...Array.from({ length: 45 }, (_, index) => `line ${String(index)}`),
+      '```',
+    ].join('\n');
+    const text = occurrenceLines(
+      {
+        ...BASE,
+        shell: true,
+        exitCode: 1,
+        texts: { kind: 'tool-error', input: 'c'.repeat(2100), output },
+      },
+      format,
+    ).join('\n');
+    expect(text).toContain(`\`\`\`bash\n${'c'.repeat(2000)}…\n\`\`\``);
+    expect(text).toContain('Exit code 1\n\n````text\nline 6\n');
+    expect(text).not.toContain('line 5\n');
+  });
+
+  it('cuts an output tail at 4000 characters', () => {
+    const text = occurrenceLines(
+      {
+        ...BASE,
+        shell: true,
+        texts: {
+          kind: 'tool-error',
+          input: 'pnpm test',
+          output: 'x'.repeat(5000),
+        },
+      },
+      format,
+    ).join('\n');
+    expect(text).toContain(`\`\`\`text\n…${'x'.repeat(4000)}\n\`\`\``);
+  });
+
+  it('writes the exit code before the line of a friction without details', () => {
+    const lines = (shell: boolean, exitCode: number | null) =>
+      occurrenceLines({ ...BASE, shell, exitCode, texts: null }, format).slice(
+        1,
+      );
+    expect(lines(true, 2)).toEqual(['', 'Exit code 2', '', NO_DETAILS]);
+    expect(lines(true, null)).toEqual(['', NO_DETAILS]);
+    expect(lines(false, null)).toEqual(['', NO_DETAILS]);
   });
 });
 

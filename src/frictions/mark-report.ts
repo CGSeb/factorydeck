@@ -1,4 +1,3 @@
-import { homedir } from 'node:os';
 import type { Database } from '../db/client.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type ReportQuery, buildReport } from './report.ts';
@@ -8,10 +7,9 @@ export async function markFrictionReport(
   db: Database,
   query: ReportQuery,
   config: WorkflowConfig,
-  home: string = homedir(),
 ): Promise<string> {
   const reports = await earlierReports(db, query.project);
-  const built = await buildReport(db, query, config, { home, reports });
+  const built = await buildReport(db, query, config, { reports });
   await recordReport(db, {
     project: query.project,
     reportedAt: new Date(built.now),

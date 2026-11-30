@@ -1,6 +1,6 @@
 # Frictions
 
-`/frictions` shows where the agents stumbled in the period, so the person knows what to fix in their tools, permissions or instructions: tool errors and checks that stopped an agent from finishing, by category, tool, command, role and issue, with the latest occurrences from the stored details or the logs.
+`/frictions` shows where the agents stumbled in the period, so the person knows what to fix in their tools, permissions or instructions: tool errors and checks that stopped an agent from finishing, by category, tool, command, role and issue, with the latest occurrences from their stored details.
 
 ## What is recorded
 
@@ -10,7 +10,7 @@ The [log readers](data.md#session-logs) record each friction with its thread, ti
 - **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`).
 - **Compaction** (`compaction`): the conversation was compacted, with its trigger (`auto`, `manual`) and the tokens before and after when the log gives them. Compactions are recorded but are not frictions: only [Context peaks](#context-peaks) reads them.
 
-A friction sent by `factorydeck push` also carries its details: the command or input, the output and the hook's message its occurrences show, cleaned as the local occurrences clean them (see [Frictions](cli.md#frictions) of the CLI). Known secret formats are masked before a friction leaves the machine; others are sent as written.
+A friction sent by `factorydeck push` also carries its details: the command or input, the output and the hook's message its occurrences show, cleaned as the [occurrences](#occurrences) describe (see [Frictions](cli.md#frictions) of the CLI). Known secret formats are masked before a friction leaves the machine; others are sent as written.
 
 A friction belongs to its thread, and takes the role and work item its calls get there; in a main thread split by [markers](roles-and-work-items.md#work-item-marker), the marker in force at its time.
 
@@ -76,14 +76,10 @@ Each occurrence shows its date and time, role, issue and session, then:
 
 Texts are cleaned (colour codes, the `<tool_use_error>` tag, the `Exit code` line, Codex's output header, a last `Shell cwd was reset to <path>` line), with the home folder written `~`, and cut at 300 characters (`…` at the start of a tail, at the end of a head). When there is more, `Show full output` opens the whole cleaned text in a box at most 20 lines high; past 400 lines or 20,000 characters it keeps the end, after `… <n> earlier lines not shown.`
 
-Texts are read from the stored details, or from the session log at each request, line by line up to the record. Texts read from a log are never written to the database, a cache, a file or the server's output, and stored texts are never written to the server's output.
+Occurrences read the server's database only, never a session log. A friction [sent by a CLI](cli.md#frictions) may hold its command or input, output and message as `details`, stored in `friction_detail`; stored texts are never written to the server's output.
 
-A friction [sent by a CLI](cli.md#frictions) may hold its command or input, output and message as `details`, stored in `friction_detail`. For each occurrence, the instance takes, in this order:
-
-1. its **stored details**, shown as a local occurrence is, from the stored texts as they are: the command or input, `Exit code <n>` when known, and the excerpt of the output or message (for another tool and a stop block, the first 3 non-empty lines of the stored head, or of the output when there is no head). `Show full output` shows when the stored output holds more than the excerpt, and opens the stored output as it is. The log is never read for it, even when it is on this computer. A stored output that starts with `… <n> earlier lines not shown.` can show that line in its excerpt;
-2. its record in a **log on this computer**;
-3. for a friction a CLI sent **without details** (its file key is one a CLI sent): `Exit code <n>` when known, then `Details stay on the developer's machine.` in place of its command and message, and never `Show full output`;
-4. otherwise, `The session log is no longer on this computer.`
+- With **stored details**, the occurrence shows them from the stored texts as they are: the command or input, `Exit code <n>` when known, and the excerpt of the output or message (for another tool and a stop block, the first 3 non-empty lines of the stored head, or of the output when there is no head). `Show full output` shows when the stored output holds more than the excerpt, and opens the stored output as it is. Should the server answer that it has no details for it after all, the box says `No details were sent for this friction.` A stored output that starts with `… <n> earlier lines not shown.` can show that line in its excerpt.
+- **Without stored details** (a friction stored by the local ingestion of a [version before 2.0](data.md#data-stored-by-earlier-versions), or sent by a CLI too old to send them, or one the CLI could not give any), it shows `Exit code <n>` for a shell error when known, then `No details were sent for this friction.` in place of its command and message, and never `Show full output`.
 
 ## Report
 
@@ -97,15 +93,15 @@ A Markdown report of every friction of the selection, for one project, to paste 
   - another tool: its input as compact JSON in a `json` fence (up to 2000 characters; an input recorded as plain text is written as a JSON string) and the first 20 non-empty lines of its result in a `text` fence (up to 2000 characters);
   - a stop block: the hook's message, first 20 non-empty lines, in a `text` fence (up to 2000 characters).
 
-  Each occurrence takes its texts in the order of the [occurrences](#occurrences): its stored details first, then a log on this computer. A friction with stored details is written as a local one, from the stored texts: for a shell error, its command and the tail of its stored output (which can start with `… <n> earlier lines not shown.`); for another tool, its input and the head of its stored head, or of its stored output when there is no head; for a stop block, the head of its stored message head. Whether a tool error is a shell error comes from its recorded tool, as for its group, never from the `shell` the CLI sent. The distinct commands and inputs that choose the occurrences are read from the same texts.
+  Each occurrence takes its texts from its stored details, as the [occurrences](#occurrences) do. For a shell error, they are its command and the tail of its stored output (which can start with `… <n> earlier lines not shown.`); for another tool, its input and the head of its stored head, or of its stored output when there is no head; for a stop block, the head of its stored message head. Whether a tool error is a shell error comes from its recorded tool, as for its group, never from the `shell` the CLI sent. The distinct commands and inputs that choose the occurrences are read from the same texts; a friction without details can be chosen like any other.
 
-  Texts read from a log are cleaned as the [occurrences](#occurrences) are; stored texts arrive cleaned and masked by the CLI. A fence is one backtick longer than the longest run of backticks in its text, and at least three. When the log or the record is gone: `The session log is no longer on this computer.` For a friction sent by a CLI without details: `Details stay on the developer's machine.`, then `Exit code <n>` for a shell error when known. Groups and their keys are built from recorded fields, so frictions read on this computer and sent by a CLI share groups and tags.
+  Stored texts arrive cleaned and masked by the CLI. A fence is one backtick longer than the longest run of backticks in its text, and at least three. Without stored details: `Exit code <n>` for a shell error when known, then `No details were sent for this friction.` Groups and their keys are built from recorded fields, so frictions with and without details share groups and tags.
 
 - Past 20 groups: `<k> more groups are listed without occurrences.`
 - `## Reported before, not seen since`: the reported groups with no friction since, which leave `## Groups` and have no section; one line each, ``- `<key>` · reported on <date time> · <frictions> before``, sorted by frictions then key. Left out when empty. When every group of the selection is there, the report has no `## Groups`.
 - `## Context`: `Median context peak: <tokens> · <k> of <n> threads compacted`, as on the page; left out under a kind.
 
-Texts come from the stored details, or from the session logs at each request; the report writes them nowhere.
+Texts come from the stored details; the report writes them nowhere.
 
 ### Reported frictions
 
@@ -121,7 +117,7 @@ Every earlier report of the project counts, whatever its filters and period. Tag
 ## API
 
 - `GET /api/frictions` with `period`, `tz`, `project`, `kind`, `role`, `session`, `issue`: the header figures, the kind and role counts, the trend as `unit` and `buckets`, every table, the context peaks, and `lastReportAt`, the time of the latest report marked for `project` (`null` when none was, or without `project`).
-- `GET /api/frictions/occurrences`: the same parameters plus the table and the row (`<session>/<sub-agent>/<command hash>` for a repeated failure); at most 5 occurrences, each with its `id`, `exitCode`, texts, `hasMore` and `details`: `stored` (texts built from the details a CLI sent), `local` (texts read from a log on this computer), `remote` (sent by a CLI without details: no texts, `hasMore` `false`) or `gone`. A row that cannot exist answers 400; a row with no friction, an empty list.
+- `GET /api/frictions/occurrences`: the same parameters plus the table and the row (`<session>/<sub-agent>/<command hash>` for a repeated failure); at most 5 occurrences, each with its `id`, `exitCode`, texts, `hasMore` and `details`: `stored` (texts built from the details a CLI sent) or `none` (no stored details: `texts` `null`, `hasMore` `false`). A row that cannot exist answers 400; a row with no friction, an empty list.
 - `GET /api/frictions/report` with the parameters of `GET /api/frictions`: the [report](#report) as `text/markdown; charset=utf-8`. Without `project`, or with an empty one, it answers 400; with the database unreachable, as `GET /api/frictions` does. It writes nothing anywhere.
 - `POST /api/frictions/reports` with the same parameters: records a [report](#reported-frictions) and answers the same Markdown as `GET /api/frictions/report`, with the tags of the reports recorded before it. Without `project`, or with an empty one, it answers 400 and records nothing; with the database unreachable, as `GET /api/frictions` does.
-- `GET /api/frictions/<id>/output`: the full cleaned text of one tool error or stop block (for one with stored details, the stored output as it is), `{ "status": "ok", "gone": true }` when its log is gone, or `{ "status": "ok", "gone": true, "remote": true }` for one sent by a CLI without details. A non-positive `id` answers 400, an unknown one or a compaction 404. No file path is ever taken from the request.
+- `GET /api/frictions/<id>/output`: the stored output of one tool error or stop block, as it is, as `{ "status": "ok", "gone": false, "text": "…" }`, or `{ "status": "ok", "gone": true }` for one without stored details. A non-positive `id` answers 400, an unknown one or a compaction 404. No file path is ever taken from the request.

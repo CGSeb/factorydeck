@@ -5,21 +5,19 @@ import {
   nonBlankLines,
   textHead,
 } from './log-texts.ts';
-import type {
-  LogTexts,
-  OccurrenceDetails,
-  StoredTexts,
-} from './occurrence-types.ts';
+import { NO_DETAILS, type StoredTexts } from './occurrence-types.ts';
 import { UNASSIGNED_ISSUE } from './report-groups.ts';
 
-export const GONE = 'The session log is no longer on this computer.';
-export const REMOTE_DETAILS = "Details stay on the developer's machine.";
 export const NO_OUTPUT = 'No output.';
 export const MAX_OUTPUT_TAIL_LINES = 40;
 export const MAX_OUTPUT_TAIL_LENGTH = 4000;
 
 export const SEPARATOR = ' · ';
 const MIN_FENCE = 3;
+
+export type ReportTexts =
+  | { kind: 'tool-error'; input: string; output: string }
+  | { kind: 'stop-blocked'; message: string };
 
 export interface ReportOccurrence {
   at: string;
@@ -29,8 +27,7 @@ export interface ReportOccurrence {
   sessionTitle: string;
   shell: boolean;
   exitCode: number | null;
-  details: OccurrenceDetails;
-  texts: LogTexts | null;
+  texts: ReportTexts | null;
 }
 
 function longestRun(text: string, mark: string): number {
@@ -79,7 +76,7 @@ export const messageHead = textHead;
 export function storedReportTexts(
   stored: StoredTexts,
   shell: boolean,
-): LogTexts {
+): ReportTexts {
   if (stored.kind === 'stop-blocked') {
     return {
       kind: 'stop-blocked',
@@ -118,10 +115,7 @@ export function jsonInput(input: string): string {
 function occurrenceTexts(occurrence: ReportOccurrence): string[] {
   const { texts } = occurrence;
   if (texts === null) {
-    return [
-      occurrence.details === 'remote' ? REMOTE_DETAILS : GONE,
-      ...exitLine(occurrence),
-    ];
+    return [...exitLine(occurrence), NO_DETAILS];
   }
   if (texts.kind === 'stop-blocked') {
     return textBlock(messageHead(texts.message), 'text');

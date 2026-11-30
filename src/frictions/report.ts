@@ -1,4 +1,3 @@
-import { homedir } from 'node:os';
 import type { Database } from '../db/client.ts';
 import { text } from '../features/values.ts';
 import type { WorkItemIssue } from '../git-host/types.ts';
@@ -7,9 +6,12 @@ import { PERIOD_LABELS } from '../overview/types.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { formatTokens } from '../ui/format.ts';
 import { type FrictionQuery, type FrictionWindow, loadWindow } from './load.ts';
-import { locationOf } from './log-files.ts';
 import { isShellTool } from './occurrence-excerpts.ts';
-import { detailsOf, latestOccurrences, loadTexts } from './occurrences.ts';
+import {
+  frictionIdOf,
+  latestOccurrences,
+  readStoredTexts,
+} from './occurrences.ts';
 import { statsOfWindow } from './query.ts';
 import {
   type ReportGroup,
@@ -162,23 +164,19 @@ function rowKey(row: LoadedRow): string {
 async function occurrencesOf(
   db: Database,
   groups: readonly ReportGroup[],
-  home: string,
 ): Promise<Map<string, ReportOccurrence[]>> {
   const shown = groups.slice(0, MAX_GROUPS_WITH_OCCURRENCES);
   const candidates = new Map(
     shown.map((group) => [group.key, candidatesOf(group)]),
   );
-  const located = [...candidates.values()]
-    .flat()
-    .map((row) => locationOf(row.source, rowKey(row)));
-  const { stored, found } = await loadTexts(db, located, home);
-  const details = await detailsOf(db, located, found, stored);
+  const stored = await readStoredTexts(
+    db,
+    [...candidates.values()].flat().map(frictionIdOf),
+  );
   const shellOf = (row: LoadedRow) => isShellTool(agentOf(row), row.tool);
   const textsOf = (row: LoadedRow) => {
-    const kept = stored.get(rowKey(row));
-    return kept === undefined
-      ? (found.get(rowKey(row)) ?? null)
-      : storedReportTexts(kept, shellOf(row));
+    const kept = stored.get(frictionIdOf(row));
+    return kept === undefined ? null : storedReportTexts(kept, shellOf(row));
   };
   return new Map(
     shown.map((group) => {
@@ -209,7 +207,6 @@ async function occurrencesOf(
               : row.sessionTitle,
           shell: shellOf(row),
           exitCode: row.exitCode,
-          details: details.get(rowKey(row)) ?? 'gone',
           texts: textsOf(row),
         })),
       ];
@@ -261,7 +258,7 @@ export async function buildReport(
   db: Database,
   query: ReportQuery,
   config: WorkflowConfig,
-  { home, reports }: { home: string; reports: readonly EarlierReport[] },
+  { reports }: { reports: readonly EarlierReport[] },
 ): Promise<BuiltReport> {
   const loaded = await loadWindow(db, query, config);
   const stats = await statsOfWindow(db, query, config, loaded);
@@ -289,7 +286,6 @@ export async function buildReport(
       tagged.groups.map((group) =>
         occurrenceGroup(group, tagged.statuses.get(group.key)),
       ),
-      home,
     ),
     issueTitles(db, query.project, tagged.groups),
   ]);
@@ -310,8 +306,7 @@ export async function frictionReport(
   db: Database,
   query: ReportQuery,
   config: WorkflowConfig,
-  home: string = homedir(),
 ): Promise<string> {
   const reports = await earlierReports(db, query.project);
-  return (await buildReport(db, query, config, { home, reports })).markdown;
+  return (await buildReport(db, query, config, { reports })).markdown;
 }

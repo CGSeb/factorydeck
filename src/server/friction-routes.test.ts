@@ -64,7 +64,7 @@ const occurrences: FrictionOccurrence[] = [
     sessionTitle: 'Fix login',
     exitCode: 1,
     hasMore: true,
-    details: 'local',
+    details: 'stored',
     texts: { kind: 'tool-error', input: 'git', error: 'no', shell: true },
   },
 ];

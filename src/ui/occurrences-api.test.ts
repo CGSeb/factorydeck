@@ -89,7 +89,7 @@ describe('outputLoader', () => {
     expect(urls).toEqual(['/api/frictions/42/output']);
   });
 
-  it('answers the log gone when the friction is no longer known', async () => {
+  it('answers no details when the friction is no longer known', async () => {
     const load = outputLoader(() =>
       Promise.resolve(
         Response.json({ error: 'No such friction' }, { status: 404 }),

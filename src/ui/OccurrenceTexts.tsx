@@ -5,17 +5,16 @@ import {
   useId,
   useState,
 } from 'react';
-import type {
-  FrictionOccurrence,
-  FullOutputResponse,
+import {
+  type FrictionOccurrence,
+  type FullOutputResponse,
+  NO_DETAILS,
 } from '../frictions/occurrence-types.ts';
 import { formatDateTime } from './format.ts';
 import type { LoadOutput } from './occurrences-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import './frictions-page.css';
 
-export const LOG_GONE = 'The session log is no longer on this computer.';
-export const REMOTE_DETAILS = "Details stay on the developer's machine.";
 export const NO_OUTPUT = 'No output.';
 export const SHOW_FULL_OUTPUT = 'Show full output';
 export const HIDE_FULL_OUTPUT = 'Hide full output';
@@ -31,8 +30,7 @@ function FullOutputBody({
 }): ReactNode {
   if (response === null) return 'Loading…';
   if (response?.status !== 'ok') return UNREACHABLE_MESSAGE;
-  if (!response.gone) return response.text;
-  return response.remote === true ? REMOTE_DETAILS : LOG_GONE;
+  return response.gone ? NO_DETAILS : response.text;
 }
 
 function FullOutput({
@@ -126,18 +124,15 @@ export function OccurrenceTexts({
   loadOutput: LoadOutput;
 }): ReactNode {
   const { texts } = occurrence;
-  if (texts === null && occurrence.details === 'remote') {
+  if (texts === null) {
     return (
       <>
         {occurrence.exitCode !== null && (
           <p className="fd-occurrence-exit">Exit code {occurrence.exitCode}</p>
         )}
-        <p className="fd-occurrence-gone">{REMOTE_DETAILS}</p>
+        <p className="fd-occurrence-gone">{NO_DETAILS}</p>
       </>
     );
-  }
-  if (texts === null) {
-    return <p className="fd-occurrence-gone">{LOG_GONE}</p>;
   }
   return (
     <>
