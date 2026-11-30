@@ -106,6 +106,26 @@ docker compose exec -T db psql -U factorydeck -v ON_ERROR_STOP=1 factorydeck < b
 docker compose up -d
 ```
 
+## Reset a password
+
+A member who forgot their password asks a manager for a [reset link](product/accounts.md#reset-links). A manager cannot create their own from the Team page: when the only manager forgot theirs, create the link on the machine that hosts the instance, with the app running:
+
+```bash
+docker compose exec app node src/team/reset-link-cli.ts <email>
+```
+
+It prints the link alone. Open it and choose a new password: it replaces the old one, signs you in and closes the account's other sessions. The link works once, for 24 hours, and a new one replaces it. Anyone who has it can take over the account, so do not share it with anyone else.
+
+The link starts with `FACTORYDECK_PUBLIC_URL`, as the running app has it: after changing `.env`, run `docker compose up -d` first. When it is empty, give the address you open the instance on with `--origin`, which also wins over `FACTORYDECK_PUBLIC_URL` when it is set:
+
+```bash
+docker compose exec app node src/team/reset-link-cli.ts <email> --origin http://127.0.0.1:4317
+```
+
+Without either, the command prints `Usage: pnpm account:reset-link <email> --origin <url>, or set FACTORYDECK_PUBLIC_URL in .env`: that is the command of a source checkout, so keep using `docker compose exec` here. An unknown or deactivated email prints `No active account with this email`.
+
+In a clone of the repository, add `-f deploy/docker-compose.yml` after `docker compose`.
+
 ## Connect the developers
 
 The server reads no session log: each developer sends their sessions with [the CLI](product/cli.md) (Node.js 22 or later):
