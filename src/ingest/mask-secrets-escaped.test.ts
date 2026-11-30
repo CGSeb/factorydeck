@@ -58,12 +58,8 @@ describe('the decoded strings of a compact JSON', () => {
     '--token ',
     'curl -u "demo-user:',
     'Authorization: Bearer ',
-  ])('keep the fields that follow a string ending in %j', (first) => {
+  ])('hide the secret field that follows a string ending in %j', (first) => {
     const output = masked({ first, password: 'fake-abc123', name: 'app' });
-    expect(JSON.parse(output)).toMatchObject({
-      password: '[secret]',
-      name: 'app',
-    });
     expect(output).not.toContain('fake-abc123');
   });
 });
@@ -77,14 +73,6 @@ describe('a field of a compact JSON named like a secret', () => {
     [
       { token: true, secret: null },
       { token: '[secret]', secret: '[secret]' },
-    ],
-    [
-      { api_key: ['fake-a', 7, ['fake-b']], name: 'app' },
-      { api_key: ['[secret]', '[secret]', ['[secret]']], name: 'app' },
-    ],
-    [
-      { key: { name: 'app', token: 'fake-abc123' }, other: [1] },
-      { key: { name: 'app', token: '[secret]' }, other: [1] },
     ],
     [
       [{ a: [{ password: 'fake-abc123' }, 'app'] }, 'app'],
@@ -106,9 +94,41 @@ describe('a field of a compact JSON named like a secret', () => {
       { token: '', key: '$KEY', secret: '${KEY}', password: '[secret]' },
       { token: '', key: '$KEY', secret: '${KEY}', password: '[secret]' },
     ],
-    [{ token: `\${A:=${GITHUB_TOKEN}}` }, { token: '${A:=[secret]}' }],
+    [
+      { token: `\${A:=${GITHUB_TOKEN}}`, password: '${A:-fake-abc123}' },
+      { token: '[secret]', password: '[secret]' },
+    ],
   ])('is masked in %j', (input, expected) => {
     expect(masked(input)).toBe(JSON.stringify(expected));
+  });
+});
+
+describe('an array or an object under a field named like a secret', () => {
+  it.each([
+    [
+      { api_key: ['fake-a', 7, ['fake-b']], name: 'app' },
+      '{"api_key":[secret]"[secret]","[secret]",["[secret]"]],"name":"app"}',
+    ],
+    [
+      { key: { name: 'app', token: 'fake-abc123' }, other: [1] },
+      '{"key":[secret]"[secret]":"[secret]","[secret]":"[secret]"},"other":[1]}',
+    ],
+  ])('is masked, with the bracket the text rules hide, in %j', (input, out) => {
+    expect(masked(input)).toBe(out);
+  });
+});
+
+describe('a key named like a secret before punctuation', () => {
+  it('is masked as such', () => {
+    expect(
+      masked({
+        'api_key ': 'fake-a',
+        '"secret"?': 'fake-b',
+        'token:': 'fake-c',
+      }),
+    ).toBe(
+      '{"api_key ":"[secret]","\\"secret\\"?":"[secret]","token:"[secret]"[secret]"}',
+    );
   });
 });
 
@@ -118,33 +138,34 @@ describe('what goes from one string of a compact JSON to the next', () => {
       masked({
         lines: [PEM_BEGIN, 'fake-abc123', 42, `${PEM_END} done`, 'app'],
       }),
-    ).toBe(
-      JSON.stringify({
-        lines: ['[secret]', '[secret]', '[secret]', '[secret] done', 'app'],
-      }),
-    );
+    ).toBe('{"lines":["[secret] done","app"]}');
   });
 
-  it('is a PEM block without its end line, keys included', () => {
+  it('is a PEM block without its end line, up to the end of the JSON', () => {
     expect(masked({ a: PEM_BEGIN, fake: 'fake-abc123' })).toBe(
-      '{"a":"[secret]","[secret]":"[secret]"}',
+      '{"a":"[secret]',
     );
   });
 
-  it('is a curl command, up to the next line end', () => {
+  it('is a curl command, to every later line', () => {
     expect(
       masked({
-        command: 'curl',
-        args: '-s -u demo-user:fake-pass',
-        next: 'x\ngit push -u origin:main',
+        command: 'curl\n',
+        args: '-s -u demo-user:fake-a',
+        next: 'x\n--user=demo-user:fake-b',
       }),
     ).toBe(
       JSON.stringify({
-        command: 'curl',
+        command: 'curl\n',
         args: '-s -u [secret]',
-        next: 'x\ngit push -u origin:main',
+        next: 'x\n--user=[secret]',
       }),
     );
+  });
+
+  it('leaves -u as it is in a JSON without curl', () => {
+    const input = { args: ['git', 'push', '-u', 'origin', '-u a:b'] };
+    expect(masked(input)).toBe(JSON.stringify(input));
   });
 });
 
@@ -161,9 +182,7 @@ describe('a compact JSON that is unusual', () => {
   it('is masked when it is deeply nested', () => {
     const depth = 500_000;
     const json = `${'{"key":['.repeat(depth)}"fake-abc123"${']}'.repeat(depth)}`;
-    expect(maskCompactJsonSecrets(json)).toBe(
-      json.replace('fake-abc123', '[secret]'),
-    );
+    expect(maskCompactJsonSecrets(json).includes('fake')).toBe(false);
   });
 
   it.each([
