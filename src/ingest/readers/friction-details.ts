@@ -24,7 +24,7 @@ import { CODEX_SHELL_TOOLS } from '../codex-format.ts';
 import { recordUuidOf } from '../friction-rows.ts';
 import { textAt } from '../codex-reading.ts';
 import { SHELL_TOOLS, UNKNOWN_TOOL, toolErrorsOf } from '../frictions.ts';
-import { maskSecrets } from '../mask-secrets.ts';
+import { maskCompactJsonSecrets, maskSecrets } from '../mask-secrets.ts';
 import type { LogRecord } from '../records.ts';
 import type { PendingCall, ReaderFriction } from './reader.ts';
 
@@ -42,8 +42,8 @@ interface DetailSources {
 
 type Records = readonly { record: LogRecord; offset: number }[];
 
-export function maskedText(text: string): string {
-  return maskSecrets(text).replaceAll('\0', '');
+export function maskedText(text: string, mask = maskSecrets): string {
+  return mask(text).replaceAll('\0', '');
 }
 
 export function maskedInputText(
@@ -51,7 +51,9 @@ export function maskedInputText(
   shellCommand: string | undefined,
   home: string,
 ): string {
-  return cutInput(maskedText(rawInputText(input, shellCommand)), home);
+  const compactJson = shellCommand === undefined && typeof input !== 'string';
+  const mask = compactJson ? maskCompactJsonSecrets : maskSecrets;
+  return cutInput(maskedText(rawInputText(input, shellCommand), mask), home);
 }
 
 function keyOf(recordId: string, position: number): string {

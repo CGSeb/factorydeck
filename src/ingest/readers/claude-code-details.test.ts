@@ -210,6 +210,35 @@ describe('the details of Claude Code frictions', () => {
     ).toBe(true);
   });
 
+  it('keeps the other lines of a .env written by the agent', () => {
+    const read = readClaude(
+      chunkOf([
+        call(
+          'a1',
+          1,
+          toolUse('t-write', 'Write', {
+            file_path: `${HOME}/app/.env`,
+            content: 'API_KEY=abc\nDEBUG=true\nPORT=3000',
+          }),
+        ),
+        toolError(
+          'u1',
+          2,
+          't-write',
+          'Permission to use Write has been denied.',
+        ),
+      ]),
+    );
+    expect(frictionOf(read, 'u1')).toMatchObject({
+      details: {
+        input: JSON.stringify({
+          file_path: '~/app/.env',
+          content: 'API_KEY=[secret]\nDEBUG=true\nPORT=3000',
+        }),
+      },
+    });
+  });
+
   it('masks a quoted secret written to a .env, escaped in the compact JSON of its input', () => {
     const read = readClaude(
       chunkOf([

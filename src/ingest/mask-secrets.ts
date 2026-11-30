@@ -23,6 +23,8 @@ const QUOTED_VALUE = {
   "'": /'(?:[^'\\\n]|\\.)*'?/y,
 };
 const ESCAPED_QUOTE = '\\"';
+const JSON_BACKSLASH_OR_LINE_END = /\\[\\nr]/g;
+const ESCAPED_BACKSLASH = '\\\\';
 const ESCAPED_VALUE = /\\"(?:[^"\\\n]|\\[^"])*(?:\\")?/y;
 const PLAIN_VALUE = /\$\{[^}\s]*\}|[^\s"'&;,}]*/y;
 const REFERENCE = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}\s]*\})$/;
@@ -108,10 +110,27 @@ function maskAssignments(text: string): string {
   }
 }
 
-export function maskSecrets(text: string): string {
-  const pem = maskPem(text);
-  const tokens = pem.replaceAll(TOKEN, SECRET);
+function maskLine(text: string): string {
+  const tokens = text.replaceAll(TOKEN, SECRET);
   const auth = tokens.replaceAll(AUTH_SCHEME, `$1$2${SECRET}`);
   const urls = auth.replaceAll(URL_CREDENTIALS, `$1${SECRET}@`);
   return maskAssignments(maskCurlUser(urls));
+}
+
+export function maskSecrets(text: string): string {
+  return maskLine(maskPem(text));
+}
+
+export function maskCompactJsonSecrets(json: string): string {
+  const text = maskPem(json);
+  let result = '';
+  let from = 0;
+  for (const { 0: escape, index } of text.matchAll(
+    JSON_BACKSLASH_OR_LINE_END,
+  )) {
+    if (escape === ESCAPED_BACKSLASH) continue;
+    result += maskLine(text.slice(from, index)) + escape;
+    from = index + escape.length;
+  }
+  return result + maskLine(text.slice(from));
 }
