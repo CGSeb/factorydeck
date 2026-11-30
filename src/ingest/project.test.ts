@@ -2,19 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { asc } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Database } from '../db/client.ts';
-import { session } from '../db/schema.ts';
-import { createTestDatabase } from '../test/postgres.ts';
-import {
-  assistant,
-  installFactory,
-  sessionsFolder,
-  writeLog,
-} from '../test/session-logs.ts';
-import { ingest } from './ingest.ts';
-import { gitProjectRoot, resolveProjects } from './project.ts';
+import { describe, expect, it } from 'vitest';
+import { gitProjectRoot } from '../test/local-ingestion.ts';
+import { resolveProjects } from './project.ts';
 
 function git(cwd: string, ...args: string[]): void {
   execFileSync(
@@ -22,22 +12,6 @@ function git(cwd: string, ...args: string[]): void {
     ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
     { cwd, stdio: 'ignore' },
   );
-}
-
-async function gitRepoWithWorktree(): Promise<{
-  repo: string;
-  worktree: string;
-}> {
-  const base = await realpath(
-    await mkdtemp(join(tmpdir(), 'factorydeck-git-')),
-  );
-  const repo = join(base, 'repo');
-  const worktree = join(base, 'repo-feature');
-  await mkdir(join(repo, 'src'), { recursive: true });
-  git(repo, 'init', '-q');
-  git(repo, 'commit', '-q', '--allow-empty', '-m', 'init');
-  git(repo, 'worktree', 'add', '-q', worktree);
-  return { repo, worktree };
 }
 
 describe('project resolution', () => {
@@ -55,6 +29,7 @@ describe('project resolution', () => {
     const projects = await resolveProjects(
       [join(base, 'repo-feature'), repo],
       [],
+      gitProjectRoot,
     );
     expect(projects.get(join(base, 'repo-feature'))).toBe(repo);
     expect(projects.get(repo)).toBe(repo);
@@ -77,6 +52,7 @@ describe('project resolution', () => {
         '/gone/elsewhere',
       ],
       ['/gone/work', known],
+      () => Promise.resolve(undefined),
     );
     expect(projects.get('/gone/work/shop/.claude/worktrees/fix')).toBe(known);
     expect(projects.get('/gone/work/shopping')).toBe('/gone/work');
@@ -93,37 +69,5 @@ describe('project resolution', () => {
       async () => base,
     );
     expect(projects.get(join(base, 'gone'))).toBe(base);
-  });
-});
-
-describe('project of ingested sessions', () => {
-  let db: Database;
-  let close: () => Promise<void>;
-
-  beforeEach(async () => {
-    ({ db, close } = await createTestDatabase());
-  });
-
-  afterEach(async () => {
-    await close();
-  });
-
-  it('stores worktree and gone-folder sessions under their factory repository', async () => {
-    const { repo, worktree } = await gitRepoWithWorktree();
-    await installFactory(repo);
-    const folder = await sessionsFolder();
-    const log = (id: string, cwd: string) =>
-      writeLog(join(folder, 'p', `${id}.jsonl`), [
-        assistant({ uuid: id, at: 0, cwd }, { requestId: id }),
-      ]);
-    await log('in-worktree', worktree);
-    await log('gone-inside', join(repo, '.claude', 'worktrees', 'removed'));
-    await log('gone-outside', '/nowhere/old-app');
-    await ingest(db, folder);
-    const rows = await db.select().from(session).orderBy(asc(session.id));
-    expect(rows.map((row) => [row.id, row.project])).toEqual([
-      ['gone-inside', repo],
-      ['in-worktree', repo],
-    ]);
   });
 });

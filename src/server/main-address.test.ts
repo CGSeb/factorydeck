@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createScratchDatabase } from '../test/postgres.ts';
-import { sessionsFolder } from '../test/session-logs.ts';
 import {
   DATABASE_URL,
   type Run,
@@ -36,10 +35,8 @@ describe('pnpm start with FACTORYDECK_HOST and FACTORYDECK_PUBLIC_URL', () => {
     'exits with code 1 and one line before starting, on %j',
     async (address, line) => {
       const scratch = await createScratchDatabase();
-      const folder = await sessionsFolder();
       const run = start({
         DATABASE_URL: scratch.url,
-        CLAUDE_PROJECTS_DIR: folder,
         FACTORYDECK_PORT: String(await freePort()),
         ...address,
       });
@@ -55,11 +52,9 @@ describe('pnpm start with FACTORYDECK_HOST and FACTORYDECK_PUBLIC_URL', () => {
 
   it('prints the public URL start line first, then the schema and setup lines', async () => {
     const scratch = await createScratchDatabase();
-    const folder = await sessionsFolder();
     const port = await freePort();
     const run = start({
       DATABASE_URL: scratch.url,
-      CLAUDE_PROJECTS_DIR: folder,
       FACTORYDECK_PORT: String(port),
       FACTORYDECK_HOST: '0.0.0.0',
       FACTORYDECK_PUBLIC_URL: 'https://deck.example.test',

@@ -66,7 +66,7 @@ function frictionQuery(c: Context): FrictionQuery | undefined {
 
 export function frictionRoutes(
   source: FrictionSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -76,7 +76,6 @@ export function frictionRoutes(
       const frictions = await source.frictions(query);
       return {
         status: 'ok',
-        updatedAt: updatedAt(),
         refreshSeconds,
         frictions,
       };

@@ -134,9 +134,7 @@ function app() {
     uiDir: '/nonexistent/factorydeck-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs/claude',
       refreshSeconds: 10,
-      updatedAt: () => undefined,
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),

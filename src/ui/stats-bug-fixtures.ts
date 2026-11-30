@@ -156,7 +156,6 @@ export const quietBugStats: BugStats = bugStatsOf({
 export function bugStatsResponse(bugs: BugStats): BugResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-23T09:00:00.000Z',
     refreshSeconds: 3600,
     bugs,
   };

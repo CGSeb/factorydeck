@@ -28,7 +28,7 @@ export interface PushSession {
   cwd: string | null;
 }
 
-interface LogHome {
+export interface LogHome {
   home: string;
   claude: string;
   codex: string;
@@ -169,10 +169,12 @@ function groupBySession(logs: readonly PushLog[]): Map<string, PushLog[]> {
   return groups;
 }
 
-export async function findSessions(context: Context): Promise<PushSession[]> {
-  const wsl = underWsl(context);
+export async function sessionsOfHomes(
+  homes: readonly LogHome[],
+  wsl: boolean,
+): Promise<PushSession[]> {
   const found: PushLog[] = [];
-  for (const home of await logHomes(context)) {
+  for (const home of homes) {
     found.push(...(await logsOfHome(home, wsl)));
   }
   const sessions: PushSession[] = [];
@@ -185,4 +187,8 @@ export async function findSessions(context: Context): Promise<PushSession[]> {
     });
   }
   return sessions;
+}
+
+export async function findSessions(context: Context): Promise<PushSession[]> {
+  return sessionsOfHomes(await logHomes(context), underWsl(context));
 }

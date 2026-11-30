@@ -19,13 +19,12 @@ import {
 } from '../test/codex-logs.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   type Line,
   minute,
   sessionsFolder,
   writeLog,
 } from '../test/session-logs.ts';
-import { ingest, summaryLine } from './ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 
 let db: Database;
 let close: () => Promise<void>;
@@ -44,17 +43,12 @@ afterEach(async () => {
   await close();
 });
 
-async function run(
-  options: { wsl?: boolean; hasFactory?: () => Promise<boolean> } = {},
-): Promise<string> {
-  return summaryLine(
-    await ingest(db, claude, {
-      ...EVERY_PROJECT_HAS_FACTORY,
-      codexFolder: codex,
-      wsl: false,
-      ...options,
-    }),
-  );
+async function run(options: { wsl?: boolean } = {}): Promise<void> {
+  await storeAsLocalIngestion(db, claude, {
+    codexFolder: codex,
+    wsl: false,
+    ...options,
+  });
 }
 
 function rootLines(id: string): Line[] {
@@ -117,9 +111,7 @@ describe('Codex sub-agents', () => {
     await writeLog(rolloutPath(codex, 'root-1'), rootLines('root-1'));
     await writeLog(rolloutPath(codex, 'sub-1'), worker(3));
     await writeLog(rolloutPath(codex, 'sub-2', '06'), nested());
-    expect(await run()).toMatch(
-      /^Ingested 3 files: 1 sessions, 2 sub-agents, 4 API calls/,
-    );
+    await run();
     const agents = await db.select().from(subAgent).orderBy(asc(subAgent.id));
     expect(agents).toEqual([
       expect.objectContaining({
@@ -184,6 +176,9 @@ describe('Codex folder', () => {
     await writeLog(rolloutPath(codex, 'codex-g'), [
       sessionMeta({ id: 'codex-g', cwd: work }),
     ]);
-    expect(await run()).toMatch(/^Ingested 1 files: 1 sessions/);
+    await run();
+    expect(await db.select({ id: session.id }).from(session)).toEqual([
+      { id: 'codex-g' },
+    ]);
   });
 });

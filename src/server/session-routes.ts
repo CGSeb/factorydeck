@@ -40,7 +40,7 @@ function listQuery(
 
 export function sessionRoutes(
   sessions: SessionSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -53,7 +53,7 @@ export function sessionRoutes(
     }
     const body: SessionListResponse = await fromDatabase(async () => {
       const list = await sessions.list(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, list };
+      return { status: 'ok', refreshSeconds, list };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -63,7 +63,7 @@ export function sessionRoutes(
       const session = await sessions.detail(id);
       return session === undefined
         ? { status: 'not-found', refreshSeconds }
-        : { status: 'ok', updatedAt: updatedAt(), refreshSeconds, session };
+        : { status: 'ok', refreshSeconds, session };
     });
     const code = { ok: 200, 'not-found': 404, unreachable: 503 } as const;
     return c.json(body, code[body.status]);

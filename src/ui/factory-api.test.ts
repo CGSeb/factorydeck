@@ -9,7 +9,6 @@ describe('factory API', () => {
       refreshSeconds: 10,
       hasSessions: false,
       pendingRemoteCount: 0,
-      missing: [],
       projects: [],
       bugTickets: [],
     };

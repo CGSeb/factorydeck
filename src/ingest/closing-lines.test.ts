@@ -5,7 +5,6 @@ import type { Database } from '../db/client.ts';
 import { closingLine } from '../db/schema.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   type Line,
   appendLog,
   assistant,
@@ -14,7 +13,7 @@ import {
   userText,
   writeLog,
 } from '../test/session-logs.ts';
-import { ingest } from './ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { closingLineOf } from './records.ts';
 
 const SESSION = 'session-m';
@@ -42,7 +41,7 @@ function reply(n: number, text: string): Line {
 }
 
 async function run(): Promise<void> {
-  await ingest(db, folder, EVERY_PROJECT_HAS_FACTORY);
+  await storeAsLocalIngestion(db, folder);
 }
 
 async function lines(): Promise<{ line: string; at: string }[]> {
@@ -109,7 +108,7 @@ describe('closingLineOf', () => {
   });
 });
 
-describe('closing lines on ingestion', () => {
+describe('stored closing lines', () => {
   it('stores each main-thread reply line once, across runs', async () => {
     await writeLog(log, [
       userText({ uuid: 'u1', at: 0, cwd: '/work/app' }, 'Write the spec'),

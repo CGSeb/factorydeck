@@ -64,11 +64,7 @@ function fakeApp(result: RemoveProjectResult): {
     '/api/admin',
     adminRoutes(
       { projects },
-      apiContext(
-        () => Promise.resolve(true),
-        10,
-        () => undefined,
-      ),
+      apiContext(() => Promise.resolve(true), 10),
     ),
   );
   return { app: routes, removed };

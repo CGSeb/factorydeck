@@ -73,7 +73,6 @@ function listOf(skills: SkillUsage[]): SkillList {
 export function listResponse(skills: SkillUsage[]): SkillListResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     list: listOf(skills),
   };
@@ -163,7 +162,6 @@ export const todayDetail: SkillDetail = {
 export function skillResponse(skill: SkillDetail): SkillResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     skill,
   };

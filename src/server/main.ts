@@ -1,8 +1,7 @@
 import {
   type Env,
-  codexSessionsFolder,
   loadRootEnvFile,
-  sessionsFolder,
+  removedVariableLines,
   validateEnv,
 } from '../config/env.ts';
 import { signInSessions } from '../auth/sessions.ts';
@@ -24,8 +23,6 @@ import { markFrictionReport } from '../frictions/mark-report.ts';
 import { frictionReport } from '../frictions/report.ts';
 import { collect } from '../git-host/collect.ts';
 import { collectionStatus } from '../git-host/query.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
 import { overviewData } from '../overview/kinds.ts';
 import { DEFAULT_CONFIG, type WorkflowConfig } from '../roles/config.ts';
 import { factoryStatus } from '../projects/remove.ts';
@@ -57,7 +54,6 @@ import { type AppOptions, createApp } from './app.ts';
 import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
 import { type DatabaseCheck, databaseCheck } from './health.ts';
-import { type IngestLoop, startIngestLoop } from './ingest-loop.ts';
 import { instanceAddress, startLine } from './instance-address.ts';
 import { listen } from './listen.ts';
 import type { StatsSource } from './stats-routes.ts';
@@ -77,29 +73,6 @@ function startCollection(
     onError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`Git host collection failed: ${message}`);
-    },
-  });
-}
-
-function startIngestion(
-  db: Database,
-  folder: string,
-  env: Pick<Env, 'FACTORYDECK_INGEST_INTERVAL_SECONDS' | 'CODEX_SESSIONS_DIR'>,
-): IngestLoop {
-  let lastError = '';
-  return startIngestLoop({
-    run: async () => {
-      const result = await ingest(db, folder, {
-        codexFolder: codexSessionsFolder(env),
-      });
-      lastError = '';
-      return result.status === 'done';
-    },
-    intervalMs: env.FACTORYDECK_INGEST_INTERVAL_SECONDS * 1000,
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== lastError) console.error(`Ingestion failed: ${message}`);
-      lastError = message;
     },
   });
 }
@@ -213,12 +186,11 @@ async function main(): Promise<void> {
   const { db } = createDatabase(env.DATABASE_URL);
   const checkDatabase = databaseCheck(db);
   const rules = () => withProjectRules(db, DEFAULT_CONFIG);
-  const folder = sessionsFolder(env);
   const stateOptions = {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
   };
   let schemaReady = false;
-  const loops: { collection?: CollectLoop; ingestion?: IngestLoop } = {};
+  const loops: { collection?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
     checkDatabase,
@@ -227,9 +199,7 @@ async function main(): Promise<void> {
     publicUrl: address.publicUrl,
     overview: {
       load: (query) => overviewData(db, query),
-      sessionsFolder: folder,
-      refreshSeconds: env.FACTORYDECK_INGEST_INTERVAL_SECONDS,
-      updatedAt: () => loops.ingestion?.lastFinishedAt(),
+      refreshSeconds: env.FACTORYDECK_REFRESH_SECONDS,
     },
     ...ruledSources(db, rules, stateOptions),
     skills: {
@@ -237,7 +207,7 @@ async function main(): Promise<void> {
       detail: (skill, query) => skillDetail(db, skill, query),
     },
     projects: {
-      factoryStatus: () => factoryStatus(db, hasFactory),
+      factoryStatus: () => factoryStatus(db),
     },
     gitHost: {
       status: (viewer) => collectionStatus(db, viewer),
@@ -248,13 +218,13 @@ async function main(): Promise<void> {
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
     ...accountSources(db, env),
   });
+  for (const line of removedVariableLines(process.env)) console.error(line);
   await listen(app, address.host, env.FACTORYDECK_PORT);
   console.log(startLine(address, env.FACTORYDECK_PORT));
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);
   await startSetup(setup);
-  loops.ingestion = startIngestion(db, folder, env);
   loops.collection = startCollection(
     db,
     env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,

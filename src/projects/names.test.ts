@@ -80,14 +80,8 @@ describe('factory status', () => {
       syncedFrom: NOW,
       bugLabel: 'bug',
     });
-    const status = await factoryStatus(db, () => Promise.resolve(false));
+    const status = await factoryStatus(db);
 
-    expect(
-      status.missing.map(({ project: root, name }) => [root, name]),
-    ).toEqual([
-      ['/work/web', 'Shop'],
-      ['/work/stray', 'stray'],
-    ]);
     expect(status.projects).toEqual([{ project: 'shop', name: 'Shop' }]);
     expect(status.bugTickets).toEqual(['shop']);
   });

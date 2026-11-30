@@ -3,7 +3,7 @@ import type { Database } from '../db/client.ts';
 import { giveDemoTokens } from './projects.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { outcomeOf } from '../git-host/query.ts';
 import { loadIssues } from '../stats/autonomy.ts';
 import { storedReports } from '../stats/stops.ts';
@@ -22,7 +22,7 @@ beforeAll(async () => {
   const folder = await sessionsFolder();
   const projects = await sessionsFolder();
   await writeDemoSessions(folder, NOW, projects);
-  await ingest(db, folder);
+  await storeAsLocalIngestion(db, folder);
   await giveDemoTokens(db, projects);
   await collect(db, await fakeCollection());
 });

@@ -170,11 +170,6 @@ export function isTextList(value: unknown): value is string[] {
 
 export { text as isText, textOrNull as isTextOrNull };
 
-export function turnOfState(state: unknown): TurnState | undefined {
-  const turn = isObject(state) ? state['turn'] : undefined;
-  return isTurnState(turn) ? turn : undefined;
-}
-
 export function stateSize(state: unknown): number {
   return Buffer.byteLength(JSON.stringify(state), 'utf8');
 }

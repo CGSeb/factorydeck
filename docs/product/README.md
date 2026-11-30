@@ -26,7 +26,7 @@ For installing and running FactoryDeck, see [Getting started](../getting-started
 
 ## Glossary
 
-- **Factory project**: a git repository with `docs/agents/factory.yml` at its root. FactoryDeck reads nothing else ([Data](data.md#factory-projects-only)).
+- **Factory project**: a git repository with `docs/agents/factory.yml` at its root. The CLI sends the sessions of no other project ([Data](data.md#factory-projects-only)).
 - **Session**: one conversation of a coding agent, with its **main thread** and its **sub-agents**. Each of them is a **thread**.
 - **API call**: one model response, with its input, cache write, cache read and output tokens.
 - **Role**: what a thread does in the factory (`builder`, `reviewer`, `main`…), from the role rules ([Roles and work items](roles-and-work-items.md)).

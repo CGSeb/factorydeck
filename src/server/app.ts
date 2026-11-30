@@ -32,9 +32,7 @@ import { type TeamSource, teamRoutes } from './team-routes.ts';
 
 export interface OverviewSource {
   load: (query: OverviewQuery) => Promise<OverviewData>;
-  sessionsFolder: string;
   refreshSeconds: number;
-  updatedAt: () => Date | undefined;
 }
 
 export interface AppOptions {
@@ -108,13 +106,11 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
   const { checkDatabase, uiDir, overview } = options;
   const schemaReady = options.schemaReady ?? (() => true);
   const app = new Hono<AuthEnv>();
-  const context = apiContext(
-    checkDatabase,
-    overview.refreshSeconds,
-    overview.updatedAt,
-    { schemaReady, publicUrl: options.publicUrl },
-  );
-  const { refreshSeconds, updatedAt, fromDatabase } = context;
+  const context = apiContext(checkDatabase, overview.refreshSeconds, {
+    schemaReady,
+    publicUrl: options.publicUrl,
+  });
+  const { refreshSeconds, fromDatabase } = context;
 
   app.use(
     '/api/*',
@@ -145,8 +141,6 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
       const usage = await overview.load({ period, timeZone, project });
       return {
         status: 'ok',
-        sessionsFolder: overview.sessionsFolder,
-        updatedAt: updatedAt(),
         refreshSeconds,
         overview: usage,
       };

@@ -26,9 +26,7 @@ function app(
     uiDir: '/missing-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs',
       refreshSeconds: 10,
-      updatedAt: () => undefined,
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),

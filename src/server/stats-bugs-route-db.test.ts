@@ -70,9 +70,7 @@ function server() {
     uiDir: '/nonexistent/factorydeck-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs/claude',
       refreshSeconds: 10,
-      updatedAt: () => new Date('2026-01-05T09:00:00Z'),
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),

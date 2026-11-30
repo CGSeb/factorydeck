@@ -30,7 +30,6 @@ const meta = {
   args: {
     loadFactory: factoryLoaderOf(
       factoryResponse(
-        [],
         true,
         optionsOf(['/home/dev/example-app', '/home/dev/example-lib']),
       ),
@@ -45,7 +44,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NoSessionYetFolded: Story = {
-  args: { loadFactory: factoryLoaderOf(factoryResponse([], false)) },
+  args: { loadFactory: factoryLoaderOf(factoryResponse(false)) },
   decorators: [at('/'), withStoredFold('collapsed')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -77,7 +76,7 @@ const LIB = 'example-lib';
 
 function withBugTickets(bugTickets: string[]) {
   return factoryLoaderOf(
-    factoryResponse([], true, optionsOf([APP, LIB]), bugTickets),
+    factoryResponse(true, optionsOf([APP, LIB]), bugTickets),
   );
 }
 

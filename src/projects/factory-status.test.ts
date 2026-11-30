@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 function status() {
-  return factoryStatus(db, () => Promise.resolve(true));
+  return factoryStatus(db);
 }
 
 function addShop() {

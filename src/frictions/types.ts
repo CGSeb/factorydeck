@@ -188,7 +188,6 @@ export interface FrictionStats {
 export type FrictionsResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       frictions: FrictionStats;
     }

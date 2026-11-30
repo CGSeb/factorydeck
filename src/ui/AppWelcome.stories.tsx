@@ -38,7 +38,6 @@ function NewInstance(): ReactElement {
       loadFactory: () =>
         Promise.resolve(
           factoryResponse(
-            [],
             false,
             added ? optionsOf(['/home/dev/example-app']) : [],
           ),

@@ -25,17 +25,13 @@ function dateOf(value: string | null): Date | null {
 async function insertSession(
   tx: Transaction,
   thread: BatchThread,
-  sender: Sender | null,
+  sender: Sender,
 ): Promise<void> {
-  const row = { id: thread.sessionId, agent: thread.agent };
-  if (sender === null) {
-    await tx.insert(session).values(row).onConflictDoNothing();
-    return;
-  }
   await tx
     .insert(session)
     .values({
-      ...row,
+      id: thread.sessionId,
+      agent: thread.agent,
       sentByAccountId: sender.accountId,
       sentByMachine: sender.machine,
     })
@@ -51,7 +47,7 @@ async function insertSession(
 async function storeSession(
   tx: Transaction,
   thread: BatchThread,
-  sender: Sender | null,
+  sender: Sender,
 ): Promise<void> {
   await insertSession(tx, thread, sender);
   const remote = normalRemote(thread.remote);
@@ -174,7 +170,7 @@ async function storeCalls(
 export async function storeThread(
   tx: Transaction,
   thread: BatchThread,
-  sender: Sender | null,
+  sender: Sender,
 ): Promise<{ apiCalls: number; skillLaunches: number }> {
   await storeSession(tx, thread, sender);
   await storeSubAgent(tx, thread);

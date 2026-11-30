@@ -8,14 +8,19 @@ export const DEMO_PASSWORD = 'demo passphrase';
 export async function createDemoManager(
   db: Database,
   now: Date,
-): Promise<void> {
-  await db.insert(account).values({
-    email: DEMO_EMAIL,
-    name: 'Demo',
-    passwordHash: await hashPassword(DEMO_PASSWORD),
-    role: 'manager',
-    createdAt: now,
-  });
+): Promise<number> {
+  const [created] = await db
+    .insert(account)
+    .values({
+      email: DEMO_EMAIL,
+      name: 'Demo',
+      passwordHash: await hashPassword(DEMO_PASSWORD),
+      role: 'manager',
+      createdAt: now,
+    })
+    .returning({ id: account.id });
+  if (created === undefined) throw new Error('No demo manager created');
+  return created.id;
 }
 
 export function demoSignInLine(): string {

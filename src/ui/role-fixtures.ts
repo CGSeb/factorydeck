@@ -124,7 +124,6 @@ export function rolesResponse(
 ): RoleListResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     list: roleList(roles, order),
   };

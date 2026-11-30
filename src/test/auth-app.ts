@@ -45,9 +45,7 @@ export const PASSWORD = 'a long passphrase';
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => undefined,
 };
 
 const sessions: SessionSource = {

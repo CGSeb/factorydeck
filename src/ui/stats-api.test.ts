@@ -17,7 +17,6 @@ function fetchOf(body: unknown, urls: string[]): typeof fetch {
 describe('waitingLoader', () => {
   const ok = {
     status: 'ok',
-    updatedAt: null,
     refreshSeconds: 10,
     waiting: { issues: [], projects: [] },
   };

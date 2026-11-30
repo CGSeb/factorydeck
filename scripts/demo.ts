@@ -13,16 +13,14 @@ import {
   fakeCollection as fakeGitHostCollection,
 } from '../src/demo/fake-git-host-token.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
+import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
 import { writeDemoCodexSessions } from '../src/demo/codex-sessions.ts';
 import {
-  EXAMPLE_API,
   EXAMPLE_APP,
   demoProjectRoot,
   writeDemoSessions,
 } from '../src/demo/sessions.ts';
 import { collect, collectSummary } from '../src/git-host/collect.ts';
-import { factoryFile } from '../src/ingest/factory.ts';
-import { ingest, summaryLine } from '../src/ingest/ingest.ts';
 import { LOCAL_ONLY } from './local-only.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -31,7 +29,6 @@ const { values } = parseArgs({
   options: {
     port: { type: 'string', default: '4318' },
     'no-factory': { type: 'boolean', default: false },
-    'lost-factory': { type: 'boolean', default: false },
     'no-projects': { type: 'boolean', default: false },
   },
 });
@@ -75,17 +72,23 @@ const fakeCollection = await fakeGitHostCollection();
 const { db, close } = createDatabase(demoUrl);
 try {
   await migrate(db, { migrationsFolder: join(ROOT, 'drizzle') });
-  await createDemoManager(db, now);
+  const manager = await createDemoManager(db, now);
   console.log(demoSignInLine());
   await recordDemoRemotes(db, projects);
   if (!values['no-projects']) await addDemoProjects(db, now, projects);
-  console.log(summaryLine(await ingest(db, folder, { codexFolder })));
+  if (!values['no-factory']) {
+    const sent = await pushDemoSessions(
+      db,
+      { claude: folder, codex: codexFolder, projects },
+      manager,
+    );
+    console.log(
+      `Sent ${String(sent.sessions)} sessions and ${String(sent.apiCalls)} API calls from ${DEMO_MACHINE}.`,
+    );
+  }
   console.log(
     collectSummary(await collect(db, { ...fakeCollection })).join('\n'),
   );
-  if (values['lost-factory']) {
-    await rm(factoryFile(demoProjectRoot(projects, EXAMPLE_API)));
-  }
 } finally {
   await close();
 }
@@ -99,8 +102,6 @@ const server = spawn(
       ...process.env,
       ...LOCAL_ONLY,
       DATABASE_URL: demoUrl,
-      CLAUDE_PROJECTS_DIR: folder,
-      CODEX_SESSIONS_DIR: codexFolder,
       FACTORYDECK_PORT: String(port),
       FACTORYDECK_SECRET_KEY: FAKE_SECRET_KEY,
       PATH: [

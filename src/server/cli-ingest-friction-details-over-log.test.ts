@@ -9,12 +9,11 @@ import {
   frictionOutput,
   loadTexts,
 } from '../frictions/occurrences.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { useIngestApp } from '../test/cli-ingest-app.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   assistant,
   sessionsFolder,
   userText,
@@ -69,7 +68,7 @@ describe('stored details over a local log', () => {
         message: { role: 'user', content: 'Go on' },
       },
     ]);
-    await ingest(db, folder, { ...EVERY_PROJECT_HAS_FACTORY, home: HOME });
+    await storeAsLocalIngestion(db, folder, { home: HOME });
     expect(await db.select().from(frictionDetail)).toEqual([]);
     const [source] = await select(
       db,

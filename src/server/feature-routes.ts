@@ -32,7 +32,7 @@ function invalidVersion(refreshSeconds: number): FeatureResponse {
 
 export function featureRoutes(
   features: FeatureSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -46,7 +46,7 @@ export function featureRoutes(
       const list = await features.list(
         kind === undefined ? query : { ...query, kind },
       );
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, list };
+      return { status: 'ok', refreshSeconds, list };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -76,7 +76,7 @@ export function featureRoutes(
       if (feature === INVALID_VERSION) return invalidVersion(refreshSeconds);
       return feature === undefined
         ? { status: 'not-found', refreshSeconds }
-        : { status: 'ok', updatedAt: updatedAt(), refreshSeconds, feature };
+        : { status: 'ok', refreshSeconds, feature };
     });
     const code = {
       ok: 200,

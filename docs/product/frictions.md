@@ -4,7 +4,7 @@
 
 ## What is recorded
 
-`pnpm ingest` records each friction with its thread, time and coding agent, never the text of an error or a command. Kinds and categories are the same for every agent; each agent's log format has its own reader.
+The [log readers](data.md#session-logs) record each friction with its thread, time and coding agent; the friction itself never holds the text of an error or a command (the details a [CLI](cli.md#frictions) sends are stored apart). Kinds and categories are the same for every agent; each agent's log format has its own reader.
 
 - **Tool error** (`tool-error`): a tool call whose result reports an error. Fields: the tool's name as the log writes it (`Bash`, `Edit`, `mcp__server__tool`; `unknown` when its call is not found), a category, and for a shell command its program, exit code and the SHA-256 of the trimmed command.
 - **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`).

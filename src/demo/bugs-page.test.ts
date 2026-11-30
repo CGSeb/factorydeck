@@ -4,7 +4,7 @@ import type { Database } from '../db/client.ts';
 import { giveDemoTokens } from './projects.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
@@ -21,7 +21,10 @@ beforeEach(async () => {
   const folder = await sessionsFolder();
   projects = await sessionsFolder();
   await writeDemoSessions(folder, NOW, projects);
-  await ingest(db, folder, { codexFolder: await sessionsFolder(), wsl: false });
+  await storeAsLocalIngestion(db, folder, {
+    codexFolder: await sessionsFolder(),
+    wsl: false,
+  });
   await giveDemoTokens(db, projects);
 });
 

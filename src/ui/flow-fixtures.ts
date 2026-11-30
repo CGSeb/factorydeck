@@ -97,7 +97,6 @@ export function flowOf(overrides: Partial<FlowStats> = {}): FlowStats {
 export function flowResponse(flow: FlowStats): FlowResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-23T09:00:00.000Z',
     refreshSeconds: 3600,
     flow,
   };

@@ -101,7 +101,6 @@ export interface SessionDetail extends Omit<
 }
 
 interface Refresh {
-  updatedAt: string | null;
   refreshSeconds: number;
 }
 
