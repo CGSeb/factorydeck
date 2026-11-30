@@ -17,7 +17,7 @@ import { resolveProjects } from '../ingest/project.ts';
 
 const run = promisify(execFile);
 
-export async function gitProjectRoot(cwd: string): Promise<string | undefined> {
+async function gitProjectRoot(cwd: string): Promise<string | undefined> {
   try {
     const { stdout } = await run(
       'git',
@@ -52,11 +52,6 @@ async function senderId(db: Database): Promise<number> {
   return row?.id ?? 0;
 }
 
-/**
- * Stores synthetic logs the way the removed local ingestion left them: sessions under the root of
- * their project without a sender, frictions keyed by the log's path and without details. Pages
- * still show data stored that way.
- */
 export async function storeAsLocalIngestion(
   db: Database,
   folder: string,

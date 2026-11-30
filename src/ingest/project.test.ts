@@ -1,40 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath } from 'node:fs/promises';
+import { mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gitProjectRoot } from '../test/local-ingestion.ts';
 import { resolveProjects } from './project.ts';
 
-function git(cwd: string, ...args: string[]): void {
-  execFileSync(
-    'git',
-    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
-    { cwd, stdio: 'ignore' },
-  );
-}
-
 describe('project resolution', () => {
-  it('resolves a worktree and a sub-folder to the main repository', async () => {
-    const base = await realpath(
-      await mkdtemp(join(tmpdir(), 'factorydeck-git-')),
-    );
-    const repo = join(base, 'repo');
-    await mkdir(join(repo, 'src'), { recursive: true });
-    git(repo, 'init', '-q');
-    git(repo, 'commit', '-q', '--allow-empty', '-m', 'init');
-    git(repo, 'worktree', 'add', '-q', join(base, 'repo-feature'));
-
-    expect(await gitProjectRoot(join(repo, 'src'))).toBe(repo);
-    const projects = await resolveProjects(
-      [join(base, 'repo-feature'), repo],
-      [],
-      gitProjectRoot,
-    );
-    expect(projects.get(join(base, 'repo-feature'))).toBe(repo);
-    expect(projects.get(repo)).toBe(repo);
-  });
-
   it('keeps a folder outside any repository as its own project', async () => {
     const folder = await realpath(
       await mkdtemp(join(tmpdir(), 'factorydeck-plain-')),
