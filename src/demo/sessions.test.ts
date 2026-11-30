@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import {
   afterAll,
   afterEach,
@@ -10,11 +9,13 @@ import {
 } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { featureDetail, listFeatures } from '../features/query.ts';
+import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { createDemoManager } from './account.ts';
+import { pushDemoSessions } from './push.ts';
 import { usageOverview } from '../overview/query.ts';
-import { loadWorkflowConfig } from '../roles/config.ts';
+import { DEFAULT_CONFIG } from '../roles/config.ts';
+import { withProjectRules } from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { sessionDetail } from '../sessions/query.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
@@ -28,7 +29,6 @@ import {
   REVIEW_SKILL,
   SPEC_SKILL,
   demoProjectRoot,
-  writeDemoConfig,
   writeDemoSessions,
 } from './sessions.ts';
 import {
@@ -36,6 +36,7 @@ import {
   CODEX_DEMO_CALLS,
   writeDemoCodexSessions,
 } from './codex-sessions.ts';
+import { addDemoProjects, recordDemoRemotes } from './projects.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
 const STATE = { inactiveAfterMinutes: 30, now: NOW };
@@ -45,7 +46,7 @@ let close: () => Promise<void>;
 let projects: string;
 
 async function openDemo(): Promise<void> {
-  ({ db, close } = await createTestDatabase());
+  ({ db, close } = await createTestDatabase({ linkRoots: false }));
   const folder = await sessionsFolder();
   const codexFolder = await sessionsFolder();
   projects = await sessionsFolder();
@@ -55,7 +56,13 @@ async function openDemo(): Promise<void> {
     NOW,
     demoProjectRoot(projects, EXAMPLE_APP),
   );
-  await ingest(db, folder, { codexFolder, wsl: false });
+  await recordDemoRemotes(db, projects);
+  await addDemoProjects(db, NOW, projects);
+  await pushDemoSessions(
+    db,
+    { claude: folder, codex: codexFolder, projects },
+    await createDemoManager(db, NOW),
+  );
 }
 
 async function closeDemo(): Promise<void> {
@@ -74,16 +81,16 @@ describe('demo sessions read from the logs', () => {
         now: NOW,
       });
       expect(all.projects.map((row) => row.project).sort()).toEqual([
-        demoProjectRoot(projects, EXAMPLE_API),
-        demoProjectRoot(projects, EXAMPLE_APP),
+        EXAMPLE_API,
+        EXAMPLE_APP,
       ]);
       expect(
         Object.fromEntries(
           all.projects.map((row) => [row.project, row.projectName]),
         ),
       ).toEqual({
-        [demoProjectRoot(projects, EXAMPLE_API)]: EXAMPLE_API,
-        [demoProjectRoot(projects, EXAMPLE_APP)]: EXAMPLE_APP_NAME,
+        [EXAMPLE_API]: EXAMPLE_API,
+        [EXAMPLE_APP]: EXAMPLE_APP_NAME,
       });
       expect(all.totals.unknownPriceCalls).toBe(4 + CODEX_DEMO_CALLS);
       expect(all.models.map((row) => row.model)).toEqual(
@@ -107,15 +114,10 @@ describe('demo sessions read from the logs', () => {
       expect(today.totals.apiCalls).toBe(3 + CODEX_BUILD_CALLS);
     });
 
-    it('cover roles, work items, a project override and a branch rule with the demo configuration', async () => {
-      const path = join(await sessionsFolder(), 'factorydeck.yml');
-      await writeDemoConfig(path, projects);
-      const config = loadWorkflowConfig(path);
-      const list = await listRoles(
-        db,
-        { period: 'all', timeZone: 'UTC', now: NOW },
-        config,
-      );
+    it('cover roles, work items, a project override and a branch rule with the demo project rules', async () => {
+      const config = await withProjectRules(db, DEFAULT_CONFIG);
+      const all = { period: 'all' as const, timeZone: 'UTC', now: NOW };
+      const list = await listRoles(db, all, config);
       expect(list.roles.map((row) => row.role).sort()).toEqual([
         'Explore',
         'api-builder',
@@ -191,7 +193,7 @@ describe('demo sessions with the git host collected', () => {
 
   beforeAll(async () => {
     await openDemo();
-    collected = await collect(db, { hasFactory });
+    collected = await collect(db, await fakeCollection());
   });
 
   afterAll(closeDemo);
@@ -217,7 +219,7 @@ describe('demo sessions with the git host collected', () => {
     expect(missing?.issue).toEqual({ status: 'not-found' });
     const none = await sessionDetail(db, 'demo-app-5', options);
     expect(none?.issueDetail?.requests).toEqual([]);
-    const config = loadWorkflowConfig(join(await sessionsFolder(), 'none.yml'));
+    const config = DEFAULT_CONFIG;
     const api = await sessionDetail(db, 'demo-api-1', options, {
       ...config,
       rules: {
@@ -256,7 +258,7 @@ describe('demo sessions with the git host collected', () => {
       { stage: 'blocked', report: null, reworked: false },
       { stage: 'open', report: null, reworked: false },
     ]);
-    const config = loadWorkflowConfig(join(await sessionsFolder(), 'none.yml'));
+    const config = DEFAULT_CONFIG;
     const branchRule = {
       ...config,
       rules: {
@@ -273,10 +275,8 @@ describe('demo sessions with the git host collected', () => {
   });
 
   it('cover an orchestration share across two issues', async () => {
-    const path = join(await sessionsFolder(), 'factorydeck.yml');
-    await writeDemoConfig(path, projects);
-    const config = loadWorkflowConfig(path);
-    const app = demoProjectRoot(projects, EXAMPLE_APP);
+    const config = DEFAULT_CONFIG;
+    const app = EXAMPLE_APP;
     const query = { period: 'all' as const, timeZone: 'UTC', now: NOW };
     const list = await listFeatures(db, query, config);
     const shared = list.rows

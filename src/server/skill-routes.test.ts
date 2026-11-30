@@ -8,6 +8,7 @@ import {
   unusedGitHost,
   unusedFeatures,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import type { SkillSource } from './skill-routes.ts';
 import { splitTokens } from '../ui/token-fixtures.ts';
@@ -17,9 +18,7 @@ const down = (): Promise<boolean> => Promise.resolve(false);
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const sessions: SessionSource = {
@@ -78,6 +77,7 @@ function app(checkDatabase = up) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: unusedStats,
   });
 }
@@ -90,7 +90,6 @@ describe('GET /api/skills', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       list,
     });

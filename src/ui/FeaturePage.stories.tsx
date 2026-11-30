@@ -291,7 +291,7 @@ export const DatabaseUnreachable: Story = {
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(
-      'Database unreachable. Start it with pnpm db:up.',
+      'Database unreachable. Try again in a moment.',
     );
   },
 };

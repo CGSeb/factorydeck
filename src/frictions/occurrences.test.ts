@@ -1,20 +1,8 @@
-import { join } from 'node:path';
-import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
-import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { APP, NOW, seedFrictions } from '../test/frictions.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import {
-  EVERY_PROJECT_HAS_FACTORY,
-  assistant,
-  minute,
-  sessionsFolder,
-  userText,
-  writeLog,
-} from '../test/session-logs.ts';
 import type { OccurrenceRow } from './occurrence-types.ts';
 import { type OccurrenceQuery, frictionOccurrences } from './occurrences.ts';
 
@@ -157,7 +145,7 @@ describe('frictionOccurrences', () => {
     ]);
   });
 
-  it('answers no texts when the session log is gone', async () => {
+  it('answers no texts for a friction without details', async () => {
     const [occurrence] = await frictionOccurrences(
       db,
       {
@@ -169,103 +157,7 @@ describe('frictionOccurrences', () => {
       },
       DEFAULT_CONFIG,
     );
-    expect(occurrence?.texts).toBeNull();
+    expect(occurrence).toMatchObject({ details: 'none', texts: null });
     expect(occurrence?.sessionTitle).toBe('Fix login');
-  });
-});
-
-describe('frictionOccurrences over an ingested log', () => {
-  const HOME = '/home/dev';
-  const SECRET = 'token-4f9a-never-stored';
-
-  it('reads the texts from the log and stores none of them', async () => {
-    const scratch = await createTestDatabase();
-    try {
-      const folder = await sessionsFolder();
-      const cwd = `${HOME}/work/demo`;
-      await writeLog(join(folder, 'project', 'session-x.jsonl'), [
-        userText({ uuid: 'u0', at: 0, cwd }, 'Build it'),
-        assistant(
-          { uuid: 'a1', at: 1, cwd },
-          {
-            requestId: 'req_1',
-            stopReason: 'tool_use',
-            content: [
-              {
-                type: 'tool_use',
-                id: 't1',
-                name: 'Bash',
-                input: { command: `curl -H ${SECRET} ${cwd}` },
-              },
-            ],
-          },
-        ),
-        {
-          ...userText({ uuid: 'r1', at: 2, cwd }, ''),
-          message: {
-            role: 'user',
-            content: [
-              {
-                type: 'tool_result',
-                tool_use_id: 't1',
-                is_error: true,
-                content: `Exit code 7\ncurl: failed with ${SECRET}`,
-              },
-            ],
-          },
-        },
-        {
-          type: 'system',
-          subtype: 'stop_hook_summary',
-          uuid: 's1',
-          timestamp: minute(3),
-          hookErrors: [`[make check]: ${SECRET} is missing`],
-        },
-      ]);
-      await ingest(scratch.db, folder, {
-        ...EVERY_PROJECT_HAS_FACTORY,
-        home: HOME,
-      });
-      const query = { period: 'all', timeZone: 'UTC' } as const;
-      const [failure] = await frictionOccurrences(
-        scratch.db,
-        { ...query, row: { table: 'command', program: 'curl' } },
-        DEFAULT_CONFIG,
-        HOME,
-      );
-      const [block] = await frictionOccurrences(
-        scratch.db,
-        { ...query, row: { table: 'hook', command: 'make check' } },
-        DEFAULT_CONFIG,
-        HOME,
-      );
-      expect(failure?.texts).toEqual({
-        kind: 'tool-error',
-        input: `curl -H ${SECRET} ~/work/demo`,
-        error: `curl: failed with ${SECRET}`,
-        shell: true,
-      });
-      expect(block?.texts).toEqual({
-        kind: 'stop-blocked',
-        message: `${SECRET} is missing`,
-      });
-      const tables = await select(
-        scratch.db,
-        sql`select table_name from information_schema.tables
-          where table_schema = 'public' and table_type = 'BASE TABLE'`,
-      );
-      expect(tables.length).toBeGreaterThan(5);
-      for (const { table_name: table } of tables) {
-        const rows = await select(
-          scratch.db,
-          sql`select row_to_json(t)::text as row from ${sql.identifier(String(table))} t`,
-        );
-        for (const { row } of rows) {
-          expect(String(row)).not.toContain(SECRET);
-        }
-      }
-    } finally {
-      await scratch.close();
-    }
   });
 });

@@ -1,10 +1,10 @@
 # Getting started
 
-FactoryDeck reads the projects where the [factorydeck-skills](https://github.com/CGSeb/factorydeck-skills) factory is installed. Install the factory first: follow its [install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory` in each project.
+FactoryDeck shows the projects where the [factorydeck-skills](https://github.com/CGSeb/factorydeck-skills) factory is installed. Install the factory first: follow its [install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory` in each project.
 
 ## Install
 
-You need Node.js 24+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install and sign in to [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli).
+You need Node.js 24+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli) where the server runs; no sign-in is needed, since the server uses each project's own token.
 
 ```bash
 git clone https://github.com/CGSeb/factorydeck.git
@@ -12,38 +12,83 @@ cd factorydeck
 cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
 pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434
-pnpm db:migrate
 pnpm build
 pnpm start              # http://127.0.0.1:4317
 ```
 
-While it runs, the server reads new session logs every few seconds and collects from the git host every few minutes. You can also run `pnpm ingest` and `pnpm collect` by hand.
+At each start, the server brings the database schema up to date: it applies the migrations of `drizzle/` it ships with, so upgrading is updating the code and restarting the server. While the database does not answer, the server listens anyway and retries every 5 seconds; its pages show `Database unreachable` until the migrations are applied. A migration that fails on a database that answers stops the server with `Migration failed: <message>`, and none of the pending migrations stays applied.
 
-**Just want to look around?** `pnpm build && pnpm demo` serves synthetic sessions and issues on `http://127.0.0.1:4318`, in a database of its own.
+While it runs, the server collects from the git host every few minutes; you can also run `pnpm collect` by hand. The server reads no session log: sessions come from [the CLI](product/cli.md) on each developer's machine.
+
+## Send sessions
+
+On each developer's machine (Node.js 22 or later):
+
+1. In each factory project, name your instance in `docs/agents/factory.yml`:
+
+   ```yaml
+   dashboard:
+     url: http://127.0.0.1:4317
+   ```
+
+2. Install the CLI and connect it to the instance: `npm i -g factorydeck`, then `factorydeck login <url>`, once the instance has an account.
+3. Run [`factorydeck push`](product/cli.md#factorydeck-push), or `factorydeck hooks install` to send sessions as your coding agent works.
+
+A session shows once a manager has added its project, by its git remote, on the Projects page. The CLI reads `CLAUDE_PROJECTS_DIR` and `CODEX_SESSIONS_DIR` from its own environment when your logs are not in `~/.claude/projects` and `~/.codex/sessions`.
+
+## First start
+
+On its first start, while no account exists, the server writes a setup code to its log, once the migrations are applied:
+
+```
+FactoryDeck on http://127.0.0.1:4317
+Database schema up to date (33 migrations applied).
+No account yet. Setup code: K7MQ2XRD
+```
+
+Use it to create the first account, a manager: see [Accounts](product/accounts.md#the-first-manager). A restart prints a new code until the first account exists, then none.
+
+**Just want to look around?** `pnpm build && pnpm demo` serves synthetic sessions and issues on `http://127.0.0.1:4318`, in a database of its own, with a manager account whose email and password it prints.
 
 ## Configuration
 
 Everything goes in the root `.env`; [`.env.example`](../.env.example) documents each variable.
 
-| Variable                               | Default              | What it does                                  |
-| -------------------------------------- | -------------------- | --------------------------------------------- |
-| `DATABASE_URL`                         |                      | The PostgreSQL database to use.               |
-| `FACTORYDECK_PORT`                     | `4317`               | The port of the server, on `127.0.0.1` only.  |
-| `CLAUDE_PROJECTS_DIR`                  | `~/.claude/projects` | Where to read Claude Code logs.               |
-| `CODEX_SESSIONS_DIR`                   | `~/.codex/sessions`  | Where to read Codex logs; skipped if missing. |
-| `FACTORYDECK_INGEST_INTERVAL_SECONDS`  | `10`                 | How often to read new session logs.           |
-| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`                  | How often to collect from the git host.       |
-| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`                 | When a quiet session shows as inactive.       |
-| `FACTORYDECK_CONFIG`                   | `factorydeck.yml`    | The file of role and work item rules.         |
+| Variable                               | Default     | What it does                                                    |
+| -------------------------------------- | ----------- | --------------------------------------------------------------- |
+| `DATABASE_URL`                         |             | The PostgreSQL database to use.                                 |
+| `FACTORYDECK_PORT`                     | `4317`      | The port of the server.                                         |
+| `FACTORYDECK_HOST`                     | `127.0.0.1` | The IP address the server listens on.                           |
+| `FACTORYDECK_PUBLIC_URL`               |             | The URL people use to reach the instance.                       |
+| `FACTORYDECK_REFRESH_SECONDS`          | `10`        | How often pages reload their figures, in seconds (1 to 86,400). |
+| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`         | How often to collect from the git host.                         |
+| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`        | When a quiet session shows as inactive.                         |
+| `FACTORYDECK_SECRET_KEY`               |             | The key that encrypts git host tokens.                          |
+
+`FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
+
+The server collects a project's issues and pull requests only with its token: once the key is set, a manager opens the project's settings page (`/projects/<slug>`) and sets a token that can read the repository (a GitHub fine-grained token with read access to its issues, pull requests, contents and metadata, or a GitLab token with `read_api`). Until then the warning banner shows the manager `No git host token for <project>`. See [Data](product/data.md#git-host).
+
+### Hosting for a team
+
+By default the server listens on `127.0.0.1`, so only this machine reaches it. To serve a team, set `FACTORYDECK_HOST` to the IP address to listen on: `0.0.0.0` listens on every IPv4 address, `::` on every address. A host name is refused. An address that is not on the machine stops the server with `Address <host> is not available on this machine. Set FACTORYDECK_HOST in .env.` An IPv6 address on a machine without IPv6 stops it with `Address <host> needs IPv6, which is not available on this machine. Set FACTORYDECK_HOST in .env.`
+
+Behind a reverse proxy, set `FACTORYDECK_PUBLIC_URL` to the URL people use, such as `https://deck.example.test`: `http://` or `https://`, with no path, query or credentials (a trailing `/` is fine). The server then starts with:
+
+```
+FactoryDeck on https://deck.example.test (listening on 0.0.0.0:4317)
+```
+
+The login URL the CLI prints and the link of `pnpm account:reset-link` point to it, whatever address a request came in on; requests on another address (a health check, `127.0.0.1`) are still served. An `https` public URL makes the session cookie `Secure`, so signing in then works only over https, or on `127.0.0.1` and `localhost`, which browsers treat as secure. FactoryDeck does not serve https itself: the reverse proxy does. `pnpm dev` and `pnpm demo` ignore both variables and stay on `127.0.0.1`.
 
 ## Your workflow, your vocabulary
 
-Every team splits agent work differently. FactoryDeck reads your workflow from configuration instead of guessing it:
+Every team splits agent work differently. FactoryDeck reads your workflow from the rules of each project instead of guessing it:
 
 - **Roles**: how to recognise a role (planner, builder, reviewer, shipper, or your own) from a sub-agent's description or type.
 - **Work items**: how to find the issue or pull request a session works on, for example `#52` in a sub-agent description, or a branch name.
 - **Outcomes**: which labels, checks or comments mean "merged", "needs rework" or a quality score.
 
-Without a file, the roles of the `build-feature` and `fix-bug` workflows of factorydeck-skills apply (builder, reviewer, shipper, reworker, spec-checker, debugger, bug-checker), and work items are read from `#<number>` in sub-agent descriptions and session titles. To change them, copy [`factorydeck.example.yml`](../factorydeck.example.yml) to `factorydeck.yml`: it documents every key and holds the default rules. Then restart FactoryDeck.
+Each project added starts with the roles of the `build-feature` and `fix-bug` workflows of factorydeck-skills (builder, reviewer, shipper, reworker, spec-checker, debugger, bug-checker); its role rules are stored with the project ([Roles and work items](product/roles-and-work-items.md#role-rules)). It also starts with the default work item rules, stored with the project too ([work item rules](product/roles-and-work-items.md#work-item-rules)): work items are read from `Work item: #<number>` closing lines, then from `#<number>` in sub-agent descriptions and session titles. A manager edits them in the `Role rules` and `Work item rules` sections of the project's settings page (`Projects`, then the project), and the change applies at once. There is no configuration file to keep in sync: the rules live only in the database.
 
 To see how sessions, issues and outcomes are linked, read [How FactoryDeck works](how-it-works.md).

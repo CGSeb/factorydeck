@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
+import { giveDemoTokens } from './projects.ts';
+import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { autonomyStats } from '../stats/autonomy.ts';
 import { bugStats } from '../stats/bugs.ts';
 import type { AutonomyBucket } from '../stats/types.ts';
@@ -19,9 +20,11 @@ let close: () => Promise<void>;
 beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
   const folder = await sessionsFolder();
-  await writeDemoSessions(folder, NOW, await sessionsFolder());
-  await ingest(db, folder);
-  await collect(db, { hasFactory });
+  const projects = await sessionsFolder();
+  await writeDemoSessions(folder, NOW, projects);
+  await storeAsLocalIngestion(db, folder);
+  await giveDemoTokens(db, projects);
+  await collect(db, await fakeCollection());
 });
 
 afterEach(async () => {
@@ -50,11 +53,11 @@ describe('demo autonomy', () => {
   });
 
   it('spreads merged issues over 12 weeks, every reason, and questions still waiting', async () => {
-    const autonomy = await autonomyStats(
-      db,
-      { period: 'all', timeZone: 'UTC', now: NOW },
-      hasFactory,
-    );
+    const autonomy = await autonomyStats(db, {
+      period: 'all',
+      timeZone: 'UTC',
+      now: NOW,
+    });
     expect(autonomy.current.merged).toBeGreaterThanOrEqual(AUTONOMY_MERGED);
     expect(autonomy.buckets.every((week) => week.merged > 0)).toBe(true);
     expect(share(autonomy.buckets.slice(6))).toBeGreaterThan(
@@ -74,17 +77,17 @@ describe('demo autonomy', () => {
   });
 
   it('answers at least 5 stops in the last 7 days', async () => {
-    const week = await autonomyStats(
-      db,
-      { period: '7d', timeZone: 'UTC', now: NOW },
-      hasFactory,
-    );
+    const week = await autonomyStats(db, {
+      period: '7d',
+      timeZone: 'UTC',
+      now: NOW,
+    });
     expect(week.current.stopWaitsMs.length).toBeGreaterThanOrEqual(5);
   });
 
   it('merges at least 5 issues on one of the last 7 days and 3 in one hour of today', async () => {
     const stats = (period: '7d' | 'today') =>
-      autonomyStats(db, { period, timeZone: 'UTC', now: NOW }, hasFactory);
+      autonomyStats(db, { period, timeZone: 'UTC', now: NOW });
     const [week, today] = await Promise.all([stats('7d'), stats('today')]);
     expect(week.unit).toBe('day');
     expect(
@@ -100,7 +103,7 @@ describe('demo autonomy', () => {
 
   it('merges at least 5 bugs in the last 30 days, and a reopened bug over all time', async () => {
     const stats = (period: '30d' | 'all') =>
-      bugStats(db, { period, timeZone: 'UTC', now: NOW }, hasFactory);
+      bugStats(db, { period, timeZone: 'UTC', now: NOW });
     const [month, all] = await Promise.all([stats('30d'), stats('all')]);
     expect(month.bugTickets).toBe(true);
     expect(month.current.bugs).toBeGreaterThanOrEqual(5);

@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { CATEGORY_COLORS, UNASSIGNED_COLOR } from './design/palette.ts';
 import {
   CUSTOM_ORDER,
-  NO_CONFIG_FILE,
+  LONG_NAME,
+  ROLES_OUTLET,
   customRoles,
   modelsLoader,
   oneModel,
@@ -36,15 +37,17 @@ const meta = {
         ]}
       >
         <Routes>
-          <Route
-            path="/roles"
-            element={
-              <>
-                <Story />
-                <Location />
-              </>
-            }
-          />
+          <Route element={<Outlet context={ROLES_OUTLET} />}>
+            <Route
+              path="/roles"
+              element={
+                <>
+                  <Story />
+                  <Location />
+                </>
+              }
+            />
+          </Route>
         </Routes>
       </MemoryRouter>
     ),
@@ -85,9 +88,7 @@ export const DefaultRoles: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Roles' }),
     ).toBeVisible();
-    await expect(
-      canvas.getByText('Rules from /home/dev/factorydeck/factorydeck.yml'),
-    ).toBeVisible();
+    await expect(canvas.getByText('Rules of each project')).toBeVisible();
     await expect(
       canvas.getByRole('button', { name: 'All time', pressed: true }),
     ).toBeVisible();
@@ -133,7 +134,7 @@ export const DefaultRoles: Story = {
 
 export const CustomConfiguration: Story = {
   args: {
-    loadRoles: rolesLoader(customRoles, NO_CONFIG_FILE, CUSTOM_ORDER),
+    loadRoles: rolesLoader(customRoles, CUSTOM_ORDER),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -152,11 +153,7 @@ export const CustomConfiguration: Story = {
     );
     const writer = within(roles).getByRole('row', { name: /^writer/ });
     await expect(within(writer).getAllByRole('cell')[2]).toHaveTextContent('—');
-    await expect(
-      canvas.getByText(
-        'No configuration file at /home/dev/factorydeck/factorydeck.yml: default roles of the factorydeck-skills workflows.',
-      ),
-    ).toBeVisible();
+    await expect(canvas.getByText('Rules of each project')).toBeVisible();
   },
 };
 
@@ -207,10 +204,52 @@ export const OneProject: Story = {
     const canvas = within(canvasElement);
     const roles = await canvas.findByRole('table', { name: 'By role' });
     await waitFor(() => expect(rowNames(roles)).toEqual(['main', 'Total']));
+    await expect(canvas.getByText('Rules of Example lib')).toBeVisible();
+    await expect(canvas.queryByRole('link')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
     await expect(
       canvas.getByRole('status', { name: 'Address' }),
     ).toHaveTextContent('?period=30d&project=%2Fhome%2Fdev%2Fexample-lib');
+  },
+};
+
+export const OneProjectForManager: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  parameters: {
+    entry: '/roles?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', {
+      name: 'Rules of Example lib',
+    });
+    await expect(link).toHaveAttribute(
+      'href',
+      '/projects/%2Fhome%2Fdev%2Fexample-lib?project=%2Fhome%2Fdev%2Fexample-lib',
+    );
+  },
+};
+
+export const LongProjectName: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  parameters: {
+    entry: '/roles?period=all&project=%2Fhome%2Fdev%2Fexample-long',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', {
+      name: `Rules of ${LONG_NAME.slice(0, 60)}…`,
+    });
+    await expect(link).toHaveAttribute('title', LONG_NAME);
+  },
+};
+
+export const AllProjectsForManager: Story = {
+  args: { loadRoles: rolesLoader(someRoles), manager: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Rules of each project');
+    await expect(canvas.queryByRole('link')).toBeNull();
   },
 };
 
@@ -245,7 +284,7 @@ export const DatabaseUnreachable: Story = {
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(
-      'Database unreachable. Start it with pnpm db:up.',
+      'Database unreachable. Try again in a moment.',
     );
   },
 };

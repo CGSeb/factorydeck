@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-import {
-  codexSessionsFolder,
-  sessionsFolder,
-  validateEnv,
-  workflowConfigPath,
-} from './env.ts';
+import { removedVariableLines, validateEnv } from './env.ts';
 
 describe('validateEnv', () => {
   it('accepts a PostgreSQL URL', () => {
@@ -19,46 +12,6 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ DATABASE_URL: 'mysql://localhost/factorydeck' }),
     ).toThrow(/DATABASE_URL/);
-  });
-});
-
-describe('sessionsFolder', () => {
-  it('defaults to ~/.claude/projects', () => {
-    expect(sessionsFolder({})).toBe(join(homedir(), '.claude', 'projects'));
-  });
-
-  it('uses CLAUDE_PROJECTS_DIR, expanding a leading ~', () => {
-    expect(sessionsFolder({ CLAUDE_PROJECTS_DIR: '/logs/claude' })).toBe(
-      '/logs/claude',
-    );
-    expect(sessionsFolder({ CLAUDE_PROJECTS_DIR: '~/logs' })).toBe(
-      join(homedir(), 'logs'),
-    );
-  });
-
-  it('falls back to the default when CLAUDE_PROJECTS_DIR is empty', () => {
-    const env = validateEnv({
-      DATABASE_URL: 'postgres://user:secret@localhost:5434/factorydeck',
-      CLAUDE_PROJECTS_DIR: ' ',
-    });
-    expect(sessionsFolder(env)).toBe(join(homedir(), '.claude', 'projects'));
-  });
-});
-
-describe('codexSessionsFolder', () => {
-  const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
-
-  it('defaults to ~/.codex/sessions, also for an empty value', () => {
-    expect(codexSessionsFolder({})).toBe(join(homedir(), '.codex', 'sessions'));
-    const env = validateEnv({ DATABASE_URL, CODEX_SESSIONS_DIR: '' });
-    expect(codexSessionsFolder(env)).toBe(
-      join(homedir(), '.codex', 'sessions'),
-    );
-  });
-
-  it('uses CODEX_SESSIONS_DIR, expanding a leading ~', () => {
-    const env = validateEnv({ DATABASE_URL, CODEX_SESSIONS_DIR: '~/codex' });
-    expect(codexSessionsFolder(env)).toBe(join(homedir(), 'codex'));
   });
 });
 
@@ -90,31 +43,76 @@ describe('FACTORYDECK_PORT', () => {
   });
 });
 
-describe('FACTORYDECK_INGEST_INTERVAL_SECONDS', () => {
+describe('FACTORYDECK_REFRESH_SECONDS', () => {
   const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
-  const interval = (value?: string): number =>
+  const seconds = (value?: string): number =>
     validateEnv(
       value === undefined
         ? { DATABASE_URL }
-        : { DATABASE_URL, FACTORYDECK_INGEST_INTERVAL_SECONDS: value },
-    ).FACTORYDECK_INGEST_INTERVAL_SECONDS;
+        : { DATABASE_URL, FACTORYDECK_REFRESH_SECONDS: value },
+    ).FACTORYDECK_REFRESH_SECONDS;
 
   it('defaults to 10, also when empty', () => {
-    expect(interval()).toBe(10);
-    expect(interval('')).toBe(10);
+    expect(seconds()).toBe(10);
+    expect(seconds('')).toBe(10);
   });
 
-  it('reads a whole number of at least 1', () => {
-    expect(interval('1')).toBe(1);
-    expect(interval('30')).toBe(30);
+  it('reads a whole number from 1 to 86400', () => {
+    expect(seconds('1')).toBe(1);
+    expect(seconds('30')).toBe(30);
+    expect(seconds('86400')).toBe(86_400);
   });
 
   it('rejects anything else', () => {
-    for (const value of ['0', '-5', '2.5', 'often']) {
-      expect(() => interval(value)).toThrow(
-        /FACTORYDECK_INGEST_INTERVAL_SECONDS/,
+    for (const value of ['0', '-5', '2.5', '86401', 'often', '  ']) {
+      expect(() => seconds(value)).toThrow(
+        /Invalid environment[\s\S]*FACTORYDECK_REFRESH_SECONDS/,
       );
     }
+  });
+
+  it('does not fall back to the removed interval variable', () => {
+    expect(
+      validateEnv({ DATABASE_URL, FACTORYDECK_INGEST_INTERVAL_SECONDS: '60' })
+        .FACTORYDECK_REFRESH_SECONDS,
+    ).toBe(10);
+  });
+});
+
+describe('removedVariableLines', () => {
+  const FROM_THE_CLI = 'sessions come from the CLI (factorydeck push)';
+  const CLAUDE = `CLAUDE_PROJECTS_DIR is no longer used: ${FROM_THE_CLI}.`;
+  const CODEX = `CODEX_SESSIONS_DIR is no longer used: ${FROM_THE_CLI}.`;
+  const INTERVAL = `FACTORYDECK_INGEST_INTERVAL_SECONDS is no longer used: ${FROM_THE_CLI}; pages reload every FACTORYDECK_REFRESH_SECONDS.`;
+
+  it('gives no line for a variable unset, empty or blank', () => {
+    expect(removedVariableLines({})).toEqual([]);
+    expect(
+      removedVariableLines({
+        CLAUDE_PROJECTS_DIR: '',
+        CODEX_SESSIONS_DIR: '  ',
+        FACTORYDECK_INGEST_INTERVAL_SECONDS: '\t',
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['CLAUDE_PROJECTS_DIR', '~/logs', CLAUDE],
+    ['CODEX_SESSIONS_DIR', 'relative/folder', CODEX],
+    ['FACTORYDECK_INGEST_INTERVAL_SECONDS', '0', INTERVAL],
+    ['FACTORYDECK_INGEST_INTERVAL_SECONDS', 'often', INTERVAL],
+  ])('gives the line of %s set to %j', (name, value, line) => {
+    expect(removedVariableLines({ [name]: value })).toEqual([line]);
+  });
+
+  it('gives one line per variable, in a fixed order', () => {
+    expect(
+      removedVariableLines({
+        FACTORYDECK_INGEST_INTERVAL_SECONDS: '10',
+        CODEX_SESSIONS_DIR: '/missing',
+        CLAUDE_PROJECTS_DIR: '/logs',
+      }),
+    ).toEqual([CLAUDE, CODEX, INTERVAL]);
   });
 });
 
@@ -174,30 +172,40 @@ describe('FACTORYDECK_COLLECT_INTERVAL_MINUTES', () => {
   });
 });
 
-describe('workflowConfigPath', () => {
-  const root = join(import.meta.dirname, '..', '..');
+describe('FACTORYDECK_CONFIG', () => {
+  it('is ignored without error, whatever it holds', () => {
+    const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
+    for (const value of [
+      '',
+      '  ',
+      'factorydeck.yml',
+      'config/fd.yml',
+      '~/fd.yml',
+      '/missing/fd.yml',
+    ]) {
+      const env = validateEnv({ DATABASE_URL, FACTORYDECK_CONFIG: value });
+      expect(env).toEqual(validateEnv({ DATABASE_URL }));
+      expect(env).not.toHaveProperty('FACTORYDECK_CONFIG');
+    }
+  });
+});
 
-  it('defaults to factorydeck.yml at the repository root, also when empty', () => {
-    expect(workflowConfigPath({})).toBe(join(root, 'factorydeck.yml'));
-    const env = validateEnv({
-      DATABASE_URL: 'postgres://user:secret@localhost:5434/factorydeck',
-      FACTORYDECK_CONFIG: '',
-    });
-    expect(workflowConfigPath(env)).toBe(join(root, 'factorydeck.yml'));
+describe('FACTORYDECK_SECRET_KEY', () => {
+  const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
+  const key = (value?: string): string | undefined =>
+    validateEnv(
+      value === undefined
+        ? { DATABASE_URL }
+        : { DATABASE_URL, FACTORYDECK_SECRET_KEY: value },
+    ).FACTORYDECK_SECRET_KEY;
+
+  it('counts an empty value as unset', () => {
+    expect(key()).toBeUndefined();
+    expect(key('')).toBeUndefined();
+    expect(key('  ')).toBeUndefined();
   });
 
-  it('uses FACTORYDECK_CONFIG, expanding a leading ~', () => {
-    expect(workflowConfigPath({ FACTORYDECK_CONFIG: '/etc/fd.yml' })).toBe(
-      '/etc/fd.yml',
-    );
-    expect(workflowConfigPath({ FACTORYDECK_CONFIG: '~/fd.yml' })).toBe(
-      join(homedir(), 'fd.yml'),
-    );
-  });
-
-  it('resolves a relative FACTORYDECK_CONFIG from the repository root', () => {
-    expect(workflowConfigPath({ FACTORYDECK_CONFIG: 'config/fd.yml' })).toBe(
-      join(root, 'config', 'fd.yml'),
-    );
+  it('keeps any other value, so an invalid key never stops the server', () => {
+    expect(key('too short')).toBe('too short');
   });
 });

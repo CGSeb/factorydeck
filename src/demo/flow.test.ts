@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { featureDetail } from '../features/query.ts';
+import { giveDemoTokens } from './projects.ts';
+import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { allocationIn } from '../features/usage.ts';
 import { issueKey } from '../features/values.ts';
@@ -27,8 +28,9 @@ beforeEach(async () => {
   const folder = await sessionsFolder();
   projects = await sessionsFolder();
   await writeDemoSessions(folder, NOW, projects);
-  await ingest(db, folder);
-  await collect(db, { hasFactory });
+  await storeAsLocalIngestion(db, folder);
+  await giveDemoTokens(db, projects);
+  await collect(db, await fakeCollection());
 });
 
 afterEach(async () => {
@@ -41,7 +43,6 @@ describe('demo flow', () => {
       db,
       { period: 'all', timeZone: 'UTC', now: NOW },
       DEFAULT_CONFIG,
-      hasFactory,
     );
     const added = flow.current.issues.filter(
       (issue) => issue.number >= mergedIssueNumber(0),
@@ -83,7 +84,7 @@ describe('demo flow', () => {
 
   it('gives merged issues calls after their first refused report, and one issue calls after a first report that passed', async () => {
     const [issues, usage, flow] = await Promise.all([
-      loadIssues(db, undefined, hasFactory, (issue, requests, state) => ({
+      loadIssues(db, undefined, (issue, requests, state) => ({
         merged: issueFacts(issue, requests, state).mergedAt !== null,
         key: issueKey(issue.project, issue.number),
         refusedAt: firstRefusal(requests),
@@ -94,7 +95,6 @@ describe('demo flow', () => {
         db,
         { period: 'all', timeZone: 'UTC', now: NOW },
         DEFAULT_CONFIG,
-        hasFactory,
       ),
     ]);
     const lastCall = (key: string): number => {

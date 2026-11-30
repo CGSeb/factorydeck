@@ -34,11 +34,11 @@ function query(overrides: Partial<ReportQuery> = {}): ReportQuery {
 }
 
 function report(overrides: Partial<ReportQuery> = {}): Promise<string> {
-  return frictionReport(db, query(overrides), DEFAULT_CONFIG, '/home/dev');
+  return frictionReport(db, query(overrides), DEFAULT_CONFIG);
 }
 
 function mark(overrides: Partial<ReportQuery> = {}): Promise<string> {
-  return markFrictionReport(db, query(overrides), DEFAULT_CONFIG, '/home/dev');
+  return markFrictionReport(db, query(overrides), DEFAULT_CONFIG);
 }
 
 let sequence = 0;

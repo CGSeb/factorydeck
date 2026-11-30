@@ -230,7 +230,6 @@ export const someBugs = bugList({
 export function bugsResponse(list: BugList): BugListResponse {
   return {
     status: 'ok',
-    updatedAt: BUGS_NOW.toISOString(),
     refreshSeconds: 3600,
     list,
   };

@@ -168,13 +168,9 @@ export const emptyOverview: OverviewData = {
   models: [],
 };
 
-export const UPDATED_AT = '2026-01-07T09:41:05.000Z';
-
 export function okResponse(overview: OverviewData): OverviewResponse {
   return {
     status: 'ok',
-    sessionsFolder: '/home/dev/.claude/projects',
-    updatedAt: UPDATED_AT,
     refreshSeconds: 3600,
     overview,
   };

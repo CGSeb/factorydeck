@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { Link } from 'react-router';
 import type { OverviewResponse, Period } from '../overview/types.ts';
-import type { RoleListResponse, RoleSourceFile } from '../roles/types.ts';
+import type { RoleListResponse } from '../roles/types.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -12,12 +13,17 @@ import {
   byTokensDescending,
   colorsOfModels,
   colorsOfRoles,
+  roleSourceSettings,
+  roleSourceText,
+  roleSourceTitle,
 } from './roles-view.ts';
+import { useProjectOptions } from './layout-outlet.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
 
 export interface RolesPageProps {
   loadRoles: LoadRoles;
   loadOverview: LoadOverview;
+  manager?: boolean | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -29,10 +35,24 @@ const page: CSSProperties = {
   gap: 'var(--fd-space-6)',
 };
 
-export function roleSourceText({ path, exists }: RoleSourceFile): string {
-  return exists
-    ? `Rules from ${path}`
-    : `No configuration file at ${path}: default roles of the factorydeck-skills workflows.`;
+function RoleSource({
+  project,
+  manager,
+}: {
+  project: string | undefined;
+  manager: boolean;
+}): ReactElement {
+  const projects = useProjectOptions();
+  const text = roleSourceText(project, projects);
+  const title = roleSourceTitle(project, projects);
+  const settings = manager ? roleSourceSettings(project) : undefined;
+  return settings === undefined ? (
+    <span title={title}>{text}</span>
+  ) : (
+    <Link className="fd-role-source-link" to={settings} title={title}>
+      {text}
+    </Link>
+  );
 }
 
 function ModelsContent({
@@ -78,6 +98,7 @@ function RolesContent({
 export function RolesPage({
   loadRoles,
   loadOverview,
+  manager = false,
 }: RolesPageProps): ReactElement {
   const [filters, setFilters] = useSkillFilters();
   const key = JSON.stringify(filters);
@@ -93,7 +114,11 @@ export function RolesPage({
       <PageHeader
         title="Roles"
         {...(response?.status === 'ok'
-          ? { summary: roleSourceText(response.config) }
+          ? {
+              summary: (
+                <RoleSource project={filters.project} manager={manager} />
+              ),
+            }
           : {})}
         pending={response === undefined}
         slot={

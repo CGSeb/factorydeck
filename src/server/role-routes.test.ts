@@ -6,6 +6,7 @@ import {
   unusedGitHost,
   unusedFeatures,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { type OverviewSource, createApp } from './app.ts';
 import type { RoleSource } from './role-routes.ts';
@@ -17,9 +18,7 @@ const down = (): Promise<boolean> => Promise.resolve(false);
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const sessions: SessionSource = {
@@ -49,7 +48,6 @@ const roles: RoleSource = {
     queries.push(query);
     return Promise.resolve(list);
   },
-  config: { path: '/work/factorydeck.yml', exists: true },
 };
 
 function app(checkDatabase = up) {
@@ -63,22 +61,21 @@ function app(checkDatabase = up) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: unusedStats,
   });
 }
 
 describe('GET /api/roles', () => {
-  it('answers the roles of the period and project, with the configuration file', async () => {
+  it('answers the roles of the period and project, without a configuration file', async () => {
     const response = await app().request(
       '/api/roles?period=30d&tz=UTC&project=%2Fwork%2Fapp',
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       list,
-      config: { path: '/work/factorydeck.yml', exists: true },
     });
     expect(queries.at(-1)).toEqual({
       period: '30d',

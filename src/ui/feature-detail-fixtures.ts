@@ -286,7 +286,6 @@ export const idleFeature: FeatureDetail = {
 export function featureResponse(feature: FeatureDetail): FeatureResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     feature,
   };

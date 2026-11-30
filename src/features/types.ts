@@ -133,7 +133,6 @@ export interface FeatureDetail {
 }
 
 interface Refresh {
-  updatedAt: string | null;
   refreshSeconds: number;
 }
 

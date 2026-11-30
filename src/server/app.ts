@@ -8,30 +8,39 @@ import {
   type OverviewResponse,
   isPeriod,
 } from '../overview/types.ts';
+import { accountRoutes } from './account-routes.ts';
+import { type AdminSource, adminRoutes } from './admin-routes.ts';
 import { type ApiContext, apiContext, isTimeZone } from './api-context.ts';
+import { bodySizeGuard, jsonBodyGuard, sessionGuard } from './auth-guard.ts';
+import { type AuthEnv, type AuthSource, authRoutes } from './auth-routes.ts';
 import { bugRoutes } from './bug-routes.ts';
+import { cliApprovalRoutes } from './cli-approval-routes.ts';
+import { type CliSource, cliRoutes } from './cli-routes.ts';
 import { type FeatureSource, featureRoutes } from './feature-routes.ts';
 import { frictionRoutes } from './friction-routes.ts';
+import { invitationAuthRoutes } from './invitation-routes.ts';
 import { type GitHostSource, gitHostRoutes } from './git-host-routes.ts';
 import type { DatabaseCheck } from './health.ts';
 import { type ProjectSource, projectRoutes } from './project-routes.ts';
+import { type ResetSource, resetRoutes } from './reset-routes.ts';
 import { type RoleSource, roleRoutes } from './role-routes.ts';
 import { type SessionSource, sessionRoutes } from './session-routes.ts';
 import { type SidebarSource, sidebarRoutes } from './sidebar-routes.ts';
 import { type SkillSource, skillRoutes } from './skill-routes.ts';
 import { type StatsSource, statsRoutes } from './stats-routes.ts';
+import { type TeamSource, teamRoutes } from './team-routes.ts';
 
 export interface OverviewSource {
   load: (query: OverviewQuery) => Promise<OverviewData>;
-  sessionsFolder: string;
   refreshSeconds: number;
-  updatedAt: () => Date | undefined;
 }
 
 export interface AppOptions {
   checkDatabase: DatabaseCheck;
+  schemaReady?: (() => boolean) | undefined;
   /** Folder of the built UI; when it holds no `index.html`, the UI is reported as not built. */
   uiDir: string;
+  publicUrl?: string | undefined;
   overview: OverviewSource;
   sessions: SessionSource;
   skills: SkillSource;
@@ -41,10 +50,39 @@ export interface AppOptions {
   gitHost: GitHostSource;
   stats: StatsSource;
   sidebar?: SidebarSource | undefined;
+  auth: AuthSource;
+  team?: TeamSource | undefined;
+  resets?: ResetSource | undefined;
+  admin?: AdminSource | undefined;
+  cli?: CliSource | undefined;
+}
+
+function mountAccounts(
+  app: Hono<AuthEnv>,
+  options: AppOptions,
+  context: ApiContext,
+): void {
+  if (options.team?.invitations !== undefined) {
+    app.route(
+      '/api/auth/invitation',
+      invitationAuthRoutes(options.team.invitations, context),
+    );
+  }
+  if (options.resets !== undefined) {
+    app.route('/api/auth/reset', resetRoutes(options.resets, context));
+  }
+  if (options.cli !== undefined) {
+    app.route('/api/auth/cli', cliApprovalRoutes(options.cli.logins));
+    app.route('/api/cli', cliRoutes(options.cli, context));
+    app.route('/api/account', accountRoutes(options.cli.connections, context));
+  }
+  app.route('/api/auth', authRoutes(options.auth, context));
+  app.route('/api/team', teamRoutes(options.team, context));
+  app.route('/api/admin', adminRoutes(options.admin, context));
 }
 
 function mountSections(
-  app: Hono,
+  app: Hono<AuthEnv>,
   options: AppOptions,
   context: ApiContext,
 ): void {
@@ -60,24 +98,35 @@ function mountSections(
   if (options.sidebar !== undefined) {
     app.route('/api/sidebar', sidebarRoutes(options.sidebar, context));
   }
+  mountAccounts(app, options, context);
 }
 
 /** The FactoryDeck HTTP app: the JSON API under `/api/`, the UI everywhere else. */
-export function createApp(options: AppOptions): Hono {
+export function createApp(options: AppOptions): Hono<AuthEnv> {
   const { checkDatabase, uiDir, overview } = options;
-  const app = new Hono();
-  const context = apiContext(
-    checkDatabase,
-    overview.refreshSeconds,
-    overview.updatedAt,
-  );
-  const { refreshSeconds, updatedAt, fromDatabase } = context;
+  const schemaReady = options.schemaReady ?? (() => true);
+  const app = new Hono<AuthEnv>();
+  const context = apiContext(checkDatabase, overview.refreshSeconds, {
+    schemaReady,
+    publicUrl: options.publicUrl,
+  });
+  const { refreshSeconds, fromDatabase } = context;
 
-  app.get('/api/health', async (c) =>
-    (await checkDatabase())
-      ? c.json({ status: 'ok', database: 'ok' })
-      : c.json({ status: 'degraded', database: 'unreachable' }, 503),
+  app.use(
+    '/api/*',
+    bodySizeGuard(),
+    jsonBodyGuard(),
+    sessionGuard(options.auth, context),
   );
+
+  app.get('/api/health', async (c) => {
+    if (!(await checkDatabase())) {
+      return c.json({ status: 'degraded', database: 'unreachable' }, 503);
+    }
+    return schemaReady()
+      ? c.json({ status: 'ok', database: 'ok' })
+      : c.json({ status: 'degraded', database: 'migrating' }, 503);
+  });
   app.get('/api/overview', async (c) => {
     const period = c.req.query('period');
     const timeZone = c.req.query('tz') ?? '';
@@ -92,8 +141,6 @@ export function createApp(options: AppOptions): Hono {
       const usage = await overview.load({ period, timeZone, project });
       return {
         status: 'ok',
-        sessionsFolder: overview.sessionsFolder,
-        updatedAt: updatedAt(),
         refreshSeconds,
         overview: usage,
       };

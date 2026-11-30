@@ -7,6 +7,8 @@ export const MAX_TEXT_LINES = 3;
 export const MAX_TAIL_LINES = 5;
 export const MAX_OUTPUT_LINES = 400;
 export const MAX_OUTPUT_LENGTH = 20_000;
+export const MAX_RESULT_LINES = 20;
+export const MAX_RESULT_LENGTH = 2000;
 
 const HIGH_SURROGATE_START = 0xd8_00;
 const HIGH_SURROGATE_END = 0xdb_ff;
@@ -40,7 +42,7 @@ export function cutTail(text: string, length: number): string {
   return `…${text.slice(start)}`;
 }
 
-function cutInput(text: string, home: string): string {
+export function cutInput(text: string, home: string): string {
   return cutHead(withHomeAsTilde(text, home), MAX_INPUT_LENGTH);
 }
 
@@ -118,12 +120,24 @@ export function fullOutput(text: string): string {
   return hidden === 0 ? body : `${earlierLines(hidden)}\n${body}`;
 }
 
-export function inputText(
+export function rawInputText(
+  input: unknown,
+  shellCommand: string | undefined,
+): string {
+  if (shellCommand !== undefined) return shellCommand;
+  if (typeof input === 'string') return input;
+  return JSON.stringify(input ?? null);
+}
+
+export type InputText = (
   input: unknown,
   shellCommand: string | undefined,
   home: string,
-): string {
-  if (shellCommand !== undefined) return cutInput(shellCommand, home);
-  if (typeof input === 'string') return cutInput(input, home);
-  return cutInput(JSON.stringify(input ?? null), home);
+) => string;
+
+export function textHead(text: string): string {
+  return cutHead(
+    nonBlankLines(text).slice(0, MAX_RESULT_LINES).join('\n'),
+    MAX_RESULT_LENGTH,
+  );
 }

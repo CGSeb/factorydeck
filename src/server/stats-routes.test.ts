@@ -14,15 +14,14 @@ import {
   unusedProjects,
   unusedRoles,
   unusedSkills,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { type OverviewSource, createApp } from './app.ts';
 import type { SessionSource } from './session-routes.ts';
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const sessions: SessionSource = {
@@ -122,6 +121,7 @@ function app(up = true) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: {
       autonomy: (query) => {
         queries.push(query);
@@ -165,7 +165,6 @@ describe('/api/stats/autonomy', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       autonomy,
     });
@@ -205,7 +204,6 @@ describe('/api/stats/quality', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       quality,
     });
@@ -245,7 +243,6 @@ describe('/api/stats/flow', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       flow,
     });
@@ -285,7 +282,6 @@ describe('/api/stats/waiting', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       waiting,
     });

@@ -9,10 +9,66 @@ import {
 import {
   byTokensDescending,
   colorsOfRoles,
+  roleSourceSettings,
+  roleSourceText,
+  roleSourceTitle,
   roleTotals,
   tokensPerThread,
 } from './roles-view.ts';
 import { splitTokens } from './token-fixtures.ts';
+
+describe('roleSourceText', () => {
+  const projects = [
+    { project: 'example-app', name: 'Example app' },
+    { project: 'example-lib', name: 'Example lib' },
+  ];
+
+  it('names each project with All projects', () => {
+    expect(roleSourceText(undefined, projects)).toBe('Rules of each project');
+  });
+
+  it('names the project chosen, by the name the project pill shows', () => {
+    expect(roleSourceText('example-lib', projects)).toBe(
+      'Rules of Example lib',
+    );
+  });
+
+  it('falls back to the project key while its name is unknown', () => {
+    expect(roleSourceText('example-api', [])).toBe('Rules of example-api');
+  });
+});
+
+describe('roleSourceTitle', () => {
+  const long = `Example ${'very '.repeat(12)}long app`;
+
+  it('gives the full name when the line cuts it at 60 characters', () => {
+    const projects = [{ project: 'example-app', name: long }];
+    expect(roleSourceText('example-app', projects)).toBe(
+      `Rules of ${long.slice(0, 60)}…`,
+    );
+    expect(roleSourceTitle('example-app', projects)).toBe(long);
+  });
+
+  it('gives none when the name fits, the name is unknown or with All projects', () => {
+    const projects = [{ project: 'example-app', name: 'Example app' }];
+    expect(roleSourceTitle('example-app', projects)).toBeUndefined();
+    expect(roleSourceTitle('example-api', projects)).toBeUndefined();
+    expect(roleSourceTitle(undefined, projects)).toBeUndefined();
+  });
+});
+
+describe('roleSourceSettings', () => {
+  it('links one project to its settings page, keeping it chosen', () => {
+    expect(roleSourceSettings('example app')).toBe(
+      '/projects/example%20app?project=example+app',
+    );
+  });
+
+  it('links nothing with All projects or for sessions of no project', () => {
+    expect(roleSourceSettings(undefined)).toBeUndefined();
+    expect(roleSourceSettings('unassigned')).toBeUndefined();
+  });
+});
 
 function usage(
   role: string,

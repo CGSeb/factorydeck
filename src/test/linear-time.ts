@@ -1,0 +1,2 @@
+export const LINEAR_TIME_LIMIT_MS = 10_000;
+export const LINEAR_TIME_TEST_TIMEOUT_MS = 30_000;

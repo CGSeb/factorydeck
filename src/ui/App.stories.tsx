@@ -1,44 +1,11 @@
-import { bugStatsLoaderOf } from './stats-bug-fixtures.ts';
-import {
-  collectionLoaderOf,
-  collectionResponse,
-  refresherOf,
-} from './git-host-fixtures.ts';
-import { bugsLoaderOf } from './bug-fixtures.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 import { chooseOption } from './components/select-test.ts';
 import { App } from './App.tsx';
-import {
-  deleterOf,
-  factoryLoaderOf,
-  factoryResponse,
-  oldApp,
-} from './factory-fixtures.ts';
-import { featureLoaderOf } from './feature-detail-fixtures.ts';
-import { featuresLoaderOf, someFeatures } from './feature-fixtures.ts';
-import { fixedLoader, okResponse, weekOverview } from './fixtures.ts';
-import { waitingLoaderOf } from './waiting-fixtures.ts';
+import { loaders } from './app-fixtures.ts';
+import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import { optionsOf } from './project-fixtures.ts';
-import { rolesLoader, someRoles } from './role-fixtures.ts';
-import {
-  detailLoader,
-  detailResponse,
-  listLoader,
-  sessionWithSubAgents,
-  someSessions,
-} from './session-fixtures.ts';
-import {
-  skillLoader,
-  skillsLoader,
-  someSkills,
-  writeSpecDetail,
-} from './skill-fixtures.ts';
-import { flowLoaderOf } from './flow-fixtures.ts';
-import { autonomyLoaderOf, qualityLoaderOf } from './stats-fixtures.ts';
-import { frictionsLoaderOf } from './frictions-fixtures.ts';
-import { occurrencesLoaderOf, outputLoaderOf } from './occurrence-fixtures.ts';
 
 const meta = {
   component: App,
@@ -54,30 +21,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-const loaders = {
-  loadOverview: fixedLoader(() => okResponse(weekOverview)),
-  loadSessions: listLoader(someSessions),
-  loadSession: detailLoader(detailResponse(sessionWithSubAgents)),
-  loadSkills: skillsLoader(someSkills),
-  loadSkill: skillLoader(writeSpecDetail),
-  loadRoles: rolesLoader(someRoles),
-  loadFeatures: featuresLoaderOf(someFeatures),
-  loadFeature: featureLoaderOf(),
-  loadBugs: bugsLoaderOf(),
-  loadFactory: factoryLoaderOf(factoryResponse()),
-  deleteProject: deleterOf('deleted'),
-  loadCollection: collectionLoaderOf(collectionResponse()),
-  refreshCollection: refresherOf(collectionResponse()),
-  loadAutonomy: autonomyLoaderOf(),
-  loadQuality: qualityLoaderOf(),
-  loadFrictions: frictionsLoaderOf(),
-  loadOccurrences: occurrencesLoaderOf(),
-  loadOutput: outputLoaderOf(),
-  loadFlow: flowLoaderOf(),
-  loadBugStats: bugStatsLoaderOf(),
-  loadWaiting: waitingLoaderOf(),
-};
 
 export const Home: Story = {
   args: loaders,
@@ -217,7 +160,7 @@ export const Features: Story = {
 export const NoSessionYet: Story = {
   args: {
     ...loaders,
-    loadFactory: factoryLoaderOf(factoryResponse([], false)),
+    loadFactory: factoryLoaderOf(factoryResponse(false)),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -231,31 +174,9 @@ export const NoSessionYet: Story = {
       'Roles',
     ]) {
       await userEvent.click(canvas.getByRole('link', { name: section }));
-      await expect(
-        await canvas.findByRole('heading', {
-          name: 'Install the factory in a project',
-        }),
-      ).toBeVisible();
+      await expect(await canvas.findByText('No project yet')).toBeVisible();
       await expect(canvas.queryByRole('table')).toBeNull();
     }
-  },
-};
-
-export const FactoryNotFound: Story = {
-  args: {
-    ...loaders,
-    loadFactory: factoryLoaderOf(factoryResponse([oldApp])),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(/Factory configuration not found for Old App/),
-    ).toBeVisible();
-    await userEvent.click(canvas.getByRole('link', { name: 'Sessions' }));
-    await expect(
-      canvas.getByText(/Factory configuration not found for Old App/),
-    ).toBeVisible();
-    await canvas.findByText('3 sessions');
   },
 };
 
@@ -264,7 +185,6 @@ export const OneProjectAcrossPages: Story = {
     ...loaders,
     loadFactory: factoryLoaderOf(
       factoryResponse(
-        [],
         true,
         optionsOf(['/home/dev/example-app', '/home/dev/example-lib']),
       ),

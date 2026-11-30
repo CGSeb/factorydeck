@@ -4,11 +4,9 @@ import { apiCall, session, subAgent } from '../db/schema.ts';
 import { usageOverview } from '../overview/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import {
-  DEFAULT_CONFIG,
-  type WorkflowConfig,
-  parseWorkflowConfig,
-} from './config.ts';
+import { DEFAULT_CONFIG, type WorkflowConfig } from './config.ts';
+import { roleRule, withRoles, withWorkItems } from '../test/role-rules.ts';
+import { DEFAULT_WORK_ITEM_RULES } from './default-work-items.ts';
 import { listRoles } from './query.ts';
 import type { RoleUsage } from './types.ts';
 
@@ -17,26 +15,16 @@ const RECENT = new Date('2026-03-12T10:00:00Z');
 const OLD = new Date('2026-01-05T09:00:00Z');
 const state = { inactiveAfterMinutes: 30, now: NOW };
 
-const config: WorkflowConfig = parseWorkflowConfig(
+const config: WorkflowConfig = withRoles(
   [
-    'version: 1',
-    'roles:',
-    '  - name: builder',
-    "    description: '^Build '",
-    '  - name: checker',
-    "    description: 'review'",
-    "    agent_type: '^Explore$'",
-    '  - name: reviewer',
-    "    description: '^Review '",
-    '  - name: Explore',
-    "    description: '^Search '",
-    'projects:',
-    '  /work/lib/:',
-    '    work_items:',
-    '      - from: branch',
-    "        pattern: '^[a-z]+/(\\d+)-'",
-  ].join('\n'),
-  '/configs/factorydeck.yml',
+    roleRule('builder', '^Build '),
+    roleRule('checker', 'review', '^Explore$'),
+    roleRule('reviewer', '^Review '),
+    roleRule('Explore', '^Search '),
+  ],
+  withWorkItems([...DEFAULT_WORK_ITEM_RULES], {
+    '/work/lib': [{ from: 'branch', pattern: '^[a-z]+/(\\d+)-' }],
+  }),
 );
 
 let db: Database;
@@ -97,7 +85,7 @@ beforeAll(async () => {
     },
     {
       id: 'none-1',
-      project: 'unassigned',
+      project: '/work/notes',
       title: 'Explain',
       gitBranch: '',
       firstAt: RECENT,
@@ -182,7 +170,7 @@ describe('listRoles', () => {
     expect(list.projects).toEqual([
       { project: '/work/app', name: 'app' },
       { project: '/work/lib', name: 'lib' },
-      { project: 'unassigned', name: 'unassigned' },
+      { project: '/work/notes', name: 'notes' },
     ]);
   });
 
@@ -202,11 +190,11 @@ describe('listRoles', () => {
     });
   });
 
-  it('falls back to the sub-agent types with roles: []', async () => {
+  it('falls back to the sub-agent types with an empty list of role rules', async () => {
     const list = await listRoles(
       db,
       { period: 'all', timeZone: 'UTC', now: NOW },
-      parseWorkflowConfig('version: 1\nroles: []\n', '/f.yml'),
+      withRoles([]),
     );
     expect(byRole(list.roles)).toEqual({
       main: [3, 4],

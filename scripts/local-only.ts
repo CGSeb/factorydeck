@@ -1,0 +1,4 @@
+export const LOCAL_ONLY = {
+  FACTORYDECK_HOST: '127.0.0.1',
+  FACTORYDECK_PUBLIC_URL: '',
+};

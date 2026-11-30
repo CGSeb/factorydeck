@@ -1,37 +1,29 @@
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { roleRule, workItemRules } from '../test/role-rules.ts';
 import { summarizeRoles } from './query.ts';
+import type { StoredWorkItemRule } from './default-work-items.ts';
 import {
   DEFAULT_CONFIG,
   DEFAULT_RULES,
   type WorkflowRules,
-  loadWorkflowConfig,
-  parseWorkflowConfig,
   roleOf,
-  rulesFor,
   workItemOf,
 } from './config.ts';
 
-function rulesOf(text: string): WorkflowRules {
-  return rulesFor(parseWorkflowConfig(text, '/configs/factorydeck.yml'), '/p');
+function rulesOf(...workItems: StoredWorkItemRule[]): WorkflowRules {
+  return { ...DEFAULT_RULES, workItems: workItemRules(...workItems) };
 }
 
 describe('roleOf', () => {
-  const rules = rulesOf(
-    [
-      'version: 1',
-      'roles:',
-      '  - name: builder',
-      "    description: '^build '",
-      '  - name: checker',
-      "    description: 'check'",
-      "    agent_type: '^general-purpose$'",
-      '  - name: reviewer',
-      "    description: '^Review '",
-      '  - name: builder',
-      "    description: '^Worker for '",
-    ].join('\n'),
-  );
+  const rules: WorkflowRules = {
+    ...DEFAULT_RULES,
+    roles: [
+      roleRule('builder', '^build '),
+      roleRule('checker', 'check', '^general-purpose$'),
+      roleRule('reviewer', '^Review '),
+      roleRule('builder', '^Worker for '),
+    ],
+  };
 
   it('takes the first matching rule, case-insensitively', () => {
     expect(roleOf(rules, { agentType: 'x', description: 'Build #3 now' })).toBe(
@@ -198,9 +190,7 @@ describe('workItemOf', () => {
   });
 
   it('reads the branch with a branch rule', () => {
-    const rules = rulesOf(
-      "version: 1\nwork_items:\n  - from: branch\n    pattern: '^[a-z]+/(\\d+)-'\n",
-    );
+    const rules = rulesOf({ from: 'branch', pattern: '^[a-z]+/(\\d+)-' });
     expect(
       workItemOf(rules, { branch: 'feat/52-export', title: 'Fix #9' }),
     ).toBe(52);
@@ -208,49 +198,10 @@ describe('workItemOf', () => {
 
   it('skips a capture that is not a positive whole number', () => {
     const rules = rulesOf(
-      [
-        'version: 1',
-        'work_items:',
-        '  - from: title',
-        "    pattern: 'issue (\\w+)'",
-        '  - from: title',
-        "    pattern: '#(\\d+)'",
-      ].join('\n'),
+      { from: 'title', pattern: 'issue (\\w+)' },
+      { from: 'title', pattern: '#(\\d+)' },
     );
     expect(workItemOf(rules, { branch: '', title: 'issue abc #0' })).toBe(null);
     expect(workItemOf(rules, { branch: '', title: 'issue abc #5' })).toBe(5);
-  });
-});
-
-describe('factorydeck.example.yml', () => {
-  it('is a valid configuration with the default roles', () => {
-    const path = join(
-      import.meta.dirname,
-      '..',
-      '..',
-      'factorydeck.example.yml',
-    );
-    const config = loadWorkflowConfig(path);
-    expect(config.exists).toBe(true);
-    expect(config.rules.roles.map((rule) => rule.name)).toEqual([
-      'builder',
-      'reviewer',
-      'shipper',
-      'reworker',
-      'spec-checker',
-      'debugger',
-      'bug-checker',
-    ]);
-    const role = (description: string): string =>
-      roleOf(config.rules, { agentType: 'general-purpose', description });
-    expect(role('Worker for #23')).toBe('builder');
-    expect(role('Review #23')).toBe('reviewer');
-    expect(role('Ship #23')).toBe('shipper');
-    expect(role('Rebase #23')).toBe('reworker');
-    expect(role('Run check-spec on 006')).toBe('spec-checker');
-    expect(role('Debug #23')).toBe('debugger');
-    expect(role('check-bug #23')).toBe('bug-checker');
-    expect(config.rules.workItems).toEqual(DEFAULT_RULES.workItems);
-    expect(config.rules.roles).toEqual(DEFAULT_RULES.roles);
   });
 });

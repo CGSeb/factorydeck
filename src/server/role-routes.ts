@@ -1,21 +1,15 @@
 import { Hono } from 'hono';
-import type {
-  RoleList,
-  RoleListResponse,
-  RoleQuery,
-  RoleSourceFile,
-} from '../roles/types.ts';
+import type { RoleList, RoleListResponse, RoleQuery } from '../roles/types.ts';
 import type { ApiContext } from './api-context.ts';
 import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
 
 export interface RoleSource {
   list: (query: RoleQuery) => Promise<RoleList>;
-  config: RoleSourceFile;
 }
 
 export function roleRoutes(
   roles: RoleSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -25,10 +19,8 @@ export function roleRoutes(
       const list = await roles.list(query);
       return {
         status: 'ok',
-        updatedAt: updatedAt(),
         refreshSeconds,
         list,
-        config: roles.config,
       };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);

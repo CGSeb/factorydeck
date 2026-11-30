@@ -3,7 +3,7 @@ import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
 import type { LabelChange, SerenityReport } from '../git-host/types.ts';
 import { waitingIssues } from '../stats/waiting.ts';
-import { createTestDatabase } from '../test/postgres.ts';
+import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
   unusedFeatures,
   unusedGitHost,
@@ -11,11 +11,17 @@ import {
   unusedRoles,
   unusedSkills,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { createApp } from './app.ts';
 
 const APP = '/work/app';
-const OTHER = '/work/no-factory';
+const OTHER = '/work/no-project';
+const NO_PROJECT_REMOTE = 'github.com/example-org/no-project';
+
+function remoteOf(root: string): string {
+  return root === OTHER ? NO_PROJECT_REMOTE : testRemote(root);
+}
 const CREATED = new Date('2026-03-01T00:00:00Z');
 const LABELS = {
   ready: 'agent:ready',
@@ -54,7 +60,7 @@ async function seed({
   reports = [],
 }: Seed): Promise<void> {
   await db.insert(gitHostIssue).values({
-    project,
+    remote: remoteOf(project),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -67,7 +73,7 @@ async function seed({
   });
   if (reports.length === 0) return;
   await db.insert(gitHostRequest).values({
-    project,
+    remote: remoteOf(project),
     number: 100 + number,
     title: `Request ${String(number)}`,
     state: 'open',
@@ -87,7 +93,7 @@ beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   await db.insert(gitHostProject).values(
     [APP, OTHER].map((project) => ({
-      project,
+      remote: remoteOf(project),
       gitHost: 'github',
       syncedFrom: CREATED,
       stageLabels: LABELS,
@@ -123,16 +129,12 @@ afterAll(async () => {
 });
 
 function app() {
-  const hasFactory = (project: string): Promise<boolean> =>
-    Promise.resolve(project !== OTHER);
   return createApp({
     checkDatabase: () => Promise.resolve(true),
     uiDir: '/nonexistent/factorydeck-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs/claude',
       refreshSeconds: 10,
-      updatedAt: () => undefined,
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),
@@ -143,9 +145,10 @@ function app() {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: {
       ...unusedStats,
-      waiting: (project) => waitingIssues(db, project, hasFactory),
+      waiting: (project) => waitingIssues(db, project),
     },
   });
 }
@@ -168,6 +171,7 @@ describe('GET /api/stats/waiting on the database', () => {
             kind: 'bug',
             reasons: ['blocked', 'spec-question', 'below-threshold'],
             since: '2026-03-04T00:00:00.000Z',
+            score: 70,
           },
           {
             project: APP,
@@ -180,14 +184,16 @@ describe('GET /api/stats/waiting on the database', () => {
         ],
       },
     });
+    const issues = (body as { waiting: { issues: object[] } }).waiting.issues;
+    expect(issues[1]).not.toHaveProperty('score');
   });
 
-  it('leaves out projects without the factory with every project', async () => {
+  it("leaves out the git host data of a remote that is no project's with every project", async () => {
     const response = await app().request('/api/stats/waiting');
-    const body: unknown = await response.json();
+    const body = (await response.json()) as { waiting: { issues: object[] } };
     expect(body).toMatchObject({
       waiting: { issues: [{ number: 2 }, { number: 1 }] },
     });
-    expect(JSON.stringify(body)).not.toContain(OTHER);
+    expect(JSON.stringify(body.waiting.issues)).not.toContain(OTHER);
   });
 });

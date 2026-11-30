@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { listRoles } from '../roles/query.ts';
 import { sessionDetail } from '../sessions/query.ts';
@@ -19,7 +19,7 @@ beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
   const folder = await sessionsFolder();
   await writeDemoSessions(folder, NOW, await sessionsFolder());
-  await ingest(db, folder, { wsl: false });
+  await storeAsLocalIngestion(db, folder, { wsl: false });
 });
 
 afterEach(async () => {

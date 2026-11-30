@@ -15,6 +15,7 @@ import {
   unusedGitHost,
   unusedFeatures,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { databaseCheck } from './health.ts';
 
@@ -32,6 +33,7 @@ const unused = {
   features: unusedFeatures,
   projects: unusedProjects,
   gitHost: unusedGitHost,
+  auth: signedInAuth,
   stats: unusedStats,
 };
 
@@ -67,9 +69,7 @@ const source: OverviewSource = {
     queries.push(query);
     return Promise.resolve(usage);
   },
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 describe('GET /api/health', () => {
@@ -183,8 +183,6 @@ describe('GET /api/overview', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      sessionsFolder: '/logs/claude',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       overview: usage,
     });
@@ -260,7 +258,7 @@ describe('GET /api/overview', () => {
     const app = createApp({
       checkDatabase: databaseCheck(db),
       uiDir: builtUi,
-      overview: { ...source, load: (query) => overviewData(db, query, up) },
+      overview: { ...source, load: (query) => overviewData(db, query) },
       sessions: sessionSource,
       ...unused,
     });

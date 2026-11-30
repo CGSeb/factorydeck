@@ -60,7 +60,7 @@ export const MAIN_FRICTIONS: readonly DemoFriction[] = [
   {
     hooks: [
       `[node ${homedir()}/.claude/hooks/before-stop.ts]: ${STOP_REASON}`,
-      STOP_REASON,
+      `[pnpm lint]: ${STOP_REASON}`,
     ],
   },
   { compaction: 'auto', tokens: [158_000, 11_000] },
@@ -86,7 +86,12 @@ export const WORKER_FRICTIONS: readonly DemoFriction[] = [
     tool: 'Edit',
     result: '<tool_use_error>String to replace not found in file.',
   },
-  { hooks: ['[pnpm check]: fixture: checks fail'] },
+  {
+    hooks: [
+      '[pnpm check]: fixture: checks fail',
+      'fixture: a hook with no command refused to stop',
+    ],
+  },
   { compaction: 'auto', tokens: [140_000, 9_000] },
 ];
 

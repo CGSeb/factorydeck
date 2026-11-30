@@ -1,7 +1,7 @@
 import type { OverviewResponse, Period } from '../overview/types.ts';
 
 export const UNREACHABLE_MESSAGE =
-  'Database unreachable. Start it with pnpm db:up.';
+  'Database unreachable. Try again in a moment.';
 
 export type LoadOverview = (
   period: Period,

@@ -3,8 +3,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitHostProject } from '../db/schema.ts';
 import { FACTORY_WORKFLOW, reopenedOnce } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { T1, T2, addProject, calls, ghRequest } from '../test/git-host.ts';
+import {
+  T1,
+  T2,
+  addProject,
+  calls,
+  ghRequest,
+  remoteOfRoot,
+} from '../test/git-host.ts';
 import {
   closed,
   comment,
@@ -15,6 +21,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
+import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { collect, collectSummary } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -73,7 +80,9 @@ describe('issue stage', () => {
     const file = join(root, 'docs', 'agents', 'factory.yml');
     const config = await readFile(file, 'utf8');
     await writeFile(file, config.replace('    review: agent:review\n', ''));
-    const result = await collect(ctx.db(), { hasFactory });
+    const result = await collect(ctx.db(), {
+      ...(await fakeCollection()),
+    });
     expect(collectSummary(result)).toEqual([
       'Collected 0 projects: 0 issues and 0 pull or merge requests updated.',
       'Could not read GitHub for app: docs/agents/factory.yml has no issues.labels.review.',
@@ -114,12 +123,12 @@ describe('upgrade', () => {
       .db()
       .insert(gitHostProject)
       .values({
-        project: root,
+        remote: await remoteOfRoot(ctx.db(), root),
         gitHost: 'github',
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
       });
-    await collect(ctx.db(), { hasFactory });
+    await collect(ctx.db(), await fakeCollection());
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     expect(await outcomeOf(root, 1)).toMatchObject({

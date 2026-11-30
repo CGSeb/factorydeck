@@ -1,14 +1,16 @@
 # Frictions
 
-`/frictions` shows where the agents stumbled in the period, so the person knows what to fix in their tools, permissions or instructions: tool errors and checks that stopped an agent from finishing, by category, tool, command, role and issue, with the latest occurrences read from the logs.
+`/frictions` shows where the agents stumbled in the period, so the person knows what to fix in their tools, permissions or instructions: tool errors and checks that stopped an agent from finishing, by category, tool, command, role and issue, with the latest occurrences from their stored details.
 
 ## What is recorded
 
-`pnpm ingest` records each friction with its thread, time and coding agent, never the text of an error or a command. Kinds and categories are the same for every agent; each agent's log format has its own reader.
+The [log readers](data.md#session-logs) record each friction with its thread, time and coding agent; the friction itself never holds the text of an error or a command (the details a [CLI](cli.md#frictions) sends are stored apart). Kinds and categories are the same for every agent; each agent's log format has its own reader.
 
 - **Tool error** (`tool-error`): a tool call whose result reports an error. Fields: the tool's name as the log writes it (`Bash`, `Edit`, `mcp__server__tool`; `unknown` when its call is not found), a category, and for a shell command its program, exit code and the SHA-256 of the trimmed command.
-- **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`).
+- **Stop blocked** (`stop-blocked`): a hook that refused to let the agent end its turn, one per refusing hook, with the hook's command (home folder written `~`), empty when the hook entry names none; those form one group.
 - **Compaction** (`compaction`): the conversation was compacted, with its trigger (`auto`, `manual`) and the tokens before and after when the log gives them. Compactions are recorded but are not frictions: only [Context peaks](#context-peaks) reads them.
+
+A friction sent by `factorydeck push` also carries its details: the command or input, the output and the hook's message its occurrences show, cleaned as the [occurrences](#occurrences) describe (see [Frictions](cli.md#frictions) of the CLI). Known secret formats are masked before a friction leaves the machine; others are sent as written.
 
 A friction belongs to its thread, and takes the role and work item its calls get there; in a main thread split by [markers](roles-and-work-items.md#work-item-marker), the marker in force at its time.
 
@@ -34,7 +36,7 @@ The header `Frictions` says `<n> frictions · <r> per 100 API calls` (one decima
 
 - `Kind`: `All`, `Tool errors`, `Stop blocked`, each with its count. URL parameter `kind` (`tool-error`, `stop-blocked`); another value means `All`.
 - `Role`: `All`, then one pill per role with a thread that has a call in the period, with its frictions, sorted by frictions then name, `unassigned` last. URL parameter `role`, matched exactly. With a role, every figure counts only that role's threads, calls and frictions, and `By role` is left out.
-- `session=<id>`, or `issue=<n>` with `project=<root>`, opened from the [session page](sessions.md#session-page) or the [issue page](features.md#summary): a chip `Session: <title>` or `Issue: #<n> <title>` with a remove button (`Remove filter`). Every figure then counts that session's or issue's frictions, calls and threads only; `session` wins over `issue`; `issue` without `project` or not a positive whole number is ignored. An unknown session or issue shows its chip with the raw value and `No activity in this period.`
+- `session=<id>`, or `issue=<n>` with `project=<slug>`, opened from the [session page](sessions.md#session-page) or the [issue page](features.md#summary): a chip `Session: <title>` or `Issue: #<n> <title>` with a remove button (`Remove filter`). Every figure then counts that session's or issue's frictions, calls and threads only; `session` wins over `issue`; `issue` without `project` or not a positive whole number is ignored. An unknown session or issue shows its chip with the raw value and `No activity in this period.`
 
 All filters combine. Changing one closes every open row.
 
@@ -51,7 +53,7 @@ One full-width column, in this order; a block left out leaves no gap:
 - **By tool**: `Tool`, `Errors`, `Main category`, `Threads`, sorted by errors then name.
 - **Failed commands** (category `command-failed`): `Program` (`—` for none), `Failures`, `Exit codes` (distinct, ascending, at most 5 then `, …`), `Distinct commands`, sorted by failures then program.
 - **Repeated failures**: one row per thread and command with 3 failures or more: `Program`, `Failures`, `Role`, `Issue`, `Session`, `Last`. With none: `No command failed 3 times in one thread.`
-- **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip), `Blocks`, `Sessions`, `Last`.
+- **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip; `—` without a command), `Blocks`, `Sessions`, `Last`.
 - **By role**: `Role`, `Threads` (as `/roles` counts them), `Frictions`, `Per thread` (one decimal), `Main kind`; sorted by per thread, then frictions, then name.
 - **Issues with the most frictions**: `Issue`, `Project` (only with `All projects`), `Stage`, `Frictions`, `Repeated failures`; sorted by frictions then number; left out under an issue filter.
 - **Context peaks** (with `All` only).
@@ -74,7 +76,10 @@ Each occurrence shows its date and time, role, issue and session, then:
 
 Texts are cleaned (colour codes, the `<tool_use_error>` tag, the `Exit code` line, Codex's output header, a last `Shell cwd was reset to <path>` line), with the home folder written `~`, and cut at 300 characters (`…` at the start of a tail, at the end of a head). When there is more, `Show full output` opens the whole cleaned text in a box at most 20 lines high; past 400 lines or 20,000 characters it keeps the end, after `… <n> earlier lines not shown.`
 
-Texts are read from the session log at each request, line by line up to the record, and never written to the database, a cache, a file or the server's output. When the log or the record is gone: `The session log is no longer on this computer.`
+Occurrences read the server's database only, never a session log. A friction [sent by a CLI](cli.md#frictions) may hold its command or input, output and message as `details`, stored in `friction_detail`; stored texts are never written to the server's output.
+
+- With **stored details**, the occurrence shows them from the stored texts as they are: the command or input, `Exit code <n>` when known, and the excerpt of the output or message (for another tool and a stop block, the first 3 non-empty lines of the stored head, or of the output when there is no head). `Show full output` shows when the stored output holds more than the excerpt, and opens the stored output as it is. Should the server answer that it has no details for it after all, the box says `No details were sent for this friction.` A stored output that starts with `… <n> earlier lines not shown.` can show that line in its excerpt.
+- **Without stored details** (a friction stored by the local ingestion of a [version before 2.0](data.md#data-stored-by-earlier-versions), or sent by a CLI too old to send them, or one the CLI could not give any), it shows `Exit code <n>` for a shell error when known, then `No details were sent for this friction.` in place of its command and message, and never `Show full output`.
 
 ## Report
 
@@ -86,19 +91,21 @@ A Markdown report of every friction of the selection, for one project, to paste 
 - Under each of the first 20 groups of that order, `### Occurrences`: up to 3, latest first (for a reported group, only those after the latest report that held it), each the latest of a distinct command (another tool: a distinct input, among its 30 latest frictions; a stop block: any), filled with the next latest ones. Each has a `#### <date time> · <role> · <issue or unassigned> · <session title> (<session id>)` line, then:
   - a shell error: its command in a `bash` fence (up to 2000 characters), `Exit code <n>` when known, the last 40 non-empty lines of its output in a `text` fence (up to 4000 characters, `…` at the start past that), or `No output.`;
   - another tool: its input as compact JSON in a `json` fence (up to 2000 characters; an input recorded as plain text is written as a JSON string) and the first 20 non-empty lines of its result in a `text` fence (up to 2000 characters);
-  - a stop block: the hook's message, first 20 non-empty lines, in a `text` fence.
+  - a stop block: the hook's message, first 20 non-empty lines, in a `text` fence (up to 2000 characters).
 
-  Texts are cleaned as the [occurrences](#occurrences) are. A fence is one backtick longer than the longest run of backticks in its text, and at least three. When the log or the record is gone: `The session log is no longer on this computer.`
+  Each occurrence takes its texts from its stored details, as the [occurrences](#occurrences) do. For a shell error, they are its command and the tail of its stored output (which can start with `… <n> earlier lines not shown.`); for another tool, its input and the head of its stored head, or of its stored output when there is no head; for a stop block, the head of its stored message head. Whether a tool error is a shell error comes from its recorded tool, as for its group, never from the `shell` the CLI sent. The distinct commands and inputs that choose the occurrences are read from the same texts; a friction without details can be chosen like any other.
+
+  Stored texts arrive cleaned and masked by the CLI. A fence is one backtick longer than the longest run of backticks in its text, and at least three. Without stored details: `Exit code <n>` for a shell error when known, then `No details were sent for this friction.` Groups and their keys are built from recorded fields, so frictions with and without details share groups and tags.
 
 - Past 20 groups: `<k> more groups are listed without occurrences.`
 - `## Reported before, not seen since`: the reported groups with no friction since, which leave `## Groups` and have no section; one line each, ``- `<key>` · reported on <date time> · <frictions> before``, sorted by frictions then key. Left out when empty. When every group of the selection is there, the report has no `## Groups`.
 - `## Context`: `Median context peak: <tokens> · <k> of <n> threads compacted`, as on the page; left out under a kind.
 
-Texts are read from the session logs at each request and never written to the database, a cache, a file or the server's output.
+Texts come from the stored details; the report writes them nowhere.
 
 ### Reported frictions
 
-`Copy and mark as reported` records a **report**: its time, the project, the period, the filters (kind, role, session, issue) and each group of the selection with its key and frictions. It never holds a text of an error, a command, an output or a hook message: only the keys, which hold only recorded fields, and the counts. Reports are kept with no limit, and deleting a session does not delete them. A report is recorded even when the selection has no friction (it then holds no group).
+`Copy and mark as reported` records a **report**: its time, the project, the period, the filters (kind, role, session, issue) and each group of the selection with its key and frictions. It never holds a text of an error, a command, an output or a hook message: only the keys, which hold only recorded fields, and the counts. Reports are kept with no limit, and deleting a session does not delete them; [removing a project](projects.md#removing-a-project) deletes its reports. A report is recorded even when the selection has no friction (it then holds no group).
 
 Each later report of the same project tags each group, on its `## Groups` row and as the first line of its section:
 
@@ -110,7 +117,7 @@ Every earlier report of the project counts, whatever its filters and period. Tag
 ## API
 
 - `GET /api/frictions` with `period`, `tz`, `project`, `kind`, `role`, `session`, `issue`: the header figures, the kind and role counts, the trend as `unit` and `buckets`, every table, the context peaks, and `lastReportAt`, the time of the latest report marked for `project` (`null` when none was, or without `project`).
-- `GET /api/frictions/occurrences`: the same parameters plus the table and the row (`<session>/<sub-agent>/<command hash>` for a repeated failure); at most 5 occurrences, each with its `id`, `exitCode`, texts and `hasMore`. A row that cannot exist answers 400; a row with no friction, an empty list.
+- `GET /api/frictions/occurrences`: the same parameters plus the table and the row (`<session>/<sub-agent>/<command hash>` for a repeated failure); at most 5 occurrences, each with its `id`, `exitCode`, texts, `hasMore` and `details`: `stored` (texts built from the details a CLI sent) or `none` (no stored details: `texts` `null`, `hasMore` `false`). A row that cannot exist answers 400; a row with no friction, an empty list.
 - `GET /api/frictions/report` with the parameters of `GET /api/frictions`: the [report](#report) as `text/markdown; charset=utf-8`. Without `project`, or with an empty one, it answers 400; with the database unreachable, as `GET /api/frictions` does. It writes nothing anywhere.
 - `POST /api/frictions/reports` with the same parameters: records a [report](#reported-frictions) and answers the same Markdown as `GET /api/frictions/report`, with the tags of the reports recorded before it. Without `project`, or with an empty one, it answers 400 and records nothing; with the database unreachable, as `GET /api/frictions` does.
-- `GET /api/frictions/<id>/output`: the full cleaned text of one tool error or stop block. A non-positive `id` answers 400, an unknown one or a compaction 404. No file path is ever taken from the request.
+- `GET /api/frictions/<id>/output`: the stored output of one tool error or stop block, as it is, as `{ "status": "ok", "gone": false, "text": "…" }`, or `{ "status": "ok", "gone": true }` for one without stored details. A non-positive `id` answers 400, an unknown one or a compaction 404. No file path is ever taken from the request.

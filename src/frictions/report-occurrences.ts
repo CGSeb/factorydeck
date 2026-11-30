@@ -3,19 +3,21 @@ import {
   cutHead,
   cutTail,
   nonBlankLines,
+  textHead,
 } from './log-texts.ts';
-import type { LogTexts } from './occurrence-types.ts';
+import { NO_DETAILS, type StoredTexts } from './occurrence-types.ts';
 import { UNASSIGNED_ISSUE } from './report-groups.ts';
 
-export const GONE = 'The session log is no longer on this computer.';
 export const NO_OUTPUT = 'No output.';
 export const MAX_OUTPUT_TAIL_LINES = 40;
 export const MAX_OUTPUT_TAIL_LENGTH = 4000;
-export const MAX_RESULT_LINES = 20;
-export const MAX_RESULT_LENGTH = 2000;
 
 export const SEPARATOR = ' · ';
 const MIN_FENCE = 3;
+
+export type ReportTexts =
+  | { kind: 'tool-error'; input: string; output: string }
+  | { kind: 'stop-blocked'; message: string };
 
 export interface ReportOccurrence {
   at: string;
@@ -25,7 +27,7 @@ export interface ReportOccurrence {
   sessionTitle: string;
   shell: boolean;
   exitCode: number | null;
-  texts: LogTexts | null;
+  texts: ReportTexts | null;
 }
 
 function longestRun(text: string, mark: string): number {
@@ -61,10 +63,6 @@ export function issueLabel(
     : `#${String(number)} ${known}`;
 }
 
-function headLines(text: string, lines: number): string {
-  return nonBlankLines(text).slice(0, lines).join('\n');
-}
-
 export function outputTail(output: string): string {
   return cutTail(
     nonBlankLines(output).slice(-MAX_OUTPUT_TAIL_LINES).join('\n'),
@@ -72,12 +70,24 @@ export function outputTail(output: string): string {
   );
 }
 
-export function resultHead(output: string): string {
-  return cutHead(headLines(output, MAX_RESULT_LINES), MAX_RESULT_LENGTH);
-}
+export const resultHead = textHead;
+export const messageHead = textHead;
 
-export function messageHead(message: string): string {
-  return headLines(message, MAX_RESULT_LINES);
+export function storedReportTexts(
+  stored: StoredTexts,
+  shell: boolean,
+): ReportTexts {
+  if (stored.kind === 'stop-blocked') {
+    return {
+      kind: 'stop-blocked',
+      message: stored.messageHead ?? stored.message,
+    };
+  }
+  return {
+    kind: 'tool-error',
+    input: stored.input,
+    output: shell ? stored.output : (stored.outputHead ?? stored.output),
+  };
 }
 
 function textBlock(text: string, language: string): string[] {
@@ -104,7 +114,9 @@ export function jsonInput(input: string): string {
 
 function occurrenceTexts(occurrence: ReportOccurrence): string[] {
   const { texts } = occurrence;
-  if (texts === null) return [GONE, ...exitLine(occurrence)];
+  if (texts === null) {
+    return [...exitLine(occurrence), NO_DETAILS];
+  }
   if (texts.kind === 'stop-blocked') {
     return textBlock(messageHead(texts.message), 'text');
   }

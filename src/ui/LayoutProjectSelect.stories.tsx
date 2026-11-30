@@ -8,25 +8,20 @@ import {
   optionTexts,
   waitForOption,
 } from './components/select-test.ts';
-import type { DeleteProject, LoadFactory } from './factory-api.ts';
-import {
-  archivedLib,
-  deleterOf,
-  factoryLoaderOf,
-  factoryResponse,
-  oldApp,
-} from './factory-fixtures.ts';
+import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import {
   collectionLoaderOf,
   collectionResponse,
   refresherOf,
 } from './git-host-fixtures.ts';
+import type { LoadFactory } from './factory-api.ts';
 import { Layout } from './Layout.tsx';
+import { useProjectRemoved } from './layout-outlet.ts';
 import { optionsOf } from './project-fixtures.ts';
 import { SECTION_PATHS } from './components/sidebar-stories.ts';
 
-const APP = '/home/dev/example-app';
-const LIB = '/home/dev/example-lib';
+const APP = 'example-app';
+const LIB = 'example-lib';
 const ENCODED_APP = encodeURIComponent(APP);
 const ENCODED_LIB = encodeURIComponent(LIB);
 const twoProjects = optionsOf([APP, LIB]);
@@ -57,8 +52,7 @@ function at(path: string): Decorator {
 const meta = {
   component: Layout,
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
-    deleteProject: deleterOf('deleted'),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
     loadCollection: collectionLoaderOf(collectionResponse(null)),
     refreshCollection: refresherOf(collectionResponse()),
   },
@@ -68,44 +62,49 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function deletingStore(): {
-  loadFactory: LoadFactory;
-  deleteProject: DeleteProject;
-} {
-  let missing = [archivedLib, oldApp];
+function removingFactory(): { loadFactory: LoadFactory; remove: () => void } {
+  let projects = optionsOf(['old-app', 'archived-lib']);
   return {
-    loadFactory: () =>
-      Promise.resolve(
-        factoryResponse(
-          missing,
-          true,
-          optionsOf(missing.map((row) => row.project)),
-        ),
-      ),
-    deleteProject: (project) => {
-      missing = missing.filter((row) => row.project !== project);
-      return Promise.resolve('deleted');
+    loadFactory: () => Promise.resolve(factoryResponse(true, projects)),
+    remove: () => {
+      projects = projects.filter((option) => option.project !== 'old-app');
     },
   };
 }
 
-function DeletionHarness(): ReactElement {
-  const [store] = useState(deletingStore);
+function RemovingPage({ remove }: { remove: () => void }): ReactElement {
+  const projectRemoved = useProjectRemoved();
   return (
-    <MemoryRouter
-      initialEntries={[`/?project=${encodeURIComponent(oldApp.project)}`]}
+    <button
+      type="button"
+      onClick={() => {
+        remove();
+        projectRemoved?.('old-app');
+      }}
     >
+      Remove Old App
+    </button>
+  );
+}
+
+function RemovalHarness(): ReactElement {
+  const [store] = useState(removingFactory);
+  return (
+    <MemoryRouter initialEntries={['/projects?project=old-app']}>
       <Routes>
         <Route
           element={
             <Layout
-              {...store}
+              loadFactory={store.loadFactory}
               loadCollection={collectionLoaderOf(collectionResponse(null))}
               refreshCollection={refresherOf(collectionResponse())}
             />
           }
         >
-          <Route index element={<p>Section content</p>} />
+          <Route
+            path="projects"
+            element={<RemovingPage remove={store.remove} />}
+          />
         </Route>
       </Routes>
       <Location />
@@ -132,7 +131,7 @@ function sectionHrefs(canvasElement: HTMLElement): (string | null)[] {
 
 export const ProjectSelectAllProjects: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/sessions?period=30d&state=waiting')],
   play: async ({ canvasElement }) => {
@@ -171,7 +170,7 @@ export const ProjectSelectAllProjects: Story = {
 
 export const ProjectSelectOneProject: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/roles?period=all&project=${ENCODED_LIB}`)],
   play: async ({ canvasElement }) => {
@@ -194,7 +193,7 @@ export const ProjectSelectOneProject: Story = {
 
 export const ProjectSelectUnknownProject: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/?project=${encodeURIComponent(`${APP}/`)}`)],
   play: async ({ canvasElement }) => {
@@ -204,7 +203,7 @@ export const ProjectSelectUnknownProject: Story = {
       'All projects',
       'Example App',
       'example-lib',
-      'example-app',
+      'example-app/',
     ]);
     await expect(sectionHrefs(canvasElement)[0]).toBe(
       `/?project=${encodeURIComponent(`${APP}/`)}`,
@@ -214,7 +213,7 @@ export const ProjectSelectUnknownProject: Story = {
 
 export const ProjectSelectEmptyParameter: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/?project=')],
   play: async ({ canvasElement }) => {
@@ -227,32 +226,27 @@ export const ProjectSelectEmptyParameter: Story = {
 export const ProjectSelectSameNames: Story = {
   args: {
     loadFactory: factoryLoaderOf(
-      factoryResponse([], true, [
-        { project: '/home/dev/api', name: 'Shop (/home/dev/api)' },
-        { project: '/home/dev/web', name: 'Shop (/home/dev/web)' },
+      factoryResponse(true, [
+        { project: 'api', name: 'Shop (api)' },
+        { project: 'web', name: 'Shop (web)' },
       ]),
     ),
   },
   decorators: [at('/')],
   play: async ({ canvasElement }) => {
-    await waitForOption(
-      () => projectSelect(canvasElement),
-      'Shop (/home/dev/web)',
-    );
-    await chooseOption(projectSelect(canvasElement), 'Shop (/home/dev/web)');
-    await expect(address(canvasElement)).toHaveTextContent(
-      '/?project=%2Fhome%2Fdev%2Fweb',
-    );
+    await waitForOption(() => projectSelect(canvasElement), 'Shop (web)');
+    await chooseOption(projectSelect(canvasElement), 'Shop (web)');
+    await expect(address(canvasElement)).toHaveTextContent('/?project=web');
     await expect(projectSelect(canvasElement)).toHaveAttribute(
       'title',
-      'Shop (/home/dev/web)\n/home/dev/web',
+      'Shop (web)\nweb',
     );
   },
 };
 
 export const ProjectSelectOnSessionPage: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/sessions/7f3a9c21?period=30d')],
   play: async ({ canvasElement }) => {
@@ -269,7 +263,7 @@ export const ProjectSelectOnSessionPage: Story = {
 
 export const ProjectSelectOnIssuePage: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/features/52?project=${ENCODED_APP}&period=all`)],
   play: async ({ canvasElement }) => {
@@ -284,26 +278,19 @@ export const ProjectSelectOnIssuePage: Story = {
   },
 };
 
-export const DeletingTheSelectedProject: Story = {
-  render: () => <DeletionHarness />,
+export const RemovingTheSelectedProject: Story = {
+  render: () => <RemovalHarness />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitForOption(() => projectSelect(canvasElement), 'Old App');
-    await expectValue(projectSelect(canvasElement), oldApp.project);
-    const [, oldAppLine] = await canvas.findAllByRole('button', {
-      name: 'Delete project',
-    });
-    if (oldAppLine === undefined) throw new Error('No banner line');
-    await userEvent.click(oldAppLine);
-    const dialog = within(canvas.getByRole('dialog'));
+    await expectValue(projectSelect(canvasElement), 'old-app');
     await userEvent.click(
-      dialog.getByRole('button', { name: 'Delete project' }),
+      canvas.getByRole('button', { name: 'Remove Old App' }),
     );
     await waitFor(() =>
-      expect(projectSelect(canvasElement)).toHaveAttribute('data-value', ''),
+      expect(address(canvasElement)).toHaveTextContent(/^\/projects$/),
     );
     await expectValue(projectSelect(canvasElement), '');
-    await expect(address(canvasElement)).toHaveTextContent(/^\/$/);
     await expect(await optionTexts(projectSelect(canvasElement))).toEqual([
       'All projects',
       'archived-lib',

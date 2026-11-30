@@ -1,26 +1,24 @@
-import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   assistant,
   minute,
   sessionsFolder,
   userText,
   writeLog,
 } from '../test/session-logs.ts';
-import type { OccurrenceRow } from './occurrence-types.ts';
+import { NO_DETAILS, type OccurrenceRow } from './occurrence-types.ts';
 import { frictionOccurrences, frictionOutput } from './occurrences.ts';
+import { frictionReport } from './report.ts';
 
 const HOME = '/home/dev';
 const CWD = `${HOME}/work/demo`;
-const SECRET = 'token-7c1e-never-stored';
 
 const CHAINED_OUTPUT = [
   'Exit code 1',
@@ -29,7 +27,7 @@ const CHAINED_OUTPUT = [
   'build: step 2',
   '',
   'build: done',
-  `test: ${SECRET} in ${CWD}/a.test.ts`,
+  `test: failed in ${CWD}/a.test.ts`,
   'Error: expected 1 to be 2',
   '',
   `Shell cwd was reset to ${CWD}`,
@@ -37,7 +35,6 @@ const CHAINED_OUTPUT = [
 
 let db: Database;
 let close: () => Promise<void>;
-let log: string;
 
 function call(
   uuid: string,
@@ -69,8 +66,7 @@ function failure(uuid: string, at: number, id: string, content: string) {
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   const folder = await sessionsFolder();
-  log = join(folder, 'project', 'session-y.jsonl');
-  await writeLog(log, [
+  await writeLog(join(folder, 'project', 'session-y.jsonl'), [
     userText({ uuid: 'u0', at: 0, cwd: CWD }, 'Build it'),
     call('a1', 1, {
       id: 't1',
@@ -102,7 +98,7 @@ beforeAll(async () => {
       compactMetadata: { trigger: 'auto', preTokens: 1000 },
     },
   ]);
-  await ingest(db, folder, { ...EVERY_PROJECT_HAS_FACTORY, home: HOME });
+  await storeAsLocalIngestion(db, folder, { home: HOME });
 });
 
 afterAll(async () => {
@@ -114,7 +110,6 @@ async function occurrences(row: OccurrenceRow) {
     db,
     { period: 'all', timeZone: 'UTC', row },
     DEFAULT_CONFIG,
-    HOME,
   );
 }
 
@@ -126,88 +121,61 @@ async function frictionId(kind: string, uuid: string): Promise<number> {
   return Number(row?.['id']);
 }
 
-describe('occurrence error excerpts', () => {
-  it('shows the exit code and the tail of a shell output', async () => {
-    const [empty, chained] = await occurrences({ table: 'tool', tool: 'Bash' });
-    expect(chained).toMatchObject({
-      id: await frictionId('tool-error', 'r1'),
-      exitCode: 1,
-      hasMore: true,
-      texts: {
-        kind: 'tool-error',
-        input: 'pnpm lint; pnpm build && pnpm test',
-        error: `build: step 1\nbuild: step 2\nbuild: done\ntest: ${SECRET} in ~/work/demo/a.test.ts\nError: expected 1 to be 2`,
-        shell: true,
-      },
-    });
-    expect(empty).toMatchObject({
-      exitCode: 1,
-      hasMore: false,
-      texts: { kind: 'tool-error', input: 'false', error: '', shell: true },
-    });
-  });
-
-  it('keeps the head of any other tool error', async () => {
-    const [read] = await occurrences({ table: 'tool', tool: 'Read' });
-    expect(read).toMatchObject({
-      exitCode: null,
-      hasMore: true,
-      texts: {
-        kind: 'tool-error',
-        error: 'File does not exist.\nline 2\nline 3',
-        shell: false,
-      },
-    });
-  });
-
-  it('keeps a stop hook message unchanged', async () => {
-    const [block] = await occurrences({ table: 'hook', command: 'make check' });
-    expect(block).toMatchObject({
-      exitCode: null,
-      hasMore: false,
-      texts: { kind: 'stop-blocked', message: 'checks fail' },
-    });
-  });
-});
-
-describe('frictionOutput', () => {
-  it('answers the whole cleaned output, blank lines kept', async () => {
+describe('frictions of the local ingestion, their log still on this computer', () => {
+  it('have occurrences without details, each with its exit code', async () => {
+    const found = [
+      ...(await occurrences({ table: 'tool', tool: 'Bash' })),
+      ...(await occurrences({ table: 'tool', tool: 'Read' })),
+      ...(await occurrences({ table: 'hook', command: 'make check' })),
+    ];
     expect(
-      await frictionOutput(db, await frictionId('tool-error', 'r1'), HOME),
-    ).toEqual({
-      gone: false,
-      text: `lint: 0 problems\nbuild: step 1\nbuild: step 2\n\nbuild: done\ntest: ${SECRET} in ~/work/demo/a.test.ts\nError: expected 1 to be 2`,
-    });
-    expect(
-      await frictionOutput(db, await frictionId('stop-blocked', 's1'), HOME),
-    ).toEqual({ gone: false, text: 'checks fail' });
-  });
-
-  it('answers nothing for an unknown friction or a compaction', async () => {
-    expect(await frictionOutput(db, 999_999, HOME)).toBeUndefined();
-    expect(
-      await frictionOutput(db, await frictionId('compaction', 'c1'), HOME),
-    ).toBeUndefined();
-  });
-
-  it('stores none of the texts it reads', async () => {
-    const tables = await select(
-      db,
-      sql`select table_name from information_schema.tables
-        where table_schema = 'public' and table_type = 'BASE TABLE'`,
+      found.map(({ details, texts, hasMore, exitCode }) => ({
+        details,
+        texts,
+        hasMore,
+        exitCode,
+      })),
+    ).toEqual(
+      [1, 1, null, null].map((exitCode) => ({
+        details: 'none',
+        texts: null,
+        hasMore: false,
+        exitCode,
+      })),
     );
-    for (const { table_name: table } of tables) {
-      const rows = await select(
-        db,
-        sql`select row_to_json(t)::text as row from ${sql.identifier(String(table))} t`,
-      );
-      for (const { row } of rows) expect(String(row)).not.toContain(SECRET);
-    }
   });
 
-  it('marks the log gone once the file is removed', async () => {
-    const id = await frictionId('tool-error', 'r1');
-    await rm(log);
-    expect(await frictionOutput(db, id, HOME)).toEqual({ gone: true });
+  it('are written in the report with the line, after the exit code', async () => {
+    const [row] = await select(db, sql`select project from session`);
+    const report = await frictionReport(
+      db,
+      {
+        period: 'all',
+        timeZone: 'UTC',
+        project: String(row?.['project']),
+        now: new Date('2026-01-06T00:00:00Z'),
+      },
+      DEFAULT_CONFIG,
+    );
+    expect(report).toContain(`\n\nExit code 1\n\n${NO_DETAILS}\n`);
+    expect(report.split(NO_DETAILS)).toHaveLength(5);
+    expect(report).not.toContain('build: done');
+    expect(report).not.toContain('checks fail');
+  });
+
+  it('have no full output', async () => {
+    expect(
+      await frictionOutput(db, await frictionId('tool-error', 'r1')),
+    ).toEqual({ gone: true });
+    expect(
+      await frictionOutput(db, await frictionId('stop-blocked', 's1')),
+    ).toEqual({ gone: true });
+  });
+
+  it('answer no output for an unknown friction or a compaction', async () => {
+    expect(await frictionOutput(db, 999_999)).toBeUndefined();
+    expect(
+      await frictionOutput(db, await frictionId('compaction', 'c1')),
+    ).toBeUndefined();
   });
 });

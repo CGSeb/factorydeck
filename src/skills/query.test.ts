@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { usageOverview } from '../overview/query.ts';
 import { sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
@@ -14,7 +14,6 @@ import {
   skillInstructions,
   userText,
   writeLog,
-  EVERY_PROJECT_HAS_FACTORY,
 } from '../test/session-logs.ts';
 import { listSkills, sessionSkills, skillDetail } from './query.ts';
 import type { SkillUsage } from './types.ts';
@@ -144,7 +143,7 @@ beforeAll(async () => {
     (at) => [userText(at(0), 'Hi'), call(at(1)), call(at(2))],
     'lib',
   );
-  await ingest(db, join(folder, 'logs'), EVERY_PROJECT_HAS_FACTORY);
+  await storeAsLocalIngestion(db, join(folder, 'logs'));
 });
 
 afterAll(async () => {

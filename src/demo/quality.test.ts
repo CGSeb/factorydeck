@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
+import { giveDemoTokens } from './projects.ts';
+import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { outcomeOf } from '../git-host/query.ts';
 import { loadIssues } from '../stats/autonomy.ts';
 import { storedReports } from '../stats/stops.ts';
@@ -19,9 +20,11 @@ let close: () => Promise<void>;
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   const folder = await sessionsFolder();
-  await writeDemoSessions(folder, NOW, await sessionsFolder());
-  await ingest(db, folder);
-  await collect(db, { hasFactory });
+  const projects = await sessionsFolder();
+  await writeDemoSessions(folder, NOW, projects);
+  await storeAsLocalIngestion(db, folder);
+  await giveDemoTokens(db, projects);
+  await collect(db, await fakeCollection());
 });
 
 afterAll(async () => {
@@ -31,7 +34,7 @@ afterAll(async () => {
 describe('demo quality', () => {
   it('has first reports failed by score and by gates, 1 to 3 review rounds, and reworked merged issues', async () => {
     const merged = (
-      await loadIssues(db, undefined, hasFactory, (issue, requests, state) => ({
+      await loadIssues(db, undefined, (issue, requests, state) => ({
         facts: qualityFacts(issue, requests, state),
         reworked: outcomeOf(issue, requests, state).reworked,
         first: firstReport(requests),
@@ -62,7 +65,7 @@ describe('demo quality', () => {
 
   it('has issues with one, two and three reports whose score rises, and one whose score falls', async () => {
     const merged = (
-      await loadIssues(db, undefined, hasFactory, (issue, requests, state) => ({
+      await loadIssues(db, undefined, (issue, requests, state) => ({
         facts: qualityFacts(issue, requests, state),
         reports: storedReports(requests).length,
       }))
@@ -86,7 +89,6 @@ describe('demo quality', () => {
       await loadIssues(
         db,
         undefined,
-        hasFactory,
         (issue, requests, state) =>
           qualityFacts(issue, requests, state).stage === 'closed' &&
           issue.closedAt !== null,
@@ -94,11 +96,11 @@ describe('demo quality', () => {
     ).filter(Boolean).length;
     expect(closed).toBeGreaterThanOrEqual(5);
     expect(closed).toBeLessThanOrEqual(7);
-    const quality = await qualityStats(
-      db,
-      { period: 'all', timeZone: 'UTC', now: NOW },
-      hasFactory,
-    );
+    const quality = await qualityStats(db, {
+      period: 'all',
+      timeZone: 'UTC',
+      now: NOW,
+    });
     expect(quality.current.firstPassed).toBeLessThan(
       quality.current.mergedWithReport,
     );

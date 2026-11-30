@@ -1,5 +1,4 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
@@ -12,27 +11,8 @@ import {
 
 export const FACTORY_FILE = join('docs', 'agents', 'factory.yml');
 
-export type FactoryCheck = (root: string) => Promise<boolean>;
-
 export function factoryFile(root: string): string {
   return join(root, FACTORY_FILE);
-}
-
-export const hasFactory: FactoryCheck = async (root) =>
-  stat(factoryFile(root)).then(
-    (stats) => stats.isFile(),
-    () => false,
-  );
-
-export function cachedFactoryCheck(check: FactoryCheck): FactoryCheck {
-  const results = new Map<string, Promise<boolean>>();
-  return (root) => {
-    const known = results.get(root);
-    if (known !== undefined) return known;
-    const result = check(root);
-    results.set(root, result);
-    return result;
-  };
 }
 
 interface LogStart {

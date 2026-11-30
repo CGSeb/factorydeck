@@ -5,16 +5,16 @@ import {
   useId,
   useState,
 } from 'react';
-import type {
-  FrictionOccurrence,
-  FullOutputResponse,
+import {
+  type FrictionOccurrence,
+  type FullOutputResponse,
+  NO_DETAILS,
 } from '../frictions/occurrence-types.ts';
 import { formatDateTime } from './format.ts';
 import type { LoadOutput } from './occurrences-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import './frictions-page.css';
 
-export const LOG_GONE = 'The session log is no longer on this computer.';
 export const NO_OUTPUT = 'No output.';
 export const SHOW_FULL_OUTPUT = 'Show full output';
 export const HIDE_FULL_OUTPUT = 'Hide full output';
@@ -30,7 +30,7 @@ function FullOutputBody({
 }): ReactNode {
   if (response === null) return 'Loading…';
   if (response?.status !== 'ok') return UNREACHABLE_MESSAGE;
-  return response.gone ? LOG_GONE : response.text;
+  return response.gone ? NO_DETAILS : response.text;
 }
 
 function FullOutput({
@@ -125,7 +125,14 @@ export function OccurrenceTexts({
 }): ReactNode {
   const { texts } = occurrence;
   if (texts === null) {
-    return <p className="fd-occurrence-gone">{LOG_GONE}</p>;
+    return (
+      <>
+        {occurrence.exitCode !== null && (
+          <p className="fd-occurrence-exit">Exit code {occurrence.exitCode}</p>
+        )}
+        <p className="fd-occurrence-gone">{NO_DETAILS}</p>
+      </>
+    );
   }
   return (
     <>

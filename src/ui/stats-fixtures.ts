@@ -117,7 +117,6 @@ export function autonomyOf(
 export function autonomyResponse(autonomy: AutonomyStats): AutonomyResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-23T09:00:00.000Z',
     refreshSeconds: 3600,
     autonomy,
   };
@@ -221,7 +220,6 @@ export function qualityOf(overrides: Partial<QualityStats> = {}): QualityStats {
 export function qualityResponse(quality: QualityStats): QualityResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-23T09:00:00.000Z',
     refreshSeconds: 3600,
     quality,
   };

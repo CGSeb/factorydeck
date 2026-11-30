@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import type { InlineConfig } from 'vite';
-import { HOST } from '../src/server/listen.ts';
 import { UI_DIST_DIR } from '../src/server/paths.ts';
 
+const HOST = '127.0.0.1';
 const UI_ROOT = join(import.meta.dirname, '..', 'src', 'ui');
 
 /** Port of the Vite dev server. */
@@ -27,7 +27,7 @@ export function uiDevConfig(apiPort: number): InlineConfig {
       host: HOST,
       port: DEV_UI_PORT,
       strictPort: true,
-      proxy: { '/api': `http://${HOST}:${apiPort}` },
+      proxy: { '/api': { target: `http://${HOST}:${apiPort}` } },
     },
   };
 }

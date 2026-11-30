@@ -30,7 +30,7 @@ export const INVALID_QUERY = {
 
 export function skillRoutes(
   skills: SkillSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -38,7 +38,7 @@ export function skillRoutes(
     if (query === undefined) return c.json(INVALID_QUERY, 400);
     const body: SkillListResponse = await fromDatabase(async () => {
       const list = await skills.list(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, list };
+      return { status: 'ok', refreshSeconds, list };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -48,7 +48,7 @@ export function skillRoutes(
     const name = c.req.param('name');
     const body: SkillResponse = await fromDatabase(async () => {
       const skill = await skills.detail(name, query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, skill };
+      return { status: 'ok', refreshSeconds, skill };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });

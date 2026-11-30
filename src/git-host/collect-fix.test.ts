@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostProject, gitHostRequest } from '../db/schema.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { T2, addProject, calls } from '../test/git-host.ts';
+import { T2, addProject, calls, remoteOfRoot } from '../test/git-host.ts';
 import {
   closed,
   comment,
@@ -10,6 +9,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
+import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -28,7 +28,7 @@ describe('reading the fix lines of reports already stored', () => {
       .db()
       .insert(gitHostProject)
       .values({
-        project: root,
+        remote: await remoteOfRoot(ctx.db(), root),
         gitHost: 'github',
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
@@ -42,7 +42,10 @@ describe('reading the fix lines of reports already stored', () => {
         autoMerge: true,
         historyRead: true,
       });
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     const [request] = await ctx.db().select().from(gitHostRequest);
@@ -56,7 +59,10 @@ describe('reading the fix lines of reports already stored', () => {
       .from(gitHostProject);
     expect(state?.fixRead).toBe(true);
 
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     const later = await calls(root);
     expect(later.at(-1)?.args.join(' ')).toContain('updated:');
   });

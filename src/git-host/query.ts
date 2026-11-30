@@ -1,8 +1,12 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
-import type { FactoryCheck } from '../ingest/factory.ts';
-import { projectNames } from '../projects/names.ts';
+import {
+  project,
+  projectGitHost,
+  projectIssue,
+  projectRequest,
+} from '../db/schema.ts';
+import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { issueMilestones } from './milestones.ts';
 import { type StageLabels, issueOutcome } from './outcome.ts';
@@ -22,6 +26,7 @@ import type {
   IssueLabel,
   IssueOutcome,
   IssueState,
+  MissingToken,
   WorkItemIssue,
 } from './types.ts';
 
@@ -45,7 +50,7 @@ function compareText(a: string, b: string): number {
 
 export type { RequestRow };
 
-export type IssueRow = typeof gitHostIssue.$inferSelect;
+export type IssueRow = typeof projectIssue.$inferSelect;
 
 export function outcomeOf(
   issue: IssueRow,
@@ -105,31 +110,31 @@ export async function lookupOutcomes(
   const [states, issues, requests] = await Promise.all([
     db
       .select({
-        project: gitHostProject.project,
-        stageLabels: gitHostProject.stageLabels,
-        autoMerge: gitHostProject.autoMerge,
-        bugLabel: gitHostProject.bugLabel,
+        project: projectGitHost.project,
+        stageLabels: projectGitHost.stageLabels,
+        autoMerge: projectGitHost.autoMerge,
+        bugLabel: projectGitHost.bugLabel,
       })
-      .from(gitHostProject)
+      .from(projectGitHost)
       .where(
         and(
-          inArray(gitHostProject.project, projects),
-          isNotNull(gitHostProject.syncedFrom),
+          inArray(projectGitHost.project, projects),
+          isNotNull(projectGitHost.syncedFrom),
         ),
       ),
     db
       .select()
-      .from(gitHostIssue)
+      .from(projectIssue)
       .where(
-        sql`(${gitHostIssue.project}, ${gitHostIssue.number}) in (${sql.join(
+        sql`(${projectIssue.project}, ${projectIssue.number}) in (${sql.join(
           keys.map((key) => sql`(${key.project}, ${key.number})`),
           sql`, `,
         )})`,
       ),
     db
       .select()
-      .from(gitHostRequest)
-      .where(inArray(gitHostRequest.project, projects)),
+      .from(projectRequest)
+      .where(inArray(projectRequest.project, projects)),
   ]);
   const stateOf = new Map(states.map((row) => [row.project, row]));
   const issueOf = new Map(
@@ -160,33 +165,33 @@ export async function issueDetail(
   const [[state], [issue], requests] = await Promise.all([
     db
       .select({
-        gitHost: gitHostProject.gitHost,
-        stageLabels: gitHostProject.stageLabels,
-        autoMerge: gitHostProject.autoMerge,
+        gitHost: projectGitHost.gitHost,
+        stageLabels: projectGitHost.stageLabels,
+        autoMerge: projectGitHost.autoMerge,
       })
-      .from(gitHostProject)
+      .from(projectGitHost)
       .where(
         and(
-          eq(gitHostProject.project, project),
-          isNotNull(gitHostProject.syncedFrom),
+          eq(projectGitHost.project, project),
+          isNotNull(projectGitHost.syncedFrom),
         ),
       ),
     db
       .select()
-      .from(gitHostIssue)
+      .from(projectIssue)
       .where(
-        and(eq(gitHostIssue.project, project), eq(gitHostIssue.number, number)),
+        and(eq(projectIssue.project, project), eq(projectIssue.number, number)),
       ),
     db
       .select()
-      .from(gitHostRequest)
+      .from(projectRequest)
       .where(
         and(
-          eq(gitHostRequest.project, project),
-          sql`${gitHostRequest.closes} @> ${JSON.stringify([number])}::jsonb`,
+          eq(projectRequest.project, project),
+          sql`${projectRequest.closes} @> ${JSON.stringify([number])}::jsonb`,
         ),
       )
-      .orderBy(desc(gitHostRequest.createdAt), desc(gitHostRequest.number)),
+      .orderBy(desc(projectRequest.createdAt), desc(projectRequest.number)),
   ]);
   const gitHost = gitHostOf(state?.gitHost ?? null);
   if (state === undefined || gitHost === null || issue === undefined) {
@@ -205,22 +210,41 @@ export async function issueDetail(
   };
 }
 
+async function missingTokens(
+  db: Database,
+  names: ProjectNames,
+  failed: ReadonlySet<string>,
+): Promise<MissingToken[]> {
+  const rows = await db
+    .select({ slug: project.slug, ciphertext: project.tokenCiphertext })
+    .from(project);
+  const missing = new Set(
+    rows
+      .filter((row) => row.ciphertext === null && !failed.has(row.slug))
+      .map((row) => row.slug),
+  );
+  return names
+    .options()
+    .filter((option) => missing.has(option.project))
+    .map((option) => ({ project: option.project, name: option.name }));
+}
+
 export async function collectionStatus(
   db: Database,
-  hasFactory: FactoryCheck,
+  { manager }: { manager: boolean } = { manager: false },
 ): Promise<CollectionStatus> {
   const [finishedAt, rows, names] = await Promise.all([
     runFinishedAt(db),
     db
       .select()
-      .from(gitHostProject)
-      .where(isNotNull(gitHostProject.error))
-      .orderBy(gitHostProject.project),
+      .from(projectGitHost)
+      .where(isNotNull(projectGitHost.error))
+      .orderBy(projectGitHost.project),
     projectNames(db),
   ]);
   const failures: CollectionFailure[] = [];
   for (const row of rows) {
-    if (row.error === null || !(await hasFactory(row.project))) continue;
+    if (row.error === null) continue;
     failures.push({
       project: row.project,
       name: names.label(row.project),
@@ -233,5 +257,15 @@ export async function collectionStatus(
       compareText(a.name.toLowerCase(), b.name.toLowerCase()) ||
       compareText(a.project, b.project),
   );
-  return { collectedAt: finishedAt?.toISOString() ?? null, failures };
+  return {
+    collectedAt: finishedAt?.toISOString() ?? null,
+    failures,
+    missingTokens: manager
+      ? await missingTokens(
+          db,
+          names,
+          new Set(failures.map((failure) => failure.project)),
+        )
+      : [],
+  };
 }

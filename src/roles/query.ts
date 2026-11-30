@@ -4,19 +4,14 @@ import { byCostDescending, periodStart, select } from '../overview/query.ts';
 import { addCounts, countsOf, emptyCounts } from '../overview/tokens.ts';
 import { costOf } from '../pricing.ts';
 import { projectNames } from '../projects/names.ts';
-import {
-  MAIN_ROLE,
-  type WorkflowConfig,
-  configuredRoles,
-  roleOf,
-  rulesFor,
-} from './config.ts';
+import { MAIN_ROLE, type WorkflowConfig, roleOf, rulesFor } from './config.ts';
 import {
   type SessionMarkers,
   loadMarkers,
   markerOfRow,
   markerSegments,
 } from './markers.ts';
+import { roleOrder } from './project-rules.ts';
 import type { RoleList, RoleQuery, RoleUsage } from './types.ts';
 
 type Row = Record<string, unknown>;
@@ -118,10 +113,10 @@ export async function listRoles(
   const startAt = await periodStart(db, query);
   const project = query.project ?? null;
   const markers = await loadMarkers(db, config, { project: query.project });
-  const [usageRows, names] = await Promise.all([
+  const [usageRows, names, order] = await Promise.all([
     select(
       db,
-      sql`select a.session_id, s.project, coalesce(a.sub_agent_id, '') as sub_agent,
+      sql`select a.session_id, s.project, s.root, coalesce(a.sub_agent_id, '') as sub_agent,
           sa.agent_type, sa.description, marker.idx as marker, a.model,
           count(*) as calls,
           sum(a.input_tokens) as input,
@@ -129,20 +124,21 @@ export async function listRoles(
           sum(a.cache_read_tokens) as cache_read,
           sum(a.output_tokens) as output
         from api_call a
-        join session s on s.id = a.session_id
+        join project_session s on s.id = a.session_id
         left join sub_agent sa on sa.session_id = a.session_id and sa.id = a.sub_agent_id
         ${markerSegments(markers)}
         where (${project}::text is null or s.project = ${project}::text)
           and (${startAt}::timestamptz is null or a.at >= ${startAt}::timestamptz)
-        group by a.session_id, s.project, a.sub_agent_id, sa.agent_type, sa.description,
+        group by a.session_id, s.project, s.root, a.sub_agent_id, sa.agent_type, sa.description,
           marker.idx, a.model`,
     ),
     projectNames(db),
+    roleOrder(db, query.project),
   ]);
   const roles = summarizeRoles(config, usageRows, markers);
   return {
     roles,
-    order: configuredRoles(config, query.project),
+    order,
     apiCalls: roles.reduce((sum, row) => sum + row.apiCalls, 0),
     projects: names.options(),
   };

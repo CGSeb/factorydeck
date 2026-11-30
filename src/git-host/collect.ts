@@ -1,17 +1,25 @@
+import { asc } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { UNASSIGNED_PROJECT, session } from '../db/schema.ts';
-import type { FactoryCheck } from '../ingest/factory.ts';
-import { folderName } from '../projects/label.ts';
-import { CLI_TIMEOUT_MS, cliRunner, firstLine } from './command.ts';
+import { project } from '../db/schema.ts';
+import { projectNames } from '../projects/names.ts';
 import {
-  type GitHostConfig,
-  GitHostConfigError,
-  readGitHostConfig,
-} from './config.ts';
+  NO_SECRET_KEY,
+  gitHostOf,
+  hostOf,
+  repositoryPathOf,
+} from '../team/git-host-token.ts';
+import {
+  type GitHostKind,
+  type HostCliOptions,
+  type RunHostCli,
+  hostCliRunner,
+} from '../team/host-cli.ts';
+import { type SecretKey, decryptToken } from '../team/token-cipher.ts';
+import { CLI_TIMEOUT_MS, cliRunner, firstLine } from './command.ts';
 import { githubReader } from './github.ts';
 import { gitlabReader } from './gitlab.ts';
-import { readOutcomeSettings } from './outcome-settings.ts';
 import type { Changes, GitHostReader } from './parse.ts';
+import { type RemoteFactory, readRemoteFactory } from './remote-factory.ts';
 import {
   type ProjectState,
   pendingRequests,
@@ -22,12 +30,18 @@ import {
 } from './store.ts';
 import {
   type CollectionFailure,
-  type GitHostName,
+  type MissingToken,
   failureMessage,
+  missingTokenMessage,
 } from './types.ts';
 
+export const TOKEN_UNREADABLE = 'Token cannot be decrypted: set it again';
+export const UNKNOWN_GIT_HOST = 'Unknown git host';
+
 export interface CollectOptions {
-  hasFactory: FactoryCheck;
+  secretKey: SecretKey;
+  hostCli?: HostCliOptions;
+  runHostCli?: RunHostCli;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -37,45 +51,88 @@ export interface CollectResult {
   issues: number;
   requests: number;
   failures: CollectionFailure[];
+  missingTokens: MissingToken[];
 }
 
-function readerFor(
-  config: GitHostConfig,
-  root: string,
-  timeoutMs: number,
-): GitHostReader {
-  const run = cliRunner(config.cli, root, timeoutMs);
-  return config.gitHost === 'github'
-    ? githubReader(run, config.repository)
-    : gitlabReader(run, config.repository);
+interface TokenProject {
+  id: number;
+  slug: string;
+  name: string;
+  remote: string;
+  gitHost: GitHostKind;
+  ciphertext: string;
+  tokenRemovals: number;
 }
 
-async function factoryProjects(
-  db: Database,
-  hasFactory: FactoryCheck,
-): Promise<string[]> {
-  const rows = await db
-    .selectDistinct({ project: session.project })
-    .from(session);
-  const projects: string[] = [];
-  for (const { project } of rows) {
-    if (project !== UNASSIGNED_PROJECT && (await hasFactory(project))) {
-      projects.push(project);
+interface UnknownHost {
+  slug: string;
+  name: string;
+  remote: string;
+  gitHost: null;
+  tokenRemovals: number;
+}
+
+interface Targets {
+  collected: (TokenProject | UnknownHost)[];
+  missingTokens: MissingToken[];
+}
+
+async function targets(db: Database): Promise<Targets> {
+  const [rows, names] = await Promise.all([
+    db
+      .select({
+        id: project.id,
+        slug: project.slug,
+        remote: project.remote,
+        storedGitHost: project.gitHost,
+        ciphertext: project.tokenCiphertext,
+        tokenRemovals: project.tokenRemovals,
+      })
+      .from(project)
+      .orderBy(asc(project.slug)),
+    projectNames(db),
+  ]);
+  const order = new Map(
+    names.options().map((option, index) => [option.project, index]),
+  );
+  const rank = (slug: string): number => order.get(slug) ?? order.size;
+  rows.sort((a, b) => rank(a.slug) - rank(b.slug));
+  const result: Targets = { collected: [], missingTokens: [] };
+  for (const row of rows) {
+    const { id, slug, remote, storedGitHost, ciphertext, tokenRemovals } = row;
+    const name = names.label(slug);
+    const gitHost = gitHostOf(remote, storedGitHost);
+    if (ciphertext === null) {
+      result.missingTokens.push({ project: slug, name });
+      continue;
     }
+    if (gitHost === null) {
+      result.collected.push({ slug, name, remote, gitHost, tokenRemovals });
+      continue;
+    }
+    result.collected.push({
+      id,
+      slug,
+      name,
+      remote,
+      gitHost,
+      ciphertext,
+      tokenRemovals,
+    });
   }
-  return projects.sort();
+  return result;
 }
 
 async function changesOf(
   db: Database,
-  project: string,
+  remote: string,
   reader: GitHostReader,
   since: Date | null,
 ): Promise<Changes> {
   const changes = await reader.changes(since);
   if (since === null) return changes;
   const updated = new Set(changes.requests.map((request) => request.number));
-  const pending = (await pendingRequests(db, project)).filter(
+  const pending = (await pendingRequests(db, remote)).filter(
     (number) => !updated.has(number),
   );
   return {
@@ -95,11 +152,12 @@ function reasonOf(error: unknown): string {
 
 function readsInFull(
   state: ProjectState | undefined,
-  config: GitHostConfig,
+  gitHost: GitHostKind,
+  repository: string,
 ): boolean {
   return (
-    state?.gitHost !== config.gitHost ||
-    state.repository !== config.repository ||
+    state?.gitHost !== gitHost ||
+    state.repository !== repository ||
     !state.outcomeSettings ||
     !state.historyRead ||
     !state.fixRead ||
@@ -108,56 +166,126 @@ function readsInFull(
   );
 }
 
+interface Run {
+  db: Database;
+  secretKey: SecretKey;
+  runHostCli: RunHostCli;
+  hostCli: HostCliOptions;
+  timeoutMs: number;
+}
+
+type ReadFactory =
+  | { ok: true; token: string; factory: Extract<RemoteFactory, { ok: true }> }
+  | { ok: false; reason: string };
+
+async function remoteFactory(
+  run: Run,
+  { id, remote, gitHost, ciphertext }: TokenProject,
+): Promise<ReadFactory> {
+  if (run.secretKey.status !== 'ok')
+    return { ok: false, reason: NO_SECRET_KEY };
+  const token = decryptToken(run.secretKey.key, id, ciphertext);
+  if (token === undefined) return { ok: false, reason: TOKEN_UNREADABLE };
+  const target = {
+    gitHost,
+    host: hostOf(remote),
+    path: repositoryPathOf(remote),
+  };
+  const factory = await readRemoteFactory(run.runHostCli, target, token);
+  return factory.ok ? { ok: true, token, factory } : factory;
+}
+
+function readerFor(
+  run: Run,
+  { gitHost, remote }: TokenProject,
+  token: string,
+): GitHostReader {
+  const runCli = cliRunner(
+    { gitHost, host: hostOf(remote), token },
+    { ...run.hostCli, timeoutMs: run.timeoutMs },
+  );
+  const repository = repositoryPathOf(remote);
+  return gitHost === 'github'
+    ? githubReader(runCli, repository)
+    : gitlabReader(runCli, repository);
+}
+
 async function collectProject(
-  db: Database,
-  project: string,
-  timeoutMs: number,
+  run: Run,
+  target: TokenProject,
   startedAt: Date,
 ): Promise<Outcome> {
-  const state = await projectState(db, project);
-  let gitHost: GitHostName | null = state?.gitHost ?? null;
+  const { db } = run;
+  const { gitHost } = target;
   try {
-    const config = await readGitHostConfig(project);
-    gitHost = config.gitHost;
-    const settings = await readOutcomeSettings(project, config.gitHost);
-    const replace = readsInFull(state, config);
+    const read = await remoteFactory(run, target);
+    if (!read.ok) throw new Error(read.reason);
+    const repository = target.remote.toLowerCase();
+    const state = await projectState(db, target.remote);
+    const replace = readsInFull(state, gitHost, repository);
     const since = replace || state === undefined ? null : state.syncedFrom;
-    const reader = readerFor(config, project, timeoutMs);
-    const changes = await changesOf(db, project, reader, since);
-    await saveSuccess(db, project, {
-      gitHost: config.gitHost,
-      repository: config.repository,
+    const reader = readerFor(run, target, read.token);
+    const changes = await changesOf(db, target.remote, reader, since);
+    await saveSuccess(db, target.remote, {
+      gitHost,
+      repository,
       startedAt,
       replace,
       changes,
-      settings,
+      settings: read.factory.settings,
     });
     return { changes };
   } catch (error) {
-    if (error instanceof GitHostConfigError) gitHost = error.gitHost ?? gitHost;
     const reason = reasonOf(error);
-    await saveFailure(db, project, gitHost, reason);
-    const name = folderName(project);
-    return { failure: { project, name, gitHost, reason } };
+    await saveFailure(db, target.remote, {
+      gitHost,
+      error: reason,
+      tokenRemovals: target.tokenRemovals,
+    });
+    return {
+      failure: { project: target.slug, name: target.name, gitHost, reason },
+    };
   }
+}
+
+async function unknownHost(
+  db: Database,
+  { slug, name, remote, tokenRemovals }: UnknownHost,
+): Promise<Outcome> {
+  await saveFailure(db, remote, {
+    gitHost: null,
+    error: UNKNOWN_GIT_HOST,
+    tokenRemovals,
+  });
+  return {
+    failure: { project: slug, name, gitHost: null, reason: UNKNOWN_GIT_HOST },
+  };
 }
 
 export async function collect(
   db: Database,
   {
-    hasFactory,
+    secretKey,
+    hostCli = {},
+    runHostCli = hostCliRunner(hostCli),
     timeoutMs = CLI_TIMEOUT_MS,
     now = () => new Date(),
   }: CollectOptions,
 ): Promise<CollectResult> {
+  const { collected, missingTokens } = await targets(db);
   const result: CollectResult = {
     projects: 0,
     issues: 0,
     requests: 0,
     failures: [],
+    missingTokens,
   };
-  for (const project of await factoryProjects(db, hasFactory)) {
-    const outcome = await collectProject(db, project, timeoutMs, now());
+  const run: Run = { db, secretKey, runHostCli, hostCli, timeoutMs };
+  for (const target of collected) {
+    const outcome =
+      target.gitHost === null
+        ? await unknownHost(db, target)
+        : await collectProject(run, target, now());
     if ('failure' in outcome) {
       result.failures.push(outcome.failure);
       continue;
@@ -175,4 +303,8 @@ export function collectSummary(result: CollectResult): string[] {
     `Collected ${String(result.projects)} projects: ${String(result.issues)} issues and ${String(result.requests)} pull or merge requests updated.`,
     ...result.failures.map(failureMessage),
   ];
+}
+
+export function missingTokenLines(result: CollectResult): string[] {
+  return result.missingTokens.map(missingTokenMessage);
 }

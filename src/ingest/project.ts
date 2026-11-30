@@ -1,24 +1,5 @@
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, relative, isAbsolute } from 'node:path';
-import { promisify } from 'node:util';
-
-const run = promisify(execFile);
-
-/** Root of the main git repository of a folder that exists, so a worktree counts for its repository. */
-export async function gitProjectRoot(cwd: string): Promise<string | undefined> {
-  try {
-    const { stdout } = await run(
-      'git',
-      ['rev-parse', '--path-format=absolute', '--git-common-dir'],
-      { cwd, timeout: 10_000 },
-    );
-    const commonDir = stdout.trim();
-    return commonDir === '' ? undefined : dirname(commonDir);
-  } catch {
-    return undefined;
-  }
-}
+import { relative, isAbsolute } from 'node:path';
 
 function isInside(folder: string, root: string): boolean {
   const path = relative(root, folder);
@@ -32,7 +13,7 @@ function isInside(folder: string, root: string): boolean {
 export async function resolveProjects(
   cwds: readonly string[],
   knownRoots: Iterable<string>,
-  findRoot: (cwd: string) => Promise<string | undefined> = gitProjectRoot,
+  findRoot: (cwd: string) => Promise<string | undefined>,
 ): Promise<Map<string, string>> {
   const roots = new Set(knownRoots);
   const projects = new Map<string, string>();

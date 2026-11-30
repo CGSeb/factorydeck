@@ -9,12 +9,14 @@
   <a href="https://github.com/CGSeb/factorydeck/actions/workflows/ci.yml"><img src="https://github.com/CGSeb/factorydeck/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f766e" alt="MIT license" /></a>
   <a href="https://github.com/CGSeb/factorydeck-skills"><img src="https://img.shields.io/badge/factory-factorydeck--skills-0f766e" alt="Built for factorydeck-skills" /></a>
-  <img src="https://img.shields.io/badge/local--first-yes-0f766e" alt="Local-first" />
+  <img src="https://img.shields.io/badge/self--hosted-yes-0f766e" alt="Self-hosted" />
 </p>
 
 <p align="center">
   <a href="#what-you-get">What you get</a> ·
-  <a href="docs/getting-started.md">Getting started</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="docs/getting-started.md">Run from source</a> ·
+  <a href="docs/deploy.md">Hosting</a> ·
   <a href="docs/how-it-works.md">How it works</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -29,25 +31,29 @@ FactoryDeck is the dashboard of [**factorydeck-skills**](https://github.com/CGSe
 Once the factory runs, **FactoryDeck shows you how it runs**, so you can make it better, retro after retro, until it runs on its own:
 
 - **Follow the flow**: every issue from ready to merged, what is building now, what waits in review and what is blocked.
-- **See where it stalls**: where a person had to step in, and why: a spec question, a score below the threshold, failed checks.
-- **Find the frictions**: tool errors, permission denials, blocked stops and failed commands, by role, tool and day.
+- **See where it stalls**: where a person had to step in, and why: a spec question, a score below the threshold, failed gates, or auto-merge turned off.
+- **Find the frictions**: tool errors (permission denials, failed commands, hook blocks…) and blocked stops, by role, tool, command and issue.
 - **Measure the progress**: the share of issues merged without a person, right the first time, review rounds, and what each step costs.
 
 Each turn of the loop should leave fewer issues waiting for a person and fewer frictions per run. FactoryDeck tells you whether it did.
 
-FactoryDeck reads only the projects where the factory is installed, and everything stays on your machine.
+FactoryDeck is one dashboard for the whole team, on an instance you host. [The CLI](docs/product/cli.md) on each developer's machine reads their Claude Code and Codex sessions and sends them to it, and the instance reads issues and pull or merge requests from GitHub or GitLab. Only the projects where the factory is installed, and that name your instance, are sent. The session logs stay on the machine: what is sent is their figures, labels and [friction details](docs/how-it-works.md#what-is-stored), which hold the failing commands and their output, with known secret formats masked.
 
 ## What you get
 
-|                      |                                                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 📈 **Stats**         | Autonomy, quality and flow over time: merged without a person, why a person stepped in, right the first time. |
-| 🗂️ **Overview**      | The factory at a glance: its health, the issues waiting for you, and issues from ready to merged.             |
-| 🧭 **Issue story**   | How one issue got merged: each agent thread, each review verdict, and the moment a person had to step in.     |
-| ⚠️ **Frictions**     | Tool errors, permission denials, blocked stops and failed commands, to fix the ones that come back.           |
-| 🧩 **Features**      | Every issue with its sessions, review rounds, score and cost, split by role.                                  |
-| 🧵 **Sessions**      | Every session and sub-agent, with its model, its tokens and the issue it worked on.                           |
-| ⚡ **Skills, roles** | Which skills and roles your factory launches, how often, and what each one costs.                             |
+|                      |                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 📈 **Stats**         | Autonomy, quality, flow and tokens over time: merged without a person, why a person stepped in, right the first time. |
+| 🗂️ **Overview**      | The factory at a glance: its health, the issues waiting for a person, and a board from ready to merged.               |
+| 🧭 **Issue story**   | How one issue got merged: each agent thread, each review score, and where the factory stopped for a person.           |
+| ⚠️ **Frictions**     | Tool errors and blocked stops, with their occurrences and a report you can hand to an agent to fix them.              |
+| 🧩 **Features**      | Every issue with its sessions, review rounds, score and tokens split by role.                                         |
+| 🐞 **Bugs**          | Open, in progress and fixed bugs, and whether each fix's test failed on the main branch first.                        |
+| 🧵 **Sessions**      | Every session and sub-agent, with its model, its tokens and the issue it worked on.                                   |
+| ⚡ **Skills, roles** | Which skills your factory launches and how often, and where the tokens go by skill, role and model.                   |
+| 👥 **Team**          | Manager and developer accounts, invitation links, and the machines connected to the instance.                         |
+
+Token amounts show their estimated cost at API list prices on hover.
 
 <table>
   <tr>
@@ -55,22 +61,31 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
       <a href="docs/assets/screenshots/overview-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png" />
-          <img src="docs/assets/screenshots/overview-light.png" alt="Overview page: issues by state, from ready to merged, with their review round and score" />
+          <img src="docs/assets/screenshots/overview-light.png" alt="Overview page: the share of issues merged without a person and right the first time, the issues that need a person, and the board by stage" />
         </picture>
       </a>
       <p align="center"><b>Overview</b>: the factory at a glance</p>
     </td>
     <td width="50%">
-      <a href="docs/assets/screenshots/issue-light.png">
+      <a href="docs/assets/screenshots/stats-light.png">
         <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/issue-dark.png" />
-          <img src="docs/assets/screenshots/issue-light.png" alt="Issue page: how issue 28 got merged, from the builder through a refused review, a rework and a second review to the shipper" />
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/stats-dark.png" />
+          <img src="docs/assets/screenshots/stats-light.png" alt="Stats page: the autonomy figures over 30 days, their trend, and why a person stepped in" />
         </picture>
       </a>
-      <p align="center"><b>Issue</b>: how it got merged</p>
+      <p align="center"><b>Stats</b>: is it getting more autonomous?</p>
     </td>
   </tr>
   <tr>
+    <td width="50%">
+      <a href="docs/assets/screenshots/issue-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/issue-dark.png" />
+          <img src="docs/assets/screenshots/issue-light.png" alt="Page of bug 41: how it got merged, from the bug check to the debugger, the reviewer, the shipper and a merge score of 88, with its root cause" />
+        </picture>
+      </a>
+      <p align="center"><b>Issue story</b>: how it got merged</p>
+    </td>
     <td width="50%">
       <a href="docs/assets/screenshots/frictions-light.png">
         <picture>
@@ -80,14 +95,25 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
       </a>
       <p align="center"><b>Frictions</b>: what slows your agents down</p>
     </td>
+  </tr>
+  <tr>
     <td width="50%">
       <a href="docs/assets/screenshots/features-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/features-dark.png" />
-          <img src="docs/assets/screenshots/features-light.png" alt="Features page: issues grouped by state, with sessions, rounds, score and cost split by role" />
+          <img src="docs/assets/screenshots/features-light.png" alt="Features page: issues grouped by state, with their tokens split by role, sessions, review rounds and score" />
         </picture>
       </a>
-      <p align="center"><b>Features</b>: every issue, its rounds and its cost</p>
+      <p align="center"><b>Features</b>: every issue, its rounds and its tokens</p>
+    </td>
+    <td width="50%">
+      <a href="docs/assets/screenshots/bugs-light.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/bugs-dark.png" />
+          <img src="docs/assets/screenshots/bugs-light.png" alt="Bugs page: open, fixing and fixed bugs, with their age and whether the fix was reproduced on the main branch" />
+        </picture>
+      </a>
+      <p align="center"><b>Bugs</b>: what is still broken</p>
     </td>
   </tr>
 </table>
@@ -96,11 +122,58 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
 
 ## Get started
 
-1. Install the factory in your projects: follow the [factorydeck-skills install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory`.
-2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration.
+Want to look around first? In a [source checkout](docs/getting-started.md#install), `pnpm build && pnpm demo` serves synthetic data on `http://127.0.0.1:4318` and prints the email and password to sign in with.
+
+### 1. Run an instance
+
+- **For a team**: run the Docker image with Docker Compose, behind your HTTPS reverse proxy, by following the [hosting guide](docs/deploy.md).
+- **From source** (Node 24+, pnpm and Docker): follow [Getting started](docs/getting-started.md).
+
+The server brings its database schema up to date at each start, so upgrading is updating it and restarting it.
+
+### 2. Set it up, as a manager
+
+1. Create the first account with the setup code the server writes to its log ([Accounts](docs/product/accounts.md#the-first-manager)).
+2. Add each project by its git remote on the `Projects` page. Its sessions show once its project is added.
+3. On each project's settings page, set a [git host token](docs/product/projects.md#git-host-token) that can read the repository. Without it, no issue or pull request is collected. From source, first set `FACTORYDECK_SECRET_KEY`, the key that encrypts the tokens ([Configuration](docs/getting-started.md#configuration)).
+4. Invite your team from the `Team` page.
+
+If your workflow differs from factorydeck-skills, edit the project's role rules and work item rules on its settings page ([Roles and work items](docs/product/roles-and-work-items.md)).
+
+### 3. Prepare each project
+
+1. Install the factory: follow the [factorydeck-skills install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory`.
+2. Name your instance in `docs/agents/factory.yml`, with its address in place of `https://deck.example.test`. Only the projects that have this block are sent. The file is committed in the repository: one person adds the block with `/setup-factory` (dashboard option) and commits it; whoever clones the project afterwards has nothing to do.
+
+   ```yaml
+   dashboard:
+     url: https://deck.example.test
+   ```
+
+### 4. Connect each developer's machine
+
+1. Install the CLI (Node 22 or later):
+
+   ```sh
+   npm install -g factorydeck
+   ```
+
+2. Log in to the instance, then approve the login in the browser page it opens:
+
+   ```sh
+   factorydeck login https://deck.example.test
+   ```
+
+3. Install the agents' hooks:
+
+   ```sh
+   factorydeck hooks install
+   ```
+
+Sessions are then sent as your agent works, including the earlier ones still on the machine. `factorydeck schedule install` also sends them every 10 minutes. [The CLI](docs/product/cli.md) describes every command, and the instance's `CLI connections` page shows the install steps with its own address.
 
 > [!NOTE]
-> FactoryDeck is in early development. There is no release yet. Want to look around first? `pnpm demo` serves synthetic data.
+> **Coming from 1.0?** The server no longer reads session logs: each machine sends them with the CLI. `factorydeck.yml` is no longer read: role and work item rules are edited on each project's settings page. Projects are added by their git remote, and each needs its own git host token.
 
 ## Contributing
 

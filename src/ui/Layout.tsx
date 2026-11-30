@@ -9,9 +9,10 @@ import {
 import type {
   CollectionFailure,
   CollectionResponse,
+  MissingToken,
 } from '../git-host/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
-import type { FactoryResponse, MissingFactory } from '../projects/types.ts';
+import type { FactoryResponse } from '../projects/types.ts';
 import type { RenderLink } from './components/link.ts';
 import { ProjectPill } from './components/ProjectPill.tsx';
 import {
@@ -19,79 +20,37 @@ import {
   collectionText,
 } from './components/RefreshControl.tsx';
 import {
+  type AccountView,
   Sidebar,
+  type SidebarAccount,
   type SidebarProject,
   type SidebarRefresh,
 } from './components/Sidebar.tsx';
 import { useBugTickets } from './bug-tickets-state.ts';
-import type { DeleteProject, LoadFactory } from './factory-api.ts';
+import type { LoadFactory } from './factory-api.ts';
 import { FactoryBanner } from './FactoryBanner.tsx';
+import { RETRY_SECONDS, useFactoryStatus } from './use-factory-status.ts';
+import { opensUnderWelcome } from './welcome-routes.ts';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
-import { projectOf, projectTarget } from './project-param.ts';
-import { hasBugTickets, sectionLinks } from './section-links.ts';
+import { projectOf, projectTarget, withProject } from './project-param.ts';
+import type { LayoutOutletContext } from './layout-outlet.ts';
+import { hasBugTickets, managerLinks, sectionLinks } from './section-links.ts';
 import { projectLabel } from './ProjectSelect.tsx';
 import { type LoadSidebar, useReadyCounts } from './sidebar-api.ts';
-import { WelcomePanel } from './WelcomePanel.tsx';
+import { WelcomePanel, type WelcomePanelProps } from './WelcomePanel.tsx';
 import './styles.css';
 import './shell.css';
 
-const RETRY_SECONDS = 10;
+const UNKNOWN_VIEWER: AccountView = { status: 'unavailable' };
 
 export interface LayoutProps {
   loadFactory: LoadFactory;
-  deleteProject: DeleteProject;
   loadCollection: LoadCollection;
   refreshCollection: RefreshCollection;
   loadSidebar?: LoadSidebar | undefined;
-}
-
-function useFactoryStatus(loadFactory: LoadFactory): {
-  status: FactoryResponse | undefined;
-  forget: (project: string) => void;
-  reload: () => void;
-  version: number;
-} {
-  const [status, setStatus] = useState<FactoryResponse>();
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function refresh(): Promise<void> {
-      const next = await loadFactory();
-      if (!active) return;
-      if (next !== undefined) setStatus(next);
-      timer = setTimeout(
-        () => void refresh(),
-        (next?.refreshSeconds ?? RETRY_SECONDS) * 1000,
-      );
-    }
-    void refresh();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [loadFactory, version]);
-
-  function reload(): void {
-    setVersion((current) => current + 1);
-  }
-
-  function forget(project: string): void {
-    setStatus((current) =>
-      current?.status === 'ok'
-        ? {
-            ...current,
-            missing: current.missing.filter((row) => row.project !== project),
-            projects: current.projects.filter((row) => row.project !== project),
-            bugTickets: current.bugTickets.filter((root) => root !== project),
-          }
-        : current,
-    );
-    setVersion((current) => current + 1);
-  }
-
-  return { status, forget, reload, version };
+  account?: SidebarAccount | undefined;
+  team?: boolean | undefined;
+  viewer?: AccountView | undefined;
 }
 
 function useCollection(
@@ -102,8 +61,10 @@ function useCollection(
   status: CollectionResponse | undefined;
   refreshing: boolean;
   refresh: () => void;
+  reread: () => void;
 } {
   const [status, setStatus] = useState<CollectionResponse>();
+  const [rereads, setRereads] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -123,7 +84,7 @@ function useCollection(
       active = false;
       clearTimeout(timer);
     };
-  }, [loadCollection]);
+  }, [loadCollection, rereads]);
 
   async function run(): Promise<void> {
     setRefreshing(true);
@@ -133,7 +94,14 @@ function useCollection(
     onRefreshed();
   }
 
-  return { status, refreshing, refresh: () => void run() };
+  return {
+    status,
+    refreshing,
+    refresh: () => void run(),
+    reread: () => {
+      setRereads((count) => count + 1);
+    },
+  };
 }
 
 function okOrUndefined(
@@ -146,31 +114,53 @@ export const renderRouterLink: RenderLink = ({ href, ...props }) => (
   <Link to={href} {...props} />
 );
 
+interface BannerLines {
+  failures: CollectionFailure[];
+  missingTokens: MissingToken[];
+}
+
+function bannerLines(
+  collected: Extract<CollectionResponse, { status: 'ok' }> | undefined,
+): BannerLines {
+  return {
+    failures: collected?.failures ?? [],
+    missingTokens: collected?.missingTokens ?? [],
+  };
+}
+
+function hasLines(banner: BannerLines): boolean {
+  return Object.values(banner).some((lines: unknown[]) => lines.length > 0);
+}
+
 function viewOf(
   status: FactoryResponse | undefined,
   collection: CollectionResponse | undefined,
 ): {
   collectedAt: string | null | undefined;
-  missing: MissingFactory[];
-  failures: CollectionFailure[];
+  banner: BannerLines;
   projects: ProjectOption[];
   welcome: boolean;
+  pendingRemoteCount: number;
 } {
   const factory = status?.status === 'ok' ? status : undefined;
   const collected = okOrUndefined(collection);
   return {
     collectedAt: collected?.collectedAt,
-    missing: factory?.missing ?? [],
-    failures: collected?.failures ?? [],
+    banner: bannerLines(collected),
     projects: factory?.projects ?? [],
     welcome: factory?.hasSessions === false,
+    pendingRemoteCount: factory?.pendingRemoteCount ?? 0,
   };
 }
 
-function useProjectChoice(forget: (project: string) => void): {
+function useProjectChoice(
+  forget: (slug: string) => void,
+  refetch: () => void,
+  tokenRemoved: () => void,
+): {
   project: string | undefined;
   choose: (next: string | undefined) => void;
-  onDeleted: (deleted: string) => void;
+  outlet: LayoutOutletContext;
 } {
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -179,11 +169,15 @@ function useProjectChoice(forget: (project: string) => void): {
   return {
     project,
     choose: (next) => void navigate(projectTarget(location, next)),
-    onDeleted: (deleted) => {
-      forget(deleted);
-      if (deleted === project) {
-        void navigate(projectTarget(location, undefined), { replace: true });
-      }
+    outlet: {
+      projectAdded: refetch,
+      tokenRemoved,
+      projectRemoved: (slug) => {
+        if (project === slug) {
+          void navigate(projectTarget(location, undefined), { replace: true });
+        }
+        forget(slug);
+      },
     },
   };
 }
@@ -225,55 +219,87 @@ function refreshSlot(
   };
 }
 
+function welcomeProps(
+  viewer: AccountView,
+  { projects, pendingRemoteCount }: ReturnType<typeof viewOf>,
+  project: string | undefined,
+): WelcomePanelProps {
+  return {
+    viewer,
+    hasProject: projects.length > 0,
+    pendingRemoteCount,
+    projectsHref: withProject('/projects', project),
+  };
+}
+
+function LayoutMain({
+  welcome,
+  page,
+}: {
+  welcome: WelcomePanelProps | undefined;
+  page: ReactElement;
+}): ReactElement {
+  const shown = welcome === undefined ? '' : ' fd-main-welcome';
+  return (
+    <main className={`fd-column fd-main${shown}`}>
+      {welcome === undefined ? page : <WelcomePanel {...welcome} />}
+    </main>
+  );
+}
+
 export function Layout({
   loadFactory,
-  deleteProject,
   loadCollection,
   refreshCollection,
   loadSidebar,
+  account,
+  team = false,
+  viewer = UNKNOWN_VIEWER,
 }: LayoutProps): ReactElement {
-  const { status, forget, reload, version } = useFactoryStatus(loadFactory);
-  const { project, choose, onDeleted } = useProjectChoice(forget);
+  const { status, forget, refetch, reload, version, loads } =
+    useFactoryStatus(loadFactory);
   const collection = useCollection(loadCollection, refreshCollection, reload);
+  const { project, choose, outlet } = useProjectChoice(
+    forget,
+    refetch,
+    collection.reread,
+  );
   const ready = useReadyCounts(
     loadSidebar,
     project,
     status?.refreshSeconds ?? RETRY_SECONDS,
-    version,
+    version + loads,
   );
   const bugTickets = useBugTickets(status);
-  const { collectedAt, missing, failures, projects, welcome } = viewOf(
-    status,
-    collection.status,
-  );
+  const view = viewOf(status, collection.status);
+  const { collectedAt, banner, projects, welcome } = view;
   const { pathname } = useLocation();
+  const welcomed = welcome && !opensUnderWelcome(pathname);
   return (
     <div className="fd-shell">
       <Sidebar
-        links={sectionLinks(
-          pathname,
-          project,
-          hasBugTickets(bugTickets, project),
-          ready,
-        )}
+        links={[
+          ...sectionLinks(
+            pathname,
+            project,
+            hasBugTickets(bugTickets, project),
+            ready,
+          ),
+          ...managerLinks(team, pathname, project),
+        ]}
         renderLink={renderRouterLink}
         project={welcome ? undefined : projectSlot(project, projects, choose)}
         refresh={refreshSlot(collectedAt, collection)}
+        account={account}
       />
       <div className="fd-shell-content">
-        {missing.length + failures.length > 0 && (
-          <FactoryBanner
-            missing={missing}
-            failures={failures}
-            deleteProject={deleteProject}
-            onDeleted={onDeleted}
-          />
+        {hasLines(banner) && (
+          <FactoryBanner {...banner} renderLink={renderRouterLink} />
         )}
-        <main
-          className={`fd-column fd-main${welcome ? ' fd-main-welcome' : ''}`}
-        >
-          {welcome ? <WelcomePanel /> : <Outlet key={version} />}
-        </main>
+        <LayoutMain
+          welcome={welcomed ? welcomeProps(viewer, view, project) : undefined}
+          page={<Outlet key={version} context={{ ...outlet, projects }} />}
+        />
       </div>
     </div>
   );

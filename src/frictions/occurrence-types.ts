@@ -95,13 +95,23 @@ export function hookParam(row: HookRow): string {
   return row.command;
 }
 
-export type LogTexts =
-  | { kind: 'tool-error'; input: string; output: string }
-  | { kind: 'stop-blocked'; message: string };
-
 export type OccurrenceTexts =
   | { kind: 'tool-error'; input: string; error: string; shell: boolean }
   | { kind: 'stop-blocked'; message: string };
+
+export type StoredTexts =
+  | {
+      kind: 'tool-error';
+      shell: boolean;
+      input: string;
+      output: string;
+      outputHead: string | null;
+    }
+  | { kind: 'stop-blocked'; message: string; messageHead: string | null };
+
+export type OccurrenceDetails = 'stored' | 'none';
+
+export const NO_DETAILS = 'No details were sent for this friction.';
 
 export interface FrictionOccurrence {
   id: number;
@@ -113,6 +123,7 @@ export interface FrictionOccurrence {
   sessionTitle: string;
   exitCode: number | null;
   hasMore: boolean;
+  details: OccurrenceDetails;
   texts: OccurrenceTexts | null;
 }
 

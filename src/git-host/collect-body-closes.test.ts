@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostProject } from '../db/schema.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { T2, addProject, calls } from '../test/git-host.ts';
+import { T2, addProject, calls, remoteOfRoot } from '../test/git-host.ts';
 import {
   closed,
   comment,
@@ -10,6 +9,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
+import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -35,7 +35,7 @@ describe('reading the closing keywords of requests already stored', () => {
       .db()
       .insert(gitHostProject)
       .values({
-        project: root,
+        remote: await remoteOfRoot(ctx.db(), root),
         gitHost: 'github',
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
@@ -51,7 +51,10 @@ describe('reading the closing keywords of requests already stored', () => {
         fixRead: true,
         stateEventsRead: true,
       });
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     expect(await ctx.outcomeOf(root, 1)).toMatchObject({
@@ -64,7 +67,10 @@ describe('reading the closing keywords of requests already stored', () => {
       .from(gitHostProject);
     expect(state?.read).toBe(true);
 
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     expect((await calls(root)).at(-1)?.args.join(' ')).toContain('updated:');
   });
 });

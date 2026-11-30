@@ -9,15 +9,14 @@ import {
   unusedProjects,
   unusedRoles,
   unusedSkills,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { type OverviewSource, createApp } from './app.ts';
 import type { SessionSource } from './session-routes.ts';
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const sessions: SessionSource = {
@@ -65,6 +64,7 @@ const occurrences: FrictionOccurrence[] = [
     sessionTitle: 'Fix login',
     exitCode: 1,
     hasMore: true,
+    details: 'stored',
     texts: { kind: 'tool-error', input: 'git', error: 'no', shell: true },
   },
 ];
@@ -82,6 +82,7 @@ function app(up = true) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: {
       autonomy: () => Promise.reject(new Error('Not used')),
       quality: () => Promise.reject(new Error('Not used')),
@@ -113,7 +114,6 @@ describe('/api/frictions', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       frictions,
     });

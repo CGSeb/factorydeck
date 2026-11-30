@@ -1,8 +1,12 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    /** Anchored to the root, so a run from inside one of these worktrees still finds its own tests. */
+    exclude: [...configDefaults.exclude, '.claude/worktrees/**'],
     /** Database test files each create and migrate a scratch database in their hooks, all at once: a loaded CI runner needs more than the default 10 s. */
     hookTimeout: 30_000,
+    globalSetup: ['src/test/global-setup.ts'],
+    setupFiles: ['src/test/setup.ts'],
   },
 });

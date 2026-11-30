@@ -2,11 +2,13 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Database } from '../db/client.ts';
-import { session } from '../db/schema.ts';
+import { eq } from 'drizzle-orm';
+import { rootRemote, session } from '../db/schema.ts';
 import {
   type FakeGitHostData,
   installFakeGitHost,
 } from '../demo/fake-git-host.ts';
+import { giveFakeToken } from '../demo/fake-git-host-token.ts';
 
 export async function addProject(
   db: Database,
@@ -18,19 +20,71 @@ export async function addProject(
   await mkdir(root, { recursive: true });
   await installFakeGitHost(root, { ...data, log: join(root, 'calls.log') });
   await db.insert(session).values({ id: `session-${name}`, project: root });
+  await giveFakeToken(db, root);
   return root;
 }
 
-const CallSchema = z.object({ args: z.array(z.string()), cwd: z.string() });
-
-export async function calls(
+export async function remoteOfRoot(
+  db: Database,
   root: string,
-): Promise<{ args: string[]; cwd: string }[]> {
+): Promise<string> {
+  const [found] = await db
+    .select({ remote: rootRemote.remote })
+    .from(rootRemote)
+    .where(eq(rootRemote.root, root));
+  if (found === undefined) throw new Error(`No remote for ${root}`);
+  return found.remote;
+}
+
+const CallSchema = z.object({
+  args: z.array(z.string()),
+  cwd: z.string(),
+  factory: z.boolean().optional(),
+  env: z.array(z.string()).optional(),
+  token: z.string().optional(),
+});
+
+interface Call {
+  args: string[];
+  cwd: string;
+}
+
+async function logged(root: string): Promise<z.infer<typeof CallSchema>[]> {
   const text = await readFile(join(root, 'calls.log'), 'utf8').catch(() => '');
   return text
     .split('\n')
     .filter((line) => line !== '')
     .map((line) => CallSchema.parse(JSON.parse(line)));
+}
+
+async function loggedCalls(root: string, factory: boolean): Promise<Call[]> {
+  return (await logged(root))
+    .filter((call) => (call.factory === true) === factory)
+    .map(({ args, cwd }) => ({ args, cwd }));
+}
+
+export async function cliCalls(
+  root: string,
+): Promise<{ args: string[]; env: string[]; token: string }[]> {
+  return (await logged(root)).flatMap(({ args, env, token }) =>
+    env === undefined || token === undefined ? [] : [{ args, env, token }],
+  );
+}
+
+function withoutHostname(args: string[]): string[] {
+  const at = args.indexOf('--hostname');
+  return at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)];
+}
+
+export async function calls(root: string): Promise<Call[]> {
+  return (await loggedCalls(root, false)).map(({ args, cwd }) => ({
+    args: withoutHostname(args),
+    cwd,
+  }));
+}
+
+export function hostCalls(root: string): Promise<Call[]> {
+  return loggedCalls(root, true);
 }
 
 export const T0 = '2026-03-01T10:00:00Z';

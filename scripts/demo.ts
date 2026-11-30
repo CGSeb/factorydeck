@@ -1,23 +1,27 @@
 import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import { loadRootEnvFile, validateEnv } from '../src/config/env.ts';
 import { createDatabase } from '../src/db/client.ts';
+import { createDemoManager, demoSignInLine } from '../src/demo/account.ts';
+import {
+  FAKE_SECRET_KEY,
+  fakeCollection as fakeGitHostCollection,
+} from '../src/demo/fake-git-host-token.ts';
+import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
+import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
 import { writeDemoCodexSessions } from '../src/demo/codex-sessions.ts';
 import {
-  EXAMPLE_API,
   EXAMPLE_APP,
   demoProjectRoot,
-  writeDemoConfig,
   writeDemoSessions,
 } from '../src/demo/sessions.ts';
 import { collect, collectSummary } from '../src/git-host/collect.ts';
-import { factoryFile, hasFactory } from '../src/ingest/factory.ts';
-import { ingest, summaryLine } from '../src/ingest/ingest.ts';
+import { LOCAL_ONLY } from './local-only.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -25,7 +29,7 @@ const { values } = parseArgs({
   options: {
     port: { type: 'string', default: '4318' },
     'no-factory': { type: 'boolean', default: false },
-    'lost-factory': { type: 'boolean', default: false },
+    'no-projects': { type: 'boolean', default: false },
   },
 });
 
@@ -63,17 +67,28 @@ await writeDemoCodexSessions(
   now,
   demoProjectRoot(projects, EXAMPLE_APP),
 );
-const config = join(folder, 'factorydeck.yml');
-await writeDemoConfig(config, projects);
 
+const fakeCollection = await fakeGitHostCollection();
 const { db, close } = createDatabase(demoUrl);
 try {
   await migrate(db, { migrationsFolder: join(ROOT, 'drizzle') });
-  console.log(summaryLine(await ingest(db, folder, { codexFolder })));
-  console.log(collectSummary(await collect(db, { hasFactory })).join('\n'));
-  if (values['lost-factory']) {
-    await rm(factoryFile(demoProjectRoot(projects, EXAMPLE_API)));
+  const manager = await createDemoManager(db, now);
+  console.log(demoSignInLine());
+  await recordDemoRemotes(db, projects);
+  if (!values['no-projects']) await addDemoProjects(db, now, projects);
+  if (!values['no-factory']) {
+    const sent = await pushDemoSessions(
+      db,
+      { claude: folder, codex: codexFolder, projects },
+      manager,
+    );
+    console.log(
+      `Sent ${String(sent.sessions)} sessions and ${String(sent.apiCalls)} API calls from ${DEMO_MACHINE}.`,
+    );
   }
+  console.log(
+    collectSummary(await collect(db, { ...fakeCollection })).join('\n'),
+  );
 } finally {
   await close();
 }
@@ -85,11 +100,14 @@ const server = spawn(
     stdio: 'inherit',
     env: {
       ...process.env,
+      ...LOCAL_ONLY,
       DATABASE_URL: demoUrl,
-      CLAUDE_PROJECTS_DIR: folder,
-      CODEX_SESSIONS_DIR: codexFolder,
-      FACTORYDECK_CONFIG: config,
       FACTORYDECK_PORT: String(port),
+      FACTORYDECK_SECRET_KEY: FAKE_SECRET_KEY,
+      PATH: [
+        dirname(fakeCollection.hostCli.commands.github),
+        process.env['PATH'] ?? '',
+      ].join(delimiter),
     },
   },
 );

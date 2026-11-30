@@ -4,7 +4,7 @@ import { gitHostProject } from '../db/schema.ts';
 import { bugStats } from '../stats/bugs.ts';
 import type { BugResponse } from '../stats/types.ts';
 import { APP, DAY, LABELS, seed } from '../test/kind-seed.ts';
-import { createTestDatabase } from '../test/postgres.ts';
+import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
   unusedFeatures,
   unusedGitHost,
@@ -12,6 +12,7 @@ import {
   unusedRoles,
   unusedSkills,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { createApp } from './app.ts';
 
@@ -24,7 +25,7 @@ const ago = (days: number): string =>
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   await db.insert(gitHostProject).values({
-    project: APP,
+    remote: testRemote(APP),
     gitHost: 'github',
     syncedFrom: new Date(),
     stageLabels: LABELS,
@@ -69,9 +70,7 @@ function server() {
     uiDir: '/nonexistent/factorydeck-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs/claude',
       refreshSeconds: 10,
-      updatedAt: () => new Date('2026-01-05T09:00:00Z'),
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),
@@ -82,9 +81,10 @@ function server() {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: {
       ...unusedStats,
-      bugs: (query) => bugStats(db, query, () => Promise.resolve(true)),
+      bugs: (query) => bugStats(db, query),
     },
   });
 }

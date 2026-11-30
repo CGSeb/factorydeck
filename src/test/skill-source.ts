@@ -1,3 +1,4 @@
+import type { AuthSource } from '../server/auth-routes.ts';
 import type { FeatureSource } from '../server/feature-routes.ts';
 import type { GitHostSource } from '../server/git-host-routes.ts';
 import type { ProjectSource } from '../server/project-routes.ts';
@@ -12,12 +13,10 @@ export const unusedSkills: SkillSource = {
 
 export const unusedRoles: RoleSource = {
   list: () => Promise.reject(new Error('Not used')),
-  config: { path: '/configs/factorydeck.yml', exists: false },
 };
 
 export const unusedProjects: ProjectSource = {
   factoryStatus: () => Promise.reject(new Error('Not used')),
-  remove: () => Promise.reject(new Error('Not used')),
 };
 
 export const unusedGitHost: GitHostSource = {
@@ -42,4 +41,18 @@ export const unusedStats: StatsSource = {
   flow: () => Promise.reject(new Error('Not used')),
   bugs: () => Promise.reject(new Error('Not used')),
   waiting: () => Promise.reject(new Error('Not used')),
+};
+
+export const signedInAuth: AuthSource = {
+  needed: () => Promise.reject(new Error('Not used')),
+  run: () => Promise.reject(new Error('Not used')),
+  signIn: () => Promise.reject(new Error('Not used')),
+  authenticate: () =>
+    Promise.resolve({
+      id: 1,
+      email: 'ada@example.test',
+      name: 'Ada',
+      role: 'manager',
+    }),
+  signOut: () => Promise.reject(new Error('Not used')),
 };

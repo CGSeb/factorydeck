@@ -204,7 +204,7 @@ export async function writeDemoSessions(
     );
     await appendFile(
       factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),
-      `project:\n  name: ${EXAMPLE_APP_NAME}\nbugs:\n  label: bug\n`,
+      'bugs:\n  label: bug\n',
     );
   }
   for (const session of DEMO_SESSIONS) {
@@ -230,24 +230,4 @@ export async function writeDemoSessions(
       );
     }
   }
-}
-
-export function demoProjectOverride(projects: string): string {
-  return `
-projects:
-  ${demoProjectRoot(projects, EXAMPLE_API)}:
-    roles:
-      - name: api-builder
-        description: '^Add '
-    work_items:
-      - from: branch
-        pattern: '^[a-z]+/(\\d+)-'
-`;
-}
-
-export async function writeDemoConfig(
-  path: string,
-  projects: string,
-): Promise<void> {
-  await writeFile(path, `version: 1\n${demoProjectOverride(projects)}`);
 }

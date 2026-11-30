@@ -1,19 +1,14 @@
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { listBugs } from '../bugs/query.ts';
 import type { Database } from '../db/client.ts';
+import { giveDemoTokens } from './projects.ts';
+import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { ingest } from '../ingest/ingest.ts';
-import { loadWorkflowConfig } from '../roles/config.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
+import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
-import {
-  EXAMPLE_APP,
-  demoProjectRoot,
-  writeDemoConfig,
-  writeDemoSessions,
-} from './sessions.ts';
+import { EXAMPLE_APP, demoProjectRoot, writeDemoSessions } from './sessions.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
 
@@ -26,7 +21,11 @@ beforeEach(async () => {
   const folder = await sessionsFolder();
   projects = await sessionsFolder();
   await writeDemoSessions(folder, NOW, projects);
-  await ingest(db, folder, { codexFolder: await sessionsFolder(), wsl: false });
+  await storeAsLocalIngestion(db, folder, {
+    codexFolder: await sessionsFolder(),
+    wsl: false,
+  });
+  await giveDemoTokens(db, projects);
 });
 
 afterEach(async () => {
@@ -35,10 +34,8 @@ afterEach(async () => {
 
 describe('demo sessions on the bugs page', () => {
   it('cover the three groups of the bugs page and each kind of fix', async () => {
-    await collect(db, { hasFactory });
-    const path = join(await sessionsFolder(), 'factorydeck.yml');
-    await writeDemoConfig(path, projects);
-    const config = loadWorkflowConfig(path);
+    await collect(db, await fakeCollection());
+    const config = DEFAULT_CONFIG;
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(
       db,
@@ -71,10 +68,8 @@ describe('demo sessions on the bugs page', () => {
   });
 
   it('has a bug in its second version and one in its third', async () => {
-    await collect(db, { hasFactory });
-    const path = join(await sessionsFolder(), 'factorydeck.yml');
-    await writeDemoConfig(path, projects);
-    const config = loadWorkflowConfig(path);
+    await collect(db, await fakeCollection());
+    const config = DEFAULT_CONFIG;
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(
       db,

@@ -7,6 +7,7 @@ import {
   unusedRoles,
   unusedSkills,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 import { createApp } from './app.ts';
 
@@ -22,9 +23,7 @@ function app(up = true) {
     uiDir: '/nonexistent/factorydeck-ui',
     overview: {
       load: () => Promise.reject(new Error('Not used')),
-      sessionsFolder: '/logs/claude',
       refreshSeconds: 10,
-      updatedAt: () => new Date('2026-01-05T09:00:00Z'),
     },
     sessions: {
       list: () => Promise.reject(new Error('Not used')),
@@ -35,6 +34,7 @@ function app(up = true) {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: {
       ...unusedStats,
       output: (id) => {
@@ -59,7 +59,7 @@ describe('/api/frictions/<id>/output', () => {
     expect(ids).toEqual([7]);
   });
 
-  it('answers 200 with the log marked gone', async () => {
+  it('answers 200 for a friction without details', async () => {
     const response = await app().app.request('/api/frictions/8/output');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok', gone: true });

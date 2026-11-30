@@ -16,7 +16,8 @@ import {
   toolOccurrences,
   unreachableOccurrences,
 } from './occurrence-fixtures.ts';
-import { LOG_GONE, fullOutputLabel } from './OccurrenceTexts.tsx';
+import { NO_DETAILS } from '../frictions/occurrence-types.ts';
+import { fullOutputLabel } from './OccurrenceTexts.tsx';
 import type { OccurrenceRequest } from './occurrences-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 
@@ -115,7 +116,7 @@ const openRow: Story['play'] = async ({ canvasElement }) => {
   await expect(
     within(third ?? table).getByRole('link', { name: '0a1b2c3d' }),
   ).toBeVisible();
-  await expect(within(third ?? table).getByText(LOG_GONE)).toBeVisible();
+  await expect(within(third ?? table).getByText(NO_DETAILS)).toBeVisible();
 };
 
 export const RowOpen: Story = {
@@ -144,16 +145,27 @@ export const RowOpenNarrowDark: Story = {
   globals: { theme: 'dark' },
 };
 
-export const LogGone: Story = {
-  name: 'An occurrence whose log is gone',
+export const WithoutDetails: Story = {
+  name: 'Occurrences without details, with an exit code and without',
   args: {
     loadOccurrences: occurrencesLoaderOf(
-      toolOccurrences.map((item) => ({ ...item, texts: null })),
+      toolOccurrences.map((item, index) => ({
+        ...item,
+        exitCode: index === 2 ? null : item.exitCode,
+        details: 'none' as const,
+        hasMore: false,
+        texts: null,
+      })),
     ),
   },
   play: async ({ canvasElement }) => {
     const table = await openGit(canvasElement);
-    await expect(within(table).getAllByText(LOG_GONE)).toHaveLength(3);
+    await expect(within(table).getAllByText(NO_DETAILS)).toHaveLength(3);
+    await expect(within(table).getByText('Exit code 128')).toBeVisible();
+    await expect(within(table).getAllByText(/^Exit code \d/)).toHaveLength(2);
+    await expect(
+      within(table).queryByRole('button', { name: /Show full output/ }),
+    ).toBeNull();
   },
 };
 

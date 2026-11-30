@@ -54,6 +54,29 @@ export const WithSteps: Story = {
   },
 };
 
+export const SubtitleActionAndNote: Story = {
+  args: {
+    subtitle: 'Two items wait.',
+    action: <a href="#more">Add one</a>,
+    note: 'One person does this once.',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Two items wait.')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Add one' })).toBeVisible();
+    await expect(canvas.getByText('One person does this once.')).toBeVisible();
+  },
+};
+
+export const ReservedHeading: Story = {
+  args: { eyebrow: 'Welcome to FactoryDeck', reserve: 'heading' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('Welcome to FactoryDeck')).toBeVisible();
+    await expect(canvas.queryByRole('heading')).toBeNull();
+  },
+};
+
 export const TitleAndText: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole('list')).toBeNull();

@@ -12,13 +12,9 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
+import type { ReaderState } from '../cli-ingest/batch-schema.ts';
 import { UNASSIGNED_PROJECT } from '../projects/label.ts';
-import type { StageLabels } from '../git-host/outcome.ts';
-import type {
-  LabelChange,
-  SerenityReport,
-  StateEvent,
-} from '../git-host/types.ts';
+import { account } from './auth-schema.ts';
 
 /** A session log already read, so the next ingestion resumes where it stopped. */
 export const sourceFile = pgTable('source_file', {
@@ -57,7 +53,27 @@ export const session = pgTable('session', {
   lastUserInterrupted: boolean('last_user_interrupted')
     .notNull()
     .default(false),
+  remote: text(),
+  sentByAccountId: bigint('sent_by_account_id', {
+    mode: 'number',
+  }).references(() => account.id, { onDelete: 'set null' }),
+  sentByMachine: text('sent_by_machine'),
 });
+
+export const ingestFile = pgTable(
+  'ingest_file',
+  {
+    fileKey: text('file_key').primaryKey(),
+    readTo: bigint('read_to', { mode: 'number' }).notNull(),
+    parserVersion: integer('parser_version').notNull(),
+    readerState: jsonb('reader_state').$type<ReaderState>(),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => session.id, { onDelete: 'cascade' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index().on(table.sessionId)],
+);
 
 /** A sub-agent started by a session, from `<session id>/subagents/agent-<id>.jsonl`. */
 export const subAgent = pgTable(
@@ -209,6 +225,16 @@ export const friction = pgTable(
   ],
 );
 
+export const frictionDetail = pgTable('friction_detail', {
+  frictionId: bigint('friction_id', { mode: 'number' })
+    .primaryKey()
+    .references(() => friction.id, { onDelete: 'cascade' }),
+  shell: boolean(),
+  input: text(),
+  output: text().notNull(),
+  outputHead: text('output_head'),
+});
+
 export const skippedFile = pgTable(
   'skipped_file',
   {
@@ -225,76 +251,6 @@ export const ingestState = pgTable('ingest_state', {
   factoryCleanupDone: boolean('factory_cleanup_done').notNull().default(false),
   branchesReadDone: boolean('branches_read_done').notNull().default(false),
   frictionsReadDone: boolean('frictions_read_done').notNull().default(false),
-});
-
-export const gitHostIssue = pgTable(
-  'git_host_issue',
-  {
-    project: text().notNull(),
-    number: integer().notNull(),
-    title: text().notNull(),
-    state: text().notNull(),
-    labels: jsonb().$type<{ name: string; color: string | null }[]>().notNull(),
-    url: text().notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-    closedAt: timestamp('closed_at', { withTimezone: true }),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-    reopened: boolean().notNull().default(false),
-    stateEvents: jsonb('state_events')
-      .$type<StateEvent[]>()
-      .notNull()
-      .default([]),
-    needsSpec: jsonb('needs_spec').$type<LabelChange[]>().notNull().default([]),
-  },
-  (table) => [primaryKey({ columns: [table.project, table.number] })],
-);
-
-export const gitHostRequest = pgTable(
-  'git_host_request',
-  {
-    project: text().notNull(),
-    number: integer().notNull(),
-    title: text().notNull(),
-    state: text().notNull(),
-    draft: boolean().notNull(),
-    headBranch: text('head_branch').notNull(),
-    url: text().notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-    mergedAt: timestamp('merged_at', { withTimezone: true }),
-    closedAt: timestamp('closed_at', { withTimezone: true }),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-    closes: jsonb().$type<number[]>().notNull(),
-    checks: text().notNull(),
-    report: jsonb().$type<SerenityReport>(),
-    reports: jsonb().$type<SerenityReport[]>().notNull().default([]),
-  },
-  (table) => [primaryKey({ columns: [table.project, table.number] })],
-);
-
-export const gitHostProject = pgTable('git_host_project', {
-  project: text().primaryKey(),
-  gitHost: text('git_host'),
-  repository: text(),
-  syncedFrom: timestamp('synced_from', { withTimezone: true }),
-  error: text(),
-  errorGitHost: text('error_git_host'),
-  stageLabels: jsonb('stage_labels').$type<StageLabels>(),
-  autoMerge: boolean('auto_merge'),
-  bugLabel: text('bug_label'),
-  historyRead: boolean('history_read').notNull().default(false),
-  fixRead: boolean('fix_read').notNull().default(false),
-  stateEventsRead: boolean('state_events_read').notNull().default(false),
-  bodyClosesRead: boolean('body_closes_read').notNull().default(false),
-});
-
-export const gitHostRun = pgTable('git_host_run', {
-  id: text().primaryKey(),
-  finishedAt: timestamp('finished_at', { withTimezone: true }).notNull(),
-});
-
-export const projectName = pgTable('project_name', {
-  project: text().primaryKey(),
-  name: text().notNull(),
 });
 
 export interface ReportFilters {
@@ -321,3 +277,27 @@ export const markedReport = pgTable(
   },
   (table) => [index().on(table.project, table.reportedAt)],
 );
+
+export {
+  account,
+  accountToken,
+  cliConnection,
+  signInSession,
+} from './auth-schema.ts';
+export {
+  gitHostIssue,
+  gitHostProject,
+  gitHostRequest,
+  gitHostRun,
+  projectGitHost,
+  projectIssue,
+  projectRequest,
+} from './git-host-schema.ts';
+export {
+  project,
+  projectRoot,
+  projectRule,
+  projectSession,
+  removedSession,
+  rootRemote,
+} from './project-schema.ts';

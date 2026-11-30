@@ -20,6 +20,7 @@ Pass multi-line text as a file (`--body-file <file>`); with a Windows `gh.exe` u
 - **Comment on an issue**: `gh.exe issue comment --repo CGSeb/factorydeck <n> --body-file <file>`
 - **Move an issue's labels**: `gh.exe issue edit --repo CGSeb/factorydeck <n> --remove-label <from> --add-label <to>`
 - **Hand an issue to the person**: `gh.exe issue edit --repo CGSeb/factorydeck <n> --add-assignee <person>`
+- **Close a delivered issue**: `gh.exe issue close --repo CGSeb/factorydeck <n> --reason completed --comment "Delivered by #<pr>, merged into <base>." && gh.exe issue edit --repo CGSeb/factorydeck <n> --remove-label <review>`
 - **List labels**: `gh.exe label list --repo CGSeb/factorydeck --limit 200`
 - **Create a label**: `gh.exe label create --repo CGSeb/factorydeck <label> --description "<role>"`
 
@@ -28,7 +29,7 @@ Pass multi-line text as a file (`--body-file <file>`); with a Windows `gh.exe` u
 - **Open a pull request**: `gh.exe pr create --repo CGSeb/factorydeck --base main --head <branch> --title "<title>" --body-file <file>`
 - **Update a pull request's body**: `gh.exe pr edit --repo CGSeb/factorydeck <pr> --body-file <file>`
 - **Merged pull requests of a branch**: `gh.exe pr list --repo CGSeb/factorydeck --head <branch> --state merged --json number --jq length`
-- **Pull request facts**: `gh.exe pr view --repo CGSeb/factorydeck <pr> --json state,isDraft,baseRefName,headRefName,headRefOid,statusCheckRollup,files,closingIssuesReferences`. Passing check conclusions: `SUCCESS`, `NEUTRAL`, `SKIPPED`.
+- **Pull request facts**: `gh.exe pr view --repo CGSeb/factorydeck <pr> --json state,isDraft,baseRefName,headRefName,headRefOid,mergeable,statusCheckRollup,files,closingIssuesReferences`. Passing check conclusions: `SUCCESS`, `NEUTRAL`, `SKIPPED`. `mergeable: CONFLICTING` means a conflict with the base: GitHub runs no CI on it.
 - **Commits behind main**: `gh.exe api repos/CGSeb/factorydeck/compare/main...<head sha> --jq .behind_by`
 - **Pull request diff**: `gh.exe pr diff --repo CGSeb/factorydeck <pr>`
 - **Read pull request comments**: `gh.exe pr view --repo CGSeb/factorydeck <pr> --comments`
@@ -42,6 +43,10 @@ A pull request body containing `Closes #<n>` closes issue `<n>` when it merges.
 
 - **Watch CI**: `gh.exe pr checks --repo CGSeb/factorydeck <pr> --watch`. « no checks reported » means no CI ran.
 - **Failed CI log**: `gh.exe run view --repo CGSeb/factorydeck <run id> --log-failed` (the run id is in the failing check's link).
+
+## Wiki
+
+- **Read a wiki page**: read `https://raw.githubusercontent.com/wiki/CGSeb/factorydeck/<Page>.md` with `curl -fsSL` or the agent's fetch tool, where `<Page>` ends the page URL (`https://github.com/CGSeb/factorydeck/wiki/<Page>`). It reads the page where it is, nothing is copied. GitHub has no wiki API: this works for a public wiki only; a private wiki's pages are read as external pages, with the agent's own fetch tool or connector, or not at all.
 
 ## Main branch protection
 

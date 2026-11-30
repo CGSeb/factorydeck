@@ -9,6 +9,7 @@ import {
   unusedGitHost,
   unusedFeatures,
   unusedStats,
+  signedInAuth,
 } from '../test/skill-source.ts';
 
 const builtUi = '/nonexistent/factorydeck-ui';
@@ -17,9 +18,7 @@ const down = (): Promise<boolean> => Promise.resolve(false);
 
 const source: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const list: SessionList = {
@@ -37,6 +36,7 @@ const detail: SessionDetail = {
   project: '/work/app',
   projectName: 'app',
   cwd: '/work/app',
+  sentBy: null,
   gitBranches: ['main'],
   workItem: null,
   issue: null,
@@ -73,6 +73,7 @@ describe('GET /api/sessions', () => {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: unusedStats,
   });
 
@@ -83,7 +84,6 @@ describe('GET /api/sessions', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       list,
     });
@@ -138,6 +138,7 @@ describe('GET /api/sessions', () => {
       features: unusedFeatures,
       projects: unusedProjects,
       gitHost: unusedGitHost,
+      auth: signedInAuth,
       stats: unusedStats,
     }).request('/api/sessions?period=7d&tz=UTC');
     expect(response.status).toBe(503);
@@ -159,6 +160,7 @@ describe('GET /api/sessions/:id', () => {
     features: unusedFeatures,
     projects: unusedProjects,
     gitHost: unusedGitHost,
+    auth: signedInAuth,
     stats: unusedStats,
   });
 
@@ -167,7 +169,6 @@ describe('GET /api/sessions/:id', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       session: detail,
     });

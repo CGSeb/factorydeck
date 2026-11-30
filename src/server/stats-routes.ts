@@ -51,7 +51,7 @@ function statsQuery(read: Read): AutonomyQuery | undefined | null {
 
 export function statsRoutes(
   stats: StatsSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/autonomy', async (c) => {
@@ -60,7 +60,7 @@ export function statsRoutes(
     if (query === null) return c.json(INVALID_KIND, 400);
     const body: AutonomyResponse = await fromDatabase(async () => {
       const autonomy = await stats.autonomy(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, autonomy };
+      return { status: 'ok', refreshSeconds, autonomy };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -70,7 +70,7 @@ export function statsRoutes(
     if (query === null) return c.json(INVALID_KIND, 400);
     const body: QualityResponse = await fromDatabase(async () => {
       const quality = await stats.quality(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, quality };
+      return { status: 'ok', refreshSeconds, quality };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -80,7 +80,7 @@ export function statsRoutes(
     if (query === null) return c.json(INVALID_KIND, 400);
     const body: FlowResponse = await fromDatabase(async () => {
       const flow = await stats.flow(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, flow };
+      return { status: 'ok', refreshSeconds, flow };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -89,7 +89,7 @@ export function statsRoutes(
     if (query === undefined) return c.json(INVALID_QUERY, 400);
     const body: BugResponse = await fromDatabase(async () => {
       const bugs = await stats.bugs(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, bugs };
+      return { status: 'ok', refreshSeconds, bugs };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
@@ -99,7 +99,7 @@ export function statsRoutes(
     if (kind === null) return c.json(INVALID_KIND, 400);
     const body: WaitingResponse = await fromDatabase(async () => {
       const waiting = await stats.waiting(project, kind);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, waiting };
+      return { status: 'ok', refreshSeconds, waiting };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });

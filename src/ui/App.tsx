@@ -1,20 +1,56 @@
 import type { ReactElement } from 'react';
-import { Route, Routes } from 'react-router';
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router';
+import {
+  pageLeaver,
+  SIGNED_OUT_PATH,
+  type Account,
+  type LoadAuthState,
+  type LoadMe,
+  type SetupManager,
+  type SignIn,
+  type SignOut,
+} from './auth-api.ts';
+import type { SessionGate } from './auth-gate.ts';
+import { signInThenRead, useAccountView, useAuthPhase } from './auth-phase.ts';
 import type { LoadBugs } from './bugs-api.ts';
 import { BugsPage } from './BugsPage.tsx';
-import type { DeleteProject, LoadFactory } from './factory-api.ts';
+import { type CliRouteSources, cliRoute } from './CliPage.tsx';
+import {
+  type CliConnectionsSources,
+  cliConnectionsRoute,
+} from './CliConnectionsPage.tsx';
+import type { LoadFactory } from './factory-api.ts';
 import { FeaturePage } from './FeaturePage.tsx';
 import type { LoadFeature, LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
-import type { LoadFrictions } from './frictions-api.ts';
+import type { LoadFrictions, LoadReport } from './frictions-api.ts';
 import type { LoadOccurrences, LoadOutput } from './occurrences-api.ts';
 import { FrictionsPage } from './FrictionsPage.tsx';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
+import type { AccountView, SidebarAccount } from './components/Sidebar.tsx';
+import type {
+  AcceptInvitation,
+  InvitationActions,
+  ReadInvitation,
+} from './invitations-api.ts';
+import { inviteScreen } from './InvitePage.tsx';
 import { Layout } from './Layout.tsx';
 import type { LoadOverview } from './overview-api.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
+import type { CreateResetLink, ReadReset, SaveReset } from './reset-api.ts';
+import { resetScreen } from './ResetPage.tsx';
+import { SetupPage } from './SetupPage.tsx';
+import { nextOf, signInPath } from './sign-in-next.ts';
+import { SignInPage } from './SignInPage.tsx';
+import { UnreachableScreen } from './UnreachableScreen.tsx';
 import type { LoadSession, LoadSessions } from './sessions-api.ts';
 import { SessionPage } from './SessionPage.tsx';
 import { SessionsPage } from './SessionsPage.tsx';
@@ -30,8 +66,11 @@ import type {
   LoadWaiting,
 } from './stats-api.ts';
 import { StatsPage } from './StatsPage.tsx';
+import { type TeamSources, teamRoute } from './TeamPage.tsx';
+import { type ProjectsSources, projectsRoute } from './ProjectsPage.tsx';
 
-export interface AppProps {
+export interface AppProps
+  extends CliRouteSources, CliConnectionsSources, TeamSources, ProjectsSources {
   loadOverview: LoadOverview;
   loadSessions: LoadSessions;
   loadSession: LoadSession;
@@ -42,7 +81,6 @@ export interface AppProps {
   loadFeature: LoadFeature;
   loadBugs: LoadBugs;
   loadFactory: LoadFactory;
-  deleteProject: DeleteProject;
   loadCollection: LoadCollection;
   refreshCollection: RefreshCollection;
   loadAutonomy: LoadAutonomy;
@@ -54,16 +92,169 @@ export interface AppProps {
   loadBugStats: LoadBugStats;
   loadWaiting: LoadWaiting;
   loadSidebar?: LoadSidebar | undefined;
+  loadReport?: LoadReport | undefined;
+  markReport?: LoadReport | undefined;
+  loadAuthState?: LoadAuthState | undefined;
+  setupManager?: SetupManager | undefined;
+  loadMe?: LoadMe | undefined;
+  signIn?: SignIn | undefined;
+  sessionGate?: SessionGate | undefined;
+  signOut?: SignOut | undefined;
+  leavePage?: ((path: string) => void) | undefined;
+  invitationActions?: InvitationActions | undefined;
+  readInvitation?: ReadInvitation | undefined;
+  acceptInvitation?: AcceptInvitation | undefined;
+  createResetLink?: CreateResetLink | undefined;
+  readReset?: ReadReset | undefined;
+  saveReset?: SaveReset | undefined;
 }
 
-export function App(props: AppProps): ReactElement {
+function isManager(view: AccountView): boolean {
+  return view.status === 'account' && view.account.role === 'manager';
+}
+
+function accountSlot(
+  view: AccountView,
+  { loadMe, signOut, leavePage }: AppProps,
+): SidebarAccount | undefined {
+  if (loadMe === undefined || signOut === undefined) return undefined;
+  return {
+    view,
+    signOut,
+    onSignedOut: () => {
+      (leavePage ?? pageLeaver())(SIGNED_OUT_PATH);
+    },
+  };
+}
+
+function signedInProps(
+  view: AccountView,
+  props: AppProps,
+): {
+  account: SidebarAccount | undefined;
+  team: boolean;
+  viewer: AccountView;
+} {
+  return {
+    account: accountSlot(view, props),
+    team: isManager(view),
+    viewer: view,
+  };
+}
+
+function RedirectToSignIn(): ReactElement {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={signInPath(`${pathname}${search}${hash}`)} replace />;
+}
+
+function SignedInRedirect(): ReactElement {
+  const { search } = useLocation();
+  return <Navigate to={nextOf(search)} replace />;
+}
+
+function SignInRoutes({
+  signIn,
+  loadMe,
+  sessionGate,
+  onAccount,
+}: {
+  signIn: SignIn;
+  loadMe: LoadMe | undefined;
+  sessionGate: SessionGate | undefined;
+  onAccount: (account: Account) => void;
+}): ReactElement {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const send = signInThenRead(signIn, loadMe, sessionGate);
+  return (
+    <Routes>
+      <Route
+        path="sign-in"
+        element={
+          <SignInPage
+            signIn={send}
+            onSignedIn={(account) => {
+              onAccount(account);
+              void navigate(nextOf(search), { replace: true });
+            }}
+          />
+        }
+      />
+      <Route path="*" element={<RedirectToSignIn />} />
+    </Routes>
+  );
+}
+
+export function App(props: AppProps): ReactElement | null {
+  const { setupManager, signIn, loadMe, sessionGate } = props;
+  const [phase, setPhase, retry] = useAuthPhase(props);
+  const view = useAccountView(loadMe, phase, () =>
+    setPhase({ name: 'signed-out' }),
+  );
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  function openHome(account?: Account): void {
+    setPhase({ name: 'ready', account });
+    void navigate('/', { replace: true });
+  }
+  const reset = resetScreen(props, pathname, openHome);
+  if (reset !== undefined) return reset;
+  if (phase.name === 'checking') return null;
+  const invite = inviteScreen(pathname, phase, props, () => openHome());
+  if (invite !== undefined) return invite;
+  if (phase.name === 'unreachable') {
+    return (
+      <UnreachableScreen
+        message={phase.message}
+        retrying={phase.retrying}
+        onRetry={retry}
+      />
+    );
+  }
+  if (phase.name === 'signed-out' && signIn !== undefined) {
+    return (
+      <SignInRoutes
+        signIn={signIn}
+        loadMe={loadMe}
+        sessionGate={sessionGate}
+        onAccount={(account) => setPhase({ name: 'ready', account })}
+      />
+    );
+  }
+  if (phase.name === 'setup' && setupManager !== undefined) {
+    return (
+      <Routes>
+        <Route
+          path="setup"
+          element={
+            <SetupPage
+              setupManager={setupManager}
+              onCreated={() => openHome()}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/setup" replace />} />
+      </Routes>
+    );
+  }
+  return <DashboardRoutes {...props} {...signedInProps(view, props)} />;
+}
+
+const SIGNED_IN_REDIRECTS = (
+  <>
+    <Route path="setup" element={<Navigate to="/" replace />} />
+    <Route path="sign-in" element={<SignedInRedirect />} />
+  </>
+);
+
+function DashboardRoutes(
+  props: AppProps & ReturnType<typeof signedInProps>,
+): ReactElement {
   const {
-    loadOverview,
     loadSessions,
     loadSession,
     loadSkills,
     loadSkill,
-    loadRoles,
     loadFeatures,
     loadFeature,
   } = props;
@@ -101,11 +292,14 @@ export function App(props: AppProps): ReactElement {
         />
         <Route
           path="roles"
-          element={
-            <RolesPage loadRoles={loadRoles} loadOverview={loadOverview} />
-          }
+          element={<RolesPage {...props} manager={props.team} />}
         />
+        {teamRoute(props)}
+        {projectsRoute(props)}
+        {cliConnectionsRoute(props)}
       </Route>
+      {cliRoute(props)}
+      {SIGNED_IN_REDIRECTS}
     </Routes>
   );
 }

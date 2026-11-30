@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { gitHostIssue, gitHostProject } from '../db/schema.ts';
 import { reopenedOnce } from '../demo/fake-git-host.ts';
-import { hasFactory } from '../ingest/factory.ts';
-import { T1, T2, addProject, calls, ghIssue } from '../test/git-host.ts';
+import {
+  T1,
+  T2,
+  addProject,
+  calls,
+  ghIssue,
+  remoteOfRoot,
+} from '../test/git-host.ts';
 import { githubData, outcomeContext } from '../test/outcome.ts';
+import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -22,7 +29,7 @@ describe('reading the close and reopen events of issues already stored', () => {
       .db()
       .insert(gitHostProject)
       .values({
-        project: root,
+        remote: await remoteOfRoot(ctx.db(), root),
         gitHost: 'github',
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
@@ -37,7 +44,10 @@ describe('reading the close and reopen events of issues already stored', () => {
         historyRead: true,
         fixRead: true,
       });
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     const [issue] = await ctx.db().select().from(gitHostIssue);
@@ -54,7 +64,10 @@ describe('reading the close and reopen events of issues already stored', () => {
       .from(gitHostProject);
     expect(state?.read).toBe(true);
 
-    await collect(ctx.db(), { hasFactory, now: () => new Date(T2) });
+    await collect(ctx.db(), {
+      ...(await fakeCollection()),
+      now: () => new Date(T2),
+    });
     expect((await calls(root)).at(-1)?.args.join(' ')).toContain('updated:');
   });
 });

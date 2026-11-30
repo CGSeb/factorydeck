@@ -1,0 +1,29 @@
+{
+  "name": "factorydeck",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "The command line of FactoryDeck: sends your agent sessions to your team's dashboard.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CGSeb/factorydeck.git",
+    "directory": "cli"
+  },
+  "bin": {
+    "factorydeck": "dist/main.js"
+  },
+  "files": [
+    "dist/main.js"
+  ],
+  "scripts": {
+    "build": "node scripts/build.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "smol-toml": "^1.4.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

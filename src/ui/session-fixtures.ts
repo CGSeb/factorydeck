@@ -125,7 +125,6 @@ export function sessionList(
 export function listResponse(list: SessionList): SessionListResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     list,
   };
@@ -149,6 +148,7 @@ export const sessionWithSubAgents: SessionDetail = {
   projects: optionsOf(PROJECTS),
   frictions: 12,
   cwd: '/home/dev/example-app/packages/web',
+  sentBy: null,
   tokens: {
     input: 120_400,
     cacheWrite: 410_000,
@@ -240,6 +240,7 @@ export const sessionWithoutSubAgents: SessionDetail = {
   projects: optionsOf(PROJECTS),
   frictions: 0,
   cwd: null,
+  sentBy: null,
   tokens: { input: 2_400, cacheWrite: 30_000, cacheRead: 150_000, output: 0 },
   skills: [
     {
@@ -265,7 +266,6 @@ export function detailLoader(
 export function detailResponse(session: SessionDetail): SessionResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     session,
   };
