@@ -111,6 +111,7 @@ function maskAssignments(text: string): string {
 }
 
 function maskLine(text: string): string {
+  if (text === '') return '';
   const tokens = text.replaceAll(TOKEN, SECRET);
   const auth = tokens.replaceAll(AUTH_SCHEME, `$1$2${SECRET}`);
   const urls = auth.replaceAll(URL_CREDENTIALS, `$1${SECRET}@`);
