@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
-import { afterEach, describe, expect, inject, it } from 'vitest';
+import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { createScratchDatabase, postgresUrl } from './postgres.ts';
 import {
   dropRunDatabases,
@@ -10,6 +11,12 @@ import {
   scratchName,
   sweepStaleDatabases,
 } from './scratch-runs.ts';
+
+const SLOWEST_ATTEMPT_MS = 30_000;
+const SLOW_DROP_WAIT_MS = 45_000;
+const SLOW_DROP_TEST_TIMEOUT_MS = 90_000;
+
+vi.setConfig({ testTimeout: SLOW_DROP_TEST_TIMEOUT_MS });
 
 const created: string[] = [];
 
@@ -52,6 +59,17 @@ async function connectTo(name: string): Promise<pg.Client> {
   session.on('error', () => undefined);
   await session.connect();
   return session;
+}
+
+async function holdBackDrop(
+  name: string,
+  ms: number,
+): Promise<{ over: Promise<void> }> {
+  const blocker = new pg.Client({ connectionString: postgresUrl() });
+  await blocker.connect();
+  await blocker.query('begin');
+  await blocker.query(`comment on database ${name} is 'busy'`);
+  return { over: delay(ms).then(() => blocker.end()) };
 }
 
 function sweep(...names: string[]) {
@@ -112,18 +130,24 @@ describe('the sweep of stale scratch databases', () => {
   it('keeps the database of a live run, even with no session on it', async () => {
     const run = deadRunId();
     const lease = await holdLease(postgresUrl(), run);
+    let slowDrop: { over: Promise<void> } | undefined;
     try {
       const name = await createDatabaseOf(run);
       expect(await sweep(name)).toEqual({ dropped: [], remaining: 0 });
       expect(await exists(name)).toBe(true);
+      slowDrop = await holdBackDrop(name, SLOWEST_ATTEMPT_MS);
       await lease.release();
       await expect
-        .poll(async () => {
-          await sweep(name);
-          return exists(name);
-        })
+        .poll(
+          async () => {
+            await sweep(name);
+            return exists(name);
+          },
+          { timeout: SLOW_DROP_WAIT_MS },
+        )
         .toBe(false);
     } finally {
+      await slowDrop?.over;
       await lease.release();
     }
   });

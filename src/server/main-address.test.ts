@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScratchDatabase } from '../test/postgres.ts';
 import {
   DATABASE_URL,
@@ -7,6 +7,10 @@ import {
   start,
   waitFor,
 } from '../test/server-process.ts';
+
+const SLOW_DROP_TEST_TIMEOUT_MS = 60_000;
+
+vi.setConfig({ testTimeout: SLOW_DROP_TEST_TIMEOUT_MS });
 
 const running: Run[] = [];
 
