@@ -95,6 +95,27 @@ export function fakeLaunchd(): FakeLaunchd {
 
 export interface FakeTasks extends FakeScheduler {
   tasks: Map<string, string[]>;
+  definitions: Map<string, Buffer>;
+  refused: string | undefined;
+}
+
+function createTask(
+  scheduler: FakeTasks,
+  name: string,
+  args: string[],
+): SchedulerAnswer {
+  if (scheduler.refused !== undefined) {
+    return answer(1, '', scheduler.refused);
+  }
+  if (args.includes('/XML')) {
+    const file = args[args.indexOf('/XML') + 1] ?? '';
+    if (!existsSync(file)) {
+      return answer(1, '', 'ERROR: The system cannot find the file.\n');
+    }
+    scheduler.definitions.set(name, readFileSync(file));
+  }
+  scheduler.tasks.set(name, args);
+  return answer(0);
 }
 
 export function fakeTasks(initial: Record<string, string[]> = {}): FakeTasks {
@@ -107,8 +128,7 @@ export function fakeTasks(initial: Record<string, string[]> = {}): FakeTasks {
         if (scheduler.tasks.has(name) && !args.includes('/F')) {
           return answer(1, '', 'ERROR: The task already exists.\n');
         }
-        scheduler.tasks.set(name, args);
-        return answer(0);
+        return createTask(scheduler, name, args);
       }
       if (action === '/Query' && !named) {
         return answer(0, [...scheduler.tasks.keys()].join('\n'));
@@ -119,7 +139,11 @@ export function fakeTasks(initial: Record<string, string[]> = {}): FakeTasks {
       if (action === '/Delete') scheduler.tasks.delete(name);
       return answer(0);
     }),
-    { tasks: new Map(Object.entries(initial)) },
+    {
+      tasks: new Map(Object.entries(initial)),
+      definitions: new Map<string, Buffer>(),
+      refused: undefined,
+    },
   );
   return scheduler;
 }

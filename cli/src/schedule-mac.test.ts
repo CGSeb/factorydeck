@@ -1,8 +1,7 @@
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runIn } from './test/fake-context.ts';
-import { fakeLaunchd, fakeTasks } from './test/fake-scheduler.ts';
+import { fakeLaunchd } from './test/fake-scheduler.ts';
 import {
   NOTHING,
   REMOVED,
@@ -168,62 +167,5 @@ describe('the schedule on macOS', () => {
     expect((await h.install()).stderr[0]).toMatch(
       /^Could not install the schedule: could not (read|write) .*com\.factorydeck\.push\.plist\.$/,
     );
-  });
-});
-
-describe('the schedule on Windows', () => {
-  const OTHER = { Backup: ['/Create'] };
-
-  it('creates its task, replaces it when installed twice, then removes only it', async () => {
-    const tasks = fakeTasks(OTHER);
-    h.use('win32', tasks);
-    expect(await h.shown()).toBe('Schedule: none');
-    expect(await h.install()).toEqual(SCHEDULED);
-    h.context.nodePath = 'C:\\Program Files\\nodejs\\node.exe';
-    expect(await h.install()).toEqual(SCHEDULED);
-    expect([...tasks.tasks.keys()]).toEqual(['Backup', 'FactoryDeck push']);
-    expect(tasks.tasks.get('FactoryDeck push')).toEqual([
-      '/Create',
-      '/TN',
-      'FactoryDeck push',
-      '/SC',
-      'MINUTE',
-      '/MO',
-      '10',
-      '/TR',
-      `"C:\\Program Files\\nodejs\\node.exe" "${h.context.entryFile}" push --hook`,
-      '/F',
-    ]);
-    expect(await h.shown()).toBe('Schedule: every 10 minutes');
-    expect(await h.uninstall()).toEqual(REMOVED);
-    expect([...tasks.tasks.keys()]).toEqual(['Backup']);
-    expect(await h.uninstall()).toEqual(NOTHING);
-  });
-
-  it.each([
-    ['install', 'Could not install the schedule'],
-    ['uninstall', 'Could not remove the schedule'],
-  ])(
-    'says why when Task Scheduler does not answer: %s',
-    async (action, message) => {
-      const tasks = fakeTasks(OTHER);
-      tasks.down = 'ERROR: The Task Scheduler service is not available.\r\n';
-      h.use('win32', tasks);
-      expect(await runIn(h.context, ['schedule', action])).toEqual(
-        failed(
-          `${message}: ERROR: The Task Scheduler service is not available.`,
-        ),
-      );
-      expect(await h.shown()).toBe('Schedule: none');
-    },
-  );
-
-  it('says why when there is no schtasks command', async () => {
-    h.context.platform = 'win32';
-    for (const action of ['install', 'uninstall']) {
-      const ran = await runIn(h.context, ['schedule', action]);
-      expect(ran.stderr[0]).toContain('the schtasks command was not found.');
-      expect(ran.code).toBe(1);
-    }
   });
 });
