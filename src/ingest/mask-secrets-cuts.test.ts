@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { maskCompactJsonSecrets } from './mask-secrets.ts';
+import {
+  LINEAR_TIME_LIMIT_MS,
+  LINEAR_TIME_TEST_TIMEOUT_MS,
+} from '../test/linear-time.ts';
+
+vi.setConfig({ testTimeout: LINEAR_TIME_TEST_TIMEOUT_MS });
 
 function masked(content: string): string {
   return maskCompactJsonSecrets(JSON.stringify({ content }));
@@ -120,6 +126,6 @@ describe('the search for a quote that may not end its value', () => {
     const json = JSON.stringify({ command: 'curl', content });
     const started = performance.now();
     maskCompactJsonSecrets(json);
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 });
