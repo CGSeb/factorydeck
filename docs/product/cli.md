@@ -47,7 +47,7 @@ From a clone of the repository, `pnpm install`, then `pnpm cli <command>` runs `
 
 ### Releasing
 
-`cli/package.json` holds the version. The `Release CLI` workflow (`.github/workflows/release-cli.yml`) publishes the package when a tag `cli-v<version>` is pushed: it runs `pnpm check`, runs the pack test on Node 22, then publishes with `npm publish --provenance`, using the `NPM_TOKEN` secret (a publish-only npm token for `factorydeck`). A version with a `-` (`1.3.0-beta.1`) goes to the `next` dist-tag, any other to `latest`.
+`cli/package.json` holds the version. The `Release CLI` workflow (`.github/workflows/release-cli.yml`) publishes the package when a tag `cli-v<version>` is pushed: it runs `pnpm check`, runs the pack test on Node 22, then publishes with `npm publish --provenance` through npm Trusted Publishing, with no token: the trusted publisher set in the npm settings of `factorydeck` names this repository and `release-cli.yml`, and allows `npm publish`. A version with a `-` (`1.3.0-beta.1`) goes to the `next` dist-tag, any other to `latest`.
 
 - It fails when the tag is not `cli-v` followed by the version of `cli/package.json`, and when that version is already on npm.
 - A dry run (`npm publish --dry-run`) runs on every pull request that touches `cli/` or `src/cli-ingest/`, and from the Actions tab (`workflow_dispatch`, whose `dry-run` input defaults to true). A real publish needs a `cli-v<version>` tag; a dry run checks the tag too when it runs on one, and only warns when the version is already on npm.
