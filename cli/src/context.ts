@@ -14,9 +14,20 @@ export type Exec = (
   cwd?: string,
 ) => Promise<string | undefined>;
 
+export type SchedulerAnswer =
+  { code: number; stdout: Buffer; stderr: Buffer } | { failure: string };
+
+export type RunScheduler = (
+  command: string,
+  args: string[],
+  input?: Buffer,
+) => Promise<SchedulerAnswer>;
+
 export interface Context extends HomeSource, BrowserSource, Http {
   uploadTimeoutMs: number;
   exec: Exec;
+  runScheduler: RunScheduler;
+  uid: number;
   hostname: string;
   now: () => number;
   sleep: (ms: number) => Promise<void>;

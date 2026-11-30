@@ -5,6 +5,7 @@ import { hooksLine } from './hooks/hooks.ts';
 import { type Answer, request } from './http.ts';
 import { lockHeld } from './push/lock.ts';
 import { type PushState, readState } from './push/state.ts';
+import { scheduleLine } from './schedule/schedule.ts';
 
 const OK = 'ok';
 
@@ -88,6 +89,12 @@ export async function lastPushLine(context: Context): Promise<string> {
   return `Last push: ${localMinute(lastPush.startedAt)}, ${result}`;
 }
 
+async function machineLines(context: Context): Promise<void> {
+  context.output.out(await hooksLine(context));
+  context.output.out(await scheduleLine(context));
+  context.output.out(await lastPushLine(context));
+}
+
 export async function status(
   only: string | undefined,
   context: Context,
@@ -100,8 +107,7 @@ export async function status(
         ? 'Not logged in. Run factorydeck login <url>.'
         : `Not logged in to ${only}.`,
     );
-    context.output.out(await hooksLine(context));
-    context.output.out(await lastPushLine(context));
+    await machineLines(context);
     return 0;
   }
   const rows = await Promise.all(
@@ -110,7 +116,6 @@ export async function status(
   for (const line of formatRows(rows, context.output.terminal)) {
     context.output.out(line);
   }
-  context.output.out(await hooksLine(context));
-  context.output.out(await lastPushLine(context));
+  await machineLines(context);
   return rows.every((row) => row[3] === OK) ? 0 : 1;
 }

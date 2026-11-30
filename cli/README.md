@@ -31,7 +31,9 @@ dashboard:
 
 Then `factorydeck push` sends what is new in your sessions of those projects. The logs themselves stay on your machine: only the figures of a batch are sent.
 
-`factorydeck hooks install` makes Claude Code and Codex push after each turn: it adds a hook that runs `factorydeck push --hook` to their user settings, and `factorydeck hooks uninstall` removes it. That command starts the push in the background and returns at once, printing nothing, and the push writes its summary and errors to `push.log` in the CLI folder. `factorydeck status` shows the agents whose hooks are installed, and the time and result of the last push.
+`factorydeck hooks install` makes Claude Code and Codex push after each turn: it adds a hook that runs `factorydeck push --hook` to their user settings, and `factorydeck hooks uninstall` removes it. That command starts the push in the background and returns at once, printing nothing, and the push writes its summary and errors to `push.log` in the CLI folder. `factorydeck status` shows the agents whose hooks are installed, whether the schedule is installed, and the time and result of the last push.
+
+`factorydeck schedule install` also pushes every 10 minutes, for the sessions of an agent with no hook: it adds a task to your crontab on Linux, a LaunchAgent on macOS, or a task of Task Scheduler on Windows, and `factorydeck schedule uninstall` removes it. No other task is touched. Under WSL, cron runs only while a WSL session is open.
 
 ## Documentation
 

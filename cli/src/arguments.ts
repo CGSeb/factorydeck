@@ -2,16 +2,20 @@ import { parseArgs } from 'node:util';
 import { type CommandName, isCommand } from './help.ts';
 import { HOOKS_ACTIONS, type HooksAction } from './hooks/hooks.ts';
 import { invalidServerUrl, serverOrigin } from './origin.ts';
+import { SCHEDULE_ACTIONS, type ScheduleAction } from './schedule/schedule.ts';
+
+type ActionCommand = 'hooks' | 'schedule';
 
 export type Parsed =
   | { kind: 'help'; command: CommandName | undefined }
   | { kind: 'version' }
   | {
       kind: 'run';
-      command: Exclude<CommandName, 'hooks'>;
+      command: Exclude<CommandName, ActionCommand>;
       origin: string | undefined;
     }
   | { kind: 'hooks'; action: HooksAction }
+  | { kind: 'schedule'; action: ScheduleAction }
   | { kind: 'usage'; command: CommandName | undefined; message: string };
 
 const KNOWN_OPTIONS = new Set(['help', 'server', 'version']);
@@ -104,30 +108,52 @@ function withoutCommand(raw: Raw): Parsed {
   );
 }
 
-function isHooksAction(name: string): name is HooksAction {
-  return HOOKS_ACTIONS.some((action) => action === name);
+function actionOf<Action extends string>(
+  raw: Raw,
+  command: ActionCommand,
+  actions: readonly Action[],
+): { action: Action } | { shown: Parsed } {
+  const usage = (message: string) => ({
+    shown: { kind: 'usage' as const, command, message },
+  });
+  const [, name, extra] = raw.positionals;
+  const action = actions.find((item) => item === name);
+  if (raw.values['server'] !== undefined) {
+    return usage(`Option --server does not apply to ${command}.`);
+  }
+  if (name !== undefined && action === undefined) {
+    return usage(`Unknown ${command} action: ${name}.`);
+  }
+  if (extra !== undefined) return usage(`Unexpected argument: ${extra}.`);
+  const shown = shownInstead(raw, command);
+  if (shown !== undefined) return { shown };
+  if (action === undefined) {
+    return usage(`Missing ${command} action: ${actions.join(' or ')}.`);
+  }
+  return { action };
 }
 
 function hooksOf(raw: Raw): Parsed {
-  const usage = (message: string): Parsed => ({
-    kind: 'usage',
-    command: 'hooks',
-    message,
-  });
-  const [, action, extra] = raw.positionals;
-  if (raw.values['server'] !== undefined) {
-    return usage('Option --server does not apply to hooks.');
-  }
-  if (action !== undefined && !isHooksAction(action)) {
-    return usage(`Unknown hooks action: ${action}.`);
-  }
-  if (extra !== undefined) return usage(`Unexpected argument: ${extra}.`);
-  const shown = shownInstead(raw, 'hooks');
-  if (shown !== undefined) return shown;
-  if (action === undefined) {
-    return usage('Missing hooks action: install or uninstall.');
-  }
-  return { kind: 'hooks', action };
+  const parsed = actionOf(raw, 'hooks', HOOKS_ACTIONS);
+  return 'shown' in parsed
+    ? parsed.shown
+    : { kind: 'hooks', action: parsed.action };
+}
+
+function scheduleOf(raw: Raw): Parsed {
+  const parsed = actionOf(raw, 'schedule', SCHEDULE_ACTIONS);
+  return 'shown' in parsed
+    ? parsed.shown
+    : { kind: 'schedule', action: parsed.action };
+}
+
+const ACTION_PARSERS: Record<ActionCommand, (raw: Raw) => Parsed> = {
+  hooks: hooksOf,
+  schedule: scheduleOf,
+};
+
+function takesAction(command: CommandName): command is ActionCommand {
+  return command in ACTION_PARSERS;
 }
 
 export function parseArguments(argv: string[]): Parsed {
@@ -142,7 +168,7 @@ export function parseArguments(argv: string[]): Parsed {
     return { kind: 'usage', command, message: `Unknown command: ${name}.` };
   }
   if (command === undefined) return withoutCommand(raw);
-  if (command === 'hooks') return hooksOf(raw);
+  if (takesAction(command)) return ACTION_PARSERS[command](raw);
   const server = serverOf(command, raw);
   if ('message' in server) return { kind: 'usage', command, ...server };
   const shown = shownInstead(raw, command);

@@ -151,6 +151,7 @@ describe('factorydeck status', () => {
         `${refused}  Ada ada@example.test  test-laptop  token refused`,
       ].sort(),
       'Hooks: none',
+      'Schedule: none',
       'Last push: never',
     ]);
   });
@@ -178,6 +179,7 @@ describe('factorydeck status', () => {
       `${server.origin.padEnd(width)}  Ada ada@example.test  m1         ok`,
       `${second}  Bo bo@example.test    machine-2  ok`,
       'Hooks: none',
+      'Schedule: none',
       'Last push: never',
     ]);
   });
@@ -200,6 +202,7 @@ describe('factorydeck status', () => {
         stdout: [
           `${server.origin}  Ada ada@example.test  test-laptop  ${result}`,
           'Hooks: none',
+          'Schedule: none',
           'Last push: never',
         ],
         stderr: [],
@@ -213,6 +216,7 @@ describe('factorydeck status', () => {
       stdout: [
         'Not logged in. Run factorydeck login <url>.',
         'Hooks: none',
+        'Schedule: none',
         'Last push: never',
       ],
       stderr: [],
@@ -233,6 +237,7 @@ describe('factorydeck status', () => {
     expect(ran.stdout).toEqual([
       `${server.origin}  Ada ada@example.test  test-laptop  ok`,
       'Hooks: none',
+      'Schedule: none',
       'Last push: never',
     ]);
     const missing = await runIn(context, [
@@ -245,6 +250,7 @@ describe('factorydeck status', () => {
       stdout: [
         'Not logged in to https://c.example.test.',
         'Hooks: none',
+        'Schedule: none',
         'Last push: never',
       ],
       stderr: [],

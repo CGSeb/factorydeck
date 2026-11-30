@@ -4,6 +4,7 @@ export const COMMAND_NAMES = [
   'status',
   'push',
   'hooks',
+  'schedule',
 ] as const;
 
 export type CommandName = (typeof COMMAND_NAMES)[number];
@@ -22,6 +23,7 @@ export const MAIN_HELP = [
   "  push            Send what is new in your factory sessions to each project's dashboard",
   '  hooks install   Make Claude Code and Codex push after each turn',
   '  hooks uninstall Remove the hooks that hooks install added',
+  '  schedule        Install or uninstall a push every 10 minutes',
   '',
   'Options:',
   '  --server <url>  Use this server instead, e.g. http://127.0.0.1:4317 in development',
@@ -56,8 +58,8 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     'Usage: factorydeck status',
     '',
     'Lists each server this machine is logged in to: its address, the account,',
-    'the machine name, and ok or why the server refuses the token, then the time',
-    'and result of the last push.',
+    'the machine name, and ok or why the server refuses the token, then the',
+    'installed hooks, the schedule, and the time and result of the last push.',
     '',
     'Options:',
     '  --server <url>  Show only this server',
@@ -83,5 +85,14 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     'settings.json of Claude Code (CLAUDE_CONFIG_DIR, default ~/.claude), and as',
     'the notify program in the config.toml of Codex (CODEX_HOME, default ~/.codex).',
     'uninstall removes only what install added. Both print one line per agent.',
+  ],
+  schedule: [
+    'Usage: factorydeck schedule install',
+    '       factorydeck schedule uninstall',
+    '',
+    "install adds a task to the system's scheduler that runs",
+    'factorydeck push --hook every 10 minutes: in your crontab on Linux, as a',
+    'LaunchAgent of your user on macOS, in Task Scheduler on Windows.',
+    'uninstall removes that task. No other task is touched.',
   ],
 };

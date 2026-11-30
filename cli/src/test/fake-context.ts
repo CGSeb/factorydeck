@@ -45,6 +45,9 @@ export async function fakeContext(): Promise<FakeContext> {
     timeoutMs: 2_000,
     uploadTimeoutMs: 2_000,
     exec: execCommand,
+    runScheduler: (command) =>
+      Promise.resolve({ failure: `the ${command} command was not found` }),
+    uid: 501,
     hostname: 'test-laptop',
     now: () => context.clock,
     sleep: (ms) => {
