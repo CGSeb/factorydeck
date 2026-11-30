@@ -5,7 +5,7 @@ import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Context } from './context.ts';
-import { execCommand } from './exec.ts';
+import { execCommand, runScheduler } from './exec.ts';
 import { drainInput } from './input.ts';
 import { HOME_VARIABLE, type HomeSource, cliHome } from './home.ts';
 import { run } from './run.ts';
@@ -86,6 +86,8 @@ function context(): Context {
     timeoutMs: REQUEST_TIMEOUT_MS,
     uploadTimeoutMs: UPLOAD_TIMEOUT_MS,
     exec: execCommand,
+    runScheduler,
+    uid: process.getuid?.() ?? 0,
     hostname: hostname(),
     now: () => Date.now(),
     sleep: (ms) => delay(ms),

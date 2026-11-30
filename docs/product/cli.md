@@ -73,6 +73,7 @@ Checks every server that has a token, in parallel, with `GET /api/cli/me`, and p
 ```
 https://deck.example.test  Ada ada@example.test  ada-laptop  ok
 Hooks: Claude Code, Codex
+Schedule: every 10 minutes
 Last push: 2026-03-12 10:30, ok
 ```
 
@@ -82,6 +83,7 @@ The line is the origin, the account's name and email, the machine name, and the 
 - With no token: `Not logged in. Run factorydeck login <url>.` (exit 0).
 - With `--server <url>`, it checks only that server, or prints `Not logged in to <origin>.` (exit 0).
 - Then it prints the agents whose [hooks](#factorydeck-hooks-install) are installed, Claude Code first, then Codex: `Hooks: Claude Code, Codex`, or `Hooks: none`. An agent whose recorded command names a path that is gone (the Node or the CLI entry file, after an upgrade or a move) shows `Claude Code (command missing: <path>)`: run `factorydeck hooks install` again. Only paths are checked: for Claude Code the quoted parts of the command, for Codex the parts of `notify` with a `/` or `\`, so a hand-written `factorydeck push --hook` shows as installed. A settings file that cannot be read counts as no hook, without changing the exit code.
+- Then it prints whether the [schedule](#factorydeck-schedule-install) is installed: `Schedule: every 10 minutes`, or `Schedule: none`. On Linux it is installed when the crontab holds the marked line, not commented out; on macOS when the LaunchAgent's file exists; on Windows when the task exists. A scheduler that cannot be read counts as no schedule, without changing the exit code. It does not say whether the scheduler runs, whether a disabled task is enabled again, or whether the paths of the task still exist.
 - Last, it prints the last push of this machine, from `lastPush` of [`state.json`](#files), even with no server logged in and without changing the exit code: `Last push: <YYYY-MM-DD HH:MM>, <result>`, the local time it started, where `<result>` is `ok` (exit code 0), `running` (not finished, and `push.lock` is held by a live process), or `failed (see <CLI folder>/push.log)` (another exit code, or not finished with no live lock). With no push yet: `Last push: never`.
 
 ### factorydeck push
@@ -212,6 +214,36 @@ It prints one line per agent, Claude Code first, then Codex:
 Removes only what `install` added: the entries of FactoryDeck on `Stop` and `SessionEnd`, then any group, event array or `hooks` object they leave empty; and a `notify` of FactoryDeck, with the blank line `install` added after it (a blank line right after `notify`, when a table header or a comment follows it, or when `notify` starts the file or follows a blank line), checked the same way before it is written. A `notify` of another program stays. It prints one line per agent: `Claude Code: hooks removed.`, `Codex: notify removed.`, `<agent>: not installed.` (the file, when it exists, is not rewritten) or `<agent>: not found.`, with the same `could not read` and `could not write` errors and exit codes as `install`.
 
 `factorydeck hooks` without `install` or `uninstall`, with another word, an extra argument or `--server` is a usage error (exit 2).
+
+### factorydeck schedule install
+
+Adds a task to the system's scheduler that runs [`factorydeck push --hook`](#from-an-agents-hook) every 10 minutes, so the sessions of an agent with no hook, or whose hook was not installed, still reach the dashboard. The interval cannot be changed. It prints `Scheduled every 10 minutes.` (exit 0).
+
+| System  | Scheduler                        | The task of FactoryDeck                                                | Its marker                                  |
+| ------- | -------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------- |
+| Linux   | the user's crontab (`crontab`)   | one line                                                               | the line ends with `# factorydeck-schedule` |
+| macOS   | a user LaunchAgent (`launchctl`) | `~/Library/LaunchAgents/com.factorydeck.push.plist`, every 600 seconds | the label `com.factorydeck.push`            |
+| Windows | Task Scheduler (`schtasks`)      | a task that repeats every 10 minutes                                   | the task name `FactoryDeck push`            |
+
+On Linux the line is, with the same Node and CLI entry file as the [hook command](#factorydeck-hooks-install), so it works with the short `PATH` of cron:
+
+```
+*/10 * * * * '/usr/local/bin/node' '/usr/local/lib/node_modules/factorydeck/dist/main.js' push --hook # factorydeck-schedule
+```
+
+- **Only its own task.** No other task of the scheduler is added, changed or removed. In a crontab, every other line is written back byte for byte (a last line gets the newline it lacked), and nothing is written when the crontab cannot be read; a user with no crontab gets one holding only the line of FactoryDeck.
+- **Twice.** Installing again replaces its own task, with the paths of this run (after a Node upgrade or a move); in a crontab, the new line goes last and any duplicate of it goes.
+- **The task's environment.** It runs with the environment of the scheduler, not of your shell: `FACTORYDECK_CLI_HOME`, `CLAUDE_PROJECTS_DIR` and `CODEX_SESSIONS_DIR` set in your shell do not reach it, so it uses the default folders. It sends as any [background push](#from-an-agents-hook) does, with the same 30-second window and `push.log`.
+- **When it runs.** Cron and Task Scheduler skip the runs missed while the machine is off. The Windows task keeps the defaults of `schtasks`: it runs while you are logged in and not on battery power, and a console window can show for a moment.
+- **Under WSL**, it uses the Linux crontab, and also prints `WSL runs cron only while a WSL session is open.`
+- **From an npx cache**, as for the hooks, it prints `Install globally first: npm i -g factorydeck` and exits 1, writing nothing.
+- **When the scheduler cannot be reached** (no `crontab` command, a user not allowed to use it, `launchctl` or `schtasks` failing…), it prints `Could not install the schedule: <reason>.` on stderr and exits with code 1. The reason is the first line the command wrote on stderr, else its exit code; `the <command> command was not found` or `<command> did not answer` (10 seconds); or the file that could not be read or written. On macOS, a LaunchAgent that `launchctl` refuses leaves the LaunchAgents folder with the file it had before, if any.
+
+### factorydeck schedule uninstall
+
+Removes only the task of FactoryDeck and prints `Schedule removed.`, or `No schedule installed.` when there is none (both exit 0). A crontab left with no line is removed. When the scheduler cannot be reached, it prints `Could not remove the schedule: <reason>.` and exits with code 1; on macOS, without a LaunchAgent file, it prints `No schedule installed.`
+
+`factorydeck schedule` without `install` or `uninstall`, with another word, an extra argument or `--server` is a usage error (exit 2).
 
 ### Help and exit codes
 

@@ -7,6 +7,7 @@ import { login } from './login.ts';
 import { logout } from './logout.ts';
 import { HOOK_FLAG, backgroundPush, hookPush } from './push/background.ts';
 import { BACKGROUND_FLAG, push } from './push/push.ts';
+import { schedule } from './schedule/schedule.ts';
 import { status } from './status.ts';
 import { VERSION_LINES } from './version.ts';
 
@@ -19,10 +20,11 @@ function helpOf(command: CommandName | undefined): string[] {
 }
 
 function dispatch(
-  parsed: Extract<Parsed, { kind: 'run' | 'hooks' }>,
+  parsed: Extract<Parsed, { kind: 'run' | 'hooks' | 'schedule' }>,
   context: Context,
 ): Promise<number> {
   if (parsed.kind === 'hooks') return hooks(parsed.action, context);
+  if (parsed.kind === 'schedule') return schedule(parsed.action, context);
   const { command, origin } = parsed;
   if (command === 'status') return status(origin, context);
   if (command === 'push') return push(origin, context);
