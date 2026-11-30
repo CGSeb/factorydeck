@@ -1,27 +1,10 @@
-import { join } from 'node:path';
-import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { frictionDetail } from '../db/schema.ts';
-import { locationOf } from '../frictions/log-files.ts';
-import { fullOutput } from '../frictions/log-texts.ts';
-import { loadTexts } from '../frictions/occurrences.ts';
 import { buildReport } from '../frictions/report.ts';
-import { resultHead } from '../frictions/report-occurrences.ts';
-import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
-import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { addProject, minutes } from '../test/cli-batch.ts';
 import { type FrictionInput, batch } from '../test/cli-frictions.ts';
 import { useIngestApp } from '../test/cli-ingest-app.ts';
 import { readError, shellError, stopBlock } from '../test/friction-details.ts';
-import {
-  type Line,
-  assistant,
-  minute,
-  sessionsFolder,
-  userText,
-  writeLog,
-} from '../test/session-logs.ts';
 
 const app = useIngestApp();
 const { send } = app;
@@ -51,13 +34,9 @@ function withoutHeadings(block: string): string {
   return block.replaceAll(/^#### .*$/gm, '####');
 }
 
-async function report(home = '/nowhere', project: string = QUERY.project) {
-  return (
-    await buildReport(app.h().db, { ...QUERY, project }, DEFAULT_CONFIG, {
-      home,
-      reports: [],
-    })
-  ).markdown;
+async function report() {
+  return (await buildReport(app.h().db, QUERY, DEFAULT_CONFIG, { reports: [] }))
+    .markdown;
 }
 
 function readAt(
@@ -125,7 +104,7 @@ describe('the friction report with stored details', () => {
         '',
         `${fence}text\n… 398 earlier lines not shown.\n${lines(3)}\n${fence}`,
       ].join('\n'),
-      ['####', '', "Details stay on the developer's machine."].join('\n'),
+      ['####', '', 'No details were sent for this friction.'].join('\n'),
     ]);
   });
 
@@ -141,115 +120,5 @@ describe('the friction report with stored details', () => {
       ]),
     );
     expect(await report()).toContain(`\`\`\`text\n${message}\n\`\`\``);
-  });
-});
-
-describe('the friction report over stored details of local frictions', () => {
-  const HOME = '/home/dev';
-  const CWD = `${HOME}/work/shop`;
-
-  function toolCall(
-    at: number,
-    id: string,
-    name: string,
-    input: Record<string, unknown>,
-  ): Line {
-    return assistant(
-      { uuid: `a-${id}`, at, cwd: CWD },
-      {
-        requestId: `req-${id}`,
-        stopReason: 'tool_use',
-        content: [{ type: 'tool_use', id, name, input }],
-      },
-    );
-  }
-
-  function toolFailure(at: number, id: string, content: string): Line {
-    return {
-      ...userText({ uuid: `r-${id}`, at, cwd: CWD }, ''),
-      message: {
-        role: 'user',
-        content: [
-          { type: 'tool_result', tool_use_id: id, is_error: true, content },
-        ],
-      },
-    };
-  }
-
-  it('writes the same occurrence blocks from stored details as from the log', async () => {
-    const { db } = app.h();
-    const folder = await sessionsFolder();
-    await writeLog(join(folder, 'project', 'session-r.jsonl'), [
-      userText({ uuid: 'u0', at: 0, cwd: CWD }, 'Build it'),
-      toolCall(1, 't1', 'Bash', { command: 'pnpm test' }),
-      toolFailure(
-        2,
-        't1',
-        `Exit code 1\n${lines(60)}\n\`\`\`\nFAIL ${CWD}/a.test.ts\n\`\`\``,
-      ),
-      toolCall(3, 't2', 'Bash', { command: 'pnpm lint' }),
-      toolFailure(4, 't2', 'Exit code 2\n\u001b[31mlint error\u001b[0m'),
-      toolCall(5, 't3', 'Edit', { file_path: 'a.ts', old_string: 'x' }),
-      toolFailure(
-        6,
-        't3',
-        `<tool_use_error>${lines(25, 'edit')}</tool_use_error>`,
-      ),
-      toolCall(7, 't4', 'Write', { file_path: 'b.ts' }),
-      toolFailure(
-        8,
-        't4',
-        `<tool_use_error>${'w'.repeat(2500)}</tool_use_error>`,
-      ),
-      {
-        type: 'system',
-        subtype: 'stop_hook_summary',
-        uuid: 's1',
-        timestamp: minute(11),
-        hookErrors: [`[make check]: ${'s'.repeat(2500)}\n${lines(25)}`],
-      },
-    ]);
-    await storeAsLocalIngestion(db, folder, { home: HOME });
-    const [session] = await select(db, sql`select project from session`);
-    const project = String(session?.['project']);
-    const local = await report(HOME, project);
-
-    const sources = await select(
-      db,
-      sql`select id, kind, agent, source_path, record_uuid, position
-        from friction where kind in ('tool-error', 'stop-blocked')`,
-    );
-    const located = sources.map((source) =>
-      locationOf(source, String(source['id'])),
-    );
-    const { found } = await loadTexts(db, located, HOME);
-    expect(found.size).toBe(5);
-    for (const source of sources) {
-      const texts = found.get(String(source['id'])) ?? null;
-      if (texts === null) throw new Error('No texts in the log');
-      await db.insert(frictionDetail).values(
-        texts.kind === 'stop-blocked'
-          ? {
-              frictionId: Number(source['id']),
-              shell: null,
-              input: null,
-              output: fullOutput(texts.message),
-              outputHead: resultHead(texts.message),
-            }
-          : {
-              frictionId: Number(source['id']),
-              shell: false,
-              input: texts.input,
-              output: fullOutput(texts.output),
-              outputHead: resultHead(texts.output),
-            },
-      );
-    }
-    const stored = await report('/nowhere', project);
-
-    expect(occurrenceBlocks(local)).toHaveLength(4);
-    expect(local).not.toContain('no longer on this computer');
-    expect(stored).toBe(local);
-    expect(await report(HOME, project)).toBe(local);
   });
 });

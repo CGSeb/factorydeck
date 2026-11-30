@@ -1,6 +1,6 @@
 # Data and collection
 
-FactoryDeck builds everything it shows from two sources: the session logs of the coding agents, which each developer's [CLI](cli.md#factorydeck-push) reads on their machine and sends, and the git host, which the server reads through its CLI with each project's token. The server reads no session log and no project file from its own disk, except for the [occurrences](frictions.md#occurrences) of frictions stored by an earlier version. Nothing writes to the logs, to `docs/agents/factory.yml` or to the git host.
+FactoryDeck builds everything it shows from two sources: the session logs of the coding agents, which each developer's [CLI](cli.md#factorydeck-push) reads on their machine and sends, and the git host, which the server reads through its CLI with each project's token. The server reads no session log and no project file from its own disk. Nothing writes to the logs, to `docs/agents/factory.yml` or to the git host.
 
 ## Factory projects only
 
@@ -77,7 +77,7 @@ Every `rollout-*.jsonl`, at any depth, under `CODEX_SESSIONS_DIR` (read from the
 
 ### Data stored by earlier versions
 
-Earlier versions also read the logs on the server (the local ingestion). What it stored is kept and shown as before; nothing is deleted. Its API calls, skill launches, prompts and closing lines are stored under the same file keys, so a session it stored and a CLI sends later counts them once. Its frictions stay keyed by the path of the log on the server, which the [occurrences](frictions.md#occurrences) read: a CLI that sends such a session stores its frictions next to them.
+Earlier versions also read the logs on the server (the local ingestion). What it stored is kept and shown as before; nothing is deleted. Its API calls, skill launches, prompts and closing lines are stored under the same file keys, so a session it stored and a CLI sends later counts them once. Its frictions stay keyed by the path of the log on the server and hold no details, so their [occurrences](frictions.md#occurrences) show `No details were sent for this friction.`: a CLI that sends such a session stores its frictions next to them.
 
 ## Git host
 
@@ -121,7 +121,7 @@ Collection runs at server start, then every `FACTORYDECK_COLLECT_INTERVAL_MINUTE
 
 Figures and labels, not conversations: token counts, models and times, session titles, sub-agent descriptions, branches, skill and slash command names, closing lines, and for each friction its kind, tool, category, program, exit code, a hash of its command and the command of a refusing hook. No prompt or file content is stored. The details of a friction sent by a [CLI](cli.md#frictions) are stored with it: the command or input of a tool error, its output and its first lines, or the message of a stop block and its first lines.
 
-Opening the occurrences of a friction row reads their commands and errors from the logs on this computer for that request only; they are never written to the database, a cache, a file or the server's output ([Frictions](frictions.md#occurrences)).
+The [occurrences](frictions.md#occurrences) of a friction row and the friction report show those stored details, which are never written to the server's output; a friction without them says `No details were sent for this friction.`
 
 Accounts are stored with a hash of their password, sign-in sessions with a hash of their token; never a password nor a token ([Accounts](accounts.md)).
 

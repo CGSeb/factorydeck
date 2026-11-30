@@ -129,15 +129,11 @@ export function rawInputText(
   return JSON.stringify(input ?? null);
 }
 
-export function inputText(
+export type InputText = (
   input: unknown,
   shellCommand: string | undefined,
   home: string,
-): string {
-  return cutInput(rawInputText(input, shellCommand), home);
-}
-
-export type InputText = typeof inputText;
+) => string;
 
 export function textHead(text: string): string {
   return cutHead(

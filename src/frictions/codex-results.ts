@@ -7,7 +7,7 @@ import {
 import { field, textAt } from '../ingest/codex-reading.ts';
 import type { KnownCall } from '../ingest/frictions.ts';
 import { type LogRecord, isObject } from '../ingest/records.ts';
-import { type InputText, inputText } from './log-texts.ts';
+import type { InputText } from './log-texts.ts';
 
 export interface CodexCalls {
   calls: Map<string, KnownCall>;
@@ -15,7 +15,7 @@ export interface CodexCalls {
   inputText: InputText;
 }
 
-export function codexCalls(texts: InputText = inputText): CodexCalls {
+export function codexCalls(texts: InputText): CodexCalls {
   return { calls: new Map(), inputs: new Map(), inputText: texts };
 }
 

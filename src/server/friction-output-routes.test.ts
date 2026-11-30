@@ -59,7 +59,7 @@ describe('/api/frictions/<id>/output', () => {
     expect(ids).toEqual([7]);
   });
 
-  it('answers 200 with the log marked gone', async () => {
+  it('answers 200 for a friction without details', async () => {
     const response = await app().app.request('/api/frictions/8/output');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok', gone: true });

@@ -4,10 +4,12 @@ import {
   frictionOccurrences,
   frictionOutput,
 } from '../frictions/occurrences.ts';
-import type { OccurrenceRow } from '../frictions/occurrence-types.ts';
+import {
+  NO_DETAILS,
+  type OccurrenceRow,
+} from '../frictions/occurrence-types.ts';
 import { frictionStats } from '../frictions/query.ts';
 import { buildReport } from '../frictions/report.ts';
-import { REMOTE_DETAILS } from '../frictions/report-occurrences.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { addProject, minutes } from '../test/cli-batch.ts';
 import {
@@ -33,12 +35,7 @@ const QUERY = {
 } as const;
 
 function occurrences(row: OccurrenceRow) {
-  return frictionOccurrences(
-    app.h().db,
-    { ...QUERY, row },
-    DEFAULT_CONFIG,
-    '/nowhere',
-  );
+  return frictionOccurrences(app.h().db, { ...QUERY, row }, DEFAULT_CONFIG);
 }
 
 describe('POST /api/cli/ingest with frictions', () => {
@@ -144,7 +141,7 @@ describe('POST /api/cli/ingest with frictions', () => {
     ]);
   });
 
-  it('shows the CLI line in place of the details of a sent friction', async () => {
+  it('answers no details for a friction a CLI sent without them', async () => {
     await addProject(app.h().db);
     await send(batch());
     const [occurrence] = await occurrences({
@@ -152,37 +149,21 @@ describe('POST /api/cli/ingest with frictions', () => {
       program: 'pnpm',
     });
     expect(occurrence).toMatchObject({
-      details: 'remote',
+      details: 'none',
       exitCode: 2,
       hasMore: false,
       texts: null,
     });
-    const output = await frictionOutput(
-      app.h().db,
-      occurrence?.id ?? 0,
-      '/nowhere',
-    );
-    expect(output).toEqual({ gone: true, remote: true });
-  });
-
-  it('shows the gone line for a friction whose log and file key are both unknown', async () => {
-    await addProject(app.h().db);
-    await send(batch());
-    await app
-      .h()
-      .db.update(friction)
-      .set({ sourcePath: '/home/dev/.claude/projects/gone.jsonl' });
-    const [occurrence] = await occurrences({
-      table: 'command',
-      program: 'pnpm',
+    expect(await frictionOutput(app.h().db, occurrence?.id ?? 0)).toEqual({
+      gone: true,
     });
-    expect(occurrence).toMatchObject({ details: 'gone', texts: null });
-    expect(
-      await frictionOutput(app.h().db, occurrence?.id ?? 0, '/nowhere'),
-    ).toEqual({ gone: true });
+    const report = await buildReport(app.h().db, QUERY, DEFAULT_CONFIG, {
+      reports: [],
+    });
+    expect(report.markdown).toContain(`\n\nExit code 2\n\n${NO_DETAILS}\n`);
   });
 
-  it('writes the CLI line in the report and groups a sent friction with a local one', async () => {
+  it('groups a friction of the local ingestion with a sent one', async () => {
     await addProject(app.h().db);
     await send(batch());
     const [sent] = (await storedFrictions(app.h().db)).filter(
@@ -199,16 +180,11 @@ describe('POST /api/cli/ingest with frictions', () => {
         at: new Date(minutes(2)),
       });
     const report = await buildReport(app.h().db, QUERY, DEFAULT_CONFIG, {
-      home: '/nowhere',
       reports: [],
     });
     const pnpm = report.groups.filter((group) =>
       group.rows.some((row) => row.program === 'pnpm'),
     );
     expect(pnpm.map((group) => group.rows.length)).toEqual([2]);
-    expect(report.markdown).toContain(`${REMOTE_DETAILS}\n\nExit code 2`);
-    expect(report.markdown).toContain(
-      'The session log is no longer on this computer.',
-    );
   });
 });

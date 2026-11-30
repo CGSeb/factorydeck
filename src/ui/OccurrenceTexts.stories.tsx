@@ -6,22 +6,20 @@ import {
   HEAD_ERROR,
   TAIL_ERROR,
   errorOccurrences,
-  goneOutput,
   hookOccurrences,
+  noDetailsOutput,
   outputLoaderOf,
   pendingOutput,
-  remoteOutput,
   unreachableOutput,
 } from './occurrence-fixtures.ts';
 import {
   HIDE_FULL_OUTPUT,
-  LOG_GONE,
   NO_OUTPUT,
   OccurrenceTexts,
-  REMOTE_DETAILS,
   SHOW_FULL_OUTPUT,
   fullOutputLabel,
 } from './OccurrenceTexts.tsx';
+import { NO_DETAILS } from '../frictions/occurrence-types.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 
 const [shellError, emptyOutput, otherError] = errorOccurrences;
@@ -203,42 +201,53 @@ export const OutputUnreachable: Story = {
   },
 };
 
-export const OutputGone: Story = {
-  name: 'A full output whose log is gone',
-  args: { loadOutput: goneOutput },
+export const OutputWithoutDetails: Story = {
+  name: 'A full output the server has no details for',
+  args: { loadOutput: noDetailsOutput },
   play: async ({ canvasElement }) => {
     const box = await openOutput(canvasElement);
-    await expect(await within(box).findByText(LOG_GONE)).toBeVisible();
+    await expect(await within(box).findByText(NO_DETAILS)).toBeVisible();
   },
 };
 
-export const OutputRemote: Story = {
-  name: 'A full output of an occurrence sent by a CLI',
-  args: { loadOutput: remoteOutput },
-  play: async ({ canvasElement }) => {
-    const box = await openOutput(canvasElement);
-    await expect(await within(box).findByText(REMOTE_DETAILS)).toBeVisible();
-  },
+const withoutDetails = {
+  ...shellError,
+  details: 'none' as const,
+  hasMore: false,
+  texts: null,
 };
 
-export const SentByCli: Story = {
-  name: 'An occurrence sent by a CLI',
-  args: {
-    occurrence: {
-      ...shellError,
-      details: 'remote',
-      hasMore: false,
-      texts: null,
-    },
-  },
+export const WithoutDetails: Story = {
+  name: 'Occurrences without details, with an exit code and without',
+  args: { occurrence: withoutDetails },
+  render: (args) => (
+    <>
+      <div>
+        <OccurrenceTexts {...args} />
+      </div>
+      <div>
+        <OccurrenceTexts
+          {...args}
+          occurrence={{ ...args.occurrence, exitCode: null }}
+        />
+      </div>
+    </>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(REMOTE_DETAILS)).toBeVisible();
-    await expect(
-      canvas.getByText(`Exit code ${String(shellError.exitCode)}`),
-    ).toBeVisible();
+    const [withCode, withoutCode] = canvas.getAllByText(NO_DETAILS);
+    await expect(withCode?.parentElement?.textContent).toBe(
+      `Exit code ${String(shellError.exitCode)}${NO_DETAILS}`,
+    );
+    await expect(withoutCode?.parentElement?.textContent).toBe(NO_DETAILS);
     await expect(canvas.queryByRole('button')).toBeNull();
   },
+};
+
+export const WithoutDetailsDark: Story = {
+  ...WithoutDetails,
+  name: 'Occurrences without details, with an exit code and without, dark',
+  globals: { theme: 'dark' },
 };
 
 export const StoredDetails: Story = {
@@ -255,7 +264,7 @@ export const StoredDetails: Story = {
     await expect(
       canvas.getByText(/Found 2 errors in 2 files\./).textContent,
     ).toBe(TAIL_ERROR);
-    await expect(canvas.queryByText(REMOTE_DETAILS)).toBeNull();
+    await expect(canvas.queryByText(NO_DETAILS)).toBeNull();
     const box = await openOutput(canvasElement);
     await expect(
       await within(box).findByText(/Found 2 errors in 2 files\./),
@@ -267,12 +276,6 @@ export const StoredDetails: Story = {
 export const StoredDetailsDark: Story = {
   ...StoredDetails,
   name: 'An occurrence with stored details, dark',
-  globals: { theme: 'dark' },
-};
-
-export const SentByCliDark: Story = {
-  ...SentByCli,
-  name: 'An occurrence sent by a CLI, dark',
   globals: { theme: 'dark' },
 };
 

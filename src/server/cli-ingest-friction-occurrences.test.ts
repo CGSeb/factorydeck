@@ -34,23 +34,18 @@ const HOOK: OccurrenceRow = {
   command: '~/.claude/hooks/check.sh',
 };
 
-function occurrences(row: OccurrenceRow, home = '/nowhere') {
-  return frictionOccurrences(
-    app.h().db,
-    { ...QUERY, row },
-    DEFAULT_CONFIG,
-    home,
-  );
+function occurrences(row: OccurrenceRow) {
+  return frictionOccurrences(app.h().db, { ...QUERY, row }, DEFAULT_CONFIG);
 }
 
-async function first(row: OccurrenceRow, home?: string) {
-  const [occurrence] = await occurrences(row, home);
+async function first(row: OccurrenceRow) {
+  const [occurrence] = await occurrences(row);
   if (occurrence === undefined) throw new Error('No occurrence');
   return occurrence;
 }
 
-function output(id: number, home = '/nowhere') {
-  return frictionOutput(app.h().db, id, home);
+function output(id: number) {
+  return frictionOutput(app.h().db, id);
 }
 
 function lines(count: number, prefix = 'line'): string {
@@ -192,7 +187,7 @@ describe('occurrences of a friction with stored details', () => {
     expect(await output(occurrence.id)).toEqual({ gone: false, text: message });
   });
 
-  it('shows stored details and the CLI line side by side', async () => {
+  it('shows stored details beside a friction without them', async () => {
     await addProject(app.h().db);
     await send(
       batch([
@@ -213,10 +208,10 @@ describe('occurrences of a friction with stored details', () => {
           shell: true,
         },
       ],
-      ['remote', null],
+      ['none', null],
     ]);
-    const remote = found[1]?.id ?? 0;
-    expect(await output(remote)).toEqual({ gone: true, remote: true });
+    const without = found[1]?.id ?? 0;
+    expect(await output(without)).toEqual({ gone: true });
   });
 
   it('writes no stored text to the server output', async () => {

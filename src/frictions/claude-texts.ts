@@ -1,11 +1,11 @@
 import { SHELL_TOOLS } from '../ingest/frictions.ts';
 import { type LogRecord, isObject } from '../ingest/records.ts';
-import { type InputText, inputText } from './log-texts.ts';
+import type { InputText } from './log-texts.ts';
 
 export function callInputs(
   record: LogRecord,
   home: string,
-  texts: InputText = inputText,
+  texts: InputText,
 ): [string, string][] {
   if (record.type !== 'assistant') return [];
   const message = record['message'];
