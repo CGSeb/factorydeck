@@ -10,6 +10,7 @@ import { splitTokens } from './token-fixtures.ts';
 export const LONG_NAME = `Example ${'very '.repeat(12)}long project name`;
 
 export const ROLES_OUTLET: LayoutOutletContext = {
+  projectAdded: () => undefined,
   projectRemoved: () => undefined,
   projects: [
     { project: '/home/dev/example-app', name: 'Example app' },

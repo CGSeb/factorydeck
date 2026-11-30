@@ -30,7 +30,7 @@ One select, with no visible label (accessible name `Project`), chooses the proje
 - An unknown project shows as an extra selected option (the slug as written) and the pages show no data for it.
 - On a list page, choosing a project stays on the page and keeps its other parameters; the session list starts again from its first page. On a session page it opens `/sessions` with that project; on an issue page, `/features`, or `/bugs` on a bug's page; both keep `period`.
 - The sidebar links and the links inside pages carry `project` and only that. A link that names its own project (an issue row, a dot on a chart) keeps it.
-- The select is hidden while FactoryDeck holds no session. [Removing a project](projects.md#removing-a-project) takes it out of the select, and a selection of that project falls back to `All projects`.
+- The select is hidden, on every page, while no session belongs to a project (the rule of the [welcome screen](#welcome-screen)). [Removing a project](projects.md#removing-a-project) takes it out of the select, and a selection of that project falls back to `All projects`.
 - With `All projects`, project columns and project tags show; with one project they are hidden.
 
 ## Period
@@ -78,7 +78,22 @@ When the state or the account cannot be read at load (no answer, a `503`, or any
 
 ## Welcome screen
 
-While FactoryDeck holds no session, every page shows the welcome screen instead of its content: eyebrow `No factory project yet`, title `Install the factory in a project`, the text `FactoryDeck shows the projects that use the factorydeck-skills workflow. None of yours does yet.`, three numbered steps (install factorydeck-skills, with a link to its install steps; run `/setup-factory` in the project; work in it with a coding agent), and the footnote `The project select appears once a project has sessions.` It goes at the first ingestion that stores a session.
+While no session belongs to a [project](projects.md) ([Data](data.md#project-of-a-session)), the dashboard pages show the welcome screen instead of their content: Overview, Features, Bugs, Stats, Frictions, Sessions, Skills, Roles and their detail pages. Only `/team`, `/projects`, `/projects/<slug>` and `/account/cli` show their content. The [project select](#project-select) stays hidden on every page meanwhile; the sidebar, the account menu and the credit line stay. Only the projects a manager added count as projects. The screen says the next step:
+
+- **No project yet.** Eyebrow `No project yet`.
+  - A manager reads the title `Add your first project`, the text `FactoryDeck shows the projects your team adds by their git remote. Add the first one to start.` and the link `Add a project` to `/projects`.
+  - A developer reads the title `Waiting for a project` and the text `A manager adds the team's projects. Ask one to add yours.`
+- **At least one project, and no session in any.** Everyone reads the eyebrow `No session yet`, the title `Connect your machine` and three numbered steps, each command in code, where `<address>` is the address the app is open at:
+  1. `Install the CLI (Node 22 or later):` `npm install -g factorydeck`
+  2. `Log in to this instance:` `factorydeck login <address>`
+  3. `Send your sessions after each agent turn:` `factorydeck hooks install`
+
+  Then the note `A project sends here once its docs/agents/factory.yml, committed in the repository, holds dashboard: url: <address>. One person adds it with /setup-factory (dashboard option) and commits it; whoever clones the project afterwards has nothing to do.` and the footnote `Sessions show here once a machine sends them.`
+
+- **Remotes not added yet.** When sessions arrived from remotes of no project, a manager reads, under the title of both variants above, `Sessions arrived from 1 remote not added yet.` (`from <n> remotes`) with the link `Review them` to `/projects`. `<n>` counts the lines of [Remotes not added yet](projects.md#remotes-not-added-yet), without the `No remote` line. A developer never reads it.
+- **Role.** It comes from the account menu's read of `GET /api/auth/me`. While that read loads, the screen with no project shows its eyebrow and keeps the room of the manager's title, text and link, without showing them; the screen with a project shows as everyone reads it, keeping the room of the manager's line about remotes when there is one. When the read fails (`503`, no answer), the screen is the developer's, as the `Team` link stays absent.
+- **API.** `GET /api/projects/factory` gives `hasSessions`, `true` when at least one session belongs to a project, `projects`, the projects added, and `pendingRemoteCount`, the number of remotes not added yet. Every role receives them.
+- **Refresh.** Adding a project on `/projects` (answer `201`) reads that state again at once, as removing one does; otherwise it follows the refresh interval. The screen goes once a session belongs to a project.
 
 ## Figures and formats
 

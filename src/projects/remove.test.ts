@@ -69,6 +69,7 @@ describe('factory status', () => {
     await rm(factoryFile(gone));
     expect(await factoryStatus(db, hasFactory)).toEqual({
       hasSessions: true,
+      pendingRemoteCount: 0,
       missing: [
         {
           project: gone,
@@ -88,6 +89,7 @@ describe('factory status', () => {
   it('lists projects without their factory by name, and says when no session is stored', async () => {
     expect(await factoryStatus(db, hasFactory)).toEqual({
       hasSessions: false,
+      pendingRemoteCount: 0,
       missing: [],
       projects: [],
       bugTickets: [],

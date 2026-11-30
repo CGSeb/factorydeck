@@ -178,11 +178,7 @@ export const NoSessionYet: Story = {
       'Roles',
     ]) {
       await userEvent.click(canvas.getByRole('link', { name: section }));
-      await expect(
-        await canvas.findByRole('heading', {
-          name: 'Install the factory in a project',
-        }),
-      ).toBeVisible();
+      await expect(await canvas.findByText('No project yet')).toBeVisible();
       await expect(canvas.queryByRole('table')).toBeNull();
     }
   },

@@ -9,6 +9,7 @@ export interface MissingFactory {
 
 export interface FactoryStatus {
   hasSessions: boolean;
+  pendingRemoteCount: number;
   missing: MissingFactory[];
   projects: ProjectOption[];
   bugTickets: string[];

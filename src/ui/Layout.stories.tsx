@@ -85,7 +85,7 @@ export const NoSessionYet: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', {
-      name: 'Install the factory in a project',
+      name: 'Waiting for a project',
     });
     await expect(canvas.queryByText('Session list')).toBeNull();
     await expect(canvas.queryByRole('combobox')).toBeNull();

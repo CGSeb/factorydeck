@@ -127,6 +127,21 @@ function accountSlot(
   };
 }
 
+function signedInProps(
+  view: AccountView,
+  props: AppProps,
+): {
+  account: SidebarAccount | undefined;
+  team: boolean;
+  viewer: AccountView;
+} {
+  return {
+    account: accountSlot(view, props),
+    team: isManager(view),
+    viewer: view,
+  };
+}
+
 function RedirectToSignIn(): ReactElement {
   const { pathname, search, hash } = useLocation();
   return <Navigate to={signInPath(`${pathname}${search}${hash}`)} replace />;
@@ -222,13 +237,7 @@ export function App(props: AppProps): ReactElement | null {
       </Routes>
     );
   }
-  return (
-    <DashboardRoutes
-      {...props}
-      account={accountSlot(view, props)}
-      team={isManager(view)}
-    />
-  );
+  return <DashboardRoutes {...props} {...signedInProps(view, props)} />;
 }
 
 const SIGNED_IN_REDIRECTS = (
@@ -239,7 +248,7 @@ const SIGNED_IN_REDIRECTS = (
 );
 
 function DashboardRoutes(
-  props: AppProps & { account: SidebarAccount | undefined; team: boolean },
+  props: AppProps & ReturnType<typeof signedInProps>,
 ): ReactElement {
   const {
     loadSessions,

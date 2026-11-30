@@ -3,6 +3,7 @@ import type { Database } from '../db/client.ts';
 import {
   UNASSIGNED_PROJECT,
   projectGitHost,
+  projectSession,
   ingestState,
   session,
   skippedFile,
@@ -11,6 +12,7 @@ import {
 import { type FactoryCheck, factoryFile } from '../ingest/factory.ts';
 import { sessionIdOfPath } from '../ingest/files.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { remotesNotAdded } from '../team/pending-remotes.ts';
 import { projectNames } from './names.ts';
 import type { FactoryStatus, MissingFactory } from './types.ts';
 
@@ -101,7 +103,7 @@ export async function factoryStatus(
   db: Database,
   hasFactory: FactoryCheck,
 ): Promise<FactoryStatus> {
-  const [rows, names, bugs] = await Promise.all([
+  const [rows, names, bugs, belonging, notAdded] = await Promise.all([
     db
       .select({ project: session.project, sessions: count() })
       .from(session)
@@ -117,6 +119,8 @@ export async function factoryStatus(
         ),
       )
       .orderBy(projectGitHost.project),
+    db.select({ id: projectSession.id }).from(projectSession).limit(1),
+    remotesNotAdded(db),
   ]);
   const missing: MissingFactory[] = [];
   for (const { project, sessions } of rows) {
@@ -134,7 +138,8 @@ export async function factoryStatus(
       compare(a.project, b.project),
   );
   return {
-    hasSessions: rows.length > 0,
+    hasSessions: belonging.length > 0,
+    pendingRemoteCount: notAdded.pendingRemotes.length,
     missing,
     projects: names.options(),
     bugTickets: bugs.map((row) => row.project),
