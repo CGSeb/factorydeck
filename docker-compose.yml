@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     # Without an init process, postgres is PID 1 and adopts orphans, such as the pg_isready of a healthcheck Docker timed out; it takes their exit code 2 for a crashed backend and restarts every connection.
     init: true
