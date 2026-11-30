@@ -9,6 +9,7 @@ import {
   failureOf,
   succeed,
 } from './scheduler.ts';
+import { escapedXml } from './xml.ts';
 
 export const LAUNCH_LABEL = 'com.factorydeck.push';
 
@@ -23,13 +24,6 @@ export function agentFile(context: Context): string {
   );
 }
 
-function escaped(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-}
-
 export function agentPlist(args: string[]): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -40,7 +34,7 @@ export function agentPlist(args: string[]): string {
     `  <string>${LAUNCH_LABEL}</string>`,
     '  <key>ProgramArguments</key>',
     '  <array>',
-    ...args.map((arg) => `    <string>${escaped(arg)}</string>`),
+    ...args.map((arg) => `    <string>${escapedXml(arg)}</string>`),
     '  </array>',
     '  <key>StartInterval</key>',
     `  <integer>${INTERVAL_MINUTES * 60}</integer>`,
