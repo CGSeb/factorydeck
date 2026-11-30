@@ -1,15 +1,19 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
-import { loadRootEnvFile } from '../config/env.ts';
+import { inject } from 'vitest';
 import {
   CONNECTION_TIMEOUT_MS,
   type Database,
   createDatabase,
 } from '../db/client.ts';
+import { postgresUrl } from './postgres-url.ts';
 import { dropLater, waitForDropSlot } from './scratch-drops.ts';
+import { scratchName } from './scratch-runs.ts';
+
+export { postgresUrl };
 
 /** Connections each scratch pool keeps: test files run in parallel, often from several worktrees at once, on one server. */
 const SCRATCH_POOL_SIZE = 2;
@@ -18,18 +22,6 @@ const MIGRATIONS_FOLDER = join(import.meta.dirname, '..', '..', 'drizzle');
 
 /** Any number: it only has to be the same in every test process, and unused by the application. */
 const TEMPLATE_LOCK = 4_317_001;
-
-/** URL of the PostgreSQL server the database tests use: `DATABASE_URL`, from the environment or the root `.env`. */
-export function postgresUrl(): string {
-  loadRootEnvFile();
-  const url = process.env['DATABASE_URL'];
-  if (url === undefined || url === '') {
-    throw new Error(
-      'Database tests need DATABASE_URL: set it in the root .env (pnpm db:up) or in the environment.',
-    );
-  }
-  return url;
-}
 
 const LINK_ROOTS = `
 create function link_test_root() returns trigger language plpgsql as $$
@@ -138,7 +130,7 @@ async function migratedTemplate(
   await admin.query('select pg_advisory_lock($1)', [TEMPLATE_LOCK]);
   try {
     if (await ready()) return name;
-    const building = `factorydeck_building_${randomUUID().replaceAll('-', '')}`;
+    const building = scratchName('building', inject('testRun'));
     await admin.query(`create database ${building}`);
     try {
       await migrateDatabase(databaseUrl(server, building), linkRoots);
@@ -183,7 +175,7 @@ export async function createScratchDatabase({
   drop: () => Promise<void>;
 }> {
   const server = postgresUrl();
-  const name = `factorydeck_test_${randomUUID().replaceAll('-', '')}`;
+  const name = scratchName('test', inject('testRun'));
   await waitForDropSlot();
   await withAdmin(server, async (admin) => {
     const template = migrated
