@@ -61,8 +61,10 @@ function useCollection(
   status: CollectionResponse | undefined;
   refreshing: boolean;
   refresh: () => void;
+  reread: () => void;
 } {
   const [status, setStatus] = useState<CollectionResponse>();
+  const [rereads, setRereads] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -82,7 +84,7 @@ function useCollection(
       active = false;
       clearTimeout(timer);
     };
-  }, [loadCollection]);
+  }, [loadCollection, rereads]);
 
   async function run(): Promise<void> {
     setRefreshing(true);
@@ -92,7 +94,14 @@ function useCollection(
     onRefreshed();
   }
 
-  return { status, refreshing, refresh: () => void run() };
+  return {
+    status,
+    refreshing,
+    refresh: () => void run(),
+    reread: () => {
+      setRereads((count) => count + 1);
+    },
+  };
 }
 
 function okOrUndefined(
@@ -147,6 +156,7 @@ function viewOf(
 function useProjectChoice(
   forget: (slug: string) => void,
   refetch: () => void,
+  tokenRemoved: () => void,
 ): {
   project: string | undefined;
   choose: (next: string | undefined) => void;
@@ -161,6 +171,7 @@ function useProjectChoice(
     choose: (next) => void navigate(projectTarget(location, next)),
     outlet: {
       projectAdded: refetch,
+      tokenRemoved,
       projectRemoved: (slug) => {
         if (project === slug) {
           void navigate(projectTarget(location, undefined), { replace: true });
@@ -247,8 +258,12 @@ export function Layout({
 }: LayoutProps): ReactElement {
   const { status, forget, refetch, reload, version, loads } =
     useFactoryStatus(loadFactory);
-  const { project, choose, outlet } = useProjectChoice(forget, refetch);
   const collection = useCollection(loadCollection, refreshCollection, reload);
+  const { project, choose, outlet } = useProjectChoice(
+    forget,
+    refetch,
+    collection.reread,
+  );
   const ready = useReadyCounts(
     loadSidebar,
     project,

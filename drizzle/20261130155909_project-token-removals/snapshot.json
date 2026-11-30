@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d5ab1f15-7e20-4fd2-8213-576cb892a07e",
+  "prevIds": [
+    "0f2261b1-290d-44e3-b4cc-8b526669097c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "token_removals"
+      ],
+      "writes": [
+        "s|col|public.project.token_removals",
+        "n|col|public.project.token_removals",
+        "e|col|public.project.token_removals"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "token_removals",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

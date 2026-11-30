@@ -12,6 +12,7 @@ export const LONG_NAME = `Example ${'very '.repeat(12)}long project name`;
 export const ROLES_OUTLET: LayoutOutletContext = {
   projectAdded: () => undefined,
   projectRemoved: () => undefined,
+  tokenRemoved: () => undefined,
   projects: [
     { project: '/home/dev/example-app', name: 'Example app' },
     { project: '/home/dev/example-lib', name: 'Example lib' },

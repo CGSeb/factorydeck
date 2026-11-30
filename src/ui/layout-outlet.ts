@@ -1,10 +1,12 @@
 import { useOutletContext } from 'react-router';
 import type { ProjectOption } from '../projects/label.ts';
+import type { RemoveToken } from './git-host-token-api.ts';
 import type { AddProject } from './projects-api.ts';
 
 export interface LayoutOutletContext {
   projectAdded: () => void;
   projectRemoved: (slug: string) => void;
+  tokenRemoved: () => void;
   projects?: ProjectOption[] | undefined;
 }
 
@@ -34,6 +36,20 @@ export function useProjectChanges(addProject: AddProject | undefined): {
     addProject: addProject && announcing(addProject, context?.projectAdded),
     onRemoved: context?.projectRemoved,
   };
+}
+
+export function useAnnouncedTokenRemoval(
+  removeToken: RemoveToken | undefined,
+): RemoveToken | undefined {
+  const tokenRemoved = useLayoutContext()?.tokenRemoved;
+  return (
+    removeToken &&
+    (async (id) => {
+      const outcome = await removeToken(id);
+      if (outcome.status === 'removed') tokenRemoved?.();
+      return outcome;
+    })
+  );
 }
 
 export function useProjectRemoved(): ((slug: string) => void) | undefined {

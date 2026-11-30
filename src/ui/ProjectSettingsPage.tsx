@@ -7,6 +7,7 @@ import { StatusLine } from './components/StatusLine.tsx';
 import { GitHostSection } from './GitHostSection.tsx';
 import type { RemoveToken, SaveToken } from './git-host-token-api.ts';
 import { renderRouterLink } from './Layout.tsx';
+import { useAnnouncedTokenRemoval } from './layout-outlet.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
 import {
@@ -256,8 +257,10 @@ function LaterSections({
 export function ProjectSettingsPage({
   loadProjects,
   saveProject,
+  removeToken,
   ...sources
 }: ProjectSettingsPageProps): ReactElement {
+  const announcedRemoval = useAnnouncedTokenRemoval(removeToken);
   const { slug = '' } = useParams();
   const selected = useProject();
   const { view, project, onSaved } = useSettings(loadProjects, slug);
@@ -288,7 +291,7 @@ export function ProjectSettingsPage({
               key={`later-${String(shown.id)}`}
               project={shown}
               secretKey={secretKey}
-              sources={sources}
+              sources={{ ...sources, removeToken: announcedRemoval }}
               onSaved={onSaved}
               {...changes}
             />

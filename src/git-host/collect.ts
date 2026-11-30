@@ -61,6 +61,7 @@ interface TokenProject {
   remote: string;
   gitHost: GitHostKind;
   ciphertext: string;
+  tokenRemovals: number;
 }
 
 interface UnknownHost {
@@ -68,6 +69,7 @@ interface UnknownHost {
   name: string;
   remote: string;
   gitHost: null;
+  tokenRemovals: number;
 }
 
 interface Targets {
@@ -84,6 +86,7 @@ async function targets(db: Database): Promise<Targets> {
         remote: project.remote,
         storedGitHost: project.gitHost,
         ciphertext: project.tokenCiphertext,
+        tokenRemovals: project.tokenRemovals,
       })
       .from(project)
       .orderBy(asc(project.slug)),
@@ -95,7 +98,8 @@ async function targets(db: Database): Promise<Targets> {
   const rank = (slug: string): number => order.get(slug) ?? order.size;
   rows.sort((a, b) => rank(a.slug) - rank(b.slug));
   const result: Targets = { collected: [], missingTokens: [] };
-  for (const { id, slug, remote, storedGitHost, ciphertext } of rows) {
+  for (const row of rows) {
+    const { id, slug, remote, storedGitHost, ciphertext, tokenRemovals } = row;
     const name = names.label(slug);
     const gitHost = gitHostOf(remote, storedGitHost);
     if (ciphertext === null) {
@@ -103,10 +107,18 @@ async function targets(db: Database): Promise<Targets> {
       continue;
     }
     if (gitHost === null) {
-      result.collected.push({ slug, name, remote, gitHost });
+      result.collected.push({ slug, name, remote, gitHost, tokenRemovals });
       continue;
     }
-    result.collected.push({ id, slug, name, remote, gitHost, ciphertext });
+    result.collected.push({
+      id,
+      slug,
+      name,
+      remote,
+      gitHost,
+      ciphertext,
+      tokenRemovals,
+    });
   }
   return result;
 }
@@ -225,7 +237,11 @@ async function collectProject(
     return { changes };
   } catch (error) {
     const reason = reasonOf(error);
-    await saveFailure(db, target.remote, gitHost, reason);
+    await saveFailure(db, target.remote, {
+      gitHost,
+      error: reason,
+      tokenRemovals: target.tokenRemovals,
+    });
     return {
       failure: { project: target.slug, name: target.name, gitHost, reason },
     };
@@ -234,9 +250,13 @@ async function collectProject(
 
 async function unknownHost(
   db: Database,
-  { slug, name, remote }: UnknownHost,
+  { slug, name, remote, tokenRemovals }: UnknownHost,
 ): Promise<Outcome> {
-  await saveFailure(db, remote, null, UNKNOWN_GIT_HOST);
+  await saveFailure(db, remote, {
+    gitHost: null,
+    error: UNKNOWN_GIT_HOST,
+    tokenRemovals,
+  });
   return {
     failure: { project: slug, name, gitHost: null, reason: UNKNOWN_GIT_HOST },
   };

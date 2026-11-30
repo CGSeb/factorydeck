@@ -32,6 +32,7 @@ export const project = pgTable(
       () => account.id,
       { onDelete: 'set null' },
     ),
+    tokenRemovals: integer('token_removals').notNull().default(0),
   },
   (table) => [
     check(
