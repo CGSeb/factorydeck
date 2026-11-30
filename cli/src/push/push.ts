@@ -65,10 +65,15 @@ function resentPart(resent: number): string {
   return `, ${resent} ${resent === 1 ? 'log' : 'logs'} resent`;
 }
 
+function skippedPart(skipped: number): string {
+  if (skipped === 0) return '';
+  return ` (${skipped} ${skipped === 1 ? 'line' : 'lines'} over 20 MB skipped)`;
+}
+
 function report(origin: string, result: ServerResult, output: Output): void {
   if (result.batches > 0) {
     output.out(
-      `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent${resentPart(result.resent.size)}.`,
+      `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent${resentPart(result.resent.size)}.${skippedPart(result.skippedLines.size)}`,
     );
   } else if (result.failure === undefined) {
     output.out(`${origin}: nothing new.`);

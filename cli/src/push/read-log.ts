@@ -44,6 +44,7 @@ export interface Step {
   end: number;
   bytes: number;
   records: number;
+  skipsLine: boolean;
 }
 
 type Reader = (from: number, bytes: Buffer, state: unknown) => ReadResult;
@@ -113,6 +114,7 @@ function stepOf(cursor: Cursor, read: Read, end: number): Step {
     end,
     bytes: Buffer.byteLength(JSON.stringify(thread), 'utf8'),
     records: recordsOf(thread),
+    skipsLine: false,
   };
 }
 
@@ -139,7 +141,8 @@ function skipStep(
 ): Step | undefined {
   const empty = reader(cursor.from, EMPTY, cursor.readerState);
   if (empty.status !== 'read') return undefined;
-  return stepOf(cursor, { ...empty, readTo: lineEnd }, lineEnd);
+  const step = stepOf(cursor, { ...empty, readTo: lineEnd }, lineEnd);
+  return { ...step, skipsLine: true };
 }
 
 function smallerSpan(step: Step, bytes: Buffer): number | undefined {

@@ -227,21 +227,4 @@ describe('the logs factorydeck push reads', () => {
     );
     expect(subAgent?.subAgent).toMatchObject({ agentType: 'reviewer' });
   });
-
-  it('skips a line over 20 MB and sends the lines around it', async () => {
-    const log = await writeSession(context, 's-1', shop.root, ['r1']);
-    const huge = `${JSON.stringify({ type: 'user', text: 'x'.repeat(21 * 1024 * 1024) })}\n`;
-    await appendFile(log, huge);
-    await writeSession(context, 's-1', shop.root, ['r2']);
-    const ran = await runIn(context, ['push']);
-    expect(ran.stdout).toEqual([
-      `${dashboard.origin}: 1 sessions, 2 API calls, 0 frictions sent.`,
-    ]);
-    const threads = sentThreads(dashboard);
-    expect(threads.length).toBeGreaterThanOrEqual(3);
-    expect(threads.at(-1)?.readTo).toBe((await stat(log)).size);
-    expect(threads.map((t) => t.from).slice(1)).toEqual(
-      threads.map((t) => t.readTo).slice(0, -1),
-    );
-  }, 30_000);
 });

@@ -26,6 +26,7 @@ export interface ServerResult {
   apiCalls: number;
   frictions: number;
   resent: Set<string>;
+  skippedLines: Set<string>;
   batches: number;
   failure: PushFailure | undefined;
 }
@@ -102,6 +103,9 @@ function accept(round: Round, batch: BuiltBatch, apiCalls: number): void {
     if (round.resending.has(cursor.log.fileKey)) {
       result.resent.add(cursor.log.fileKey);
     }
+    if (step.skipsLine) {
+      result.skippedLines.add(`${cursor.log.fileKey}:${thread.from}`);
+    }
   }
   result.apiCalls += apiCalls;
   result.batches += 1;
@@ -175,6 +179,7 @@ export async function pushServer(
     apiCalls: 0,
     frictions: 0,
     resent: new Set(),
+    skippedLines: new Set(),
     batches: 0,
     failure: undefined,
   };
