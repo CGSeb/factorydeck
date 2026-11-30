@@ -28,7 +28,6 @@ describe('the schedule on Windows', () => {
     '/F',
   ];
 
-  // A Windows path join on the host running the tests would not name a real folder.
   beforeEach(() => {
     h.context.env['FACTORYDECK_CLI_HOME'] = '~';
   });
