@@ -6,7 +6,7 @@ import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
 
 export function bugRoutes(
   features: FeatureSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -14,7 +14,7 @@ export function bugRoutes(
     if (query === undefined) return c.json(INVALID_QUERY, 400);
     const body: BugListResponse = await fromDatabase(async () => {
       const list = await features.bugs(query);
-      return { status: 'ok', updatedAt: updatedAt(), refreshSeconds, list };
+      return { status: 'ok', refreshSeconds, list };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });

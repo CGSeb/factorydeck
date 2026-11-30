@@ -15,9 +15,7 @@ import type { SessionSource } from './session-routes.ts';
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => undefined,
 };
 
 const sessions: SessionSource = {

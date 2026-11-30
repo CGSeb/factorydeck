@@ -16,9 +16,7 @@ import type { SessionSource } from './session-routes.ts';
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => new Date('2026-01-05T09:00:00Z'),
 };
 
 const sessions: SessionSource = {
@@ -116,7 +114,6 @@ describe('/api/frictions', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       status: 'ok',
-      updatedAt: '2026-01-05T09:00:00.000Z',
       refreshSeconds: 10,
       frictions,
     });

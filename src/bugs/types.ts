@@ -59,7 +59,6 @@ export interface BugList {
 export type BugListResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       list: BugList;
     }

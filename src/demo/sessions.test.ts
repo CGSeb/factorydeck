@@ -11,7 +11,8 @@ import type { Database } from '../db/client.ts';
 import { featureDetail, listFeatures } from '../features/query.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { createDemoManager } from './account.ts';
+import { pushDemoSessions } from './push.ts';
 import { usageOverview } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { withProjectRules } from '../roles/project-rules.ts';
@@ -57,7 +58,11 @@ async function openDemo(): Promise<void> {
   );
   await recordDemoRemotes(db, projects);
   await addDemoProjects(db, NOW, projects);
-  await ingest(db, folder, { codexFolder, wsl: false });
+  await pushDemoSessions(
+    db,
+    { claude: folder, codex: codexFolder, projects },
+    await createDemoManager(db, NOW),
+  );
 }
 
 async function closeDemo(): Promise<void> {

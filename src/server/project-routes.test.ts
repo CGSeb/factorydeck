@@ -17,9 +17,7 @@ const down = (): Promise<boolean> => Promise.resolve(false);
 
 const overview: OverviewSource = {
   load: () => Promise.reject(new Error('Not used')),
-  sessionsFolder: '/logs/claude',
   refreshSeconds: 10,
-  updatedAt: () => undefined,
 };
 
 const sessions: SessionSource = {
@@ -32,14 +30,6 @@ const status: FactoryStatus = {
   pendingRemoteCount: 2,
   projects: [{ project: '/work/old-app', name: 'old-app' }],
   bugTickets: ['/work/old-app'],
-  missing: [
-    {
-      project: '/work/old-app',
-      name: 'old-app',
-      factoryFile: '/work/old-app/docs/agents/factory.yml',
-      sessions: 3,
-    },
-  ],
 };
 
 function app(checkDatabase = up) {
@@ -64,7 +54,7 @@ function app(checkDatabase = up) {
 }
 
 describe('GET /api/projects/factory', () => {
-  it('answers whether sessions are stored and the projects without their factory', async () => {
+  it('answers whether sessions are stored, the projects and those with bug tickets', async () => {
     const response = await app().app.request('/api/projects/factory');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({

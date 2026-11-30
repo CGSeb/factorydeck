@@ -1,4 +1,13 @@
-import { appendFile, mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execCommand } from './exec.ts';
@@ -22,6 +31,14 @@ import {
   writeSession,
 } from './test/push-fixtures.ts';
 
+function git(cwd: string, ...args: string[]): void {
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
+    { cwd, stdio: 'ignore' },
+  );
+}
+
 let context: FakeContext;
 let dashboard: FakeDashboard;
 let shop: Project;
@@ -44,6 +61,31 @@ async function writeLines(file: string, text: string): Promise<void> {
 }
 
 describe('the logs factorydeck push reads', () => {
+  it('counts a session of a worktree or a sub-folder for the main repository', async () => {
+    const root = await realpath(shop.root);
+    const worktree = path.join(path.dirname(root), 'shop-feature');
+    const folder = path.join(root, 'src');
+    await mkdir(folder);
+    git(root, 'commit', '-q', '--allow-empty', '-m', 'init');
+    git(root, 'worktree', 'add', '-q', worktree);
+    await writeSession(context, 'in-worktree', worktree, ['r1']);
+    await writeSession(context, 'in-folder', folder, ['r2']);
+
+    expect((await runIn(context, ['push'])).code).toBe(0);
+    expect(
+      sentThreads(dashboard)
+        .map((thread) => `${thread.sessionId} ${String(thread.remote)}`)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual([
+      'in-folder https://github.com/acme/shop',
+      'in-worktree https://github.com/acme/shop',
+    ]);
+    const state = JSON.parse(await readFile(statePath(context), 'utf8')) as {
+      projects: Record<string, unknown>;
+    };
+    expect(Object.keys(state.projects)).toEqual([root]);
+  });
+
   it('reads the Windows home under WSL, sends the larger copy of a log and maps Windows folders', async () => {
     const windows = path.join(context.homedir, 'windows');
     context.platform = 'linux';

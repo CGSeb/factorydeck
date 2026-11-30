@@ -52,7 +52,7 @@ function at(path: string): Decorator {
 const meta = {
   component: Layout,
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
     loadCollection: collectionLoaderOf(collectionResponse(null)),
     refreshCollection: refresherOf(collectionResponse()),
   },
@@ -65,7 +65,7 @@ type Story = StoryObj<typeof meta>;
 function removingFactory(): { loadFactory: LoadFactory; remove: () => void } {
   let projects = optionsOf(['old-app', 'archived-lib']);
   return {
-    loadFactory: () => Promise.resolve(factoryResponse([], true, projects)),
+    loadFactory: () => Promise.resolve(factoryResponse(true, projects)),
     remove: () => {
       projects = projects.filter((option) => option.project !== 'old-app');
     },
@@ -131,7 +131,7 @@ function sectionHrefs(canvasElement: HTMLElement): (string | null)[] {
 
 export const ProjectSelectAllProjects: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/sessions?period=30d&state=waiting')],
   play: async ({ canvasElement }) => {
@@ -170,7 +170,7 @@ export const ProjectSelectAllProjects: Story = {
 
 export const ProjectSelectOneProject: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/roles?period=all&project=${ENCODED_LIB}`)],
   play: async ({ canvasElement }) => {
@@ -193,7 +193,7 @@ export const ProjectSelectOneProject: Story = {
 
 export const ProjectSelectUnknownProject: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/?project=${encodeURIComponent(`${APP}/`)}`)],
   play: async ({ canvasElement }) => {
@@ -213,7 +213,7 @@ export const ProjectSelectUnknownProject: Story = {
 
 export const ProjectSelectEmptyParameter: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/?project=')],
   play: async ({ canvasElement }) => {
@@ -226,7 +226,7 @@ export const ProjectSelectEmptyParameter: Story = {
 export const ProjectSelectSameNames: Story = {
   args: {
     loadFactory: factoryLoaderOf(
-      factoryResponse([], true, [
+      factoryResponse(true, [
         { project: 'api', name: 'Shop (api)' },
         { project: 'web', name: 'Shop (web)' },
       ]),
@@ -246,7 +246,7 @@ export const ProjectSelectSameNames: Story = {
 
 export const ProjectSelectOnSessionPage: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at('/sessions/7f3a9c21?period=30d')],
   play: async ({ canvasElement }) => {
@@ -263,7 +263,7 @@ export const ProjectSelectOnSessionPage: Story = {
 
 export const ProjectSelectOnIssuePage: Story = {
   args: {
-    loadFactory: factoryLoaderOf(factoryResponse([], true, twoProjects)),
+    loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
   decorators: [at(`/features/52?project=${ENCODED_APP}&period=all`)],
   play: async ({ canvasElement }) => {

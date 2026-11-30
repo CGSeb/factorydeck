@@ -2,12 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, createContext, useContext, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import {
-  archivedLib,
-  factoryLoaderOf,
-  factoryResponse,
-  oldApp,
-} from './factory-fixtures.ts';
+import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import {
   appFailure,
   collectionLoaderOf,
@@ -80,7 +75,7 @@ export const RolesActive: Story = {
 };
 
 export const NoSessionYet: Story = {
-  args: { loadFactory: factoryLoaderOf(factoryResponse([], false)) },
+  args: { loadFactory: factoryLoaderOf(factoryResponse(false)) },
   decorators: [at('/sessions')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -89,32 +84,6 @@ export const NoSessionYet: Story = {
     });
     await expect(canvas.queryByText('Session list')).toBeNull();
     await expect(canvas.queryByRole('combobox')).toBeNull();
-  },
-};
-
-export const OneProjectWithoutFactory: Story = {
-  args: { loadFactory: factoryLoaderOf(factoryResponse([oldApp])) },
-  decorators: [at('/')],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const banner = await canvas.findByRole('region', {
-      name: 'Factory configuration',
-    });
-    await expect(within(banner).getAllByRole('listitem')).toHaveLength(1);
-    await expect(canvas.getByText('Section content')).toBeVisible();
-  },
-};
-
-export const TwoProjectsWithoutFactory: Story = {
-  args: {
-    loadFactory: factoryLoaderOf(factoryResponse([archivedLib, oldApp])),
-  },
-  decorators: [at('/')],
-  play: async ({ canvasElement }) => {
-    const banner = await within(canvasElement).findByRole('region', {
-      name: 'Factory configuration',
-    });
-    await expect(within(banner).getAllByRole('listitem')).toHaveLength(2);
   },
 };
 

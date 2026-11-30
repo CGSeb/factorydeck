@@ -18,14 +18,13 @@ import {
 } from '../test/codex-logs.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   appendLog,
   assistant,
   sessionsFolder,
   userText,
   writeLog,
 } from '../test/session-logs.ts';
-import { ingest } from './ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 
 const NOW = new Date('2026-01-06T12:00:00Z');
 const state = { inactiveAfterMinutes: 30, now: NOW };
@@ -38,8 +37,7 @@ let work: string;
 let query: FeatureQuery;
 
 async function run(): Promise<void> {
-  await ingest(db, claude, {
-    ...EVERY_PROJECT_HAS_FACTORY,
+  await storeAsLocalIngestion(db, claude, {
     codexFolder: codex,
     wsl: false,
   });

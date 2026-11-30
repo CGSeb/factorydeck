@@ -4,7 +4,7 @@ import { featureDetail } from '../features/query.ts';
 import { giveDemoTokens } from './projects.ts';
 import { fakeCollection } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { allocationIn } from '../features/usage.ts';
 import { issueKey } from '../features/values.ts';
@@ -28,7 +28,7 @@ beforeEach(async () => {
   const folder = await sessionsFolder();
   projects = await sessionsFolder();
   await writeDemoSessions(folder, NOW, projects);
-  await ingest(db, folder);
+  await storeAsLocalIngestion(db, folder);
   await giveDemoTokens(db, projects);
   await collect(db, await fakeCollection());
 });

@@ -69,7 +69,6 @@ export const noWaiting: WaitingList = { issues: [], projects: PROJECTS };
 export function waitingResponse(waiting: WaitingList): WaitingResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-24T15:00:00.000Z',
     refreshSeconds: 3600,
     waiting,
   };

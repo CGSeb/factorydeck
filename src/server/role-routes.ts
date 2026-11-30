@@ -9,7 +9,7 @@ export interface RoleSource {
 
 export function roleRoutes(
   roles: RoleSource,
-  { refreshSeconds, updatedAt, fromDatabase }: ApiContext,
+  { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono {
   const routes = new Hono();
   routes.get('/', async (c) => {
@@ -19,7 +19,6 @@ export function roleRoutes(
       const list = await roles.list(query);
       return {
         status: 'ok',
-        updatedAt: updatedAt(),
         refreshSeconds,
         list,
       };

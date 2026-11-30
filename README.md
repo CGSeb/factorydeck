@@ -35,7 +35,7 @@ Once the factory runs, **FactoryDeck shows you how it runs**, so you can make it
 
 Each turn of the loop should leave fewer issues waiting for a person and fewer frictions per run. FactoryDeck tells you whether it did.
 
-FactoryDeck reads only the projects where the factory is installed, and everything stays on your machine.
+FactoryDeck shows only the projects where the factory is installed. Session logs stay on each developer's machine: [the CLI](docs/product/cli.md) sends your own instance their figures, labels and [friction details](docs/how-it-works.md#what-is-stored).
 
 ## What you get
 
@@ -105,7 +105,7 @@ FactoryDeck reads only the projects where the factory is installed, and everythi
    factorydeck login https://deck.example.test
    ```
 
-   Approve the login in the browser page it opens. [The CLI](docs/product/cli.md) describes its commands.
+   Approve the login in the browser page it opens, then name the instance in each project's `docs/agents/factory.yml` (`dashboard: url:`) and run `factorydeck push`, or `factorydeck hooks install` to send sessions as your agent works. [The CLI](docs/product/cli.md) describes its commands.
 
 4. Adjust how sessions get their roles and issues, if your workflow differs from factorydeck-skills: a manager edits each project's role rules and work item rules on its settings page (`Projects`, then the project). They live in the database, with no configuration file to keep in sync ([Roles and work items](docs/product/roles-and-work-items.md)).
 

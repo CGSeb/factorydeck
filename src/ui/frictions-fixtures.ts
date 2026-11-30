@@ -267,7 +267,6 @@ export function statsFor(
 export function okFrictions(frictions: FrictionStats): FrictionsResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-11-23T09:00:00Z',
     refreshSeconds: 3600,
     frictions,
   };

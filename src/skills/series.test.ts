@@ -1,10 +1,9 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   assistant,
   minute,
   sessionsFolder,
@@ -41,7 +40,7 @@ beforeAll(async () => {
       content: [skillCall('kit:review')],
     }),
   ]);
-  await ingest(db, join(folder, 'logs'), EVERY_PROJECT_HAS_FACTORY);
+  await storeAsLocalIngestion(db, join(folder, 'logs'));
 });
 
 afterAll(async () => {

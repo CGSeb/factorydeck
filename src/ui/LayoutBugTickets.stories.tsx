@@ -52,8 +52,8 @@ function BugTicketsRemoval(): ReactElement {
     storeBugTickets([]);
     return {
       loadFactory: thenWithout(
-        factoryResponse([], true, [], ['old-app']),
-        factoryResponse([], true, [], []),
+        factoryResponse(true, [], ['old-app']),
+        factoryResponse(true, [], []),
       ),
       loadCollection: collectionLoaderOf(collectionResponse(null)),
       refreshCollection: refresherOf(collectionResponse()),

@@ -30,7 +30,6 @@ export type RoleListResponse =
   | {
       status: 'ok';
       list: RoleList;
-      updatedAt: string | null;
       refreshSeconds: number;
     }
   | { status: 'unreachable'; refreshSeconds: number };

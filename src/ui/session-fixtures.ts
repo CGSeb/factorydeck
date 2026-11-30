@@ -125,7 +125,6 @@ export function sessionList(
 export function listResponse(list: SessionList): SessionListResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     list,
   };
@@ -267,7 +266,6 @@ export function detailLoader(
 export function detailResponse(session: SessionDetail): SessionResponse {
   return {
     status: 'ok',
-    updatedAt: '2026-01-07T09:41:05.000Z',
     refreshSeconds: 3600,
     session,
   };

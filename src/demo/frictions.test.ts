@@ -4,7 +4,7 @@ import type { Database } from '../db/client.ts';
 import { friction } from '../db/schema.ts';
 import { TOOL_ERROR_CATEGORIES } from '../ingest/frictions.ts';
 import { frictionOutput } from '../frictions/occurrences.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
 import { writeDemoSessions } from './sessions.ts';
@@ -20,7 +20,7 @@ beforeEach(async () => {
     new Date('2026-03-12T15:30:00Z'),
     await sessionsFolder(),
   );
-  await ingest(db, folder);
+  await storeAsLocalIngestion(db, folder);
 });
 
 afterEach(async () => {

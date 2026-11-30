@@ -1,18 +1,4 @@
-import { readFileSync } from 'node:fs';
-
 const WINDOWS_PATH = /^([A-Za-z]):[\\/](.*)$/;
-
-export function isWslKernel(procVersion: string): boolean {
-  return /microsoft|wsl/i.test(procVersion);
-}
-
-export function runsUnderWsl(): boolean {
-  try {
-    return isWslKernel(readFileSync('/proc/version', 'utf8'));
-  } catch {
-    return false;
-  }
-}
 
 export function wslPath(path: string): string {
   const match = WINDOWS_PATH.exec(path);

@@ -2,12 +2,11 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   type Line,
   assistant,
   minute,
@@ -108,8 +107,7 @@ describe('frictionReport over ingested logs', () => {
         hookErrors: ['[make check]: checks failed\nrun make check'],
       },
     ]);
-    await ingest(created.db, folder, {
-      ...EVERY_PROJECT_HAS_FACTORY,
+    await storeAsLocalIngestion(created.db, folder, {
       home: HOME,
     });
     const [row] = await select(created.db, sql`select project from session`);

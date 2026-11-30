@@ -42,7 +42,6 @@ export interface AutonomyStats {
 export type AutonomyResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       autonomy: AutonomyStats;
     }
@@ -81,7 +80,6 @@ export interface QualityStats {
 export type QualityResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       quality: QualityStats;
     }
@@ -127,7 +125,6 @@ export interface FlowStats {
 export type FlowResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       flow: FlowStats;
     }
@@ -155,7 +152,6 @@ export interface WaitingList {
 export type WaitingResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       waiting: WaitingList;
     }
@@ -201,7 +197,6 @@ export interface BugStats {
 export type BugResponse =
   | {
       status: 'ok';
-      updatedAt: string | null;
       refreshSeconds: number;
       bugs: BugStats;
     }

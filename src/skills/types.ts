@@ -56,7 +56,6 @@ export interface SkillDetail {
 }
 
 interface Refresh {
-  updatedAt: string | null;
   refreshSeconds: number;
 }
 

@@ -77,8 +77,6 @@ export type OverviewData = UsageOverview & OverviewKinds;
 export type OverviewResponse =
   | {
       status: 'ok';
-      sessionsFolder: string;
-      updatedAt: string | null;
       refreshSeconds: number;
       overview: OverviewData;
     }

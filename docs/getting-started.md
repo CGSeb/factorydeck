@@ -1,6 +1,6 @@
 # Getting started
 
-FactoryDeck reads the projects where the [factorydeck-skills](https://github.com/CGSeb/factorydeck-skills) factory is installed. Install the factory first: follow its [install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory` in each project.
+FactoryDeck shows the projects where the [factorydeck-skills](https://github.com/CGSeb/factorydeck-skills) factory is installed. Install the factory first: follow its [install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory` in each project.
 
 ## Install
 
@@ -18,7 +18,23 @@ pnpm start              # http://127.0.0.1:4317
 
 At each start, the server brings the database schema up to date: it applies the migrations of `drizzle/` it ships with, so upgrading is updating the code and restarting the server. While the database does not answer, the server listens anyway and retries every 5 seconds; its pages show `Database unreachable` until the migrations are applied. A migration that fails on a database that answers stops the server with `Migration failed: <message>`, and none of the pending migrations stays applied.
 
-While it runs, the server reads new session logs every few seconds and collects from the git host every few minutes. You can also run `pnpm ingest` and `pnpm collect` by hand.
+While it runs, the server collects from the git host every few minutes; you can also run `pnpm collect` by hand. The server reads no session log: sessions come from [the CLI](product/cli.md) on each developer's machine.
+
+## Send sessions
+
+On each developer's machine (Node.js 22 or later):
+
+1. In each factory project, name your instance in `docs/agents/factory.yml`:
+
+   ```yaml
+   dashboard:
+     url: http://127.0.0.1:4317
+   ```
+
+2. Install the CLI and connect it to the instance: `npm i -g factorydeck`, then `factorydeck login <url>`, once the instance has an account.
+3. Run [`factorydeck push`](product/cli.md#factorydeck-push), or `factorydeck hooks install` to send sessions as your coding agent works.
+
+A session shows once a manager has added its project, by its git remote, on the Projects page. The CLI reads `CLAUDE_PROJECTS_DIR` and `CODEX_SESSIONS_DIR` from its own environment when your logs are not in `~/.claude/projects` and `~/.codex/sessions`.
 
 ## First start
 
@@ -38,18 +54,16 @@ Use it to create the first account, a manager: see [Accounts](product/accounts.m
 
 Everything goes in the root `.env`; [`.env.example`](../.env.example) documents each variable.
 
-| Variable                               | Default              | What it does                                  |
-| -------------------------------------- | -------------------- | --------------------------------------------- |
-| `DATABASE_URL`                         |                      | The PostgreSQL database to use.               |
-| `FACTORYDECK_PORT`                     | `4317`               | The port of the server.                       |
-| `FACTORYDECK_HOST`                     | `127.0.0.1`          | The IP address the server listens on.         |
-| `FACTORYDECK_PUBLIC_URL`               |                      | The URL people use to reach the instance.     |
-| `CLAUDE_PROJECTS_DIR`                  | `~/.claude/projects` | Where to read Claude Code logs.               |
-| `CODEX_SESSIONS_DIR`                   | `~/.codex/sessions`  | Where to read Codex logs; skipped if missing. |
-| `FACTORYDECK_INGEST_INTERVAL_SECONDS`  | `10`                 | How often to read new session logs.           |
-| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`                  | How often to collect from the git host.       |
-| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`                 | When a quiet session shows as inactive.       |
-| `FACTORYDECK_SECRET_KEY`               |                      | The key that encrypts git host tokens.        |
+| Variable                               | Default     | What it does                                                    |
+| -------------------------------------- | ----------- | --------------------------------------------------------------- |
+| `DATABASE_URL`                         |             | The PostgreSQL database to use.                                 |
+| `FACTORYDECK_PORT`                     | `4317`      | The port of the server.                                         |
+| `FACTORYDECK_HOST`                     | `127.0.0.1` | The IP address the server listens on.                           |
+| `FACTORYDECK_PUBLIC_URL`               |             | The URL people use to reach the instance.                       |
+| `FACTORYDECK_REFRESH_SECONDS`          | `10`        | How often pages reload their figures, in seconds (1 to 86,400). |
+| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`         | How often to collect from the git host.                         |
+| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`        | When a quiet session shows as inactive.                         |
+| `FACTORYDECK_SECRET_KEY`               |             | The key that encrypts git host tokens.                          |
 
 `FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
 

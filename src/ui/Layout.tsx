@@ -12,7 +12,7 @@ import type {
   MissingToken,
 } from '../git-host/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
-import type { FactoryResponse, MissingFactory } from '../projects/types.ts';
+import type { FactoryResponse } from '../projects/types.ts';
 import type { RenderLink } from './components/link.ts';
 import { ProjectPill } from './components/ProjectPill.tsx';
 import {
@@ -106,17 +106,14 @@ export const renderRouterLink: RenderLink = ({ href, ...props }) => (
 );
 
 interface BannerLines {
-  missing: MissingFactory[];
   failures: CollectionFailure[];
   missingTokens: MissingToken[];
 }
 
 function bannerLines(
-  factory: Extract<FactoryResponse, { status: 'ok' }> | undefined,
   collected: Extract<CollectionResponse, { status: 'ok' }> | undefined,
 ): BannerLines {
   return {
-    missing: factory?.missing ?? [],
     failures: collected?.failures ?? [],
     missingTokens: collected?.missingTokens ?? [],
   };
@@ -140,7 +137,7 @@ function viewOf(
   const collected = okOrUndefined(collection);
   return {
     collectedAt: collected?.collectedAt,
-    banner: bannerLines(factory, collected),
+    banner: bannerLines(collected),
     projects: factory?.projects ?? [],
     welcome: factory?.hasSessions === false,
     pendingRemoteCount: factory?.pendingRemoteCount ?? 0,

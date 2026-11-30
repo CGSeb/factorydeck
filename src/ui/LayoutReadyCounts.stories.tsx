@@ -45,7 +45,7 @@ const meta = {
   component: Layout,
   args: {
     loadFactory: factoryLoaderOf(
-      factoryResponse([], true, optionsOf([APP_ROOT, LIB_ROOT]), [APP_ROOT]),
+      factoryResponse(true, optionsOf([APP_ROOT, LIB_ROOT]), [APP_ROOT]),
     ),
     loadCollection: collectionLoaderOf(collectionResponse(null)),
     refreshCollection: refresherOf(collectionResponse()),

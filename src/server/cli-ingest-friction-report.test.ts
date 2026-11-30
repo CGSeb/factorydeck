@@ -7,7 +7,7 @@ import { fullOutput } from '../frictions/log-texts.ts';
 import { loadTexts } from '../frictions/occurrences.ts';
 import { buildReport } from '../frictions/report.ts';
 import { resultHead } from '../frictions/report-occurrences.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { select } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { addProject, minutes } from '../test/cli-batch.ts';
@@ -15,7 +15,6 @@ import { type FrictionInput, batch } from '../test/cli-frictions.ts';
 import { useIngestApp } from '../test/cli-ingest-app.ts';
 import { readError, shellError, stopBlock } from '../test/friction-details.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   type Line,
   assistant,
   minute,
@@ -210,7 +209,7 @@ describe('the friction report over stored details of local frictions', () => {
         hookErrors: [`[make check]: ${'s'.repeat(2500)}\n${lines(25)}`],
       },
     ]);
-    await ingest(db, folder, { ...EVERY_PROJECT_HAS_FACTORY, home: HOME });
+    await storeAsLocalIngestion(db, folder, { home: HOME });
     const [session] = await select(db, sql`select project from session`);
     const project = String(session?.['project']);
     const local = await report(HOME, project);

@@ -6,7 +6,6 @@ import { createDatabase } from '../db/client.ts';
 import { account } from '../db/schema.ts';
 import { createScratchDatabase } from '../test/postgres.ts';
 import {
-  appendLog,
   assistant,
   installFactory,
   sessionsFolder,
@@ -15,6 +14,7 @@ import {
 import {
   DATABASE_URL,
   type Run,
+  freePort,
   occupy,
   portOf,
   start,
@@ -64,20 +64,19 @@ describe('pnpm start', () => {
     const run = start({
       DATABASE_URL: 'mysql://localhost/x',
       FACTORYDECK_PORT: 'abc',
-      FACTORYDECK_INGEST_INTERVAL_SECONDS: '0',
+      FACTORYDECK_REFRESH_SECONDS: '86401',
       FACTORYDECK_INACTIVE_AFTER_MINUTES: '0',
     });
     expect(await run.exited).toBe(1);
     expect(run.output()).toContain('Invalid environment');
     expect(run.output()).toContain('DATABASE_URL');
     expect(run.output()).toContain('FACTORYDECK_PORT');
-    expect(run.output()).toContain('FACTORYDECK_INGEST_INTERVAL_SECONDS');
+    expect(run.output()).toContain('FACTORYDECK_REFRESH_SECONDS');
     expect(run.output()).toContain('FACTORYDECK_INACTIVE_AFTER_MINUTES');
   });
 
   it('logs a setup code at start while no account exists, and nothing once one does', async () => {
     const scratch = await createScratchDatabase();
-    const folder = await sessionsFolder();
     const env = async (): Promise<Record<string, string>> => {
       const free = await occupy();
       const port = portOf(free);
@@ -85,8 +84,6 @@ describe('pnpm start', () => {
       return {
         DATABASE_URL: scratch.url,
         FACTORYDECK_PORT: String(port),
-        CLAUDE_PROJECTS_DIR: folder,
-        CODEX_SESSIONS_DIR: join(folder, 'codex'),
       };
     };
     const codeLine = /No account yet\. Setup code: ([A-Z2-9]{8})\n/;
@@ -134,13 +131,51 @@ describe('pnpm start', () => {
     }
   }, 20_000);
 
-  it('ingests the session logs at start-up, then at every interval', async () => {
+  const FROM_THE_CLI = 'sessions come from the CLI (factorydeck push)';
+  const CLAUDE_LINE = `CLAUDE_PROJECTS_DIR is no longer used: ${FROM_THE_CLI}.`;
+  const CODEX_LINE = `CODEX_SESSIONS_DIR is no longer used: ${FROM_THE_CLI}.`;
+  const INTERVAL_LINE = `FACTORYDECK_INGEST_INTERVAL_SECONDS is no longer used: ${FROM_THE_CLI}; pages reload every FACTORYDECK_REFRESH_SECONDS.`;
+
+  it.each([
+    [{ CLAUDE_PROJECTS_DIR: '/missing' }, [CLAUDE_LINE]],
+    [{ CODEX_SESSIONS_DIR: '~/codex' }, [CODEX_LINE]],
+    [{ FACTORYDECK_INGEST_INTERVAL_SECONDS: '0' }, [INTERVAL_LINE]],
+    [
+      {
+        FACTORYDECK_INGEST_INTERVAL_SECONDS: '10',
+        CODEX_SESSIONS_DIR: 'codex',
+        CLAUDE_PROJECTS_DIR: 'claude',
+      },
+      [CLAUDE_LINE, CODEX_LINE, INTERVAL_LINE],
+    ],
+  ])(
+    'starts with %j and says so before the listen line',
+    async (set, lines) => {
+      const port = await freePort();
+      const run = start({
+        DATABASE_URL,
+        FACTORYDECK_PORT: String(port),
+        ...set,
+      });
+      running.push(run);
+      await waitFor(() => run.output().includes('FactoryDeck on'));
+      const warnings = lines.map((line) => `${line}\n`).join('');
+      expect(run.output()).toContain(
+        `${warnings}FactoryDeck on http://127.0.0.1:${port}\n`,
+      );
+      expect(run.errors().startsWith(warnings)).toBe(true);
+      expect(run.errors()).not.toContain('FactoryDeck on');
+      expect(run.errors().match(/no longer used/g)).toHaveLength(lines.length);
+      expect(run.child.exitCode).toBeNull();
+    },
+  );
+
+  it('reads no session log of its disk, and gives FACTORYDECK_REFRESH_SECONDS as the reload interval', async () => {
     const scratch = await createScratchDatabase();
-    const folder = await sessionsFolder();
-    const log = join(folder, 'p', 'session-live.jsonl');
+    const home = await sessionsFolder();
     const cwd = join(await sessionsFolder(), 'app');
     await installFactory(cwd);
-    await writeLog(log, [
+    await writeLog(join(home, '.claude', 'projects', 'p', 'session-a.jsonl'), [
       assistant({ uuid: 'a1', at: 0, cwd }, { requestId: 'r1' }),
     ]);
     const { db, close } = createDatabase(scratch.url);
@@ -152,30 +187,15 @@ describe('pnpm start', () => {
       createdAt: new Date(),
     });
     await close();
-    const free = await occupy();
-    const port = portOf(free);
-    await new Promise((resolve) => free.close(resolve));
+    const port = await freePort();
     const run = start({
+      HOME: home,
       DATABASE_URL: scratch.url,
       FACTORYDECK_PORT: String(port),
-      CLAUDE_PROJECTS_DIR: folder,
-      CODEX_SESSIONS_DIR: join(folder, 'codex'),
-      FACTORYDECK_INGEST_INTERVAL_SECONDS: '1',
+      FACTORYDECK_REFRESH_SECONDS: '42',
     });
     running.push(run);
-    let cookie = '';
-    const apiCalls = async (): Promise<unknown> => {
-      const response = await fetch(
-        `http://127.0.0.1:${port}/api/overview?period=all&tz=UTC`,
-        { headers: { cookie } },
-      ).catch(() => undefined);
-      const body: unknown = await response?.json();
-      return typeof body === 'object' && body !== null && 'overview' in body
-        ? body
-        : undefined;
-    };
     try {
-      let body: unknown;
       await waitFor(() => run.output().includes('Database schema up to date'));
       const signIn = await fetch(`http://127.0.0.1:${port}/api/auth/sign-in`, {
         method: 'POST',
@@ -186,37 +206,22 @@ describe('pnpm start', () => {
         }),
       });
       expect(signIn.status).toBe(200);
-      cookie = (signIn.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
-      for (let i = 0; i < 50; i++) {
-        body = await apiCalls();
-        if (JSON.stringify(body).includes('"apiCalls":1')) break;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      expect(body).toMatchObject({
-        status: 'ok',
-        sessionsFolder: folder,
-        refreshSeconds: 1,
-        overview: { totals: { apiCalls: 1 } },
-      });
-      expect(body).not.toMatchObject({ updatedAt: null });
-      await appendLog(log, [
-        assistant({ uuid: 'a2', at: 1, cwd }, { requestId: 'r2' }),
-      ]);
-      for (let i = 0; i < 50; i++) {
-        body = await apiCalls();
-        if (JSON.stringify(body).includes('"apiCalls":2')) break;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      expect(body).toMatchObject({ overview: { totals: { apiCalls: 2 } } });
-      const sessions: unknown = await (
-        await fetch(`http://127.0.0.1:${port}/api/sessions?period=all&tz=UTC`, {
+      const cookie =
+        (signIn.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const overview: unknown = await (
+        await fetch(`http://127.0.0.1:${port}/api/overview?period=all&tz=UTC`, {
           headers: { cookie },
         })
       ).json();
-      expect(sessions).toMatchObject({
+      expect(overview).toMatchObject({
         status: 'ok',
-        list: { total: 1, sessions: [{ id: 'session-live' }] },
+        refreshSeconds: 42,
+        overview: { totals: { apiCalls: 0 } },
       });
+      expect(overview).not.toHaveProperty('sessionsFolder');
+      expect(overview).not.toHaveProperty('updatedAt');
+      expect(run.errors()).toBe('');
     } finally {
       run.child.kill();
       await run.exited;

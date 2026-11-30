@@ -11,7 +11,6 @@ cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
 pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434
 pnpm db:migrate         # optional: pnpm start applies pending migrations itself
-pnpm ingest             # read new Claude Code and Codex session logs into the database
 pnpm collect            # read issues and pull or merge requests from each project's git host
 ```
 
@@ -24,7 +23,18 @@ To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip
 - `pnpm build` then `pnpm demo [--port <n>]` serves synthetic sessions and issues on `http://127.0.0.1:4318`, in a `factorydeck_demo_<port>` database of its own. Use it to try a change, and for any screenshot.
 - `pnpm storybook` opens the component catalogue on `http://127.0.0.1:6006`.
 
-`pnpm ingest` reads `~/.claude/projects` and `~/.codex/sessions` by default; set `CLAUDE_PROJECTS_DIR` or `CODEX_SESSIONS_DIR` in `.env` to read another folder. `pnpm collect` reads the repository named in each project's `docs/agents/factory.yml` through `gh` or `glab`, authenticated beforehand.
+`pnpm collect` reads the repository of each project through `gh` or `glab`, with the project's token.
+
+## Getting data in development
+
+Neither `pnpm dev` nor `pnpm start` reads a session log. Two ways to get data:
+
+- `pnpm demo`: synthetic sessions and issues.
+- Your own sessions, through the CLI, as a developer sends them. With `pnpm dev` running and an account created:
+  1. In the factory project, set `dashboard: url: http://127.0.0.1:5173` in its `docs/agents/factory.yml`.
+  2. Run `pnpm cli login http://127.0.0.1:5173`.
+  3. Run `pnpm cli push --server http://127.0.0.1:5173`, again whenever you want what is new.
+  4. As a manager, add the project by its git remote on the Projects page.
 
 ## Checks
 

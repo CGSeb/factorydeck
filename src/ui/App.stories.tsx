@@ -4,11 +4,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { chooseOption } from './components/select-test.ts';
 import { App } from './App.tsx';
 import { loaders } from './app-fixtures.ts';
-import {
-  factoryLoaderOf,
-  factoryResponse,
-  oldApp,
-} from './factory-fixtures.ts';
+import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import { optionsOf } from './project-fixtures.ts';
 
 const meta = {
@@ -164,7 +160,7 @@ export const Features: Story = {
 export const NoSessionYet: Story = {
   args: {
     ...loaders,
-    loadFactory: factoryLoaderOf(factoryResponse([], false)),
+    loadFactory: factoryLoaderOf(factoryResponse(false)),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -184,30 +180,11 @@ export const NoSessionYet: Story = {
   },
 };
 
-export const FactoryNotFound: Story = {
-  args: {
-    ...loaders,
-    loadFactory: factoryLoaderOf(factoryResponse([oldApp])),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(/Factory configuration not found for Old App/),
-    ).toBeVisible();
-    await userEvent.click(canvas.getByRole('link', { name: 'Sessions' }));
-    await expect(
-      canvas.getByText(/Factory configuration not found for Old App/),
-    ).toBeVisible();
-    await canvas.findByText('3 sessions');
-  },
-};
-
 export const OneProjectAcrossPages: Story = {
   args: {
     ...loaders,
     loadFactory: factoryLoaderOf(
       factoryResponse(
-        [],
         true,
         optionsOf(['/home/dev/example-app', '/home/dev/example-lib']),
       ),

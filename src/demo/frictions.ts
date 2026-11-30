@@ -60,7 +60,7 @@ export const MAIN_FRICTIONS: readonly DemoFriction[] = [
   {
     hooks: [
       `[node ${homedir()}/.claude/hooks/before-stop.ts]: ${STOP_REASON}`,
-      STOP_REASON,
+      `[pnpm lint]: ${STOP_REASON}`,
     ],
   },
   { compaction: 'auto', tokens: [158_000, 11_000] },

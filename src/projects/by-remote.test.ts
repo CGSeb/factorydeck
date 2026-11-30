@@ -25,7 +25,6 @@ const SHOP = 'github.com/owner/shop';
 const STRAY = 'github.com/owner/stray';
 const all = { period: 'all', timeZone: 'UTC', now: NOW } as const;
 const state = { inactiveAfterMinutes: 30, now: NOW };
-const everyFactory = (): Promise<boolean> => Promise.resolve(true);
 const LABELS = {
   ready: 'agent:ready',
   working: 'agent:working',
@@ -247,7 +246,7 @@ describe('sessions of a project by its remote', () => {
         feature: 1,
         bug: 0,
       });
-      expect((await factoryStatus(db, everyFactory)).projects).toContainEqual({
+      expect((await factoryStatus(db)).projects).toContainEqual({
         project: 'stray',
         name: 'Stray',
       });

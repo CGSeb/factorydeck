@@ -1,6 +1,5 @@
 import { type Server, type Socket, connect, createServer } from 'node:net';
 import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../db/client.ts';
 import { createScratchDatabase, postgresUrl } from '../test/postgres.ts';
@@ -11,7 +10,6 @@ import {
   start,
   waitFor,
 } from '../test/server-process.ts';
-import { sessionsFolder } from '../test/session-logs.ts';
 import { MIGRATION_LOCK } from './migrations.ts';
 import { MIGRATIONS_DIR } from './paths.ts';
 
@@ -40,12 +38,9 @@ async function freshDatabase(): Promise<string> {
 }
 
 async function serverEnv(url: string): Promise<Record<string, string>> {
-  const folder = await sessionsFolder();
   return {
     DATABASE_URL: url,
     FACTORYDECK_PORT: String(await freePort()),
-    CLAUDE_PROJECTS_DIR: folder,
-    CODEX_SESSIONS_DIR: join(folder, 'codex'),
   };
 }
 

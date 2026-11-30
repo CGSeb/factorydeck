@@ -1,23 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { asc, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import {
   account,
   apiCall,
   closingLine,
-  ingestState,
   session,
   skillLaunch,
   subAgent,
   userPrompt,
 } from '../db/schema.ts';
-import { ingest } from '../ingest/ingest.ts';
+import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { apiCall as call, mainThread, minutes } from '../test/cli-batch.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import {
-  EVERY_PROJECT_HAS_FACTORY,
   assistant,
   minute,
   sessionsFolder,
@@ -61,7 +59,7 @@ async function writeSession(): Promise<void> {
 }
 
 async function readLocally() {
-  return ingest(db, folder, EVERY_PROJECT_HAS_FACTORY);
+  await storeAsLocalIngestion(db, folder);
 }
 
 async function send(threads: unknown[], parserVersion = PARSER_VERSION) {
@@ -92,48 +90,12 @@ function sentSession() {
 }
 
 describe('file keys', () => {
-  it('stores the records of the local ingestion under their file keys', async () => {
-    await writeSession();
-    await readLocally();
-    const calls = await db
-      .select()
-      .from(apiCall)
-      .orderBy(asc(apiCall.requestKey));
-    expect(calls.map((row) => row.sourcePath)).toEqual([
-      'claude-code/session-b/main',
-      'claude-code/session-b/x1',
-    ]);
-    const prompts = await db.select().from(userPrompt);
-    expect(prompts.map((row) => row.sourcePath)).toEqual([
-      'claude-code/session-b/main',
-    ]);
-  });
-
   it('counts once a session read locally and sent by a CLI', async () => {
     await writeSession();
     await readLocally();
     expect(await send([sentSession()])).toMatchObject({ apiCalls: 1 });
     expect(await db.select().from(apiCall)).toHaveLength(2);
     expect(await db.select().from(session)).toHaveLength(1);
-  });
-
-  it('counts once a session sent by a CLI, then read locally', async () => {
-    expect(await send([sentSession()])).toMatchObject({ apiCalls: 1 });
-    await writeSession();
-    await readLocally();
-    const calls = await db.select().from(apiCall);
-    expect(calls.filter((row) => row.requestKey === 'req_1')).toHaveLength(1);
-    const [row] = await db.select().from(session);
-    expect(row?.sentByMachine).toBe('laptop');
-  });
-
-  it('keeps the sessions sent by a CLI through the first local cleanup', async () => {
-    await db.delete(ingestState);
-    await send([mainThread('s-cli', { calls: [call('k1', minutes(1))] })]);
-    await readLocally();
-    expect((await db.select().from(session)).map((row) => row.id)).toEqual([
-      's-cli',
-    ]);
   });
 });
 

@@ -38,7 +38,7 @@ function projectStore(initial: ProjectOption[]): Store {
   let projects = initial;
   return {
     loadFactory: () =>
-      Promise.resolve(factoryResponse([], projects.length > 0, projects)),
+      Promise.resolve(factoryResponse(projects.length > 0, projects)),
     remove: (slug) => {
       projects = projects.filter((option) => option.project !== slug);
     },

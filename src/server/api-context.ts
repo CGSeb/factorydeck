@@ -7,7 +7,6 @@ export interface Unreachable {
 
 export interface ApiContext {
   refreshSeconds: number;
-  updatedAt: () => string | null;
   fromDatabase: <T>(load: () => Promise<T>) => Promise<T | Unreachable>;
   publicUrl: string | undefined;
 }
@@ -26,7 +25,6 @@ export function isTimeZone(value: string): boolean {
 export function apiContext(
   checkDatabase: DatabaseCheck,
   refreshSeconds: number,
-  updatedAt: () => Date | undefined,
   {
     schemaReady = () => true,
     publicUrl,
@@ -36,7 +34,6 @@ export function apiContext(
   return {
     refreshSeconds,
     publicUrl,
-    updatedAt: () => updatedAt()?.toISOString() ?? null,
     fromDatabase: async (load) => {
       if (!schemaReady() || !(await checkDatabase())) return unreachable;
       try {
