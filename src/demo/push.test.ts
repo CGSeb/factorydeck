@@ -64,7 +64,7 @@ describe('the demo sessions sent as factorydeck push sends them', () => {
       subAgents: 82,
       apiCalls: 233,
       skillLaunches: 15,
-      frictions: 24,
+      frictions: 25,
     });
   });
 

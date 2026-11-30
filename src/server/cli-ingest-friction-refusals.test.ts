@@ -50,7 +50,7 @@ describe('POST /api/cli/ingest refusing frictions', () => {
         recordId: 'r',
         position: 0,
         at: minutes(1),
-        hookCommand: '',
+        hookCommand: null,
       },
       'threads.0.frictions.0.hookCommand',
     ],

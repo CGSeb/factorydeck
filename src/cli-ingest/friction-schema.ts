@@ -85,7 +85,7 @@ const toolErrorSchema = z.object({
 const stopBlockedSchema = z.object({
   ...base,
   kind: z.literal('stop-blocked'),
-  hookCommand: text().min(1, 'Hook command is empty'),
+  hookCommand: text(),
   details: stopBlockedDetailsSchema.nullable().optional(),
   tool: notFor('stop-blocked'),
   category: notFor('stop-blocked'),
