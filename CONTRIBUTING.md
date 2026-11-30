@@ -46,6 +46,15 @@ Database tests create `factorydeck_test_<run>_<id>` databases and drop them. Tho
 
 Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>` writes the migration to `drizzle/`. Never edit a generated migration.
 
+## Releasing the instance
+
+Pushing a tag `v<version>` runs the `Release image` workflow: `pnpm check`, then the image for `linux/amd64` and `linux/arm64`, published to `ghcr.io/<owner>/<repository>`. A stable version is tagged `<version>`, `<major>.<minor>` and `latest`, so push stable tags in version order; a version holding `-` is tagged `<version>` only. The CLI has its own releases, tagged `cli-v<version>`.
+
+1. Raise `version` in the root `package.json`. A version holding `+` is refused.
+2. Bump `GH_VERSION` and `GLAB_VERSION` in the `Dockerfile` when needed: Dependabot cannot update build arguments. The build checks each download against the checksums file of its release.
+3. Merge, then push the tag `v<version>`. A tag that does not match the version fails. The workflow does not check which branch the tag is on: tag the merged commit.
+4. The first time, make the package public: in the settings of the GHCR package, change its visibility to public.
+
 ## Commits
 
 Commit messages follow `type: :gitmoji: Subject`, for example `feat: :sparkles: Add the cost-per-issue view`. A `commit-msg` hook checks them.
