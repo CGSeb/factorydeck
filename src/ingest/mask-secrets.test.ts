@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { maskCompactJsonSecrets, maskSecrets } from './mask-secrets.ts';
+import {
+  LINEAR_TIME_LIMIT_MS,
+  LINEAR_TIME_TEST_TIMEOUT_MS,
+} from '../test/linear-time.ts';
+
+vi.setConfig({ testTimeout: LINEAR_TIME_TEST_TIMEOUT_MS });
 
 const GITHUB_TOKEN = `ghp_${'a1B2'.repeat(9)}`;
 const PEM = [
@@ -95,7 +101,7 @@ describe('maskCompactJsonSecrets', () => {
   ])('masks about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();
     maskCompactJsonSecrets(text);
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 });
 
@@ -232,6 +238,6 @@ describe('maskSecrets', () => {
   ])('masks an output of about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();
     maskSecrets(text);
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 });

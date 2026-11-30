@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { maskCompactJsonSecrets } from './mask-secrets.ts';
+import {
+  LINEAR_TIME_LIMIT_MS,
+  LINEAR_TIME_TEST_TIMEOUT_MS,
+} from '../test/linear-time.ts';
+
+vi.setConfig({ testTimeout: LINEAR_TIME_TEST_TIMEOUT_MS });
 
 function masked(input: unknown): string {
   return maskCompactJsonSecrets(JSON.stringify(input));
@@ -102,7 +108,7 @@ describe('a bare quote inside an escaped-quote value of a string', () => {
     const json = JSON.stringify({ command: 'curl', content });
     const started = performance.now();
     maskCompactJsonSecrets(json);
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 
   it('hides the rest of its line only', () => {
