@@ -101,7 +101,6 @@ interface Scan {
   referenceStop: number;
 }
 
-// The stop found for an earlier value is reused: searching again from each value is quadratic.
 function plainValue(text: string, at: number, scan: Scan): string {
   if (text.startsWith('${', at)) {
     if (scan.referenceStop < at + 2) {
