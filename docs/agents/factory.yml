@@ -13,6 +13,11 @@ version: 2
 project:
   name: FactoryDeck
 
+# The FactoryDeck instance this project's sessions are sent to by the factorydeck CLI
+# (factorydeck push); without it, the CLI sends nothing for this project.
+dashboard:
+  url: http://127.0.0.1:5173
+
 repository:
   git_host: github
   # Path of the file that holds the exact CLI command of each operation the skills name in bold.
