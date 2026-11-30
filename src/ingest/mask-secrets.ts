@@ -4,10 +4,9 @@ import {
   type JsonToken,
   pushEncodedSpans,
 } from './json-strings.ts';
+import { jsonLineSpans, opensSecretValue } from './mask-cuts.ts';
 import {
-  jsonLineSpans,
   lineSpans,
-  opensSecretValue,
   pemSpans,
   SECRET,
   SECRET_NAME,

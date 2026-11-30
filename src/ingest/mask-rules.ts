@@ -30,10 +30,10 @@ const CURL_USER =
 const CARRIED_CURL_USER =
   /((?:^|\s)(?:-u[ \t]*|--user(?:[ \t]+|=)))("[^"\n:]*:[^"\n]*"|'[^'\n:]*:[^'\n]*'|[^\s:'"]+:[^\s'"]+)/g;
 
-const ASSIGNMENT =
+export const ASSIGNMENT =
   /(?:(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))|\\"([A-Za-z0-9_][A-Za-z0-9_.-]*)\\")[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
 export const SECRET_NAME = /(?:token|secret|key)$|passw(?:or)?d/i;
-const ESCAPED_QUOTE = '\\"';
+export const ESCAPED_QUOTE = '\\"';
 const REFERENCE = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}\s]*\})$/;
 
 export function secretSpan(start: number, end: number): Span {
@@ -154,7 +154,7 @@ function valueSpans(
   return { end, spans: kept ? [] : [secretSpan(at, end)] };
 }
 
-function nextSecretValue(text: string): number | undefined {
+export function nextSecretValue(text: string): number | undefined {
   for (;;) {
     const match = ASSIGNMENT.exec(text);
     if (match === null) return undefined;
@@ -199,66 +199,4 @@ export function textSpans(text: string): Span[] {
   const pem = pemSpans(text).spans;
   const masked = applySpans(text, pem);
   return composeSpans(masked, pem, lineSpans(masked));
-}
-
-const CUT_CURL_USER =
-  /(?:^|\s)(?:-u[ \t]*|--user(?:[ \t]+|=))(?:\\+["'](?=[^\s'"]*:)|["'][^\s:'"]*["'](?=:)|[^\s:'"]+:[^\s'"]*(?=["']))/;
-const OPEN_AUTH_SCHEME = /\b(?:Bearer|Basic)[ \t]*$/i;
-const OPEN_CURL_USER = /(?:^|\s)(?:-u|--user=?)[ \t]*["']?(?:[^\s:'"]+:)?$/;
-const OPEN_URL_PASSWORD =
-  /(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s/@:]+:$/;
-const TRAILING_FLAG = /(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)$/;
-const OPENING_QUOTES = new Set(['', '"', "'", '\\"']);
-
-function endsAtSecretAssignment(text: string): boolean {
-  ASSIGNMENT.lastIndex = 0;
-  for (;;) {
-    const valueAt = nextSecretValue(text);
-    if (valueAt === undefined) return false;
-    const rest = text.slice(valueAt, valueAt + 3);
-    if (OPENING_QUOTES.has(rest)) return true;
-  }
-}
-
-function bareQuoteInEscapedValue(text: string): number | undefined {
-  ASSIGNMENT.lastIndex = 0;
-  for (;;) {
-    const valueAt = nextSecretValue(text);
-    if (valueAt === undefined) return undefined;
-    if (!text.startsWith(ESCAPED_QUOTE, valueAt)) continue;
-    const end = escapedValueEnd(text, valueAt);
-    if (text[end] === '"') return end;
-    ASSIGNMENT.lastIndex = end;
-  }
-}
-
-function quoteInCurlUser(text: string): number | undefined {
-  const match = CUT_CURL_USER.exec(text);
-  return match === null ? undefined : match.index + match[0].length;
-}
-
-export function jsonLineSpans(line: string, afterCurl: boolean): Span[] {
-  const spans = lineSpans(line, afterCurl);
-  const cuts = [
-    bareQuoteInEscapedValue(line),
-    afterCurl ? quoteInCurlUser(line) : undefined,
-  ].filter((cut) => cut !== undefined);
-  const quote = cuts.length === 0 ? undefined : Math.min(...cuts);
-  if (quote === undefined) return spans;
-  const across = spans.find(({ start, end }) => start < quote && end > quote);
-  const from = across?.start ?? quote;
-  return [
-    ...spans.filter(({ end }) => end <= from),
-    secretSpan(from, line.length),
-  ];
-}
-
-export function opensSecretValue(text: string, curl: boolean): boolean {
-  return (
-    SECRET_NAME.test(TRAILING_FLAG.exec(text)?.[1] ?? '') ||
-    OPEN_AUTH_SCHEME.test(text) ||
-    OPEN_URL_PASSWORD.test(text) ||
-    (curl && OPEN_CURL_USER.test(text)) ||
-    endsAtSecretAssignment(text)
-  );
 }

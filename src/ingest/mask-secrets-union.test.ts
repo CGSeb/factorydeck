@@ -25,7 +25,7 @@ describe('what the text rules hide in the JSON encoding', () => {
     [{ content: 'PASSWORD=$abc"' }, '{"content":"PASSWORD=[secret]\\""}'],
     [
       { content: 'curl -u admin:"fake-abc123"' },
-      '{"content":"curl -u [secret][secret]"}',
+      '{"content":"curl -u [secret]"}',
     ],
   ])('stays hidden in %j', (input, expected) => {
     const output = masked(input);
@@ -68,6 +68,11 @@ describe('a value split from the text that announces it', () => {
     ['-H', 'Authorization: Bearer', 'fake-pass'],
     { prefix: 'client_secret = ', value: 'fake-pass' },
     ['curl -u demo-user:', 'fake-pass'],
+    ['curl -u \\"', 'demo-user:fake-pass'],
+    ["curl --user=\\\\\\'", 'demo-user:fake-pass'],
+    ["curl -u $'", 'demo-user:fake-pass'],
+    ["API_KEY=\\'", 'fake-pass'],
+    ['API_KEY=f"', 'fake-pass'],
     ['curl -u "', 'demo-user:fake-pass'],
     ['curl --user="demo-user:', 'fake-pass'],
     ['psql postgres://demo-user:', 'fake-pass'],
@@ -102,7 +107,7 @@ describe('a bare quote inside an escaped-quote value of a string', () => {
 
   it('hides the rest of its line only', () => {
     expect(masked({ a: 'KEY=\\"x"fake-abc123\nPORT=3000', b: 'app' })).toBe(
-      JSON.stringify({ a: 'KEY=\\"[secret]\\"[secret]\nPORT=3000', b: 'app' }),
+      JSON.stringify({ a: 'KEY=\\"[secret]\nPORT=3000', b: 'app' }),
     );
   });
 });
