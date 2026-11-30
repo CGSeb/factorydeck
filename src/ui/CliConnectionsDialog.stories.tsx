@@ -78,13 +78,13 @@ export const LoadFailed: Story = {
   args: {
     view: {
       status: 'failed',
-      message: 'Database unreachable. Start it with pnpm db:up.',
+      message: 'Database unreachable. Try again in a moment.',
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('alert')).toHaveTextContent(
-      'Database unreachable. Start it with pnpm db:up.',
+      'Database unreachable. Try again in a moment.',
     );
   },
 };

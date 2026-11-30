@@ -7,7 +7,7 @@ export const USAGE =
   'Usage: pnpm account:reset-link <email> --origin <url>, or set FACTORYDECK_PUBLIC_URL in .env';
 export const NO_ACCOUNT = 'No active account with this email';
 export const DATABASE_UNREACHABLE =
-  'Database unreachable. Start it with pnpm db:up.';
+  'Database unreachable. Try again in a moment.';
 
 export interface ResetLinkArgs {
   email: string;

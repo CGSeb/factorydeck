@@ -58,7 +58,7 @@ describe('accountChanger', () => {
         { status: 'unreachable', refreshSeconds: 10 },
         { status: 503 },
       ),
-      'Database unreachable. Start it with pnpm db:up.',
+      'Database unreachable. Try again in a moment.',
     ],
     [
       'the server message on a 500 without a message',

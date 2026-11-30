@@ -188,7 +188,7 @@ describe('signing out', () => {
   });
 
   it.each([
-    'Database unreachable. Start it with pnpm db:up.',
+    'Database unreachable. Try again in a moment.',
     'Could not reach the server',
   ])('stays on the page with the menu open on %j', async (message) => {
     const { leavePage } = await signOutWith(() =>
