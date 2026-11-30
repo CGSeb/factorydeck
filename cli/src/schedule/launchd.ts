@@ -57,6 +57,10 @@ async function exists(file: string): Promise<boolean> {
   );
 }
 
+function bootstrapArgs(context: Context, file: string): string[] {
+  return ['bootstrap', `gui/${context.uid}`, file];
+}
+
 function bootout(context: Context) {
   return context.runScheduler('launchctl', [
     'bootout',
@@ -82,16 +86,18 @@ export const launchd: Scheduler = {
       throw new ScheduleError(`could not read ${file}`);
     }
     await write(file, agentPlist(args));
-    await bootout(context);
+    const before = await bootout(context);
+    const wasLoaded = !('failure' in before) && before.code === 0;
     try {
-      await succeed(context, 'launchctl', [
-        'bootstrap',
-        `gui/${context.uid}`,
-        file,
-      ]);
+      await succeed(context, 'launchctl', bootstrapArgs(context, file));
     } catch (error) {
       if (previous === '') await rm(file, { force: true });
-      else await write(file, previous);
+      else {
+        await write(file, previous);
+        if (wasLoaded) {
+          await context.runScheduler('launchctl', bootstrapArgs(context, file));
+        }
+      }
       throw error;
     }
   },

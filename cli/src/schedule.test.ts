@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runScheduler } from './exec.ts';
+import { runScheduler, schedulerRunner } from './exec.ts';
 import { runIn } from './test/fake-context.ts';
 import { fakeCrontab } from './test/fake-scheduler.ts';
 import { failed, useScheduled } from './test/schedule-fixtures.ts';
@@ -56,6 +56,13 @@ describe('running a scheduler command', () => {
       stdout: Buffer.from([0xe9, 0x0a]),
       stderr: Buffer.from('no'),
     });
+  });
+
+  it('stops a command that does not answer in time', async () => {
+    const run = schedulerRunner(200);
+    expect(
+      await run(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)']),
+    ).toEqual({ failure: `${process.execPath} did not answer` });
   });
 
   it('names a command that does not exist', async () => {

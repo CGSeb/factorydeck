@@ -98,15 +98,45 @@ describe('the schedule on macOS', () => {
     expect(await h.shown()).toBe('Schedule: none');
   });
 
-  it('puts the earlier file back when launchd refuses the new one', async () => {
+  async function refusedReinstall(loaded: boolean) {
     const launchd = fakeLaunchd();
     h.use('darwin', launchd);
     await h.install();
     const before = await readFile(agent(), 'utf8');
-    launchd.refused = 'Bootstrap failed: 5\n';
+    if (!loaded) launchd.loaded.clear();
     h.context.nodePath = '/opt/node-26/bin/node';
-    expect((await h.install()).code).toBe(1);
+    h.context.runScheduler = async (command, args, input) => {
+      launchd.refused =
+        args[0] === 'bootstrap' &&
+        (await readFile(agent(), 'utf8')).includes('node-26')
+          ? 'Bootstrap failed: 5\n'
+          : undefined;
+      return launchd.run(command, args, input);
+    };
+    expect(await h.install()).toEqual(
+      failed('Could not install the schedule: Bootstrap failed: 5.'),
+    );
     expect(await readFile(agent(), 'utf8')).toBe(before);
+    return { before, agents: launchd.loaded };
+  }
+
+  it('puts the earlier agent back, loaded, when launchd refuses the new one', async () => {
+    const { before, agents } = await refusedReinstall(true);
+    expect([...agents]).toEqual([['com.factorydeck.push', before]]);
+    expect(await h.shown()).toBe('Schedule: every 10 minutes');
+  });
+
+  it('does not load an earlier agent that was not loaded', async () => {
+    const { agents } = await refusedReinstall(false);
+    expect(agents.size).toBe(0);
+  });
+
+  it('says which file it cannot remove', async () => {
+    h.use('darwin', fakeLaunchd());
+    await mkdir(agent(), { recursive: true });
+    expect(await h.uninstall()).toEqual(
+      failed(`Could not remove the schedule: could not remove ${agent()}.`),
+    );
   });
 
   it('keeps the file when launchctl cannot be reached', async () => {
