@@ -1,137 +1,204 @@
-export const SECRET = '[secret]';
+import {
+  decodedString,
+  forEachJsonToken,
+  type JsonToken,
+  pushEncodedSpans,
+} from './json-strings.ts';
+import { jsonLineSpans, opensSecretValue } from './mask-cuts.ts';
+import {
+  lineSpans,
+  pemSpans,
+  SECRET,
+  SECRET_NAME,
+  secretSpan,
+  textSpans,
+} from './mask-rules.ts';
+import {
+  applySpans,
+  composeSpans,
+  shiftSpans,
+  applyUnion,
+  type Span,
+} from './mask-spans.ts';
 
-const PEM_BEGIN = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g;
-const PEM_END = /-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+export { SECRET } from './mask-rules.ts';
 
-const TOKEN =
-  /(?<![A-Za-z0-9_-])(?:(?:ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|sk-ant-|sk-|xoxb-|xoxp-)[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})/g;
-
-const AUTH_SCHEME = /\b(Bearer|Basic)([ \t]+)[A-Za-z0-9._~+/=-]+/gi;
-
-const URL_CREDENTIALS =
-  /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/]*@/g;
-
-const CURL_LINE = /\bcurl\b[^\n]*/g;
-const CURL_USER =
-  /(\s(?:-u[ \t]*|--user(?:[ \t]+|=)))("[^"\n]*:[^"\n]*"|'[^'\n]*:[^'\n]*'|[^\s:'"]+:[^\s'"]+)/g;
-
-const ASSIGNMENT =
-  /(?:(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))|\\"([A-Za-z0-9_][A-Za-z0-9_.-]*)\\")[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
-const SECRET_NAME = /(?:token|secret|key)$|passw(?:or)?d/i;
-const QUOTED_VALUE = {
-  '"': /"(?:[^"\\\n]|\\.)*"?/y,
-  "'": /'(?:[^'\\\n]|\\.)*'?/y,
-};
-const ESCAPED_QUOTE = '\\"';
+const CURL_IN_JSON = /curl(?![A-Za-z0-9_])/;
+const LINE_END = /[\r\n]/;
+const NAME_CHARACTER = /[A-Za-z0-9]/;
+const VARIABLE_REFERENCE =
+  /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$/;
 const JSON_BACKSLASH_OR_LINE_END = /\\[\\nr]/g;
 const ESCAPED_BACKSLASH = '\\\\';
-const ESCAPED_VALUE = /\\"(?:[^"\\\n]|\\[^"])*(?:\\")?/y;
-const PLAIN_VALUE = /\$\{[^}\s]*\}|[^\s"'&;,}]*/y;
-const REFERENCE = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}\s]*\})$/;
-
-function maskPem(text: string): string {
-  let result = '';
-  let from = 0;
-  PEM_BEGIN.lastIndex = 0;
-  for (;;) {
-    const begin = PEM_BEGIN.exec(text);
-    if (begin === null) return result + text.slice(from);
-    PEM_END.lastIndex = PEM_BEGIN.lastIndex;
-    const end = PEM_END.exec(text);
-    result += text.slice(from, begin.index) + SECRET;
-    if (end === null) return result;
-    from = PEM_END.lastIndex;
-    PEM_BEGIN.lastIndex = from;
-  }
-}
-
-function maskCurlUser(text: string): string {
-  return text.replaceAll(CURL_LINE, (line) =>
-    line.replaceAll(CURL_USER, (_match, flag: string, credentials: string) => {
-      const quote =
-        credentials[0] === '"' || credentials[0] === "'" ? credentials[0] : '';
-      return `${flag}${quote}${SECRET}${quote}`;
-    }),
-  );
-}
-
-function keptValue(value: string): boolean {
-  return value === '' || value === SECRET || REFERENCE.test(value);
-}
-
-function escapedValue(text: string, at: number): { end: number; text: string } {
-  ESCAPED_VALUE.lastIndex = at;
-  const value = ESCAPED_VALUE.exec(text)?.[0] ?? ESCAPED_QUOTE;
-  const closed = value.length > 2 && value.endsWith(ESCAPED_QUOTE);
-  const inner = value.slice(2, closed ? -2 : undefined);
-  return {
-    end: at + value.length,
-    text: keptValue(inner)
-      ? value
-      : `${ESCAPED_QUOTE}${SECRET}${ESCAPED_QUOTE}`,
-  };
-}
-
-function maskedValue(text: string, at: number): { end: number; text: string } {
-  if (text.startsWith(ESCAPED_QUOTE, at)) return escapedValue(text, at);
-  const quote = text[at];
-  if (quote === '"' || quote === "'") {
-    const pattern = QUOTED_VALUE[quote];
-    pattern.lastIndex = at;
-    const value = pattern.exec(text)?.[0] ?? quote;
-    const inner = value.slice(
-      1,
-      value.length > 1 && value.endsWith(quote) ? -1 : undefined,
-    );
-    return {
-      end: at + value.length,
-      text: keptValue(inner) ? value : `${quote}${SECRET}${quote}`,
-    };
-  }
-  PLAIN_VALUE.lastIndex = at;
-  const value = PLAIN_VALUE.exec(text)?.[0] ?? '';
-  return { end: at + value.length, text: keptValue(value) ? value : SECRET };
-}
-
-function maskAssignments(text: string): string {
-  let result = '';
-  let from = 0;
-  ASSIGNMENT.lastIndex = 0;
-  for (;;) {
-    const match = ASSIGNMENT.exec(text);
-    if (match === null) return result + text.slice(from);
-    const name = match[2] ?? match[3] ?? match[4] ?? match[5] ?? '';
-    if (!SECRET_NAME.test(name)) continue;
-    const valueAt = ASSIGNMENT.lastIndex;
-    const value = maskedValue(text, valueAt);
-    result += text.slice(from, valueAt) + value.text;
-    from = value.end;
-    ASSIGNMENT.lastIndex = Math.max(value.end, valueAt);
-  }
-}
-
-function maskLine(text: string): string {
-  if (text === '') return '';
-  const tokens = text.replaceAll(TOKEN, SECRET);
-  const auth = tokens.replaceAll(AUTH_SCHEME, `$1$2${SECRET}`);
-  const urls = auth.replaceAll(URL_CREDENTIALS, `$1${SECRET}@`);
-  return maskAssignments(maskCurlUser(urls));
-}
+const BACKSLASHES_ONLY = /^\\*$/;
+const SECRET_SCALAR = JSON.stringify(SECRET);
 
 export function maskSecrets(text: string): string {
-  return maskLine(maskPem(text));
+  return applySpans(text, textSpans(text));
 }
 
-export function maskCompactJsonSecrets(json: string): string {
-  const text = maskPem(json);
-  let result = '';
+function jsonStringSpans(value: string, curl: boolean): Span[] {
+  const pem = pemSpans(value).spans;
+  const text = applySpans(value, pem);
+  const found: Span[] = [];
   let from = 0;
-  for (const { 0: escape, index } of text.matchAll(
+  for (const line of text.split(LINE_END)) {
+    shiftSpans(found, jsonLineSpans(line, curl), from);
+    from += line.length + 1;
+  }
+  return composeSpans(text, pem, found);
+}
+
+function namesSecret(key: string): boolean {
+  let end = key.length;
+  while (end > 0 && !NAME_CHARACTER.test(key.charAt(end - 1))) end -= 1;
+  return SECRET_NAME.test(key.slice(0, end));
+}
+
+function keptField(value: string): boolean {
+  return value === '' || value === SECRET || VARIABLE_REFERENCE.test(value);
+}
+
+interface Frame {
+  array: boolean;
+  secret: boolean;
+}
+
+interface Walk {
+  curl: boolean;
+  frames: Frame[];
+  spans: Span[];
+  atKey: boolean;
+  secret: boolean;
+  opened: boolean;
+}
+
+function takeSecret(walk: Walk): boolean {
+  const secret = walk.secret || walk.opened;
+  walk.opened = false;
+  return secret;
+}
+
+function openContainer(walk: Walk, array: boolean): void {
+  walk.secret = takeSecret(walk);
+  walk.atKey = !array;
+  walk.frames.push({ array, secret: walk.secret });
+}
+
+function nextItem(walk: Walk): void {
+  const frame = walk.frames.at(-1);
+  if (frame === undefined) return;
+  walk.atKey = !frame.array;
+  walk.secret = frame.secret;
+}
+
+function maskKey(walk: Walk, token: JsonToken, key: string): void {
+  const inSecret = walk.frames.at(-1)?.secret === true;
+  walk.atKey = false;
+  walk.secret =
+    inSecret || namesSecret(key) || opensSecretValue(key, walk.curl);
+  const spans =
+    inSecret && !keptField(key)
+      ? [secretSpan(0, key.length)]
+      : jsonStringSpans(key, walk.curl);
+  pushEncodedSpans(walk.spans, token, spans);
+}
+
+function maskStringValue(walk: Walk, token: JsonToken, value: string): void {
+  const spans =
+    takeSecret(walk) && !keptField(value)
+      ? [secretSpan(0, value.length)]
+      : jsonStringSpans(value, walk.curl);
+  walk.opened = opensSecretValue(value, walk.curl);
+  pushEncodedSpans(walk.spans, token, spans);
+}
+
+function maskJsonToken(walk: Walk, token: JsonToken): void {
+  const { start } = token;
+  const text = token.token;
+  if (text === '{' || text === '[') {
+    openContainer(walk, text === '[');
+  } else if (text === '}' || text === ']') {
+    walk.frames.pop();
+    walk.atKey = false;
+  } else if (text === ',') {
+    nextItem(walk);
+  } else if (text.startsWith('"')) {
+    const value = decodedString(text);
+    if (walk.atKey) maskKey(walk, token, value);
+    else maskStringValue(walk, token, value);
+  } else if (takeSecret(walk)) {
+    const end = start + text.length;
+    walk.spans.push({ start, end, text: SECRET_SCALAR });
+  }
+}
+
+function jsonSpans(json: string): Span[] {
+  const walk: Walk = {
+    curl: CURL_IN_JSON.test(json),
+    frames: [],
+    spans: [],
+    atKey: false,
+    secret: false,
+    opened: false,
+  };
+  forEachJsonToken(json, (token) => {
+    maskJsonToken(walk, token);
+  });
+  return walk.spans;
+}
+
+function encodedLineSpans(json: string): Span[] {
+  const spans: Span[] = [];
+  let from = 0;
+  for (const { 0: escape, index } of json.matchAll(
     JSON_BACKSLASH_OR_LINE_END,
   )) {
     if (escape === ESCAPED_BACKSLASH) continue;
-    result += maskLine(text.slice(from, index)) + escape;
+    shiftSpans(spans, lineSpans(json.slice(from, index)), from);
     from = index + escape.length;
   }
-  return result + maskLine(text.slice(from));
+  shiftSpans(spans, lineSpans(json.slice(from)), from);
+  return spans;
+}
+
+function backslashesBefore(text: string, at: number): number {
+  let from = at;
+  while (text[from - 1] === '\\') from -= 1;
+  return at - from;
+}
+
+function hiddenInEncodedText(json: string): Span[] {
+  const pem = pemSpans(json).spans;
+  const masked = applySpans(json, pem);
+  const spans: Span[] = [];
+  for (const { start, end } of composeSpans(
+    masked,
+    pem,
+    encodedLineSpans(masked),
+  )) {
+    if (BACKSLASHES_ONLY.test(json.slice(start, end))) continue;
+    spans.push(
+      secretSpan(
+        start - (backslashesBefore(json, start) % 2),
+        end - (backslashesBefore(json, end) % 2),
+      ),
+    );
+  }
+  return spans;
+}
+
+function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function maskCompactJsonSecrets(json: string): string {
+  const written = isJson(json) ? jsonSpans(json) : textSpans(json);
+  const hidden = hiddenInEncodedText(json);
+  return applyUnion(json, written, hidden, SECRET);
 }
