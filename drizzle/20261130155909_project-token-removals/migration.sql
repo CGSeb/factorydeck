@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "token_removals" integer DEFAULT 0 NOT NULL;

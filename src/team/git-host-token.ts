@@ -2,6 +2,8 @@ import { eq, sql } from 'drizzle-orm';
 import type { FieldError } from '../auth/types.ts';
 import type { Database } from '../db/client.ts';
 import { account, project } from '../db/schema.ts';
+import { forgetFailure } from '../git-host/store.ts';
+import { LOCK_KEY } from '../ingest/lock.ts';
 import {
   CHOOSE_GIT_HOST,
   NO_SECRET_KEY,
@@ -113,6 +115,25 @@ async function nameOf(
   return row ?? null;
 }
 
+function forgetToken(db: Database, id: number): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
+    const [removed] = await tx
+      .update(project)
+      .set({
+        tokenCiphertext: null,
+        tokenSetAt: null,
+        tokenSetBy: null,
+        tokenRemovals: sql`${project.tokenRemovals} + 1`,
+      })
+      .where(eq(project.id, id))
+      .returning({ remote: project.remote });
+    if (removed === undefined) return false;
+    await forgetFailure(tx, removed.remote);
+    return true;
+  });
+}
+
 export function gitHostTokenStore(
   db: Database,
   now: () => Date = () => new Date(),
@@ -158,13 +179,6 @@ export function gitHostTokenStore(
           },
         };
       }),
-    forget: async (id) => {
-      const rows = await db
-        .update(project)
-        .set({ tokenCiphertext: null, tokenSetAt: null, tokenSetBy: null })
-        .where(eq(project.id, id))
-        .returning({ id: project.id });
-      return rows.length > 0;
-    },
+    forget: (id) => forgetToken(db, id),
   };
 }

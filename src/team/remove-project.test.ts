@@ -269,7 +269,11 @@ describe('removing a project', () => {
   it('lets a git host collection that was running write nothing for the removed project', async () => {
     await removeProject(db, shopId, REMOVED_AT);
 
-    await saveFailure(db, SHOP, 'github', 'gh: 401');
+    await saveFailure(db, SHOP, {
+      gitHost: 'github',
+      error: 'gh: 401',
+      tokenRemovals: 0,
+    });
 
     expect(await remotesOf(gitHostProject)).toEqual([LIB]);
   });
