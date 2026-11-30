@@ -32,7 +32,7 @@ Neither `pnpm dev` nor `pnpm start` reads a session log. Two ways to get data:
 - `pnpm demo`: synthetic sessions and issues.
 - Your own sessions, through the CLI, as a developer sends them. With `pnpm dev` running and an account created:
   1. In the factory project, set `dashboard: url: http://127.0.0.1:5173` in its `docs/agents/factory.yml`.
-  2. Run `pnpm cli login http://127.0.0.1:5173`. Until [#280](https://github.com/CGSeb/factorydeck/issues/280) is fixed, the approval URL it prints points at the API port, `4317`, which serves the last `pnpm build`: replace `4317` with `5173` in it before you open it.
+  2. Run `pnpm cli login http://127.0.0.1:5173`.
   3. Run `pnpm cli push --server http://127.0.0.1:5173`, again whenever you want what is new.
   4. As a manager, add the project by its git remote on the Projects page.
 
