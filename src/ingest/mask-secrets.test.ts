@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskSecrets } from './mask-secrets.ts';
+import { maskCompactJsonSecrets, maskSecrets } from './mask-secrets.ts';
 
 const GITHUB_TOKEN = `ghp_${'a1B2'.repeat(9)}`;
 const PEM = [
@@ -8,7 +8,104 @@ const PEM = [
   '-----END RSA PRIVATE KEY-----',
 ].join('\n');
 
+describe('maskCompactJsonSecrets', () => {
+  it.each([
+    [
+      { content: 'API_KEY=abc\nDEBUG=true\nPORT=3000' },
+      { content: 'API_KEY=[secret]\nDEBUG=true\nPORT=3000' },
+    ],
+    [
+      { content: 'API_KEY=abc\r\nDEBUG=true\rPORT=3000' },
+      { content: 'API_KEY=[secret]\r\nDEBUG=true\rPORT=3000' },
+    ],
+    [
+      { content: 'API_KEY="abc\nPORT=3000' },
+      { content: 'API_KEY="[secret]"\nPORT=3000' },
+    ],
+    [
+      { content: "API_KEY='abc\nPORT=3000" },
+      { content: "API_KEY='[secret]'\nPORT=3000" },
+    ],
+    [
+      { cmd: 'curl -u admin:hunter2\nPORT=3000' },
+      { cmd: 'curl -u [secret]\nPORT=3000' },
+    ],
+    [
+      { cmd: "curl --user 'admin:hunter2' x\necho 'a:b\nc'" },
+      { cmd: "curl --user '[secret]' x\necho 'a:b\nc'" },
+    ],
+    [
+      { cmd: 'psql postgres://u:pw@db.test/app\nADMIN=ada@example.test' },
+      { cmd: 'psql postgres://[secret]@db.test/app\nADMIN=ada@example.test' },
+    ],
+    [
+      { content: `x\nghp_${'a1B2'.repeat(9)}\nBearer abc\n--token xyz` },
+      { content: 'x\n[secret]\nBearer [secret]\n--token [secret]' },
+    ],
+    [{ content: `a\n${PEM}\nb` }, { content: 'a\n[secret]\nb' }],
+    [
+      { content: 'API_KEY=abc\\ndef\\rghi\nPORT=3000' },
+      { content: 'API_KEY=[secret]\nPORT=3000' },
+    ],
+    [
+      { content: 'API_KEY="abc\\ndef\nPORT=3000' },
+      { content: 'API_KEY="[secret]"\nPORT=3000' },
+    ],
+    [
+      { content: "API_KEY='abc\\ndef\nPORT=3000" },
+      { content: "API_KEY='[secret]'\nPORT=3000" },
+    ],
+    [
+      { content: 'API_KEY=abc\\\nPORT=3000' },
+      { content: 'API_KEY=[secret]\nPORT=3000' },
+    ],
+  ])('masks the compact JSON of %j', (input, masked) => {
+    expect(maskCompactJsonSecrets(JSON.stringify(input))).toBe(
+      JSON.stringify(masked),
+    );
+  });
+
+  it.each([
+    [
+      '{"content":"API_KEY=abc\\nDEBUG=true\\nPORT=3000"}',
+      '{"content":"API_KEY=[secret]\\nDEBUG=true\\nPORT=3000"}',
+    ],
+    [
+      '{"content":"API_KEY=\\"abc\\nPORT=3000"}',
+      '{"content":"API_KEY=\\"[secret]\\"\\nPORT=3000"}',
+    ],
+    [
+      '{"content":"API_KEY=\'abc\\nPORT=3000"}',
+      '{"content":"API_KEY=\'[secret]\'\\nPORT=3000"}',
+    ],
+    [
+      '{"content":"URL=http://localhost:3000\\nADMIN=ada@example.test"}',
+      '{"content":"URL=http://localhost:3000\\nADMIN=ada@example.test"}',
+    ],
+  ])('masks %j', (text, masked) => {
+    expect(maskCompactJsonSecrets(text)).toBe(masked);
+  });
+
+  it.each([
+    ['repeated empty assignments', 'KEY=\\n'.repeat(850_000)],
+    ['repeated line ends', '\\n'.repeat(2_500_000)],
+    ['repeated backslashes', '\\\\'.repeat(2_500_000)],
+    ['a URL followed by backslashes', `a://u:${'\\\\'.repeat(2_500_000)}`],
+    ['repeated curl lines', 'curl -u a:b\\n'.repeat(385_000)],
+  ])('masks about 5 MB of %s in linear time', (_case, text) => {
+    const started = performance.now();
+    maskCompactJsonSecrets(text);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+});
+
 describe('maskSecrets', () => {
+  it('reads a backslash followed by n in a plain text as part of the value', () => {
+    expect(maskSecrets('API_KEY=abc\\ndef pnpm start')).toBe(
+      'API_KEY=[secret] pnpm start',
+    );
+  });
+
   it.each([
     [
       `git clone https://${GITHUB_TOKEN}@github.com/acme/app`,
