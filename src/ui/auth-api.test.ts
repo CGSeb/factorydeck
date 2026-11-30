@@ -39,6 +39,21 @@ describe('auth state', () => {
     ).resolves.toEqual({ unreachable: DATABASE_UNREACHABLE });
   });
 
+  it('asks to try again on the 503 of a database down or migrating', async () => {
+    await expect(
+      authStateLoader(() =>
+        Promise.resolve(
+          Response.json(
+            { status: 'unreachable', refreshSeconds: 10 },
+            { status: 503 },
+          ),
+        ),
+      )(),
+    ).resolves.toEqual({
+      unreachable: 'Database unreachable. Try again in a moment.',
+    });
+  });
+
   it('names the server when it does not answer', async () => {
     await expect(
       authStateLoader(() => Promise.reject(new TypeError('offline')))(),

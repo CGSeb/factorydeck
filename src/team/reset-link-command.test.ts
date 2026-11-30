@@ -157,6 +157,14 @@ describe('runResetLink', () => {
     expect(out).toEqual([]);
   });
 
+  it('asks to try again when the database does not answer', async () => {
+    up = false;
+    expect(
+      await run(['ada@example.test', '--origin', 'https://deck.test']),
+    ).toBe(1);
+    expect(err).toEqual(['Database unreachable. Try again in a moment.']);
+  });
+
   it('uses FACTORYDECK_PUBLIC_URL without --origin, and --origin first', async () => {
     await addAccount('ada@example.test');
     publicUrl = () => 'https://deck.example.test';

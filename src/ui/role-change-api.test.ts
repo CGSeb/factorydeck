@@ -59,7 +59,7 @@ describe('roleChanger', () => {
     [
       503,
       { status: 'unreachable', refreshSeconds: 10 },
-      'Database unreachable. Start it with pnpm db:up.',
+      'Database unreachable. Try again in a moment.',
     ],
     [404, { error: 'Not found' }, 'Could not reach the server'],
     [500, undefined, 'Could not reach the server'],

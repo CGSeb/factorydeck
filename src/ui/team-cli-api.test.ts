@@ -41,7 +41,7 @@ describe('teamCliActions().load', () => {
       { status: 'unreachable', refreshSeconds: 10 },
       {
         status: 'failed',
-        message: 'Database unreachable. Start it with pnpm db:up.',
+        message: 'Database unreachable. Try again in a moment.',
       },
     ],
     [
@@ -88,7 +88,7 @@ describe('teamCliActions().disconnect', () => {
       503,
       {
         status: 'failed',
-        message: 'Database unreachable. Start it with pnpm db:up.',
+        message: 'Database unreachable. Try again in a moment.',
       },
     ],
     [500, { status: 'failed', message: 'Could not reach the server' }],

@@ -21,8 +21,7 @@ export const UNREACHABLE = {
   refreshSeconds: 3600,
 } as const;
 
-export const UNREACHABLE_TEXT =
-  'Database unreachable. Start it with pnpm db:up.';
+export const UNREACHABLE_TEXT = 'Database unreachable. Try again in a moment.';
 
 export const pending = (): Promise<undefined> => new Promise(() => undefined);
 

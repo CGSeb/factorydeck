@@ -135,7 +135,7 @@ export const Unreachable: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(
-        'Database unreachable. Start it with pnpm db:up.',
+        'Database unreachable. Try again in a moment.',
       ),
     ).toBeVisible();
   },
