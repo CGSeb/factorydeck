@@ -15,9 +15,93 @@
   white-space: nowrap;
 }
 
-.fd-cli-connections-page .fd-status-line code {
-  font-family: var(--fd-font-mono);
+.fd-cli-guide {
+  max-width: 48rem;
+}
+
+.fd-cli-guide-title {
+  margin: 0;
+  font-family: var(--fd-font-display);
+  font-size: var(--fd-text-lg);
+  font-weight: 600;
+}
+
+.fd-cli-guide .fd-empty-steps {
+  margin-top: var(--fd-space-5);
+}
+
+.fd-cli-guide-step {
+  display: grid;
+  flex: 1;
+  gap: var(--fd-space-2);
+  min-width: 0;
+}
+
+.fd-cli-guide p {
+  margin: 0;
   overflow-wrap: anywhere;
+}
+
+.fd-cli-guide code {
+  font-family: var(--fd-font-mono);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-cli-guide-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2) var(--fd-space-3);
+  align-items: flex-start;
+}
+
+.fd-cli-guide-block pre {
+  box-sizing: border-box;
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--fd-page);
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-cli-guide-button {
+  display: inline-flex;
+  gap: var(--fd-space-2);
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--fd-space-4);
+  font-size: var(--fd-text-md);
+  font-weight: 600;
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border: 1px solid var(--fd-field-border);
+  border-radius: var(--fd-radius-pill);
+}
+
+.fd-cli-guide-button:hover {
+  background: var(--fd-surface-2);
+}
+
+.fd-cli-guide-copy {
+  min-width: 9.5rem;
+}
+
+.fd-cli-guide-hint {
+  font-size: var(--fd-text-sm);
+  color: var(--fd-ink-2);
+}
+
+.fd-cli-guide .fd-cli-guide-after {
+  margin-top: var(--fd-space-5);
+}
+
+.fd-cli-another {
+  align-self: flex-start;
 }
 
 .fd-table-scroll .fd-cli-connections-table td.fd-invitation-actions {
