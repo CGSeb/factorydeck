@@ -144,14 +144,14 @@ A first `409 Offset mismatch` asks the offsets of the listed logs again and send
 
 **The 30-second window.** A background push that finds the last push (`lastPush.startedAt`, manual pushes included) started less than 30 seconds ago does not send at once: it records `pendingSince` in `state.json`, waits until the 30 seconds are over, then sends. A start time in the future (a clock change) does not wait. A background push that finds another push running records `pendingSince` and ends at once. A push that ends with a `pendingSince` recorded since it started runs once more after its window, so a burst of hook calls sends once, then once more with everything that came during it, and the end of a session always goes.
 
-**The log.** The background push writes its summary and errors to `push.log` in the CLI folder, one line each: `<ISO 8601 UTC time> <line>`, errors prefixed `error:`, for example:
+**The log.** Every push writes its errors to `push.log` in the CLI folder, so the reason of a failure that [`status`](#factorydeck-status) points to is there; the background push also writes its summary there, while a manual push prints its summary on the terminal only. A manual push still prints its errors on stderr, and logs each line it prints there, `Invalid dashboard.url in <root>` included, as well as the message of an unexpected error. One line each: `<ISO 8601 UTC time> <line>`, errors prefixed `error:`, for example:
 
 ```
 2026-03-12T09:30:04.000Z https://deck.example.test: 2 sessions, 41 API calls, 3 frictions sent.
 2026-03-12T09:31:10.000Z error: Could not reach https://deck.example.test, will send next time.
 ```
 
-Skips (the window, a running push) are not logged. Only the push that holds `push.lock` trims the log, at the end of each run, by an atomic rewrite to its last 1000 lines; a failed start appends a single line.
+Usage errors and skips (the window, a running push, a manual push's `Another push is running.`) are not logged, and a manual push stopped with Ctrl+C writes no reason for it. Only the push that holds `push.lock`, manual or in the background, trims the log, at the end of each run, failed or not, by an atomic rewrite to its last 1000 lines; a failed start appends a single line. A `push.log` that cannot be written changes neither what a push prints nor its exit code.
 
 ### factorydeck hooks install
 
@@ -278,7 +278,7 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
 }
 ```
 
-`push.log` there holds the lines of the [background push](#from-an-agents-hook), kept to the last 1000.
+`push.log` there holds the errors of [every push](#from-an-agents-hook) and the summaries of the background ones, kept to the last 1000 lines.
 
 `state.json` there holds what [`push`](#factorydeck-push) last had accepted, written atomically the same way:
 
