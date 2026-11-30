@@ -3,6 +3,7 @@
 What FactoryDeck does, what each page shows and what each figure means. It describes the product as it is on the main branch: a change of behaviour updates its page here in the same pull request.
 
 For installing and running FactoryDeck, see [Getting started](../getting-started.md); for the big picture, [How FactoryDeck works](../how-it-works.md).
+To host an instance for a team with the Docker image, see the [hosting guide](../deploy.md).
 
 ## Pages
 

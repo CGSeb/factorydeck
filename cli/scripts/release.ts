@@ -4,7 +4,7 @@ import manifest from '../package.json' with { type: 'json' };
 
 export const TAG_PREFIX = 'cli-v';
 const REGISTRY = 'https://registry.npmjs.org';
-const SEMVER =
+export const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 
 export interface ReleaseInput {

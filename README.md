@@ -15,6 +15,7 @@
 <p align="center">
   <a href="#what-you-get">What you get</a> ·
   <a href="docs/getting-started.md">Getting started</a> ·
+  <a href="docs/deploy.md">Hosting</a> ·
   <a href="docs/how-it-works.md">How it works</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -97,7 +98,7 @@ FactoryDeck shows only the projects where the factory is installed. Session logs
 ## Get started
 
 1. Install the factory in your projects: follow the [factorydeck-skills install steps](https://github.com/CGSeb/factorydeck-skills#install), then run `/setup-factory`.
-2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration. The server brings its database schema up to date at each start, so upgrading is updating it and restarting it.
+2. Run FactoryDeck from source: see [Getting started](docs/getting-started.md) for the setup and the configuration. The server brings its database schema up to date at each start, so upgrading is updating it and restarting it. To host an instance for a team with the Docker image and Docker Compose, follow the [hosting guide](docs/deploy.md).
 3. Connect your machine to your team's FactoryDeck with the CLI (Node 22 or later):
 
    ```sh
