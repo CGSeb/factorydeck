@@ -1,8 +1,8 @@
 {
   "name": "factorydeck",
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Local-first dashboard to watch your AI software factory run, find its blockers and frictions, and make it more autonomous.",
+  "description": "The command line of FactoryDeck: sends your agent sessions to your team's dashboard.",
   "license": "MIT",
   "repository": {
     "type": "git",

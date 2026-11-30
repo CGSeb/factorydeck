@@ -42,7 +42,7 @@ On its first start, while no account exists, the server writes a setup code to i
 
 ```
 FactoryDeck on http://127.0.0.1:4317
-Database schema up to date (32 migrations applied).
+Database schema up to date (33 migrations applied).
 No account yet. Setup code: K7MQ2XRD
 ```
 

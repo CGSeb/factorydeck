@@ -1,6 +1,6 @@
 # FactoryDeck
 
-Local-first dashboard for an AI agent software factory. See `README.md`.
+Self-hosted team dashboard for an AI agent software factory, fed by the CLI in `cli/`. See `README.md`.
 
 ## Universal by design
 
