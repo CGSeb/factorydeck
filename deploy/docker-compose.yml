@@ -9,8 +9,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://factorydeck:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@db:5432/factorydeck
-      FACTORYDECK_SECRET_KEY: ${FACTORYDECK_SECRET_KEY:?Set FACTORYDECK_SECRET_KEY in deploy/.env}
+      DATABASE_URL: postgres://factorydeck:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env next to docker-compose.yml}@db:5432/factorydeck
+      FACTORYDECK_SECRET_KEY: ${FACTORYDECK_SECRET_KEY:?Set FACTORYDECK_SECRET_KEY in the .env next to docker-compose.yml}
       FACTORYDECK_PUBLIC_URL: ${FACTORYDECK_PUBLIC_URL:-}
       FACTORYDECK_REFRESH_SECONDS: ${FACTORYDECK_REFRESH_SECONDS:-}
       FACTORYDECK_COLLECT_INTERVAL_MINUTES: ${FACTORYDECK_COLLECT_INTERVAL_MINUTES:-}
@@ -25,7 +25,7 @@ services:
     environment:
       POSTGRES_DB: factorydeck
       POSTGRES_USER: factorydeck
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env next to docker-compose.yml}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
