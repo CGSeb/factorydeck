@@ -209,7 +209,12 @@ export async function push(
     );
   } finally {
     await trimLog(file);
-    await releaseLock(lock);
+    await log
+      .recording(() => releaseLock(lock))
+      .catch(async (error: unknown) => {
+        await trimLog(file);
+        throw error;
+      });
     const { pendingSince } = await readState(homeFile(context, 'state.json'));
     if (pendingSince !== null) {
       await context

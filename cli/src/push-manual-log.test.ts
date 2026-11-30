@@ -1,6 +1,8 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Lock from './push/lock.ts';
+import { releaseLock } from './push/lock.ts';
 import {
   type FakeContext,
   fakeContext,
@@ -17,6 +19,14 @@ import {
   saveToken,
   writeSession,
 } from './test/push-fixtures.ts';
+
+vi.mock('./push/lock.ts', async (importActual) => {
+  const actual = await importActual<typeof Lock>();
+  return {
+    ...actual,
+    releaseLock: vi.fn<typeof Lock.releaseLock>(actual.releaseLock),
+  };
+});
 
 let context: FakeContext;
 let dashboard: FakeDashboard;
@@ -150,6 +160,15 @@ describe('the log of a manual push', () => {
     const lines = await logLines();
     expect(lines).toHaveLength(1000);
     expect(lines.at(-1)).toBe(`${START} error: boom`);
+  });
+
+  it('logs an unexpected error from releasing the lock and still trims', async () => {
+    await oldLog(1005);
+    vi.mocked(releaseLock).mockRejectedValueOnce(new Error('EPERM: push.lock'));
+    await expect(runIn(context, ['push'])).rejects.toThrow('EPERM');
+    const lines = await logLines();
+    expect(lines).toHaveLength(1000);
+    expect(lines.at(-1)).toBe(`${START} error: EPERM: push.lock`);
   });
 
   it('logs and trims nothing while another push is running', async () => {
