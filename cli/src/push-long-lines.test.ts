@@ -40,6 +40,19 @@ function summary(sessions: number, apiCalls: number): string {
   return `${dashboard.origin}: ${sessions} sessions, ${apiCalls} API calls, 0 frictions sent.`;
 }
 
+function beforeBatch(act: (batch: number) => void): void {
+  const send = context.fetch;
+  let batches = 0;
+  context.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    if (url.endsWith('/api/cli/ingest')) {
+      batches += 1;
+      act(batches);
+    }
+    return send(input, init);
+  };
+}
+
 describe('factorydeck push with lines over 20 MB', () => {
   it('skips such a line, sends the lines around it and counts it', async () => {
     const log = await writeSession(context, 's-1', shop.root, ['r1']);
@@ -95,13 +108,20 @@ describe('factorydeck push with lines over 20 MB', () => {
 
   it('counts a line only once the batch that moves past it is accepted', async () => {
     const log = await writeSession(context, 's-1', shop.root, ['r1']);
-    await runIn(context, ['push']);
     await appendFile(log, HUGE_LINE);
-    dashboard.ingestReplies.push({ status: 503, body: {} });
+    await writeSession(context, 's-1', shop.root, ['r2']);
+    beforeBatch((batch) => {
+      if (batch === 2) {
+        dashboard.ingestReplies.push({ status: 503, body: {} });
+      }
+    });
     const failed = await runIn(context, ['push']);
-    expect(failed.stdout).toEqual([]);
+    expect(failed.stdout).toEqual([summary(1, 1)]);
+    expect(failed.stderr).toEqual([
+      `Could not reach ${dashboard.origin}, will send next time.`,
+    ]);
     expect((await runIn(context, ['push'])).stdout).toEqual([
-      `${summary(1, 0)} (1 line over 20 MB skipped)`,
+      `${summary(1, 1)} (1 line over 20 MB skipped)`,
     ]);
   }, 30_000);
 
@@ -110,19 +130,12 @@ describe('factorydeck push with lines over 20 MB', () => {
     const before = (await stat(log)).size;
     await appendFile(log, HUGE_LINE);
     await writeSession(context, 's-1', shop.root, ['r2']);
-    const send = context.fetch;
     let batches = 0;
-    context.fetch = async (input, init) => {
-      const url = input instanceof Request ? input.url : input.toString();
-      if (url.endsWith('/api/cli/ingest')) {
-        batches += 1;
-        const stored = dashboard.stored.get('claude-code/s-1/main');
-        if (batches === 3 && stored !== undefined) {
-          stored.readTo = before;
-        }
-      }
-      return send(input, init);
-    };
+    beforeBatch((batch) => {
+      batches = batch;
+      const stored = dashboard.stored.get('claude-code/s-1/main');
+      if (batch === 3 && stored !== undefined) stored.readTo = before;
+    });
     const ran = await runIn(context, ['push']);
     expect(batches).toBe(5);
     expect(ran.stdout).toEqual([
