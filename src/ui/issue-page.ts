@@ -72,14 +72,8 @@ export function threadsRange(
   return format(first, last);
 }
 
-function plural(count: number, word: string): string {
+export function plural(count: number, word: string): string {
   return `${String(count)} ${word}${count === 1 ? '' : 's'}`;
-}
-
-export function issueActivity(feature: FeatureDetail): string {
-  const sessions = plural(feature.sessions.length, 'session');
-  const range = threadsRange(feature.threads);
-  return range === null ? sessions : `${range} · ${sessions}`;
 }
 
 export function threadTitle(thread: FeatureThread): string {

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, within } from 'storybook/test';
-import { featureLoaderOf, idleFeature } from './feature-detail-fixtures.ts';
+import { featureLoaderOf } from './feature-detail-fixtures.ts';
 import { FeaturePage } from './FeaturePage.tsx';
+import { idleFeature } from './without-sessions-fixtures.ts';
 
 const meta = {
   title: 'FeaturePage/Header',

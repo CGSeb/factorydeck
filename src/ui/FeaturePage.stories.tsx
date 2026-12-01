@@ -47,6 +47,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const STORY_NOW = new Date('2026-12-01T12:00:00.000Z');
+
 function address(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('status', { name: 'Address' });
 }
@@ -213,19 +215,8 @@ export const OrchestrationOnly: Story = {
   },
 };
 
-export const NoActivity: Story = {
-  parameters: {
-    entry: '/features/71?project=%2Fhome%2Fdev%2Fexample-app&period=all',
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole('heading', { name: 'Import button (#71)' });
-    await expect(canvas.getByText('No activity in this period.')).toBeVisible();
-    await expect(canvas.getByText('0 sessions')).toBeVisible();
-  },
-};
-
 export const NotCollected: Story = {
+  args: { now: STORY_NOW },
   parameters: {
     entry: '/features/28?project=%2Fhome%2Fdev%2Fexample-lib&period=all',
   },
@@ -235,6 +226,9 @@ export const NotCollected: Story = {
     await expect(heading.querySelector('.fd-issue-number')).toHaveTextContent(
       /^#28$/,
     );
+    await expect(
+      canvas.getByText('No activity in this period · 1 session, last on 6 Oct'),
+    ).toBeVisible();
     await expect(canvas.getByText('No activity in this period.')).toBeVisible();
   },
 };

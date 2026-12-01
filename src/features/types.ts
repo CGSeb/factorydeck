@@ -142,6 +142,7 @@ export interface FeatureDetail {
   sessions: FeatureSession[];
   threads: FeatureThread[];
   frictions: number;
+  allTime: FeatureAllTime;
 }
 
 interface Refresh {

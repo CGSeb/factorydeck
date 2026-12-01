@@ -115,6 +115,13 @@ export function formatDay(at: string): string {
   return `${String(date.getDate())} ${MONTHS[date.getMonth()] ?? ''}`;
 }
 
+export function formatDayOfYear(at: string, now: Date): string {
+  const year = new Date(at).getFullYear();
+  return year === now.getFullYear()
+    ? formatDay(at)
+    : `${formatDay(at)} ${String(year)}`;
+}
+
 export function formatTime(at: string): string {
   const date = new Date(at);
   return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;

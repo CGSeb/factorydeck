@@ -158,6 +158,22 @@ function Details({
   );
 }
 
+function RoleSplit({ roles }: { roles: ChartSegment[] }): ReactElement {
+  if (roles.length === 0) {
+    return (
+      <div role="group" aria-label="Tokens by role">
+        <span className="fd-summary-figure">{MISSING}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="fd-summary-split">
+      <SplitBar label="Tokens by role" segments={roles} height="medium" />
+      <SplitLegend segments={roles} />
+    </div>
+  );
+}
+
 export function IssueSummary({
   total,
   orchestration,
@@ -189,10 +205,7 @@ export function IssueSummary({
           </p>
         )}
       </div>
-      <div className="fd-summary-split">
-        <SplitBar label="Tokens by role" segments={roles} height="medium" />
-        <SplitLegend segments={roles} />
-      </div>
+      <RoleSplit roles={roles} />
       <div className="fd-summary-figures">
         <div>
           <p className="fd-summary-label">Serenity</p>

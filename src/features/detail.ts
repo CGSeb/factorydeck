@@ -26,6 +26,7 @@ import {
   type SessionUsage,
   allocate,
 } from './allocate.ts';
+import { allTimeOf } from './all-time.ts';
 import type { RoleAccumulator, ThreadAccumulator } from './shares.ts';
 import {
   type FeatureDetail,
@@ -111,26 +112,29 @@ async function issueUsage(
   { config, markers }: { config: WorkflowConfig; markers: SessionMarkers },
 ): Promise<{
   issue: IssueAccumulator | undefined;
-  known: () => Promise<boolean>;
+  whole: IssueAccumulator | undefined;
+  known: boolean;
 }> {
   const issueOf = (found: Row[]): IssueAccumulator | undefined =>
     allocate(config, found, markers).issues.get(
       issueKey(key.project, key.number),
     );
-  const rows = await (bug === undefined
-    ? usageRows(db, query, markers)
-    : windowRows(
-        db,
-        { project: key.project, ...versionWindow(bug.version) },
-        markers,
-      ));
+  const [rows, allRows] = await Promise.all([
+    bug === undefined
+      ? usageRows(db, query, markers)
+      : windowRows(
+          db,
+          { project: key.project, ...versionWindow(bug.version) },
+          markers,
+        ),
+    windowRows(db, { project: key.project, startAt: null }, markers),
+  ]);
   const issue = issueOf(rows);
+  const whole = issueOf(allRows);
   return {
     issue,
-    known: async () =>
-      issue !== undefined ||
-      issueOf(await usageRows(db, { ...query, period: 'all' }, markers)) !==
-        undefined,
+    whole,
+    known: issue !== undefined || whole !== undefined,
   };
 }
 
@@ -179,7 +183,7 @@ export async function versionDetailOf(
     ]);
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
-  const [{ issue, known }, frictions] = await Promise.all([
+  const [{ issue, whole, known }, frictions] = await Promise.all([
     issueUsage(db, key, { query: scoped, bug }, { config, markers }),
     issueFrictionCount(
       db,
@@ -188,7 +192,7 @@ export async function versionDetailOf(
       bug === undefined ? { startAt } : versionWindow(bug.version),
     ),
   ]);
-  if (status.status !== 'found' && !(await known())) return undefined;
+  if (status.status !== 'found' && !known) return undefined;
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
   return {
     ...key,
@@ -204,6 +208,7 @@ export async function versionDetailOf(
         : versionDetail(detail, bug),
     ...(await usageDetail(db, issue, state)),
     frictions,
+    allTime: allTimeOf(whole),
   };
 }
 
