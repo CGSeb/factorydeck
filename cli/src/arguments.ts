@@ -175,10 +175,10 @@ function runnerOf(raw: Raw): Parsed {
   if (name !== undefined && name !== 'start') {
     return usage(`Unknown runner action: ${name}.`);
   }
-  const server = serverIn(rest, true, raw);
-  if ('message' in server) return usage(server.message);
   const options = runnerOptions(raw.values['slots'], raw.values['label']);
   if ('message' in options) return usage(options.message);
+  const server = serverIn(rest, true, raw);
+  if ('message' in server) return usage(server.message);
   const shown = shownInstead(raw, 'runner');
   if (shown !== undefined) return shown;
   if (name === undefined) return usage('Missing runner action: start.');

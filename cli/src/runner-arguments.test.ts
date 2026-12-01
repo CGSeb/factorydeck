@@ -101,6 +101,8 @@ describe('factorydeck runner: arguments', () => {
     [['runner', 'start', '--slots='], SLOTS_INVALID],
     [['runner', 'start', '--slots', '  '], SLOTS_INVALID],
     [['runner', 'start', '--slots'], SLOTS_INVALID],
+    [['runner', 'start', '--slots', '--label', 'x'], SLOTS_INVALID],
+    [['runner', 'start', 'x', '--label', 'gpu!'], LABEL_INVALID],
     [
       ['runner', 'start', '--slots', '2', '--slots', '2'],
       '--slots can be given once',
