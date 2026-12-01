@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listBugs } from '../bugs/query.ts';
 import type { Database } from '../db/client.ts';
 import { giveDemoTokens } from './projects.ts';
-import { fakeCollection } from './fake-git-host-token.ts';
+import { fakeCollectionInProcess } from './fake-git-host-token.ts';
 import { collect } from '../git-host/collect.ts';
 import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
@@ -16,7 +16,7 @@ let db: Database;
 let close: () => Promise<void>;
 let projects: string;
 
-beforeEach(async () => {
+beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   const folder = await sessionsFolder();
   projects = await sessionsFolder();
@@ -26,15 +26,15 @@ beforeEach(async () => {
     wsl: false,
   });
   await giveDemoTokens(db, projects);
+  await collect(db, fakeCollectionInProcess());
 });
 
-afterEach(async () => {
+afterAll(async () => {
   await close();
 });
 
 describe('demo sessions on the bugs page', () => {
   it('cover the three groups of the bugs page and each kind of fix', async () => {
-    await collect(db, await fakeCollection());
     const config = DEFAULT_CONFIG;
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(
@@ -68,7 +68,6 @@ describe('demo sessions on the bugs page', () => {
   });
 
   it('has a bug in its second version and one in its third', async () => {
-    await collect(db, await fakeCollection());
     const config = DEFAULT_CONFIG;
     const app = demoProjectRoot(projects, EXAMPLE_APP);
     const list = await listBugs(

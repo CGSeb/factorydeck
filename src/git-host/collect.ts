@@ -12,10 +12,16 @@ import {
   type GitHostKind,
   type HostCliOptions,
   type RunHostCli,
+  type SandboxTarget,
   hostCliRunner,
 } from '../team/host-cli.ts';
 import { type SecretKey, decryptToken } from '../team/token-cipher.ts';
-import { CLI_TIMEOUT_MS, cliRunner, firstLine } from './command.ts';
+import {
+  CLI_TIMEOUT_MS,
+  type RunCli,
+  cliRunner,
+  firstLine,
+} from './command.ts';
 import { githubReader } from './github.ts';
 import { gitlabReader } from './gitlab.ts';
 import type { Changes, GitHostReader } from './parse.ts';
@@ -42,6 +48,8 @@ export interface CollectOptions {
   secretKey: SecretKey;
   hostCli?: HostCliOptions;
   runHostCli?: RunHostCli;
+  /** Runs the CLI calls that read one project's issues and requests; spawns the host CLI by default. */
+  readerCli?: (target: SandboxTarget) => RunCli;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -171,8 +179,7 @@ interface Run {
   db: Database;
   secretKey: SecretKey;
   runHostCli: RunHostCli;
-  hostCli: HostCliOptions;
-  timeoutMs: number;
+  readerCli: (target: SandboxTarget) => RunCli;
 }
 
 type ReadFactory =
@@ -201,10 +208,7 @@ function readerFor(
   { gitHost, remote }: TokenProject,
   token: string,
 ): GitHostReader {
-  const runCli = cliRunner(
-    { gitHost, host: hostOf(remote), token },
-    { ...run.hostCli, timeoutMs: run.timeoutMs },
-  );
+  const runCli = run.readerCli({ gitHost, host: hostOf(remote), token });
   const repository = repositoryPathOf(remote);
   return gitHost === 'github'
     ? githubReader(runCli, repository)
@@ -272,6 +276,7 @@ export async function collect(
     hostCli = {},
     runHostCli = hostCliRunner(hostCli),
     timeoutMs = CLI_TIMEOUT_MS,
+    readerCli = (target) => cliRunner(target, { ...hostCli, timeoutMs }),
     now = () => new Date(),
   }: CollectOptions,
 ): Promise<CollectResult> {
@@ -283,7 +288,7 @@ export async function collect(
     failures: [],
     missingTokens,
   };
-  const run: Run = { db, secretKey, runHostCli, hostCli, timeoutMs };
+  const run: Run = { db, secretKey, runHostCli, readerCli };
   for (const target of collected) {
     const outcome =
       target.gitHost === null
