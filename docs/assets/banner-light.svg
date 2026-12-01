@@ -15,12 +15,7 @@
   <rect width="1280" height="360" rx="24" fill="url(#bg-light)"/>
   <rect x="760" width="520" height="360" rx="24" fill="url(#dots-light)"/>
   <g transform="translate(80 58) scale(2.5)">
-    <rect x="2" y="4" width="28" height="24" rx="4" fill="#0f766e"/>
-    <circle cx="6" cy="7" r="1" fill="#ffffff"/>
-    <circle cx="9" cy="7" r="1" fill="#ffffff"/>
-    <circle cx="12" cy="7" r="1" fill="#ffffff"/>
-    <rect x="4" y="10" width="24" height="16" rx="2" fill="#ffffff"/>
-    <path d="M7 24V18l4-2.5V18l4-2.5V18h4v-6h3v12z" fill="#0f766e"/>
+    <path d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#0f766e"/>
   </g>
   <text x="180" y="122" font-family="'Space Grotesk','Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5" fill="#17201f">Factory<tspan fill="#0f766e">Deck</tspan></text>
   <text x="80" y="186" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="27" font-weight="500" fill="#17201f">Watch your AI software factory run.</text>
