@@ -87,6 +87,69 @@ export const EarlierDay: Story = {
   },
 };
 
+export const NoSessionYet: Story = {
+  name: 'No session yet',
+  args: { activity: undefined, sessions: 0 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('No session yet')).toHaveAttribute(
+      'data-muted',
+    );
+    await expect(canvasElement.querySelector('time')).toBeNull();
+  },
+};
+
+export const WithSessions: Story = {
+  name: 'With sessions',
+  args: {
+    sessions: 4,
+    activity: { at: '2026-11-22T17:33:00Z', text: '22 Nov, 17:33' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const line = canvas.getByText(/^4 sessions ·/);
+    await expect(line).toHaveTextContent('4 sessions · 22 Nov, 17:33');
+    await expect(line).toHaveAttribute('data-muted');
+    const time = canvas.getByText('22 Nov, 17:33');
+    await expect(time.tagName).toBe('TIME');
+    await expect(time).toHaveAttribute('datetime', '2026-11-22T17:33:00Z');
+    await expect(time).toHaveTextContent(/^22 Nov, 17:33$/);
+  },
+};
+
+export const OneSession: Story = {
+  name: 'One session',
+  args: {
+    sessions: 1,
+    activity: { at: '2026-11-24T14:04:30Z', text: 'just now' },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/^1 session ·/),
+    ).toHaveTextContent('1 session · just now');
+  },
+};
+
+export const SessionsWrapUnderBadges: Story = {
+  name: 'Sessions line under the badges',
+  args: {
+    sessions: 12,
+    activity: { at: '2026-11-22T17:33:00Z', text: '22 Nov, 17:33' },
+    badge: [
+      { kind: 'bug' },
+      {
+        kind: 'serenity',
+        report: { score: 64, threshold: 80, firstScore: 48 },
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/^12 sessions ·/),
+    ).toBeVisible();
+  },
+};
+
 export const NoActivityInPeriod: Story = {
   name: 'No activity in the period',
   args: { activity: undefined },

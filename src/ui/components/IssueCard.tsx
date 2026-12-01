@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { IssueStage } from '../../git-host/types.ts';
+import { formatCount } from '../format.ts';
 import { BugBadge } from './BugBadge.tsx';
 import { pillStyle } from './label-styles.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
@@ -39,8 +40,49 @@ export interface IssueCardProps {
   issue: IssueCardIssue;
   badge?: IssueCardBadge | readonly IssueCardBadge[];
   activity?: IssueCardActivity | undefined;
+  sessions?: number | undefined;
   showProject: boolean;
   renderLink?: RenderLink;
+}
+
+export const NO_SESSION_TEXT = 'No session yet';
+
+export function sessionsText(sessions: number): string {
+  return `${formatCount(sessions)} ${sessions === 1 ? 'session' : 'sessions'}`;
+}
+
+function ActivityLine({
+  activity,
+  sessions,
+}: {
+  activity: IssueCardActivity | undefined;
+  sessions: number | undefined;
+}): ReactElement | null {
+  if (sessions === undefined) {
+    return activity === undefined ? null : (
+      <time className="fd-issue-card-time" dateTime={activity.at}>
+        {activity.text}
+      </time>
+    );
+  }
+  if (sessions === 0) {
+    return (
+      <span className="fd-issue-card-time" data-muted="">
+        {NO_SESSION_TEXT}
+      </span>
+    );
+  }
+  return (
+    <span className="fd-issue-card-time" data-muted="">
+      {sessionsText(sessions)}
+      {activity === undefined ? null : (
+        <>
+          {' · '}
+          <time dateTime={activity.at}>{activity.text}</time>
+        </>
+      )}
+    </span>
+  );
 }
 
 export function issueTitleText(title: IssueTitle): string | null {
@@ -81,6 +123,7 @@ export function IssueCard({
   issue,
   badge,
   activity,
+  sessions,
   showProject,
   renderLink = renderAnchor,
 }: IssueCardProps): ReactElement {
@@ -112,11 +155,7 @@ export function IssueCard({
             <Badge key={`${String(index)} ${item.kind}`} badge={item} />
           ))}
         </span>
-        {activity === undefined ? null : (
-          <time className="fd-issue-card-time" dateTime={activity.at}>
-            {activity.text}
-          </time>
-        )}
+        <ActivityLine activity={activity} sessions={sessions} />
       </div>
     </article>
   );
