@@ -3,6 +3,7 @@ import type { ProjectOption } from '../projects/label.ts';
 import type {
   GitHostMilestone,
   IssueAssignee,
+  IssueBlocker,
   IssueDetail,
   IssueOutcome,
   WorkItemIssue,
@@ -51,6 +52,7 @@ export interface FeatureRow extends FeatureUsage {
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
   assignees: IssueAssignee[];
+  blockedBy: IssueBlocker[];
   outcome: IssueOutcome | null;
   lastAt: string | null;
   roles: FeatureRoleShare[];
@@ -137,6 +139,7 @@ export interface FeatureDetail {
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
   assignees: IssueAssignee[];
+  blockedBy: IssueBlocker[];
   fix: BugFix | null;
   version: BugVersionSpan | null;
   detail: IssueDetail | null;

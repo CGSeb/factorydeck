@@ -1,3 +1,4 @@
+import type { BlockerRead, Blockers } from './blockers.ts';
 import type { IssueRecord, MilestoneRecord, RequestRecord } from './types.ts';
 
 export type Json = Record<string, unknown>;
@@ -13,6 +14,7 @@ export interface GitHostReader {
   changes: (since: Date | null) => Promise<Changes>;
   requests: (numbers: number[]) => Promise<RequestRecord[]>;
   milestones: () => Promise<MilestoneRecord[]>;
+  blockers: (read: BlockerRead) => Promise<Blockers | null>;
 }
 
 export function isJson(value: unknown): value is Json {

@@ -12,6 +12,7 @@ import {
   foundAssignees,
   lookupAssignees,
 } from '../git-host/issue-assignees.ts';
+import { foundBlockers, lookupBlockers } from '../git-host/issue-blockers.ts';
 import {
   foundMilestone,
   lookupMilestones,
@@ -176,16 +177,25 @@ export async function versionDetailOf(
 ): Promise<FeatureDetail | typeof INVALID_VERSION | undefined> {
   const { version, ...period } = query;
   const scoped = { ...period, project: key.project };
-  const [markers, outcomeOf, milestoneOf, assigneesOf, detail, names, startAt] =
-    await Promise.all([
-      loadMarkers(db, config, { project: key.project }),
-      lookupOutcomes(db, [key]),
-      lookupMilestones(db, [key]),
-      lookupAssignees(db, [key]),
-      issueDetail(db, key.project, key.number),
-      projectNames(db),
-      periodStart(db, scoped),
-    ]);
+  const [
+    markers,
+    outcomeOf,
+    milestoneOf,
+    assigneesOf,
+    blockersOf,
+    detail,
+    names,
+    startAt,
+  ] = await Promise.all([
+    loadMarkers(db, config, { project: key.project }),
+    lookupOutcomes(db, [key]),
+    lookupMilestones(db, [key]),
+    lookupAssignees(db, [key]),
+    lookupBlockers(db, [key]),
+    issueDetail(db, key.project, key.number),
+    projectNames(db),
+    periodStart(db, scoped),
+  ]);
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
   const [{ issue, whole, known }, frictions] = await Promise.all([
@@ -206,6 +216,7 @@ export async function versionDetailOf(
     kind,
     milestone: foundMilestone(milestoneOf, key, status),
     assignees: foundAssignees(assigneesOf, key, status),
+    blockedBy: foundBlockers(blockersOf, key, status),
     fix: bug?.fix ?? null,
     version: bug?.version ?? null,
     detail:

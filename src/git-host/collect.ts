@@ -26,8 +26,8 @@ import { githubReader } from './github.ts';
 import { gitlabReader } from './gitlab.ts';
 import type { Changes, GitHostReader } from './parse.ts';
 import { type RemoteFactory, readRemoteFactory } from './remote-factory.ts';
+import { readsInFull } from './reads-in-full.ts';
 import {
-  type ProjectState,
   pendingRequests,
   projectState,
   saveFailure,
@@ -158,24 +158,6 @@ function reasonOf(error: unknown): string {
   );
 }
 
-function readsInFull(
-  state: ProjectState | undefined,
-  gitHost: GitHostKind,
-  repository: string,
-): boolean {
-  return (
-    state?.gitHost !== gitHost ||
-    state.repository !== repository ||
-    !state.outcomeSettings ||
-    !state.historyRead ||
-    !state.fixRead ||
-    !state.stateEventsRead ||
-    !state.bodyClosesRead ||
-    !state.milestonesRead ||
-    !state.assigneesRead
-  );
-}
-
 interface Run {
   db: Database;
   secretKey: SecretKey;
@@ -233,6 +215,10 @@ async function collectProject(
     const reader = readerFor(run, target, read.token);
     const changes = await changesOf(db, target.remote, reader, since);
     const milestones = await reader.milestones();
+    const blockers = await reader.blockers({
+      since,
+      closedUpdated: changes.issues.some((issue) => issue.state === 'closed'),
+    });
     await saveSuccess(db, target.remote, {
       gitHost,
       repository,
@@ -240,6 +226,7 @@ async function collectProject(
       replace,
       changes,
       milestones,
+      blockers,
       settings: read.factory.settings,
     });
     return { changes };

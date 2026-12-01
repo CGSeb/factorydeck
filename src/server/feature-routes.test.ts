@@ -63,6 +63,7 @@ const feature: FeatureDetail = {
   kind: null,
   milestone: null,
   assignees: [],
+  blockedBy: [],
   fix: null,
   version: null,
   detail: null,

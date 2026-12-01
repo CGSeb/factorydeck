@@ -85,7 +85,7 @@ interface Graphql {
   repository: string;
 }
 
-function graphqlArgs(
+export function graphqlArgs(
   { repository }: Graphql,
   query: string,
   variables: Record<string, string | null>,

@@ -91,6 +91,15 @@ export interface IssueAssignee {
   name: string;
 }
 
+export type IssueBlocker =
+  | {
+      number: number;
+      title: string;
+      state: 'open' | 'merged' | 'closed';
+      stage: IssueStage;
+    }
+  | { number: number; title: null; state: 'unknown'; stage: null };
+
 export interface RequestRecord {
   number: number;
   title: string;

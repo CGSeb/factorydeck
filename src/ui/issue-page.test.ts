@@ -52,6 +52,7 @@ function feature(
     kind: 'feature',
     milestone: null,
     assignees: [],
+    blockedBy: [],
     fix: null,
     version: null,
     detail: null,

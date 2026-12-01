@@ -89,6 +89,7 @@ describe('collect', () => {
         'pr list --repo example-org/example-app --state all --limit 100 --search sort:updated-asc --json',
       ),
       'api repos/example-org/example-app/milestones?state=all&per_page=100&page=1',
+      expect.stringMatching(/^api graphql -f query=.*blockedBy\(first: 50\)/s),
     ]);
     const detail = await issueDetail(db, root, 1);
     expect(detail).toEqual({
