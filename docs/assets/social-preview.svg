@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="t-social">
+  <title id="t-social">FactoryDeck: watch your AI software factory run, and make it more autonomous</title>
+  <defs>
+    <linearGradient id="bg-social" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1413"/>
+      <stop offset="1" stop-color="#132422"/>
+    </linearGradient>
+    <pattern id="dots-social" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#24322f"/>
+    </pattern>
+    <filter id="shadow-social" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="rgba(0,0,0,0.45)"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg-social)"/>
+  <rect x="780" width="500" height="640" fill="url(#dots-social)"/>
+  <g transform="translate(70 92) scale(3)">
+    <path d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#2bb3a3"/>
+  </g>
+  <text x="76" y="268" font-family="'Space Grotesk','Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="84" font-weight="700" letter-spacing="-2" fill="#e6ecea">Factory<tspan fill="#2bb3a3">Deck</tspan></text>
+  <text x="80" y="336" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="31" font-weight="500" fill="#e6ecea">Watch your AI software factory run.</text>
+  <text x="80" y="378" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="31" font-weight="500" fill="#e6ecea">Fix what blocks it, until it runs on its own.</text>
+  <rect x="80" y="420" width="148" height="42" rx="21" fill="#161e1d" stroke="#3a4946"/><text x="154" y="447" text-anchor="middle" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="500" fill="#e6ecea">self-hosted</text>
+  <rect x="240" y="420" width="148" height="42" rx="21" fill="#161e1d" stroke="#3a4946"/><text x="314" y="447" text-anchor="middle" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="500" fill="#e6ecea">open source</text>
+  <rect x="400" y="420" width="230" height="42" rx="21" fill="#161e1d" stroke="#3a4946"/><text x="515" y="447" text-anchor="middle" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="500" fill="#e6ecea">Claude Code + Codex</text>
+  <text x="80" y="566" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="21" fill="#97a5a2">github.com/CGSeb/factorydeck</text>
+  <g filter="url(#shadow-social)">
+    <rect x="830" y="150" width="380" height="340" rx="16" fill="#161e1d" stroke="#2c3a37"/>
+  </g>
+  <text x="854" y="190" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" fill="#97a5a2">Merged without a person</text>
+  <text x="854" y="246" font-family="'Space Grotesk','Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="50" font-weight="700" fill="#e6ecea">71%</text>
+  <text x="966" y="244" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#84dbae">▲ 33 pts in 8 weeks</text>
+  <rect x="854" y="356.2" width="34" height="63.8" rx="4" fill="#1f5a53"/><rect x="896.6" y="351.1" width="34" height="68.9" rx="4" fill="#1f5a53"/><rect x="939.2" y="341" width="34" height="79" rx="4" fill="#1f5a53"/><rect x="981.8" y="344.4" width="34" height="75.6" rx="4" fill="#1f5a53"/><rect x="1024.4" y="329.3" width="34" height="90.7" rx="4" fill="#1f5a53"/><rect x="1067" y="319.2" width="34" height="100.8" rx="4" fill="#1f5a53"/><rect x="1109.6" y="309.1" width="34" height="110.9" rx="4" fill="#1f5a53"/><rect x="1152.2" y="300.7" width="34" height="119.3" rx="4" fill="#2bb3a3"/>
+  <line x1="854" x2="1186" y1="420" y2="420" stroke="#24322f"/>
+  <circle cx="860" cy="456" r="5" fill="#f1c172"/>
+  <text x="872" y="461" font-family="'Inter','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#97a5a2">Top friction: permission denied · 3 this week</text>
+</svg>
