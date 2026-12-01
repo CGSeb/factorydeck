@@ -7,7 +7,9 @@ import {
   type PendingLogins,
   formatUserCode,
 } from '../cli-login/pending.ts';
+import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
+import { RUN_LOGIN, jsonObject } from './cli-body.ts';
 import { overHttps } from './auth-routes.ts';
 import {
   type ReadOffsets,
@@ -15,20 +17,22 @@ import {
   ingestRoute,
   offsetsRoute,
 } from './ingest-routes.ts';
+import { runnerRoutes } from './runner-routes.ts';
 
 export interface CliSource {
   logins: PendingLogins;
   connections: CliConnections;
   ingest?: StoreBatch | undefined;
   offsets?: ReadOffsets | undefined;
+  runners?: RecordHeartbeat | undefined;
 }
 
 export interface CliEnv {
   Variables: { cli: CliSignedIn };
 }
 
+export { RUN_LOGIN };
 export const CLI_PATH_PREFIX = '/api/cli/';
-export const RUN_LOGIN = 'Run factorydeck login';
 export const LOGIN_GONE =
   'This login is no longer valid. Run factorydeck login again.';
 export const TOO_MANY_LOGINS = 'Too many pending logins, try again later';
@@ -38,15 +42,6 @@ const OPEN_CLI_ROUTES = new Set([
   'POST /api/cli/login',
   'POST /api/cli/login/poll',
 ]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 function machineError(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -153,6 +148,9 @@ export function cliRoutes(
   if (source.ingest !== undefined) ingestRoute(routes, source.ingest, context);
   if (source.offsets !== undefined) {
     offsetsRoute(routes, source.offsets, context);
+  }
+  if (source.runners !== undefined) {
+    runnerRoutes(routes, source.runners, context);
   }
   routes.get('/version', (c) => c.json({ parserVersion: PARSER_VERSION }));
   routes.get('/me', (c) => {

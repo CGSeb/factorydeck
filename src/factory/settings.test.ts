@@ -32,6 +32,9 @@ repository:
   count: 3
 build:
   auto_merge: false
+agents:
+  used: [Codex, claude-code]
+  single: codex
 `;
 
 describe('readFactorySettings', () => {
@@ -51,6 +54,14 @@ describe('readFactorySettings', () => {
     expect(settings.text('repository.count')).toBeUndefined();
     expect(settings.text('issues.labels.ready')).toBeUndefined();
     expect(settings.flag('repository.git_host')).toBeUndefined();
+    expect(settings.list('agents.single')).toBeUndefined();
+    expect(settings.list('agents.missing')).toBeUndefined();
+  });
+
+  it('reads a list by dotted key as plain values', async () => {
+    await factory(SETTINGS);
+    const settings = await readFactorySettings(root);
+    expect(settings.list('agents.used')).toEqual(['Codex', 'claude-code']);
   });
 
   it('names the key a required reader misses', async () => {

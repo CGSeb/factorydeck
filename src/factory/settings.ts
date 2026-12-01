@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { type Document, parseDocument } from 'yaml';
+import { type Document, isSeq, parseDocument } from 'yaml';
 import { FACTORY_FILE, factoryFile } from '../ingest/factory.ts';
 
 export class FactorySettingsError extends Error {}
@@ -8,6 +8,7 @@ export interface FactorySettings {
   text(key: string): string | undefined;
   requireText(key: string): string;
   flag(key: string): boolean | undefined;
+  list(key: string): unknown[] | undefined;
   requireFlag(key: string): boolean;
 }
 
@@ -29,8 +30,13 @@ function settingsOf(document: Document): FactorySettings {
     const value = valueAt(document, key);
     return typeof value === 'boolean' ? value : undefined;
   };
+  const list = (key: string): unknown[] | undefined => {
+    const value = valueAt(document, key);
+    return isSeq(value) ? value.toJSON() : undefined;
+  };
   return {
     text,
+    list,
     requireText: (key) => {
       const value = text(key);
       if (value === undefined) throw missing(key);

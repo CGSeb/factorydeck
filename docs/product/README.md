@@ -23,6 +23,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | [Accounts](accounts.md)                         | Roles, the setup code of a new instance, the first manager and the session cookie.           |
 | [Projects](projects.md)                         | The projects a manager adds by their git remote, and the admin routes.                       |
 | [The CLI](cli.md)                               | The `factorydeck` command, its login from the browser, its token, routes and connections.    |
+| [Runners and jobs](runners.md)                  | The runner of each connected machine, its heartbeat, and the stored jobs, runs and events.   |
 | [Interface](interface.md)                       | Design tokens, components, charts, accessibility and layout rules every page follows.        |
 
 ## Glossary

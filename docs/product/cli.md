@@ -88,6 +88,8 @@ Calls `POST /api/cli/logout` with the server's token, then forgets the token on 
 - Anything else, or no answer: `Logged out of <origin> on this machine; could not reach it to end the connection.`, exit 1. The connection then stays on the server until it expires or is disconnected from the [CLI connections page](#the-cli-connections-page).
 - Without a token for that server: `Not logged in to <origin>.`, exit 0.
 
+A logout deletes the connection, and the machine's [runner](runners.md) goes with it.
+
 ### factorydeck status
 
 Checks every server that has a token, in parallel, with `GET /api/cli/me`, and prints one line per server, sorted by origin:
@@ -399,6 +401,7 @@ Each approved login creates a **CLI connection**: the account, the machine name,
 - Each request with the token moves its last use, written at most once a minute.
 - A manager sees the connections of every account on the [Team page](accounts.md#cli-connections-of-the-team), and can disconnect any of them there.
 - [Deactivating an account](accounts.md#deactivating-an-account) deletes all its CLI connections, as it deletes its sign-in sessions. Their tokens stay refused after a reactivation: the developer runs `factorydeck login` again.
+- A machine's [runner](runners.md) goes with its connection: a logout, a disconnect from the Team page or this page, a deactivation, or an expiry deletes it. A runner whose connection is past its 30 days counts as deleted from then on, even before the connection is seen and deleted.
 
 ## The CLI connections page
 
@@ -446,12 +449,13 @@ While the database is unreachable, both answer `503` with the usual unreachable 
 
 The token is checked on the whole `/api/cli/` prefix, before any route, except `POST /api/cli/login` and `POST /api/cli/login/poll`. A request with `Authorization: Bearer <token>` of an active connection is signed in as its account on the routes under `/api/cli/`, and nowhere else: on every other route, the token counts for nothing and the session cookie is needed. On the routes under `/api/cli/`, the cookie counts for nothing. A missing, wrong, disconnected or expired token, or the token of a deactivated account, answers `401` with `{ "error": "Run factorydeck login" }`.
 
-| Route                          | Answer                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| `GET /api/cli/me`              | `200` `{ "account": { "id", "email", "name", "role" }, "machine": "<machine name>" }`.  |
-| `POST /api/cli/logout`         | Deletes the connection of the token and answers `204`; the token is refused afterwards. |
-| `POST /api/cli/ingest`         | Stores a batch of session figures: see [Sending sessions](#sending-sessions).           |
-| `POST /api/cli/ingest/offsets` | Gives the stored offset of each log: see [Offsets](#offsets).                           |
+| Route                            | Answer                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /api/cli/me`                | `200` `{ "account": { "id", "email", "name", "role" }, "machine": "<machine name>" }`.  |
+| `POST /api/cli/logout`           | Deletes the connection of the token and answers `204`; the token is refused afterwards. |
+| `POST /api/cli/ingest`           | Stores a batch of session figures: see [Sending sessions](#sending-sessions).           |
+| `POST /api/cli/ingest/offsets`   | Gives the stored offset of each log: see [Offsets](#offsets).                           |
+| `POST /api/cli/runner/heartbeat` | Records the machine's runner: see [The heartbeat](runners.md#the-heartbeat).            |
 
 `POST /api/cli/login` and `POST /api/cli/login/poll` need no token. An unknown route under `/api/cli/` answers `401` with `{ "error": "Run factorydeck login" }` without a valid token, and `404` with one. While the database is unreachable, a route that reads the connections answers `503` with the usual unreachable body.
 

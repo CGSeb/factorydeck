@@ -4,7 +4,7 @@ import type {
   HostCliResult,
   RunHostCli,
 } from '../team/host-cli.ts';
-import { readRemoteFactory } from './remote-factory.ts';
+import { factorySettingsOf, readRemoteFactory } from './remote-factory.ts';
 
 function runner(answers: Record<string, HostCliResult>): {
   run: RunHostCli;
@@ -72,6 +72,44 @@ function github(text: string): ReturnType<typeof runner> {
   });
 }
 
+describe('the agent of agents.used', () => {
+  it.each([
+    ['present', 'agents:\n  used: [codex, claude-code]', 'codex'],
+    [
+      'trimmed and lower-cased',
+      "agents:\n  used: ['  Gemini-CLI ']",
+      'gemini-cli',
+    ],
+    ['missing', '', 'claude-code'],
+    ['an empty list', 'agents:\n  used: []', 'claude-code'],
+    ['not a list', 'agents:\n  used:\n    first: codex', 'claude-code'],
+    ['a single string', 'agents:\n  used: codex', 'claude-code'],
+    [
+      'a name with a space',
+      "agents:\n  used: ['Claude Code', codex]",
+      'claude-code',
+    ],
+    [
+      'a first entry that is not a string',
+      'agents:\n  used: [3, codex]',
+      'claude-code',
+    ],
+    ['a name too long', `agents:\n  used: [${'a'.repeat(41)}]`, 'claude-code'],
+    [
+      'a name of 40 characters',
+      `agents:\n  used: [${'a'.repeat(40)}]`,
+      'a'.repeat(40),
+    ],
+  ])('reads %s', (_case, extra, agent) => {
+    expect(factorySettingsOf(factory('github', extra), 'github')).toMatchObject(
+      {
+        ok: true,
+        settings: { agent },
+      },
+    );
+  });
+});
+
 describe('readRemoteFactory', () => {
   it('reads the labels, the bug label and auto-merge of factory.yml on the default branch of GitHub', async () => {
     const { run, calls } = github(
@@ -82,7 +120,12 @@ describe('readRemoteFactory', () => {
     );
     await expect(readRemoteFactory(run, GITHUB, 'tok')).resolves.toEqual({
       ok: true,
-      settings: { labels: LABELS, autoMerge: false, bugLabel: 'defect' },
+      settings: {
+        labels: LABELS,
+        autoMerge: false,
+        bugLabel: 'defect',
+        agent: 'claude-code',
+      },
     });
     expect(
       calls.map(({ args, raw, token, host }) => ({ args, raw, token, host })),
@@ -116,7 +159,12 @@ describe('readRemoteFactory', () => {
     });
     await expect(readRemoteFactory(run, GITLAB, 'tok')).resolves.toEqual({
       ok: true,
-      settings: { labels: LABELS, autoMerge: null, bugLabel: null },
+      settings: {
+        labels: LABELS,
+        autoMerge: null,
+        bugLabel: null,
+        agent: 'claude-code',
+      },
     });
     expect(calls.map((call) => call.args)).toEqual([
       ['api', '--hostname', 'git.example.test', PROJECT],

@@ -1,4 +1,5 @@
 import type { FactorySettings } from '../factory/settings.ts';
+import { projectAgentOf } from '../runners/agent-name.ts';
 import { bugLabelOf } from './kind.ts';
 import type { StageLabels } from './outcome.ts';
 
@@ -6,6 +7,7 @@ export interface ProjectOutcomeSettings {
   labels: StageLabels;
   autoMerge: boolean | null;
   bugLabel: string | null;
+  agent: string;
 }
 
 function stageLabels(settings: FactorySettings): StageLabels {
@@ -31,5 +33,6 @@ export function outcomeSettingsOf(
       settings.text('issues.labels.spec'),
       ...Object.values(labels),
     ]),
+    agent: projectAgentOf(settings.list('agents.used')),
   };
 }

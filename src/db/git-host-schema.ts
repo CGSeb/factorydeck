@@ -103,6 +103,7 @@ export const gitHostProject = pgTable('git_host_project', {
   milestonesRead: boolean('milestones_read').notNull().default(false),
   assigneesRead: boolean('assignees_read').notNull().default(false),
   blockersRead: boolean('blockers_read').notNull().default(false),
+  agent: text(),
 });
 
 export const gitHostRun = pgTable('git_host_run', {

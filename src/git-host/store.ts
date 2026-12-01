@@ -245,6 +245,7 @@ export async function saveSuccess(
       stageLabels: settings.labels,
       autoMerge: settings.autoMerge,
       bugLabel: settings.bugLabel,
+      agent: settings.agent,
       historyRead: true,
       fixRead: true,
       stateEventsRead: true,
