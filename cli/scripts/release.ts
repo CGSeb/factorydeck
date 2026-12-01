@@ -71,12 +71,13 @@ async function main(): Promise<number> {
   });
   const tag =
     values.tag === undefined || values.tag === '' ? undefined : values.tag;
+  const published = await isPublished(manifest.name, manifest.version);
   const plan = releasePlan({
     name: manifest.name,
     version: manifest.version,
     tag,
     publish: values.publish,
-    published: await isPublished(manifest.name, manifest.version),
+    published,
   });
   if (!plan.ok) {
     process.stderr.write(`::error::${plan.error}\n`);
@@ -85,7 +86,7 @@ async function main(): Promise<number> {
   for (const warning of plan.warnings) {
     process.stdout.write(`::warning::${warning}\n`);
   }
-  const lines = `version=${manifest.version}\ndist-tag=${plan.distTag}\n`;
+  const lines = `version=${manifest.version}\ndist-tag=${plan.distTag}\npublished=${published}\n`;
   process.stdout.write(lines);
   const output = process.env['GITHUB_OUTPUT'];
   if (output !== undefined && output !== '') await appendFile(output, lines);
