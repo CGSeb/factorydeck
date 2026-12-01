@@ -9,7 +9,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -52,7 +52,7 @@ describe('reading the closing keywords of requests already stored', () => {
         stateEventsRead: true,
       });
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
@@ -68,7 +68,7 @@ describe('reading the closing keywords of requests already stored', () => {
     expect(state?.read).toBe(true);
 
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     expect(

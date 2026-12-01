@@ -16,7 +16,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -156,7 +156,7 @@ describe('serenity report and merge', () => {
       ),
     );
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     expect(await outcomeOf(root, 1)).toMatchObject({

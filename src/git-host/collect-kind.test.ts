@@ -21,7 +21,7 @@ import {
   remoteOfRoot,
 } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 import { collectionStatus, lookupOutcomes } from './query.ts';
 
@@ -89,7 +89,7 @@ async function storedBugLabel(root: string): Promise<string | null> {
 async function collectedProject(factory: string): Promise<string> {
   const root = await addProject(db, work, 'app', data(ISSUES, factory));
   const result = await collect(db, {
-    ...(await fakeCollection()),
+    ...fakeCollectionInProcess(),
     now: () => new Date(T2),
   });
   expect(result.failures).toEqual([]);
@@ -151,7 +151,7 @@ describe('kind of each collected issue', () => {
       data(ISSUES, withBugs('bugs:\n  label: bug\n')),
     );
     await collect(db, {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: clock('2026-03-03T08:00:00.500Z', T2),
     });
     expect(await kinds(root)).toEqual(ONE_BUG_LABEL);
@@ -165,7 +165,7 @@ describe('kind of each collected issue', () => {
     });
     await rm(join(root, 'calls.log'));
     await collect(db, {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     expect((await calls(root))[0]?.args).toContain(
@@ -185,7 +185,7 @@ describe('kind of each collected issue', () => {
     );
     await rm(join(root, 'calls.log'));
     await collect(db, {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     expect((await calls(root))[0]?.args).toContain(
