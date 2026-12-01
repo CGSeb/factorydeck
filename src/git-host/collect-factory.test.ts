@@ -16,6 +16,7 @@ import {
 import {
   FAKE_SECRET_KEY,
   fakeCollection,
+  fakeCollectionInProcess,
 } from '../demo/fake-git-host-token.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
 import { encryptToken, secretKey } from '../team/token-cipher.ts';
@@ -37,7 +38,7 @@ function remoteWorkflow(gitHost: string, working: string): string {
 function run(extra: Partial<Parameters<typeof collect>[1]> = {}) {
   return (async () =>
     collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       ...extra,
     }))();
 }
