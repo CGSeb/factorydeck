@@ -1,13 +1,22 @@
 # Features and issues
 
-`/features` lists every issue the factory worked on in the period; `/features/<n>?project=<slug>` tells how one issue got where it is. An issue is identified by its project and number. A bug has its issue page at `/bugs/<n>` instead ([Page of a bug](bugs.md#page-of-a-bug)), and every link to a bug's issue page goes there.
+`/features` lists the issues of the factory for the period: every [collected](data.md#git-host) issue open now, whatever the period; every collected issue whose [merge time](outcomes.md#help-from-a-person) or, closed without merge, whose close time falls in the period; and every issue with a call in the period, not found and not collected ones included (below). `/features/<n>?project=<slug>` tells how one issue got where it is. An issue is identified by its project and number. A bug has its issue page at `/bugs/<n>` instead ([Page of a bug](bugs.md#page-of-a-bug)), and every link to a bug's issue page goes there.
 
 ## What an issue counts
 
+- **Issues of the list**, for the period and the project selection:
+  - every collected issue (stored by the git host collection under the project's current remote, whatever its labels) **open now**: its stored state is `open` and its stage is not one of the three merged stages. An open issue whose closing request merged into another branch than the default one is merged, not open now. An open-now issue shows on every period, `Today` included;
+  - every collected issue whose merge time falls in the period;
+  - every collected issue closed without merge whose close time falls in the period: its stored close time, or its update time when the git host gave none;
+  - every issue with a call in the period, as before: an issue merged or closed before the period stays when it has a call in it.
+  - A project before its first successful collection lists only the issues with a call in the period. A project whose last collection failed, or that has no token any more, lists its stored issues as last collected; an issue deleted or transferred on the git host stays. The list has no limit of rows.
+- An issue of the list with no call in the period has 0 sessions, calls, tokens (each kind) and cost, no orchestration share, no role and no last activity. Its stage, kind, score, rounds and labels are those of any collected issue.
 - **Calls of an issue**: the calls of every thread whose [work item](roles-and-work-items.md#work-items) is the issue, plus its [orchestration share](roles-and-work-items.md#orchestration-share).
 - **Sessions of an issue**: the sessions with at least one call on it in the period, its share included.
-- **Tokens per merged issue**: the tokens of the merged issues of the period, orchestration included, divided by their number.
-- **Merged without a person**: the share of merged issues at stage `Merged`.
+- **Merged issues**, in the header and the `merged` figures: the issues of the list at a merged stage with at least one call in the period. A merged issue with no call in the period is on the list but in none of these figures.
+- **Tokens per merged issue**: the tokens of those merged issues, orchestration included, divided by their number.
+- **Merged without a person**: the share of those merged issues at stage `Merged`.
+- **Sessions of all time**: the sessions with at least one call of a thread whose work item is the issue, whatever the period, with the project's current role and work item rules and over the whole issue (not per bug version). Orchestration shares are left out, so it can be lower than the period's sessions.
 - Stage, score and rounds are the issue's current values, whatever the period ([Outcomes](outcomes.md)).
 - The `No work item` row holds every call no issue receives. Every list's tokens, `No work item` included, equal the overview total for the same period and project.
 
@@ -67,5 +76,5 @@ The issue's tokens equal its row on `/features` for the same period and project.
 
 ## API
 
-- `GET /api/features`: with `kind=feature` or `kind=bug`, only the issues of that kind, with `merged` computed on them (another value answers `400`). Per issue its `kind` (`feature`, `bug`, or `null` for an issue not found or not collected, see [Kinds](outcomes.md#kinds)), stage, score, rounds, sessions, tokens with their four kinds, cost, orchestration share, `roles` (by tokens, orchestration last) and `lastAt`; the `noWorkItem` row and the totals, which have no `kind`; `merged` (count, without a person, `tokensPerIssue`); `bugTickets`, `true` when a project of the selection has a bug label; and `kinds` (`{ "feature": <n>, "bug": <n> }`), counted on every issue of the list before the kind filter.
+- `GET /api/features`: with `kind=feature` or `kind=bug`, only the issues of that kind, with `merged` computed on them (another value answers `400`). Per issue its `kind` (`feature`, `bug`, or `null` for an issue not found or not collected, see [Kinds](outcomes.md#kinds)), stage, score, rounds, sessions, tokens with their four kinds, cost, orchestration share, `roles` (by tokens, orchestration last) and `lastAt` (`null` with no call in the period), and `allTime` (`{ "sessions": <n>, "lastAt": <time or null> }`: the [sessions of all time](#what-an-issue-counts) and the time of the latest call of a thread whose work item is the issue, whatever the period; `{ "sessions": 0, "lastAt": null }` with none); the issues are those of [the list](#what-an-issue-counts), in no particular order; the `noWorkItem` row and the totals, which have no `kind`; `merged` (count, without a person, `tokensPerIssue`, cost per issue, on the merged issues of the list with a call in the period); `bugTickets`, `true` when a project of the selection has a bug label; and `kinds` (`{ "feature": <n>, "bug": <n> }`), counted on every issue of the list before the kind filter.
 - `GET /api/features/<n>?project=<slug>`: the issue, its `kind` (same values), its `threads` (`sessionId`, `sessionTitle`, `threadId`, `role`, `description` or `null` for a main thread, `firstAt`, `lastAt`, tokens, cost), its `fix` (the [fix of a bug](bugs.md#fix-block), `null` for a feature, an issue of no kind or a bug with no fix), its `version` (`null` for a feature or an issue of no kind; see [the API of the bugs page](bugs.md#api)), its orchestration row, its milestones and its friction count. The threads plus the orchestration share add up to the issue's tokens on the list. With `version=<k>`, a bug's page of that [version](bugs.md#versions-of-the-page); a bug's page always follows one version, never the period.

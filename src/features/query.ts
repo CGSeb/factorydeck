@@ -2,20 +2,23 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectGitHost } from '../db/schema.ts';
 import { lookupOutcomes } from '../git-host/query.ts';
-import { byCostDescending } from '../overview/query.ts';
+import { byCostDescending, periodStart } from '../overview/query.ts';
 import { withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
-import { loadMarkers } from '../roles/markers.ts';
+import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
 import {
   type Allocation,
   type IssueAccumulator,
   allocate,
+  emptyAccumulator,
 } from './allocate.ts';
+import { collectedIssuesIn } from './collected.ts';
 import type { RoleAccumulator } from './shares.ts';
-import { usageRows } from './usage.ts';
+import { windowRows } from './usage.ts';
 import { issueKey } from './values.ts';
 import type {
+  FeatureAllTime,
   FeatureList,
   FeatureQuery,
   FeatureRoleShare,
@@ -84,7 +87,10 @@ function mergedSummary(
   allocation: Allocation,
 ): MergedSummary {
   const merged = rows.filter(
-    (row) => row.outcome !== null && MERGED_STAGES.has(row.outcome.stage),
+    (row) =>
+      row.outcome !== null &&
+      MERGED_STAGES.has(row.outcome.stage) &&
+      allocation.issues.has(issueKey(row.project, row.number)),
   );
   const keys = new Set(merged.map((row) => issueKey(row.project, row.number)));
   const unknownPriceCalls = mergedUnknownPriceCalls(keys, allocation);
@@ -135,20 +141,65 @@ function kindCounts(rows: readonly FeatureRow[]): KindCounts {
   };
 }
 
+function allTimeOf(issue: IssueAccumulator | undefined): FeatureAllTime {
+  if (issue === undefined) return { sessions: 0, lastAt: null };
+  const sessions = new Set(
+    [...issue.threads.values()].map((thread) => thread.sessionId),
+  );
+  return { sessions: sessions.size, lastAt: issue.lastAt };
+}
+
+async function allTimeAllocation(
+  db: Database,
+  config: WorkflowConfig,
+  markers: SessionMarkers,
+  project: string | undefined,
+): Promise<Allocation> {
+  return allocate(
+    config,
+    await windowRows(db, { project, startAt: null }, markers),
+    markers,
+  );
+}
+
+function listedIssues(
+  allocation: Allocation,
+  collected: readonly { project: string; number: number }[],
+): IssueAccumulator[] {
+  const issues = new Map(allocation.issues);
+  for (const { project, number } of collected) {
+    const key = issueKey(project, number);
+    if (!issues.has(key)) {
+      issues.set(key, { ...emptyAccumulator(project, number), costUsd: 0 });
+    }
+  }
+  return [...issues.values()];
+}
+
 export async function listFeatures(
   db: Database,
   query: FeatureQuery,
   config: WorkflowConfig,
 ): Promise<FeatureList> {
   const markers = await loadMarkers(db, config, { project: query.project });
-  const [rows, names, bugTickets] = await Promise.all([
-    usageRows(db, query, markers),
+  const window = {
+    project: query.project,
+    startAt: await periodStart(db, query),
+  };
+  const [rows, names, bugTickets, collected] = await Promise.all([
+    windowRows(db, window, markers),
     projectNames(db),
     hasBugTickets(db, query.project),
+    collectedIssuesIn(db, window),
   ]);
   const allocation = allocate(config, rows, markers);
-  const issues = [...allocation.issues.values()];
-  const outcomeOf = await lookupOutcomes(db, issues);
+  const issues = listedIssues(allocation, collected);
+  const [outcomeOf, allTime] = await Promise.all([
+    lookupOutcomes(db, issues),
+    window.startAt === null
+      ? allocation
+      : allTimeAllocation(db, config, markers, query.project),
+  ]);
   const all: FeatureRow[] = issues
     .map((issue) => ({
       project: issue.project,
@@ -158,6 +209,9 @@ export async function listFeatures(
       ...usageOf(issue),
       lastAt: issue.lastAt,
       roles: roleShares(issue),
+      allTime: allTimeOf(
+        allTime.issues.get(issueKey(issue.project, issue.number)),
+      ),
     }))
     .sort(
       byCostDescending(

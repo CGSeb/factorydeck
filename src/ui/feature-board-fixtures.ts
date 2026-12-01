@@ -48,6 +48,7 @@ function boardRow(
         : outcome(stage, figures.score ?? null, figures.rounds ?? null),
     lastAt: figures.lastAt,
     sessions: figures.sessions,
+    allTime: { sessions: figures.sessions, lastAt: figures.lastAt },
     apiCalls: Math.round(figures.tokens / 10_000),
     tokens: figures.tokens,
     tokenCounts: splitTokens(figures.tokens),

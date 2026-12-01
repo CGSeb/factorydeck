@@ -142,7 +142,10 @@ export function groupOf(
   };
 }
 
-function emptyAccumulator(project: string, number: number): IssueAccumulator {
+export function emptyAccumulator(
+  project: string,
+  number: number,
+): IssueAccumulator {
   return {
     project,
     number,

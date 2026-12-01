@@ -35,6 +35,11 @@ export interface FeatureRoleShare {
   costUsd: number | null;
 }
 
+export interface FeatureAllTime {
+  sessions: number;
+  lastAt: string | null;
+}
+
 export interface FeatureRow extends FeatureUsage {
   project: string;
   projectName: string;
@@ -44,6 +49,7 @@ export interface FeatureRow extends FeatureUsage {
   outcome: IssueOutcome | null;
   lastAt: string | null;
   roles: FeatureRoleShare[];
+  allTime: FeatureAllTime;
 }
 
 export interface FeatureTotals {
