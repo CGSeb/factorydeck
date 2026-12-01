@@ -49,9 +49,9 @@ Rows are grouped under header rows, in this order: `In review`, `Working`, `Read
 - `Serenity`: the score of the report that counts, in the success tone at or above its threshold, in the warning tone with `below threshold` under it, `—` without a report;
 - `Tokens`.
 
-A sort select offers `Last activity` (the default, latest call of the issue in the period, orchestration left out), `Tokens`, `Sessions`, `Review rounds`, `Serenity` (lowest first), `Issue number`; every other option sorts the highest first. Rows sort inside their group; issues without a value come last (with `Last activity`, the issues with no call in the period, highest number first); ties go to the latest activity, then the highest number.
+A sort select offers `Last activity` (the default, latest call of the issue in the period, orchestration left out), `Tokens`, `Sessions`, `Review rounds`, `Serenity` (lowest first), `Issue number`; every other option sorts the highest first. Rows sort inside their group; issues without a value come last (with `Last activity`, the issues with no call in the period, highest number first); ties go to the latest activity, then the highest number. The sort is kept in the URL; the default leaves no parameter.
 
-An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `—` in `Rounds` and `Serenity` when it has no report. The sort is kept in the URL; the default leaves no parameter.
+An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `—` in `Rounds` and `Serenity` when it has no report.
 
 After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage or a kind is selected.
 

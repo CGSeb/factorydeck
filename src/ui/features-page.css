@@ -53,7 +53,7 @@
 .fd-features-table .fd-issue-no-session {
   display: block;
   color: var(--fd-muted);
-  font-size: 12px;
+  font-size: var(--fd-text-xs);
   font-weight: 500;
 }
 
