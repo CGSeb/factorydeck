@@ -7,6 +7,7 @@ import {
   issuePullRequest,
   issueSteps,
   issueTotal,
+  summaryAssignees,
   threadTitle,
   timeRange,
 } from './issue-page.ts';
@@ -71,6 +72,26 @@ const orchestration = {
   tokenCounts: COUNTS,
   costUsd: 0.5,
 };
+
+describe('summaryAssignees', () => {
+  const ada = { login: 'ada', name: 'Ada Lovelace' };
+
+  it('gives the assignees of a collected issue, none included', () => {
+    expect(summaryAssignees({ ...feature([]), assignees: [ada] })).toEqual([
+      ada,
+    ]);
+    expect(summaryAssignees(feature([]))).toEqual([]);
+  });
+
+  it('leaves the row out for an issue not found or not collected', () => {
+    expect(
+      summaryAssignees({ issue: { status: 'not-found' }, assignees: [] }),
+    ).toBeNull();
+    expect(
+      summaryAssignees({ issue: { status: 'not-collected' }, assignees: [] }),
+    ).toBeNull();
+  });
+});
 
 describe('formatDay and dateRange', () => {
   it('writes a day and its short month', () => {

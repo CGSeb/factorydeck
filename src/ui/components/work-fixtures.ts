@@ -1,7 +1,20 @@
+import type { IssueAssignee } from '../../git-host/types.ts';
 import { categoryColor, projectColor } from '../design/palette.ts';
 import { countsOf } from './chart-fixtures.ts';
 import type { StageColumnCard } from './StageColumn.tsx';
 import type { TimelineStep, TimelineThread } from './IssueTimeline.tsx';
+
+const ASSIGNEES: readonly IssueAssignee[] = [
+  { login: 'ada', name: 'Ada Example' },
+  { login: 'bob-the-very-long-login-of-a-builder', name: '' },
+  { login: 'Cyd', name: 'cyd' },
+  { login: 'dee', name: 'Dee Sample' },
+  { login: 'eve', name: '' },
+];
+
+export function assignees(count: number): IssueAssignee[] {
+  return ASSIGNEES.slice(0, count);
+}
 
 export function card(
   number: number,

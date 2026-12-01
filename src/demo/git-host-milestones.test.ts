@@ -28,3 +28,17 @@ describe('the milestones of the demo GitHub project', () => {
     expect(numbersOf('"2.0"')).toEqual([11]);
   });
 });
+
+describe('the assignees of the demo GitHub project', () => {
+  it('give issues with no, one, two and five assignees', () => {
+    const counts = new Map(
+      demoGitHub(NOW).issues.map((issue) => [
+        issue['number'],
+        (issue['assignees'] as unknown[]).length,
+      ]),
+    );
+    expect([11, 12, 14, 13].map((number) => counts.get(number))).toEqual([
+      0, 1, 2, 5,
+    ]);
+  });
+});

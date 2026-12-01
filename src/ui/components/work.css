@@ -47,6 +47,15 @@
   min-width: 0;
 }
 
+.fd-assignees {
+  position: relative;
+  align-self: center;
+  min-width: 0;
+  color: var(--fd-muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .fd-stage-column {
   display: flex;
   flex-direction: column;

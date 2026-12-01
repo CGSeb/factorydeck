@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
-import type { IssueStage } from '../../git-host/types.ts';
+import type { IssueAssignee, IssueStage } from '../../git-host/types.ts';
 import { formatCount } from '../format.ts';
+import { AssigneeList } from './AssigneeList.tsx';
 import { BugBadge } from './BugBadge.tsx';
 import { pillStyle } from './label-styles.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
@@ -41,6 +42,7 @@ export interface IssueCardProps {
   badge?: IssueCardBadge | readonly IssueCardBadge[];
   activity?: IssueCardActivity | undefined;
   sessions?: number | undefined;
+  assignees?: readonly IssueAssignee[] | undefined;
   showProject: boolean;
   renderLink?: RenderLink;
 }
@@ -124,6 +126,7 @@ export function IssueCard({
   badge,
   activity,
   sessions,
+  assignees = [],
   showProject,
   renderLink = renderAnchor,
 }: IssueCardProps): ReactElement {
@@ -154,6 +157,7 @@ export function IssueCard({
           {badgesOf(badge).map((item, index) => (
             <Badge key={`${String(index)} ${item.kind}`} badge={item} />
           ))}
+          <AssigneeList assignees={assignees} />
         </span>
         <ActivityLine activity={activity} sessions={sessions} />
       </div>
