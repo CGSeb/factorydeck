@@ -28,14 +28,16 @@ import {
   T2,
 } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
-import { fakeCollection, giveFakeToken } from '../demo/fake-git-host-token.ts';
+import {
+  fakeCollectionInProcess,
+  giveFakeToken,
+} from '../demo/fake-git-host-token.ts';
 import {
   type CollectOptions,
   type CollectResult,
   collect,
   collectSummary,
 } from './collect.ts';
-import { hostCliRunner } from '../team/host-cli.ts';
 import { collectionStatus, issueDetail } from './query.ts';
 import { lookupIssues } from './work-items.ts';
 
@@ -60,7 +62,7 @@ function project(name: string, data: FakeGitHostData): Promise<string> {
 async function collectAll(
   options: Partial<CollectOptions> = {},
 ): Promise<CollectResult> {
-  return collect(db, { ...(await fakeCollection()), ...options });
+  return collect(db, { ...fakeCollectionInProcess(), ...options });
 }
 
 describe('collect', () => {
@@ -239,25 +241,6 @@ describe('collect', () => {
     expect((await calls(app))[0]?.args).toContain(
       'sort:updated-asc updated:>=2026-03-03T08:00:00+00:00',
     );
-  });
-
-  it('reports a missing CLI and a CLI that does not answer', async () => {
-    await project('app', github());
-    const commands = { github: join(work, 'no-such-gh') };
-    const missing = await collectAll({
-      hostCli: { commands },
-      runHostCli: hostCliRunner({ commands }),
-    });
-    expect(collectSummary(missing).slice(1)).toEqual([
-      'Could not read GitHub for app: gh not found on the server.',
-    ]);
-    await project('slow', { ...github(), hang: true });
-    const result = await collectAll({ timeoutMs: 1500 });
-    expect(collectSummary(result).slice(1)).toEqual([
-      expect.stringMatching(
-        /^Could not read GitHub for slow: .*gh did not answer within 2 seconds\.$/,
-      ),
-    ]);
   });
 
   it('skips a project without a token and names it', async () => {

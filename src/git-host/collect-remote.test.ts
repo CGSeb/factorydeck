@@ -16,7 +16,7 @@ import {
   FACTORY_WORKFLOW,
   writeFakeGitHostData,
 } from '../demo/fake-git-host.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { T1, addProject, calls, ghIssue, github } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { type CollectResult, collect } from './collect.ts';
@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 async function collectAll(): Promise<CollectResult> {
-  return collect(db, await fakeCollection());
+  return collect(db, fakeCollectionInProcess());
 }
 
 async function remoteOf(slug: string): Promise<string> {
@@ -188,7 +188,7 @@ describe('git host data by remote', () => {
 
   it('writes nothing for a project whose remote changes during the run', async () => {
     const app = await addProject(db, work, 'app', github());
-    const fake = await fakeCollection();
+    const fake = fakeCollectionInProcess();
     const result = await collect(db, {
       ...fake,
       runHostCli: async (call) => {
@@ -207,7 +207,7 @@ describe('git host data by remote', () => {
 
   it('writes nothing for a project removed during the run', async () => {
     const app = await addProject(db, work, 'app', github());
-    const fake = await fakeCollection();
+    const fake = fakeCollectionInProcess();
     await collect(db, {
       ...fake,
       runHostCli: async (call) => {
