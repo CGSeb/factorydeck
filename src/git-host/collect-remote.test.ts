@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import {
   gitHostIssue,
+  gitHostMilestone,
   gitHostProject,
   project,
   rootRemote,
@@ -19,6 +20,7 @@ import { fakeCollection } from '../demo/fake-git-host-token.ts';
 import { T1, addProject, calls, ghIssue, github } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { type CollectResult, collect } from './collect.ts';
+import { lookupMilestones, projectMilestones } from './issue-milestones.ts';
 import { collectionStatus, issueDetail } from './query.ts';
 
 let db: Database;
@@ -140,6 +142,48 @@ describe('git host data by remote', () => {
     const [first] = await calls(app);
     expect(first?.args).toContain('example-org/moved');
     expect(first?.args).toContain('sort:updated-asc');
+  });
+
+  it('follows a changed remote with the milestones: the old ones stay under the old remote, the new remote reads its own', async () => {
+    const app = await addProject(db, work, 'app', {
+      ...github({ issues: [ghIssue(1, T1, { milestone: { number: 1 } })] }),
+      milestones: [{ number: 1, title: 'Old 1.0', state: 'open' }],
+    });
+    await collectAll();
+    const [before] = await db
+      .select({ remote: gitHostMilestone.remote })
+      .from(gitHostMilestone);
+    const moved = 'github.com/example-org/moved';
+    await db
+      .update(project)
+      .set({ remote: moved })
+      .where(eq(project.slug, app));
+    expect(await projectMilestones(db, app)).toEqual([]);
+    await writeFakeGitHostData(app, {
+      ...github(),
+      repository: 'example-org/moved',
+      issues: [ghIssue(7, T1, { milestone: { number: 4 } })],
+      requests: [],
+      milestones: [{ number: 4, title: 'New 2.0', state: 'closed' }],
+    });
+
+    expect(await collectAll()).toMatchObject({ projects: 1, failures: [] });
+    expect(await projectMilestones(db, app)).toEqual([
+      { title: 'New 2.0', state: 'closed', dueOn: null },
+    ]);
+    const lookup = await lookupMilestones(db, [{ project: app, number: 7 }]);
+    expect(lookup({ project: app, number: 7 })?.title).toBe('New 2.0');
+    const rows = await db
+      .select({
+        remote: gitHostMilestone.remote,
+        title: gitHostMilestone.title,
+      })
+      .from(gitHostMilestone)
+      .orderBy(gitHostMilestone.title);
+    expect(rows).toEqual([
+      { remote: moved, title: 'New 2.0' },
+      { remote: before?.remote, title: 'Old 1.0' },
+    ]);
   });
 
   it('writes nothing for a project whose remote changes during the run', async () => {

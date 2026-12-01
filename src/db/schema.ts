@@ -286,6 +286,7 @@ export {
 } from './auth-schema.ts';
 export {
   gitHostIssue,
+  gitHostMilestone,
   gitHostProject,
   gitHostRequest,
   gitHostRun,

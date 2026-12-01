@@ -9,7 +9,8 @@ import {
   INVALID_VERSION,
   issueNumber,
 } from '../features/types.ts';
-import { isIssueKind } from '../git-host/kind.ts';
+import { milestoneFilter } from '../git-host/issue-milestones.ts';
+import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
 import type { ApiContext } from './api-context.ts';
 import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
 
@@ -20,6 +21,18 @@ export interface FeatureSource {
     query: FeatureQuery & { version?: number | undefined },
   ) => Promise<FeatureDetail | typeof INVALID_VERSION | undefined>;
   bugs: (query: FeatureQuery) => Promise<BugList>;
+}
+
+function withFilters(
+  query: FeatureQuery,
+  kind: IssueKind | undefined,
+  milestone: string | undefined,
+): FeatureQuery {
+  return {
+    ...query,
+    ...(kind === undefined ? {} : { kind }),
+    ...(milestone === undefined ? {} : { milestone }),
+  };
 }
 
 function invalidVersion(refreshSeconds: number): FeatureResponse {
@@ -38,14 +51,13 @@ export function featureRoutes(
   routes.get('/', async (c) => {
     const query = skillQuery((name) => c.req.query(name));
     const kind = c.req.query('kind');
+    const milestone = milestoneFilter(c.req.query('milestone'));
     if (query === undefined) return c.json(INVALID_QUERY, 400);
     if (kind !== undefined && !isIssueKind(kind)) {
       return c.json({ error: 'Expected kind to be feature or bug' }, 400);
     }
     const body: FeatureListResponse = await fromDatabase(async () => {
-      const list = await features.list(
-        kind === undefined ? query : { ...query, kind },
-      );
+      const list = await features.list(withFilters(query, kind, milestone));
       return { status: 'ok', refreshSeconds, list };
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);

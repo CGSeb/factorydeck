@@ -75,7 +75,7 @@ describe('collect', () => {
     expect(
       log.every(
         (call) =>
-          call.args.includes('example-org/example-app') ||
+          call.args.join(' ').includes('example-org/example-app') ||
           (call.args.includes('owner=example-org') &&
             call.args.includes('name=example-app')),
       ),
@@ -88,6 +88,7 @@ describe('collect', () => {
       expect.stringContaining(
         'pr list --repo example-org/example-app --state all --limit 100 --search sort:updated-asc --json',
       ),
+      'api repos/example-org/example-app/milestones?state=all&per_page=100&page=1',
     ]);
     const detail = await issueDetail(db, root, 1);
     expect(detail).toEqual({
@@ -155,7 +156,12 @@ describe('collect', () => {
     expect(log[0]?.args).toContain(
       'sort:updated-asc updated:>=2026-03-03T08:00:00+00:00',
     );
-    expect(log.at(-1)?.args.slice(0, 3)).toEqual(['pr', 'view', '4']);
+    expect(
+      log
+        .filter((call) => call.args[0] !== 'api')
+        .at(-1)
+        ?.args.slice(0, 3),
+    ).toEqual(['pr', 'view', '4']);
     const lookup = await lookupIssues(db, [{ project: root, number: 1 }]);
     expect(lookup({ project: root, number: 1 })).toEqual({
       status: 'found',

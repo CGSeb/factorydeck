@@ -162,7 +162,8 @@ function readsInFull(
     !state.historyRead ||
     !state.fixRead ||
     !state.stateEventsRead ||
-    !state.bodyClosesRead
+    !state.bodyClosesRead ||
+    !state.milestonesRead
   );
 }
 
@@ -226,12 +227,14 @@ async function collectProject(
     const since = replace || state === undefined ? null : state.syncedFrom;
     const reader = readerFor(run, target, read.token);
     const changes = await changesOf(db, target.remote, reader, since);
+    const milestones = await reader.milestones();
     await saveSuccess(db, target.remote, {
       gitHost,
       repository,
       startedAt,
       replace,
       changes,
+      milestones,
       settings: read.factory.settings,
     });
     return { changes };

@@ -32,7 +32,13 @@ export function found(
   title: string,
 ): Pick<
   FeatureRow,
-  'project' | 'projectName' | 'number' | 'issue' | 'kind' | 'allTime'
+  | 'project'
+  | 'projectName'
+  | 'number'
+  | 'issue'
+  | 'kind'
+  | 'milestone'
+  | 'allTime'
 > {
   return {
     project,
@@ -44,6 +50,7 @@ export function found(
       url: `https://github.com/example-org/example-app/issues/${String(number)}`,
     },
     kind: 'feature',
+    milestone: null,
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
   };
 }
@@ -86,6 +93,7 @@ export const someFeatures: FeatureRow[] = [
     number: 28,
     issue: { status: 'not-collected' },
     kind: null,
+    milestone: null,
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
@@ -115,6 +123,7 @@ export const someFeatures: FeatureRow[] = [
     number: 99,
     issue: { status: 'not-found' },
     kind: null,
+    milestone: null,
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
@@ -129,10 +138,7 @@ export const someFeatures: FeatureRow[] = [
 ];
 
 export function withoutCall(
-  base: Pick<
-    FeatureRow,
-    'project' | 'projectName' | 'number' | 'issue' | 'kind' | 'allTime'
-  >,
+  base: ReturnType<typeof found>,
   stage: IssueOutcome['stage'],
   allTime: FeatureRow['allTime'] = { sessions: 0, lastAt: null },
 ): FeatureRow {
@@ -176,6 +182,13 @@ function isMergedWithCall(row: FeatureRow): boolean {
       row.outcome?.stage === 'merged-by-person' ||
       row.outcome?.stage === 'merged-after-person')
   );
+}
+
+function kindsOf(rows: readonly FeatureRow[]): FeatureList['kinds'] {
+  return {
+    feature: rows.filter((row) => row.kind === 'feature').length,
+    bug: rows.filter((row) => row.kind === 'bug').length,
+  };
 }
 
 export function featureList(
@@ -227,10 +240,8 @@ export function featureList(
     },
     projects: optionsOf([APP, LIB]),
     bugTickets,
-    kinds: {
-      feature: listed.filter((row) => row.kind === 'feature').length,
-      bug: listed.filter((row) => row.kind === 'bug').length,
-    },
+    kinds: kindsOf(listed),
+    milestones: [],
   };
 }
 

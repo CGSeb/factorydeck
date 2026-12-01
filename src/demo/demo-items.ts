@@ -6,6 +6,7 @@ export interface DemoIssue {
   daysAgo: number;
   closedDaysAgo?: number;
   needsSpec?: boolean;
+  milestone?: number;
   needsSpecAt?: { addedDaysAgo: number; removedDaysAgo: number | null };
 }
 

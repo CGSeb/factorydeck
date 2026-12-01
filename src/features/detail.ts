@@ -8,6 +8,10 @@ import {
 import type { Database } from '../db/client.ts';
 import { issueFrictionCount } from '../frictions/query.ts';
 import { detailInPeriod } from '../git-host/milestones.ts';
+import {
+  foundMilestone,
+  lookupMilestones,
+} from '../git-host/issue-milestones.ts';
 import { issueDetail, lookupOutcomes } from '../git-host/query.ts';
 import { byCostDescending, periodStart, select } from '../overview/query.ts';
 import { emptyCounts, withTokenCounts } from '../overview/tokens.ts';
@@ -164,13 +168,15 @@ export async function versionDetailOf(
 ): Promise<FeatureDetail | typeof INVALID_VERSION | undefined> {
   const { version, ...period } = query;
   const scoped = { ...period, project: key.project };
-  const [markers, outcomeOf, detail, names, startAt] = await Promise.all([
-    loadMarkers(db, config, { project: key.project }),
-    lookupOutcomes(db, [key]),
-    issueDetail(db, key.project, key.number),
-    projectNames(db),
-    periodStart(db, scoped),
-  ]);
+  const [markers, outcomeOf, milestoneOf, detail, names, startAt] =
+    await Promise.all([
+      loadMarkers(db, config, { project: key.project }),
+      lookupOutcomes(db, [key]),
+      lookupMilestones(db, [key]),
+      issueDetail(db, key.project, key.number),
+      projectNames(db),
+      periodStart(db, scoped),
+    ]);
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
   const [{ issue, known }, frictions] = await Promise.all([
@@ -189,6 +195,7 @@ export async function versionDetailOf(
     projectName: names.label(key.project),
     issue: status,
     kind,
+    milestone: foundMilestone(milestoneOf, key, status),
     fix: bug?.fix ?? null,
     version: bug?.version ?? null,
     detail:

@@ -55,6 +55,21 @@ export interface StateEvent {
   at: string;
 }
 
+export type MilestoneState = 'open' | 'closed';
+
+export interface MilestoneRecord {
+  id: number;
+  title: string;
+  state: MilestoneState;
+  dueOn: string | null;
+}
+
+export interface GitHostMilestone {
+  title: string;
+  state: MilestoneState;
+  dueOn: string | null;
+}
+
 export interface IssueRecord {
   number: number;
   title: string;
@@ -67,6 +82,7 @@ export interface IssueRecord {
   reopened: boolean;
   stateEvents: StateEvent[];
   labelEvents: LabelEvent[];
+  milestone: number | null;
 }
 
 export interface RequestRecord {

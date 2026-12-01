@@ -13,6 +13,10 @@ import {
   serenityReport,
 } from './demo-items.ts';
 import { type FakeGitHostData, reopenedOnce } from './fake-git-host.ts';
+import {
+  githubIssueMilestone,
+  githubMilestoneRows,
+} from './git-host-milestones.ts';
 
 export type Row = Record<string, unknown>;
 
@@ -116,6 +120,7 @@ function githubIssueRow(now: Date, issue: DemoIssue): Row {
     createdAt: ago(now, issue.daysAgo * DAY),
     closedAt: issue.closed ? ago(now, closedDaysAgo(issue) * DAY) : null,
     updatedAt: ago(now, closedDaysAgo(issue) * DAY),
+    milestone: githubIssueMilestone(issue),
   };
 }
 
@@ -152,6 +157,7 @@ const GITHUB_ISSUES: DemoIssue[] = [
     closed: true,
     labels: ['spec', 'feature'],
     daysAgo: 10,
+    milestone: 1,
   },
   {
     number: 12,
@@ -159,6 +165,7 @@ const GITHUB_ISSUES: DemoIssue[] = [
     closed: false,
     labels: ['spec', 'agent:review', 'feature'],
     daysAgo: 8,
+    milestone: 2,
   },
   {
     number: 13,
@@ -166,6 +173,7 @@ const GITHUB_ISSUES: DemoIssue[] = [
     closed: false,
     labels: ['spec', 'agent:ready'],
     daysAgo: 6,
+    milestone: 2,
   },
   {
     number: 14,
@@ -173,6 +181,7 @@ const GITHUB_ISSUES: DemoIssue[] = [
     closed: false,
     labels: ['bug', 'agent:blocked'],
     daysAgo: 5,
+    milestone: 2,
   },
   {
     number: 15,
@@ -287,6 +296,7 @@ export function demoGitHub(now: Date): FakeGitHostData {
     repository: GITHUB_REPOSITORY,
     issues: issues.map((issue) => githubIssueRow(now, issue)),
     requests: requests.map((request) => githubRequestRow(now, request)),
+    milestones: githubMilestoneRows(now),
     stateEvents: {
       ...reopenedOnce(quality.reopened, ago(now, 3 * DAY), ago(now, 2 * DAY)),
       ...bugStateEvents(now),

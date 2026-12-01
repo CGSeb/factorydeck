@@ -71,6 +71,11 @@ describe('reading the closing keywords of requests already stored', () => {
       ...(await fakeCollection()),
       now: () => new Date(T2),
     });
-    expect((await calls(root)).at(-1)?.args.join(' ')).toContain('updated:');
+    expect(
+      (await calls(root))
+        .filter((call) => call.args[0] !== 'api')
+        .at(-1)
+        ?.args.join(' '),
+    ).toContain('updated:');
   });
 });

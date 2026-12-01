@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  date,
   integer,
   jsonb,
   pgTable,
@@ -35,8 +36,24 @@ const issueColumns = () => ({
 
 export const gitHostIssue = pgTable(
   'git_host_issue',
-  { remote: text().notNull(), ...issueColumns() },
+  {
+    remote: text().notNull(),
+    ...issueColumns(),
+    milestone: integer(),
+  },
   (table) => [primaryKey({ columns: [table.remote, table.number] })],
+);
+
+export const gitHostMilestone = pgTable(
+  'git_host_milestone',
+  {
+    remote: text().notNull(),
+    id: integer().notNull(),
+    title: text().notNull(),
+    state: text().notNull(),
+    dueOn: date('due_on', { mode: 'string' }),
+  },
+  (table) => [primaryKey({ columns: [table.remote, table.id] })],
 );
 
 const requestColumns = () => ({
@@ -80,6 +97,7 @@ const gitHostSettingColumns = () => ({
 export const gitHostProject = pgTable('git_host_project', {
   remote: text().primaryKey(),
   ...gitHostSettingColumns(),
+  milestonesRead: boolean('milestones_read').notNull().default(false),
 });
 
 export const gitHostRun = pgTable('git_host_run', {

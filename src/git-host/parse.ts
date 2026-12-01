@@ -1,4 +1,4 @@
-import type { IssueRecord, RequestRecord } from './types.ts';
+import type { IssueRecord, MilestoneRecord, RequestRecord } from './types.ts';
 
 export type Json = Record<string, unknown>;
 
@@ -12,6 +12,7 @@ export interface Changes {
 export interface GitHostReader {
   changes: (since: Date | null) => Promise<Changes>;
   requests: (numbers: number[]) => Promise<RequestRecord[]>;
+  milestones: () => Promise<MilestoneRecord[]>;
 }
 
 export function isJson(value: unknown): value is Json {
@@ -51,6 +52,18 @@ export function time(value: unknown): string | null {
   const at = new Date(value);
   if (Number.isNaN(at.getTime()) || at.getUTCFullYear() < 1971) return null;
   return at.toISOString();
+}
+
+export function dateOnly(value: unknown): string | null {
+  const day = /^(\d{4}-\d{2}-\d{2})$/.exec(text(value))?.[1];
+  if (day === undefined) return null;
+  return Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ? null : day;
+}
+
+export function byId<T extends { id: number }>(rows: T[]): T[] {
+  const unique = new Map<number, T>();
+  for (const row of rows) unique.set(row.id, row);
+  return [...unique.values()];
 }
 
 export function requiredTime(value: unknown, fallback: string): string {

@@ -4,6 +4,7 @@ import {
   closingLine,
   friction,
   gitHostIssue,
+  gitHostMilestone,
   gitHostProject,
   gitHostRequest,
   session,
@@ -65,7 +66,11 @@ export async function seedGitHostRows(
     createdAt: AT,
     updatedAt: AT,
     needsSpec: [{ added: true, at: AT.toISOString() }],
+    milestone: 1,
   });
+  await db
+    .insert(gitHostMilestone)
+    .values({ remote, id: 1, title: '1.0', state: 'open', dueOn: null });
   await db.insert(gitHostRequest).values({
     remote,
     number: 2,

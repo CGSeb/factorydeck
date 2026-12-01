@@ -6,8 +6,10 @@ import {
   type GitHostReader,
   type Json,
   PAGE_SIZE,
+  byId,
   byNumber,
   closedInBody,
+  dateOnly,
   field,
   labelColor,
   list,
@@ -22,6 +24,7 @@ import type {
   IssueLabel,
   IssueRecord,
   LabelEvent,
+  MilestoneRecord,
   RequestRecord,
   RequestState,
   StateEvent,
@@ -64,6 +67,18 @@ export function gitlabIssue(
     updatedAt: requiredTime(row['updated_at'], createdAt),
     ...stateOf(events.get(number)?.stateEvents ?? []),
     labelEvents: events.get(number)?.labelEvents ?? [],
+    milestone: positive(field(row['milestone'], 'id')) ?? null,
+  };
+}
+
+export function gitlabMilestone(row: Json): MilestoneRecord | undefined {
+  const id = positive(row['id']);
+  if (id === undefined) return undefined;
+  return {
+    id,
+    title: text(row['title']),
+    state: text(row['state']) === 'closed' ? 'closed' : 'open',
+    dueOn: dateOnly(row['due_date']),
   };
 }
 
@@ -274,5 +289,15 @@ export function gitlabReader(
       };
     },
     requests: (numbers) => requestsOf(api, numbers),
+    milestones: async () =>
+      byId(
+        (
+          await pages(
+            api,
+            'milestones',
+            new URLSearchParams({ include_ancestors: 'true' }),
+          )
+        ).flatMap((row) => gitlabMilestone(row) ?? []),
+      ),
   };
 }
