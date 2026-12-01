@@ -3,6 +3,11 @@ import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import { APP, featureList, found } from './feature-fixtures.ts';
+import {
+  bugWithoutSession,
+  closedWithoutCall,
+  mergedWithoutCall,
+} from './feature-idle-fixtures.ts';
 import type { ListGroup } from './features-list.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
 import {
@@ -46,11 +51,14 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function cellsOf(canvasElement: HTMLElement, header: string): string[] {
+function cellsOf(
+  canvasElement: HTMLElement,
+  header: string | RegExp,
+): string[] {
   const row = within(canvasElement).getByRole('rowheader', {
     name: header,
   }).parentElement;
-  if (row === null) throw new Error(`No row ${header}`);
+  if (row === null) throw new Error(`No row ${String(header)}`);
   return within(row)
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
@@ -248,5 +256,31 @@ export const IssueTitleFirst: Story = {
     await expect(
       canvas.getByRole('group', { name: 'Tokens by role for #52' }),
     ).toBeVisible();
+  },
+};
+
+export const RowsWithoutCall: Story = {
+  args: {
+    list: featureList(
+      [closedWithoutCall, mergedWithoutCall, bugWithoutSession],
+      null,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(cellsOf(canvasElement, /^Legacy export/).slice(1, 5)).toEqual([
+      '—',
+      '0',
+      '—',
+      '—',
+    ]);
+    await expect(
+      canvas.queryByRole('group', { name: /^Tokens by role/ }),
+    ).toBeNull();
+    const bug = canvas.getByRole('rowheader', { name: /^Crash on save/ });
+    await expect(bug).toHaveTextContent(
+      'Crash on save (#71) BugNo session yet',
+    );
+    await expect(canvas.getAllByText('No session yet')).toHaveLength(1);
   },
 };

@@ -128,6 +128,29 @@ export const someFeatures: FeatureRow[] = [
   },
 ];
 
+export function withoutCall(
+  base: Pick<
+    FeatureRow,
+    'project' | 'projectName' | 'number' | 'issue' | 'kind' | 'allTime'
+  >,
+  stage: IssueOutcome['stage'],
+  allTime: FeatureRow['allTime'] = { sessions: 0, lastAt: null },
+): FeatureRow {
+  return {
+    ...base,
+    allTime,
+    outcome: outcome(stage, null),
+    lastAt: null,
+    sessions: 0,
+    apiCalls: 0,
+    tokens: 0,
+    tokenCounts: splitTokens(0),
+    orchestrationCostUsd: null,
+    costUsd: 0,
+    roles: [],
+  };
+}
+
 export const noWorkItem: FeatureUsage = {
   sessions: 2,
   apiCalls: 80,
@@ -146,6 +169,15 @@ export function asBug(row: FeatureRow): FeatureRow {
   return { ...row, kind: 'bug' };
 }
 
+function isMergedWithCall(row: FeatureRow): boolean {
+  return (
+    row.apiCalls > 0 &&
+    (row.outcome?.stage === 'merged' ||
+      row.outcome?.stage === 'merged-by-person' ||
+      row.outcome?.stage === 'merged-after-person')
+  );
+}
+
 export function featureList(
   listed: FeatureRow[],
   unassigned: FeatureUsage | null = noWorkItem,
@@ -154,12 +186,7 @@ export function featureList(
   const rows =
     kind === null ? listed : listed.filter((row) => row.kind === kind);
   const all = [...listed, ...(unassigned === null ? [] : [unassigned])];
-  const merged = rows.filter(
-    (row) =>
-      row.outcome?.stage === 'merged' ||
-      row.outcome?.stage === 'merged-by-person' ||
-      row.outcome?.stage === 'merged-after-person',
-  );
+  const merged = rows.filter(isMergedWithCall);
   const mergedCost = merged.reduce((sum, row) => sum + (row.costUsd ?? 0), 0);
   return {
     rows,

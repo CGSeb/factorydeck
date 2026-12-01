@@ -22,11 +22,13 @@
 
 ## Features list
 
-The header `Features` sums up the period: `<n> issues · <m> merged, <k> without a person · <t> tokens per merged issue` (the last two parts left out with no merged issue).
+The header `Features` sums up the period: `<n> issues · <m> merged, <k> without a person · <t> tokens per merged issue` (the last two parts left out with no merged issue). `<n>` counts every issue of [the list](#what-an-issue-counts), those with no call in the period included; `<m>`, `<k>` and `<t>` count only the [merged issues](#what-an-issue-counts) with a call in the period.
+
+`No activity in this period.` shows, in place of the filters and the table, only when the list has no issue and the period has no call. Otherwise the filters and the table show, even when no issue has a call in the period: the groups, the `No work item` row when it has calls, and the `Total` row, with its zeros.
 
 ### Stage filter
 
-A strip of the four [board groups](outcomes.md#stages), each with its number of issues and tokens. Selecting a group shows only that group and sets `stage` to `ready`, `working`, `in-review` or `merged`; selecting it again removes it. Values match exactly: another spelling, an empty or unknown value means none; repeated, the first counts. A group with no issue shows `No issue in this stage.`
+A strip of the four [board groups](outcomes.md#stages), each with its number of issues (those with no call in the period included) and tokens. Selecting a group shows only that group and sets `stage` to `ready`, `working`, `in-review` or `merged`; selecting it again removes it. Values match exactly: another spelling, an empty or unknown value means none; repeated, the first counts. A group with no issue shows `No issue in this stage.`
 
 ### Kind filter
 
@@ -40,14 +42,16 @@ With a kind selected, the header, the stage filter's counts and tokens and the t
 
 Rows are grouped under header rows, in this order: `In review`, `Working`, `Ready`, `Merged`, then `Closed` (stage `Closed without merge`) and `Unknown` (not found or not collected); an empty group is left out. Columns:
 
-- `Issue`: `<title> (#<n>)`, the title first and the number in parentheses in a muted style that never breaks across lines, linked to the issue page with the period; `#<n> (not found)` for a number the git host does not know, and `#<n>` alone when the title was not collected. A bug then shows a `Bug` badge in the danger tone, on the same line when it fits; a feature or an issue of unknown kind shows none;
+- `Issue`: `<title> (#<n>)`, the title first and the number in parentheses in a muted style that never breaks across lines, linked to the issue page with the period; `#<n> (not found)` for a number the git host does not know, and `#<n>` alone when the title was not collected. A bug then shows a `Bug` badge in the danger tone, on the same line when it fits; a feature or an issue of unknown kind shows none. An issue that never had a session (its [sessions of all time](#what-an-issue-counts) are 0) shows a muted `No session yet` on its own line under its title and badge, outside the link, in every group; an issue whose sessions all fall outside the period shows no such line;
 - `Project`, only with `All projects`;
-- `Split by role`: a thin bar of the issue's tokens by role, orchestration last;
+- `Split by role`: a thin bar of the issue's tokens by role, orchestration last; `—` when the issue has no role in the period;
 - `Sessions`, `Rounds`;
 - `Serenity`: the score of the report that counts, in the success tone at or above its threshold, in the warning tone with `below threshold` under it, `—` without a report;
 - `Tokens`.
 
-A sort select offers `Last activity` (the default, latest call of the issue in the period, orchestration left out), `Tokens`, `Sessions`, `Review rounds`, `Serenity` (lowest first), `Issue number`; every other option sorts the highest first. Rows sort inside their group; issues without a value come last; ties go to the latest activity, then the highest number. The sort is kept in the URL; the default leaves no parameter.
+A sort select offers `Last activity` (the default, latest call of the issue in the period, orchestration left out), `Tokens`, `Sessions`, `Review rounds`, `Serenity` (lowest first), `Issue number`; every other option sorts the highest first. Rows sort inside their group; issues without a value come last (with `Last activity`, the issues with no call in the period, highest number first); ties go to the latest activity, then the highest number.
+
+An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `—` in `Rounds` and `Serenity` when it has no report. The sort is kept in the URL; the default leaves no parameter.
 
 After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage or a kind is selected.
 

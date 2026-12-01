@@ -1,0 +1,173 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
+import {
+  APP,
+  featureList,
+  featuresLoaderOf,
+  featuresResponse,
+  found,
+  withoutCall,
+} from './feature-fixtures.ts';
+import {
+  bugWithoutSession,
+  closedWithoutCall,
+  mergedWithoutCall,
+  mixedFeatures,
+  readyWithoutSession,
+  workedElsewhere,
+} from './feature-idle-fixtures.ts';
+import type { LoadFeatures } from './features-api.ts';
+import { FeaturesPage } from './FeaturesPage.tsx';
+import { routed, rowHeaders } from './features-story.ts';
+
+const meta = {
+  component: FeaturesPage,
+  args: { loadFeatures: featuresLoaderOf(mixedFeatures, true) },
+  decorators: [routed('/features?period=all')],
+} satisfies Meta<typeof FeaturesPage>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const NO_SESSION = 'No session yet';
+
+function rowOf(canvasElement: HTMLElement, title: RegExp): HTMLElement {
+  const row = within(canvasElement).getByRole('rowheader', {
+    name: title,
+  }).parentElement;
+  if (row === null) throw new Error(`No row ${title.source}`);
+  return row;
+}
+
+function cellsOf(row: HTMLElement): string[] {
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
+}
+
+function groupHeaders(canvasElement: HTMLElement): string[] {
+  return within(canvasElement)
+    .getAllByRole('columnheader')
+    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
+    .map((cell) => cell.textContent);
+}
+
+function stages(canvasElement: HTMLElement) {
+  return within(within(canvasElement).getByRole('group', { name: 'Stages' }));
+}
+
+function listOf(rows: Parameters<typeof featureList>[0]): LoadFeatures {
+  return () => Promise.resolve(featuresResponse(featureList(rows, null)));
+}
+
+export const WithAndWithoutSessions: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('rowheader', { name: /^Legacy export/ });
+    await expect(
+      canvas.getByText(
+        '15 issues · 3 merged, 2 without a person · 4.7M tokens per merged issue',
+      ),
+    ).toBeVisible();
+    await expect(groupHeaders(canvasElement)).toEqual([
+      'In review2',
+      'Working2',
+      'Ready3',
+      'Merged4',
+      'Closed2',
+      'Unknown2',
+    ]);
+    await expect(
+      stages(canvasElement).getByRole('button', { name: /^Merged/ }),
+    ).toHaveTextContent(/^Merged4/);
+    for (const title of [/^Legacy export/, /^Old API client/]) {
+      const row = rowOf(canvasElement, title);
+      const [, split, sessions, rounds, serenity, tokens] = cellsOf(row);
+      await expect([split, sessions, rounds, serenity]).toEqual([
+        '—',
+        '0',
+        '—',
+        '—',
+      ]);
+      await expect(tokens).toMatch(/^0Cost/);
+      await expect(within(row).queryByText(NO_SESSION)).toBeNull();
+    }
+    await expect(canvas.getAllByText(NO_SESSION)).toHaveLength(1);
+    await expect(rowHeaders(canvasElement).slice(-2)).toEqual([
+      'No work item',
+      'Total',
+    ]);
+  },
+};
+
+export const NoSessionYet: Story = {
+  args: { loadFeatures: featuresLoaderOf([bugWithoutSession], true) },
+  parameters: {
+    entry: `/features?period=all&project=${encodeURIComponent(APP)}`,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const note = await canvas.findByText(NO_SESSION);
+    const header = canvas.getByRole('rowheader', { name: /^Crash on save/ });
+    await expect(header).toContainElement(note);
+    const link = within(header).getByRole('link');
+    await expect(link).toHaveTextContent('Crash on save (#71)');
+    await expect(link).not.toContainElement(note);
+    await expect(within(header).getByText('Bug')).toBeVisible();
+    await expect(header.lastElementChild).toBe(note);
+    await expect(note).toHaveClass('fd-issue-no-session');
+  },
+};
+
+export const ReadyWithoutSessions: Story = {
+  args: {
+    loadFeatures: featuresLoaderOf([
+      ...workedElsewhere,
+      ...readyWithoutSession,
+    ]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('rowheader', { name: /^Search box/ });
+    await expect(groupHeaders(canvasElement)).toContain('Ready3');
+    const ready = rowHeaders(canvasElement).filter((name) =>
+      name.endsWith(NO_SESSION),
+    );
+    await expect(ready).toEqual([
+      `Team avatars (#74)${NO_SESSION}`,
+      `Batch upload (#73)${NO_SESSION}`,
+      `Search box (#72)${NO_SESSION}`,
+    ]);
+    await expect(
+      stages(canvasElement).getByRole('button', { name: /^Ready/ }),
+    ).toHaveTextContent(/^Ready3/);
+  },
+};
+
+const quiet = [
+  closedWithoutCall,
+  mergedWithoutCall,
+  withoutCall(found(APP, 75, 'Inline help'), 'ready'),
+];
+
+export const NoCallInPeriod: Story = {
+  args: { loadFeatures: listOf(quiet) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('rowheader', { name: /^Inline help/ });
+    await expect(canvas.getByText('3 issues')).toBeVisible();
+    await expect(canvas.queryByText('No activity in this period.')).toBeNull();
+    await expect(canvas.getByRole('group', { name: 'Stages' })).toBeVisible();
+    await expect(groupHeaders(canvasElement)).toEqual([
+      'Ready1',
+      'Merged1',
+      'Closed1',
+    ]);
+    await expect(rowHeaders(canvasElement)).not.toContain('No work item');
+    const total = rowOf(canvasElement, /^Total$/);
+    const [sessions, tokens] = cellsOf(total).filter((text) => text !== '');
+    await expect(sessions).toBe('0');
+    await expect(tokens).toMatch(/^0Cost/);
+  },
+};
