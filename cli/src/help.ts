@@ -5,6 +5,7 @@ export const COMMAND_NAMES = [
   'push',
   'hooks',
   'schedule',
+  'runner',
 ] as const;
 
 export type CommandName = (typeof COMMAND_NAMES)[number];
@@ -24,6 +25,7 @@ export const MAIN_HELP = [
   '  hooks install   Make Claude Code and Codex push after each turn',
   '  hooks uninstall Remove the hooks that hooks install added',
   '  schedule        Install or uninstall a push every 10 minutes',
+  '  runner start    Start a runner that runs coding agents for a server',
   '',
   'Options:',
   '  --server <url>  Use this server instead, e.g. http://127.0.0.1:4317 in development',
@@ -94,5 +96,18 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     'factorydeck push --hook every 10 minutes: in your crontab on Linux, as a',
     'LaunchAgent of your user on macOS, in Task Scheduler on Windows.',
     'uninstall removes that task. No other task is touched.',
+  ],
+  runner: [
+    'Usage: factorydeck runner start [<url>]',
+    '',
+    'Connects this machine to a FactoryDeck server as a runner that waits for jobs.',
+    '',
+    'A runner lets coding agents run every command without asking for permission.',
+    'Run it only in a container or a virtual machine.',
+    '',
+    'Options:',
+    '  --slots <n>     How many jobs it runs at once, from 1 to 16 (default 1)',
+    '  --label <name>  A label of this runner; repeat it for several labels',
+    SERVER_LINE,
   ],
 };
