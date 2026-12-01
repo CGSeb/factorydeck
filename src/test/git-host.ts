@@ -87,6 +87,12 @@ export function hostCalls(root: string): Promise<Call[]> {
   return loggedCalls(root, true);
 }
 
+/**
+ * Timeout of a test that spawns the fake `gh` or `glab` once per call: each spawn costs a Node start-up,
+ * several times slower on a loaded CI runner, so these tests cannot hold the default 5 s.
+ */
+export const SPAWNED_CLI_TIMEOUT_MS = 20_000;
+
 export const T0 = '2026-03-01T10:00:00Z';
 export const T1 = '2026-03-02T10:00:00Z';
 export const T2 = '2026-03-05T10:00:00Z';

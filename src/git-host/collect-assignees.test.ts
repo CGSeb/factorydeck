@@ -5,7 +5,7 @@ import {
   type FakeGitHostData,
   writeFakeGitHostData,
 } from '../demo/fake-git-host.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import {
   T0,
   T1,
@@ -31,7 +31,7 @@ function ghUser(login: string, name: unknown = '') {
 
 async function collectNow(at = T2): Promise<void> {
   const result = await collect(ctx.db(), {
-    ...(await fakeCollection()),
+    ...fakeCollectionInProcess(),
     now: () => new Date(at),
   });
   expect(result.failures).toEqual([]);
