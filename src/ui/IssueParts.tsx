@@ -20,6 +20,7 @@ import {
   issuePullRequest,
   issueTotal,
   roleSegments,
+  summaryAssignees,
   summaryPullRequest,
 } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
@@ -129,6 +130,7 @@ export function IssueAside({
         count: feature.frictions,
         href: frictionsLink(feature, period, bug),
       }}
+      assignees={summaryAssignees(feature)}
       lead={bugLead(feature, bug)}
       renderLink={renderRouterLink}
     />

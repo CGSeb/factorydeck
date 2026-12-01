@@ -6,6 +6,7 @@ import {
 } from '../features/types.ts';
 import type {
   ClosingRequest,
+  IssueAssignee,
   IssueDetail,
   IssueMilestone,
   RefusalReason,
@@ -238,6 +239,12 @@ export function summaryPullRequest(
         state: request.state,
         draft: request.draft,
       };
+}
+
+export function summaryAssignees(
+  feature: Pick<FeatureDetail, 'issue' | 'assignees'>,
+): IssueAssignee[] | null {
+  return feature.issue.status === 'found' ? feature.assignees : null;
 }
 
 const REASON_TEXT: Record<RefusalReason, string> = {

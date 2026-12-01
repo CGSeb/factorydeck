@@ -13,6 +13,7 @@ import {
   serenityReport,
 } from './demo-items.ts';
 import { type FakeGitHostData, reopenedOnce } from './fake-git-host.ts';
+import { githubIssueAssignees } from './git-host-assignees.ts';
 import {
   githubIssueMilestone,
   githubMilestoneRows,
@@ -121,6 +122,7 @@ function githubIssueRow(now: Date, issue: DemoIssue): Row {
     closedAt: issue.closed ? ago(now, closedDaysAgo(issue) * DAY) : null,
     updatedAt: ago(now, closedDaysAgo(issue) * DAY),
     milestone: githubIssueMilestone(issue),
+    assignees: githubIssueAssignees(issue),
   };
 }
 

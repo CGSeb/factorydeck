@@ -213,6 +213,7 @@ function cardOf(
       ? {}
       : { activity: { at: lastAt, text: formatActivity(lastAt, now) } }),
     sessions,
+    assignees: row.assignees,
     showProject,
   };
 }

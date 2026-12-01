@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test';
 import { ORCHESTRATION_COLOR } from '../design/palette.ts';
 import { ROLE_SEGMENTS, countsOf } from './chart-fixtures.ts';
 import { IssueSummary } from './IssueSummary.tsx';
+import { assignees } from './work-fixtures.ts';
 
 const meta = {
   title: 'Components/IssueSummary',
@@ -191,6 +192,53 @@ export const WithoutFriction: Story = {
       canvas.getByText('Frictions').nextElementSibling,
     ).toHaveTextContent('None');
     await expect(canvasElement.querySelector('.fd-summary-list a')).toBeNull();
+  },
+};
+
+function termsOf(canvasElement: HTMLElement): (string | null)[] {
+  return [...canvasElement.querySelectorAll('.fd-summary-list dt')].map(
+    (term) => term.textContent,
+  );
+}
+
+export const WithAssignees: Story = {
+  name: 'With assignees',
+  args: { assignees: assignees(4) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(termsOf(canvasElement)[0]).toBe('Assignees');
+    await expect(
+      canvas.getByText('Assignees').nextElementSibling,
+    ).toHaveTextContent(
+      /^Ada Example \(@ada\), @bob-the-very-long-login-of-a-builder, @Cyd, Dee Sample \(@dee\)$/,
+    );
+  },
+};
+
+export const WithoutAssignee: Story = {
+  name: 'Without assignee',
+  args: { assignees: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(termsOf(canvasElement)).toEqual([
+      'Assignees',
+      'Pull request',
+      'Checks',
+      'Labels',
+      'Reworked',
+    ]);
+    await expect(
+      canvas.getByText('Assignees').nextElementSibling,
+    ).toHaveTextContent(/^None$/);
+  },
+};
+
+export const AssigneesNotCollected: Story = {
+  name: 'Assignees of an issue not collected',
+  args: { assignees: null },
+  play: async ({ canvasElement }) => {
+    await expect(termsOf(canvasElement)).not.toContain('Assignees');
+    await expect(termsOf(canvasElement)[0]).toBe('Pull request');
   },
 };
 

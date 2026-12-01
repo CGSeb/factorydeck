@@ -1,6 +1,11 @@
 import { Fragment, type ReactElement, type ReactNode } from 'react';
-import type { ChecksSummary, RequestState } from '../../git-host/types.ts';
+import type {
+  ChecksSummary,
+  IssueAssignee,
+  RequestState,
+} from '../../git-host/types.ts';
 import { MISSING, formatCount } from '../format.ts';
+import { assigneesFullText } from './assignees.ts';
 import { Aside } from './Aside.tsx';
 import { type ChartSegment, wholePercent } from './chart-math.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
@@ -47,6 +52,7 @@ export interface IssueSummaryProps {
   labels: string[] | null;
   reworked: boolean | null;
   frictions?: SummaryFrictions | undefined;
+  assignees?: readonly IssueAssignee[] | null | undefined;
   lead?: ReactNode;
   renderLink?: RenderLink;
 }
@@ -99,29 +105,46 @@ function SerenityFigure({
   );
 }
 
+function PullRequestValue({
+  pullRequest,
+}: {
+  pullRequest: SummaryPullRequest;
+}): ReactElement {
+  return (
+    <>
+      <a href={pullRequest.url} target="_blank" rel="noreferrer">
+        #{pullRequest.number}
+      </a>{' '}
+      {requestStateText(pullRequest).text}
+    </>
+  );
+}
+
+type DetailsProps = Pick<
+  IssueSummaryProps,
+  'pullRequest' | 'checks' | 'labels' | 'reworked' | 'frictions'
+> & {
+  assignees: readonly IssueAssignee[] | null;
+  renderLink: RenderLink;
+};
+
 function Details({
+  assignees,
   pullRequest,
   checks,
   labels,
   reworked,
   frictions,
   renderLink,
-}: Pick<
-  IssueSummaryProps,
-  'pullRequest' | 'checks' | 'labels' | 'reworked' | 'frictions'
-> & { renderLink: RenderLink }): ReactElement | null {
-  const rows: { term: string; value: ReactElement | string }[] = [];
+}: DetailsProps): ReactElement | null {
+  const rows: { term: string; value: ReactElement | string }[] =
+    assignees === null
+      ? []
+      : [{ term: 'Assignees', value: assigneesFullText(assignees) }];
   if (pullRequest !== null) {
     rows.push({
       term: 'Pull request',
-      value: (
-        <>
-          <a href={pullRequest.url} target="_blank" rel="noreferrer">
-            #{pullRequest.number}
-          </a>{' '}
-          {requestStateText(pullRequest).text}
-        </>
-      ),
+      value: <PullRequestValue pullRequest={pullRequest} />,
     });
   }
   if (checks !== null) {
@@ -185,6 +208,7 @@ export function IssueSummary({
   labels,
   reworked,
   frictions,
+  assignees = null,
   lead,
   renderLink = renderAnchor,
 }: IssueSummaryProps): ReactElement {
@@ -219,6 +243,7 @@ export function IssueSummary({
         </div>
       </div>
       <Details
+        assignees={assignees}
         pullRequest={pullRequest}
         checks={checks}
         labels={labels}

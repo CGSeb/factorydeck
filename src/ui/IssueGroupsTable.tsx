@@ -6,6 +6,7 @@ import type {
   FeatureUsage,
 } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
+import { AssigneeList } from './components/AssigneeList.tsx';
 import { BugBadge } from './components/BugBadge.tsx';
 import {
   DataTable,
@@ -79,6 +80,7 @@ function IssueCell({
           <BugBadge />
         </>
       )}
+      <AssigneeList assignees={row.assignees} className="fd-issue-assignees" />
       {neverWorkedOn(row) && (
         <span className="fd-issue-no-session">No session yet</span>
       )}

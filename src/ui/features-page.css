@@ -50,6 +50,11 @@
   white-space: nowrap;
 }
 
+.fd-features-table .fd-issue-assignees {
+  display: block;
+  font-size: var(--fd-text-xs);
+}
+
 .fd-features-table .fd-issue-no-session {
   display: block;
   color: var(--fd-muted);
