@@ -10,7 +10,7 @@ import {
   remoteOfRoot,
 } from '../test/git-host.ts';
 import { githubData, outcomeContext } from '../test/outcome.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { collect } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -45,7 +45,7 @@ describe('reading the close and reopen events of issues already stored', () => {
         fixRead: true,
       });
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
@@ -65,7 +65,7 @@ describe('reading the close and reopen events of issues already stored', () => {
     expect(state?.read).toBe(true);
 
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     expect(

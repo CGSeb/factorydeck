@@ -10,7 +10,7 @@ import {
   type FakeGitHostData,
   writeFakeGitHostData,
 } from '../demo/fake-git-host.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import {
   T0,
   T1,
@@ -45,7 +45,7 @@ function withMilestone(number: number, milestone: number | null) {
 
 async function collectNow(): Promise<void> {
   const result = await collect(ctx.db(), {
-    ...(await fakeCollection()),
+    ...fakeCollectionInProcess(),
     now: () => new Date(T2),
   });
   expect(result.failures).toEqual([]);

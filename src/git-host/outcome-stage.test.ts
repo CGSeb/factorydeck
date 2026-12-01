@@ -21,7 +21,7 @@ import {
   outcomeContext,
   serenity,
 } from '../test/outcome.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { collect, collectSummary } from './collect.ts';
 
 const ctx = outcomeContext();
@@ -81,7 +81,7 @@ describe('issue stage', () => {
     const config = await readFile(file, 'utf8');
     await writeFile(file, config.replace('    review: agent:review\n', ''));
     const result = await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
     });
     expect(collectSummary(result)).toEqual([
       'Collected 0 projects: 0 issues and 0 pull or merge requests updated.',
@@ -128,7 +128,7 @@ describe('upgrade', () => {
         repository: 'example-org/example-app',
         syncedFrom: new Date(T2),
       });
-    await collect(ctx.db(), await fakeCollection());
+    await collect(ctx.db(), fakeCollectionInProcess());
     const [first] = await calls(root);
     expect(first?.args.join(' ')).not.toContain('updated:');
     expect(await outcomeOf(root, 1)).toMatchObject({

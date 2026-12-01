@@ -13,7 +13,14 @@ import {
   fakeGitHostCommands,
   fakeGitHostToken,
 } from './fake-git-host.ts';
-import type { HostCliResult, RunHostCli } from '../team/host-cli.ts';
+import {
+  CLI_OF,
+  type HostCliResult,
+  type RunHostCli,
+  type SandboxTarget,
+} from '../team/host-cli.ts';
+import { type RunCli, firstLine, withHostname } from '../git-host/command.ts';
+import { fakeCliAnswer } from './fake-git-host-answer.ts';
 
 export const FAKE_SECRET_KEY = Buffer.alloc(32, 7).toString('base64');
 
@@ -55,6 +62,48 @@ export async function fakeCollection(): Promise<{
     secretKey: secretKey(FAKE_SECRET_KEY),
     hostCli: { commands: await fakeGitHostCommands() },
     runHostCli: fakeHostCli,
+  };
+}
+
+/** Answers the reading calls of a collection like the spawned fake CLI, in this process. */
+export function fakeReaderCli(target: SandboxTarget): RunCli {
+  const cli = CLI_OF[target.gitHost];
+  return async (args) => {
+    const data = await fakeData(target.token);
+    if (data === undefined) throw new Error('Bad credentials (HTTP 401)');
+    const given = withHostname(args, target.host);
+    if (data.log !== undefined) {
+      await appendFile(
+        data.log,
+        `${JSON.stringify({ args: given, cwd: tmpdir(), factory: false, token: target.token })}\n`,
+      );
+    }
+    const answer = fakeCliAnswer(data, dirname(dirname(target.token)), given);
+    if ('hang' in answer) {
+      throw new Error(`${cli} hangs: only the spawned fake CLI can time out`);
+    }
+    if (answer.code !== 0) {
+      throw new Error(
+        firstLine(answer.stderr) || `${cli} failed with exit code 1`,
+      );
+    }
+    return JSON.parse(answer.stdout) as unknown;
+  };
+}
+
+/**
+ * Collection options that answer every git host call in this process: for tests that read what a
+ * collection stores. Tests of the CLI calls themselves use {@link fakeCollection}, which spawns the fake CLI.
+ */
+export function fakeCollectionInProcess(): {
+  secretKey: ReturnType<typeof secretKey>;
+  runHostCli: RunHostCli;
+  readerCli: (target: SandboxTarget) => RunCli;
+} {
+  return {
+    secretKey: secretKey(FAKE_SECRET_KEY),
+    runHostCli: fakeHostCli,
+    readerCli: fakeReaderCli,
   };
 }
 

@@ -14,7 +14,7 @@ import {
   remoteOfRoot,
   serenity,
 } from '../test/outcome.ts';
-import { fakeCollection } from '../demo/fake-git-host-token.ts';
+import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import { LABELS } from '../test/kind-seed.ts';
 import { collect } from './collect.ts';
 
@@ -196,7 +196,7 @@ describe('merged after a person', () => {
         autoMerge: true,
       });
     await collect(ctx.db(), {
-      ...(await fakeCollection()),
+      ...fakeCollectionInProcess(),
       now: () => new Date(T2),
     });
     const [first] = await calls(root);
