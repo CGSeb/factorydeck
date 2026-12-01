@@ -1,0 +1,150 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  bigserial,
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { account, cliConnection } from './auth-schema.ts';
+import { project } from './project-schema.ts';
+
+export const runner = pgTable(
+  'runner',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    connectionId: bigint('connection_id', { mode: 'number' })
+      .notNull()
+      .unique()
+      .references(() => cliConnection.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    instance: text().notNull(),
+    version: text().notNull(),
+    agents: text().array().notNull(),
+    labels: text().array().notNull(),
+    slots: integer().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check('runner_slots_check', sql`${table.slots} between 1 and 16`),
+  ],
+);
+
+export const job = pgTable(
+  'job',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    projectId: bigint('project_id', { mode: 'number' })
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    issueNumber: integer('issue_number').notNull(),
+    agent: text().notNull(),
+    state: text().notNull(),
+    createdBy: bigint('created_by', { mode: 'number' }).references(
+      () => account.id,
+      { onDelete: 'set null' },
+    ),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    queuedAt: timestamp('queued_at', { withTimezone: true }).notNull(),
+    cancelRequestedAt: timestamp('cancel_requested_at', {
+      withTimezone: true,
+    }),
+    cancelRequestedBy: bigint('cancel_requested_by', {
+      mode: 'number',
+    }).references(() => account.id, { onDelete: 'set null' }),
+    cancelReason: text('cancel_reason'),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    result: text(),
+    failure: text(),
+  },
+  (table) => [
+    check('job_issue_number_check', sql`${table.issueNumber} > 0`),
+    check(
+      'job_state_check',
+      sql`${table.state} in ('queued', 'running', 'succeeded', 'failed', 'cancelled')`,
+    ),
+    check(
+      'job_cancel_reason_check',
+      sql`char_length(${table.cancelReason}) <= 500`,
+    ),
+    check('job_result_check', sql`char_length(${table.result}) <= 4000`),
+    check('job_failure_check', sql`char_length(${table.failure}) <= 500`),
+    uniqueIndex('job_open_issue_unique')
+      .on(table.projectId, table.issueNumber)
+      .where(sql`${table.state} in ('queued', 'running')`),
+    index().on(table.state, table.queuedAt),
+    index().on(table.createdBy),
+    index().on(table.cancelRequestedBy),
+  ],
+);
+
+export const jobRun = pgTable(
+  'job_run',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    jobId: bigint('job_id', { mode: 'number' })
+      .notNull()
+      .references(() => job.id, { onDelete: 'cascade' }),
+    attempt: integer().notNull(),
+    runnerId: bigint('runner_id', { mode: 'number' }).references(
+      () => runner.id,
+      { onDelete: 'set null' },
+    ),
+    runnerName: text('runner_name').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    leaseExpiresAt: timestamp('lease_expires_at', {
+      withTimezone: true,
+    }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    outcome: text(),
+    exitCode: integer('exit_code'),
+    recordedBytes: integer('recorded_bytes').notNull().default(0),
+    recordingStopped: boolean('recording_stopped').notNull().default(false),
+  },
+  (table) => [
+    unique('job_run_job_attempt_unique').on(table.jobId, table.attempt),
+    check('job_run_attempt_check', sql`${table.attempt} >= 1`),
+    check(
+      'job_run_outcome_check',
+      sql`${table.outcome} in ('succeeded', 'failed', 'cancelled', 'idle', 'lost')`,
+    ),
+    check(
+      'job_run_ended_check',
+      sql`(${table.endedAt} is null) = (${table.outcome} is null)`,
+    ),
+    index().on(table.runnerId),
+  ],
+);
+
+export const jobEvent = pgTable(
+  'job_event',
+  {
+    runId: bigint('run_id', { mode: 'number' })
+      .notNull()
+      .references(() => jobRun.id, { onDelete: 'cascade' }),
+    sequence: integer().notNull(),
+    time: timestamp({ withTimezone: true }).notNull(),
+    kind: text().notNull(),
+    message: text().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.runId, table.sequence] }),
+    check('job_event_sequence_check', sql`${table.sequence} >= 1`),
+    check(
+      'job_event_kind_check',
+      sql`${table.kind} in ('text', 'action', 'failure', 'notice', 'summary')`,
+    ),
+    check(
+      'job_event_message_check',
+      sql`char_length(${table.message}) <= 4000`,
+    ),
+  ],
+);

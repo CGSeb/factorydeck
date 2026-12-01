@@ -101,6 +101,28 @@ describe('factory settings read through the git host', () => {
     expect(await outcomeOf(root, 2)).toMatchObject({ stage: 'open' });
   });
 
+  it('stores the first agent of agents.used, follows a change at the next run and keeps it when a read fails', async () => {
+    const { root, data } = await app();
+    const agent = async () =>
+      (await ctx.db().select().from(gitHostProject))[0]?.agent;
+    expect((await run()).failures).toEqual([]);
+    expect(await agent()).toBe('claude-code');
+
+    await writeFakeGitHostData(root, {
+      ...data,
+      remoteFactory: `${remoteWorkflow('github', 'wip')}\nagents:\n  used: [' Codex ', claude-code]\n`,
+    });
+    expect((await run()).failures).toEqual([]);
+    expect(await agent()).toBe('codex');
+
+    await writeFakeGitHostData(root, {
+      ...data,
+      remoteFactory: `${remoteWorkflow('GitLab', 'wip')}\nagents:\n  used: [gemini-cli]\n`,
+    });
+    expect((await run()).failures).toHaveLength(1);
+    expect(await agent()).toBe('codex');
+  });
+
   it('reports a missing secret key, a token it cannot decrypt and a bad token without collecting', async () => {
     const { root } = await app();
     await run();

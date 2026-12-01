@@ -10,6 +10,7 @@ import { readOffsets } from '../cli-ingest/offsets.ts';
 import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
+import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
 import {
@@ -119,6 +120,7 @@ function accountSources(
       ingest: (batch, sender) =>
         storeBatch(db, batch, sender, { lockWaitMs: harness.lockWaitMs }),
       offsets: (fileKeys) => readOffsets(db, fileKeys),
+      runners: runnerHeartbeats(db, () => harness.clock),
     },
   };
 }

@@ -10,6 +10,7 @@ import { readOffsets } from '../cli-ingest/offsets.ts';
 import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { pendingLogins } from '../cli-login/pending.ts';
+import { runnerHeartbeats } from '../runners/store.ts';
 import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
 import { listBugs } from '../bugs/query.ts';
@@ -110,6 +111,7 @@ function accountSources(
       connections: cliConnections(db),
       ingest: (batch, sender) => storeBatch(db, batch, sender),
       offsets: (fileKeys) => readOffsets(db, fileKeys),
+      runners: runnerHeartbeats(db),
     },
   };
 }
