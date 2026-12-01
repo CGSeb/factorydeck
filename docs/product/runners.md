@@ -1,6 +1,18 @@
 # Runners and jobs
 
-A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes the stored data and the route a runner calls; nothing about them is shown on screen yet.
+A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data and the route a runner calls; nothing about them is shown on screen yet.
+
+## Starting a runner
+
+> A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.
+
+On a Linux or macOS machine (on Windows, inside WSL, a container or a virtual machine) where the CLI is logged in to the instance, run:
+
+```
+factorydeck runner start https://deck.example.test --slots 2 --label gpu
+```
+
+It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then waits for jobs in the foreground until Ctrl-C or `SIGTERM`. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
 ## Runners
 

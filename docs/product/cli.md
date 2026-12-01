@@ -270,11 +270,57 @@ Removes only the task of FactoryDeck and prints `Schedule removed.`, or `No sche
 
 `factorydeck schedule` without `install` or `uninstall`, with another word, an extra argument or `--server` is a usage error (exit 2).
 
+### factorydeck runner start [\<url\>]
+
+Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` that this machine can run coding agents, then waits for jobs in the foreground. It uses the CLI login of that instance on this machine; `--server <url>` works as on the other commands.
+
+> A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.
+
+**Which instance.** Without `<url>` or `--server`, it uses the only instance of `credentials.json`. With none, it prints `Not logged in. Run factorydeck login <url>.` and exits 1; with several, it prints `Several instances: run factorydeck runner start <url>.`, then one origin per line, sorted, and exits 2. With a `<url>` this machine has no login for, it prints `Not logged in to <origin>. Run factorydeck login <origin>.` and exits 1. A `credentials.json` that cannot be read prints `Could not read <path>.` and exits 1. The login is read once, at start: a later `logout` or `login` on this machine is not picked up, and the next refused token stops the runner. The CLI reads no environment variable for the instance address; a container passes it as the `<url>` argument.
+
+**Windows.** Runners run on Linux or macOS. On Windows, after the usage errors and before reading any file, it prints `Runners run on Linux or macOS: use WSL, a container or a virtual machine.` and exits 2.
+
+**Options.** Other commands refuse them as an unknown option (exit 2).
+
+- `--slots <n>`: how many jobs it runs at once, from 1 to 16, default 1. Only decimal digits after trimming (leading zeros allowed); anything else (`1.5`, `+2`, `0x2`, an empty or missing value) prints `--slots must be a whole number from 1 to 16`, and `--slots` given twice prints `--slots can be given once`, both usage errors (exit 2).
+- `--label <name>`, repeatable: a label of this runner, stored by the instance. Each label is trimmed and lower-cased, then must start with a letter or digit, followed by at most 39 letters, digits, `.`, `_` or `-`; else it prints `--label must start with a letter or digit, then letters, digits, ., _ or -, at most 40` (exit 2). A label given twice is kept once, and the labels are sorted. More than 20 distinct labels prints `--label can be given at most 20 times` (exit 2).
+
+**Agents.** At start, it looks for `claude` on its `PATH` the way the shell does: empty entries are ignored, a relative entry is read from the current folder, and only a regular file with the execute bit counts (a folder, a broken link or a file that cannot be executed counts as not found, and the search goes on). Found, the runner reports the agent `claude-code`. It reports no other agent: only those the CLI has an adapter for. The agents are looked for once: installing one needs a restart of the runner.
+
+**Start.** Once the usage errors and the credentials are checked, it prints the warning above on stderr, then sends its first [heartbeat](runners.md#the-heartbeat) at once, with a random `instance` id made at start (24 characters, base64url), the CLI version, the agents, the labels and the slots. Its heartbeats carry `"start": true` until the first one that answers `200`, retries included; the later ones carry no `start`. After the first `200` it prints on stdout:
+
+```
+Runner ada-laptop connected to https://deck.example.test
+Agents: claude-code · Slots: 1 · Labels: arm64, gpu
+Waiting for jobs.
+```
+
+`ada-laptop` is the machine of the login in `credentials.json`. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. A `200` whose body cannot be read still counts as connected.
+
+**Next heartbeats.** Each next heartbeat goes `heartbeatSeconds` of the last answer after that answer arrived (an integer from 5 to 300; anything else counts as 30). It never sends one while another waits for its answer, and gives each request 15 seconds.
+
+**Refusals.** These lines go to stderr, and the runner exits 1, at start as later:
+
+| Answer                                                                                         | Line                                                                |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `401`                                                                                          | `Run factorydeck login <origin>`                                    |
+| `409` (another `runner start` with the same login took over) or `400`, with an `error` message | the server's message, such as `This runner was restarted elsewhere` |
+| `404`                                                                                          | `<origin> does not accept runners. Update the instance.`            |
+| any other answer, or a `400` or `409` without an `error` message                               | `Unexpected answer from <origin> (HTTP <status>).`                  |
+
+**Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage, and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
+
+**Stopping.** Ctrl-C or `SIGTERM` stops it, also before the first heartbeat: a heartbeat still waiting for its answer is abandoned, nothing is sent to the server, and it prints `Runner stopped.` on stdout and exits 0. A second Ctrl-C exits at once with code 130. The instance shows the runner as not responding 90 seconds after its last heartbeat.
+
+Its lines carry no timestamp (Docker and the system journal add their own). Like every command, it reads and writes nothing in a project folder.
+
+`factorydeck runner` without an action prints `Missing runner action: start.`, and another word prints `Unknown runner action: <word>.`; both are usage errors (exit 2).
+
 ### Help and exit codes
 
 `factorydeck --help` prints `Usage: factorydeck <command> [options]` and one line per command and for `--server`; `factorydeck <command> --help` describes the command. Both go to stdout with exit 0.
 
-Exit codes: 0 success, 1 failure, 2 usage error. A usage error (an unknown command or option, a missing or extra argument, an invalid URL) is checked first, before any file or server is read, and wins over `--help`: `factorydeck login not-a-url --help` is a usage error, while `factorydeck login --help` without a URL prints the help. An unknown command prints the help, and no command at all prints the help on stderr, both with exit 2. Ctrl-C exits with code 130 and saves nothing.
+Exit codes: 0 success, 1 failure, 2 usage error. A usage error (an unknown command or option, a missing or extra argument, an invalid URL) is checked first, before any file or server is read, and wins over `--help`: `factorydeck login not-a-url --help` is a usage error, while `factorydeck login --help` without a URL prints the help. An unknown command prints the help, and no command at all prints the help on stderr, both with exit 2. Ctrl-C exits with code 130 and saves nothing, except on a [runner](#factorydeck-runner-start-url), which it stops.
 
 Errors go to stderr and everything else to stdout, with no colour and no spinner, the same with or without a terminal.
 

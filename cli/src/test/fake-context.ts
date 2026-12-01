@@ -14,6 +14,7 @@ export interface FakeContext extends Context {
   launched: [string, string[]][];
   started: string[][];
   clock: number;
+  stopRunner: (() => void) | undefined;
 }
 
 export interface Ran {
@@ -34,6 +35,11 @@ export async function fakeContext(): Promise<FakeContext> {
     launched: [],
     started: [],
     clock: Date.UTC(2026, 0, 2, 3, 4, 5),
+    stopRunner: undefined,
+    runnerTimeoutMs: 2_000,
+    onStop: (stop) => {
+      context.stopRunner = stop;
+    },
     env: { FACTORYDECK_CLI_HOME: home },
     platform: 'darwin',
     homedir: root,

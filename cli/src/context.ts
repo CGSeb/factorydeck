@@ -30,7 +30,9 @@ export interface Context extends HomeSource, BrowserSource, Http {
   uid: number;
   hostname: string;
   now: () => number;
-  sleep: (ms: number) => Promise<void>;
+  sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
+  runnerTimeoutMs: number;
+  onStop: (stop: () => void) => void;
   launch: Launch;
   startBackground: (args: string[]) => Promise<void>;
   drainInput: () => Promise<void>;
