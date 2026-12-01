@@ -123,15 +123,16 @@ describe('collecting the milestones of a GitHub repository', () => {
     ]);
   });
 
-  it('shows a renamed, closed, rescheduled or deleted milestone at the next run, with no issue update', async () => {
+  it('shows a renamed, closed, reopened, rescheduled or deleted milestone at the next run, with no issue update', async () => {
     const data: FakeGitHostData = githubData(
-      [withMilestone(1, 1), withMilestone(2, 2), withMilestone(3, 3)],
+      [1, 2, 3, 4].map((number) => withMilestone(number, number)),
       [],
       {
         milestones: [
           ghMilestone(1, '2.1'),
           ghMilestone(2, '2.2', { due_on: '2026-12-01T00:00:00Z' }),
           ghMilestone(3, '2.3'),
+          ghMilestone(4, '2.0', { state: 'closed' }),
         ],
       },
     );
@@ -142,6 +143,7 @@ describe('collecting the milestones of a GitHub repository', () => {
       milestones: [
         ghMilestone(1, '2.1 final', { state: 'closed' }),
         ghMilestone(2, '2.2', { due_on: '2026-12-20T00:00:00Z' }),
+        ghMilestone(4, '2.0'),
       ],
       log: join(root, 'calls.log'),
     });
@@ -155,13 +157,15 @@ describe('collecting the milestones of a GitHub repository', () => {
     expect(await storedMilestones()).toEqual([
       { id: 1, title: '2.1 final', state: 'closed', dueOn: null },
       { id: 2, title: '2.2', state: 'open', dueOn: '2026-12-20' },
+      { id: 4, title: '2.0', state: 'open', dueOn: null },
     ]);
-    const keys = [1, 2, 3].map((number) => ({ project: root, number }));
+    const keys = [1, 2, 3, 4].map((number) => ({ project: root, number }));
     const lookup = await lookupMilestones(ctx.db(), keys);
     expect(keys.map(lookup)).toEqual([
       { title: '2.1 final', state: 'closed', dueOn: null },
       { title: '2.2', state: 'open', dueOn: '2026-12-20' },
       null,
+      { title: '2.0', state: 'open', dueOn: null },
     ]);
     const [deleted] = await ctx
       .db()
