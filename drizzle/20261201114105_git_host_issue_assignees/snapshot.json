@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7accc49c-06da-4a70-9ecd-d6e9a665edc9",
+  "prevIds": [
+    "8f8f8e20-91bc-49a8-b0e7-bb7f9412dce2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_issue",
+        "assignees"
+      ],
+      "writes": [
+        "s|col|public.git_host_issue.assignees",
+        "n|col|public.git_host_issue.assignees",
+        "e|col|public.git_host_issue.assignees"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "assignees_read"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.assignees_read",
+        "n|col|public.git_host_project.assignees_read",
+        "e|col|public.git_host_project.assignees_read"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_issue",
+        "name": "assignees",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "assignees_read",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

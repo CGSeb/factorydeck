@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { StageLabels } from '../git-host/outcome.ts';
 import type {
+  IssueAssignee,
   LabelChange,
   SerenityReport,
   StateEvent,
@@ -40,6 +41,7 @@ export const gitHostIssue = pgTable(
     remote: text().notNull(),
     ...issueColumns(),
     milestone: integer(),
+    assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
   },
   (table) => [primaryKey({ columns: [table.remote, table.number] })],
 );
@@ -98,6 +100,7 @@ export const gitHostProject = pgTable('git_host_project', {
   remote: text().primaryKey(),
   ...gitHostSettingColumns(),
   milestonesRead: boolean('milestones_read').notNull().default(false),
+  assigneesRead: boolean('assignees_read').notNull().default(false),
 });
 
 export const gitHostRun = pgTable('git_host_run', {

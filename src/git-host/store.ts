@@ -33,6 +33,7 @@ export interface ProjectState {
   stateEventsRead: boolean;
   bodyClosesRead: boolean;
   milestonesRead: boolean;
+  assigneesRead: boolean;
 }
 
 function isGitHost(value: string | null): value is GitHostName {
@@ -58,6 +59,7 @@ export async function projectState(
     stateEventsRead: row.stateEventsRead,
     bodyClosesRead: row.bodyClosesRead,
     milestonesRead: row.milestonesRead,
+    assigneesRead: row.assigneesRead,
   };
 }
 
@@ -150,6 +152,7 @@ const EXCLUDED_ISSUE = {
   stateEvents: sql`excluded.state_events`,
   needsSpec: sql`excluded.needs_spec`,
   milestone: sql`excluded.milestone`,
+  assignees: sql`excluded.assignees`,
 };
 
 const EXCLUDED_REQUEST = {
@@ -258,6 +261,7 @@ export async function saveSuccess(
       stateEventsRead: true,
       bodyClosesRead: true,
       milestonesRead: true,
+      assigneesRead: true,
     };
     await tx
       .insert(gitHostProject)
