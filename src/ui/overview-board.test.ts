@@ -26,6 +26,7 @@ function row(
     ...found(APP, number, `Issue ${String(number)}`),
     outcome: stage === null ? null : outcome(stage, null),
     lastAt,
+    allTime: { sessions: lastAt === null ? 0 : 1, lastAt },
     sessions: 1,
     apiCalls: 10,
     tokens: 1_000,
@@ -91,7 +92,7 @@ describe('boardColumns', () => {
     expect(working?.cards[0]).not.toHaveProperty('counts');
   });
 
-  it('shows the time of the last activity on a card, and none without a call', () => {
+  it('shows the time of the latest call on a card, and none without a session', () => {
     const rows = [
       row(1, 'working', '2026-01-10T11:58:00.000Z'),
       row(2, 'working', null),
@@ -101,10 +102,12 @@ describe('boardColumns', () => {
       at: '2026-01-10T11:58:00.000Z',
       text: '2 min ago',
     });
+    expect(cards?.[0]?.sessions).toBe(1);
     expect(cards?.[1]?.activity).toBeUndefined();
+    expect(cards?.[1]?.sessions).toBe(0);
   });
 
-  it('shows the 5 latest issues, ties broken by the highest number, and counts the rest', () => {
+  it('shows the 5 issues with the latest session, ties broken by the highest number, and counts the rest', () => {
     const rows = [
       row(1, 'working', '2026-01-01T00:00:00.000Z'),
       row(2, 'working', '2026-01-05T00:00:00.000Z'),

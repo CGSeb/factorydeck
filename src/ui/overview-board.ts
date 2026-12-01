@@ -18,7 +18,7 @@ import { STAGE_GROUPS, type StageGroup } from './components/StageDot.tsx';
 import { totalTokens } from './components/token-amount.ts';
 import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
-import { STAGE_PARAM, groupOf, sortRows } from './features-list.ts';
+import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
 import { KIND_PARAM } from './kind-filter.ts';
 import { isEnough } from './components/stats-math.ts';
@@ -27,6 +27,8 @@ import { byTokensDescending, colorsOfRoles } from './roles-view.ts';
 import type { SkillFilters } from './skills-api.ts';
 
 export const BOARD_CARD_LIMIT = 5;
+
+export const NO_ISSUE_TEXT = 'No issue to show in this period.';
 
 export type BoardColumn = Omit<StageColumnProps, 'renderLink'>;
 
@@ -83,6 +85,45 @@ export function cardBadge(
     : BADGES[group](row);
 }
 
+const READY_ORDER: readonly IssueStage[] = [
+  'ready',
+  'needs-spec',
+  'blocked',
+  'open',
+];
+
+function stageRank(row: FeatureRow, group: StageGroup): number {
+  if (group !== 'ready') return 0;
+  const rank = READY_ORDER.indexOf(row.outcome?.stage ?? 'open');
+  return rank === -1 ? READY_ORDER.length : rank;
+}
+
+function allTimeLast(row: FeatureRow): number | null {
+  if (row.allTime.sessions === 0 || row.allTime.lastAt === null) return null;
+  const time = Date.parse(row.allTime.lastAt);
+  return Number.isNaN(time) ? null : time;
+}
+
+function latestFirst(left: number | null, right: number | null): number {
+  if (left === null || right === null) {
+    return left === right ? 0 : left === null ? 1 : -1;
+  }
+  return right - left;
+}
+
+export function boardOrder(
+  rows: readonly FeatureRow[],
+  group: StageGroup,
+): FeatureRow[] {
+  return [...rows].sort(
+    (left, right) =>
+      stageRank(left, group) - stageRank(right, group) ||
+      latestFirst(allTimeLast(left), allTimeLast(right)) ||
+      right.number - left.number ||
+      left.project.localeCompare(right.project),
+  );
+}
+
 export function boardColumns(
   list: FeatureList,
   filters: SkillFilters,
@@ -92,9 +133,9 @@ export function boardColumns(
   const showProject = filters.project === undefined;
   const colors = projectColors(list.projects.map(({ project }) => project));
   return STAGE_GROUPS.map((group): BoardColumn => {
-    const members = sortRows(
+    const members = boardOrder(
       list.rows.filter((row) => groupOf(row) === group),
-      'last',
+      group,
     );
     const shown = members.slice(0, BOARD_CARD_LIMIT);
     return {
@@ -146,6 +187,7 @@ function cardOf(
   { showProject, colors, now }: CardContext,
 ): StageColumnCard {
   const badge = withBugBadge(row, cardBadge(row));
+  const { sessions, lastAt } = row.allTime;
   return {
     issue: {
       project: row.project,
@@ -159,11 +201,10 @@ function cardOf(
       href: featurePath(row, filters),
     },
     ...(badge === undefined ? {} : { badge }),
-    ...(row.lastAt === null
+    ...(lastAt === null || sessions === 0
       ? {}
-      : {
-          activity: { at: row.lastAt, text: formatActivity(row.lastAt, now) },
-        }),
+      : { activity: { at: lastAt, text: formatActivity(lastAt, now) } }),
+    sessions,
     showProject,
   };
 }

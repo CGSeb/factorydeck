@@ -9,7 +9,7 @@ import {
   weekOverview,
 } from './fixtures.ts';
 import { flowIssues, flowLoaderOf, flowOf } from './flow-fixtures.ts';
-import { unmergedFeatures } from './overview-fixtures.ts';
+import { idleBoardFeatures, unmergedFeatures } from './overview-fixtures.ts';
 import {
   address,
   column,
@@ -155,7 +155,7 @@ export const FewMergedWithAgentWork: Story = {
   },
 };
 
-export const NoActivity: Story = {
+export const NoIssueInPeriod: Story = {
   args: {
     loadOverview: fixedLoader(() =>
       okResponse({ ...emptyOverview, merged: { feature: 2, bug: 0 } }),
@@ -170,7 +170,9 @@ export const NoActivity: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText('No activity in this period.');
+    const board = await canvas.findByRole('region', { name: 'Board' });
+    await within(board).findByText('No issue to show in this period.');
+    await expect(canvas.queryByText('No activity in this period.')).toBeNull();
     await waitFor(async () =>
       expect(await title(canvasElement)).toHaveTextContent(
         /^2 issues merged for 0Cost.* tokens$/,
@@ -179,7 +181,7 @@ export const NoActivity: Story = {
     await expect(
       canvas.queryByRole('button', { name: 'Where the tokens went' }),
     ).toBeNull();
-    await expect(canvas.queryByRole('region', { name: 'Board' })).toBeNull();
+    await expect(within(board).queryByRole('article')).toBeNull();
     const health = section(canvasElement, /^Health$/);
     await expect(
       within(health).getAllByText('Not enough data').length,
@@ -187,6 +189,26 @@ export const NoActivity: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'Needs a person' }),
     ).toBeVisible();
+  },
+};
+
+export const OpenIssuesWithoutCall: Story = {
+  name: 'Open issues without a call in the period',
+  args: {
+    loadOverview: fixedLoader(() =>
+      okResponse({ ...emptyOverview, merged: { feature: 0, bug: 0 } }),
+    ),
+    loadFeatures: featuresLoaderOf(idleBoardFeatures),
+    loadRoles: rolesLoader([]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const ready = await waitFor(() => column(canvasElement, 'Ready'));
+    await expect(within(ready).getAllByText('No session yet')).toHaveLength(2);
+    await expect(
+      within(column(canvasElement, 'Working')).getByText(/^2 sessions ·/),
+    ).toBeVisible();
+    await expect(canvas.queryByText('No activity in this period.')).toBeNull();
   },
 };
 

@@ -90,6 +90,10 @@
   white-space: nowrap;
 }
 
+.fd-issue-card-time[data-muted] {
+  color: var(--fd-muted);
+}
+
 .fd-stage-column-cards {
   display: flex;
   flex-direction: column;

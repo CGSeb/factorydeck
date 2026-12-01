@@ -4,7 +4,6 @@ import type { RoleList } from '../roles/types.ts';
 import type { AutonomyResponse, FlowResponse } from '../stats/types.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
-import { StatusLine } from './components/StatusLine.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { totalTokens } from './components/token-amount.ts';
 import { type LoadFeatures, loadKindList } from './features-api.ts';
@@ -212,8 +211,6 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
   const now = useNow(props.now);
   const data = useOverviewData(props, filters);
   const { overview, features, roles, autonomy, quality, flow, waiting } = data;
-  const noActivity =
-    typeof overview !== 'string' && overview.totals.apiCalls === 0;
   return (
     <div className="fd-overview">
       <Header
@@ -241,17 +238,13 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         now={now}
         renderLink={renderRouterLink}
       />
-      {noActivity ? (
-        <StatusLine>No activity in this period.</StatusLine>
-      ) : (
-        <OverviewBoard
-          features={features}
-          filters={filters}
-          kind={data.kind}
-          onKindChange={data.setKind}
-          now={now}
-        />
-      )}
+      <OverviewBoard
+        features={features}
+        filters={filters}
+        kind={data.kind}
+        onKindChange={data.setKind}
+        now={now}
+      />
       {tokensOpen && (
         <TokensDialog
           overview={overview}

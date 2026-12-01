@@ -14,6 +14,7 @@ function row(
     ...found(APP, number, `Issue ${String(number)}`),
     outcome: outcome(stage, null),
     lastAt,
+    allTime: { sessions: 1, lastAt },
     sessions: 1,
     apiCalls: 10,
     tokens: 1_000,

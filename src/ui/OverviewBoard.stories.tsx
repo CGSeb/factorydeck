@@ -7,6 +7,7 @@ import {
   bugBoardFeatures,
   fullBoardFeatures,
   inReviewFeatures,
+  readyStageFeatures,
 } from './overview-fixtures.ts';
 
 const meta = {
@@ -123,5 +124,44 @@ export const Loading: Story = {
   args: { features: 'loading' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+  },
+};
+
+function cardTexts(column: HTMLElement): string[] {
+  return Array.from(column.querySelectorAll('article'), (card) =>
+    (card.querySelector('.fd-issue-card-title')?.textContent ?? '').trim(),
+  );
+}
+
+export const ReadyMixingStages: Story = {
+  name: 'Ready mixing the four stages',
+  args: { features: featureList(readyStageFeatures, null) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const ready = canvas.getByRole('region', { name: /^Ready/ });
+    await expect(cardTexts(ready)).toEqual([
+      '#94 Bulk tags',
+      '#93 Search box',
+      '#92 Team roles',
+      '#91 Rate limit page',
+      '#90 Webhook retries',
+    ]);
+    await expect(within(ready).getByText('Needs spec')).toBeVisible();
+    await expect(within(ready).getByText('Blocked')).toBeVisible();
+    await expect(within(ready).getByText('Open')).toBeVisible();
+    await expect(within(ready).getAllByText('No session yet')).toHaveLength(2);
+    await expect(within(ready).getByText(/^2 sessions ·/)).toBeVisible();
+  },
+};
+
+export const EmptyBoard: Story = {
+  name: 'Empty board',
+  args: { features: featureList([], null) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('No issue to show in this period.'),
+    ).toBeVisible();
+    await expect(canvas.queryByRole('article')).toBeNull();
   },
 };

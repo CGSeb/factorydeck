@@ -7,7 +7,7 @@ import { noKindText, shownKind } from './kind-filter.ts';
 import { KindFilter } from './KindFilter.tsx';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { boardColumns, isBoardEmpty } from './overview-board.ts';
+import { NO_ISSUE_TEXT, boardColumns, isBoardEmpty } from './overview-board.ts';
 import type { SkillFilters } from './skills-api.ts';
 import type { Block } from './TokensDialog.tsx';
 import './overview-page.css';
@@ -32,8 +32,12 @@ function BoardColumns({
   now: Date;
 }): ReactElement {
   const columns = boardColumns(features, filters, now, kind);
-  if (kind !== null && isBoardEmpty(columns)) {
-    return <StatusLine>{noKindText(kind)}</StatusLine>;
+  if (isBoardEmpty(columns)) {
+    return (
+      <StatusLine>
+        {kind === null ? NO_ISSUE_TEXT : noKindText(kind)}
+      </StatusLine>
+    );
   }
   return (
     <div className="fd-overview-board">
