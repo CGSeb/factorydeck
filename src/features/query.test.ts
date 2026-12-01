@@ -44,6 +44,7 @@ describe('listFeatures', () => {
       `${LIB}#7`,
       `${APP}#9`,
       `${APP}#99`,
+      `${APP}#10`,
     ]);
     expect(rows[0]).toEqual({
       key: `${APP}#7`,
@@ -116,6 +117,7 @@ describe('listFeatures', () => {
       [`${APP}#9`]: 'feature',
       [`${APP}#99`]: null,
       [`${LIB}#7`]: null,
+      [`${APP}#10`]: 'feature',
     });
     expect(list.noWorkItem).not.toHaveProperty('kind');
     expect(list.totals).not.toHaveProperty('kind');
@@ -124,7 +126,7 @@ describe('listFeatures', () => {
   it('counts the kinds and tells whether the selection has bug tickets', async () => {
     const list = await listFeatures(db, week, DEFAULT_CONFIG);
     expect(list.bugTickets).toBe(true);
-    expect(list.kinds).toEqual({ feature: 2, bug: 1 });
+    expect(list.kinds).toEqual({ feature: 3, bug: 1 });
     const app = await listFeatures(
       db,
       { ...week, project: APP },
@@ -165,7 +167,7 @@ describe('listFeatures', () => {
     );
     expect(
       features.rows.map((row) => row.number).sort((a, b) => a - b),
-    ).toEqual([7, 9]);
+    ).toEqual([7, 9, 10]);
     expect(features.rows.every((row) => row.project === APP)).toBe(true);
     expect(features.merged).toMatchObject({ issues: 1, withoutPerson: 1 });
   });

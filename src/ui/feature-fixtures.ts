@@ -30,7 +30,10 @@ export function found(
   project: string,
   number: number,
   title: string,
-): Pick<FeatureRow, 'project' | 'projectName' | 'number' | 'issue' | 'kind'> {
+): Pick<
+  FeatureRow,
+  'project' | 'projectName' | 'number' | 'issue' | 'kind' | 'allTime'
+> {
   return {
     project,
     projectName: nameOf(project),
@@ -41,6 +44,7 @@ export function found(
       url: `https://github.com/example-org/example-app/issues/${String(number)}`,
     },
     kind: 'feature',
+    allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
   };
 }
 
@@ -82,6 +86,7 @@ export const someFeatures: FeatureRow[] = [
     number: 28,
     issue: { status: 'not-collected' },
     kind: null,
+    allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
     sessions: 1,
@@ -110,6 +115,7 @@ export const someFeatures: FeatureRow[] = [
     number: 99,
     issue: { status: 'not-found' },
     kind: null,
+    allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
     sessions: 1,
