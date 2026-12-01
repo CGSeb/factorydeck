@@ -1,4 +1,4 @@
-import type { FeatureRow } from '../features/types.ts';
+import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import { roleColors } from './design/palette.ts';
 import type { SortOption } from './components/SortSelect.tsx';
@@ -98,6 +98,20 @@ export function withListParams(
   if (stage === null) next.delete(STAGE_PARAM);
   else next.set(STAGE_PARAM, stage);
   return next;
+}
+
+export function neverWorkedOn(row: Pick<FeatureRow, 'allTime'>): boolean {
+  return row.allTime.sessions === 0;
+}
+
+export function hasNoActivity(
+  list: Pick<FeatureList, 'rows' | 'kinds' | 'totals'>,
+): boolean {
+  return (
+    list.rows.length === 0 &&
+    list.kinds.feature + list.kinds.bug === 0 &&
+    list.totals.apiCalls === 0
+  );
 }
 
 export function groupOf(row: FeatureRow): ListGroup {

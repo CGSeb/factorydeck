@@ -25,6 +25,7 @@ import {
   LIST_GROUP_LABELS,
   type ListGroup,
   groupRows,
+  neverWorkedOn,
   rowRoleColors,
 } from './features-list.ts';
 import { MISSING, formatCount } from './format.ts';
@@ -77,6 +78,9 @@ function IssueCell({
           {' '}
           <BugBadge />
         </>
+      )}
+      {neverWorkedOn(row) && (
+        <span className="fd-issue-no-session">No session yet</span>
       )}
     </th>
   );
@@ -152,17 +156,21 @@ function IssueRow({
         </td>
       )}
       <td>
-        <div className="fd-split-cell">
-          <SplitBar
-            label={`Tokens by role for #${String(row.number)}`}
-            height="thin"
-            segments={row.roles.map((share) => ({
-              label: share.role,
-              value: share.tokens,
-              color: roleColors.get(share.role) ?? 'var(--fd-line)',
-            }))}
-          />
-        </div>
+        {row.roles.length === 0 ? (
+          MISSING
+        ) : (
+          <div className="fd-split-cell">
+            <SplitBar
+              label={`Tokens by role for #${String(row.number)}`}
+              height="thin"
+              segments={row.roles.map((share) => ({
+                label: share.role,
+                value: share.tokens,
+                color: roleColors.get(share.role) ?? 'var(--fd-line)',
+              }))}
+            />
+          </div>
+        )}
       </td>
       <td className={NUMERIC_CELL}>{formatCount(row.sessions)}</td>
       <td className={NUMERIC_CELL}>

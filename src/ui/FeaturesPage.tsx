@@ -15,6 +15,7 @@ import {
   type FeatureSortKey,
   featureSortOf,
   groupOf,
+  hasNoActivity,
   stageItems,
   stageOf,
   summaryText,
@@ -114,7 +115,7 @@ function FeaturesContent({
   list: FeatureList;
   view: ListView;
 } & ListSetters): ReactElement {
-  if (list.totals.apiCalls === 0) {
+  if (hasNoActivity(list)) {
     return <StatusLine>No activity in this period.</StatusLine>;
   }
   const kind = shownKind(list, view.kind);

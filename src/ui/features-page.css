@@ -50,6 +50,13 @@
   white-space: nowrap;
 }
 
+.fd-features-table .fd-issue-no-session {
+  display: block;
+  color: var(--fd-muted);
+  font-size: var(--fd-text-xs);
+  font-weight: 500;
+}
+
 .fd-split-cell {
   width: 150px;
 }
