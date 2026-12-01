@@ -8,7 +8,9 @@ import { usageOverview } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import {
   APP,
+  BUILD_AT,
   LIB,
+  ORCHESTRATION_AT,
   ago,
   seedCollectedIssues,
 } from '../test/collected-issues.ts';
@@ -131,6 +133,17 @@ describe('/api/features with collected issues', () => {
     const eight = row(list.rows, APP, 8);
     expect(eight.sessions).toBe(1);
     expect(eight.allTime.sessions).toBe(2);
+  });
+
+  it('leaves the orchestration share out of the all-time figures', async () => {
+    const list = await features('period=7d');
+    const eight = row(list.rows, APP, 8);
+    expect(eight.orchestrationCostUsd).toBeGreaterThan(0);
+    expect(eight.allTime).toEqual({
+      sessions: 2,
+      lastAt: BUILD_AT.toISOString(),
+    });
+    expect(eight.allTime.lastAt).not.toBe(ORCHESTRATION_AT.toISOString());
   });
 
   it('leaves out an open issue whose request merged into another branch before the period', async () => {

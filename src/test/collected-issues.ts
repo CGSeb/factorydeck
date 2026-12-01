@@ -18,6 +18,9 @@ let request = 0;
 
 export const ago = (days: number): Date => new Date(Date.now() - days * DAY);
 
+export const BUILD_AT = ago(1);
+export const ORCHESTRATION_AT = ago(0.9);
+
 function call(
   sessionId: string,
   subAgentId: string | null,
@@ -115,8 +118,8 @@ async function seedCalls(db: Database): Promise<void> {
   await db
     .insert(apiCall)
     .values([
-      call('s1', null, ago(1)),
-      call('s1', 'a1', ago(1), 300_000),
+      call('s1', null, ORCHESTRATION_AT),
+      call('s1', 'a1', BUILD_AT, 300_000),
       call('s2', 'b1', ago(30)),
       call('s2', 'b2', ago(31)),
       call('s3', 'c1', ago(1)),
