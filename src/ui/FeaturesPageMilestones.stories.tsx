@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { chooseOption, optionTexts } from './components/select-test.ts';
-import { featuresLoaderOf } from './feature-fixtures.ts';
+import {
+  featureList,
+  featuresLoaderOf,
+  featuresResponse,
+} from './feature-fixtures.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
 import { address, ready, routed, rowHeaders } from './features-story.ts';
@@ -123,6 +127,41 @@ export const EmptyMilestone: Story = {
     await expect(canvas.queryByRole('table')).toBeNull();
     await expect(milestoneSelect(canvasElement)).toHaveTextContent('3.0 (0)');
     await expect(canvas.getByText('0 issues')).toBeVisible();
+  },
+};
+
+function idleLoader(): LoadFeatures {
+  return () =>
+    Promise.resolve(
+      featuresResponse({
+        ...featureList([], null, { bugTickets: true }),
+        milestones: [
+          { title: '2.1', state: 'open', dueOn: '2026-02-15', issues: 0 },
+        ],
+      }),
+    );
+}
+
+export const EmptyMilestoneInAnIdlePeriod: Story = {
+  parameters: { entry: '/features?period=today&milestone=2.1' },
+  args: { loadFeatures: idleLoader() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('No issue in this milestone.');
+    await expect(canvas.queryByText('No activity in this period.')).toBeNull();
+    await expect(milestoneSelect(canvasElement)).toHaveTextContent('2.1 (0)');
+  },
+};
+
+export const IdlePeriodWithoutMilestone: Story = {
+  parameters: { entry: '/features?period=today' },
+  args: { loadFeatures: idleLoader() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('No activity in this period.');
+    await expect(
+      canvas.queryByRole('combobox', { name: 'Milestone' }),
+    ).toBeNull();
   },
 };
 
