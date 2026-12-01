@@ -26,7 +26,7 @@ const FULL_SPLIT = [
 function boardRow(
   base: Pick<
     FeatureRow,
-    'project' | 'projectName' | 'number' | 'issue' | 'kind'
+    'project' | 'projectName' | 'number' | 'issue' | 'kind' | 'milestone'
   >,
   stage: IssueOutcome['stage'] | null,
   figures: {
@@ -125,6 +125,7 @@ export const boardFeatures: FeatureRow[] = [
       number: 70,
       issue: { status: 'not-found' },
       kind: null,
+      milestone: null,
     },
     null,
     { lastAt: '2026-01-06T12:00:00.000Z', sessions: 1, tokens: 90_000 },
@@ -136,6 +137,7 @@ export const boardFeatures: FeatureRow[] = [
       number: 12,
       issue: { status: 'not-collected' },
       kind: null,
+      milestone: null,
     },
     null,
     { lastAt: '2026-01-01T12:00:00.000Z', sessions: 1, tokens: 60_000 },

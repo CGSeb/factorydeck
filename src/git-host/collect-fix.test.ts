@@ -64,6 +64,11 @@ describe('reading the fix lines of reports already stored', () => {
       now: () => new Date(T2),
     });
     const later = await calls(root);
-    expect(later.at(-1)?.args.join(' ')).toContain('updated:');
+    expect(
+      later
+        .filter((call) => call.args[0] !== 'api')
+        .at(-1)
+        ?.args.join(' '),
+    ).toContain('updated:');
   });
 });

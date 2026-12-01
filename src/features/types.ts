@@ -1,10 +1,12 @@
 import type { BugFix, BugVersionSpan } from '../bugs/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type {
+  GitHostMilestone,
   IssueDetail,
   IssueOutcome,
   WorkItemIssue,
 } from '../git-host/types.ts';
+import type { MilestoneCount } from '../git-host/issue-milestones.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { Period, TokenCounts } from '../overview/types.ts';
 import type { SessionState } from '../sessions/types.ts';
@@ -46,6 +48,7 @@ export interface FeatureRow extends FeatureUsage {
   number: number;
   issue: WorkItemIssue;
   kind: IssueKind | null;
+  milestone: GitHostMilestone | null;
   outcome: IssueOutcome | null;
   lastAt: string | null;
   roles: FeatureRoleShare[];
@@ -79,6 +82,7 @@ export interface FeatureList {
   projects: ProjectOption[];
   bugTickets: boolean;
   kinds: KindCounts;
+  milestones: MilestoneCount[];
 }
 
 export interface FeatureQuery {
@@ -86,6 +90,7 @@ export interface FeatureQuery {
   timeZone: string;
   project?: string | undefined;
   kind?: IssueKind | undefined;
+  milestone?: string | undefined;
   now?: Date;
 }
 
@@ -128,6 +133,7 @@ export interface FeatureDetail {
   number: number;
   issue: WorkItemIssue;
   kind: IssueKind | null;
+  milestone: GitHostMilestone | null;
   fix: BugFix | null;
   version: BugVersionSpan | null;
   detail: IssueDetail | null;

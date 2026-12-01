@@ -1,10 +1,18 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectGitHost } from '../db/schema.ts';
-import { lookupOutcomes } from '../git-host/query.ts';
+import {
+  type MilestoneLookup,
+  foundMilestone,
+  lookupMilestones,
+  matchesMilestone,
+  milestoneCounts,
+  projectMilestones,
+} from '../git-host/issue-milestones.ts';
+import { type OutcomeLookup, lookupOutcomes } from '../git-host/query.ts';
 import { byCostDescending, periodStart } from '../overview/query.ts';
 import { withTokenCounts } from '../overview/tokens.ts';
-import { projectNames } from '../projects/names.ts';
+import { type ProjectNames, projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
 import {
@@ -176,6 +184,60 @@ function listedIssues(
   return [...issues.values()];
 }
 
+interface RowSources {
+  outcomeOf: OutcomeLookup;
+  milestoneOf: MilestoneLookup;
+  names: ProjectNames;
+  allTime: Allocation;
+}
+
+function featureRows(
+  issues: readonly IssueAccumulator[],
+  { outcomeOf, milestoneOf, names, allTime }: RowSources,
+): FeatureRow[] {
+  return issues
+    .map((issue) => {
+      const outcome = outcomeOf(issue);
+      return {
+        project: issue.project,
+        projectName: names.label(issue.project),
+        number: issue.number,
+        ...outcome,
+        milestone: foundMilestone(milestoneOf, issue, outcome.issue),
+        ...usageOf(issue),
+        lastAt: issue.lastAt,
+        roles: roleShares(issue),
+        allTime: allTimeOf(
+          allTime.issues.get(issueKey(issue.project, issue.number)),
+        ),
+      };
+    })
+    .sort(
+      byCostDescending(
+        (row) => `${row.project} ${String(row.number).padStart(12, '0')}`,
+      ),
+    );
+}
+
+interface Filtered {
+  inMilestone: FeatureRow[];
+  features: FeatureRow[];
+  ofKind: FeatureRow[];
+}
+
+function filtered(
+  all: FeatureRow[],
+  { kind, milestone }: FeatureQuery,
+): Filtered {
+  const byKind = (rows: FeatureRow[]): FeatureRow[] =>
+    kind === undefined ? rows : rows.filter((row) => row.kind === kind);
+  const inMilestone =
+    milestone === undefined
+      ? all
+      : all.filter((row) => matchesMilestone(row, milestone));
+  return { inMilestone, features: byKind(inMilestone), ofKind: byKind(all) };
+}
+
 export async function listFeatures(
   db: Database,
   query: FeatureQuery,
@@ -194,34 +256,16 @@ export async function listFeatures(
   ]);
   const allocation = allocate(config, rows, markers);
   const issues = listedIssues(allocation, collected);
-  const [outcomeOf, allTime] = await Promise.all([
+  const [outcomeOf, milestoneOf, milestones, allTime] = await Promise.all([
     lookupOutcomes(db, issues),
+    lookupMilestones(db, issues),
+    projectMilestones(db, query.project),
     window.startAt === null
       ? allocation
       : allTimeAllocation(db, config, markers, query.project),
   ]);
-  const all: FeatureRow[] = issues
-    .map((issue) => ({
-      project: issue.project,
-      projectName: names.label(issue.project),
-      number: issue.number,
-      ...outcomeOf(issue),
-      ...usageOf(issue),
-      lastAt: issue.lastAt,
-      roles: roleShares(issue),
-      allTime: allTimeOf(
-        allTime.issues.get(issueKey(issue.project, issue.number)),
-      ),
-    }))
-    .sort(
-      byCostDescending(
-        (row) => `${row.project} ${String(row.number).padStart(12, '0')}`,
-      ),
-    );
-  const features =
-    query.kind === undefined
-      ? all
-      : all.filter((row) => row.kind === query.kind);
+  const all = featureRows(issues, { outcomeOf, milestoneOf, names, allTime });
+  const { inMilestone, features, ofKind } = filtered(all, query);
   return {
     rows: features,
     noWorkItem:
@@ -230,7 +274,8 @@ export async function listFeatures(
     merged: mergedSummary(features, allocation),
     projects: names.options(),
     bugTickets,
-    kinds: kindCounts(all),
+    kinds: kindCounts(inMilestone),
+    milestones: milestoneCounts(milestones, ofKind),
   };
 }
 

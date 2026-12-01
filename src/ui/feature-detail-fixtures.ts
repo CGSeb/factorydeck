@@ -75,6 +75,7 @@ export const exportFeature: FeatureDetail = {
   number: 52,
   issue: { status: 'found', title: githubIssue.title, url: githubIssue.url },
   kind: 'feature',
+  milestone: null,
   fix: null,
   version: null,
   detail: mergedByPersonIssue,
@@ -180,6 +181,7 @@ export const uncollectedFeature: FeatureDetail = {
   number: 28,
   issue: { status: 'not-collected' },
   kind: null,
+  milestone: null,
   fix: null,
   version: null,
   detail: null,
@@ -284,11 +286,7 @@ export const idleFeature: FeatureDetail = {
 };
 
 export function featureResponse(feature: FeatureDetail): FeatureResponse {
-  return {
-    status: 'ok',
-    refreshSeconds: 3600,
-    feature,
-  };
+  return { status: 'ok', refreshSeconds: 3600, feature };
 }
 
 export function featureLoaderOf(

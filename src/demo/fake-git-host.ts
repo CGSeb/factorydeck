@@ -13,6 +13,7 @@ export const FakeGitHostSchema = z.object({
   issues: z.array(RowSchema),
   requests: z.array(RowSchema),
   labels: z.array(RowSchema).optional(),
+  milestones: z.array(RowSchema).optional(),
   closes: z.record(z.string(), z.array(RowSchema)).optional(),
   notes: z.record(z.string(), z.array(RowSchema)).optional(),
   stateEvents: z

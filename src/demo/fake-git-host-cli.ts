@@ -151,9 +151,22 @@ function githubGraphql(): void {
   });
 }
 
+function githubMilestones(endpoint: string): void {
+  const url = new URL(endpoint, 'https://github.invalid/');
+  if (url.pathname !== `/repos/${data.repository}/milestones`) {
+    httpFail(404, 'Not Found');
+  }
+  print(gitlabPage(url.searchParams, data.milestones ?? []));
+}
+
+function githubApi(): void {
+  if (args[1] === 'graphql') githubGraphql();
+  else githubMilestones(args[1] ?? '');
+}
+
 function github(): void {
-  if (args[0] === 'api' && args[1] === 'graphql') {
-    githubGraphql();
+  if (args[0] === 'api') {
+    githubApi();
     return;
   }
   if (option('--repo') !== data.repository) {
@@ -233,6 +246,7 @@ function gitlabAnswer(resource: string[], query: URLSearchParams): unknown {
   const [name, iid, sub] = resource;
   if (name === 'issues') return issueAnswer(iid, sub, query);
   if (name === 'labels') return gitlabPage(query, data.labels ?? []);
+  if (name === 'milestones') return gitlabPage(query, data.milestones ?? []);
   return requestAnswer(iid, sub, query);
 }
 

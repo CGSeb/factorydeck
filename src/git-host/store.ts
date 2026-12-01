@@ -2,6 +2,7 @@ import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
   gitHostIssue,
+  gitHostMilestone,
   gitHostProject,
   gitHostRequest,
   gitHostRun,
@@ -9,9 +10,15 @@ import {
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { replaceMilestones } from './milestone-store.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
 import type { Changes } from './parse.ts';
-import type { GitHostName, LabelChange, LabelEvent } from './types.ts';
+import type {
+  GitHostName,
+  LabelChange,
+  LabelEvent,
+  MilestoneRecord,
+} from './types.ts';
 
 const CHUNK = 500;
 const RUN_ID = 'git-host';
@@ -25,6 +32,7 @@ export interface ProjectState {
   fixRead: boolean;
   stateEventsRead: boolean;
   bodyClosesRead: boolean;
+  milestonesRead: boolean;
 }
 
 function isGitHost(value: string | null): value is GitHostName {
@@ -49,6 +57,7 @@ export async function projectState(
     fixRead: row.fixRead,
     stateEventsRead: row.stateEventsRead,
     bodyClosesRead: row.bodyClosesRead,
+    milestonesRead: row.milestonesRead,
   };
 }
 
@@ -99,6 +108,9 @@ export async function forgetGitHostData(
     .delete(gitHostRequest)
     .where(inArray(gitHostRequest.remote, remotes));
   await tx
+    .delete(gitHostMilestone)
+    .where(inArray(gitHostMilestone.remote, remotes));
+  await tx
     .delete(gitHostProject)
     .where(inArray(gitHostProject.remote, remotes));
 }
@@ -118,6 +130,7 @@ export interface Success {
   startedAt: Date;
   replace: boolean;
   changes: Changes;
+  milestones: MilestoneRecord[];
   settings: ProjectOutcomeSettings;
 }
 
@@ -136,6 +149,7 @@ const EXCLUDED_ISSUE = {
   reopened: sql`excluded.reopened`,
   stateEvents: sql`excluded.state_events`,
   needsSpec: sql`excluded.needs_spec`,
+  milestone: sql`excluded.milestone`,
 };
 
 const EXCLUDED_REQUEST = {
@@ -215,12 +229,21 @@ async function saveChanges(
 export async function saveSuccess(
   db: Database,
   remote: string,
-  { gitHost, repository, startedAt, replace, changes, settings }: Success,
+  {
+    gitHost,
+    repository,
+    startedAt,
+    replace,
+    changes,
+    milestones,
+    settings,
+  }: Success,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     if (!(await lockedRemote(tx, remote))) return;
     if (replace) await forgetGitHostData(tx, [remote]);
     await saveChanges(tx, remote, changes, settings.labels.needs_spec);
+    await replaceMilestones(tx, remote, milestones);
     const state = {
       gitHost,
       repository,
@@ -234,6 +257,7 @@ export async function saveSuccess(
       fixRead: true,
       stateEventsRead: true,
       bodyClosesRead: true,
+      milestonesRead: true,
     };
     await tx
       .insert(gitHostProject)

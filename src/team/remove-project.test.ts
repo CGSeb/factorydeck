@@ -7,6 +7,7 @@ import {
   closingLine,
   friction,
   gitHostIssue,
+  gitHostMilestone,
   gitHostProject,
   gitHostRequest,
   markedReport,
@@ -103,7 +104,11 @@ async function sessionsOf(
 }
 
 async function remotesOf(
-  table: typeof gitHostIssue | typeof gitHostRequest | typeof gitHostProject,
+  table:
+    | typeof gitHostIssue
+    | typeof gitHostRequest
+    | typeof gitHostProject
+    | typeof gitHostMilestone,
 ): Promise<string[]> {
   return (await db.select({ remote: table.remote }).from(table))
     .map((row) => row.remote)
@@ -130,7 +135,12 @@ describe('removing a project', () => {
     ]) {
       expect(await sessionsOf(table)).toEqual(kept);
     }
-    for (const table of [gitHostIssue, gitHostRequest, gitHostProject]) {
+    for (const table of [
+      gitHostIssue,
+      gitHostRequest,
+      gitHostProject,
+      gitHostMilestone,
+    ]) {
       expect(await remotesOf(table)).toEqual([LIB]);
     }
     expect(

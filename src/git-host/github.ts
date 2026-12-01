@@ -11,6 +11,7 @@ import {
   type GitHostReader,
   type Json,
   PAGE_SIZE,
+  byId,
   byNumber,
   closedInBody,
   field,
@@ -26,12 +27,13 @@ import {
 import type {
   IssueLabel,
   IssueRecord,
+  MilestoneRecord,
   RequestRecord,
   RequestState,
 } from './types.ts';
 
 const ISSUE_FIELDS =
-  'number,title,state,labels,url,createdAt,closedAt,updatedAt';
+  'number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone';
 
 const REQUEST_FIELDS =
   'number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments';
@@ -62,7 +64,40 @@ export function githubIssue(
     updatedAt: requiredTime(row['updatedAt'], createdAt),
     ...stateOf(timelines.get(number)?.stateEvents ?? []),
     labelEvents: timelines.get(number)?.labelEvents ?? [],
+    milestone: positive(field(row['milestone'], 'number')) ?? null,
   };
+}
+
+export function githubMilestone(row: Json): MilestoneRecord | undefined {
+  const id = positive(row['number']);
+  if (id === undefined) return undefined;
+  return {
+    id,
+    title: text(row['title']),
+    state: text(row['state']).toLowerCase() === 'closed' ? 'closed' : 'open',
+    dueOn: time(row['due_on'])?.slice(0, 10) ?? null,
+  };
+}
+
+async function milestonesOf(
+  run: RunCli,
+  repository: string,
+): Promise<MilestoneRecord[]> {
+  const rows: Json[] = [];
+  for (let page = 1; ; page += 1) {
+    const query = new URLSearchParams({
+      state: 'all',
+      per_page: String(PAGE_SIZE),
+      page: String(page),
+    });
+    const found = objects(
+      await run(['api', `repos/${repository}/milestones?${query.toString()}`]),
+      'milestones',
+    );
+    rows.push(...found);
+    if (found.length < PAGE_SIZE) break;
+  }
+  return byId(rows.flatMap((row) => githubMilestone(row) ?? []));
 }
 
 function requestState(value: unknown): RequestState {
@@ -225,5 +260,6 @@ export function githubReader(
       }
       return rows;
     },
+    milestones: () => milestonesOf(run, repository),
   };
 }

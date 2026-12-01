@@ -52,6 +52,7 @@ const list: FeatureList = {
   projects: [{ project: '/work/app', name: 'app' }],
   bugTickets: true,
   kinds: { feature: 0, bug: 0 },
+  milestones: [],
 };
 
 const feature: FeatureDetail = {
@@ -60,6 +61,7 @@ const feature: FeatureDetail = {
   number: 7,
   issue: { status: 'not-collected' },
   kind: null,
+  milestone: null,
   fix: null,
   version: null,
   detail: null,
