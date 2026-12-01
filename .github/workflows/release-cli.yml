@@ -106,9 +106,15 @@ jobs:
       - name: Publish to npm (dry run)
         if: env.DRY_RUN == 'true'
         working-directory: cli
-        run: npm publish --dry-run --access public --tag "$DIST_TAG"
+        run: |
+          if [ "$PUBLISHED" = true ]; then
+            npm pack --dry-run
+          else
+            npm publish --dry-run --access public --tag "$DIST_TAG"
+          fi
         env:
           DIST_TAG: ${{ steps.release.outputs.dist-tag }}
+          PUBLISHED: ${{ steps.release.outputs.published }}
       - name: Publish to npm
         if: env.DRY_RUN != 'true'
         working-directory: cli
