@@ -21,6 +21,7 @@ import {
   THREAD_NOUN,
   compactTokens,
   compactedText,
+  frictionRoleColors,
   issueText,
   mainKindText,
   peakLabel,
@@ -44,10 +45,11 @@ function Numeric({ label }: { label: string }): ReactElement {
 
 export function RoleFrictionTable({
   rows,
+  colors = roleColors(rows.map((row) => row.role)),
 }: {
   rows: readonly RoleFrictionRow[];
+  colors?: ReadonlyMap<string, string>;
 }): ReactElement {
-  const colors = roleColors(rows.map((row) => row.role));
   return (
     <PagedTable
       title={ROLES_TITLE}
@@ -208,7 +210,12 @@ export function FrictionBreakdown({
     <>
       {withTables && (stats.role === null || stats.issues.length > 0) && (
         <div className="fd-friction-tables">
-          {stats.role === null && <RoleFrictionTable rows={stats.roles} />}
+          {stats.role === null && (
+            <RoleFrictionTable
+              rows={stats.roles}
+              colors={frictionRoleColors(stats)}
+            />
+          )}
           {stats.issues.length > 0 && (
             <IssueFrictionTable
               rows={stats.issues}

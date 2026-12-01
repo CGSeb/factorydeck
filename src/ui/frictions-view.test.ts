@@ -9,9 +9,11 @@ import {
   shareText,
   shortSessionTitle,
   frictionBuckets,
+  frictionRoleColors,
   frictionTrendTitle,
   roleOptions,
 } from './frictions-view.ts';
+import { CATEGORY_COLORS, UNASSIGNED_COLOR } from './design/palette.ts';
 
 describe('frictionSummary', () => {
   it('gives the frictions and their rate per 100 API calls', () => {
@@ -74,6 +76,55 @@ describe('roleOptions', () => {
       { value: 'all', label: 'all', count: 0 },
       { value: 'unassigned', label: 'unassigned', count: 2 },
     ]);
+  });
+
+  it('gives each role the dot of its colour', () => {
+    const colors = new Map([['builder', CATEGORY_COLORS[0]]]);
+    expect(
+      roleOptions(
+        [
+          { role: 'builder', frictions: 1 },
+          { role: 'reviewer', frictions: 0 },
+        ],
+        colors,
+      ).slice(1),
+    ).toEqual([
+      { value: 'builder', label: 'builder', count: 1, dot: CATEGORY_COLORS[0] },
+      { value: 'reviewer', label: 'reviewer', count: 0 },
+    ]);
+  });
+});
+
+describe('frictionRoleColors', () => {
+  const row = (role: string) => ({
+    role,
+    threads: 1,
+    frictions: 1,
+    perThread: 1,
+    mainKind: null,
+  });
+
+  it('colours the roles by name, whatever their order of frictions', () => {
+    const one = frictionRoleColors({
+      roleOptions: [
+        { role: 'shipper', frictions: 5 },
+        { role: 'builder', frictions: 1 },
+        { role: 'unassigned', frictions: 1 },
+      ],
+      roles: [row('shipper'), row('builder')],
+    });
+    const other = frictionRoleColors({
+      roleOptions: [
+        { role: 'builder', frictions: 9 },
+        { role: 'shipper', frictions: 0 },
+        { role: 'unassigned', frictions: 0 },
+      ],
+      roles: [row('builder')],
+    });
+    expect(one).toEqual(other);
+    expect(one.get('builder')).toBe(CATEGORY_COLORS[0]);
+    expect(one.get('shipper')).toBe(CATEGORY_COLORS[1]);
+    expect(one.get('unassigned')).toBe(UNASSIGNED_COLOR);
   });
 });
 
