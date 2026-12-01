@@ -10,6 +10,7 @@ export interface Call {
   method: 'GET' | 'POST';
   body?: unknown;
   token?: string;
+  signal?: AbortSignal;
 }
 
 function parseJson(text: string): unknown {
@@ -41,7 +42,10 @@ export async function request(
       headers: headersOf(call),
       body: call.body === undefined ? null : JSON.stringify(call.body),
       redirect: 'manual',
-      signal: AbortSignal.timeout(http.timeoutMs),
+      signal:
+        call.signal === undefined
+          ? AbortSignal.timeout(http.timeoutMs)
+          : AbortSignal.any([AbortSignal.timeout(http.timeoutMs), call.signal]),
     });
     const text = await response.text();
     return { reached: true, status: response.status, body: parseJson(text) };

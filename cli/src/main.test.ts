@@ -137,4 +137,65 @@ describe('the factorydeck command', () => {
       .poll(() => readFile(state, 'utf8').catch(() => ''), { timeout: 10_000 })
       .toMatch(/"pendingSince":"\d{4}-\d\d-\d\dT[\d:.]+Z"/);
   }, 20_000);
+
+  describe('runner start', () => {
+    async function loggedIn(): Promise<string> {
+      const home = path.join(root, 'home');
+      await mkdir(home, { recursive: true });
+      const entry = {
+        token: 'fdk_a',
+        account: { id: 7, email: 'ada@example.test', name: 'Ada', role: 'dev' },
+        machine: 'build-box',
+        loggedInAt: '2026-01-02T03:04:05.000Z',
+      };
+      await writeFile(
+        path.join(home, 'credentials.json'),
+        JSON.stringify({ version: 1, servers: { [server.origin]: entry } }),
+      );
+      return home;
+    }
+
+    it.each(['SIGTERM', 'SIGINT'] as const)(
+      'stops on %s while waiting for the next heartbeat and exits 0 at once',
+      async (signal) => {
+        server.route('POST /api/cli/runner/heartbeat', [
+          { status: 200, body: { runnerId: 1, heartbeatSeconds: 300 } },
+        ]);
+        const child = start(['runner', 'start'], await loggedIn());
+        const began = performance.now();
+        let sent = false;
+        const result = await exited(child, (text) => {
+          if (sent || !text.includes('Waiting for jobs.')) return;
+          sent = true;
+          child.kill(signal);
+        });
+        expect(performance.now() - began).toBeLessThan(5_000);
+        expect(result).toEqual({
+          code: 0,
+          stdout: [
+            `Runner build-box connected to ${server.origin}`,
+            'Agents: none · Slots: 1',
+            'Waiting for jobs.',
+            'Runner stopped.',
+            '',
+          ].join('\n'),
+          stderr:
+            'A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.\n',
+        });
+        expect(server.received).toHaveLength(1);
+      },
+    );
+
+    it('abandons a heartbeat still waiting for its answer on SIGTERM', async () => {
+      server.route('POST /api/cli/runner/heartbeat', () => {
+        child.kill('SIGTERM');
+        return 'hang';
+      });
+      const child = start(['runner', 'start'], await loggedIn());
+      const result = await exited(child);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toBe('Runner stopped.\n');
+      expect(server.received).toHaveLength(1);
+    });
+  });
 });

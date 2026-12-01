@@ -9,9 +9,10 @@ import { execCommand, runScheduler } from './exec.ts';
 import { drainInput } from './input.ts';
 import { HOME_VARIABLE, type HomeSource, cliHome } from './home.ts';
 import { run } from './run.ts';
+import { stopOnSignals } from './signals.ts';
 
-const EXIT_INTERRUPTED = 130;
 const REQUEST_TIMEOUT_MS = 10_000;
+const RUNNER_TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 function procVersion(): string {
@@ -90,7 +91,10 @@ function context(): Context {
     uid: process.getuid?.() ?? 0,
     hostname: hostname(),
     now: () => Date.now(),
-    sleep: (ms) => delay(ms),
+    sleep: (ms, signal) =>
+      delay(ms, undefined, { signal }).catch(() => undefined),
+    runnerTimeoutMs: RUNNER_TIMEOUT_MS,
+    onStop,
     launch,
     startBackground,
     drainInput: () => drainInput(process.stdin),
@@ -104,5 +108,8 @@ function context(): Context {
   };
 }
 
-process.on('SIGINT', () => process.exit(EXIT_INTERRUPTED));
+const onStop = stopOnSignals({
+  on: (signal, listener) => process.on(signal, listener),
+  exit: (code) => process.exit(code),
+});
 process.exitCode = await run(process.argv.slice(2), context());

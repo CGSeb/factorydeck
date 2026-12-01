@@ -2,26 +2,30 @@ import { parseArgs } from 'node:util';
 import { type CommandName, isCommand } from './help.ts';
 import { HOOKS_ACTIONS, type HooksAction } from './hooks/hooks.ts';
 import { invalidServerUrl, serverOrigin } from './origin.ts';
+import { type RunnerOptions, runnerOptions } from './runner/options.ts';
 import { SCHEDULE_ACTIONS, type ScheduleAction } from './schedule/schedule.ts';
 
 type ActionCommand = 'hooks' | 'schedule';
+type SubCommand = ActionCommand | 'runner';
 
 export type Parsed =
   | { kind: 'help'; command: CommandName | undefined }
   | { kind: 'version' }
   | {
       kind: 'run';
-      command: Exclude<CommandName, ActionCommand>;
+      command: Exclude<CommandName, SubCommand>;
       origin: string | undefined;
     }
+  | ({ kind: 'runner'; origin: string | undefined } & RunnerOptions)
   | { kind: 'hooks'; action: HooksAction }
   | { kind: 'schedule'; action: ScheduleAction }
   | { kind: 'usage'; command: CommandName | undefined; message: string };
 
 const KNOWN_OPTIONS = new Set(['help', 'server', 'version']);
+const RUNNER_OPTIONS = new Set(['slots', 'label']);
 
 interface Raw {
-  values: Record<string, string | boolean | undefined>;
+  values: Record<string, string | boolean | (string | boolean)[] | undefined>;
   positionals: string[];
 }
 
@@ -32,6 +36,8 @@ function read(argv: string[]): Raw {
       help: { type: 'boolean', short: 'h' },
       server: { type: 'string' },
       version: { type: 'boolean', short: 'v' },
+      slots: { type: 'string', multiple: true },
+      label: { type: 'string', multiple: true },
     },
     allowPositionals: true,
     strict: false,
@@ -39,8 +45,18 @@ function read(argv: string[]): Raw {
   return { values: { ...values }, positionals };
 }
 
-function optionError({ values }: Raw): string | undefined {
-  const unknown = Object.keys(values).find((name) => !KNOWN_OPTIONS.has(name));
+function known(name: string, command: CommandName | undefined): boolean {
+  return (
+    KNOWN_OPTIONS.has(name) ||
+    (command === 'runner' && RUNNER_OPTIONS.has(name))
+  );
+}
+
+function optionError(
+  { values }: Raw,
+  command: CommandName | undefined,
+): string | undefined {
+  const unknown = Object.keys(values).find((name) => !known(name, command));
   if (unknown !== undefined) {
     return `Unknown option: ${unknown.length === 1 ? '-' : '--'}${unknown}.`;
   }
@@ -65,8 +81,10 @@ function originOf(url: string | undefined): Origin {
 }
 
 function serverOf(command: CommandName, raw: Raw): Origin {
-  const rest = raw.positionals.slice(1);
-  const takesUrl = takesServerUrl(command);
+  return serverIn(raw.positionals.slice(1), takesServerUrl(command), raw);
+}
+
+function serverIn(rest: string[], takesUrl: boolean, raw: Raw): Origin {
   const extra = rest[takesUrl ? 1 : 0];
   if (extra !== undefined) return { message: `Unexpected argument: ${extra}.` };
   const flag = raw.values['server'];
@@ -147,12 +165,33 @@ function scheduleOf(raw: Raw): Parsed {
     : { kind: 'schedule', action: parsed.action };
 }
 
-const ACTION_PARSERS: Record<ActionCommand, (raw: Raw) => Parsed> = {
+function runnerOf(raw: Raw): Parsed {
+  const usage = (message: string): Parsed => ({
+    kind: 'usage',
+    command: 'runner',
+    message,
+  });
+  const [, name, ...rest] = raw.positionals;
+  if (name !== undefined && name !== 'start') {
+    return usage(`Unknown runner action: ${name}.`);
+  }
+  const options = runnerOptions(raw.values['slots'], raw.values['label']);
+  if ('message' in options) return usage(options.message);
+  const server = serverIn(rest, true, raw);
+  if ('message' in server) return usage(server.message);
+  const shown = shownInstead(raw, 'runner');
+  if (shown !== undefined) return shown;
+  if (name === undefined) return usage('Missing runner action: start.');
+  return { kind: 'runner', origin: server.origin, ...options };
+}
+
+const ACTION_PARSERS: Record<SubCommand, (raw: Raw) => Parsed> = {
   hooks: hooksOf,
   schedule: scheduleOf,
+  runner: runnerOf,
 };
 
-function takesAction(command: CommandName): command is ActionCommand {
+function takesAction(command: CommandName): command is SubCommand {
   return command in ACTION_PARSERS;
 }
 
@@ -160,7 +199,7 @@ export function parseArguments(argv: string[]): Parsed {
   const raw = read(argv);
   const name = raw.positionals[0];
   const command = name !== undefined && isCommand(name) ? name : undefined;
-  const optionMessage = optionError(raw);
+  const optionMessage = optionError(raw, command);
   if (optionMessage !== undefined) {
     return { kind: 'usage', command, message: optionMessage };
   }
