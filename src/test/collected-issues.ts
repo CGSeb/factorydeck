@@ -80,7 +80,7 @@ function merged(number: number, closes: number, mergedAt: Date) {
 
 async function seedCalls(db: Database): Promise<void> {
   await db.insert(session).values([
-    { id: 's1', project: APP, title: 'Build', lastAt: ago(1) },
+    { id: 's1', project: APP, title: 'Build', lastAt: ORCHESTRATION_AT },
     { id: 's2', project: APP, title: 'Old build', lastAt: ago(30) },
     { id: 's3', project: LIB, title: 'Lib build', lastAt: ago(1) },
     { id: 's4', project: APP, title: 'Chat', lastAt: ago(1) },

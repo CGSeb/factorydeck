@@ -141,7 +141,7 @@ function kindCounts(rows: readonly FeatureRow[]): KindCounts {
   };
 }
 
-function allTimeOf(issue: IssueAccumulator | undefined): FeatureAllTime {
+export function allTimeOf(issue: IssueAccumulator | undefined): FeatureAllTime {
   if (issue === undefined) return { sessions: 0, lastAt: null };
   const sessions = new Set(
     [...issue.threads.values()].map((thread) => thread.sessionId),
