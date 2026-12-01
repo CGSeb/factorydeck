@@ -23,6 +23,7 @@ import {
   summaryAssignees,
   summaryPullRequest,
 } from './issue-page.ts';
+import { summaryBlockers } from './issue-blockers.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { VersionBlock } from './VersionBlock.tsx';
 import './feature-page.css';
@@ -131,6 +132,7 @@ export function IssueAside({
         href: frictionsLink(feature, period, bug),
       }}
       assignees={summaryAssignees(feature)}
+      blockedBy={summaryBlockers(feature, period)}
       lead={bugLead(feature, bug)}
       renderLink={renderRouterLink}
     />

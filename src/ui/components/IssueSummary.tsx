@@ -2,6 +2,7 @@ import { Fragment, type ReactElement, type ReactNode } from 'react';
 import type {
   ChecksSummary,
   IssueAssignee,
+  IssueStage,
   RequestState,
 } from '../../git-host/types.ts';
 import { MISSING, formatCount } from '../format.ts';
@@ -13,6 +14,7 @@ import { CHECKS_TEXT, requestStateText } from './request-text.ts';
 import type { SerenityScore } from './SerenityBadge.tsx';
 import { SplitBar } from './SplitBar.tsx';
 import { SplitLegend } from './SplitLegend.tsx';
+import { STAGE_BADGES } from './StageBadge.tsx';
 import {
   TokenAmount,
   type TokenAmountPlacement,
@@ -41,6 +43,18 @@ export interface SummaryFrictions {
 
 export const NO_FRICTION = 'None';
 
+export const NO_BLOCKER = 'None';
+
+export type SummaryBlocker =
+  | {
+      number: number;
+      title: string;
+      stage: IssueStage;
+      href: string;
+      done: boolean;
+    }
+  | { number: number; title: null };
+
 export interface IssueSummaryProps {
   total: SummaryAmount;
   orchestration: SummaryAmount | null;
@@ -53,6 +67,7 @@ export interface IssueSummaryProps {
   reworked: boolean | null;
   frictions?: SummaryFrictions | undefined;
   assignees?: readonly IssueAssignee[] | null | undefined;
+  blockedBy?: readonly SummaryBlocker[] | null | undefined;
   lead?: ReactNode;
   renderLink?: RenderLink;
 }
@@ -120,16 +135,48 @@ function PullRequestValue({
   );
 }
 
+function BlockersValue({
+  blockedBy,
+  renderLink,
+}: {
+  blockedBy: readonly SummaryBlocker[];
+  renderLink: RenderLink;
+}): ReactElement | string {
+  if (blockedBy.length === 0) return NO_BLOCKER;
+  return (
+    <ul className="fd-summary-blockers">
+      {blockedBy.map((blocker) =>
+        blocker.title === null ? (
+          <li key={blocker.number}>#{blocker.number}</li>
+        ) : (
+          <li
+            key={blocker.number}
+            {...(blocker.done ? { 'data-muted': '' } : {})}
+          >
+            {renderLink({
+              href: blocker.href,
+              children: `#${String(blocker.number)} ${blocker.title}`,
+            })}
+            {` · ${STAGE_BADGES[blocker.stage].text}`}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
 type DetailsProps = Pick<
   IssueSummaryProps,
   'pullRequest' | 'checks' | 'labels' | 'reworked' | 'frictions'
 > & {
   assignees: readonly IssueAssignee[] | null;
+  blockedBy: readonly SummaryBlocker[] | null;
   renderLink: RenderLink;
 };
 
 function Details({
   assignees,
+  blockedBy,
   pullRequest,
   checks,
   labels,
@@ -152,6 +199,12 @@ function Details({
   }
   if (labels !== null && labels.length > 0) {
     rows.push({ term: 'Labels', value: labels.join(', ') });
+  }
+  if (blockedBy !== null) {
+    rows.push({
+      term: 'Blocked by',
+      value: <BlockersValue blockedBy={blockedBy} renderLink={renderLink} />,
+    });
   }
   if (reworked !== null) {
     rows.push({ term: 'Reworked', value: reworked ? 'Yes' : 'No' });
@@ -209,6 +262,7 @@ export function IssueSummary({
   reworked,
   frictions,
   assignees = null,
+  blockedBy = null,
   lead,
   renderLink = renderAnchor,
 }: IssueSummaryProps): ReactElement {
@@ -244,6 +298,7 @@ export function IssueSummary({
       </div>
       <Details
         assignees={assignees}
+        blockedBy={blockedBy}
         pullRequest={pullRequest}
         checks={checks}
         labels={labels}

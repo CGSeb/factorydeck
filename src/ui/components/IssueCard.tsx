@@ -9,6 +9,8 @@ import { ProjectTag } from './ProjectTag.tsx';
 import { RoundsBadge } from './RoundsBadge.tsx';
 import { type SerenityScore, SerenityBadge } from './SerenityBadge.tsx';
 import { StageBadge } from './StageBadge.tsx';
+import { WaitingBadge } from './WaitingBadge.tsx';
+import type { WaitingOn } from './waiting-on.ts';
 import './work.css';
 
 export type IssueTitle =
@@ -30,7 +32,8 @@ export type IssueCardBadge =
   | { kind: 'stage'; stage: IssueStage }
   | { kind: 'serenity'; report: SerenityScore }
   | { kind: 'rounds'; rounds: number; inReview?: boolean }
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  | { kind: 'waiting'; waiting: WaitingOn };
 
 export interface IssueCardActivity {
   at: string;
@@ -118,6 +121,8 @@ function Badge({ badge }: { badge: IssueCardBadge }): ReactElement | null {
           {badge.text}
         </span>
       );
+    case 'waiting':
+      return <WaitingBadge waiting={badge.waiting} />;
   }
 }
 

@@ -7,7 +7,6 @@ import type {
 } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { AssigneeList } from './components/AssigneeList.tsx';
-import { BugBadge } from './components/BugBadge.tsx';
 import {
   DataTable,
   type GroupMarker,
@@ -31,6 +30,7 @@ import {
 } from './features-list.ts';
 import { MISSING, formatCount } from './format.ts';
 import { useCollapsedGroups } from './issue-groups-state.ts';
+import { IssueRowBadges } from './IssueRowBadges.tsx';
 import type { SkillFilters } from './skills-api.ts';
 import './features-page.css';
 
@@ -74,12 +74,7 @@ function IssueCell({
       <Link className="fd-issue-link" to={featurePath(row, filters)}>
         <IssueName row={row} />
       </Link>
-      {row.kind === 'bug' && (
-        <>
-          {' '}
-          <BugBadge />
-        </>
-      )}
+      <IssueRowBadges row={row} />
       <AssigneeList assignees={row.assignees} className="fd-issue-assignees" />
       {neverWorkedOn(row) && (
         <span className="fd-issue-no-session">No session yet</span>
