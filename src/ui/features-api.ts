@@ -13,6 +13,7 @@ import {
 export type LoadFeatures = (
   filters: SkillFilters,
   kind?: IssueKind | null,
+  milestone?: string | null,
 ) => Promise<FeatureListResponse | undefined>;
 
 export type LoadFeature = (
@@ -43,9 +44,10 @@ export function featuresLoader(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
   timeZone: () => string = browserTimeZone,
 ): LoadFeatures {
-  return async (filters, kind = null) => {
+  return async (filters, kind = null, milestone = null) => {
     const query = queryOf(filters, timeZone());
     if (kind !== null) query.set('kind', kind);
+    if (milestone !== null) query.set('milestone', milestone);
     const body = await fetchJson(
       fetchImpl,
       `/api/features?${query.toString()}`,
@@ -58,12 +60,13 @@ export async function loadKindList(
   load: LoadFeatures,
   filters: SkillFilters,
   kind: IssueKind | null,
+  milestone: string | null = null,
 ): Promise<FeatureListResponse | undefined> {
-  const response = await load(filters, kind);
+  const response = await load(filters, kind, milestone);
   if (kind === null || response?.status !== 'ok' || response.list.bugTickets) {
     return response;
   }
-  return load(filters);
+  return load(filters, null, milestone);
 }
 
 export function featureLoader(

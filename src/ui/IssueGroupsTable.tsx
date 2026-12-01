@@ -252,6 +252,7 @@ export interface IssueGroupsTableProps {
   sort: FeatureSortKey;
   stage: StageGroup | null;
   kind?: IssueKind | null;
+  milestone?: string | null;
 }
 
 export function IssueGroupsTable({
@@ -260,6 +261,7 @@ export function IssueGroupsTable({
   sort,
   stage,
   kind = null,
+  milestone = null,
 }: IssueGroupsTableProps): ReactElement {
   const showProject = filters.project === undefined;
   const projects = projectColors(list.projects.map(({ project }) => project));
@@ -298,7 +300,7 @@ export function IssueGroupsTable({
               ))}
           </tbody>
         ))}
-        {stage === null && kind === null && (
+        {stage === null && kind === null && milestone === null && (
           <OtherRows list={list} blanks={showProject ? 2 : 1} />
         )}
       </table>

@@ -45,6 +45,22 @@ describe('features API', () => {
     ]);
   });
 
+  it('asks for the issues of a milestone', async () => {
+    const urls: string[] = [];
+    const load = featuresLoader(
+      recorder(urls, { status: 'unreachable' }),
+      () => 'UTC',
+    );
+    await load({ period: '7d', project: undefined }, 'bug', '2.1 beta');
+    await load({ period: '7d', project: undefined }, null, 'none');
+    await load({ period: '7d', project: undefined }, null, null);
+    expect(urls).toEqual([
+      '/api/features?period=7d&tz=UTC&kind=bug&milestone=2.1+beta',
+      '/api/features?period=7d&tz=UTC&milestone=none',
+      '/api/features?period=7d&tz=UTC',
+    ]);
+  });
+
   it('asks for one issue of a project', async () => {
     const urls: string[] = [];
     const response = await featureLoader(
@@ -135,12 +151,16 @@ describe('loadKindList', () => {
   function loader(bugTickets: boolean): {
     load: LoadFeatures;
     kinds: (IssueKind | null | undefined)[];
+    milestones: (string | null | undefined)[];
   } {
     const kinds: (IssueKind | null | undefined)[] = [];
+    const milestones: (string | null | undefined)[] = [];
     return {
       kinds,
-      load: (_filters, kind) => {
+      milestones,
+      load: (_filters, kind, milestone) => {
         kinds.push(kind);
+        milestones.push(milestone);
         const response: FeatureListResponse = featuresResponse(
           featureList([], null, { bugTickets }),
         );
@@ -158,8 +178,15 @@ describe('loadKindList', () => {
   it('loads every issue again when the selection has no bug tickets', async () => {
     const { load, kinds } = loader(false);
     const response = await loadKindList(load, filters, 'bug');
-    expect(kinds).toEqual(['bug', undefined]);
+    expect(kinds).toEqual(['bug', null]);
     expect(response?.status).toBe('ok');
+  });
+
+  it('keeps the milestone when it loads every kind again', async () => {
+    const { load, kinds, milestones } = loader(false);
+    await loadKindList(load, filters, 'bug', '2.1');
+    expect(kinds).toEqual(['bug', null]);
+    expect(milestones).toEqual(['2.1', '2.1']);
   });
 
   it('loads once without a kind', async () => {
