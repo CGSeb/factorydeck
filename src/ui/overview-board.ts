@@ -16,6 +16,7 @@ import {
 } from './components/SerenityBadge.tsx';
 import { STAGE_GROUPS, type StageGroup } from './components/StageDot.tsx';
 import { totalTokens } from './components/token-amount.ts';
+import { waitingOn } from './components/waiting-on.ts';
 import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
@@ -99,6 +100,15 @@ function stageRank(row: FeatureRow, group: StageGroup): number {
   return rank === -1 ? READY_ORDER.length : rank;
 }
 
+function waitingRank(row: FeatureRow, group: StageGroup): number {
+  if (group !== 'ready') return 0;
+  return waitingOf(row) === null ? 0 : 1;
+}
+
+function waitingOf(row: FeatureRow): ReturnType<typeof waitingOn> {
+  return waitingOn(row.outcome?.stage, row.blockedBy);
+}
+
 function allTimeLast(row: FeatureRow): number | null {
   if (row.allTime.sessions === 0 || row.allTime.lastAt === null) return null;
   const time = Date.parse(row.allTime.lastAt);
@@ -119,6 +129,7 @@ export function boardOrder(
   return [...rows].sort(
     (left, right) =>
       stageRank(left, group) - stageRank(right, group) ||
+      waitingRank(left, group) - waitingRank(right, group) ||
       latestFirst(allTimeLast(left), allTimeLast(right)) ||
       right.number - left.number ||
       left.project.localeCompare(right.project),
@@ -183,6 +194,16 @@ function withBugBadge(
   return [{ kind: 'bug' }, ...others];
 }
 
+function withWaitingBadge(
+  row: FeatureRow,
+  badge: IssueCardBadge | IssueCardBadge[] | undefined,
+): IssueCardBadge | IssueCardBadge[] | undefined {
+  const waiting = waitingOf(row);
+  if (waiting === null) return badge;
+  const others = badge === undefined ? [] : 'kind' in badge ? [badge] : badge;
+  return [...others, { kind: 'waiting', waiting }];
+}
+
 interface CardContext {
   showProject: boolean;
   colors: Map<string, string>;
@@ -194,7 +215,7 @@ function cardOf(
   filters: SkillFilters,
   { showProject, colors, now }: CardContext,
 ): StageColumnCard {
-  const badge = withBugBadge(row, cardBadge(row));
+  const badge = withWaitingBadge(row, withBugBadge(row, cardBadge(row)));
   const { sessions, lastAt } = row.allTime;
   return {
     issue: {
