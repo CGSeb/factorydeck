@@ -47,15 +47,13 @@ When several answers apply, the first wins, as on every route under `/api/cli/`:
 A job is one issue of a project handed to the runners. It stores:
 
 - the project and the issue number;
-- the `agent`: [the project's agent](data.md#factory-settings) when the job was last queued, at its creation or at a Run again, or `claude-code` when the project's remote has not been collected;
+- the `agent`: [the project's agent](data.md#factory-settings) when the job was last queued, or `claude-code` when the project's remote has not been collected;
 - its `state`: `queued`, `running`, `succeeded`, `failed` or `cancelled`. A project has at most one `queued` or `running` job per issue;
-- who created it and when, and when it was last queued (its creation, or the last Run again, which keeps who created it and when);
+- who created it and when, and when it was last queued;
 - when a cancel was requested and by whom (the first cancel), or the reason of a cancel requested without an account (at most 500 characters);
 - when it finished, the agent's last message (`result`, at most 4000 characters) and why it failed or was cancelled (`failure`, at most 500 characters).
 
 The `failure` of a cancelled job, its **cancel text**, is the reason of its cancel when it has one; otherwise `Cancelled by <name of the account>`, or `Cancelled by a removed account` when that account is gone. A deleted account leaves the jobs it created or cancelled without one.
-
-When a project's remote changes, its `queued` jobs become `cancelled` with `The project's remote changed`, and a cancel with that reason is requested on its `running` ones that have none yet.
 
 ### Runs and events
 
