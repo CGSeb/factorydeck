@@ -18,23 +18,24 @@ const MIN_HEARTBEAT_SECONDS = 5;
 const MAX_HEARTBEAT_SECONDS = 300;
 const INSTANCE_BYTES = 18;
 
-type Login = { origin: string; entry: ServerEntry } | { code: number };
+type Login =
+  { origin: string; entry: ServerEntry } | { code: number; lines: string[] };
 
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-async function loginOf(
+function loginOf(
   only: string | undefined,
-  context: Context,
-): Promise<Login> {
-  const { servers } = await readCredentials(credentialsPath(context));
-  const { err } = context.output;
+  servers: Record<string, ServerEntry>,
+): Login {
   if (only !== undefined) {
     const entry = servers[only];
     if (entry !== undefined) return { origin: only, entry };
-    err(`Not logged in to ${only}. Run factorydeck login ${only}.`);
-    return { code: 1 };
+    return {
+      code: 1,
+      lines: [`Not logged in to ${only}. Run factorydeck login ${only}.`],
+    };
   }
   const origins = Object.keys(servers).sort(byCodeUnit);
   const [origin] = origins;
@@ -43,12 +44,15 @@ async function loginOf(
     return { origin, entry };
   }
   if (origins.length === 0) {
-    err('Not logged in. Run factorydeck login <url>.');
-    return { code: 1 };
+    return { code: 1, lines: ['Not logged in. Run factorydeck login <url>.'] };
   }
-  err('Several instances: run factorydeck runner start <url>.');
-  for (const name of origins) err(name);
-  return { code: 2 };
+  return {
+    code: 2,
+    lines: [
+      'Several instances: run factorydeck runner start <url>.',
+      ...origins,
+    ],
+  };
 }
 
 function heartbeatSeconds(body: unknown): number {
@@ -73,8 +77,8 @@ function failureOf(status: number, body: unknown, origin: string): string {
   if (status === 404) {
     return `${origin} does not accept runners. Update the instance.`;
   }
-  const error = errorOf(body);
-  if ((status === 400 || status === 409) && error !== undefined) return error;
+  const error = errorOf(body) ?? '';
+  if ((status === 400 || status === 409) && error.trim() !== '') return error;
   return `Unexpected answer from ${origin} (HTTP ${status}).`;
 }
 
@@ -175,10 +179,18 @@ export async function runnerStart(
     context.output.err(WINDOWS_REFUSAL);
     return 2;
   }
-  const login = await loginOf(only, context);
-  if ('code' in login) return login.code;
   const stop = new AbortController();
   context.onStop(() => stop.abort());
+  const { servers } = await readCredentials(credentialsPath(context));
+  if (stop.signal.aborted) {
+    context.output.out('Runner stopped.');
+    return 0;
+  }
+  const login = loginOf(only, servers);
+  if ('code' in login) {
+    for (const line of login.lines) context.output.err(line);
+    return login.code;
+  }
   const agents = await findAgents(context.env['PATH'], context.cwd);
   context.output.err(RUNNER_WARNING);
   return heartbeats({

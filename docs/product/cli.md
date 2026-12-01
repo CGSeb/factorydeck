@@ -306,11 +306,11 @@ Waiting for jobs.
 | `401`                                                                                          | `Run factorydeck login <origin>`                                    |
 | `409` (another `runner start` with the same login took over) or `400`, with an `error` message | the server's message, such as `This runner was restarted elsewhere` |
 | `404`                                                                                          | `<origin> does not accept runners. Update the instance.`            |
-| any other answer, or a `400` or `409` without an `error` message                               | `Unexpected answer from <origin> (HTTP <status>).`                  |
+| any other answer, or a `400` or `409` without an `error` message or with a blank one           | `Unexpected answer from <origin> (HTTP <status>).`                  |
 
 **Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage, and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
 
-**Stopping.** Ctrl-C or `SIGTERM` stops it, also before the first heartbeat: a heartbeat still waiting for its answer is abandoned, nothing is sent to the server, and it prints `Runner stopped.` on stdout and exits 0. A second Ctrl-C exits at once with code 130. The instance shows the runner as not responding 90 seconds after its last heartbeat.
+**Stopping.** Ctrl-C or `SIGTERM` stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat still waiting for its answer is abandoned, nothing is sent to the server, and it prints `Runner stopped.` on stdout and exits 0. A second signal, Ctrl-C or `SIGTERM`, exits at once with code 130. The instance shows the runner as not responding 90 seconds after its last heartbeat.
 
 Its lines carry no timestamp (Docker and the system journal add their own). Like every command, it reads and writes nothing in a project folder.
 

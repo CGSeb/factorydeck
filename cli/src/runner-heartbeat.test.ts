@@ -38,6 +38,14 @@ describe('factorydeck runner start: refusals', () => {
     [{ status: 404 }, '%o does not accept runners. Update the instance.'],
     [{ status: 409 }, 'Unexpected answer from %o (HTTP 409).'],
     [
+      { status: 409, body: { error: '' } },
+      'Unexpected answer from %o (HTTP 409).',
+    ],
+    [
+      { status: 400, body: { error: '   ' } },
+      'Unexpected answer from %o (HTTP 400).',
+    ],
+    [
       { status: 400, body: { error: 42 } },
       'Unexpected answer from %o (HTTP 400).',
     ],
@@ -211,4 +219,25 @@ describe('factorydeck runner start: stopping', () => {
     });
     expect(heartbeats(t)).toEqual([]);
   });
+
+  it.each([
+    ['with a login', {}],
+    ['without a login', { servers: {} }],
+  ])(
+    'stops on a signal that came while credentials.json was read, %s',
+    async (_, change) => {
+      if ('servers' in change) await saveServers(t, change.servers);
+      beats(t, [OK]);
+      t.context.onStop = (stop) => {
+        t.context.stopRunner = stop;
+        stop();
+      };
+      expect(await runIn(t.context, ['runner', 'start'])).toEqual({
+        code: 0,
+        stdout: ['Runner stopped.'],
+        stderr: [],
+      });
+      expect(heartbeats(t)).toEqual([]);
+    },
+  );
 });

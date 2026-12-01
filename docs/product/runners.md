@@ -12,7 +12,7 @@ On a Linux or macOS machine (on Windows, inside WSL, a container or a virtual ma
 factorydeck runner start https://deck.example.test --slots 2 --label gpu
 ```
 
-It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then waits for jobs in the foreground until Ctrl-C or `SIGTERM`. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
+It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then waits for jobs in the foreground until Ctrl-C or `SIGTERM`, which stops it cleanly (`Runner stopped.`, exit 0); a second Ctrl-C or `SIGTERM` exits at once with code 130. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
 ## Runners
 
