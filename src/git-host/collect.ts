@@ -171,7 +171,8 @@ function readsInFull(
     !state.fixRead ||
     !state.stateEventsRead ||
     !state.bodyClosesRead ||
-    !state.milestonesRead
+    !state.milestonesRead ||
+    !state.assigneesRead
   );
 }
 

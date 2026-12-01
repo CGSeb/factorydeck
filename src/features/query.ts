@@ -2,6 +2,11 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectGitHost } from '../db/schema.ts';
 import {
+  type AssigneeLookup,
+  foundAssignees,
+  lookupAssignees,
+} from '../git-host/issue-assignees.ts';
+import {
   type MilestoneLookup,
   foundMilestone,
   lookupMilestones,
@@ -179,13 +184,14 @@ function listedIssues(
 interface RowSources {
   outcomeOf: OutcomeLookup;
   milestoneOf: MilestoneLookup;
+  assigneesOf: AssigneeLookup;
   names: ProjectNames;
   allTime: Allocation;
 }
 
 function featureRows(
   issues: readonly IssueAccumulator[],
-  { outcomeOf, milestoneOf, names, allTime }: RowSources,
+  { outcomeOf, milestoneOf, assigneesOf, names, allTime }: RowSources,
 ): FeatureRow[] {
   return issues
     .map((issue) => {
@@ -196,6 +202,7 @@ function featureRows(
         number: issue.number,
         ...outcome,
         milestone: foundMilestone(milestoneOf, issue, outcome.issue),
+        assignees: foundAssignees(assigneesOf, issue, outcome.issue),
         ...usageOf(issue),
         lastAt: issue.lastAt,
         roles: roleShares(issue),
@@ -248,15 +255,23 @@ export async function listFeatures(
   ]);
   const allocation = allocate(config, rows, markers);
   const issues = listedIssues(allocation, collected);
-  const [outcomeOf, milestoneOf, milestones, allTime] = await Promise.all([
-    lookupOutcomes(db, issues),
-    lookupMilestones(db, issues),
-    projectMilestones(db, query.project),
-    window.startAt === null
-      ? allocation
-      : allTimeAllocation(db, config, markers, query.project),
-  ]);
-  const all = featureRows(issues, { outcomeOf, milestoneOf, names, allTime });
+  const [outcomeOf, milestoneOf, assigneesOf, milestones, allTime] =
+    await Promise.all([
+      lookupOutcomes(db, issues),
+      lookupMilestones(db, issues),
+      lookupAssignees(db, issues),
+      projectMilestones(db, query.project),
+      window.startAt === null
+        ? allocation
+        : allTimeAllocation(db, config, markers, query.project),
+    ]);
+  const all = featureRows(issues, {
+    outcomeOf,
+    milestoneOf,
+    assigneesOf,
+    names,
+    allTime,
+  });
   const { inMilestone, features, ofKind } = filtered(all, query);
   return {
     rows: features,

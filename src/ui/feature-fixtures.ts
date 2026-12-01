@@ -38,6 +38,7 @@ export function found(
   | 'issue'
   | 'kind'
   | 'milestone'
+  | 'assignees'
   | 'allTime'
 > {
   return {
@@ -51,6 +52,7 @@ export function found(
     },
     kind: 'feature',
     milestone: null,
+    assignees: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
   };
 }
@@ -94,6 +96,7 @@ export const someFeatures: FeatureRow[] = [
     issue: { status: 'not-collected' },
     kind: null,
     milestone: null,
+    assignees: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
@@ -124,6 +127,7 @@ export const someFeatures: FeatureRow[] = [
     issue: { status: 'not-found' },
     kind: null,
     milestone: null,
+    assignees: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',

@@ -2,6 +2,7 @@ import type { BugFix, BugVersionSpan } from '../bugs/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type {
   GitHostMilestone,
+  IssueAssignee,
   IssueDetail,
   IssueOutcome,
   WorkItemIssue,
@@ -49,6 +50,7 @@ export interface FeatureRow extends FeatureUsage {
   issue: WorkItemIssue;
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
+  assignees: IssueAssignee[];
   outcome: IssueOutcome | null;
   lastAt: string | null;
   roles: FeatureRoleShare[];
@@ -134,6 +136,7 @@ export interface FeatureDetail {
   issue: WorkItemIssue;
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
+  assignees: IssueAssignee[];
   fix: BugFix | null;
   version: BugVersionSpan | null;
   detail: IssueDetail | null;

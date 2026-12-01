@@ -2,6 +2,7 @@ import { gitlabChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
 import { reportHistory } from './report.ts';
 import { stateOf } from './state-events.ts';
+import { assigneesOf } from './assignees.ts';
 import {
   type GitHostReader,
   type Json,
@@ -68,6 +69,7 @@ export function gitlabIssue(
     ...stateOf(events.get(number)?.stateEvents ?? []),
     labelEvents: events.get(number)?.labelEvents ?? [],
     milestone: positive(field(row['milestone'], 'id')) ?? null,
+    assignees: assigneesOf(row['assignees'], 'username'),
   };
 }
 
