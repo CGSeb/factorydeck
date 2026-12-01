@@ -70,6 +70,7 @@ const feature: FeatureDetail = {
   sessions: [],
   threads: [],
   frictions: 0,
+  allTime: { sessions: 0, lastAt: null },
 };
 
 const queries: unknown[] = [];

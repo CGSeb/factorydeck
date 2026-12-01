@@ -11,8 +11,13 @@ import {
   IssueAside,
   IssueTitle,
   NO_ACTIVITY,
+  NO_SESSION_YET,
   TimelinePanel,
 } from './IssueParts.tsx';
+import {
+  unstartedFeature,
+  unstartedSharedFeature,
+} from './without-sessions-fixtures.ts';
 
 const NOW = new Date('2026-11-20T09:00:00.000Z');
 
@@ -67,6 +72,28 @@ export const ReopenedVersionWithoutThread: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Reopened')).toBeVisible();
     await expect(canvas.queryByText(NO_ACTIVITY.bug)).toBeNull();
+  },
+};
+
+export const NoSessionYet: Story = {
+  args: { feature: unstartedFeature, steps: [] },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(NO_SESSION_YET)).toBeVisible();
+    await expect(canvasElement.querySelector('.fd-timeline')).toBeNull();
+  },
+};
+
+export const NoSessionYetWithMilestones: Story = {
+  name: 'No session yet, with milestones and a share',
+  args: {
+    feature: unstartedSharedFeature,
+    steps: issueSteps(unstartedSharedFeature),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(NO_SESSION_YET)).toBeVisible();
+    await expect(canvas.getByText('Needs spec')).toBeVisible();
+    await expect(canvas.getByText('Orchestration')).toBeVisible();
   },
 };
 

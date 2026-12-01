@@ -193,3 +193,29 @@ export const WithoutFriction: Story = {
     await expect(canvasElement.querySelector('.fd-summary-list a')).toBeNull();
   },
 };
+
+export const WithoutCalls: Story = {
+  name: 'Without calls in the period',
+  args: {
+    total: { counts: countsOf(0), costUsd: null },
+    orchestration: null,
+    roles: [],
+    serenity: null,
+    rounds: null,
+    pullRequest: null,
+    checks: null,
+    labels: ['spec', 'agent:ready'],
+    reworked: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('group', { name: 'Tokens by role' }),
+    ).toHaveTextContent(/^—$/);
+    await expect(canvas.getByText('Tokens').closest('div')).toHaveTextContent(
+      /^Tokens0/,
+    );
+    await expect(canvasElement.querySelector('.fd-summary-split')).toBeNull();
+    await expect(canvas.getByText('spec, agent:ready')).toBeVisible();
+  },
+};

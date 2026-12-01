@@ -14,6 +14,7 @@ import { serenityScore } from './components/SerenityBadge.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { FixBlock } from './FixBlock.tsx';
 import { frictionsHref } from './frictions-api.ts';
+import { NO_ACTIVITY_IN, NO_SESSION } from './issue-activity.ts';
 import {
   issueMilestones,
   issuePullRequest,
@@ -26,9 +27,11 @@ import { VersionBlock } from './VersionBlock.tsx';
 import './feature-page.css';
 
 export const NO_ACTIVITY: Record<IssueKind, string> = {
-  feature: 'No activity in this period.',
-  bug: 'No activity in this version.',
+  feature: `${NO_ACTIVITY_IN.feature}.`,
+  bug: `${NO_ACTIVITY_IN.bug}.`,
 };
+
+export const NO_SESSION_YET = `${NO_SESSION}.`;
 
 const MERGED_STAGES: readonly IssueStage[] = [
   'merged',
@@ -144,19 +147,27 @@ export function TimelinePanel({
   const stage = feature.detail?.outcome.stage;
   const merged = stage !== undefined && MERGED_STAGES.includes(stage);
   const milestones = issueMilestones(feature);
+  const timeline = (
+    <IssueTimeline
+      steps={steps}
+      milestones={milestones}
+      renderLink={renderRouterLink}
+    />
+  );
+  const heading = merged ? 'How it got merged' : 'Where it stands';
+  if (feature.allTime.sessions === 0) {
+    return (
+      <Panel heading={heading}>
+        <StatusLine>{NO_SESSION_YET}</StatusLine>
+        {steps.length === 0 && milestones.length === 0 ? null : timeline}
+      </Panel>
+    );
+  }
   const empty =
     steps.length === 0 && (kind === 'feature' || milestones.length === 0);
   return (
-    <Panel heading={merged ? 'How it got merged' : 'Where it stands'}>
-      {empty ? (
-        <StatusLine>{NO_ACTIVITY[kind]}</StatusLine>
-      ) : (
-        <IssueTimeline
-          steps={steps}
-          milestones={milestones}
-          renderLink={renderRouterLink}
-        />
-      )}
+    <Panel heading={heading}>
+      {empty ? <StatusLine>{NO_ACTIVITY[kind]}</StatusLine> : timeline}
     </Panel>
   );
 }

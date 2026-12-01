@@ -55,6 +55,7 @@ function feature(
     sessions: [],
     threads,
     frictions: 0,
+    allTime: { sessions: 1, lastAt: null },
   };
 }
 

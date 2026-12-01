@@ -4,7 +4,6 @@ import type { ClosingRequest } from '../git-host/types.ts';
 import {
   ORCHESTRATION_DETAIL,
   dateRange,
-  issueActivity,
   issuePullRequest,
   issueSteps,
   issueTotal,
@@ -59,6 +58,7 @@ function feature(
     sessions: [],
     threads,
     frictions: 0,
+    allTime: { sessions: 1, lastAt: null },
   };
 }
 
@@ -229,28 +229,6 @@ describe('threadTitle', () => {
         }),
       ),
     ).toBe('Codex session d0d0cafe');
-  });
-});
-
-describe('issueActivity', () => {
-  it('writes the date range of the threads and the session count', () => {
-    const detail = feature([thread('builder', 18), thread('reviewer', 21)]);
-    detail.sessions = [
-      {
-        id: 'a',
-        title: 'A',
-        state: 'inactive',
-        lastAt: null,
-        tokens: 0,
-        tokenCounts: COUNTS,
-        costUsd: null,
-      },
-    ];
-    expect(issueActivity(detail)).toBe('18 Nov → 21 Nov · 1 session');
-  });
-
-  it('writes only the session count without threads', () => {
-    expect(issueActivity(feature([]))).toBe('0 sessions');
   });
 });
 

@@ -173,6 +173,7 @@ export const exportFeature: FeatureDetail = {
     }),
   ],
   frictions: 7,
+  allTime: { sessions: 2, lastAt: '2026-11-22T11:00:00.000Z' },
 };
 
 export const uncollectedFeature: FeatureDetail = {
@@ -190,6 +191,7 @@ export const uncollectedFeature: FeatureDetail = {
   sessions: [],
   threads: [],
   frictions: 0,
+  allTime: { sessions: 1, lastAt: '2026-10-06T12:00:00.000Z' },
 };
 
 export const reviewFeature: FeatureDetail = {
@@ -273,18 +275,6 @@ export const orchestrationFeature: FeatureDetail = {
   threads: [],
 };
 
-export const idleFeature: FeatureDetail = {
-  ...orchestrationFeature,
-  number: 71,
-  issue: {
-    status: 'found',
-    title: 'Import button',
-    url: 'https://github.com/example-org/example-app/issues/71',
-  },
-  orchestration: null,
-  sessions: [],
-};
-
 export function featureResponse(feature: FeatureDetail): FeatureResponse {
   return { status: 'ok', refreshSeconds: 3600, feature };
 }
@@ -296,7 +286,6 @@ export function featureLoaderOf(
     reviewFeature,
     afterPersonFeature,
     orchestrationFeature,
-    idleFeature,
   ],
 ): LoadFeature {
   return ({ project, number }) => {

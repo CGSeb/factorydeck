@@ -25,7 +25,8 @@ import {
   issuePageBase,
 } from './features-api.ts';
 import { IssueAside, IssueTitle, TimelinePanel } from './IssueParts.tsx';
-import { issueActivity, issueColors, issueSteps } from './issue-page.ts';
+import { issueActivity } from './issue-activity.ts';
+import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
@@ -109,7 +110,7 @@ function FeatureContent({
           summary={
             <span className="fd-issue-meta">
               {stage === undefined ? null : <StageBadge stage={stage} />}
-              <span>{issueActivity(feature)}</span>
+              <span>{issueActivity(feature, { kind, now: page.now })}</span>
             </span>
           }
           slot={<PeriodPills value={period} onChange={page.onPeriod} />}

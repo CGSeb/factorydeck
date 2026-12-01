@@ -21,12 +21,12 @@ import {
   allocate,
   emptyAccumulator,
 } from './allocate.ts';
+import { allTimeOf } from './all-time.ts';
 import { collectedIssuesIn } from './collected.ts';
 import type { RoleAccumulator } from './shares.ts';
 import { windowRows } from './usage.ts';
 import { issueKey } from './values.ts';
 import type {
-  FeatureAllTime,
   FeatureList,
   FeatureQuery,
   FeatureRoleShare,
@@ -147,14 +147,6 @@ function kindCounts(rows: readonly FeatureRow[]): KindCounts {
     feature: rows.filter((row) => row.kind === 'feature').length,
     bug: rows.filter((row) => row.kind === 'bug').length,
   };
-}
-
-export function allTimeOf(issue: IssueAccumulator | undefined): FeatureAllTime {
-  if (issue === undefined) return { sessions: 0, lastAt: null };
-  const sessions = new Set(
-    [...issue.threads.values()].map((thread) => thread.sessionId),
-  );
-  return { sessions: sessions.size, lastAt: issue.lastAt };
 }
 
 async function allTimeAllocation(

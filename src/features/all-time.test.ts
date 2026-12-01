@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyCounts } from '../overview/tokens.ts';
 import { emptyAccumulator } from './allocate.ts';
-import { allTimeOf } from './query.ts';
+import { allTimeOf } from './all-time.ts';
 import { emptyRole } from './shares.ts';
 
 function thread(sessionId: string, lastAt: string) {
