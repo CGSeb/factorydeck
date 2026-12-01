@@ -3,6 +3,7 @@ import type { RunCli } from './command.ts';
 import { reportHistory } from './report.ts';
 import { stateOf } from './state-events.ts';
 import { assigneesOf } from './assignees.ts';
+import { gitlabBlockers } from './gitlab-blockers.ts';
 import {
   type GitHostReader,
   type Json,
@@ -301,5 +302,6 @@ export function gitlabReader(
           )
         ).flatMap((row) => gitlabMilestone(row) ?? []),
       ),
+    blockers: (read) => gitlabBlockers(run, repository, read),
   };
 }

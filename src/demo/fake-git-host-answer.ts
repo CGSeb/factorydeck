@@ -1,3 +1,4 @@
+import { fakeBlockersAnswer } from './fake-git-host-blockers.ts';
 import { type FakeGitHostData, fakeFactoryAnswer } from './fake-git-host.ts';
 
 type Row = Record<string, unknown>;
@@ -71,6 +72,14 @@ function graphqlField({ args }: Call, name: string): string | undefined {
   return args.find((arg) => arg.startsWith(prefix))?.slice(prefix.length);
 }
 
+function blockers(call: Call): unknown {
+  const found = fakeBlockersAnswer(call.data, (name) =>
+    graphqlField(call, name),
+  );
+  if ('fail' in found) fail(found.fail);
+  return found.answer;
+}
+
 function labelEventsPage(call: Call, number: unknown, query: string): Row {
   const size = Number(/timelineItems\(first: (\d+)/.exec(query)?.[1] ?? '100');
   const start = Number(graphqlField(call, 'events') ?? '0');
@@ -126,6 +135,7 @@ function githubGraphql(call: Call): unknown {
   if (`${owner}/${graphqlField(call, 'name') ?? ''}` !== call.data.repository) {
     fail('GraphQL: Could not resolve to a Repository with the name.');
   }
+  if (query.includes('blockedBy(')) return blockers(call);
   const issue = graphqlField(call, 'number');
   if (issue !== undefined) {
     return {
@@ -215,6 +225,7 @@ function requestAnswer(
 function gitlab({ data, args }: Call): unknown {
   const [verb, endpoint = ''] = args;
   if (verb !== 'api') fail(`unknown command "${verb ?? ''}" for "glab"`);
+  if (endpoint === 'graphql') return blockers({ data, args });
   const url = new URL(endpoint, 'https://gitlab.invalid/');
   const prefix = `/projects/${encodeURIComponent(data.repository)}/`;
   if (!url.pathname.startsWith(prefix)) fail('404 Project Not Found');

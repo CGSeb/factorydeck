@@ -42,6 +42,7 @@ export const gitHostIssue = pgTable(
     ...issueColumns(),
     milestone: integer(),
     assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
+    blockedBy: jsonb('blocked_by').$type<number[]>().notNull().default([]),
   },
   (table) => [primaryKey({ columns: [table.remote, table.number] })],
 );
@@ -101,6 +102,7 @@ export const gitHostProject = pgTable('git_host_project', {
   ...gitHostSettingColumns(),
   milestonesRead: boolean('milestones_read').notNull().default(false),
   assigneesRead: boolean('assignees_read').notNull().default(false),
+  blockersRead: boolean('blockers_read').notNull().default(false),
 });
 
 export const gitHostRun = pgTable('git_host_run', {

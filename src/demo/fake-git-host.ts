@@ -25,6 +25,9 @@ export const FakeGitHostSchema = z.object({
     )
     .optional(),
   labelEvents: z.record(z.string(), z.array(RowSchema)).optional(),
+  repositoryId: z.union([z.string(), z.number()]).optional(),
+  blockedBy: z.record(z.string(), z.array(RowSchema).nullable()).optional(),
+  noBlockerField: z.boolean().optional(),
   factory: z.string().optional(),
   defaultBranch: z.string().optional(),
   remoteFactory: z.string().optional(),

@@ -9,16 +9,14 @@ import {
   project,
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
+import { saveBlockers } from './blocker-store.ts';
+import type { Blockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { replaceMilestones } from './milestone-store.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
+import { labelChanges } from './label-changes.ts';
 import type { Changes } from './parse.ts';
-import type {
-  GitHostName,
-  LabelChange,
-  LabelEvent,
-  MilestoneRecord,
-} from './types.ts';
+import type { GitHostName, MilestoneRecord } from './types.ts';
 
 const CHUNK = 500;
 const RUN_ID = 'git-host';
@@ -34,6 +32,7 @@ export interface ProjectState {
   bodyClosesRead: boolean;
   milestonesRead: boolean;
   assigneesRead: boolean;
+  blockersRead: boolean;
 }
 
 function isGitHost(value: string | null): value is GitHostName {
@@ -60,6 +59,7 @@ export async function projectState(
     bodyClosesRead: row.bodyClosesRead,
     milestonesRead: row.milestonesRead,
     assigneesRead: row.assigneesRead,
+    blockersRead: row.blockersRead,
   };
 }
 
@@ -133,6 +133,7 @@ export interface Success {
   replace: boolean;
   changes: Changes;
   milestones: MilestoneRecord[];
+  blockers: Blockers | null;
   settings: ProjectOutcomeSettings;
 }
 
@@ -170,20 +171,6 @@ const EXCLUDED_REQUEST = {
   report: sql`excluded.report`,
   reports: sql`excluded.reports`,
 };
-
-function sameLabel(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
-export function labelChanges(
-  events: readonly LabelEvent[],
-  label: string,
-): LabelChange[] {
-  return events
-    .filter((event) => sameLabel(event.label, label))
-    .map(({ added, at }) => ({ added, at }))
-    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-}
 
 async function saveChanges(
   tx: Transaction,
@@ -239,6 +226,7 @@ export async function saveSuccess(
     replace,
     changes,
     milestones,
+    blockers,
     settings,
   }: Success,
 ): Promise<void> {
@@ -247,6 +235,7 @@ export async function saveSuccess(
     if (replace) await forgetGitHostData(tx, [remote]);
     await saveChanges(tx, remote, changes, settings.labels.needs_spec);
     await replaceMilestones(tx, remote, milestones);
+    await saveBlockers(tx, remote, blockers);
     const state = {
       gitHost,
       repository,
@@ -262,6 +251,7 @@ export async function saveSuccess(
       bodyClosesRead: true,
       milestonesRead: true,
       assigneesRead: true,
+      blockersRead: true,
     };
     await tx
       .insert(gitHostProject)

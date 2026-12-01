@@ -7,6 +7,11 @@ import {
   lookupAssignees,
 } from '../git-host/issue-assignees.ts';
 import {
+  type BlockerLookup,
+  foundBlockers,
+  lookupBlockers,
+} from '../git-host/issue-blockers.ts';
+import {
   type MilestoneLookup,
   foundMilestone,
   lookupMilestones,
@@ -185,13 +190,21 @@ interface RowSources {
   outcomeOf: OutcomeLookup;
   milestoneOf: MilestoneLookup;
   assigneesOf: AssigneeLookup;
+  blockersOf: BlockerLookup;
   names: ProjectNames;
   allTime: Allocation;
 }
 
 function featureRows(
   issues: readonly IssueAccumulator[],
-  { outcomeOf, milestoneOf, assigneesOf, names, allTime }: RowSources,
+  {
+    outcomeOf,
+    milestoneOf,
+    assigneesOf,
+    blockersOf,
+    names,
+    allTime,
+  }: RowSources,
 ): FeatureRow[] {
   return issues
     .map((issue) => {
@@ -203,6 +216,7 @@ function featureRows(
         ...outcome,
         milestone: foundMilestone(milestoneOf, issue, outcome.issue),
         assignees: foundAssignees(assigneesOf, issue, outcome.issue),
+        blockedBy: foundBlockers(blockersOf, issue, outcome.issue),
         ...usageOf(issue),
         lastAt: issue.lastAt,
         roles: roleShares(issue),
@@ -255,11 +269,12 @@ export async function listFeatures(
   ]);
   const allocation = allocate(config, rows, markers);
   const issues = listedIssues(allocation, collected);
-  const [outcomeOf, milestoneOf, assigneesOf, milestones, allTime] =
+  const [outcomeOf, milestoneOf, assigneesOf, blockersOf, milestones, allTime] =
     await Promise.all([
       lookupOutcomes(db, issues),
       lookupMilestones(db, issues),
       lookupAssignees(db, issues),
+      lookupBlockers(db, issues),
       projectMilestones(db, query.project),
       window.startAt === null
         ? allocation
@@ -269,6 +284,7 @@ export async function listFeatures(
     outcomeOf,
     milestoneOf,
     assigneesOf,
+    blockersOf,
     names,
     allTime,
   });

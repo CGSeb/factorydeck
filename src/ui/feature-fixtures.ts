@@ -39,6 +39,7 @@ export function found(
   | 'kind'
   | 'milestone'
   | 'assignees'
+  | 'blockedBy'
   | 'allTime'
 > {
   return {
@@ -53,6 +54,7 @@ export function found(
     kind: 'feature',
     milestone: null,
     assignees: [],
+    blockedBy: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
   };
 }
@@ -97,6 +99,7 @@ export const someFeatures: FeatureRow[] = [
     kind: null,
     milestone: null,
     assignees: [],
+    blockedBy: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',
@@ -128,6 +131,7 @@ export const someFeatures: FeatureRow[] = [
     kind: null,
     milestone: null,
     assignees: [],
+    blockedBy: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     outcome: null,
     lastAt: '2026-01-05T09:00:00.000Z',

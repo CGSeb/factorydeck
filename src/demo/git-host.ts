@@ -14,6 +14,7 @@ import {
 } from './demo-items.ts';
 import { type FakeGitHostData, reopenedOnce } from './fake-git-host.ts';
 import { githubIssueAssignees } from './git-host-assignees.ts';
+import { githubBlockers } from './git-host-blockers.ts';
 import {
   githubIssueMilestone,
   githubMilestoneRows,
@@ -296,6 +297,7 @@ export function demoGitHub(now: Date): FakeGitHostData {
   return {
     host: 'github',
     repository: GITHUB_REPOSITORY,
+    ...githubBlockers(),
     issues: issues.map((issue) => githubIssueRow(now, issue)),
     requests: requests.map((request) => githubRequestRow(now, request)),
     milestones: githubMilestoneRows(now),

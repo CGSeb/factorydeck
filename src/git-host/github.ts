@@ -1,6 +1,7 @@
 import { githubChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
 import { assigneesOf } from './assignees.ts';
+import { githubBlockers } from './github-blockers.ts';
 import {
   type IssueTimeline,
   issueTimelines,
@@ -263,5 +264,6 @@ export function githubReader(
       return rows;
     },
     milestones: () => milestonesOf(run, repository),
+    blockers: (read) => githubBlockers(run, repository, read),
   };
 }

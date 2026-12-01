@@ -33,6 +33,7 @@ function boardRow(
     | 'kind'
     | 'milestone'
     | 'assignees'
+    | 'blockedBy'
   >,
   stage: IssueOutcome['stage'] | null,
   figures: {
@@ -133,6 +134,7 @@ export const boardFeatures: FeatureRow[] = [
       kind: null,
       milestone: null,
       assignees: [],
+      blockedBy: [],
     },
     null,
     { lastAt: '2026-01-06T12:00:00.000Z', sessions: 1, tokens: 90_000 },
@@ -146,6 +148,7 @@ export const boardFeatures: FeatureRow[] = [
       kind: null,
       milestone: null,
       assignees: [],
+      blockedBy: [],
     },
     null,
     { lastAt: '2026-01-01T12:00:00.000Z', sessions: 1, tokens: 60_000 },
