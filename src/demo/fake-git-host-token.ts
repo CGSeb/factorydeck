@@ -92,8 +92,10 @@ export function fakeReaderCli(target: SandboxTarget): RunCli {
 }
 
 /**
- * Collection options that answer every git host call in this process: for tests that read what a
- * collection stores. Tests of the CLI calls themselves use {@link fakeCollection}, which spawns the fake CLI.
+ * Collection options that answer every git host call in this process, logging each call like the
+ * spawned fake CLI does. Every test uses it, except those of what only a real process shows (a missing
+ * CLI, a timeout, the environment and token given to the CLI), which use {@link fakeCollection} and
+ * `SPAWNED_CLI_TIMEOUT_MS`.
  */
 export function fakeCollectionInProcess(): {
   secretKey: ReturnType<typeof secretKey>;

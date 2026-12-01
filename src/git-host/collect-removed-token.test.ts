@@ -8,11 +8,16 @@ import { project as projectTable } from '../db/schema.ts';
 import {
   FAKE_SECRET_KEY,
   fakeCollection,
+  fakeCollectionInProcess,
 } from '../demo/fake-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
 import { encryptToken } from '../team/token-cipher.ts';
-import { addProject, github } from '../test/git-host.ts';
+import {
+  addProject,
+  github,
+  SPAWNED_CLI_TIMEOUT_MS,
+} from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { collect } from './collect.ts';
 import { collectionStatus, issueDetail } from './query.ts';
@@ -32,7 +37,7 @@ afterEach(async () => {
 });
 
 async function collectAll() {
-  return collect(db, await fakeCollection());
+  return collect(db, fakeCollectionInProcess());
 }
 
 async function setToken(slug: string, token: string): Promise<void> {
@@ -117,55 +122,71 @@ describe('removing a token', () => {
     });
   });
 
-  it('stores no failure when a running collection fails after the removal', async () => {
-    const app = await addProject(db, work, 'app', github());
-    await failing(app);
-
-    const result = await collectWhile(() => removeToken(app));
-
-    expect(result.failures).toMatchObject([{ project: app }]);
-    expect(await status()).toMatchObject({
-      failures: [],
-      missingTokens: [{ project: app, name: 'app' }],
-    });
-  });
-
-  it('stores no failure of that run when the token is set again before it fails', async () => {
-    const app = await addProject(db, work, 'app', github());
-    await failing(app);
-
-    await collectWhile(async () => {
-      await removeToken(app);
+  it(
+    'stores no failure when a running collection fails after the removal',
+    async () => {
+      const app = await addProject(db, work, 'app', github());
       await failing(app);
-    });
 
-    expect(await status()).toMatchObject({ failures: [], missingTokens: [] });
-  });
+      const result = await collectWhile(() => removeToken(app));
 
-  it('stores no Unknown git host failure for a token removed during the run', async () => {
-    await addProject(db, work, 'api', github());
-    const app = await addProject(db, work, 'app', github());
-    await db
-      .update(projectTable)
-      .set({ gitHost: null })
-      .where(eq(projectTable.slug, app));
+      expect(result.failures).toMatchObject([{ project: app }]);
+      expect(await status()).toMatchObject({
+        failures: [],
+        missingTokens: [{ project: app, name: 'app' }],
+      });
+    },
+    SPAWNED_CLI_TIMEOUT_MS,
+  );
 
-    await collectWhile(() => removeToken(app));
+  it(
+    'stores no failure of that run when the token is set again before it fails',
+    async () => {
+      const app = await addProject(db, work, 'app', github());
+      await failing(app);
 
-    expect(await status()).toMatchObject({
-      failures: [],
-      missingTokens: [{ project: app, name: 'app' }],
-    });
-  });
+      await collectWhile(async () => {
+        await removeToken(app);
+        await failing(app);
+      });
 
-  it('still stores the failure of a token replaced during the run', async () => {
-    const app = await addProject(db, work, 'app', github());
-    await failing(app);
+      expect(await status()).toMatchObject({ failures: [], missingTokens: [] });
+    },
+    SPAWNED_CLI_TIMEOUT_MS,
+  );
 
-    await collectWhile(() => setToken(app, join(work, 'another-token')));
+  it(
+    'stores no Unknown git host failure for a token removed during the run',
+    async () => {
+      await addProject(db, work, 'api', github());
+      const app = await addProject(db, work, 'app', github());
+      await db
+        .update(projectTable)
+        .set({ gitHost: null })
+        .where(eq(projectTable.slug, app));
 
-    expect(await status()).toMatchObject({
-      failures: [{ project: app, reason: 'Bad token' }],
-    });
-  });
+      await collectWhile(() => removeToken(app));
+
+      expect(await status()).toMatchObject({
+        failures: [],
+        missingTokens: [{ project: app, name: 'app' }],
+      });
+    },
+    SPAWNED_CLI_TIMEOUT_MS,
+  );
+
+  it(
+    'still stores the failure of a token replaced during the run',
+    async () => {
+      const app = await addProject(db, work, 'app', github());
+      await failing(app);
+
+      await collectWhile(() => setToken(app, join(work, 'another-token')));
+
+      expect(await status()).toMatchObject({
+        failures: [{ project: app, reason: 'Bad token' }],
+      });
+    },
+    SPAWNED_CLI_TIMEOUT_MS,
+  );
 });
