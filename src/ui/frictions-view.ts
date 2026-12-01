@@ -13,6 +13,7 @@ import {
 import type { TrendUnit } from '../stats/types.ts';
 import type { FilterOption } from './components/FilterPills.tsx';
 import type { TrendBucket } from './components/stats-math.ts';
+import { roleColors } from './design/palette.ts';
 import { issueTitleText } from './components/IssueCard.tsx';
 import type { FrictionFilters } from './frictions-api.ts';
 import { MISSING, formatCount, formatTokens } from './format.ts';
@@ -70,8 +71,20 @@ export function kindOptions(counts: KindCounts): FilterOption<KindChoice>[] {
   ];
 }
 
+/** One colour per role of the page, by role name, so a filter never moves them. */
+export function frictionRoleColors(
+  stats: Pick<FrictionStats, 'roleOptions' | 'roles'>,
+): Map<string, string> {
+  const roles = new Set([
+    ...stats.roleOptions.map((option) => option.role),
+    ...stats.roles.map((row) => row.role),
+  ]);
+  return roleColors([...roles].sort((a, b) => a.localeCompare(b)));
+}
+
 export function roleOptions(
   options: readonly RoleOption[],
+  colors: ReadonlyMap<string, string> = new Map(),
 ): FilterOption<string>[] {
   return [
     {
@@ -79,11 +92,15 @@ export function roleOptions(
       label: 'All',
       count: options.reduce((sum, option) => sum + option.frictions, 0),
     },
-    ...options.map((option) => ({
-      value: option.role,
-      label: option.role,
-      count: option.frictions,
-    })),
+    ...options.map((option) => {
+      const dot = colors.get(option.role);
+      return {
+        value: option.role,
+        label: option.role,
+        count: option.frictions,
+        ...(dot === undefined ? {} : { dot }),
+      };
+    }),
   ];
 }
 

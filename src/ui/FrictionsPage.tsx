@@ -25,6 +25,7 @@ import {
   type KindChoice,
   chipText,
   frictionBuckets,
+  frictionRoleColors,
   frictionSummary,
   frictionTrendTitle,
   kindOptions,
@@ -84,7 +85,7 @@ function FrictionPills({
       />
       <FilterPills<string>
         label="Role"
-        options={roleOptions(stats.roleOptions)}
+        options={roleOptions(stats.roleOptions, frictionRoleColors(stats))}
         value={filters.role ?? ALL_ROLES}
         onChange={(role) => {
           onFilters({
