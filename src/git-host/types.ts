@@ -83,6 +83,12 @@ export interface IssueRecord {
   stateEvents: StateEvent[];
   labelEvents: LabelEvent[];
   milestone: number | null;
+  assignees: IssueAssignee[];
+}
+
+export interface IssueAssignee {
+  login: string;
+  name: string;
 }
 
 export interface RequestRecord {

@@ -1,5 +1,6 @@
 import { githubChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
+import { assigneesOf } from './assignees.ts';
 import {
   type IssueTimeline,
   issueTimelines,
@@ -33,7 +34,7 @@ import type {
 } from './types.ts';
 
 const ISSUE_FIELDS =
-  'number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone';
+  'number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone,assignees';
 
 const REQUEST_FIELDS =
   'number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments';
@@ -65,6 +66,7 @@ export function githubIssue(
     ...stateOf(timelines.get(number)?.stateEvents ?? []),
     labelEvents: timelines.get(number)?.labelEvents ?? [],
     milestone: positive(field(row['milestone'], 'number')) ?? null,
+    assignees: assigneesOf(row['assignees'], 'login'),
   };
 }
 

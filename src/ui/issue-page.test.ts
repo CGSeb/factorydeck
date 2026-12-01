@@ -50,6 +50,7 @@ function feature(
     issue: { status: 'found', title: 'Example', url: 'https://example.test/7' },
     kind: 'feature',
     milestone: null,
+    assignees: [],
     fix: null,
     version: null,
     detail: null,
