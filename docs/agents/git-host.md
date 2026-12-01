@@ -35,6 +35,8 @@ Pass multi-line text as a file (`--body-file <file>`); with a Windows `gh.exe` u
 - **Read pull request comments**: `gh.exe pr view --repo CGSeb/factorydeck <pr> --comments`
 - **Comment on a pull request**: `gh.exe pr comment --repo CGSeb/factorydeck <pr> --body-file <file>`
 - **Merge a pull request**: `gh.exe pr merge --repo CGSeb/factorydeck <pr> --squash --delete-branch --subject "<title>" --match-head-commit <head sha>` (`--merge` or `--rebase` for the other merge methods). GitHub refuses it if the branch moved since `<head sha>`.
+- **Arm auto-merge**: `gh.exe pr merge --repo CGSeb/factorydeck <pr> --auto --squash --delete-branch --subject "<title>" --match-head-commit <head sha>` (`--merge` or `--rebase` for the other merge methods). GitHub merges it once the required checks pass on an up-to-date head. It needs **Allow auto-merge**, and a protected main branch with required checks: without them it merges at once, before CI.
+- **Disarm auto-merge**: `gh.exe pr merge --repo CGSeb/factorydeck <pr> --disable-auto`
 - **Hand a pull request to the person**: `gh.exe pr edit --repo CGSeb/factorydeck <pr> --add-assignee <person>`. GitHub does not let an author request its own review; the person finds it under « Assigned to you ».
 
 A pull request body containing `Closes #<n>` closes issue `<n>` when it merges.
@@ -51,3 +53,4 @@ A pull request body containing `Closes #<n>` closes issue `<n>` when it merges.
 ## Main branch protection
 
 - **Protect the main branch**: `gh.exe api -X PUT repos/CGSeb/factorydeck/branches/main/protection --input <file>` with `{"required_status_checks": {"strict": true, "contexts": [<check names>]}, "enforce_admins": false, "required_pull_request_reviews": null, "restrictions": null}`. Needs admin rights; private repositories need a paid plan.
+- **Allow auto-merge**: `gh.exe api -X PATCH repos/CGSeb/factorydeck -F allow_auto_merge=true`. Needs admin rights.
