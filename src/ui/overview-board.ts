@@ -21,6 +21,7 @@ import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
 import { KIND_PARAM } from './kind-filter.ts';
+import { MILESTONE_PARAM } from './milestone-filter.ts';
 import { isEnough } from './components/stats-math.ts';
 import type { FlowSample } from './stats-view.ts';
 import { byTokensDescending, colorsOfRoles } from './roles-view.ts';
@@ -124,11 +125,16 @@ export function boardOrder(
   );
 }
 
+export interface BoardScope {
+  kind?: IssueKind | null;
+  milestone?: string | null;
+}
+
 export function boardColumns(
   list: FeatureList,
   filters: SkillFilters,
   now: Date,
-  kind: IssueKind | null = null,
+  { kind = null, milestone = null }: BoardScope = {},
 ): BoardColumn[] {
   const showProject = filters.project === undefined;
   const colors = projectColors(list.projects.map(({ project }) => project));
@@ -146,7 +152,7 @@ export function boardColumns(
       ),
       more: {
         count: members.length - shown.length,
-        href: stagePath(group, filters, kind),
+        href: stagePath(group, filters, kind, milestone),
       },
     };
   });
@@ -160,9 +166,11 @@ function stagePath(
   group: StageGroup,
   filters: SkillFilters,
   kind: IssueKind | null,
+  milestone: string | null,
 ): string {
   const params = new URLSearchParams({ [STAGE_PARAM]: group });
   if (kind !== null) params.set(KIND_PARAM, kind);
+  if (milestone !== null) params.set(MILESTONE_PARAM, milestone);
   return `${listPath('/features', filters)}&${params.toString()}`;
 }
 

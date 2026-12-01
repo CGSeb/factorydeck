@@ -59,7 +59,9 @@ describe('boardColumns with kinds', () => {
     const rows = Array.from({ length: 7 }, (_, index) =>
       asBug(row(index + 1, 'working', '2026-01-09T12:00:00.000Z')),
     );
-    const working = boardColumns(featureList(rows), ALL, NOW, 'bug')[1];
+    const working = boardColumns(featureList(rows), ALL, NOW, {
+      kind: 'bug',
+    })[1];
     expect(working?.more).toEqual({
       count: 2,
       href: '/features?period=7d&stage=working&kind=bug',
@@ -67,6 +69,22 @@ describe('boardColumns with kinds', () => {
     expect(boardColumns(featureList(rows), ALL, NOW)[1]?.more.href).toBe(
       '/features?period=7d&stage=working',
     );
+  });
+
+  it('carries the milestone to the more link', () => {
+    const rows = Array.from({ length: 7 }, (_, index) =>
+      asBug(row(index + 1, 'working', '2026-01-09T12:00:00.000Z')),
+    );
+    const list = featureList(rows);
+    expect(
+      boardColumns(list, ALL, NOW, {
+        kind: 'bug',
+        milestone: '2.1 beta',
+      })[1]?.more.href,
+    ).toBe('/features?period=7d&stage=working&kind=bug&milestone=2.1+beta');
+    expect(
+      boardColumns(list, ALL, NOW, { milestone: 'none' })[1]?.more.href,
+    ).toBe('/features?period=7d&stage=working&milestone=none');
   });
 });
 
@@ -82,7 +100,9 @@ describe('isBoardEmpty', () => {
     ];
     const list = featureList(rows, null, { bugTickets: true, kind: 'bug' });
     expect(list.kinds.bug).toBe(2);
-    expect(isBoardEmpty(boardColumns(list, ALL, NOW, 'bug'))).toBe(true);
+    expect(isBoardEmpty(boardColumns(list, ALL, NOW, { kind: 'bug' }))).toBe(
+      true,
+    );
   });
 
   it('is not empty when one column holds an issue of the kind', () => {
@@ -91,6 +111,8 @@ describe('isBoardEmpty', () => {
       asBug(row(2, 'in-review', '2026-01-09T11:00:00.000Z')),
     ];
     const list = featureList(rows, null, { bugTickets: true, kind: 'bug' });
-    expect(isBoardEmpty(boardColumns(list, ALL, NOW, 'bug'))).toBe(false);
+    expect(isBoardEmpty(boardColumns(list, ALL, NOW, { kind: 'bug' }))).toBe(
+      false,
+    );
   });
 });

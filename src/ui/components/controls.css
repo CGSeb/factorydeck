@@ -61,7 +61,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.fd-sort {
+.fd-sort,
+.fd-milestone-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--fd-space-2);
@@ -69,7 +70,8 @@
   font-size: var(--fd-text-sm);
 }
 
-.fd-sort label {
+.fd-sort label,
+.fd-milestone-filter label {
   color: var(--fd-muted);
 }
 

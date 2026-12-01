@@ -9,6 +9,7 @@ import { totalTokens } from './components/token-amount.ts';
 import { type LoadFeatures, loadKindList } from './features-api.ts';
 import { KIND_PARAM, useKindParam } from './kind-filter.ts';
 import { renderRouterLink } from './Layout.tsx';
+import { MILESTONE_PARAM, useMilestoneParam } from './milestone-filter.ts';
 import { NeedsPersonPanel } from './NeedsPersonPanel.tsx';
 import { OverviewBoard } from './OverviewBoard.tsx';
 import {
@@ -166,6 +167,7 @@ function useOverviewData(
   filters: SkillFilters,
 ) {
   const [kind, setKind] = useKindParam();
+  const [milestone, setMilestone] = useMilestoneParam();
   const key = JSON.stringify(filters);
   const scope = 'overview';
   const overview = useRefreshing(
@@ -174,14 +176,16 @@ function useOverviewData(
     scope,
   );
   const features = useRefreshing(
-    JSON.stringify({ ...filters, kind }),
-    () => loadKindList(loadFeatures, filters, kind),
+    JSON.stringify({ ...filters, kind, milestone }),
+    () => loadKindList(loadFeatures, filters, kind, milestone),
     scope,
   );
   const roles = useRefreshing(key, () => loadRoles(filters), scope);
   return {
     kind,
     setKind,
+    milestone,
+    setMilestone,
     overview: blockOf(
       overview,
       overview?.status === 'ok' ? overview.overview : undefined,
@@ -206,7 +210,7 @@ function useOverviewData(
 }
 
 export function OverviewPage(props: OverviewPageProps): ReactElement {
-  const [filters, setFilters] = useSkillFilters([KIND_PARAM]);
+  const [filters, setFilters] = useSkillFilters([KIND_PARAM, MILESTONE_PARAM]);
   const [tokensOpen, setTokensOpen] = useState(false);
   const now = useNow(props.now);
   const data = useOverviewData(props, filters);
@@ -243,6 +247,8 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         filters={filters}
         kind={data.kind}
         onKindChange={data.setKind}
+        milestone={data.milestone}
+        onMilestoneChange={data.setMilestone}
         now={now}
       />
       {tokensOpen && (

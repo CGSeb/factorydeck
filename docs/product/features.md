@@ -24,7 +24,7 @@
 
 The header `Features` sums up the period: `<n> issues · <m> merged, <k> without a person · <t> tokens per merged issue` (the last two parts left out with no merged issue). `<n>` counts every issue of [the list](#what-an-issue-counts), those with no call in the period included; `<m>`, `<k>` and `<t>` count only the [merged issues](#what-an-issue-counts) with a call in the period.
 
-`No activity in this period.` shows, in place of the filters and the table, only when the list has no issue and the period has no call. Otherwise the filters and the table show, even when no issue has a call in the period: the groups, the `No work item` row when it has calls, and the `Total` row, with its zeros.
+`No activity in this period.` shows, in place of the filters and the table, only when the list has no issue and the period has no call, and no [milestone](#milestone-filter) is selected. Otherwise the filters and the table show, even when no issue has a call in the period: the groups, the `No work item` row when it has calls, and the `Total` row, with its zeros.
 
 ### Stage filter
 
@@ -37,6 +37,14 @@ When at least one project of the selection has a [bug label](outcomes.md#kinds),
 Selecting `Features` or `Bugs` sets `kind` to `feature` or `bug`; `All` removes it. Values match exactly: another spelling, an empty or unknown value means `All`; repeated, the first counts. A `kind` in the URL while the filter is absent is ignored. The kind is kept when the period, the project, the stage or the sort changes.
 
 With a kind selected, the header, the stage filter's counts and tokens and the table show only the issues of that kind, and the `No work item` and `Total` rows are left out. The kind and stage filters combine. A kind with no issue shows `No bug in this period.` or `No feature in this period.`; with a stage also selected and no issue in it, `No issue in this stage.` While the list reloads, the filter stays with its last counts.
+
+### Milestone filter
+
+In the filters row, after the kind pills (first when the kind filter is absent), a select labelled `Milestone` offers `All milestones` (the default), then each [git host milestone](data.md#collection) of the selection's projects in the order of the API's `milestones` (open ones first, by due date earliest first, then closed ones, by due date latest first) as `<title> (<issues>)`, a closed one as `<title> (<issues>) · closed`, then `No milestone`, with no count. `<issues>` counts the issues of the list with that milestone, for the period, the project and the selected kind, all stages together. A milestone titled `none` is not offered (`none` always means `No milestone`); the due date is not shown. The select shows when the selection's projects have at least one milestone, or when the URL names one, so an applied filter is never hidden; a milestone in the URL that no project has shows at the top of the options as `<title> (0)`.
+
+Choosing a milestone sets `milestone=<title>`; `No milestone` sets `milestone=none`, and `All milestones` removes it. A milestone titled `all` is a milestone like any other. The parameter is trimmed; empty means `All milestones`; repeated, the first counts. The milestone is kept when the period, the project, the kind, the stage or the sort changes; the sidebar links do not carry it.
+
+With a milestone selected, the header, the kind pills' counts, the stage filter's counts and tokens and the table show only the issues of that milestone (with `No milestone`, the issues without one; issues not found or not collected have no milestone to match), and the `No work item` and `Total` rows are left out. The milestone, kind and stage filters combine. When no issue of the list matches the milestone and the kind, `No issue in this milestone.` replaces the table, in place of the kind message and of `No activity in this period.`; when the milestone has issues but none in the selected stage, `No issue in this stage.` While the list reloads, the select stays with its last options.
 
 ### Issues table
 
@@ -53,7 +61,7 @@ A sort select offers `Last activity` (the default, latest call of the issue in t
 
 An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `—` in `Rounds` and `Serenity` when it has no report.
 
-After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage or a kind is selected.
+After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage, a kind or a milestone is selected.
 
 ## Issue page
 
