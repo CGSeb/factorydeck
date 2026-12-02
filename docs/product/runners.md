@@ -240,7 +240,7 @@ A batch is stored whole or not at all. An empty `events` answers `200` with the 
 `POST /api/cli/runner/runs/<id>/complete` with `{ "outcome": "succeeded" | "failed" | "cancelled" | "idle", "exitCode": <n> | null, "result": <text> | null, "failure": <text> | null }`. A missing `exitCode`, `result` or `failure` means `null`. After the shared answers, the first failing check answers:
 
 1. `404` `{ "error": "Run not found" }` for a run that is not this runner's.
-2. `400` `{ "error": "Invalid completion" }` for an unknown outcome, an `exitCode` that is not a whole number, or a `result` or `failure` that is not text or holds the NUL character.
+2. `400` `{ "error": "Invalid completion" }` for an unknown outcome, an `exitCode` that is not a whole number from -2,147,483,647 to 2,147,483,647, or a `result` or `failure` that is not text or holds the NUL character.
 3. For a run that has already ended: `200` changing nothing when its outcome and exit code are the ones sent, else `409` `{ "error": "This run has ended" }` (a run the lease ended as `lost` included).
 
 Otherwise it ends the run (`ended_at` now, its outcome and exit code) and its job, with `finished_at` now, and answers `200` `{}`:
@@ -262,4 +262,4 @@ While the database is unreachable the sweep skips that minute. At the start of t
 
 ### Reading the events of a run
 
-`GET /api/jobs/<id>/runs/<run id>/events?after=<n>`, for any signed-in account like the [job routes](#the-routes), answers `200` `{ "cursor": <n>, "events": [{ "sequence", "time", "kind", "message" }], "ended": <bool> }`: up to 500 events with a sequence above `after` (0 when missing), by sequence. `cursor` is the last sequence answered, or `after` when there is none; `ended` is `true` once the run has ended. The first failing check answers `400` `{ "error": "after must be a whole number" }` when `after` is not a whole number of 0 or more, then `404` `{ "error": "Job not found" }` for an unknown job, then `404` `{ "error": "Run not found" }` for an unknown run or a run of another job; `503` while the database is unreachable.
+`GET /api/jobs/<id>/runs/<run id>/events?after=<n>`, for any signed-in account like the [job routes](#the-routes), answers `200` `{ "cursor": <n>, "events": [{ "sequence", "time", "kind", "message" }], "ended": <bool> }`: up to 500 events with a sequence above `after` (0 when missing), by sequence. `cursor` is the last sequence answered, or `after` when there is none; `ended` is `true` once the run has ended. The first failing check answers `400` `{ "error": "after must be a whole number" }` when `after` is not a whole number from 0 to 9,007,199,254,740,991 (the largest whole number JSON numbers hold exactly), then `404` `{ "error": "Job not found" }` for an unknown job, then `404` `{ "error": "Run not found" }` for an unknown run or a run of another job; `503` while the database is unreachable.
