@@ -13,6 +13,14 @@ import { pathId } from './path-id.ts';
 const MAX_ISSUE = 2_147_483_647;
 const JOB_NOT_FOUND = { error: 'Job not found' };
 const PROJECT_NOT_FOUND = { error: 'Project not found' };
+const RUN_NOT_FOUND = { error: 'Run not found' };
+
+function afterOf(value: string | undefined): number | undefined {
+  if (value === undefined) return 0;
+  if (!/^[0-9]+$/.test(value)) return undefined;
+  const after = Number(value);
+  return Number.isSafeInteger(after) ? after : undefined;
+}
 
 type JobRequest =
   | { ok: true; project: string; issue: number }
@@ -86,6 +94,21 @@ function readRoutes(
     if ('status' in result) return c.json(result, 503);
     if (result.found === undefined) return c.json(JOB_NOT_FOUND, 404);
     return c.json({ status: 'ok', refreshSeconds, ...result.found }, 200);
+  });
+  routes.get('/:id/runs/:runId/events', async (c) => {
+    const after = afterOf(c.req.query('after'));
+    if (after === undefined) {
+      return c.json({ error: 'after must be a whole number' }, 400);
+    }
+    const id = pathId(c.req.param('id'));
+    if (id === undefined) return c.json(JOB_NOT_FOUND, 404);
+    const runId = pathId(c.req.param('runId'));
+    const result = await fromDatabase(() => store.events(id, runId, after));
+    if (result.status === 'unreachable') return c.json(result, 503);
+    if (result.status === 'no-job') return c.json(JOB_NOT_FOUND, 404);
+    if (result.status === 'no-run') return c.json(RUN_NOT_FOUND, 404);
+    const { cursor, events, ended } = result;
+    return c.json({ cursor, events, ended }, 200);
   });
 }
 

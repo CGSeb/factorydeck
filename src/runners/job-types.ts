@@ -100,6 +100,18 @@ export type CancelJobResult =
   | { status: 'ended' }
   | { status: 'no-project' };
 
+export interface RunEventItem {
+  sequence: number;
+  time: string;
+  kind: string;
+  message: string;
+}
+
+export type RunEventsResult =
+  | { status: 'ok'; cursor: number; events: RunEventItem[]; ended: boolean }
+  | { status: 'no-job' }
+  | { status: 'no-run' };
+
 export interface JobStore {
   list: (query: JobQuery) => Promise<JobList>;
   detail: (id: number) => Promise<JobDetail | undefined>;
@@ -113,4 +125,9 @@ export interface JobStore {
     by: { id: number; name: string },
   ) => Promise<CancelJobResult>;
   rerun: (id: number) => Promise<RerunJobResult>;
+  events: (
+    jobId: number,
+    runId: number | undefined,
+    after: number,
+  ) => Promise<RunEventsResult>;
 }

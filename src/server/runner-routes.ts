@@ -30,7 +30,12 @@ export function runnerRoutes(
         return c.json({ error: RESTARTED_ELSEWHERE }, 409);
       case 'recorded':
         return c.json(
-          { runnerId: result.runnerId, heartbeatSeconds: HEARTBEAT_SECONDS },
+          {
+            runnerId: result.runnerId,
+            heartbeatSeconds: HEARTBEAT_SECONDS,
+            cancel: result.cancel,
+            drop: result.drop,
+          },
           200,
         );
     }

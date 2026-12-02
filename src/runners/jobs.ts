@@ -6,6 +6,7 @@ import type { Transaction } from '../ingest/store.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
 import { jobDetail, listJobs, oneJob } from './job-read.ts';
+import { runEvents } from './run-events-read.ts';
 import {
   ENDED_STATES,
   OPEN_STATES,
@@ -240,5 +241,6 @@ export function jobStore(
     create: (request) => create(db, request, now()),
     cancel: (id, by) => cancel(db, id, by, now()),
     rerun: (id) => rerun(db, id, now()),
+    events: (jobId, runId, after) => runEvents(db, jobId, runId, after),
   };
 }

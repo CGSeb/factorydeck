@@ -1,11 +1,17 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { account, cliConnection, job, jobRun, runner } from '../db/schema.ts';
+import { cliConnection, job, jobRun, runner } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import type { Heartbeat } from './heartbeat.ts';
+import { endJobsOfLostRuns, leaseEnd } from './run-end.ts';
+
+export interface RunOrders {
+  cancel: number[];
+  drop: number[];
+}
 
 export type HeartbeatResult =
-  | { status: 'recorded'; runnerId: number }
+  | ({ status: 'recorded'; runnerId: number } & RunOrders)
   | { status: 'restarted-elsewhere' }
   | { status: 'connection-gone' };
 
@@ -17,36 +23,60 @@ export type RecordHeartbeat = (
 async function endOpenRuns(
   tx: Transaction,
   runnerId: number,
-  name: string,
   at: Date,
 ): Promise<void> {
   const ended = await tx
     .update(jobRun)
     .set({ endedAt: at, outcome: 'lost' })
     .where(and(eq(jobRun.runnerId, runnerId), isNull(jobRun.endedAt)))
-    .returning({ jobId: jobRun.jobId });
-  if (ended.length === 0) return;
-  const cancelledBy = sql`(select ${account.name} from ${account} where ${account.id} = ${job.cancelRequestedBy})`;
-  await tx
-    .update(job)
-    .set({
-      state: sql`case when ${job.cancelRequestedAt} is null then 'failed' else 'cancelled' end`,
-      finishedAt: at,
-      failure: sql`case
-        when ${job.cancelRequestedAt} is null then ${`Runner ${name} was restarted`}
-        when ${job.cancelReason} is not null then ${job.cancelReason}
-        else coalesce('Cancelled by ' || ${cancelledBy}, 'Cancelled by a removed account')
-      end`,
-    })
-    .where(
-      and(
-        inArray(
-          job.id,
-          ended.map((run) => run.jobId),
-        ),
-        inArray(job.state, ['queued', 'running']),
-      ),
-    );
+    .returning({ jobId: jobRun.jobId, runnerName: jobRun.runnerName });
+  await endJobsOfLostRuns(
+    tx,
+    ended,
+    (name) => `Runner ${name} was restarted`,
+    at,
+  );
+}
+
+async function reportRuns(
+  tx: Transaction,
+  runnerId: number,
+  listed: number[],
+  at: Date,
+): Promise<RunOrders> {
+  const open = and(eq(jobRun.runnerId, runnerId), isNull(jobRun.endedAt));
+  const kept =
+    listed.length === 0
+      ? []
+      : await tx
+          .update(jobRun)
+          .set({ leaseExpiresAt: leaseEnd(at) })
+          .where(and(open, inArray(jobRun.id, listed)))
+          .returning({ id: jobRun.id });
+  const keptIds = new Set(kept.map((run) => run.id));
+  const cancelled = await tx
+    .select({ id: jobRun.id })
+    .from(jobRun)
+    .innerJoin(job, eq(job.id, jobRun.jobId))
+    .where(and(open, isNotNull(job.cancelRequestedAt)))
+    .orderBy(asc(jobRun.id));
+  return {
+    cancel: cancelled.map((run) => run.id),
+    drop: listed.filter((id) => !keptIds.has(id)).toSorted((a, b) => a - b),
+  };
+}
+
+async function recorded(
+  tx: Transaction,
+  runnerId: number,
+  runs: number[],
+  at: Date,
+): Promise<HeartbeatResult> {
+  return {
+    status: 'recorded',
+    runnerId,
+    ...(await reportRuns(tx, runnerId, runs, at)),
+  };
 }
 
 async function record(
@@ -65,7 +95,7 @@ async function record(
     const { instance, start, version, agents, labels, slots } = heartbeat;
     const reported = { version, agents, labels, slots, lastSeenAt: at };
     const [stored] = await tx
-      .select({ id: runner.id, name: runner.name, instance: runner.instance })
+      .select({ id: runner.id, instance: runner.instance })
       .from(runner)
       .where(eq(runner.connectionId, connectionId));
     if (stored === undefined) {
@@ -80,19 +110,19 @@ async function record(
         })
         .returning({ id: runner.id });
       if (created === undefined) throw new Error('No runner created');
-      return { status: 'recorded', runnerId: created.id };
+      return recorded(tx, created.id, heartbeat.runs, at);
     }
     if (stored.instance === instance) {
       await tx.update(runner).set(reported).where(eq(runner.id, stored.id));
-      return { status: 'recorded', runnerId: stored.id };
+      return recorded(tx, stored.id, heartbeat.runs, at);
     }
     if (!start) return { status: 'restarted-elsewhere' };
     await tx
       .update(runner)
       .set({ instance, startedAt: at, ...reported })
       .where(eq(runner.id, stored.id));
-    await endOpenRuns(tx, stored.id, stored.name, at);
-    return { status: 'recorded', runnerId: stored.id };
+    await endOpenRuns(tx, stored.id, at);
+    return recorded(tx, stored.id, heartbeat.runs, at);
   });
 }
 

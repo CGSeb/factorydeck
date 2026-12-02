@@ -12,6 +12,8 @@ import { cliConnections } from '../cli-login/connections.ts';
 import { pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
+import { leaseSweep, SWEEP_INTERVAL_MS } from '../runners/lease.ts';
+import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
@@ -115,6 +117,7 @@ function accountSources(
       ingest: (batch, sender) => storeBatch(db, batch, sender),
       offsets: (fileKeys) => readOffsets(db, fileKeys),
       runners: runnerHeartbeats(db),
+      runnerRuns: runnerRuns(db),
     },
   };
 }
@@ -159,6 +162,20 @@ function ruledSources(
   };
 }
 
+function startLeaseSweep(
+  db: Database,
+  checkDatabase: DatabaseCheck,
+): CollectLoop {
+  return startCollectLoop({
+    run: leaseSweep(db, checkDatabase),
+    intervalMs: SWEEP_INTERVAL_MS,
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Run lease sweep failed: ${message}`);
+    },
+  });
+}
+
 async function startSetup(setup: Setup): Promise<void> {
   await setup.start().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
@@ -195,7 +212,7 @@ async function main(): Promise<void> {
     inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
   };
   let schemaReady = false;
-  const loops: { collection?: CollectLoop } = {};
+  const loops: { collection?: CollectLoop; leases?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
     checkDatabase,
@@ -230,6 +247,7 @@ async function main(): Promise<void> {
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);
+  loops.leases = startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
   loops.collection = startCollection(
     db,
