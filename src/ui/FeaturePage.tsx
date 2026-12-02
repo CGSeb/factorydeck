@@ -13,6 +13,8 @@ import {
 } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
+import type { BuildIssue } from './build-api.ts';
+import { BuildControl, BuildMessage } from './BuildControl.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { SplitPage } from './components/SplitPage.tsx';
@@ -26,11 +28,13 @@ import {
 } from './features-api.ts';
 import { IssueAside, IssueTitle, TimelinePanel } from './IssueParts.tsx';
 import { issueActivity } from './issue-activity.ts';
+import { isBuildable } from './issue-build.ts';
 import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
 import { useRefreshing } from './skills-api.ts';
+import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import { VersionBar } from './VersionBar.tsx';
 import {
@@ -47,6 +51,7 @@ import './feature-page.css';
 export interface FeaturePageProps {
   loadFeature: LoadFeature;
   kind?: IssueKind;
+  buildIssue?: BuildIssue | undefined;
   now?: Date | undefined;
 }
 
@@ -56,6 +61,7 @@ interface PageContext {
   onPeriod: (period: Period) => void;
   step: VersionStep;
   now: Date;
+  buildIssue: BuildIssue | undefined;
 }
 
 const LISTS: Record<
@@ -78,16 +84,70 @@ function NotFound({ kind }: { kind: IssueKind }): ReactElement {
   );
 }
 
-function FeatureContent({
+function BuildSlot({
+  feature,
+  builds,
+}: {
+  feature: FeatureDetail;
+  builds: Builds;
+}): ReactElement {
+  const issue = { project: feature.project, number: feature.number };
+  return (
+    <>
+      <BuildControl
+        issue={issue}
+        job={feature.job}
+        buildable={isBuildable(feature, feature.detail?.outcome.stage)}
+        builds={builds}
+        variant="page"
+      />
+      <BuildMessage issue={issue} builds={builds} variant="page" />
+    </>
+  );
+}
+
+function IssueHeader({
   feature,
   page,
+  builds,
 }: {
   feature: FeatureDetail;
   page: PageContext;
+  builds: Builds;
+}): ReactElement {
+  const { kind, period } = page;
+  const stage = feature.detail?.outcome.stage;
+  return (
+    <PageHeader
+      back={{
+        label: `${feature.projectName} ${LISTS[kind].back}`,
+        href: LISTS[kind].path({ period, project: feature.project }),
+      }}
+      title={<IssueTitle feature={feature} />}
+      summary={
+        <span className="fd-issue-meta">
+          {stage === undefined ? null : <StageBadge stage={stage} />}
+          <BuildSlot feature={feature} builds={builds} />
+          <span>{issueActivity(feature, { kind, now: page.now })}</span>
+        </span>
+      }
+      slot={<PeriodPills value={period} onChange={page.onPeriod} />}
+      renderLink={renderRouterLink}
+    />
+  );
+}
+
+function FeatureContent({
+  feature,
+  page,
+  builds,
+}: {
+  feature: FeatureDetail;
+  page: PageContext;
+  builds: Builds;
 }): ReactElement {
   const { kind, period, step } = page;
   const colors = issueColors(feature);
-  const stage = feature.detail?.outcome.stage;
   const { bar, busy } = versionView(feature, kind, step);
   return (
     <SplitPage
@@ -101,21 +161,7 @@ function FeatureContent({
       }
     >
       <div className="fd-issue-page">
-        <PageHeader
-          back={{
-            label: `${feature.projectName} ${LISTS[kind].back}`,
-            href: LISTS[kind].path({ period, project: feature.project }),
-          }}
-          title={<IssueTitle feature={feature} />}
-          summary={
-            <span className="fd-issue-meta">
-              {stage === undefined ? null : <StageBadge stage={stage} />}
-              <span>{issueActivity(feature, { kind, now: page.now })}</span>
-            </span>
-          }
-          slot={<PeriodPills value={period} onChange={page.onPeriod} />}
-          renderLink={renderRouterLink}
-        />
+        <IssueHeader feature={feature} page={page} builds={builds} />
         {bar === null ? null : (
           <VersionBar
             shown={bar.shown}
@@ -140,9 +186,11 @@ function FeatureContent({
 function Loaded({
   response,
   page,
+  builds,
 }: {
   response: FeatureResponse | undefined;
   page: PageContext;
+  builds: Builds;
 }): ReactElement {
   const { pathname, search } = useLocation();
   const { kind } = page;
@@ -167,7 +215,7 @@ function Loaded({
     );
   }
   if (feature.kind === null && kind === 'bug') return <NotFound kind={kind} />;
-  return <FeatureContent feature={feature} page={page} />;
+  return <FeatureContent feature={feature} page={page} builds={builds} />;
 }
 
 function FeatureLoader({
@@ -183,17 +231,30 @@ function FeatureLoader({
 }): ReactElement {
   const { period } = page;
   const { requested } = page.step;
+  const [reloads, reload] = useReload();
   const response = useRefreshing(
-    JSON.stringify({ project, number, period, version: requested ?? null }),
+    JSON.stringify({
+      project,
+      number,
+      period,
+      version: requested ?? null,
+      reloads,
+    }),
     () => loadFeature({ project, number }, { period, project }, requested),
     JSON.stringify({ project, number }),
   );
-  return <Loaded response={response} page={page} />;
+  const builds = useBuilds(
+    page.buildIssue,
+    response?.status === 'ok' ? response.feature : response,
+    reload,
+  );
+  return <Loaded response={response} page={page} builds={builds} />;
 }
 
 export function FeaturePage({
   loadFeature,
   kind = 'feature',
+  buildIssue,
   now: fixedNow,
 }: FeaturePageProps): ReactElement {
   const params = useParams();
@@ -231,7 +292,7 @@ export function FeaturePage({
       loadFeature={loadFeature}
       project={project}
       number={number}
-      page={{ kind, period, onPeriod, step, now }}
+      page={{ kind, period, onPeriod, step, now, buildIssue }}
     />
   );
 }

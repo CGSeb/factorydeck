@@ -1,6 +1,8 @@
 import type { IssueStage } from '../git-host/types.ts';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
+import type { IssueJob } from '../runners/job-types.ts';
+import type { BuildKey } from './build-api.ts';
 import type { SeriesPoint } from '../overview/types.ts';
 import type { RoleList } from '../roles/types.ts';
 import type { ChartSegment } from './components/chart-math.ts';
@@ -21,6 +23,7 @@ import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
+import { isBuildable } from './issue-build.ts';
 import { KIND_PARAM } from './kind-filter.ts';
 import { MILESTONE_PARAM } from './milestone-filter.ts';
 import { isEnough } from './components/stats-math.ts';
@@ -32,7 +35,17 @@ export const BOARD_CARD_LIMIT = 5;
 
 export const NO_ISSUE_TEXT = 'No issue to show in this period.';
 
-export type BoardColumn = Omit<StageColumnProps, 'renderLink'>;
+export interface CardBuild {
+  issue: BuildKey;
+  job: IssueJob | null;
+  buildable: boolean;
+}
+
+export type BoardCard = StageColumnCard & { build: CardBuild };
+
+export type BoardColumn = Omit<StageColumnProps, 'renderLink' | 'cards'> & {
+  cards: BoardCard[];
+};
 
 export function listPath(path: string, filters: SkillFilters): string {
   const params = new URLSearchParams({ period: filters.period });
@@ -214,7 +227,7 @@ function cardOf(
   row: FeatureRow,
   filters: SkillFilters,
   { showProject, colors, now }: CardContext,
-): StageColumnCard {
+): BoardCard {
   const badge = withWaitingBadge(row, withBugBadge(row, cardBadge(row)));
   const { sessions, lastAt } = row.allTime;
   return {
@@ -236,6 +249,11 @@ function cardOf(
     sessions,
     assignees: row.assignees,
     showProject,
+    build: {
+      issue: { project: row.project, number: row.number },
+      job: row.job,
+      buildable: isBuildable(row, row.outcome?.stage),
+    },
   };
 }
 

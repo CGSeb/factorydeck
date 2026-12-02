@@ -26,12 +26,18 @@ import { type ProjectNames, projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
 import {
+  type IssueJobLookup,
+  foundJob,
+  lookupIssueJobs,
+} from '../runners/issue-jobs.ts';
+import {
   type Allocation,
   type IssueAccumulator,
   allocate,
   emptyAccumulator,
 } from './allocate.ts';
 import { allTimeOf } from './all-time.ts';
+import { mergedSummary } from './merged.ts';
 import { collectedIssuesIn } from './collected.ts';
 import type { RoleAccumulator } from './shares.ts';
 import { windowRows } from './usage.ts';
@@ -43,14 +49,7 @@ import type {
   FeatureRow,
   FeatureUsage,
   KindCounts,
-  MergedSummary,
 } from './types.ts';
-
-const MERGED_STAGES: ReadonlySet<string> = new Set([
-  'merged',
-  'merged-by-person',
-  'merged-after-person',
-]);
 
 function usageOf(issue: IssueAccumulator): FeatureUsage {
   return withTokenCounts(
@@ -84,55 +83,6 @@ function roleShares(issue: IssueAccumulator): FeatureRoleShare[] {
   return issue.orchestration === null
     ? roles
     : [...roles, shareOf(issue.orchestration)];
-}
-
-function mergedUnknownPriceCalls(
-  keys: Set<string>,
-  allocation: Allocation,
-): number {
-  let calls = 0;
-  for (const key of keys) {
-    calls += allocation.issues.get(key)?.unknownPriceCalls ?? 0;
-  }
-  for (const pool of allocation.pools) {
-    if (pool.keys.some((key) => keys.has(key))) calls += pool.unknownPriceCalls;
-  }
-  return calls;
-}
-
-function mergedSummary(
-  rows: FeatureRow[],
-  allocation: Allocation,
-): MergedSummary {
-  const merged = rows.filter(
-    (row) =>
-      row.outcome !== null &&
-      MERGED_STAGES.has(row.outcome.stage) &&
-      allocation.issues.has(issueKey(row.project, row.number)),
-  );
-  const keys = new Set(merged.map((row) => issueKey(row.project, row.number)));
-  const unknownPriceCalls = mergedUnknownPriceCalls(keys, allocation);
-  if (merged.length === 0) {
-    return {
-      issues: 0,
-      costPerIssueUsd: null,
-      tokensPerIssue: null,
-      withoutPerson: null,
-      unknownPriceCalls,
-    };
-  }
-  const cost = merged.reduce((sum, row) => sum + (row.costUsd ?? 0), 0);
-  const tokens = merged.reduce((sum, row) => sum + row.tokens, 0);
-  const withoutPerson = merged.filter(
-    (row) => row.outcome?.stage === 'merged',
-  ).length;
-  return {
-    issues: merged.length,
-    costPerIssueUsd: cost / merged.length,
-    tokensPerIssue: Math.round(tokens / merged.length),
-    withoutPerson: withoutPerson / merged.length,
-    unknownPriceCalls,
-  };
 }
 
 async function hasBugTickets(
@@ -191,6 +141,7 @@ interface RowSources {
   milestoneOf: MilestoneLookup;
   assigneesOf: AssigneeLookup;
   blockersOf: BlockerLookup;
+  jobOf: IssueJobLookup;
   names: ProjectNames;
   allTime: Allocation;
 }
@@ -202,6 +153,7 @@ function featureRows(
     milestoneOf,
     assigneesOf,
     blockersOf,
+    jobOf,
     names,
     allTime,
   }: RowSources,
@@ -223,6 +175,7 @@ function featureRows(
         allTime: allTimeOf(
           allTime.issues.get(issueKey(issue.project, issue.number)),
         ),
+        job: foundJob(jobOf, issue, outcome.issue),
       };
     })
     .sort(
@@ -269,22 +222,31 @@ export async function listFeatures(
   ]);
   const allocation = allocate(config, rows, markers);
   const issues = listedIssues(allocation, collected);
-  const [outcomeOf, milestoneOf, assigneesOf, blockersOf, milestones, allTime] =
-    await Promise.all([
-      lookupOutcomes(db, issues),
-      lookupMilestones(db, issues),
-      lookupAssignees(db, issues),
-      lookupBlockers(db, issues),
-      projectMilestones(db, query.project),
-      window.startAt === null
-        ? allocation
-        : allTimeAllocation(db, config, markers, query.project),
-    ]);
+  const [
+    outcomeOf,
+    milestoneOf,
+    assigneesOf,
+    blockersOf,
+    jobOf,
+    milestones,
+    allTime,
+  ] = await Promise.all([
+    lookupOutcomes(db, issues),
+    lookupMilestones(db, issues),
+    lookupAssignees(db, issues),
+    lookupBlockers(db, issues),
+    lookupIssueJobs(db, issues),
+    projectMilestones(db, query.project),
+    window.startAt === null
+      ? allocation
+      : allTimeAllocation(db, config, markers, query.project),
+  ]);
   const all = featureRows(issues, {
     outcomeOf,
     milestoneOf,
     assigneesOf,
     blockersOf,
+    jobOf,
     names,
     allTime,
   });

@@ -2,6 +2,10 @@
 
 What is queued, what each runner is building right now and how the last jobs ended. A **job** is an issue handed to the runners to build; its states, its runs and its routes are described in [Runners and jobs](runners.md#jobs).
 
+## Where jobs come from
+
+A job is queued by pressing `Build` on a buildable issue: on its [issue page](features.md#build-from-the-issue-page), or on its card in the `Ready` column of the [overview board](overview.md#build-from-the-board). An issue with a queued or running job shows, on its page and its card, a link to its job: `Queued`, `Building` or `Cancelling…`. The board and the issue page read it from the `job` field of [the features API](features.md#api); once the job ends, they show no badge of it and the issue can be built again.
+
 ## Where it is
 
 `Jobs`, a play-in-a-circle icon, sits in the sidebar after `Roles` and before `Runners` for every account, dev or manager (see [Sidebar](navigation.md#sidebar)). It opens `/jobs`, carrying only `project` like the other sidebar links. Like the [Runners page](runners.md#the-runners-page), it shows its content under the [welcome screen](navigation.md#welcome-screen) too.

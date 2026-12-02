@@ -1,4 +1,5 @@
 import type { BugFix, BugVersionSpan } from '../bugs/types.ts';
+import type { IssueJob } from '../runners/job-types.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type {
   GitHostMilestone,
@@ -57,6 +58,7 @@ export interface FeatureRow extends FeatureUsage {
   lastAt: string | null;
   roles: FeatureRoleShare[];
   allTime: FeatureAllTime;
+  job: IssueJob | null;
 }
 
 export interface FeatureTotals {
@@ -75,6 +77,8 @@ export interface MergedSummary {
   withoutPerson: number | null;
   unknownPriceCalls: number;
 }
+
+export type { IssueJob };
 
 export type KindCounts = Record<IssueKind, number>;
 
@@ -149,6 +153,7 @@ export interface FeatureDetail {
   threads: FeatureThread[];
   frictions: number;
   allTime: FeatureAllTime;
+  job: IssueJob | null;
 }
 
 interface Refresh {

@@ -1,0 +1,111 @@
+import { type ReactElement, useEffect, useRef } from 'react';
+import { Link } from 'react-router';
+import type { IssueJob } from '../runners/job-types.ts';
+import type { BuildKey } from './build-api.ts';
+import { BUILD, buildLabel, jobBadge, jobBadgeLabel } from './issue-build.ts';
+import { OPEN_ITS_JOB, QUEUING } from './job-view.ts';
+import { jobPath } from './jobs-view.ts';
+import type { Builds } from './use-builds.ts';
+import './build-control.css';
+
+export type BuildVariant = 'page' | 'card';
+
+export interface BuildControlProps {
+  issue: BuildKey;
+  job: IssueJob | null;
+  buildable: boolean;
+  builds: Builds;
+  variant: BuildVariant;
+}
+
+export function shownJob(
+  builds: Builds,
+  issue: BuildKey,
+  job: IssueJob | null,
+): IssueJob | null {
+  const view = builds.viewOf(issue);
+  return view?.state === 'queued' ? view.job : job;
+}
+
+export function BuildControl({
+  issue,
+  job,
+  buildable,
+  builds,
+  variant,
+}: BuildControlProps): ReactElement | null {
+  const link = useRef<HTMLAnchorElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const focus = useRef<'link' | 'button' | null>(null);
+  useEffect(() => {
+    const target = focus.current === 'link' ? link.current : button.current;
+    if (focus.current === null || target === null) return;
+    if (target instanceof HTMLButtonElement && target.disabled) return;
+    focus.current = null;
+    target.focus();
+  });
+  const view = builds.viewOf(issue);
+  const shown = shownJob(builds, issue, job);
+  if (shown !== null) {
+    const { label, tone } = jobBadge(shown);
+    return (
+      <Link
+        ref={link}
+        to={jobPath(shown.id)}
+        className="fd-build"
+        data-variant={variant}
+        data-tone={tone}
+        aria-label={
+          variant === 'card' ? jobBadgeLabel(shown, issue.number) : undefined
+        }
+      >
+        {label}
+      </Link>
+    );
+  }
+  if (!buildable || !builds.can) return null;
+  const queuing = view?.state === 'queuing';
+  return (
+    <button
+      ref={button}
+      type="button"
+      className="fd-build fd-control"
+      data-variant={variant}
+      disabled={queuing}
+      aria-label={variant === 'card' ? buildLabel(issue.number) : undefined}
+      onClick={() => {
+        if (queuing) return;
+        void builds.start(issue, (outcome) => {
+          focus.current = outcome.status === 'queued' ? 'link' : 'button';
+        });
+      }}
+    >
+      {queuing ? QUEUING : BUILD}
+    </button>
+  );
+}
+
+export function BuildMessage({
+  issue,
+  builds,
+  variant,
+}: {
+  issue: BuildKey;
+  builds: Builds;
+  variant: BuildVariant;
+}): ReactElement | null {
+  const view = builds.viewOf(issue);
+  if (view?.state !== 'refused') return null;
+  const Tag = variant === 'card' ? 'p' : 'span';
+  return (
+    <Tag className="fd-build-message" data-variant={variant} role="alert">
+      {view.message}
+      {view.jobId === undefined ? null : (
+        <>
+          {' '}
+          <Link to={jobPath(view.jobId)}>{OPEN_ITS_JOB}</Link>
+        </>
+      )}
+    </Tag>
+  );
+}

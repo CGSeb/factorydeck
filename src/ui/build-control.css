@@ -1,0 +1,75 @@
+.fd-build {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 8.5em;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fd-radius-pill);
+  font-family: var(--fd-font-body);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.fd-build[data-variant='page'] {
+  height: 21px;
+  min-height: 21px;
+  padding: 0 var(--fd-space-3);
+  font-size: var(--fd-text-sm);
+}
+
+.fd-build[data-variant='card'] {
+  height: 21px;
+  min-height: 21px;
+  padding: 0 9px;
+  font-size: var(--fd-text-xs);
+}
+
+button.fd-build {
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border-color: var(--fd-field-border);
+}
+
+button.fd-build:disabled {
+  color: var(--fd-muted);
+}
+
+a.fd-build:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}
+
+a.fd-build[data-tone='neutral'] {
+  color: var(--fd-neutral);
+  background: var(--fd-neutral-bg);
+}
+
+a.fd-build[data-tone='info'] {
+  color: var(--fd-info);
+  background: var(--fd-info-bg);
+}
+
+a.fd-build[data-tone='warning'] {
+  color: var(--fd-warning);
+  background: var(--fd-warning-bg);
+}
+
+a.fd-build:hover {
+  border-color: currentcolor;
+}
+
+.fd-build-message {
+  margin: 0;
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-sm);
+  color: var(--fd-danger);
+}
+
+.fd-build-message[data-variant='card'] {
+  flex-basis: 100%;
+}

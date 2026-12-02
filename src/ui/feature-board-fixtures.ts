@@ -49,6 +49,7 @@ function boardRow(
     figures.costUsd === undefined ? figures.tokens / 500_000 : figures.costUsd;
   return {
     ...base,
+    job: null,
     outcome:
       stage === null
         ? null

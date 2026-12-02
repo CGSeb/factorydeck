@@ -2,6 +2,7 @@ import { type ReactElement, useState } from 'react';
 import type { OverviewData } from '../overview/types.ts';
 import type { RoleList } from '../roles/types.ts';
 import type { AutonomyResponse, FlowResponse } from '../stats/types.ts';
+import type { BuildIssue } from './build-api.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
@@ -34,6 +35,7 @@ import type {
 } from './stats-api.ts';
 import { flowFigures } from './stats-view.ts';
 import { type Block, TOKENS_TITLE, TokensDialog } from './TokensDialog.tsx';
+import { useReload } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import './overview-page.css';
 
@@ -45,6 +47,7 @@ export interface OverviewPageProps {
   loadQuality: LoadQuality;
   loadFlow: LoadFlow;
   loadWaiting: LoadWaiting;
+  buildIssue?: BuildIssue | undefined;
   now?: Date | undefined;
 }
 
@@ -168,6 +171,7 @@ function useOverviewData(
 ) {
   const [kind, setKind] = useKindParam();
   const [milestone, setMilestone] = useMilestoneParam();
+  const [version, reloadFeatures] = useReload();
   const key = JSON.stringify(filters);
   const scope = 'overview';
   const overview = useRefreshing(
@@ -176,7 +180,7 @@ function useOverviewData(
     scope,
   );
   const features = useRefreshing(
-    JSON.stringify({ ...filters, kind, milestone }),
+    JSON.stringify({ ...filters, kind, milestone, version }),
     () => loadKindList(loadFeatures, filters, kind, milestone),
     scope,
   );
@@ -186,6 +190,7 @@ function useOverviewData(
     setKind,
     milestone,
     setMilestone,
+    reloadFeatures,
     overview: blockOf(
       overview,
       overview?.status === 'ok' ? overview.overview : undefined,
@@ -249,6 +254,8 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         onKindChange={data.setKind}
         milestone={data.milestone}
         onMilestoneChange={data.setMilestone}
+        buildIssue={props.buildIssue}
+        onBuilt={data.reloadFeatures}
         now={now}
       />
       {tokensOpen && (

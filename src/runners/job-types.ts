@@ -22,6 +22,12 @@ export const OPEN_STATES: readonly JobState[] = ['queued', 'running'];
 
 export const JOB_LIST_LIMIT = 200;
 
+export interface IssueJob {
+  id: number;
+  state: 'queued' | 'running';
+  cancelRequested: boolean;
+}
+
 export const REMOTE_CHANGED = "The project's remote changed";
 
 export interface Job {
