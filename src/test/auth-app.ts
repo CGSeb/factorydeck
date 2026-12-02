@@ -11,6 +11,7 @@ import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
+import { jobStore } from '../runners/jobs.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
@@ -85,8 +86,9 @@ function accountSources(
     | 'secretKey'
     | 'hostCli'
   >,
-): Pick<AppOptions, 'auth' | 'team' | 'resets' | 'admin' | 'cli'> {
+): Pick<AppOptions, 'auth' | 'team' | 'resets' | 'admin' | 'cli' | 'jobs'> {
   return {
+    jobs: jobStore(db, () => harness.clock),
     auth: {
       ...firstManagerSetup(db, { log: () => undefined }),
       ...signInSessions(db, { now: () => harness.clock }),
