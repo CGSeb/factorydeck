@@ -11,6 +11,7 @@ import {
   completed,
   fakeClaude,
   jobTest,
+  line,
   makeRemote,
   repoOf,
   start,
@@ -42,6 +43,44 @@ describe('factorydeck runner start: how a run ends', () => {
     );
   });
 
+  it('adds the last line of standard error, unless an error result said why', async () => {
+    await makeRemote(t);
+    await fakeClaude(
+      t,
+      [
+        'if [ "$FACTORYDECK_RUN_ID" = 42 ]; then',
+        line({ type: 'result', subtype: 'error_max_turns', is_error: true }),
+        'fi',
+        'echo "Not logged in" >&2',
+        'echo "" >&2',
+        'exit 1',
+      ].join('\n'),
+    );
+    claims(t, [RUN, { ...RUN, id: 42 }]);
+    acceptRuns(t, 41, 42);
+    void start(t);
+    expect(((await completed(t, 41)) as { failure: string }).failure).toBe(
+      'Claude Code exited with code 1: Not logged in',
+    );
+    expect(((await completed(t, 42)) as { failure: string }).failure).toBe(
+      'Claude Code exited with code 1',
+    );
+  });
+
+  it('fails an agent killed by a signal the runner did not send, with its name', async () => {
+    await makeRemote(t);
+    await fakeClaude(t, `${text('Half way')}\nkill -TERM $$`);
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    expect(await completed(t)).toEqual({
+      outcome: 'failed',
+      exitCode: null,
+      result: 'Half way',
+      failure: 'Claude Code was stopped by SIGTERM',
+    });
+  });
+
   it('completes a run when its agent exits, stopping what it left running', async () => {
     await makeRemote(t);
     await fakeClaude(
@@ -58,14 +97,14 @@ describe('factorydeck runner start: how a run ends', () => {
   });
 
   it('fails a job whose agent has no adapter, without touching the workspace', async () => {
-    claims(t, [{ ...RUN, agent: 'codex' }]);
+    claims(t, [{ ...RUN, agent: 'gemini-cli' }]);
     acceptRuns(t);
     void start(t);
     expect(await completed(t)).toEqual({
       outcome: 'failed',
       exitCode: null,
       result: null,
-      failure: 'No adapter for codex',
+      failure: 'No adapter for gemini-cli',
     });
     await expect(
       readdir(path.dirname(path.dirname(repoOf(t)))),

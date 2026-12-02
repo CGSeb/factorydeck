@@ -1,4 +1,5 @@
 import type { AgentEvent } from './agent-event.ts';
+import type { AgentStream } from './adapters.ts';
 import type { PathPlaces } from './paths.ts';
 import { rateLimitNotice } from './rate-limits.ts';
 import { cut, duration, firstLine, masked } from './texts.ts';
@@ -57,22 +58,31 @@ function summaryOf(record: Item): string {
   return `Finished after ${turns} turns in ${took}${costText}`;
 }
 
-export class ClaudeStream {
+export class ClaudeStream implements AgentStream {
   readonly #places: PathPlaces;
   readonly #openTools = new Set<string>();
   #result: string | undefined;
   #lastText: string | undefined;
+  #failedItself = false;
 
   constructor(places: PathPlaces) {
     this.#places = places;
   }
 
-  get toolRunning(): boolean {
+  get busy(): boolean {
     return this.#openTools.size > 0;
   }
 
   get result(): string | null {
     return this.#result ?? this.#lastText ?? null;
+  }
+
+  get failedItself(): boolean {
+    return this.#failedItself;
+  }
+
+  endEvents(): AgentEvent[] {
+    return [];
   }
 
   eventsOf(line: string): AgentEvent[] {
@@ -146,6 +156,9 @@ export class ClaudeStream {
 
   #resultEvent(record: Item): AgentEvent[] {
     if (typeof record['result'] === 'string') this.#result = record['result'];
+    if (record['is_error'] === true || record['subtype'] !== 'success') {
+      this.#failedItself = true;
+    }
     return [{ kind: 'summary', message: summaryOf(record) }];
   }
 }

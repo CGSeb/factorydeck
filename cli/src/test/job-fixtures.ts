@@ -128,7 +128,14 @@ export function commitTo(t: JobTest, work: string, file: string): void {
   );
 }
 
-export async function fakeClaude(t: JobTest, body: string): Promise<void> {
+export const fakeClaude = (t: JobTest, body: string): Promise<void> =>
+  fakeAgent(t, 'claude', body);
+
+export async function fakeAgent(
+  t: JobTest,
+  program: string,
+  body: string,
+): Promise<void> {
   const script = [
     '#!/bin/sh',
     'cat > "$FAKE_DIR/stdin.txt"',
@@ -139,8 +146,8 @@ export async function fakeClaude(t: JobTest, body: string): Promise<void> {
     body,
     '',
   ].join('\n');
-  await writeFile(path.join(t.bin, 'claude'), script);
-  await chmod(path.join(t.bin, 'claude'), 0o755);
+  await writeFile(path.join(t.bin, program), script);
+  await chmod(path.join(t.bin, program), 0o755);
 }
 
 export async function stream(t: JobTest, lines: unknown[]): Promise<string> {

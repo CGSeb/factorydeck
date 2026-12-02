@@ -12,7 +12,7 @@ On a Linux or macOS machine (on Windows, inside WSL, a container or a virtual ma
 factorydeck runner start https://deck.example.test --slots 2 --label gpu
 ```
 
-It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then takes jobs in the foreground until Ctrl-C, `SIGTERM` or `SIGHUP`, which stops it cleanly (`Runner stopped.`, exit 0); a second signal exits at once with code 130, sending `SIGTERM` to its agents without completing their runs. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
+It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`, `codex` is `codex`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then takes jobs in the foreground until Ctrl-C, `SIGTERM` or `SIGHUP`, which stops it cleanly (`Runner stopped.`, exit 0); a second signal exits at once with code 130, sending `SIGTERM` to its agents without completing their runs. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
 ### The runner image
 
@@ -29,25 +29,35 @@ A runner takes the jobs of the queue one after another, up to its slots, and bui
 
 **Claiming.** Once its first heartbeat succeeded, a runner that found at least one agent and has a free slot [claims a job](#claiming-a-job) every 5 seconds, and at once after one of its runs ends. It sends in `exclude` the projects of the runs it holds, so it runs at most one job per project at a time. A runner without an agent claims nothing. The answers of a claim are in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
-**Agents.** A runner reports only the agents it found on its `PATH` and has an adapter for: `claude` gives `claude-code`. `codex` is not reported, even when found. A claimed job whose agent has no adapter completes `failed` with `No adapter for <agent>`.
+**Agents.** A runner reports only the agents it found on its `PATH` and has an adapter for: `claude` gives `claude-code`, `codex` gives `codex`. Other agents (Cursor, Gemini CLI, Copilot…) are not reported, even when found. A claimed job whose agent has no adapter completes `failed` with `No adapter for <agent>`.
 
 **Workspace.** Each project has its own clone in `<CLI home>/runner/<instance>/<project slug>/repo`, where `<instance>` is the host of the instance's address in lower case, followed by `-<port>` when the address has an explicit port (`deck.example.test`, `127.0.0.1-5173`). The first job of a project clones `https://<remote>.git` (`<remote>` as the claim gives it, `github.com/owner/repo`) into a temporary folder beside `repo`, renamed to `repo` once the clone succeeds: a failed clone leaves no `repo` folder, and a temporary folder left by a runner killed during its clone is removed before the next clone. Each job then runs, in `repo`, `git remote set-url origin https://<remote>.git` (so a changed remote is followed), `git fetch --prune origin`, `git remote set-head origin --auto`, switches to the default branch of `origin` and resets it to `origin/<branch>` with `git reset --hard`. Git uses the machine's own credentials and configuration (`url.<base>.insteadOf` included) and never asks for a password. A `repo` folder that is not a git repository completes the run `failed` with `Could not update <remote>: <slug> folder is not a clone`, deleting nothing; any other failed git step completes it `failed` with `Could not update <remote>: <git's error line>`, and a folder that cannot be made, renamed or removed with `Could not update <remote>: <the system's error>`. The runner deletes nothing in the clone besides what `git reset --hard` changes; build-feature puts its worktrees beside `repo`, in the project's folder, and cleans them itself.
 
-**The command.** For `claude-code`, the runner runs in `repo`:
+**The command.** The runner runs the agent in `repo`. For `claude-code`:
 
 ```
 claude --print --verbose --output-format stream-json --dangerously-skip-permissions
 ```
 
-with this prompt on its standard input, where `<n>` is the issue:
+For `codex`:
+
+```
+codex exec --json --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -
+```
+
+Each gets this prompt on its standard input, where `<n>` is the issue:
 
 ```
 Build issue #<n> with the build-feature skill. Build only issue #<n>; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
 ```
 
-The prompt is fixed in the CLI. The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. A `claude` that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>`.
+The prompt is fixed in the CLI. The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. An agent that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>` or `Could not start Codex: <error>`.
 
-**Events.** Each line the agent writes becomes zero or more [events](#runs-and-events), in order; the lines of its subagents are read the same way, with no prefix:
+A Codex runner needs the factorydeck-skills plugin installed in Codex (`codex plugin add factorydeck-skills@factorydeck`) and, for build-feature's subagents, `multi_agent = true` under `[features]` in Codex's `config.toml`. The runner checks neither, nor Codex's version: a Codex whose stream gives no known event still ends by its exit code.
+
+**Events.** Each line the agent writes on its standard output becomes zero or more [events](#runs-and-events), in order. A line that is not JSON, or of a type not listed below, gives none. A line longer than 16 MB gives none either; reading goes on, and it counts as output for the [idle clock](#how-a-runner-runs-a-job).
+
+For Claude Code, the lines of its subagents are read the same way, with no prefix:
 
 | Line                                       | Event                                                                                                                                                                            |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,6 +74,26 @@ The prompt is fixed in the CLI. The agent gets the runner's environment, plus `F
 
 An action reads `Run <first line of the command, 160 characters>` (Bash), `Read <path>`, `Edit <path>` (Edit, MultiEdit, NotebookEdit), `Write <path>`, `Search for <pattern, 120>` (Grep), `Find <pattern, 120>` (Glob), `Fetch <url>`, `Search the web for <query, 120>`, `Start a subagent: <description, 120>` (Task, Agent), `Update the plan` (TodoWrite), `Use <server> <tool>` for an MCP tool, else `Use <tool name>`. A path inside the project's folder (the clone and build-feature's worktrees beside it) is shown relative to that folder (`repo/src/app.ts`, `feat-12-login/src/app.ts`); another path under the home folder starts with `~`; any other path is shown absolute. A relative path is read from `repo`, so the relative path of a subagent working in a worktree beside it may be shown under `repo`. An action whose path or pattern is missing reads its verb alone (`Read`). A text cut to a number of characters ends with `…`, within that number.
 
+For Codex, each line of `codex exec --json` maps as follows (the stream the tests replay follows the events of Codex CLI 0.163.0):
+
+| Line                                              | Event                                                                                                                                                                                                |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thread.started`                                  | `text` `Codex started`                                                                                                                                                                               |
+| `item.started` of a `command_execution`           | `action` `Run <command>`: the command without a leading shell wrapper (`bash -lc`, `sh -c`, `zsh -lc`, with or without a path, and the outer quotes of its argument), its first line, 160 characters |
+| `item.started` or `item.updated` of a `todo_list` | `action` `Update the plan`                                                                                                                                                                           |
+| a `collab_tool_call` of `spawn_agent`             | `action` `Start a subagent: <first line of its prompt, 120>`, once, from its start (or its completion when Codex wrote no start)                                                                     |
+| `item.completed` of an `agent_message`            | `text` with its text, trimmed; an empty one gives none                                                                                                                                               |
+| `item.completed` of a `command_execution`         | `failure` `failed with status <code>` when its exit code is not 0; none for 0 or no exit code                                                                                                        |
+| `item.completed` of a `file_change`               | one `action` per file: `Write <path>` (added), `Edit <path>` (updated), `Delete <path>` (deleted); a failed change gives one `failure` `failed: Edit <path>`… instead                                |
+| `item.completed` of a `web_search`                | `action` `Search the web for <query, 120>`                                                                                                                                                           |
+| `item.completed` of an `mcp_tool_call`            | `action` `Use <server> <tool>`, then, when it has an error, `failure` `failed: <first line of its message, 200>`                                                                                     |
+| `item.completed` of an `error`                    | `failure` `Error: <first line of its message, 200>`, or `Error` when the message is empty                                                                                                            |
+| `turn.failed`                                     | `failure` `Stopped: <first line of its error's message, 200>`, or `Stopped`                                                                                                                          |
+| `error`                                           | `failure` `Error: <first line of its message, 200>`, or `Error`                                                                                                                                      |
+| `turn.completed`                                  | none; it counts a turn                                                                                                                                                                               |
+
+Paths are shown as for Claude Code. When Codex exits on its own (not stopped by the runner), the runner adds a `summary` `Finished after <turns> in <duration>`, or `Stopped after <turns> in <duration>` when the exit code is not 0. `<turns>` is the number of `turn.completed` lines, `1 turn` or `<k> turns`: a Codex turn is one prompt, so a whole build is usually `1 turn`, not one per model step as for Claude Code. `<duration>` is the time from starting Codex to its exit, measured by the runner. A Codex summary gives no cost and no tokens.
+
 Before it is sent, each event message, the run's `result` and its `failure` have their known secrets replaced with `[secret]`, with the rules of [friction details](cli.md#frictions), and the NUL character removed; the message and `result` are cut to 4000 characters and `failure` to 500.
 
 **Sending.** The runner [sends the events](#reporting-events) about once a second, at most 128 events and 400 KB of JSON per request. Events are numbered when they go into a request, from the last acknowledged sequence + 1, and a request is sent again unchanged until it is acknowledged, so the numbering has no gap.
@@ -75,19 +105,22 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 **Ends.** When the agent exits, the runner stops what it left running in its process group, sends the last events, then [completes the run](#completing-a-run):
 
-| How it ended                                            | Outcome     | `failure`                          |
-| ------------------------------------------------------- | ----------- | ---------------------------------- |
-| exit code 0                                             | `succeeded` | none                               |
-| another exit code (a signal counts as 128 + its number) | `failed`    | `Claude Code exited with code <n>` |
-| no line for 30 minutes                                  | `idle`      | (the instance's)                   |
-| a cancel                                                | `cancelled` | (the instance's)                   |
-| the runner stopped                                      | `failed`    | `The runner was stopped`           |
+| How it ended                     | Outcome     | `exitCode` | `failure`                                                      |
+| -------------------------------- | ----------- | ---------- | -------------------------------------------------------------- |
+| exit code 0                      | `succeeded` | `0`        | none                                                           |
+| another exit code                | `failed`    | the code   | `<agent> exited with code <n>`, then `: <stderr line>` (below) |
+| a signal the runner did not send | `failed`    | none       | `<agent> was stopped by <signal name>` (`SIGKILL`)             |
+| no line for 30 minutes           | `idle`      | none       | (the instance's)                                               |
+| a cancel                         | `cancelled` | none       | (the instance's)                                               |
+| the runner stopped               | `failed`    | none       | `The runner was stopped`                                       |
 
-`result` is the result of the agent's last result line, else its last text, else none. The completion is tried again on no answer, a network error, a `408`, a `429` or a `5xx`, with the same waits, until it is accepted; any other answer (a `404` or a `409` included) counts as done. Until then the run stays in the heartbeat's `runs` and keeps its slot.
+`<agent>` reads `Claude Code` or `Codex`. The `<stderr line>` is the last non-empty line the agent wrote on its standard error, masked and cut to 200 characters; it is left out when the standard error is empty, and when the stream already said why the agent stopped: a Claude Code result marked as an error, a Codex `turn.failed` or `error` line. On idle, cancel, drop or stop the runner adds no summary.
+
+`result` is, for Claude Code, the result of the agent's last result line, else its last text, else none; for Codex, its last `agent_message` text that is not empty once trimmed, else none. The completion is tried again on no answer, a network error, a `408`, a `429` or a `5xx`, with the same waits, until it is accepted; any other answer (a `404` or a `409` included) counts as done. Until then the run stays in the heartbeat's `runs` and keeps its slot.
 
 `succeeded` (shown `Finished`) means the agent exited with code 0, not that the issue was built: build-feature also exits 0 when it posted spec questions, found the issue blocked or handed the pull request to a person. The job's `result`, build-feature's final report, says what happened, and the issue's stage on the board stays the truth.
 
-**Idle.** An agent that writes no line for 30 minutes is stopped and its run completes `idle`. Every line counts, its subagents' included, and the clock is paused while a tool use has started and its result has not come, so a long build or test run is never idle.
+**Idle.** An agent that writes no line for 30 minutes is stopped and its run completes `idle`. Every line counts, its subagents' included, and the clock is paused while a tool use has started and its result has not come (for Codex, while a command, a subagent call such as a wait on a subagent, an MCP call or a web search has started and not completed; a plan, which Codex completes only at the end of its turn, does not pause it), so a long build, test run or worker is never idle.
 
 **Stopping an agent** sends `SIGTERM` to its whole process group, then `SIGKILL` 10 seconds later if it is still there. A run listed in a heartbeat's `cancel` is stopped this way and completes `cancelled`, also while its clone or fetch runs (git is stopped). A run listed in `drop`, or whose events answer `404` or `This run has ended`, is stopped and not completed, and its unsent events are dropped.
 

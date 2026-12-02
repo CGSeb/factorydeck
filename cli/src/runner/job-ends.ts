@@ -1,7 +1,6 @@
-import { constants } from 'node:os';
 import type { Exit } from './process-group.ts';
 import type { Completion } from './run-api.ts';
-import { MAX_FAILURE, MAX_RESULT, sendable } from './texts.ts';
+import { MAX_FAILURE, MAX_RESULT, cut, masked, sendable } from './texts.ts';
 
 export type StopReason = 'cancelled' | 'idle' | 'stopped' | 'drop';
 
@@ -22,22 +21,34 @@ export function stoppedCompletion(
   return { outcome: reason, exitCode: null, result, failure: null };
 }
 
-function exitCodeOf(exit: Exit): number | null {
-  if (exit.code !== null) return exit.code;
-  if (exit.signal === null) return null;
-  return 128 + constants.signals[exit.signal];
+const ERROR_LINE_LENGTH = 200;
+
+export interface ExitFacts {
+  name: string;
+  failedItself: boolean;
+  errorLine: string;
 }
 
-export function exitCompletion(exit: Exit, result: string | null): Completion {
-  const code = exitCodeOf(exit);
-  if (code === 0) {
+export function exitCompletion(
+  exit: Exit,
+  result: string | null,
+  facts: ExitFacts,
+): Completion {
+  if (exit.code === 0) {
     return { outcome: 'succeeded', exitCode: 0, result, failure: null };
   }
+  if (exit.signal !== null) {
+    return failed(`${facts.name} was stopped by ${exit.signal}`, result);
+  }
+  const line =
+    facts.failedItself || facts.errorLine === ''
+      ? ''
+      : `: ${cut(masked(facts.errorLine), ERROR_LINE_LENGTH)}`;
   return {
     outcome: 'failed',
-    exitCode: code,
+    exitCode: exit.code,
     result,
-    failure: `Claude Code exited with code ${String(code)}`,
+    failure: `${facts.name} exited with code ${String(exit.code)}${line}`,
   };
 }
 
