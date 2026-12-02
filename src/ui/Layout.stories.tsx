@@ -65,6 +65,7 @@ export const RolesActive: Story = {
       'Sessions',
       'Skills',
       'Roles',
+      'Runners',
       'GitHub',
     ]);
     await expect(canvas.getByRole('link', { name: 'Roles' })).toHaveAttribute(

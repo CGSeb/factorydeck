@@ -19,7 +19,7 @@ const LABELS: Readonly<Record<CopyState, string>> = {
   idle: COPY,
 };
 
-function CopyBlock({
+export function CopyBlock({
   text,
   copy,
 }: {

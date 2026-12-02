@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import type { OverviewQuery } from '../overview/query.ts';
+import type { JobStore } from '../runners/job-types.ts';
 import {
   type OverviewData,
   type OverviewResponse,
@@ -19,11 +20,14 @@ import { type CliSource, cliRoutes } from './cli-routes.ts';
 import { type FeatureSource, featureRoutes } from './feature-routes.ts';
 import { frictionRoutes } from './friction-routes.ts';
 import { invitationAuthRoutes } from './invitation-routes.ts';
+import { jobRoutes } from './job-routes.ts';
 import { type GitHostSource, gitHostRoutes } from './git-host-routes.ts';
 import type { DatabaseCheck } from './health.ts';
 import { type ProjectSource, projectRoutes } from './project-routes.ts';
 import { type ResetSource, resetRoutes } from './reset-routes.ts';
 import { type RoleSource, roleRoutes } from './role-routes.ts';
+import type { RunnerSource } from '../runners/list.ts';
+import { runnerListRoutes } from './runner-list-routes.ts';
 import { type SessionSource, sessionRoutes } from './session-routes.ts';
 import { type SidebarSource, sidebarRoutes } from './sidebar-routes.ts';
 import { type SkillSource, skillRoutes } from './skill-routes.ts';
@@ -55,6 +59,8 @@ export interface AppOptions {
   resets?: ResetSource | undefined;
   admin?: AdminSource | undefined;
   cli?: CliSource | undefined;
+  runners?: RunnerSource | undefined;
+  jobs?: JobStore | undefined;
 }
 
 function mountAccounts(
@@ -97,6 +103,12 @@ function mountSections(
   app.route('/api/frictions', frictionRoutes(options.stats, context));
   if (options.sidebar !== undefined) {
     app.route('/api/sidebar', sidebarRoutes(options.sidebar, context));
+  }
+  if (options.runners !== undefined) {
+    app.route('/api/runners', runnerListRoutes(options.runners, context));
+  }
+  if (options.jobs !== undefined) {
+    app.route('/api/jobs', jobRoutes(options.jobs, context));
   }
   mountAccounts(app, options, context);
 }

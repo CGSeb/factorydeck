@@ -1,0 +1,48 @@
+import { Hono } from 'hono';
+import { accountIdOf } from '../team/account-change.ts';
+import { MANAGERS_ONLY } from '../team/types.ts';
+import type { RunnerSource } from '../runners/list.ts';
+import {
+  RUNNER_NOT_FOUND,
+  type RunnersResponse,
+  busyMessage,
+  onlineMessage,
+} from '../runners/types.ts';
+import type { ApiContext } from './api-context.ts';
+import type { AuthEnv } from './auth-routes.ts';
+
+export function runnerListRoutes(
+  runners: RunnerSource,
+  { refreshSeconds, fromDatabase }: ApiContext,
+): Hono<AuthEnv> {
+  const routes = new Hono<AuthEnv>();
+  routes.get('/', async (c) => {
+    const body: RunnersResponse = await fromDatabase(async () => ({
+      status: 'ok',
+      refreshSeconds,
+      runners: await runners.list(),
+    }));
+    return c.json(body, body.status === 'ok' ? 200 : 503);
+  });
+  routes.delete('/:id', async (c) => {
+    if (c.get('account').role !== 'manager') {
+      return c.json({ error: MANAGERS_ONLY }, 403);
+    }
+    const id = accountIdOf(c.req.param('id'));
+    if (id === undefined) return c.json({ error: RUNNER_NOT_FOUND }, 404);
+    const outcome = await fromDatabase(() => runners.remove(id));
+    switch (outcome.status) {
+      case 'unreachable':
+        return c.json(outcome, 503);
+      case 'removed':
+        return c.body(null, 204);
+      case 'not-found':
+        return c.json({ error: RUNNER_NOT_FOUND }, 404);
+      case 'online':
+        return c.json({ error: onlineMessage(outcome.name) }, 409);
+      case 'busy':
+        return c.json({ error: busyMessage(outcome.name) }, 409);
+    }
+  });
+  return routes;
+}
