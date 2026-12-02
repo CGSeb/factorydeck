@@ -90,8 +90,10 @@ export const Removing: Story = {
 };
 
 export const Removed: Story = {
+  args: { loadRunners: fn(runnersLoaderOf(runnersResponse(someRunners))) },
   play: async ({ canvasElement, args }) => {
     const dialog = await askToRemove(canvasElement);
+    await expect(args.loadRunners).toHaveBeenCalledTimes(1);
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Remove' }),
     );
@@ -107,6 +109,7 @@ export const Removed: Story = {
       ]),
     );
     await expect(canvas.getByText('2 online · 4 runners')).toBeVisible();
+    await waitFor(() => expect(args.loadRunners).toHaveBeenCalledTimes(2));
     await waitFor(() =>
       expect(
         canvas.getByRole('button', { name: 'Remove spare-vm' }),
