@@ -119,12 +119,12 @@ describe('runners view', () => {
     expect(removable({ ...quietRunner, online: true })).toBe(false);
   });
 
-  it('opens /runners under the welcome screen and links it after Roles', () => {
+  it('opens /runners under the welcome screen and links it after Jobs', () => {
     expect(opensUnderWelcome('/runners')).toBe(true);
     const labels = sectionLinks('/runners', 'shop', false).map(
       ({ label }) => label,
     );
-    expect(labels.slice(-2)).toEqual(['Roles', 'Runners']);
+    expect(labels.slice(-3)).toEqual(['Roles', 'Jobs', 'Runners']);
     expect(
       sectionLinks('/runners', undefined, false).find(
         ({ label }) => label === 'Runners',

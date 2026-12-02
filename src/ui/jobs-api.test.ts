@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { jobsLoader, jobsUrl, stateOf } from './jobs-api.ts';
+import { countsOf, queuedJob, someJobs } from './jobs-fixtures.ts';
+import { opensUnderWelcome } from './welcome-routes.ts';
+import { sectionLinks } from './section-links.ts';
+import { projectTarget } from './project-param.ts';
+
+describe('choosing a project on /jobs', () => {
+  it('keeps the state', () => {
+    expect(
+      projectTarget({ pathname: '/jobs', search: '?state=running' }, 'shop'),
+    ).toBe('/jobs?state=running&project=shop');
+    expect(
+      projectTarget(
+        { pathname: '/jobs', search: '?state=ended&project=shop' },
+        undefined,
+      ),
+    ).toBe('/jobs?state=ended');
+  });
+});
+
+function answering(status: number, body?: unknown) {
+  const paths: string[] = [];
+  const fetchImpl: typeof fetch = (input) => {
+    paths.push(typeof input === 'string' ? input : '');
+    return Promise.resolve(
+      new Response(body === undefined ? null : JSON.stringify(body), {
+        status,
+      }),
+    );
+  };
+  return { fetchImpl, paths };
+}
+
+describe('jobsLoader', () => {
+  it('reads the jobs, sending the project and the state', async () => {
+    const body = countsOf(someJobs);
+    const { fetchImpl, paths } = answering(200, body);
+    expect(
+      await jobsLoader(fetchImpl)({ project: 'example-app', state: 'ended' }),
+    ).toEqual(body);
+    expect(paths).toEqual(['/api/jobs?project=example-app&state=ended']);
+  });
+
+  it('sends neither for every project and every state', async () => {
+    const { fetchImpl, paths } = answering(200, countsOf([]));
+    await jobsLoader(fetchImpl)({ project: undefined, state: undefined });
+    expect(paths).toEqual(['/api/jobs']);
+  });
+
+  it('reads an unreachable database', async () => {
+    const { fetchImpl } = answering(503, {
+      status: 'unreachable',
+      refreshSeconds: 10,
+    });
+    expect(
+      await jobsLoader(fetchImpl)({ project: undefined, state: undefined }),
+    ).toEqual({ status: 'unreachable', refreshSeconds: 10 });
+  });
+
+  it.each([
+    ['another status', answering(400, { error: 'Unknown state' }).fetchImpl],
+    [
+      'a malformed job',
+      answering(200, {
+        ...countsOf([]),
+        jobs: [{ ...queuedJob, state: 'paused' }],
+      }).fetchImpl,
+    ],
+    [
+      'malformed counts',
+      answering(200, { ...countsOf([]), counts: { all: 1 } }).fetchImpl,
+    ],
+    ['no answer', () => Promise.reject(new TypeError('offline'))],
+  ])('gives nothing on %s', async (_case, fetchImpl) => {
+    expect(
+      await jobsLoader(fetchImpl)({ project: undefined, state: undefined }),
+    ).toBeUndefined();
+  });
+});
+
+describe('stateOf', () => {
+  it.each([
+    ['state=queued', 'queued'],
+    ['state=running', 'running'],
+    ['state=ended', 'ended'],
+    ['state=', undefined],
+    ['state=Running', undefined],
+    ['state=succeeded', undefined],
+    ['state=all', undefined],
+    ['', undefined],
+  ])('reads %s as %s', (search, state) => {
+    expect(stateOf(new URLSearchParams(search))).toBe(state);
+  });
+});
+
+describe('jobsUrl', () => {
+  it('encodes the project', () => {
+    expect(jobsUrl({ project: 'a b', state: undefined })).toBe(
+      '/api/jobs?project=a+b',
+    );
+  });
+});
+
+describe('the Jobs link', () => {
+  it('comes after Roles and before Runners, carrying only the project', () => {
+    const links = sectionLinks('/jobs', 'example-app', false);
+    const labels = links.map(({ label }) => label);
+    expect(labels.slice(labels.indexOf('Roles'))).toEqual([
+      'Roles',
+      'Jobs',
+      'Runners',
+    ]);
+    const jobs = links.find(({ label }) => label === 'Jobs');
+    expect(jobs).toMatchObject({
+      href: '/jobs?project=example-app',
+      icon: 'jobs',
+      current: true,
+    });
+  });
+
+  it('opens under the welcome screen', () => {
+    expect(opensUnderWelcome('/jobs')).toBe(true);
+  });
+});

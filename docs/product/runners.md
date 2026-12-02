@@ -1,6 +1,6 @@
 # Runners and jobs
 
-A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the routes a runner calls (its [heartbeat](#the-heartbeat) and [the runner protocol](#the-runner-protocol) that takes jobs and reports them), the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again; jobs are not shown on screen yet.
+A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the routes a runner calls (its [heartbeat](#the-heartbeat) and [the runner protocol](#the-runner-protocol) that takes jobs and reports them), the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again. [The Jobs page](jobs.md) shows the jobs.
 
 ## Starting a runner
 
@@ -29,7 +29,7 @@ A runner goes with its connection: a [logout](cli.md#factorydeck-logout-url), a 
 
 ## The Runners page
 
-`Runners`, in the sidebar after `Roles` for every account (see [Sidebar](navigation.md#sidebar)), opens `/runners`. It shows its content under the [welcome screen](navigation.md#welcome-screen) too. The header reads `Runners` with the summary `<online> online · <total> runners` (`1 runner`; `0 online · 0 runners` with none). The page has no period pills, and the project select changes nothing on it.
+`Runners`, in the sidebar after `Jobs` for every account (see [Sidebar](navigation.md#sidebar)), opens `/runners`. It shows its content under the [welcome screen](navigation.md#welcome-screen) too. The header reads `Runners` with the summary `<online> online · <total> runners` (`1 runner`; `0 online · 0 runners` with none). The page has no period pills, and the project select changes nothing on it.
 
 A table lists every runner, with no limit; it scrolls inside its box on a narrow screen. Online runners come first, then by name without letter case, then by id. Its columns:
 

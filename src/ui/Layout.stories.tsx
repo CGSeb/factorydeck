@@ -65,6 +65,7 @@ export const RolesActive: Story = {
       'Sessions',
       'Skills',
       'Roles',
+      'Jobs',
       'Runners',
       'GitHub',
     ]);

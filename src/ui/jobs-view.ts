@@ -1,0 +1,149 @@
+import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
+import type { Tone } from './components/label-styles.ts';
+import {
+  formatAgo,
+  formatCount,
+  formatDateTime,
+  formatElapsed,
+} from './format.ts';
+import type { Job, JobCounts, JobFilter, JobsView } from './jobs-api.ts';
+
+export const JOBS_TITLE = 'Jobs';
+export const JOBS_PATH = '/jobs';
+export const ALL_STATES = 'all';
+export const NO_JOB = 'No job yet.';
+export const NO_JOB_HINT =
+  'Open an issue and choose Build, or press Build on a Ready card of the overview.';
+export const NO_JOB_IN_STATE = 'No job in this state.';
+export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently queued jobs.`;
+export const ACTIVE_REFRESH_SECONDS = 5;
+
+export type StateChoice = JobFilter | typeof ALL_STATES;
+
+const STATE_LABELS: Record<StateChoice, string> = {
+  all: 'All',
+  queued: 'Queued',
+  running: 'Running',
+  ended: 'Ended',
+};
+
+const STATE_CHOICES: readonly StateChoice[] = [
+  ALL_STATES,
+  'queued',
+  'running',
+  'ended',
+];
+
+export function stateOptions(
+  counts: JobCounts | undefined,
+): { value: StateChoice; label: string; count?: number }[] {
+  return STATE_CHOICES.map((value) => ({
+    value,
+    label: STATE_LABELS[value],
+    ...(counts === undefined ? {} : { count: counts[value] }),
+  }));
+}
+
+export function jobsSummary(counts: JobCounts): string {
+  return `${formatCount(counts.queued)} queued · ${formatCount(counts.running)} running`;
+}
+
+export function queueLine(
+  queue: { queued: number; oldestQueuedAt: string | null },
+  now: Date,
+): string | undefined {
+  if (queue.queued <= 0 || queue.oldestQueuedAt === null) return undefined;
+  const waiting = formatElapsed(
+    now.getTime() - new Date(queue.oldestQueuedAt).getTime(),
+  );
+  return `${formatCount(queue.queued)} queued · oldest waiting ${waiting}`;
+}
+
+export function jobsRefreshSeconds(view: JobsView): number {
+  if (view.status !== 'ok') return view.refreshSeconds;
+  const { queued, running } = view.counts;
+  return queued > 0 || running > 0
+    ? ACTIVE_REFRESH_SECONDS
+    : view.refreshSeconds;
+}
+
+export interface Badge {
+  label: string;
+  tone: Tone;
+}
+
+export function stateBadge(job: Job): Badge {
+  switch (job.state) {
+    case 'queued':
+      return { label: 'Queued', tone: 'neutral' };
+    case 'running':
+      return job.cancelRequested
+        ? { label: 'Cancelling…', tone: 'warning' }
+        : { label: 'Running', tone: 'info' };
+    case 'succeeded':
+      return { label: 'Finished', tone: 'neutral' };
+    case 'failed':
+      return { label: 'Failed', tone: 'danger' };
+    case 'cancelled':
+      return { label: 'Cancelled', tone: 'neutral' };
+  }
+}
+
+export function waitingText(job: Job): string | undefined {
+  if (job.state !== 'queued' || job.waitingFor === null) return undefined;
+  return `Waiting for a runner with ${job.waitingFor.agent}`;
+}
+
+export function noteOf(job: Job): string | undefined {
+  if (job.state === 'running') return job.lastAction ?? undefined;
+  if (job.state === 'failed' || job.state === 'cancelled') {
+    return job.failure ?? undefined;
+  }
+  return undefined;
+}
+
+function since(from: string, to: Date): string {
+  return formatElapsed(to.getTime() - new Date(from).getTime());
+}
+
+function ranSinceQueued(job: Job): boolean {
+  return (
+    job.startedAt !== null &&
+    job.finishedAt !== null &&
+    new Date(job.startedAt).getTime() >= new Date(job.queuedAt).getTime()
+  );
+}
+
+export function whenText(job: Job, now: Date): string {
+  if (job.state === 'queued') return `queued ${formatAgo(job.queuedAt, now)}`;
+  if (job.state === 'running') {
+    return job.startedAt === null
+      ? `queued ${formatAgo(job.queuedAt, now)}`
+      : `running for ${since(job.startedAt, now)}`;
+  }
+  const ended = job.finishedAt ?? job.queuedAt;
+  const ago = formatAgo(ended, now);
+  if (!ranSinceQueued(job) || job.startedAt === null) return ago;
+  return `${ago} · ${since(job.startedAt, new Date(ended))}`;
+}
+
+export function whenTooltip(job: Job): string {
+  const lines = [`Queued ${formatDateTime(job.queuedAt)}`];
+  if (job.startedAt !== null) {
+    lines.push(`Started ${formatDateTime(job.startedAt)}`);
+  }
+  if (job.finishedAt !== null) {
+    lines.push(`Ended ${formatDateTime(job.finishedAt)}`);
+  }
+  return lines.join('\n');
+}
+
+export function whenTime(job: Job): string {
+  if (job.state === 'running') return job.startedAt ?? job.queuedAt;
+  if (job.state === 'queued') return job.queuedAt;
+  return job.finishedAt ?? job.queuedAt;
+}
+
+export function jobPath(id: number): string {
+  return `${JOBS_PATH}/${String(id)}`;
+}

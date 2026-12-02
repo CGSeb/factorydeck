@@ -12,6 +12,7 @@ import {
   someProjects,
 } from './projects-list-fixtures.ts';
 import { PROJECTS_REFUSED } from './projects-view.ts';
+import { countsOf, jobsLoaderOf, someJobs } from './jobs-fixtures.ts';
 import {
   removeAnswer,
   runnersLoaderOf,
@@ -26,6 +27,7 @@ const meta = {
     ...loaders,
     loadTeam: teamLoaderOf(teamResponse(aloneManager)),
     loadProjects: projectsLoaderOf(projectsResponse(someProjects)),
+    loadJobs: jobsLoaderOf(countsOf(someJobs)),
     loadRunners: runnersLoaderOf(runnersResponse(someRunners)),
     removeRunner: removeAnswer({ status: 'removed' }),
   },
@@ -129,8 +131,9 @@ export const ManagerSeesTheProjectsLink: Story = {
     const canvas = within(canvasElement);
     const link = await canvas.findByRole('link', { name: 'Projects' });
     await expect(link).toHaveAttribute('href', '/projects');
-    await expect(linkNames(canvasElement).slice(-4)).toEqual([
+    await expect(linkNames(canvasElement).slice(-5)).toEqual([
       'Roles',
+      'Jobs',
       'Runners',
       'Team',
       'Projects',
@@ -205,14 +208,14 @@ export const ProjectsPageForADev: Story = {
 };
 
 export const RunnersLinkForADev: Story = {
-  name: 'Dev: Runners follows Roles, opens /runners without Remove',
+  name: 'Dev: Runners follows Jobs, opens /runners without Remove',
   args: { loadMe: meAs('dev') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const link = await canvas.findByRole('link', { name: 'Runners' });
     await expect(link.querySelector('[data-icon="runners"]')).not.toBeNull();
     const names = linkNames(canvasElement);
-    await expect(names.indexOf('Runners')).toBe(names.indexOf('Roles') + 1);
+    await expect(names.indexOf('Runners')).toBe(names.indexOf('Jobs') + 1);
     await userEvent.click(link);
     await canvas.findByRole('table', { name: 'Runners' });
     await expect(link).toHaveAttribute('aria-current', 'page');
@@ -241,6 +244,53 @@ export const RunnersPageUnderTheWelcomeScreen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('table', { name: 'Runners' });
+    await expect(canvas.queryByText('No project yet')).toBeNull();
+  },
+};
+
+export const JobsLinkForADev: Story = {
+  name: 'Dev: Jobs follows Roles, comes before Runners and opens /jobs',
+  parameters: { path: '/roles?project=atlas&period=30d' },
+  args: { loadMe: meAs('dev') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', { name: 'Jobs' });
+    await expect(link.querySelector('[data-icon="jobs"]')).not.toBeNull();
+    await expect(link).toHaveAttribute('href', '/jobs?project=atlas');
+    const names = linkNames(canvasElement);
+    await expect(names.indexOf('Jobs')).toBe(names.indexOf('Roles') + 1);
+    await expect(names.indexOf('Runners')).toBe(names.indexOf('Jobs') + 1);
+    await userEvent.click(link);
+    await canvas.findByRole('table', { name: 'Jobs' });
+    await expect(link).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+export const JobsLinkForAManager: Story = {
+  name: 'Manager: Roles, Jobs, Runners, Team, Projects',
+  args: { loadMe: meAs('manager') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('link', { name: 'Projects' });
+    await expect(linkNames(canvasElement).slice(-5)).toEqual([
+      'Roles',
+      'Jobs',
+      'Runners',
+      'Team',
+      'Projects',
+    ]);
+  },
+};
+
+export const JobsPageUnderTheWelcomeScreen: Story = {
+  parameters: { path: '/jobs' },
+  args: {
+    loadMe: meAs('dev'),
+    loadFactory: factoryLoaderOf(factoryResponse(false)),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Jobs' });
     await expect(canvas.queryByText('No project yet')).toBeNull();
   },
 };
