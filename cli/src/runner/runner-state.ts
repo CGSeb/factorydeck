@@ -1,0 +1,85 @@
+import type { Context } from '../context.ts';
+import type { ServerEntry } from '../credentials.ts';
+import { cliHome } from '../home.ts';
+import { type ClaimedRun, Job } from './job.ts';
+import type { RunnerOptions } from './options.ts';
+
+export interface Runner {
+  origin: string;
+  entry: ServerEntry;
+  agents: string[];
+  options: RunnerOptions;
+  instance: string;
+  context: Context;
+  halt: AbortController;
+  fatal: string | undefined;
+  connected: boolean;
+  outages: number;
+  unreachable: boolean;
+  canClaim: boolean;
+  jobs: Map<number, Job>;
+  wake: AbortController;
+  woken: boolean;
+  shown: Set<string>;
+}
+
+export function untilAborted(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+}
+
+export function wakeClaims(runner: Runner): void {
+  runner.woken = true;
+  runner.wake.abort();
+}
+
+export function haltRunner(runner: Runner, fatal: string): void {
+  runner.fatal ??= fatal;
+  runner.halt.abort();
+}
+
+export function cannotReach(runner: Runner): void {
+  if (runner.unreachable) return;
+  runner.unreachable = true;
+  runner.context.output.err(`Could not reach ${runner.origin}, retrying.`);
+}
+
+export function showOnce(runner: Runner, line: string): void {
+  if (runner.shown.has(line)) return;
+  runner.shown.add(line);
+  runner.context.output.err(line);
+}
+
+export function startJob(runner: Runner, run: ClaimedRun): void {
+  const { context } = runner;
+  const job = new Job(run, {
+    origin: runner.origin,
+    token: runner.entry.token,
+    http: { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs },
+    env: context.env,
+    homedir: context.homedir,
+    cliHome: cliHome(context),
+    now: context.now,
+    sleep: context.sleep,
+    out: context.output.out,
+    err: context.output.err,
+  });
+  runner.jobs.set(run.id, job);
+  void job.done
+    .catch(() => undefined)
+    .then(() => {
+      runner.jobs.delete(run.id);
+      wakeClaims(runner);
+    });
+}
+
+export function stopJobs(
+  runner: Runner,
+  reason: 'stopped' | 'drop',
+): Promise<void[]> {
+  const jobs = [...runner.jobs.values()];
+  for (const job of jobs) job.stop(reason);
+  return Promise.all(jobs.map((job) => job.done));
+}

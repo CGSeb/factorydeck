@@ -1,0 +1,121 @@
+import { z } from 'zod';
+import { type Answer, errorOf, request } from '../http.ts';
+import type { ClaimedRun } from './job.ts';
+import { isOutage } from './run-api.ts';
+import {
+  type Runner,
+  cannotReach,
+  haltRunner,
+  showOnce,
+  startJob,
+  untilAborted,
+} from './runner-state.ts';
+
+export const CLAIM_PATH = '/api/cli/runner/claim';
+export const CLAIM_EVERY_MS = 5000;
+export const SEND_HEARTBEAT_FIRST = 'Send a heartbeat first';
+export const RESTARTED_ELSEWHERE = 'This runner was restarted elsewhere';
+
+const id = z.number().int().positive();
+const claimSchema = z.object({
+  run: z.object({
+    id,
+    jobId: id,
+    attempt: id,
+    project: z.object({ slug: z.string().min(1), remote: z.string().min(1) }),
+    issue: id,
+    agent: z.string().min(1),
+  }),
+});
+
+function claimable(runner: Runner): boolean {
+  return (
+    runner.canClaim &&
+    runner.agents.length > 0 &&
+    runner.jobs.size < runner.options.slots
+  );
+}
+
+function excluded(runner: Runner): string[] {
+  const slugs = [...runner.jobs.values()].map((job) => job.run.project.slug);
+  return [...new Set(slugs)];
+}
+
+function claim(runner: Runner): Promise<Answer> {
+  const { context } = runner;
+  return request(
+    { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs },
+    `${runner.origin}${CLAIM_PATH}`,
+    {
+      method: 'POST',
+      token: runner.entry.token,
+      signal: runner.halt.signal,
+      body: { instance: runner.instance, exclude: excluded(runner) },
+    },
+  );
+}
+
+function claimedRun(body: unknown): ClaimedRun | undefined {
+  const parsed = claimSchema.safeParse(body);
+  return parsed.success ? parsed.data.run : undefined;
+}
+
+function refusal(runner: Runner, status: number, body: unknown): void {
+  const error = errorOf(body);
+  if (status === 401) {
+    haltRunner(runner, `Run factorydeck login ${runner.origin}`);
+  } else if (status === 409 && error === RESTARTED_ELSEWHERE) {
+    haltRunner(runner, RESTARTED_ELSEWHERE);
+  } else if (status === 409 && error === SEND_HEARTBEAT_FIRST) {
+    runner.canClaim = false;
+  } else {
+    showOnce(
+      runner,
+      `Unexpected answer from ${runner.origin} (HTTP ${String(status)}).`,
+    );
+  }
+}
+
+function handle(runner: Runner, answer: Answer): void {
+  if (!answer.reached || isOutage(answer.status)) {
+    cannotReach(runner);
+    return;
+  }
+  if (answer.status === 204) return;
+  if (answer.status !== 200) {
+    refusal(runner, answer.status, answer.body);
+    return;
+  }
+  const run = claimedRun(answer.body);
+  if (run === undefined) {
+    showOnce(runner, `Could not read the job sent by ${runner.origin}.`);
+    return;
+  }
+  startJob(runner, run);
+}
+
+async function pause(runner: Runner, ms: number | undefined): Promise<void> {
+  if (runner.woken) {
+    runner.woken = false;
+    return;
+  }
+  const wake = new AbortController();
+  runner.wake = wake;
+  const signal = AbortSignal.any([wake.signal, runner.halt.signal]);
+  if (ms === undefined) await untilAborted(signal);
+  else await runner.context.sleep(ms, signal);
+  runner.woken = false;
+}
+
+export async function claims(runner: Runner): Promise<void> {
+  while (!runner.halt.signal.aborted) {
+    if (!claimable(runner)) {
+      await pause(runner, undefined);
+      continue;
+    }
+    const answer = await claim(runner);
+    if (runner.halt.signal.aborted) return;
+    handle(runner, answer);
+    await pause(runner, CLAIM_EVERY_MS);
+  }
+}

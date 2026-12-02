@@ -272,7 +272,7 @@ Removes only the task of FactoryDeck and prints `Schedule removed.`, or `No sche
 
 ### factorydeck runner start [\<url\>]
 
-Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` that this machine can run coding agents, then waits for jobs in the foreground. It uses the CLI login of that instance on this machine; `--server <url>` works as on the other commands.
+Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` that this machine can run coding agents, then takes the jobs of the queue and builds them with Claude Code in the foreground, as [How a runner runs a job](runners.md#how-a-runner-runs-a-job) describes. It uses the CLI login of that instance on this machine; `--server <url>` works as on the other commands.
 
 > A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.
 
@@ -297,9 +297,23 @@ Waiting for jobs.
 
 `ada-laptop` is the machine of the login in `credentials.json`. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. A `200` whose body cannot be read still counts as connected.
 
-**Next heartbeats.** Each next heartbeat goes `heartbeatSeconds` of the last answer after that answer arrived (an integer from 5 to 300; anything else counts as 30). It never sends one while another waits for its answer, and gives each request 15 seconds.
+**Next heartbeats.** Each next heartbeat goes `heartbeatSeconds` of the last answer after that answer arrived (an integer from 5 to 300; anything else counts as 30). It never sends one while another waits for its answer, and gives each request 15 seconds. Each heartbeat lists in `runs` the runs it is executing or whose completion it has not yet seen accepted; it stops the runs the answer lists in `cancel` and `drop`.
 
-**Refusals.** These lines go to stderr, and the runner exits 1, at start as later:
+**Claims.** Once a heartbeat answered `200`, a runner with at least one agent and a free slot [claims a job](runners.md#claiming-a-job) every 5 seconds, and at once after one of its runs ends, with the projects of its runs in `exclude`:
+
+| Answer                                                         | What it does                                                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `200` with a job                                               | starts the job                                                                                              |
+| `200` whose body is not a job                                  | starts nothing, prints `Could not read the job sent by <origin>.` on stderr once per runner start           |
+| `204`                                                          | waits for the next claim                                                                                    |
+| `409` `Send a heartbeat first` (removed from the Runners page) | claims nothing until the next heartbeat succeeds                                                            |
+| `409` `This runner was restarted elsewhere` or `401`           | stops its agents as on a `drop`, prints the line of the refusals below and exits 1                          |
+| no answer, a network error, a `408`, a `429` or a `5xx`        | skips that claim, under the single `Could not reach <origin>, retrying.` of the outage                      |
+| any other answer                                               | skips that claim, prints `Unexpected answer from <origin> (HTTP <status>).` on stderr once per runner start |
+
+**Jobs.** For each job it prints on stdout `#<n> <slug>: started`, then `#<n> <slug>: succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<n>` is the issue and `<slug>` the project.
+
+**Refusals.** On these answers to a heartbeat, the runner stops its agents as on a `drop`, prints the line on stderr and exits 1, at start as later:
 
 | Answer                                                                                         | Line                                                                |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -308,11 +322,11 @@ Waiting for jobs.
 | `404`                                                                                          | `<origin> does not accept runners. Update the instance.`            |
 | any other answer, or a `400` or `409` without an `error` message or with a blank one           | `Unexpected answer from <origin> (HTTP <status>).`                  |
 
-**Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage, and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
+**Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage (a heartbeat or a claim that gets no answer), and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
 
-**Stopping.** Ctrl-C or `SIGTERM` stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat still waiting for its answer is abandoned, nothing is sent to the server, and it prints `Runner stopped.` on stdout and exits 0. A second signal, Ctrl-C or `SIGTERM`, exits at once with code 130. The instance shows the runner as not responding 90 seconds after its last heartbeat.
+**Stopping.** Ctrl-C, `SIGTERM` or `SIGHUP` (its terminal closed) stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat or a claim still waiting for its answer is abandoned. It stops its agents, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` (each request tried once, within 10 seconds), then prints `Runner stopped.` on stdout and exits 0. Without a job, nothing is sent to the server. A second signal exits at once with code 130: it sends `SIGTERM` to the process group of each agent still running, without sending their events or completing their runs, which the instance ends as `lost` when their lease passes (10 minutes). The instance shows the runner as not responding 90 seconds after its last heartbeat.
 
-Its lines carry no timestamp (Docker and the system journal add their own). Like every command, it reads and writes nothing in a project folder.
+Its lines carry no timestamp (Docker and the system journal add their own). Apart from its own clones under the CLI home, it reads and writes nothing in a project folder.
 
 `factorydeck runner` without an action prints `Missing runner action: start.`, and another word prints `Unknown runner action: <word>.`; both are usage errors (exit 2).
 

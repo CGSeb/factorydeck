@@ -46,4 +46,15 @@ describe('Ctrl-C and SIGTERM', () => {
     send('SIGINT');
     expect(exits).toEqual([130]);
   });
+
+  it('stops a runner on SIGHUP, when its terminal closes', () => {
+    const { exits, onStop, send, listeners } = signals();
+    const stops: string[] = [];
+    expect(listeners.has('SIGHUP')).toBe(false);
+    onStop(() => stops.push('stop'));
+    send('SIGHUP');
+    expect(stops).toEqual(['stop']);
+    send('SIGHUP');
+    expect(exits).toEqual([130]);
+  });
 });
