@@ -116,6 +116,8 @@ Each token is encrypted with AES-256-GCM and a random 12-byte IV, bound to its p
 - GitHub: a classic token with `repo`, or a fine-grained token with read access to Metadata, Contents, Issues and Pull requests.
 - GitLab: a token with `read_api`.
 
+[Answering spec questions](features.md#spec-questions-and-answers) from the site also writes to the issues with the project's token: on GitHub, a fine-grained token then needs read and write access to Issues (a classic token with `repo` has it); on GitLab, the `api` scope. The check does not test that a token can write: a token that cannot answers `Token cannot write to this repository's issues` when someone answers.
+
 ### The check
 
 Before storing a token, the server reads, with that token, the repository of the project's remote and its `docs/agents/factory.yml` on its default branch, the one the git host answers:

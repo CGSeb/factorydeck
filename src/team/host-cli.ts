@@ -84,7 +84,7 @@ interface ExecError extends Error {
   signal?: string | null;
 }
 
-function httpStatus(output: string): number | undefined {
+export function httpStatus(output: string): number | undefined {
   const match =
     /HTTP (\d{3})/.exec(output) ??
     /\b(\d{3}) (?:Unauthorized|Forbidden|Not Found|Too Many Requests)\b/i.exec(

@@ -9,8 +9,10 @@ import {
   type OverviewResponse,
   isPeriod,
 } from '../overview/types.ts';
+import type { AnswerSource } from '../features/answers.ts';
 import { accountRoutes } from './account-routes.ts';
 import { type AdminSource, adminRoutes } from './admin-routes.ts';
+import { answerRoutes } from './answer-routes.ts';
 import { type ApiContext, apiContext, isTimeZone } from './api-context.ts';
 import { bodySizeGuard, jsonBodyGuard, sessionGuard } from './auth-guard.ts';
 import { type AuthEnv, type AuthSource, authRoutes } from './auth-routes.ts';
@@ -61,6 +63,7 @@ export interface AppOptions {
   cli?: CliSource | undefined;
   runners?: RunnerSource | undefined;
   jobs?: JobStore | undefined;
+  answers?: AnswerSource | undefined;
 }
 
 function mountAccounts(
@@ -95,6 +98,9 @@ function mountSections(
   app.route('/api/sessions', sessionRoutes(options.sessions, context));
   app.route('/api/skills', skillRoutes(options.skills, context));
   app.route('/api/roles', roleRoutes(options.roles, context));
+  if (options.answers !== undefined) {
+    app.route('/api/features', answerRoutes(options.answers, context));
+  }
   app.route('/api/features', featureRoutes(options.features, context));
   app.route('/api/bugs', bugRoutes(options.features, context));
   app.route('/api/projects', projectRoutes(options.projects, context));

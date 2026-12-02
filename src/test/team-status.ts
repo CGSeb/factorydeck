@@ -57,6 +57,18 @@ export const h: AuthHarness = {
   set hostCli(value) {
     harness().hostCli = value;
   },
+  get hostCliOptions() {
+    return harness().hostCliOptions;
+  },
+  set hostCliOptions(value) {
+    harness().hostCliOptions = value;
+  },
+  get databaseUp() {
+    return harness().databaseUp;
+  },
+  set databaseUp(value) {
+    harness().databaseUp = value;
+  },
   app: (up) => harness().app(up),
   addAccount: (email, options) => harness().addAccount(email, options),
   close: () => harness().close(),
