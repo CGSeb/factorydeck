@@ -172,6 +172,10 @@ If your workflow differs from factorydeck-skills, edit the project's role rules 
 
 Sessions are then sent as your agent works, including the earlier ones still on the machine. `factorydeck schedule install` also sends them every 10 minutes. [The CLI](docs/product/cli.md) describes every command, and the instance's `CLI connections` page shows the install steps with its own address.
 
+### 5. Run a runner (optional)
+
+A runner takes the jobs you queue on the instance and builds each issue with a coding agent, on its own machine. Run it in a container from the official image, `ghcr.io/cgseb/factorydeck-runner`, with Docker Compose: [Running a runner in Docker](docs/runner.md) gives every command, from the first logins to upgrades.
+
 > [!NOTE]
 > **Coming from 1.0?** The server no longer reads session logs: each machine sends them with the CLI. `factorydeck.yml` is no longer read: role and work item rules are edited on each project's settings page. Projects are added by their git remote, and each needs its own git host token.
 

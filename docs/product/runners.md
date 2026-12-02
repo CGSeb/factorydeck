@@ -14,6 +14,15 @@ factorydeck runner start https://deck.example.test --slots 2 --label gpu
 
 It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then takes jobs in the foreground until Ctrl-C, `SIGTERM` or `SIGHUP`, which stops it cleanly (`Runner stopped.`, exit 0); a second signal exits at once with code 130, sending `SIGTERM` to its agents without completing their runs. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
+### The runner image
+
+The official runner image, `ghcr.io/cgseb/factorydeck-runner` (`ghcr.io/<owner>/<repository>-runner` in lower case for a fork), runs a runner in a container for `linux/amd64` and `linux/arm64`. [Running a runner in Docker](../runner.md) gives its Compose example (`deploy/runner/compose.yml`), the first logins, the services for the checks and upgrades.
+
+- It holds Node 24 with corepack (pnpm and yarn), `git`, `openssh-client`, `curl`, `jq`, `procps`, `tini`, `gh`, `glab`, the `docker` CLI with its Compose plugin, Claude Code, Codex and the `factorydeck` CLI of the same commit, installed globally at `/usr/local/lib/node_modules/factorydeck/dist/main.js`. Each tool's version is pinned by a build argument; `gh` and `glab` have the versions of the instance's image. The labels `org.factorydeck.runner.claude-code.version` and `org.factorydeck.runner.codex.version` name the agents' versions, and `DISABLE_AUTOUPDATER=1` keeps Claude Code at that version: a new agent version comes with a new image.
+- It runs as `runner` (uid 1000), whose home `/home/runner` is a volume: the logins, the git configuration, the skills, the hooks and the runner's clones live there, and the image puts nothing else in it. It holds no token.
+- Its entry point is `tini -- factorydeck runner start`: `docker run … <image> <url> [options]` starts a runner, `docker run … <image> --version` prints the CLI version, and `--entrypoint bash` opens a shell. It has no `HEALTHCHECK`: the [Runners page](#the-runners-page) shows whether the runner answers.
+- Its tags follow the version of `cli/package.json`: pushing the tag `cli-v<version>` publishes it once that CLI version is on npm (see [Releasing](cli.md#releasing)), tagged `<version>`, `<major>.<minor>` and `latest` for a stable version, `<version>` only for a version holding `-`.
+
 ## How a runner runs a job
 
 A runner takes the jobs of the queue one after another, up to its slots, and builds each one with its coding agent on its own machine. It never receives a command or a prompt from the instance: only the project, the issue and the agent.

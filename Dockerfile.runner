@@ -1,0 +1,84 @@
+FROM --platform=$BUILDPLATFORM node:24-slim AS cli
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY cli/package.json cli/package.json
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN pnpm --filter factorydeck build \
+    && mkdir /out \
+    && cd cli \
+    && npm pack --pack-destination /out \
+    && mv /out/factorydeck-*.tgz /out/factorydeck.tgz
+
+FROM --platform=$BUILDPLATFORM node:24-slim AS tools
+ARG TARGETARCH
+ARG GH_VERSION=2.106.0
+ARG GLAB_VERSION=1.134.0
+ARG DOCKER_VERSION=29.10.1
+ARG COMPOSE_VERSION=5.8.1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
+WORKDIR /download
+RUN set -eu; \
+    archive="gh_${GH_VERSION}_linux_${TARGETARCH}"; \
+    release="https://github.com/cli/cli/releases/download/v${GH_VERSION}"; \
+    curl -fsSL --retry 3 -O "${release}/${archive}.tar.gz"; \
+    curl -fsSL --retry 3 -o gh_checksums.txt "${release}/gh_${GH_VERSION}_checksums.txt"; \
+    grep "  ${archive}\.tar\.gz\$" gh_checksums.txt | sha256sum -c -; \
+    tar -xzf "${archive}.tar.gz"; \
+    install -D -m 0755 "${archive}/bin/gh" /out/bin/gh
+RUN set -eu; \
+    archive="glab_${GLAB_VERSION}_linux_${TARGETARCH}"; \
+    release="https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION}/downloads"; \
+    curl -fsSL --retry 3 -O "${release}/${archive}.tar.gz"; \
+    curl -fsSL --retry 3 -o glab_checksums.txt "${release}/checksums.txt"; \
+    grep "  ${archive}\.tar\.gz\$" glab_checksums.txt | sha256sum -c -; \
+    mkdir glab; \
+    tar -xzf "${archive}.tar.gz" -C glab; \
+    install -D -m 0755 glab/bin/glab /out/bin/glab
+RUN set -eu; \
+    case "${TARGETARCH}" in amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; *) echo "Unsupported architecture ${TARGETARCH}" >&2; exit 1 ;; esac; \
+    curl -fsSL --retry 3 -o docker.tgz "https://download.docker.com/linux/static/stable/${arch}/docker-${DOCKER_VERSION}.tgz"; \
+    tar -xzf docker.tgz docker/docker; \
+    install -D -m 0755 docker/docker /out/bin/docker; \
+    binary="docker-compose-linux-${arch}"; \
+    release="https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}"; \
+    curl -fsSL --retry 3 -O "${release}/${binary}"; \
+    curl -fsSL --retry 3 -O "${release}/${binary}.sha256"; \
+    sha256sum -c "${binary}.sha256"; \
+    install -D -m 0755 "${binary}" /out/lib/docker/cli-plugins/docker-compose
+
+FROM node:24-slim
+ARG VERSION=dev
+ARG CLAUDE_CODE_VERSION=2.1.331
+ARG CODEX_VERSION=0.173.0
+LABEL org.opencontainers.image.source="https://github.com/CGSeb/factorydeck" \
+      org.opencontainers.image.title="FactoryDeck runner" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.factorydeck.runner.claude-code.version="${CLAUDE_CODE_VERSION}" \
+      org.factorydeck.runner.codex.version="${CODEX_VERSION}"
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates curl git jq openssh-client procps tini \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=tools /out/ /usr/local/
+RUN corepack enable \
+    && npm install -g --no-audit --no-fund \
+       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+       "@openai/codex@${CODEX_VERSION}" \
+    && npm cache clean --force
+COPY --from=cli /out/factorydeck.tgz /tmp/factorydeck.tgz
+RUN npm install -g --no-audit --no-fund /tmp/factorydeck.tgz \
+    && rm /tmp/factorydeck.tgz \
+    && npm cache clean --force
+RUN usermod --login runner --home /home/runner node \
+    && groupmod --new-name runner node \
+    && rm -rf /home/node \
+    && install -d -o runner -g runner -m 0755 /home/runner
+ENV DISABLE_AUTOUPDATER=1 \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+USER runner
+WORKDIR /home/runner
+VOLUME /home/runner
+ENTRYPOINT ["tini", "--", "factorydeck", "runner", "start"]

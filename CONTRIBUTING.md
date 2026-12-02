@@ -48,7 +48,7 @@ Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>`
 
 ## Releasing the instance
 
-Pushing a tag `v<version>` runs the `Release image` workflow: `pnpm check`, then the image for `linux/amd64` and `linux/arm64`, published to `ghcr.io/<owner>/<repository>`. A stable version is tagged `<version>`, `<major>.<minor>` and `latest`, so push stable tags in version order; a version holding `-` is tagged `<version>` only. The CLI has its own releases, tagged `cli-v<version>`.
+Pushing a tag `v<version>` runs the `Release image` workflow: `pnpm check`, then the image for `linux/amd64` and `linux/arm64`, published to `ghcr.io/<owner>/<repository>`. A stable version is tagged `<version>`, `<major>.<minor>` and `latest`, so push stable tags in version order; a version holding `-` is tagged `<version>` only. The CLI has its own releases, tagged `cli-v<version>`, which also publish the runner image, `ghcr.io/<owner>/<repository>-runner` ([Releasing the CLI](docs/product/cli.md#releasing)).
 
 1. Raise `version` in the root `package.json`. A version holding `+` is refused.
 2. Bump `GH_VERSION` and `GLAB_VERSION` in the `Dockerfile` when needed: Dependabot cannot update build arguments. The build checks each download against the checksums file of its release.
