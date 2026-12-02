@@ -56,6 +56,7 @@ export const EveryIcon: Story = {
       'skills',
       'roles',
       'team',
+      'runners',
       'more',
       'copy',
       'collapse',

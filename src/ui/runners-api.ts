@@ -1,0 +1,114 @@
+import type { RunnerItem, RunnersResponse } from '../runners/types.ts';
+import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+
+export type { RunnerItem };
+
+export const RUNNERS_URL = '/api/runners';
+
+export type RunnersView = RunnersResponse;
+
+export type LoadRunners = () => Promise<RunnersView | undefined>;
+
+export type RemoveOutcome =
+  { status: 'removed' } | { status: 'failed'; message: string };
+
+export type RemoveRunner = (id: number) => Promise<RemoveOutcome>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isTextList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isAccount(value: unknown): value is RunnerItem['account'] {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'number' &&
+    typeof value['name'] === 'string'
+  );
+}
+
+function isRunner(value: unknown): value is RunnerItem {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'number' &&
+    typeof value['name'] === 'string' &&
+    isAccount(value['account']) &&
+    typeof value['online'] === 'boolean' &&
+    typeof value['lastSeenAt'] === 'string' &&
+    isTextList(value['agents']) &&
+    isTextList(value['labels']) &&
+    typeof value['slots'] === 'number' &&
+    typeof value['busy'] === 'number' &&
+    typeof value['version'] === 'string'
+  );
+}
+
+function viewOf(body: unknown): RunnersView | undefined {
+  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
+    return undefined;
+  }
+  const refreshSeconds = body['refreshSeconds'];
+  if (body['status'] === 'unreachable') {
+    return { status: 'unreachable', refreshSeconds };
+  }
+  const runners: unknown = body['runners'];
+  if (
+    body['status'] !== 'ok' ||
+    !Array.isArray(runners) ||
+    !runners.every(isRunner)
+  ) {
+    return undefined;
+  }
+  return { status: 'ok', refreshSeconds, runners };
+}
+
+export function runnersLoader(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): LoadRunners {
+  return async () => {
+    try {
+      const response = await fetchImpl(RUNNERS_URL);
+      if (response.status !== 200 && response.status !== 503) return undefined;
+      return viewOf(await response.json());
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+async function errorOf(response: Response): Promise<string | undefined> {
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!isRecord(body)) return undefined;
+  const error = body['error'];
+  return typeof error === 'string' && error !== '' ? error : undefined;
+}
+
+export function runnerRemover(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): RemoveRunner {
+  return async (id) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(`${RUNNERS_URL}/${String(id)}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    if (response.status === 204 || response.status === 404) {
+      return { status: 'removed' };
+    }
+    if (response.status === 503) {
+      return { status: 'failed', message: DATABASE_UNREACHABLE };
+    }
+    return {
+      status: 'failed',
+      message: (await errorOf(response)) ?? SERVER_UNREACHABLE,
+    };
+  };
+}

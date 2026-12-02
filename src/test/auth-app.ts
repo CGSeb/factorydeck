@@ -10,6 +10,7 @@ import { readOffsets } from '../cli-ingest/offsets.ts';
 import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
+import { runnerList } from '../runners/list.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
@@ -158,6 +159,7 @@ export async function authHarness(
         projects: unusedProjects,
         gitHost: unusedGitHost,
         stats: unusedStats,
+        runners: runnerList(db, () => harness.clock),
         ...accountSources(db, harness),
       }),
     addAccount: async (email, options = {}) => {

@@ -10,6 +10,7 @@ import { readOffsets } from '../cli-ingest/offsets.ts';
 import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { pendingLogins } from '../cli-login/pending.ts';
+import { runnerList } from '../runners/list.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
@@ -217,6 +218,7 @@ async function main(): Promise<void> {
     },
     stats: statsSource(db, rules),
     sidebar: { ready: (project) => readyCounts(db, project) },
+    runners: runnerList(db),
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
     ...accountSources(db, env),
   });

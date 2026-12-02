@@ -24,6 +24,8 @@ import type { DatabaseCheck } from './health.ts';
 import { type ProjectSource, projectRoutes } from './project-routes.ts';
 import { type ResetSource, resetRoutes } from './reset-routes.ts';
 import { type RoleSource, roleRoutes } from './role-routes.ts';
+import type { RunnerSource } from '../runners/list.ts';
+import { runnerListRoutes } from './runner-list-routes.ts';
 import { type SessionSource, sessionRoutes } from './session-routes.ts';
 import { type SidebarSource, sidebarRoutes } from './sidebar-routes.ts';
 import { type SkillSource, skillRoutes } from './skill-routes.ts';
@@ -55,6 +57,7 @@ export interface AppOptions {
   resets?: ResetSource | undefined;
   admin?: AdminSource | undefined;
   cli?: CliSource | undefined;
+  runners?: RunnerSource | undefined;
 }
 
 function mountAccounts(
@@ -97,6 +100,9 @@ function mountSections(
   app.route('/api/frictions', frictionRoutes(options.stats, context));
   if (options.sidebar !== undefined) {
     app.route('/api/sidebar', sidebarRoutes(options.sidebar, context));
+  }
+  if (options.runners !== undefined) {
+    app.route('/api/runners', runnerListRoutes(options.runners, context));
   }
   mountAccounts(app, options, context);
 }

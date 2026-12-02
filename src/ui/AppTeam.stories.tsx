@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { App } from './App.tsx';
 import { loaders } from './app-fixtures.ts';
 import type { LoadMe, MeResult } from './auth-api.ts';
+import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import { aloneManager, teamLoaderOf, teamResponse } from './team-fixtures.ts';
 import {
   projectsLoaderOf,
@@ -11,6 +12,12 @@ import {
   someProjects,
 } from './projects-list-fixtures.ts';
 import { PROJECTS_REFUSED } from './projects-view.ts';
+import {
+  removeAnswer,
+  runnersLoaderOf,
+  runnersResponse,
+  someRunners,
+} from './runners-fixtures.ts';
 import { memoryDataRouter } from './story-router.ts';
 
 const meta = {
@@ -19,6 +26,8 @@ const meta = {
     ...loaders,
     loadTeam: teamLoaderOf(teamResponse(aloneManager)),
     loadProjects: projectsLoaderOf(projectsResponse(someProjects)),
+    loadRunners: runnersLoaderOf(runnersResponse(someRunners)),
+    removeRunner: removeAnswer({ status: 'removed' }),
   },
   decorators: [
     (Story, { parameters }) =>
@@ -55,16 +64,16 @@ function linkNames(canvasElement: HTMLElement): string[] {
 }
 
 export const ManagerSeesTheTeamLink: Story = {
-  name: 'Manager: Team follows Roles and opens /team',
+  name: 'Manager: Team follows Runners and opens /team',
   args: { loadMe: meAs('manager') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const link = await canvas.findByRole('link', { name: 'Team' });
     await expect(link).toHaveAttribute('href', '/team');
     const names = linkNames(canvasElement).filter((name) =>
-      ['Roles', 'Team'].includes(name),
+      ['Roles', 'Runners', 'Team'].includes(name),
     );
-    await expect(names).toEqual(['Roles', 'Team']);
+    await expect(names).toEqual(['Roles', 'Runners', 'Team']);
   },
 };
 
@@ -120,8 +129,9 @@ export const ManagerSeesTheProjectsLink: Story = {
     const canvas = within(canvasElement);
     const link = await canvas.findByRole('link', { name: 'Projects' });
     await expect(link).toHaveAttribute('href', '/projects');
-    await expect(linkNames(canvasElement).slice(-3)).toEqual([
+    await expect(linkNames(canvasElement).slice(-4)).toEqual([
       'Roles',
+      'Runners',
       'Team',
       'Projects',
     ]);
@@ -191,5 +201,46 @@ export const ProjectsPageForADev: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(PROJECTS_REFUSED)).toBeVisible();
     await expect(canvas.queryByRole('link', { name: 'Projects' })).toBeNull();
+  },
+};
+
+export const RunnersLinkForADev: Story = {
+  name: 'Dev: Runners follows Roles, opens /runners without Remove',
+  args: { loadMe: meAs('dev') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', { name: 'Runners' });
+    await expect(link.querySelector('[data-icon="runners"]')).not.toBeNull();
+    const names = linkNames(canvasElement);
+    await expect(names.indexOf('Runners')).toBe(names.indexOf('Roles') + 1);
+    await userEvent.click(link);
+    await canvas.findByRole('table', { name: 'Runners' });
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  },
+};
+
+export const RunnersPageForAManager: Story = {
+  parameters: { path: '/runners' },
+  args: { loadMe: meAs('manager') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Runners' });
+    await expect(
+      await canvas.findByRole('button', { name: 'Remove old-box' }),
+    ).toBeVisible();
+  },
+};
+
+export const RunnersPageUnderTheWelcomeScreen: Story = {
+  parameters: { path: '/runners' },
+  args: {
+    loadMe: meAs('dev'),
+    loadFactory: factoryLoaderOf(factoryResponse(false)),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Runners' });
+    await expect(canvas.queryByText('No project yet')).toBeNull();
   },
 };

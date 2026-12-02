@@ -69,6 +69,14 @@ const SHAPES = {
       <path d="M15.5 14.1A6 6 0 0 1 22 20" />
     </>
   ),
+  runners: (
+    <>
+      <rect x="2" y="2" width="20" height="8" rx="2" />
+      <rect x="2" y="14" width="20" height="8" rx="2" />
+      <path d="M6 6h.01" />
+      <path d="M6 18h.01" />
+    </>
+  ),
   more: (
     <>
       <circle cx="5" cy="12" r="1" />
