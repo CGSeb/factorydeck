@@ -1,5 +1,3 @@
-name: factorydeck-runner
-
 services:
   runner:
     image: ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}

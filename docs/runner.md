@@ -13,7 +13,7 @@ A [runner](product/runners.md) is a machine whose CLI takes jobs from your insta
 
 ## Get the files
 
-Put [`compose.yml`](../deploy/runner/compose.yml) and a copy of [`.env.example`](../deploy/runner/.env.example), named `.env`, in a folder of their own, then set `FACTORYDECK_URL` in `.env` to your instance's address:
+Put [`compose.yml`](../deploy/runner/compose.yml) and a copy of [`.env.example`](../deploy/runner/.env.example), named `.env`, in a folder of their own, then set `FACTORYDECK_URL` in `.env` to your instance's address. Compose names the container and the volume after that folder, so give each runner [its own folder](#several-runners):
 
 ```bash
 mkdir factorydeck-runner && cd factorydeck-runner
@@ -119,8 +119,6 @@ It prints `Runner <name> connected to <url>` with the agents it found, and shows
 The runner runs each project's checks. A project whose checks need services, such as a database started with Docker Compose, needs them reachable from the container. A Docker-in-Docker sidecar gives the runner its own Docker daemon:
 
 ```yaml
-name: factorydeck-runner
-
 services:
   dind:
     image: docker:dind
@@ -175,7 +173,17 @@ Install tools outside `/home/runner` (`/usr/local`, or with the system's package
 
 ## Several runners
 
-Run one container per runner, each with its own volume, its own `FACTORYDECK_RUNNER_NAME` and its own `factorydeck login`, for example one folder per runner with its own `compose.yml` and `.env`. Never copy a volume: two containers would share one CLI connection and keep replacing each other's runner on the instance.
+Run one container per runner, each with its own volume, its own `FACTORYDECK_RUNNER_NAME` and its own `factorydeck login`: one folder per runner, each with a name of its own and its own `compose.yml` and `.env`. Compose names the project after its folder, and the container and the volume after the project, so two folders with the same name, or the same `-p` or `COMPOSE_PROJECT_NAME`, share one container and one volume. Then do the [first start](#first-start-log-in) in each folder:
+
+```bash
+for name in runner-a runner-b; do
+  mkdir "$name"
+  cp factorydeck-runner/compose.yml "$name"/
+  sed "s/^FACTORYDECK_RUNNER_NAME=.*/FACTORYDECK_RUNNER_NAME=$name/" factorydeck-runner/.env > "$name"/.env
+done
+```
+
+Never copy a volume: two containers would share one CLI connection and keep replacing each other's runner on the instance. Renaming a folder gives its runner a new, empty volume: run `factorydeck login` again there.
 
 To run several jobs at once in one container, give it slots instead:
 

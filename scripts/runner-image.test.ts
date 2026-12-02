@@ -93,6 +93,14 @@ describe('deploy/runner/compose.yml', () => {
     expect(Object.keys(compose.volumes)).toEqual(['runner-home']);
   });
 
+  it('fixes no project name, so each folder is its own project with its own volume', async () => {
+    const compose = parse(await text('deploy/runner/compose.yml')) as Record<
+      string,
+      unknown
+    >;
+    expect(compose).not.toHaveProperty('name');
+  });
+
   it('has an .env.example with the three variables the compose file reads', async () => {
     const names = (await text('deploy/runner/.env.example'))
       .split('\n')
