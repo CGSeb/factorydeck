@@ -2,7 +2,12 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { job } from '../db/schema.ts';
 import { START } from '../test/auth-app.ts';
-import { SHOP, at, jobsTest } from '../test/jobs.ts';
+import {
+  SHOP,
+  at,
+  jobsTest,
+  removeProjectOnNextJobWrite,
+} from '../test/jobs.ts';
 
 const t = jobsTest();
 
@@ -215,5 +220,67 @@ describe('POST /api/jobs/<id>/rerun', () => {
       rerunWon ? [409, 200] : [201, 409],
     );
     expect(rerunWon ? created.body : again.body).toEqual(conflict);
+  });
+});
+
+describe('a job whose project goes as it is written', () => {
+  it('answers Project not found to a cancel', async () => {
+    const id = await t.addJob({ issueNumber: 1 });
+    await removeProjectOnNextJobWrite(t.h);
+    expect(await cancel(id)).toEqual({
+      status: 404,
+      body: { error: 'Project not found' },
+    });
+    expect(await t.stored(id)).toBeUndefined();
+  });
+
+  it('answers Project not found to a Run again', async () => {
+    await t.issue(SHOP, 1);
+    const id = await t.addJob({ issueNumber: 1, state: 'failed' });
+    await removeProjectOnNextJobWrite(t.h);
+    expect(await rerun(id)).toEqual({
+      status: 404,
+      body: { error: 'Project not found' },
+    });
+    expect(await t.stored(id)).toBeUndefined();
+  });
+});
+
+describe('a Run again cancelled while queued', () => {
+  it('shows the previous run, with the cancel of the last attempt', async () => {
+    await t.issue(SHOP, 1);
+    const id = await t.addJob({
+      issueNumber: 1,
+      state: 'failed',
+      finishedAt: at(100),
+      failure: 'The agent failed',
+    });
+    await t.addRun(id, {
+      attempt: 1,
+      runnerName: 'old-box',
+      endedAt: at(90),
+      outcome: 'failed',
+    });
+    t.h.clock = at(10_000);
+    expect((await rerun(id)).status).toBe(200);
+    t.h.clock = at(20_000);
+    const expected = {
+      id,
+      state: 'cancelled',
+      queuedAt: at(10_000).toISOString(),
+      startedAt: START.toISOString(),
+      runner: 'old-box',
+      finishedAt: at(20_000).toISOString(),
+      result: null,
+      failure: 'Cancelled by Ada',
+      cancelRequested: false,
+      waitingFor: null,
+      lastAction: null,
+    };
+    expect(await cancel(id)).toMatchObject({ status: 200, body: expected });
+    const detail = await t.send('GET', `/api/jobs/${String(id)}`);
+    expect(detail.body).toMatchObject({ job: expected });
+    const listed = await t.send('GET', '/api/jobs');
+    expect(listed.body).toMatchObject({ jobs: [expected] });
   });
 });

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach } from 'vitest';
 import {
   cliConnection,
@@ -60,6 +60,23 @@ export interface JobsTest {
 
 export function at(ms: number): Date {
   return new Date(START.getTime() + ms);
+}
+
+export async function removeProjectOnNextJobWrite(
+  h: AuthHarness,
+): Promise<void> {
+  await h.db.execute(sql`
+    create function remove_project_of_job() returns trigger
+    language plpgsql as $$
+    begin
+      delete from ${project} where id = new.project_id;
+      return null;
+    end $$`);
+  await h.db.execute(sql`
+    create constraint trigger remove_project_on_job_write
+    after insert or update on ${job}
+    deferrable initially deferred
+    for each row execute function remove_project_of_job()`);
 }
 
 type Current = () => AuthHarness;

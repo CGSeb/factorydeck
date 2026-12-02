@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { job } from '../db/schema.ts';
 import { START } from '../test/auth-app.ts';
 import { bearer, cliClient } from '../test/cli-client.ts';
-import { SHOP, STORE, jobsTest } from '../test/jobs.ts';
+import {
+  SHOP,
+  STORE,
+  jobsTest,
+  removeProjectOnNextJobWrite,
+} from '../test/jobs.ts';
 
 const t = jobsTest();
 
@@ -210,5 +215,18 @@ describe('POST /api/jobs', () => {
       body: JSON.stringify({ project: 'shop', issue: 1 }),
     });
     expect(response.status).toBe(401);
+  });
+});
+
+describe('POST /api/jobs when the project goes as the job is written', () => {
+  it('answers Project not found', async () => {
+    await t.issue(SHOP, 1);
+    await removeProjectOnNextJobWrite(t.h);
+    expect(
+      await t.send('POST', '/api/jobs', {
+        body: { project: 'shop', issue: 1 },
+      }),
+    ).toEqual({ status: 404, body: { error: 'Project not found' } });
+    expect(await jobCount()).toBe(0);
   });
 });

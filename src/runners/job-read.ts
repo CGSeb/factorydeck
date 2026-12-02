@@ -217,10 +217,13 @@ async function jobsOf(db: Reader, rows: JobRow[], at: Date): Promise<Job[]> {
   });
 }
 
-export async function oneJob(db: Reader, id: number, at: Date): Promise<Job> {
+export async function oneJob(
+  db: Reader,
+  id: number,
+  at: Date,
+): Promise<Job | undefined> {
   const rows = await jobRows(db).where(eq(job.id, id));
   const [found] = await jobsOf(db, rows, at);
-  if (found === undefined) throw new Error(`Job ${String(id)} not found`);
   return found;
 }
 

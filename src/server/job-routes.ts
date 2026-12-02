@@ -12,6 +12,7 @@ import { pathId } from './path-id.ts';
 
 const MAX_ISSUE = 2_147_483_647;
 const JOB_NOT_FOUND = { error: 'Job not found' };
+const PROJECT_NOT_FOUND = { error: 'Project not found' };
 
 type JobRequest =
   | { ok: true; project: string; issue: number }
@@ -107,7 +108,7 @@ function createRoute(
       case 'unreachable':
         return c.json(result, 503);
       case 'no-project':
-        return c.json({ error: 'Project not found' }, 404);
+        return c.json(PROJECT_NOT_FOUND, 404);
       case 'created':
         return c.json(result.job, 201);
       case 'not-collected':
@@ -137,6 +138,8 @@ function cancelRoute(
         return c.json(JOB_NOT_FOUND, 404);
       case 'ended':
         return c.json({ error: 'This job has already ended' }, 409);
+      case 'no-project':
+        return c.json(PROJECT_NOT_FOUND, 404);
       case 'cancelled':
         return c.json(result.job, 200);
     }
@@ -159,6 +162,8 @@ function rerunRoute(
         return c.json(JOB_NOT_FOUND, 404);
       case 'not-ended':
         return c.json({ error: 'This job has not ended' }, 409);
+      case 'no-project':
+        return c.json(PROJECT_NOT_FOUND, 404);
       case 'queued':
         return c.json(result.job, 200);
       case 'not-collected':

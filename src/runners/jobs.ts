@@ -121,9 +121,11 @@ async function create(
       return { status: 'written', id: created.id };
     },
   );
-  return result.status === 'written'
-    ? { status: 'created', job: await oneJob(db, result.id, at) }
-    : result;
+  if (result.status !== 'written') return result;
+  const created = await oneJob(db, result.id, at);
+  return created === undefined
+    ? { status: 'no-project' }
+    : { status: 'created', job: created };
 }
 
 async function rerun(
@@ -171,9 +173,11 @@ async function rerun(
       return { status: 'written', id: queued.id };
     },
   );
-  return result.status === 'written'
-    ? { status: 'queued', job: await oneJob(db, result.id, at) }
-    : result;
+  if (result.status !== 'written') return result;
+  const queued = await oneJob(db, result.id, at);
+  return queued === undefined
+    ? { status: 'no-project' }
+    : { status: 'queued', job: queued };
 }
 
 async function cancel(
@@ -195,7 +199,10 @@ async function cancel(
     .where(and(eq(job.id, id), inArray(job.state, [...OPEN_STATES])))
     .returning({ id: job.id });
   if (updated !== undefined) {
-    return { status: 'cancelled', job: await oneJob(db, updated.id, at) };
+    const cancelled = await oneJob(db, updated.id, at);
+    return cancelled === undefined
+      ? { status: 'no-project' }
+      : { status: 'cancelled', job: cancelled };
   }
   const [found] = await db
     .select({ id: job.id })

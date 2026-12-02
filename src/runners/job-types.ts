@@ -91,12 +91,14 @@ export type RerunJobResult =
   | { status: 'queued'; job: Job }
   | { status: 'missing' }
   | { status: 'not-ended' }
+  | { status: 'no-project' }
   | IssueRefusal;
 
 export type CancelJobResult =
   | { status: 'cancelled'; job: Job }
   | { status: 'missing' }
-  | { status: 'ended' };
+  | { status: 'ended' }
+  | { status: 'no-project' };
 
 export interface JobStore {
   list: (query: JobQuery) => Promise<JobList>;

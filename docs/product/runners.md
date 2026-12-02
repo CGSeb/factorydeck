@@ -148,7 +148,7 @@ Every route answers a job as:
 
 - `project` is the project's slug and `projectName` its name, as in the features API; `issue.title` is the collected title, or `null`.
 - `createdBy` is `null` once that account is deleted.
-- `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again.
+- `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
 - `cancelRequested` is `true` while a cancel waits for the runner of a running job.
 - `waitingFor` is `{ "agent": "<agent>" }` for a queued job when no [online](#runners) runner reports its agent, else `null`; it is `null` for a job that is not queued.
 - `lastAction` is the message of the latest `action` event of a running job's latest run, else `null`.
@@ -158,7 +158,7 @@ Every route answers a job as:
 The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and answers `201` with the job. The job takes the project's agent, `created_by` the signed-in account, and `created_at` and `queued_at` now. The first failing check answers:
 
 1. `400` `{ "error": "Project is required", "field": "project" }` when `project` is not a non-empty string; `400` `{ "error": "Issue must be a positive whole number", "field": "issue" }` when `issue` is not a JSON number that is a whole number from 1 to 2147483647 (`"12"`, `12.5` and `0` are refused). A body that is not valid JSON or not an object reads as `{}`; unknown fields are ignored.
-2. `404` `{ "error": "Project not found" }` for an unknown slug, matched exactly as the project select does (not trimmed, letter case kept).
+2. `404` `{ "error": "Project not found" }` for an unknown slug, matched exactly as the project select does (not trimmed, letter case kept), and for a project removed while the job is written.
 3. `404` `{ "error": "Issue #<n> was not collected" }` when the collection stores no issue `<n>` for the project.
 4. `409` `{ "error": "Issue #<n> is closed" }` when its stored state is not open.
 5. `409` `{ "error": "Issue #<n> already has a job", "jobId": <id> }` when a job of that issue is queued or running. Of two requests at the same time for one issue (two creations, or a creation and a Run again), one wins and the other gets this answer with the winning job's id.
@@ -183,11 +183,11 @@ Any signed-in account cancels a job, decided on its state at that moment, and ge
 - a **queued** job is `cancelled` at once: `finished_at` and the cancel time are now, the cancel is by the account, and `failure` is `Cancelled by <name>`;
 - a **running** job, one a runner took meanwhile included, records the cancel time and account and stays `running` until its runner ends the run, as `cancelled` with its [cancel text](#jobs). A second cancel keeps the first time and account.
 
-An ended job answers `409` `{ "error": "This job has already ended" }`, an unknown one `404` `{ "error": "Job not found" }`. A body is ignored.
+An ended job answers `409` `{ "error": "This job has already ended" }`, an unknown one `404` `{ "error": "Job not found" }`, and one whose project is removed while it is cancelled `404` `{ "error": "Project not found" }`. A body is ignored.
 
 #### `POST /api/jobs/<id>/rerun`
 
-**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now and the project's agent read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its runs. It answers `200` with the job. A body is ignored.
+**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now and the project's agent read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its runs. It answers `200` with the job, or `404` `{ "error": "Project not found" }` when its project is removed while it is queued again. A body is ignored.
 
 ### What a change of remote does
 
