@@ -221,6 +221,7 @@
 }
 
 .fd-table-scroll {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   font-family: var(--fd-font-body);
