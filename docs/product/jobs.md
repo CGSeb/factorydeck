@@ -36,7 +36,7 @@ The table lists the 200 most recently queued jobs of the selected projects and s
   - `Finished` (neutral): the agent exited with code 0. It does not mean the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened. No screen reads `Succeeded`.
   - `Failed` (danger), `Cancelled` (neutral).
 - `Agent`: the coding agent the job runs, read like the agent tags of the sessions pages (`Claude Code`, `Codex`).
-- `Runner`: the name of the runner of its latest run; `—` while it is queued, even when it is queued again after a run, and for a job that never ran.
+- `Runner`: the name of the runner of its latest run; `—` while it is queued, even when it is queued again after a run, and for a job that never ran. A job run again and then cancelled while still queued shows the runner of its previous run: its latest run is still that one.
 - `Started by`: the account that created the job, `—` once that account is deleted. It stays the creator after Run again: who pressed Run again is not recorded.
 - `When`:
   - a queued job: `queued <relative time>` (`queued 12 min ago`);
