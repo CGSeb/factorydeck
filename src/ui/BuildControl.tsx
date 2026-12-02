@@ -27,6 +27,31 @@ export function shownJob(
   return view?.state === 'queued' ? view.job : job;
 }
 
+function useBuildFocus() {
+  const link = useRef<HTMLAnchorElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const focus = useRef<'link' | 'button' | null>(null);
+  const buttonFocused = useRef(false);
+  useEffect(() => {
+    if (buttonFocused.current && button.current === null) {
+      buttonFocused.current = false;
+      const active = document.activeElement;
+      if (
+        link.current !== null &&
+        (active === null || active === document.body)
+      ) {
+        focus.current = 'link';
+      }
+    }
+    const target = focus.current === 'link' ? link.current : button.current;
+    if (focus.current === null || target === null) return;
+    if (target instanceof HTMLButtonElement && target.disabled) return;
+    focus.current = null;
+    target.focus();
+  });
+  return { link, button, focus, buttonFocused };
+}
+
 export function BuildControl({
   issue,
   job,
@@ -34,16 +59,7 @@ export function BuildControl({
   builds,
   variant,
 }: BuildControlProps): ReactElement | null {
-  const link = useRef<HTMLAnchorElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const focus = useRef<'link' | 'button' | null>(null);
-  useEffect(() => {
-    const target = focus.current === 'link' ? link.current : button.current;
-    if (focus.current === null || target === null) return;
-    if (target instanceof HTMLButtonElement && target.disabled) return;
-    focus.current = null;
-    target.focus();
-  });
+  const { link, button, focus, buttonFocused } = useBuildFocus();
   const view = builds.viewOf(issue);
   const shown = shownJob(builds, issue, job);
   if (shown !== null) {
@@ -73,6 +89,12 @@ export function BuildControl({
       data-variant={variant}
       disabled={queuing}
       aria-label={variant === 'card' ? buildLabel(issue.number) : undefined}
+      onFocus={() => {
+        buttonFocused.current = true;
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget !== null) buttonFocused.current = false;
+      }}
       onClick={() => {
         if (queuing) return;
         void builds.start(issue, (outcome) => {

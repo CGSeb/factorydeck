@@ -134,6 +134,19 @@ describe('Build on a board card', () => {
     expect(within(cardOf(60)).queryByRole('alert')).toBeNull();
   });
 
+  it('moves the focus to the job link when the reload after a 409 brings the job', async () => {
+    const { reload } = board([readyRow], building(() => HAS_JOB).build);
+    const button = screen.getByRole('button', { name: 'Build issue #60' });
+    await press(button);
+    expect(document.activeElement).toBe(button);
+    reload([{ ...readyRow, job: QUEUED_JOB }]);
+    const link = within(cardOf(60)).getByRole('link', {
+      name: 'Queued job of issue #60',
+    });
+    expect(document.activeElement).toBe(link);
+    expect(within(cardOf(60)).getByRole('alert')).not.toBeNull();
+  });
+
   it('shows no button without a way to build', () => {
     render(
       <MemoryRouter>
