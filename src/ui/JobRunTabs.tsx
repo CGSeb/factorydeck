@@ -1,0 +1,80 @@
+import { type KeyboardEvent, type ReactElement, useRef } from 'react';
+import type { RunTab } from './job-view.ts';
+import './job-page.css';
+
+export interface JobRunTabsProps {
+  tabs: readonly RunTab[];
+  selected: number;
+  idOf: (attempt: number) => string;
+  panelId: string;
+  onSelect: (tab: RunTab) => void;
+}
+
+function nextIndex(
+  key: string,
+  index: number,
+  count: number,
+): number | undefined {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (index + 1) % count;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (index - 1 + count) % count;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return undefined;
+  }
+}
+
+export function JobRunTabs({
+  tabs,
+  selected,
+  idOf,
+  panelId,
+  onSelect,
+}: JobRunTabsProps): ReactElement {
+  const list = useRef<HTMLDivElement>(null);
+  function onKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ): void {
+    const next = nextIndex(event.key, index, tabs.length);
+    const tab = next === undefined ? undefined : tabs[next];
+    if (next === undefined || tab === undefined) return;
+    event.preventDefault();
+    onSelect(tab);
+    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  }
+  return (
+    <div ref={list} className="fd-job-tabs" role="tablist" aria-label="Runs">
+      {tabs.map((tab, index) => {
+        const active = tab.attempt === selected;
+        return (
+          <button
+            key={tab.attempt}
+            id={idOf(tab.attempt)}
+            type="button"
+            role="tab"
+            className="fd-control fd-pill fd-job-tab"
+            aria-selected={active}
+            aria-controls={panelId}
+            tabIndex={active ? 0 : -1}
+            onClick={() => {
+              if (!active) onSelect(tab);
+            }}
+            onKeyDown={(event) => {
+              onKeyDown(event, index);
+            }}
+          >
+            Run {tab.attempt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

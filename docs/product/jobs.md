@@ -25,7 +25,7 @@ Between the pills and the table, while at least one job of the selected projects
 
 The table lists the 200 most recently queued jobs of the selected projects and state, latest first; it scrolls inside its box on a narrow screen. Its columns:
 
-- `Issue`: `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected. It links to `/jobs/<id>`, the job's page. Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
+- `Issue`: `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected. It links to `/jobs/<id>`, [the job's page](#the-job-page). Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
   - for a running job, the last action its agent reported, nothing before its first one;
   - for a failed or cancelled job, why it failed or who cancelled it;
   - for a queued or finished job, nothing.
@@ -57,3 +57,52 @@ When the table holds 200 jobs, a muted line under it reads `Showing the 200 most
 ## Refresh
 
 The list reloads every 5 seconds while a job of the selected projects is queued or running, whatever pill is chosen, else every `refreshSeconds` (see [Refresh](navigation.md#refresh)). While it reloads, after a pill or a project change too, the rows, the pills and their counts stay on screen until the new answer arrives. A failed reload, or a database that stops answering once rows are shown, keeps the last rows on screen.
+
+## The job page
+
+`/jobs/<id>` follows one job live: what its agent does, how it ended, and the buttons to cancel it or run it again. It reads only what the [job routes](runners.md#the-routes) give, and never shows anything of a run another job owns.
+
+### Header
+
+- The back link `← Jobs` opens `/jobs` with the [project select](navigation.md#project-select). Choosing a project on the job page opens `/jobs` with that project.
+- The title reads `Build <title> (#<n>)`, or `Build #<n>` when the issue's title was not collected. `<title> (#<n>)` links to the issue's page, `/features/<n>?project=<slug>` (a bug's page opens from there).
+- Under it: the state badge, as on the [table](#the-table) (`Queued`, `Running`, `Cancelling…`, `Finished`, `Failed`, `Cancelled`), then `<agent> · <project name> · started by <name> · <time>`. `<agent>` reads like the agent tags (`Claude Code`, `Codex`); `started by` names the account that created the job, `started by —` once that account is deleted, and stays the creator after Run again. `<time>` is when the job was created, as relative activity (`just now`, `12 min ago`, `Today, 14:05`, then a date), with the exact date and time in a tooltip.
+- `Finished` means the agent exited with code 0, not that the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened.
+
+### Cancel and Run again
+
+Beside the title, for every account:
+
+- `Cancel`, for a queued or running job whose cancel was not asked yet. It asks `Cancel this job?`, `A running agent is stopped. Its branch and pull request stay as they are.`, with `Keep it` and `Cancel job`. While the request runs, `Cancel job` reads `Cancelling…` and is disabled. A running job then shows `Cancelling…` until its runner stops it; a queued one is `Cancelled` at once.
+- `Run again`, for an ended job. While the request runs it reads `Queuing…` and is disabled.
+
+The dialog closes on any answer, and stays open if the job ends meanwhile (confirming then reads `This job has already ended`). On success the page shows the job of the answer at once, and reloads it 5 seconds later. A refusal shows the server's message under the buttons, with `Open its job` to the other job when Run again finds the issue already has one; `Database unreachable. Try again in a moment.` when the database does not answer, `Could not reach the server` when the server does not; the page then reloads the job at once. A message stays until the next action.
+
+### Details
+
+- `Runner`, `Started`, `Ended` and `Duration` are those of the job's latest run, `—` when there is none. The duration of a running run grows live, every second.
+- `Queued`: when the job was last queued.
+- `Exit code`: the agent's exit code, when its latest run has one.
+- `Reason`: for a failed or cancelled job, why it failed or who cancelled it (`Cancelled by Grace`), `—` when nothing says why.
+- While the job is queued, Run again included, `Runner`, `Started`, `Ended` and `Duration` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.` above them.
+- Times read `12 Mar, 14:05`.
+
+`Result`, under the details, shows the agent's last message of an ended job that has one, as plain text with its line breaks.
+
+### Output
+
+The `Output` block shows the events of the latest run, in order, one per line with its runner's time (`14:05:09`; the day, time and seconds in a tooltip). Text is shown as text, never as HTML, with its line breaks; long lines wrap, long unbroken strings included.
+
+- `text` lines read plainly, `action` lines muted after a `›` mark, `failure` lines in the danger colour, `notice` lines in the warning colour, `summary` lines in bold.
+- The block has its own scroll, 480 px high (60 % of the window's height under 640 px wide). When the reader is at the bottom, new lines keep it there; when they scrolled up, the block does not move and `New output ↓` brings them back to the bottom.
+- It shows the last 5,000 lines of a run; above them, a muted line reads `<n> earlier lines not shown.`
+- With no line yet: `No output yet.` while the job is queued or running, `No output.` once the job or the shown run has ended (a job cancelled before any run included).
+- Screen readers find it as a log named `Output`, reachable with the keyboard, that does not announce each new line.
+
+When the job has more than one run, tabs `Run 1`, `Run 2`… above the output show each run's lines; a queued job that already ran adds the tab of its next run, with `No output yet.` The arrow keys move between tabs, and the tabs wrap on a narrow screen. The latest tab is shown, and the page moves to a new run when a runner takes the job again. `?run=<n>` shows run `<n>` and stays on it; a value that is not a whole number or names no run of the job is removed from the address.
+
+### Refresh
+
+The job reloads every 5 seconds while it is queued or running, then every `refreshSeconds`. The lines of a running run come every 2 seconds, after the last one shown; a run's lines stop loading once it has ended. Nothing moves while the page reloads, and a failed reload keeps what is shown.
+
+Before the first answer the page reads `Loading…`, and `Database unreachable. Try again in a moment.` when the database does not answer. An unknown job, or an address whose id is not a positive whole number, reads `Job not found.` Each shows `← Jobs`.

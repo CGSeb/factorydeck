@@ -28,7 +28,7 @@ One select, with no visible label (accessible name `Project`), chooses the proje
 
 - The choice is the `project` URL parameter (the project's slug), nothing else: no browser storage, no server setting. `All projects` removes it; `?project=` empty means `All projects`. A slug is matched exactly: a trailing `/`, another letter case or a project root is an unknown project.
 - An unknown project shows as an extra selected option (the slug as written) and the pages show no data for it.
-- On a list page, choosing a project stays on the page and keeps its other parameters; the session list starts again from its first page. On a session page it opens `/sessions` with that project; on an issue page, `/features`, or `/bugs` on a bug's page; both keep `period`.
+- On a list page, choosing a project stays on the page and keeps its other parameters; the session list starts again from its first page. On a session page it opens `/sessions` with that project; on an issue page, `/features`, or `/bugs` on a bug's page; both keep `period`. On a job's page it opens `/jobs` with that project.
 - The sidebar links and the links inside pages carry `project` and only that. A link that names its own project (an issue row, a dot on a chart) keeps it.
 - The select is hidden, on every page, while no session belongs to a project (the rule of the [welcome screen](#welcome-screen)). [Removing a project](projects.md#removing-a-project) takes it out of the select, and a selection of that project falls back to `All projects`.
 - With `All projects`, project columns and project tags show; with one project they are hidden.

@@ -1,0 +1,179 @@
+import { ENDED_STATES, OPEN_STATES } from '../runners/job-types.ts';
+import {
+  MISSING,
+  formatClock,
+  formatDateTime,
+  formatDay,
+  formatElapsed,
+} from './format.ts';
+import type { Job, JobRunItem, RunEventItem } from './job-api.ts';
+import { ACTIVE_REFRESH_SECONDS, JOBS_PATH } from './jobs-view.ts';
+
+export const JOB_NOT_FOUND = 'Job not found.';
+export const BACK_LABEL = 'Jobs';
+export const CANCEL = 'Cancel';
+export const CANCELLING = 'Cancelling…';
+export const RUN_AGAIN = 'Run again';
+export const QUEUING = 'Queuing…';
+export const CANCEL_TITLE = 'Cancel this job?';
+export const CANCEL_TEXT =
+  'A running agent is stopped. Its branch and pull request stay as they are.';
+export const KEEP_IT = 'Keep it';
+export const CANCEL_JOB = 'Cancel job';
+export const OPEN_ITS_JOB = 'Open its job';
+export const NO_OUTPUT_YET = 'No output yet.';
+export const NO_OUTPUT = 'No output.';
+export const NEW_OUTPUT = 'New output ↓';
+export const RUN_PARAM = 'run';
+export const EVENTS_PAGE = 500;
+export const MAX_LINES = 5000;
+export const EVENTS_POLL_MS = 2000;
+export const STICK_PX = 24;
+
+export function jobIdOf(value: string | undefined): number | undefined {
+  if (value === undefined || !/^[1-9][0-9]*$/.test(value)) return undefined;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : undefined;
+}
+
+export function isOpen(job: Job): boolean {
+  return OPEN_STATES.includes(job.state);
+}
+
+export function isEnded(job: Job): boolean {
+  return ENDED_STATES.includes(job.state);
+}
+
+export function jobRefreshSeconds(job: Job, refreshSeconds: number): number {
+  return isOpen(job) ? ACTIVE_REFRESH_SECONDS : refreshSeconds;
+}
+
+export function canCancel(job: Job): boolean {
+  return isOpen(job) && !job.cancelRequested;
+}
+
+export function issueHref(job: Job): string {
+  const params = new URLSearchParams({ project: job.project });
+  return `/features/${String(job.issue.number)}?${params.toString()}`;
+}
+
+export function backHref(project: string | undefined): string {
+  if (project === undefined) return JOBS_PATH;
+  return `${JOBS_PATH}?${new URLSearchParams({ project }).toString()}`;
+}
+
+export function startedBy(job: Job): string {
+  return `started by ${job.createdBy?.name ?? MISSING}`;
+}
+
+export function waitingLine(job: Job): string | undefined {
+  if (job.state !== 'queued' || job.waitingFor === null) return undefined;
+  return `Waiting for a runner with ${job.waitingFor.agent}.`;
+}
+
+export interface Fact {
+  label: string;
+  value: string;
+  time?: string | undefined;
+}
+
+function timeFact(label: string, at: string | null): Fact {
+  return at === null
+    ? { label, value: MISSING }
+    : { label, value: formatDateTime(at), time: at };
+}
+
+function durationOf(run: JobRunItem | undefined, now: Date): string {
+  if (run === undefined) return MISSING;
+  const end = run.endedAt === null ? now : new Date(run.endedAt);
+  return formatElapsed(end.getTime() - new Date(run.startedAt).getTime());
+}
+
+export function jobFacts(
+  job: Job,
+  runs: readonly JobRunItem[],
+  now: Date,
+): Fact[] {
+  const run = job.state === 'queued' ? undefined : runs.at(-1);
+  return [
+    ...runFacts(job, run, now),
+    ...(run?.exitCode == null
+      ? []
+      : [{ label: 'Exit code', value: String(run.exitCode) }]),
+    ...(job.state === 'failed' || job.state === 'cancelled'
+      ? [{ label: 'Reason', value: job.failure ?? MISSING }]
+      : []),
+  ];
+}
+
+function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
+  return [
+    { label: 'Runner', value: run?.runner ?? MISSING },
+    timeFact('Queued', job.queuedAt),
+    timeFact('Started', run?.startedAt ?? null),
+    timeFact('Ended', run?.endedAt ?? null),
+    { label: 'Duration', value: durationOf(run, now) },
+  ];
+}
+
+export interface RunTab {
+  attempt: number;
+  run: JobRunItem | undefined;
+}
+
+export function runTabs(job: Job, runs: readonly JobRunItem[]): RunTab[] {
+  const tabs: RunTab[] = runs.map((run) => ({ attempt: run.attempt, run }));
+  const last = runs.at(-1);
+  if (job.state === 'queued' && last !== undefined) {
+    tabs.push({ attempt: last.attempt + 1, run: undefined });
+  }
+  return tabs;
+}
+
+export function runParamOf(value: string | null): number | undefined {
+  if (value === null || !/^[0-9]+$/.test(value)) return undefined;
+  const attempt = Number(value);
+  return Number.isSafeInteger(attempt) ? attempt : undefined;
+}
+
+export function selectedTab(
+  tabs: readonly RunTab[],
+  param: string | null,
+): { tab: RunTab | undefined; invalid: boolean } {
+  const latest = tabs.at(-1);
+  if (param === null) return { tab: latest, invalid: false };
+  const attempt = runParamOf(param);
+  const tab = tabs.find(
+    (item) => item.run !== undefined && item.attempt === attempt,
+  );
+  return tab === undefined
+    ? { tab: latest, invalid: true }
+    : { tab, invalid: false };
+}
+
+export function emptyOutput(job: Job, run: JobRunItem | undefined): string {
+  return isEnded(job) || (run !== undefined && run.endedAt !== null)
+    ? NO_OUTPUT
+    : NO_OUTPUT_YET;
+}
+
+export function hiddenLine(count: number): string {
+  return `${count.toLocaleString('en-US')} earlier lines not shown.`;
+}
+
+export function keepLast(
+  kept: readonly RunEventItem[],
+  added: readonly RunEventItem[],
+): { lines: RunEventItem[]; dropped: number } {
+  const all = [...kept, ...added];
+  const dropped = Math.max(0, all.length - MAX_LINES);
+  return { lines: dropped === 0 ? all : all.slice(dropped), dropped };
+}
+
+export function eventClock(time: string): string {
+  return formatClock(new Date(time));
+}
+
+export function eventTooltip(time: string): string {
+  return `${formatDay(time)}, ${formatClock(new Date(time))}`;
+}
