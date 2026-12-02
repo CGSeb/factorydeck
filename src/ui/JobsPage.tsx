@@ -57,14 +57,17 @@ function useJobsQuery(): [JobsQuery, (state: JobFilter | undefined) => void] {
 }
 
 function useJobs(query: JobsQuery, load: LoadJobs): JobsView | undefined {
-  const shown = useRef(false);
+  const shown = useRef<string>(undefined);
+  const key = JSON.stringify(query);
   const view = useRefreshing(
-    JSON.stringify(query),
+    key,
     async () => {
       const next = await load(query);
       if (next === undefined) return undefined;
-      if (next.status === 'unreachable' && shown.current) return undefined;
-      if (next.status === 'ok') shown.current = true;
+      if (next.status === 'unreachable' && shown.current === key) {
+        return undefined;
+      }
+      shown.current = next.status === 'ok' ? key : undefined;
       return { ...next, refreshSeconds: jobsRefreshSeconds(next) };
     },
     'jobs',

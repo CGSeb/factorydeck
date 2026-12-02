@@ -103,6 +103,24 @@ describe('JobsPage refresh', () => {
     expect(screen.queryByText(/Database unreachable/)).toBeNull();
   });
 
+  it('says the database is unreachable when another pill loads while it is down', async () => {
+    const { load } = sequence([
+      countsOf([queuedJob]),
+      { status: 'unreachable', refreshSeconds: 10 },
+    ]);
+    show(load);
+    await flush();
+    expect(
+      screen.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+    ).toBeTruthy();
+    await act(async () => {
+      screen.getByRole('button', { name: /^Ended/ }).click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText(/Database unreachable/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Export the board/ })).toBeNull();
+  });
+
   it('says the database is unreachable before any row was shown', async () => {
     const { load } = sequence([{ status: 'unreachable', refreshSeconds: 10 }]);
     show(load);

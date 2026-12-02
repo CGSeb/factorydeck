@@ -3,6 +3,21 @@ import { jobsLoader, jobsUrl, stateOf } from './jobs-api.ts';
 import { countsOf, queuedJob, someJobs } from './jobs-fixtures.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import { sectionLinks } from './section-links.ts';
+import { projectTarget } from './project-param.ts';
+
+describe('choosing a project on /jobs', () => {
+  it('keeps the state', () => {
+    expect(
+      projectTarget({ pathname: '/jobs', search: '?state=running' }, 'shop'),
+    ).toBe('/jobs?state=running&project=shop');
+    expect(
+      projectTarget(
+        { pathname: '/jobs', search: '?state=ended&project=shop' },
+        undefined,
+      ),
+    ).toBe('/jobs?state=ended');
+  });
+});
 
 function answering(status: number, body?: unknown) {
   const paths: string[] = [];
