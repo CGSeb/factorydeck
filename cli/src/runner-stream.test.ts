@@ -253,7 +253,7 @@ describe('the events of a Claude Code stream', () => {
   it('knows a tool is running from its use until its result', () => {
     const stream = new ClaudeStream(places);
     stream.eventsOf(toolUse('Bash', { command: 'sleep 1' }, 'slow'));
-    expect(stream.toolRunning).toBe(true);
+    expect(stream.busy).toBe(true);
     stream.eventsOf(
       JSON.stringify({
         type: 'user',
@@ -262,6 +262,6 @@ describe('the events of a Claude Code stream', () => {
         },
       }),
     );
-    expect(stream.toolRunning).toBe(false);
+    expect(stream.busy).toBe(false);
   });
 });

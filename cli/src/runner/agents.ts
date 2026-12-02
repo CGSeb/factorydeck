@@ -1,13 +1,7 @@
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import path from 'node:path';
-
-interface Adapter {
-  agent: string;
-  program: string;
-}
-
-const ADAPTERS: Adapter[] = [{ agent: 'claude-code', program: 'claude' }];
+import { ADAPTERS } from './adapters.ts';
 
 async function isExecutableFile(file: string): Promise<boolean> {
   try {

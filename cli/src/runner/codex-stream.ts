@@ -1,0 +1,242 @@
+import type { AgentEvent } from './agent-event.ts';
+import type { AgentExit, AgentStream } from './adapters.ts';
+import { type PathPlaces, shownPath } from './paths.ts';
+import { cut, duration, firstLine, masked } from './texts.ts';
+
+type Item = Record<string, unknown>;
+
+const COMMAND_LENGTH = 160;
+const TEXT_LENGTH = 120;
+const FAILURE_LENGTH = 200;
+const SHELL_WRAPPER = /^\s*(?:\S*\/)?(?:bash|sh|zsh)\s+-l?c\s+([\s\S]*)$/;
+const FILE_VERBS = new Map([
+  ['add', 'Write'],
+  ['update', 'Edit'],
+  ['delete', 'Delete'],
+]);
+
+function isItem(value: unknown): value is Item {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parsedLine(line: string): Item | undefined {
+  try {
+    const value: unknown = JSON.parse(line);
+    return isItem(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function field(item: Item, name: string): string {
+  const value = item[name];
+  return typeof value === 'string' ? value : '';
+}
+
+function short(text: string, length: number): string {
+  return cut(masked(firstLine(text)), length);
+}
+
+function unquoted(text: string): string {
+  const first = text.at(0);
+  if (text.length >= 2 && (first === "'" || first === '"')) {
+    if (text.endsWith(first)) return text.slice(1, -1);
+  }
+  return text;
+}
+
+export function shownCommand(command: string): string {
+  const wrapped = SHELL_WRAPPER.exec(command);
+  const inner =
+    wrapped === null ? command : unquoted((wrapped[1] ?? '').trim());
+  return short(inner, COMMAND_LENGTH);
+}
+
+function errorMessage(value: unknown): string {
+  return isItem(value) ? field(value, 'message') : '';
+}
+
+function labelled(label: string, message: string): AgentEvent {
+  const line = short(message, FAILURE_LENGTH);
+  return {
+    kind: 'failure',
+    message: line === '' ? label : `${label}: ${line}`,
+  };
+}
+
+function turnsText(turns: number): string {
+  return turns === 1 ? '1 turn' : `${String(turns)} turns`;
+}
+
+export class CodexStream implements AgentStream {
+  readonly #places: PathPlaces;
+  readonly #openItems = new Set<string>();
+  readonly #spawnsShown = new Set<string>();
+  #lastText: string | undefined;
+  #turns = 0;
+  #failedItself = false;
+
+  constructor(places: PathPlaces) {
+    this.#places = places;
+  }
+
+  get busy(): boolean {
+    return this.#openItems.size > 0;
+  }
+
+  get result(): string | null {
+    return this.#lastText ?? null;
+  }
+
+  get failedItself(): boolean {
+    return this.#failedItself;
+  }
+
+  endEvents(exit: AgentExit): AgentEvent[] {
+    const verb = exit.succeeded ? 'Finished' : 'Stopped';
+    return [
+      {
+        kind: 'summary',
+        message: `${verb} after ${turnsText(this.#turns)} in ${duration(exit.ms)}`,
+      },
+    ];
+  }
+
+  eventsOf(line: string): AgentEvent[] {
+    const record = parsedLine(line);
+    if (record === undefined) return [];
+    switch (record['type']) {
+      case 'thread.started':
+        return [{ kind: 'text', message: 'Codex started' }];
+      case 'turn.completed':
+        this.#turns += 1;
+        this.#openItems.clear();
+        return [];
+      case 'turn.failed':
+        this.#failedItself = true;
+        this.#openItems.clear();
+        return [labelled('Stopped', errorMessage(record['error']))];
+      case 'error':
+        this.#failedItself = true;
+        return [labelled('Error', field(record, 'message'))];
+      case 'item.started':
+        return this.#started(record['item']);
+      case 'item.updated':
+        return this.#updated(record['item']);
+      case 'item.completed':
+        return this.#completed(record['item']);
+      default:
+        return [];
+    }
+  }
+
+  #started(item: unknown): AgentEvent[] {
+    if (!isItem(item)) return [];
+    const id = field(item, 'id');
+    if (id !== '') this.#openItems.add(id);
+    switch (item['type']) {
+      case 'command_execution':
+        return [
+          {
+            kind: 'action',
+            message: `Run ${shownCommand(field(item, 'command'))}`.trimEnd(),
+          },
+        ];
+      case 'todo_list':
+        return [{ kind: 'action', message: 'Update the plan' }];
+      case 'collab_tool_call':
+        return this.#spawn(item);
+      default:
+        return [];
+    }
+  }
+
+  #updated(item: unknown): AgentEvent[] {
+    if (!isItem(item) || item['type'] !== 'todo_list') return [];
+    return [{ kind: 'action', message: 'Update the plan' }];
+  }
+
+  #spawn(item: Item): AgentEvent[] {
+    if (field(item, 'tool') !== 'spawn_agent') return [];
+    const id = field(item, 'id');
+    if (id !== '') {
+      if (this.#spawnsShown.has(id)) return [];
+      this.#spawnsShown.add(id);
+    }
+    const prompt = short(field(item, 'prompt'), TEXT_LENGTH);
+    return [
+      { kind: 'action', message: `Start a subagent: ${prompt}`.trimEnd() },
+    ];
+  }
+
+  #completed(item: unknown): AgentEvent[] {
+    if (!isItem(item)) return [];
+    this.#openItems.delete(field(item, 'id'));
+    switch (item['type']) {
+      case 'agent_message':
+        return this.#message(item);
+      case 'command_execution':
+        return this.#commandEnd(item);
+      case 'file_change':
+        return this.#fileChange(item);
+      case 'web_search':
+        return [
+          {
+            kind: 'action',
+            message:
+              `Search the web for ${short(field(item, 'query'), TEXT_LENGTH)}`.trimEnd(),
+          },
+        ];
+      case 'mcp_tool_call':
+        return this.#mcp(item);
+      case 'collab_tool_call':
+        return this.#spawn(item);
+      case 'error':
+        return [labelled('Error', field(item, 'message'))];
+      default:
+        return [];
+    }
+  }
+
+  #message(item: Item): AgentEvent[] {
+    const text = field(item, 'text').trim();
+    if (text === '') return [];
+    this.#lastText = text;
+    return [{ kind: 'text', message: text }];
+  }
+
+  #commandEnd(item: Item): AgentEvent[] {
+    const code = item['exit_code'];
+    if (typeof code !== 'number' || code === 0) return [];
+    return [{ kind: 'failure', message: `failed with status ${String(code)}` }];
+  }
+
+  #fileChange(item: Item): AgentEvent[] {
+    const changes = Array.isArray(item['changes']) ? item['changes'] : [];
+    const failed = item['status'] === 'failed';
+    const events: AgentEvent[] = [];
+    for (const change of changes as unknown[]) {
+      if (!isItem(change)) continue;
+      const verb = FILE_VERBS.get(field(change, 'kind'));
+      const file = field(change, 'path');
+      if (verb === undefined || file === '') continue;
+      const action = `${verb} ${shownPath(file, this.#places)}`;
+      events.push(
+        failed
+          ? { kind: 'failure', message: `failed: ${action}` }
+          : { kind: 'action', message: action },
+      );
+    }
+    return events;
+  }
+
+  #mcp(item: Item): AgentEvent[] {
+    const action = `Use ${field(item, 'server')} ${field(item, 'tool')}`;
+    const events: AgentEvent[] = [
+      { kind: 'action', message: action.trimEnd() },
+    ];
+    const { error } = item;
+    if (isItem(error)) events.push(labelled('failed', field(error, 'message')));
+    return events;
+  }
+}

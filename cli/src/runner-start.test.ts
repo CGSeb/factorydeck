@@ -119,8 +119,10 @@ describe('factorydeck runner start: the heartbeats', () => {
   it('sends the instance, version, agents, labels and slots, with start until the first 200', async () => {
     const bin = path.join(t.context.homedir, 'bin');
     await mkdir(bin);
-    await writeFile(path.join(bin, 'claude'), '');
-    await chmod(path.join(bin, 'claude'), 0o755);
+    for (const name of ['claude', 'codex']) {
+      await writeFile(path.join(bin, name), '');
+      await chmod(path.join(bin, name), 0o755);
+    }
     t.context.env = { ...t.context.env, PATH: bin };
     beats(t, [{ status: 503 }, OK, OK]);
     const ran = await runIn(t.context, [
@@ -138,7 +140,7 @@ describe('factorydeck runner start: the heartbeats', () => {
       stdout: [
         ...connected(
           t.server.origin,
-          'Agents: claude-code · Slots: 3 · Labels: arm64, gpu',
+          'Agents: claude-code, codex · Slots: 3 · Labels: arm64, gpu',
         ),
         'Runner stopped.',
       ],
@@ -150,7 +152,7 @@ describe('factorydeck runner start: the heartbeats', () => {
     const sent = {
       instance,
       version: packageJson.version,
-      agents: ['claude-code'],
+      agents: ['claude-code', 'codex'],
       labels: ['arm64', 'gpu'],
       slots: 3,
       runs: [],

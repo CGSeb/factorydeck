@@ -19,8 +19,12 @@ async function folder(name: string): Promise<string> {
   return dir;
 }
 
-async function program(dir: string, mode: number): Promise<void> {
-  const file = path.join(dir, 'claude');
+async function program(
+  dir: string,
+  mode: number,
+  name = 'claude',
+): Promise<void> {
+  const file = path.join(dir, name);
   await writeFile(file, '#!/bin/sh\n');
   await chmod(file, mode);
 }
@@ -87,9 +91,22 @@ describe('the agents of a runner', () => {
     expect(await findAgents(bin, root)).toEqual(['claude-code']);
   });
 
-  it('reports no other agent than claude-code', async () => {
+  it('finds codex from an executable codex on the PATH, after claude-code', async () => {
     const bin = await folder('bin');
-    for (const name of ['codex', 'gemini', 'cursor-agent']) {
+    await program(bin, 0o755, 'codex');
+    expect(await findAgents(bin, root)).toEqual(['codex']);
+    await program(await folder('other'), 0o755);
+    expect(
+      await findAgents(
+        [bin, path.join(root, 'other')].join(path.delimiter),
+        root,
+      ),
+    ).toEqual(['claude-code', 'codex']);
+  });
+
+  it('reports only the agents it has an adapter for', async () => {
+    const bin = await folder('bin');
+    for (const name of ['gemini', 'cursor-agent', 'copilot']) {
       await writeFile(path.join(bin, name), '');
       await chmod(path.join(bin, name), 0o755);
     }

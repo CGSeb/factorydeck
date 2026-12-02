@@ -1,7 +1,7 @@
 import type { Http } from '../http.ts';
 import { outageWaitSeconds } from './backoff.ts';
-import { startClaude } from './claude-agent.ts';
-import { ClaudeStream } from './claude-stream.ts';
+import { type Adapter, type AgentStream, adapterFor } from './adapters.ts';
+import { type Running, startAgent } from './agent-process.ts';
 import { EventPump } from './event-pump.ts';
 import { EventQueue } from './event-queue.ts';
 import {
@@ -22,7 +22,6 @@ import {
 } from './workspace.ts';
 
 export const IDLE_MS = 30 * 60 * 1000;
-export const CLAUDE_CODE = 'claude-code';
 export const STOP_DEADLINE_MS = 10_000;
 
 export interface ClaimedRun {
@@ -134,7 +133,8 @@ export class Job {
 
   async #execute(): Promise<Completion> {
     const { agent, project } = this.run;
-    if (agent !== CLAUDE_CODE) return failed(`No adapter for ${agent}`);
+    const adapter = adapterFor(agent);
+    if (adapter === undefined) return failed(`No adapter for ${agent}`);
     if (!isSafeSlug(project.slug)) {
       return failed(
         `Could not update ${project.remote}: ${project.slug} is not a project slug`,
@@ -153,20 +153,22 @@ export class Job {
     const stopped = this.#stopped(null);
     if (stopped !== undefined) return stopped;
     if (update.status === 'failed') return failed(update.failure);
-    return this.#runAgent(workspace);
+    return this.#runAgent(adapter, workspace);
   }
 
-  #line(stream: ClaudeStream, line: string): void {
+  #line(stream: AgentStream, line: string | undefined): void {
     const now = this.#deps.now();
     this.#lastLine = now;
+    if (line === undefined) return;
     const time = new Date(now).toISOString();
     for (const event of stream.eventsOf(line)) this.#queue.add(event, time);
   }
 
-  async #runAgent(workspace: Workspace): Promise<Completion> {
-    const stream = new ClaudeStream({ ...workspace, home: this.#deps.homedir });
-    this.#lastLine = this.#deps.now();
-    const started = await startClaude({
+  async #runAgent(adapter: Adapter, workspace: Workspace): Promise<Completion> {
+    const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
+    const startedAt = this.#deps.now();
+    this.#lastLine = startedAt;
+    const started = await startAgent(adapter, {
       cwd: workspace.repo,
       env: {
         ...this.#deps.env,
@@ -177,25 +179,44 @@ export class Job {
       onLine: (line) => this.#line(stream, line),
     });
     if (started.status === 'failed') {
-      return failed(`Could not start Claude Code: ${started.error}`);
+      return failed(`Could not start ${adapter.name}: ${started.error}`);
     }
-    this.#group = started.group;
+    return this.#follow(adapter, stream, started, startedAt);
+  }
+
+  async #follow(
+    adapter: Adapter,
+    stream: AgentStream,
+    running: Running,
+    startedAt: number,
+  ): Promise<Completion> {
+    this.#group = running.group;
     if (this.#abort.signal.aborted)
-      void stopGroup(started.group, this.#deps.sleep);
+      void stopGroup(running.group, this.#deps.sleep);
     const watching = new AbortController();
     const pumping = this.#pump.run(watching.signal, this.#finish.signal);
     const watchingIdle = this.#watchIdle(stream, watching.signal);
-    const exit = await started.exited;
-    await stopGroup(started.group, this.#deps.sleep);
-    await started.drained;
+    const exit = await running.exited;
+    const exitedAt = this.#deps.now();
+    await stopGroup(running.group, this.#deps.sleep);
+    await running.drained;
     watching.abort();
     await Promise.all([pumping, watchingIdle]);
-    return this.#stopped(stream.result) ?? exitCompletion(exit, stream.result);
+    const stopped = this.#stopped(stream.result);
+    if (stopped !== undefined) return stopped;
+    const time = new Date(exitedAt).toISOString();
+    const ending = { succeeded: exit.code === 0, ms: exitedAt - startedAt };
+    for (const event of stream.endEvents(ending)) this.#queue.add(event, time);
+    return exitCompletion(exit, stream.result, {
+      name: adapter.name,
+      failedItself: stream.failedItself,
+      errorLine: running.lastErrorLine(),
+    });
   }
 
-  async #watchIdle(stream: ClaudeStream, signal: AbortSignal): Promise<void> {
+  async #watchIdle(stream: AgentStream, signal: AbortSignal): Promise<void> {
     while (!signal.aborted) {
-      const wait = stream.toolRunning
+      const wait = stream.busy
         ? IDLE_MS
         : this.#lastLine + IDLE_MS - this.#deps.now();
       if (wait <= 0) {
