@@ -13,10 +13,20 @@ describe('stopping an agent', () => {
   it('sends SIGTERM to its whole process group, then SIGKILL 10 seconds later', async () => {
     const group = startGroup(
       'sh',
-      ['-c', 'trap "" TERM; sleep 30 & while true; do sleep 0.05; done'],
-      { cwd: tmpdir(), env: process.env, stdout: 'ignore' },
+      [
+        '-c',
+        'trap "" TERM; echo ready; sleep 30 & while true; do sleep 0.05; done',
+      ],
+      { cwd: tmpdir(), env: process.env, stdout: 'pipe' },
     );
     expect(await group.started).toBeUndefined();
+    await new Promise<void>((resolve) => {
+      let output = '';
+      group.child.stdout?.on('data', (chunk: Buffer) => {
+        output += chunk.toString();
+        if (output.includes('ready\n')) resolve();
+      });
+    });
     let wake: () => void = () => undefined;
     const waits: number[] = [];
     const stopped = stopGroup(group, (ms) => {
