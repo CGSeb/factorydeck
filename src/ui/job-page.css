@@ -1,0 +1,184 @@
+.fd-job-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+  min-width: 0;
+}
+
+.fd-job-issue {
+  color: var(--fd-link);
+  overflow-wrap: anywhere;
+}
+
+.fd-job-issue:hover {
+  color: var(--fd-link-hover);
+}
+
+.fd-job-line-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-2);
+}
+
+.fd-job-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--fd-space-2);
+  max-width: 24rem;
+}
+
+.fd-job-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2);
+  min-height: 42px;
+}
+
+.fd-job-message {
+  font-size: var(--fd-text-sm);
+  text-align: right;
+}
+
+.fd-job-waiting-line {
+  margin: 0 0 var(--fd-space-3);
+  font-size: var(--fd-text-md);
+  color: var(--fd-ink-2);
+}
+
+.fd-job-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--fd-space-3) var(--fd-space-5);
+  margin: 0;
+}
+
+.fd-job-facts dt {
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+}
+
+.fd-job-facts dd {
+  margin: 2px 0 0;
+  font-size: var(--fd-text-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-result {
+  margin: 0;
+  font-size: var(--fd-text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-output-heading {
+  margin: 0 0 var(--fd-space-3);
+}
+
+.fd-job-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2);
+  margin-bottom: var(--fd-space-3);
+}
+
+.fd-job-tabs .fd-pill.fd-job-tab[aria-selected='true'] {
+  color: var(--fd-surface);
+  background: var(--fd-ink);
+  border-color: var(--fd-ink);
+}
+
+.fd-job-output-frame {
+  position: relative;
+}
+
+.fd-job-output {
+  box-sizing: border-box;
+  height: 480px;
+  overflow-y: auto;
+  padding: var(--fd-space-3);
+  font-family: var(--fd-font-mono);
+  font-size: var(--fd-text-sm);
+  line-height: 1.5;
+  color: var(--fd-ink);
+  background: var(--fd-surface-2);
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-panel);
+}
+
+.fd-job-output:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .fd-job-output {
+    height: 60vh;
+  }
+
+  .fd-job-actions {
+    align-items: flex-start;
+  }
+
+  .fd-job-message {
+    text-align: left;
+  }
+}
+
+.fd-job-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--fd-space-3);
+}
+
+.fd-job-line-time {
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-job-line-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-line[data-kind='action'] .fd-job-line-text {
+  color: var(--fd-muted);
+}
+
+.fd-job-line[data-kind='failure'] .fd-job-line-text {
+  color: var(--fd-danger);
+}
+
+.fd-job-line[data-kind='notice'] .fd-job-line-text {
+  color: var(--fd-warning);
+}
+
+.fd-job-line[data-kind='summary'] .fd-job-line-text {
+  font-weight: 700;
+}
+
+.fd-job-output-hidden,
+.fd-job-output-empty {
+  margin: 0;
+  font-family: var(--fd-font-body);
+  color: var(--fd-muted);
+}
+
+.fd-job-output-new {
+  position: absolute;
+  right: var(--fd-space-4);
+  bottom: var(--fd-space-3);
+  height: 32px;
+  min-height: 32px;
+  padding: 0 var(--fd-space-4);
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+  color: var(--fd-surface);
+  background: var(--fd-accent);
+  border: 0;
+  border-radius: var(--fd-radius-pill);
+  box-shadow: var(--fd-shadow-pop);
+}

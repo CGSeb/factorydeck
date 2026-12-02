@@ -44,6 +44,7 @@ import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
 import { type RunnersSources, runnersRoute } from './RunnersPage.tsx';
 import { type JobsSources, jobsRoute } from './JobsPage.tsx';
+import { type JobSources, jobRoute } from './JobPage.tsx';
 import { type SignedInProps, signedInProps } from './app-signed-in.ts';
 import type { CreateResetLink, ReadReset, SaveReset } from './reset-api.ts';
 import { resetScreen } from './ResetPage.tsx';
@@ -92,6 +93,10 @@ export interface AppProps
   loadBugStats: LoadBugStats;
   loadWaiting: LoadWaiting;
   loadJobs?: JobsSources['loadJobs'];
+  loadJob?: JobSources['loadJob'];
+  loadRunEvents?: JobSources['loadRunEvents'];
+  cancelJob?: JobSources['cancelJob'];
+  rerunJob?: JobSources['rerunJob'];
   loadRunners?: RunnersSources['loadRunners'];
   removeRunner?: RunnersSources['removeRunner'];
   loadSidebar?: LoadSidebar | undefined;
@@ -263,6 +268,7 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
           element={<RolesPage {...props} manager={props.team} />}
         />
         {jobsRoute(props)}
+        {jobRoute(props)}
         {runnersRoute(props)}
         {teamRoute(props)}
         {projectsRoute(props)}

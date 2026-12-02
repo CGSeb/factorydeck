@@ -33,6 +33,12 @@ import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
 import { rolesLoader } from './roles-api.ts';
 import { jobsLoader } from './jobs-api.ts';
+import {
+  jobCanceller,
+  jobLoader,
+  jobRerunner,
+  runEventsLoader,
+} from './job-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
 import { sessionLoader, sessionsLoader } from './sessions-api.ts';
 import { sidebarLoader } from './sidebar-api.ts';
@@ -125,6 +131,10 @@ const removeToken = tokenRemover(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
 const loadJobs = jobsLoader(gate.fetch);
+const loadJob = jobLoader(gate.fetch);
+const loadRunEvents = runEventsLoader(gate.fetch);
+const cancelJob = jobCanceller(gate.fetch);
+const rerunJob = jobRerunner(gate.fetch);
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
 const root = document.querySelector('#root');
@@ -182,6 +192,10 @@ if (root) {
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
       loadJobs={loadJobs}
+      loadJob={loadJob}
+      loadRunEvents={loadRunEvents}
+      cancelJob={cancelJob}
+      rerunJob={rerunJob}
       loadRunners={loadRunners}
       removeRunner={removeRunner}
       signIn={signIn}
