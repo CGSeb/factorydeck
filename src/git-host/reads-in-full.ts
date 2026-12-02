@@ -16,6 +16,7 @@ export function readsInFull(
     !state.bodyClosesRead ||
     !state.milestonesRead ||
     !state.assigneesRead ||
-    !state.blockersRead
+    !state.blockersRead ||
+    !state.readyRead
   );
 }

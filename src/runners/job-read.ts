@@ -1,14 +1,4 @@
-import {
-  type SQL,
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  min,
-  sql,
-} from 'drizzle-orm';
+import { type SQL, and, count, desc, eq, gt, inArray, min } from 'drizzle-orm';
 import { CONNECTION_LIFETIME_MS } from '../cli-login/connections.ts';
 import type { Database } from '../db/client.ts';
 import {
@@ -25,8 +15,10 @@ import type { Transaction } from '../ingest/store.ts';
 import { projectNames } from '../projects/names.ts';
 import {
   ENDED_STATES,
+  JOB_KINDS,
   JOB_LIST_LIMIT,
   JOB_STATES,
+  type JobKind,
   type Job,
   type JobCounts,
   type JobDetail,
@@ -35,6 +27,7 @@ import {
   type JobQuery,
   type JobState,
 } from './job-types.ts';
+import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 
 export const ONLINE_MS = 90_000;
 
@@ -46,6 +39,11 @@ const jobColumns = {
   issueNumber: job.issueNumber,
   title: gitHostIssue.title,
   agent: job.agent,
+  kind: job.kind,
+  runsOn: job.runsOn,
+  auto: job.auto,
+  commentUrl: job.commentUrl,
+  pullRequest: job.pullRequest,
   state: job.state,
   createdById: job.createdBy,
   createdByName: account.name,
@@ -83,9 +81,9 @@ function projectFilter(slug: string | undefined): SQL | undefined {
   return slug === undefined ? undefined : eq(project.slug, slug);
 }
 
-async function onlineAgents(db: Reader, at: Date): Promise<Set<string>> {
-  const rows = await db
-    .selectDistinct({ agent: sql<string>`unnest(${runner.agents})` })
+async function onlineRunners(db: Reader, at: Date): Promise<OnlineRunner[]> {
+  return db
+    .select({ id: runner.id, agents: runner.agents, labels: runner.labels })
     .from(runner)
     .innerJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
     .where(
@@ -97,7 +95,6 @@ async function onlineAgents(db: Reader, at: Date): Promise<Set<string>> {
         ),
       ),
     );
-  return new Set(rows.map((row) => row.agent));
 }
 
 async function latestRuns(
@@ -136,6 +133,12 @@ async function lastActions(
 
 type JobRow = Awaited<ReturnType<typeof jobRows>>[number];
 
+function jobKindOf(value: string): JobKind {
+  const kind = JOB_KINDS.find((known) => known === value);
+  if (kind === undefined) throw new Error(`Unknown job kind ${value}`);
+  return kind;
+}
+
 function jobStateOf(value: string): JobState {
   const state = JOB_STATES.find((known) => known === value);
   if (state === undefined) throw new Error(`Unknown job state ${value}`);
@@ -145,7 +148,7 @@ function jobStateOf(value: string): JobState {
 interface JobContext {
   projectName: string;
   run: { runner: string; startedAt: Date } | undefined;
-  online: boolean;
+  online: readonly OnlineRunner[];
   lastAction: string | undefined;
 }
 
@@ -162,8 +165,7 @@ function liveFields(
   const running = row.state === 'running';
   return {
     cancelRequested: running && row.cancelRequestedAt !== null,
-    waitingFor:
-      row.state === 'queued' && !context.online ? { agent: row.agent } : null,
+    waitingFor: row.state === 'queued' ? waitingFor(row, context.online) : null,
     lastAction: running ? (context.lastAction ?? null) : null,
   };
 }
@@ -176,6 +178,11 @@ function jobOf(row: JobRow, context: JobContext): Job {
     projectName: context.projectName,
     issue: { number: row.issueNumber, title: row.title },
     agent: row.agent,
+    kind: jobKindOf(row.kind),
+    runsOn: row.runsOn,
+    auto: row.auto,
+    commentUrl: row.commentUrl,
+    pullRequest: row.pullRequest,
     state: jobStateOf(row.state),
     createdBy: createdByOf(row),
     createdAt: row.createdAt.toISOString(),
@@ -197,9 +204,7 @@ async function jobsOf(db: Reader, rows: JobRow[], at: Date): Promise<Job[]> {
       db,
       rows.filter((row) => row.state !== 'queued').map((row) => row.id),
     ),
-    rows.some((row) => row.state === 'queued')
-      ? onlineAgents(db, at)
-      : new Set<string>(),
+    rows.some((row) => row.state === 'queued') ? onlineRunners(db, at) : [],
   ]);
   const runningRuns = rows.flatMap((row) => {
     const run = runs.get(row.id);
@@ -211,7 +216,7 @@ async function jobsOf(db: Reader, rows: JobRow[], at: Date): Promise<Job[]> {
     return jobOf(row, {
       projectName: names.label(row.project),
       run,
-      online: online.has(row.agent),
+      online,
       lastAction: run === undefined ? undefined : actions.get(run.id),
     });
   });

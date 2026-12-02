@@ -7,8 +7,18 @@ import {
   isNull,
   max,
   notInArray,
+  Param,
+  sql,
 } from 'drizzle-orm';
-import { job, jobRun, project, runner } from '../db/schema.ts';
+import {
+  gitHostIssue,
+  gitHostProject,
+  job,
+  jobRun,
+  project,
+  runner,
+} from '../db/schema.ts';
+import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
 import { leaseEnd } from './run-end.ts';
@@ -30,6 +40,10 @@ export interface ClaimedRun {
   project: { slug: string; remote: string };
   issue: number;
   agent: string;
+  kind: string;
+  commentUrl: string | null;
+  pullRequest: number | null;
+  issueKind: IssueKind | null;
 }
 
 export type ClaimResult =
@@ -61,21 +75,40 @@ export function checkClaim(body: Record<string, unknown>): CheckedClaim {
   return { ok: true, claim: { instance, exclude } };
 }
 
-async function nextJob(tx: Transaction, agents: string[], exclude: string[]) {
+interface Taker {
+  agents: string[];
+  labels: string[];
+}
+
+async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
   const [found] = await tx
     .select({
       id: job.id,
       issue: job.issueNumber,
       agent: job.agent,
+      kind: job.kind,
+      commentUrl: job.commentUrl,
+      pullRequest: job.pullRequest,
       slug: project.slug,
       remote: project.remote,
+      labels: gitHostIssue.labels,
+      bugLabel: gitHostProject.bugLabel,
     })
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
+    .leftJoin(
+      gitHostIssue,
+      and(
+        eq(gitHostIssue.remote, project.remote),
+        eq(gitHostIssue.number, job.issueNumber),
+      ),
+    )
+    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
     .where(
       and(
         eq(job.state, 'queued'),
-        inArray(job.agent, agents),
+        inArray(job.agent, taker.agents),
+        sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
         exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
       ),
     )
@@ -83,6 +116,29 @@ async function nextJob(tx: Transaction, agents: string[], exclude: string[]) {
     .limit(1)
     .for('update', { of: job, skipLocked: true });
   return found;
+}
+
+type FoundJob = NonNullable<Awaited<ReturnType<typeof nextJob>>>;
+
+function claimedRun(
+  created: { id: number; attempt: number },
+  found: FoundJob,
+): ClaimedRun {
+  return {
+    id: created.id,
+    jobId: found.id,
+    attempt: created.attempt,
+    project: { slug: found.slug, remote: found.remote },
+    issue: found.issue,
+    agent: found.agent,
+    kind: found.kind,
+    commentUrl: found.commentUrl,
+    pullRequest: found.pullRequest,
+    issueKind:
+      found.labels === null
+        ? null
+        : kindOf({ labels: found.labels }, found.bugLabel),
+  };
 }
 
 export async function claimJob(
@@ -97,6 +153,7 @@ export async function claimJob(
       name: runner.name,
       instance: runner.instance,
       agents: runner.agents,
+      labels: runner.labels,
       slots: runner.slots,
     })
     .from(runner)
@@ -111,7 +168,7 @@ export async function claimJob(
   if ((busy?.runs ?? 0) >= stored.slots || stored.agents.length === 0) {
     return { status: 'nothing' };
   }
-  const found = await nextJob(tx, stored.agents, exclude);
+  const found = await nextJob(tx, stored, exclude);
   if (found === undefined) return { status: 'nothing' };
   const [previous] = await tx
     .select({ attempt: max(jobRun.attempt) })
@@ -130,15 +187,5 @@ export async function claimJob(
     })
     .returning({ id: jobRun.id, attempt: jobRun.attempt });
   if (created === undefined) throw new Error('No run created');
-  return {
-    status: 'claimed',
-    run: {
-      id: created.id,
-      jobId: found.id,
-      attempt: created.attempt,
-      project: { slug: found.slug, remote: found.remote },
-      issue: found.issue,
-      agent: found.agent,
-    },
-  };
+  return { status: 'claimed', run: claimedRun(created, found) };
 }

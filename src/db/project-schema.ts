@@ -33,8 +33,28 @@ export const project = pgTable(
       { onDelete: 'set null' },
     ),
     tokenRemovals: integer('token_removals').notNull().default(0),
+    autoBuild: boolean('auto_build').notNull().default(false),
+    autoFix: boolean('auto_fix').notNull().default(false),
+    autoMilestone: text('auto_milestone'),
+    maxRunning: integer('max_running'),
+    runnerLabels: text('runner_labels')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
   },
   (table) => [
+    check(
+      'project_auto_milestone_check',
+      sql`char_length(${table.autoMilestone}) between 1 and 200`,
+    ),
+    check(
+      'project_max_running_check',
+      sql`${table.maxRunning} between 1 and 32`,
+    ),
+    check(
+      'project_runner_labels_check',
+      sql`coalesce(array_length(${table.runnerLabels}, 1), 0) <= 20`,
+    ),
     check(
       'project_git_host',
       sql`${table.gitHost} is null or ${table.gitHost} in ('github', 'gitlab')`,

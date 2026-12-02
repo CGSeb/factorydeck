@@ -134,7 +134,7 @@ Each [CLI connection](cli.md#cli-connections) has at most one runner, created by
 
 - `name`: the connection's machine name when the runner was created, never changed afterwards. Two runners may have the same name.
 - `instance`: the id of the runner process that sent the heartbeats, as sent, compared with letter case.
-- `version` (the CLI version, trimmed), `agents` (the coding agents the machine can run, such as `claude-code` or `codex`: `claude` on the `PATH` is `claude-code`, `codex` is `codex`), `labels` (names that later releases may use to pick a runner; stored only) and `slots` (how many jobs it runs at once, 1 to 16).
+- `version` (the CLI version, trimmed), `agents` (the coding agents the machine can run, such as `claude-code` or `codex`: `claude` on the `PATH` is `claude-code`, `codex` is `codex`), `labels` (names a job's [`runs_on`](#runner-labels) must all be in for this runner to [claim](#claiming-a-job) it) and `slots` (how many jobs it runs at once, 1 to 16).
 - `started_at`: when its current process started; `last_seen_at`: its last heartbeat.
 
 A runner is **online** while its last heartbeat is less than 90 seconds old by the server's clock, and **not responding** from 90 seconds on.
@@ -216,12 +216,32 @@ A job is one issue of a project handed to the runners. It stores:
 
 - the project and the issue number;
 - the `agent`: [the project's agent](data.md#factory-settings) when the job was last queued, or `claude-code` when the project's remote has not been collected;
+- its [`kind`](#kinds): `build`, `fix`, `answer` or `changes`;
+- `comment_url`: the git host URL of the person's comment an `answer` or `changes` job acts on (at most 500 characters), set exactly for those two kinds;
+- `pull_request`: the pull or merge request a `changes` job acts on (a number above 0), set exactly for that kind;
+- `runs_on`: the [runner labels](#runner-labels) the job needs (at most 20), copied from the project's `runner_labels` each time the job is queued;
+- `auto`: whether the automatic dispatch queued it (false for a job a person queued). An automatic job has no creator; a job whose account was deleted has none either;
 - its `state`: `queued`, `running`, `succeeded`, `failed` or `cancelled`. A project has at most one `queued` or `running` job per issue;
 - who created it and when, and when it was last queued;
 - when a cancel was requested and by whom (the first cancel), or the reason of a cancel requested without an account (at most 500 characters);
 - when it finished, the agent's last message (`result`, at most 4000 characters) and why it failed or was cancelled (`failure`, at most 500 characters).
 
 The `failure` of a cancelled job, its **cancel text**, is the reason of its cancel when it has one; otherwise `Cancelled by <name of the account>`, or `Cancelled by a removed account` when that account is gone. A deleted account leaves the jobs it created or cancelled without one.
+
+### Kinds
+
+Each job does one kind of work:
+
+- `build`: build a feature with build-feature.
+- `fix`: fix a bug with fix-bug.
+- `answer`: write a person's answer to spec questions into the spec, then build or fix the issue by its kind.
+- `changes`: address a person's review comment on the issue's pull request, then ship it again.
+
+A job queued from `POST /api/jobs` is a `fix` when its issue is a bug (it carries the project's [bug label](outcomes.md#kinds) when the job is created) and a `build` otherwise. Run again keeps the kind. Jobs created before kinds existed are `build`.
+
+### Runner labels
+
+A project's `runner_labels` (see [Projects](projects.md#how-a-project-is-stored)) name what a runner needs to run its jobs, such as `gpu`. Each job copies them into its `runs_on` when it is queued, by creation or Run again; changing a project's `runner_labels` changes no job already queued, which keeps its `runs_on` until someone cancels it and runs it again. A runner [claims](#claiming-a-job) a job only when the `labels` of its last heartbeat hold every label of `runs_on`, compared exactly; an empty `runs_on` matches any runner.
 
 ### Runs and events
 
@@ -237,7 +257,7 @@ Every length is counted in UTF-16 code units (the length of a JavaScript string)
 
 ## The queue
 
-A member of the team, dev or manager, asks the instance to build an issue by queuing a job for it. A queued job waits with no time limit, until a runner that reports its agent and has a free slot takes it, or someone cancels it. Runners take the oldest `queued_at` first; there are no priorities and the queue cannot be reordered. A job whose agent no online runner reports waits too, and says so in `waitingFor`. There is no cap on queued jobs: a project has at most one queued or running job per issue, and a job may have any number of runs (only Run again adds one).
+A member of the team, dev or manager, asks the instance to build an issue by queuing a job for it. A queued job waits with no time limit, until a runner that reports its agent, holds every label of its `runs_on` and has a free slot takes it, or someone cancels it. Each runner takes, among the queued jobs it can take, the oldest `queued_at` first: a job no runner can take never holds the others back. There are no priorities and the queue cannot be reordered. A job that no online runner can take waits too, and says so in `waitingFor`. There is no cap on queued jobs: a project has at most one queued or running job per issue, and a job may have any number of runs (only Run again adds one).
 
 ### States
 
@@ -260,7 +280,8 @@ Every route below needs a signed-in account, dev or manager; a CLI token counts 
 Every route answers a job as:
 
 ```
-{ "id", "project", "projectName", "issue": { "number", "title" }, "agent", "state",
+{ "id", "project", "projectName", "issue": { "number", "title" }, "agent", "kind",
+  "runsOn", "auto", "commentUrl", "pullRequest", "state",
   "createdBy": { "id", "name" } | null, "createdAt", "queuedAt", "startedAt", "finishedAt",
   "runner", "result", "failure", "cancelRequested", "waitingFor", "lastAction" }
 ```
@@ -269,12 +290,15 @@ Every route answers a job as:
 - `createdBy` is `null` once that account is deleted.
 - `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
 - `cancelRequested` is `true` while a cancel waits for the runner of a running job.
-- `waitingFor` is `{ "agent": "<agent>" }` for a queued job when no [online](#runners) runner reports its agent, else `null`; it is `null` for a job that is not queued.
+- `kind`, `runsOn` (a list), `auto`, `commentUrl` (or `null`) and `pullRequest` (a number, or `null`) are the stored [job fields](#jobs).
+- `waitingFor` is `null` for a job that is not queued, and for a queued job that an [online](#runners) runner can take: one runner that reports the job's agent and holds every label of its `runs_on` (free slots are not considered). Otherwise it is `{ "agent": "<agent>" | null, "labels": [<missing labels>] }`:
+  - when no online runner reports the job's agent, `agent` is that agent and `labels` is empty;
+  - otherwise `agent` is `null` and `labels` lists the labels of `runs_on` missing on the online runner reporting the agent that misses the fewest (ties: the lowest runner id), sorted by code unit. It is never empty: when each label is held by some runner but no runner holds them all, it still names what the closest runner lacks.
 - `lastAction` is the message of the latest `action` event of a running job's latest run, else `null`.
 
 #### `POST /api/jobs`
 
-The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and answers `201` with the job. The job takes the project's agent, `created_by` the signed-in account, and `created_at` and `queued_at` now. The first failing check answers:
+The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and answers `201` with the job. The job takes the project's agent, its [kind](#kinds) from the issue (`fix` for a bug, `build` for a feature), the project's `runner_labels` as `runs_on`, `auto` false, `created_by` the signed-in account, and `created_at` and `queued_at` now. The body takes no kind, comment, pull request or labels. The first failing check answers:
 
 1. `400` `{ "error": "Project is required", "field": "project" }` when `project` is not a non-empty string; `400` `{ "error": "Issue must be a positive whole number", "field": "issue" }` when `issue` is not a JSON number that is a whole number from 1 to 2147483647 (`"12"`, `12.5` and `0` are refused). A body that is not valid JSON or not an object reads as `{}`; unknown fields are ignored.
 2. `404` `{ "error": "Project not found" }` for an unknown slug, matched exactly as the project select does (not trimmed, letter case kept), and for a project removed while the job is written.
@@ -306,7 +330,7 @@ An ended job answers `409` `{ "error": "This job has already ended" }`, an unkno
 
 #### `POST /api/jobs/<id>/rerun`
 
-**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now and the project's agent read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its runs. It answers `200` with the job, or `404` `{ "error": "Project not found" }` when its project is removed while it is queued again. A body is ignored.
+**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now, and the project's agent and `runner_labels` (into `runs_on`) read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its kind, `comment_url`, `pull_request`, `auto` and runs. It answers `200` with the job, or `404` `{ "error": "Project not found" }` when its project is removed while it is queued again. A body is ignored.
 
 ### What a change of remote does
 
@@ -316,7 +340,7 @@ Deactivating an account changes none of its jobs. [Removing a project](data.md#r
 
 ## The runner protocol
 
-A runner takes the next job of the queue, reports what its agent does and says how it ended. It never receives a command or a prompt from the instance: only the project, the issue number and the agent; it builds the command itself. The instance checks that a run belongs to the runner through the CLI connection of the token.
+A runner takes the next job of the queue, reports what its agent does and says how it ended. It never receives a command or a prompt from the instance: only the project, the issue number, the agent and the job's kind with what it acts on; it builds the command itself. The instance checks that a run belongs to the runner through the CLI connection of the token.
 
 Every route below takes the token of a CLI connection and starts with the shared answers of every `/api/cli/` route: `413` `{ "error": "Body too large" }` for a body over 1 MB, `415` for a body that is not JSON, `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable, `401` `{ "error": "Run factorydeck login" }` for a missing or refused token. Unknown fields are ignored. A run id in a path that is not a positive whole number counts as an unknown run.
 
@@ -328,13 +352,14 @@ Every route below takes the token of a CLI connection and starts with the shared
 2. `409` `{ "error": "Send a heartbeat first" }` when the connection has no runner.
 3. `409` `{ "error": "This runner was restarted elsewhere" }` when `instance` is not the runner's stored instance.
 
-Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose agent is among the `agents` of its last heartbeat and whose project is not excluded, whatever its issue's state now. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
+Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not excluded, whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
 
 ```
-{ "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent" } }
+{ "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent",
+  "kind", "commentUrl", "pullRequest", "issueKind" } }
 ```
 
-where `remote` is the project's normalised remote (`github.com/owner/repo`). Otherwise it answers `204` with no body. The claim locks the runner's row, and a job is taken by one claim only: two runners claiming together never get the same job, and claims sent together by one runner never exceed its slots. A claim is not a sign of life: a not-responding runner whose instance matches may claim, and only the heartbeat sets `last_seen_at`.
+where `remote` is the project's normalised remote (`github.com/owner/repo`), `kind`, `commentUrl` (or `null`) and `pullRequest` (or `null`) are the job's, and `issueKind` is `"bug"` or `"feature"`: the issue's [kind](outcomes.md#kinds) from its current labels and the project's bug label at claim time, or `null` when the issue is no longer collected. Otherwise it answers `204` with no body. The claim locks the runner's row, and a job is taken by one claim only: two runners claiming together never get the same job, and claims sent together by one runner never exceed its slots. A claim is not a sign of life: a not-responding runner whose instance matches may claim, and only the heartbeat sets `last_seen_at`.
 
 ### Reporting events
 

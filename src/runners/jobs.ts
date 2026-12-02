@@ -3,6 +3,7 @@ import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostProject, job, project } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { kindOf } from '../git-host/kind.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
 import { jobDetail, listJobs, oneJob } from './job-read.ts';
@@ -14,6 +15,7 @@ import {
   type CancelJobResult,
   type CreateJobResult,
   type IssueRefusal,
+  type JobKind,
   type JobStore,
   type RerunJobResult,
 } from './job-types.ts';
@@ -25,6 +27,24 @@ interface Target {
   projectId: number;
   remote: string;
   agent: string | null;
+}
+
+async function kindAtCreation(
+  db: Transaction,
+  target: Target & { bugLabel: string | null },
+  issue: number,
+): Promise<JobKind> {
+  const [collected] = await db
+    .select({ labels: gitHostIssue.labels })
+    .from(gitHostIssue)
+    .where(
+      and(
+        eq(gitHostIssue.remote, target.remote),
+        eq(gitHostIssue.number, issue),
+      ),
+    );
+  const labels = collected?.labels ?? [];
+  return kindOf({ labels }, target.bugLabel) === 'bug' ? 'fix' : 'build';
 }
 
 async function issueRefusal(
@@ -84,6 +104,8 @@ function targetRows(db: Transaction) {
       projectId: project.id,
       remote: project.remote,
       agent: gitHostProject.agent,
+      bugLabel: gitHostProject.bugLabel,
+      runnerLabels: project.runnerLabels,
     })
     .from(project)
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
@@ -112,6 +134,9 @@ async function create(
           projectId: target.projectId,
           issueNumber: request.issue,
           agent: target.agent ?? DEFAULT_AGENT,
+          kind: await kindAtCreation(tx, target, request.issue),
+          runsOn: target.runnerLabels,
+          auto: false,
           state: 'queued',
           createdBy: request.by,
           createdAt: at,
@@ -144,6 +169,7 @@ async function rerun(
           projectId: project.id,
           remote: project.remote,
           agent: gitHostProject.agent,
+          runnerLabels: project.runnerLabels,
         })
         .from(job)
         .innerJoin(project, eq(project.id, job.projectId))
@@ -161,6 +187,7 @@ async function rerun(
           state: 'queued',
           queuedAt: at,
           agent: found.agent ?? DEFAULT_AGENT,
+          runsOn: found.runnerLabels,
           cancelRequestedAt: null,
           cancelRequestedBy: null,
           cancelReason: null,

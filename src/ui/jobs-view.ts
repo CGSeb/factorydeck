@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatElapsed,
 } from './format.ts';
+import { waitingSubject } from './job-shape.ts';
 import type { Job, JobCounts, JobFilter, JobsView } from './jobs-api.ts';
 
 export const JOBS_TITLE = 'Jobs';
@@ -91,7 +92,7 @@ export function stateBadge(job: Job): Badge {
 
 export function waitingText(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
-  return `Waiting for a runner with ${job.waitingFor.agent}`;
+  return waitingSubject(job.waitingFor);
 }
 
 export function noteOf(job: Job): string | undefined {

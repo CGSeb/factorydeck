@@ -6,6 +6,7 @@ import {
   type RunEventItem,
 } from '../runners/job-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { hasKindFields, isWaitingFor } from './job-shape.ts';
 import { JOBS_URL } from './jobs-api.ts';
 
 export type { Job, JobRunItem, RunEventItem };
@@ -86,7 +87,6 @@ function hasTimes(value: Record<string, unknown>): boolean {
 
 export function isJob(value: unknown): value is Job {
   if (!isRecord(value)) return false;
-  const { waitingFor } = value;
   return (
     hasIdentity(value) &&
     hasTimes(value) &&
@@ -94,8 +94,8 @@ export function isJob(value: unknown): value is Job {
     isTextOrNull(value['result']) &&
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
-    (waitingFor === null ||
-      (isRecord(waitingFor) && isText(waitingFor['agent']))) &&
+    isWaitingFor(value['waitingFor']) &&
+    hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );
 }

@@ -64,9 +64,38 @@ export const job = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     result: text(),
     failure: text(),
+    kind: text().notNull().default('build'),
+    commentUrl: text('comment_url'),
+    pullRequest: integer('pull_request'),
+    runsOn: text('runs_on')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    auto: boolean().notNull().default(false),
   },
   (table) => [
     check('job_issue_number_check', sql`${table.issueNumber} > 0`),
+    check(
+      'job_kind_check',
+      sql`${table.kind} in ('build', 'fix', 'answer', 'changes')`,
+    ),
+    check(
+      'job_comment_url_check',
+      sql`char_length(${table.commentUrl}) <= 500`,
+    ),
+    check(
+      'job_comment_url_kind_check',
+      sql`(${table.commentUrl} is not null) = (${table.kind} in ('answer', 'changes'))`,
+    ),
+    check('job_pull_request_check', sql`${table.pullRequest} > 0`),
+    check(
+      'job_pull_request_kind_check',
+      sql`(${table.pullRequest} is not null) = (${table.kind} = 'changes')`,
+    ),
+    check(
+      'job_runs_on_check',
+      sql`coalesce(array_length(${table.runsOn}, 1), 0) <= 20`,
+    ),
     check(
       'job_state_check',
       sql`${table.state} in ('queued', 'running', 'succeeded', 'failed', 'cancelled')`,

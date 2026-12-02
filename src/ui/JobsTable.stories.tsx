@@ -11,6 +11,7 @@ import {
   queuedJob,
   runningJob,
   someJobs,
+  waitingForLabelsJob,
   waitingJob,
 } from './jobs-fixtures.ts';
 import { JobsTable } from './JobsTable.tsx';
@@ -83,6 +84,18 @@ export const WaitingForAnAgent: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByText('Waiting for a runner with codex'),
+    ).toBeVisible();
+    await expect(cells(canvasElement)[3]).toBe('—');
+  },
+};
+
+export const WaitingForLabels: Story = {
+  name: 'Queued, waiting for a runner with its labels',
+  args: { jobs: [waitingForLabelsJob] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('Waiting for a runner with the labels gpu, linux'),
     ).toBeVisible();
     await expect(cells(canvasElement)[3]).toBe('—');
   },

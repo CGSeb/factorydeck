@@ -64,7 +64,13 @@ export const queuedJobView = job(1, {
 export const waitingJobView = job(2, {
   issue: { number: 42, title: 'Show the cost per stage' },
   agent: 'codex',
-  waitingFor: { agent: 'codex' },
+  waitingFor: { agent: 'codex', labels: [] },
+});
+
+export const waitingForLabelsJobView = job(7, {
+  issue: { number: 47, title: 'Render the charts on a GPU box' },
+  runsOn: ['gpu', 'linux'],
+  waitingFor: { agent: null, labels: ['gpu', 'linux'] },
 });
 
 export const runningJob: Job = job(3, {

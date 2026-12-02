@@ -33,6 +33,7 @@ export interface ProjectState {
   milestonesRead: boolean;
   assigneesRead: boolean;
   blockersRead: boolean;
+  readyRead: boolean;
 }
 
 function isGitHost(value: string | null): value is GitHostName {
@@ -60,6 +61,7 @@ export async function projectState(
     milestonesRead: row.milestonesRead,
     assigneesRead: row.assigneesRead,
     blockersRead: row.blockersRead,
+    readyRead: row.readyRead,
   };
 }
 
@@ -152,6 +154,7 @@ const EXCLUDED_ISSUE = {
   reopened: sql`excluded.reopened`,
   stateEvents: sql`excluded.state_events`,
   needsSpec: sql`excluded.needs_spec`,
+  ready: sql`excluded.ready`,
   milestone: sql`excluded.milestone`,
   assignees: sql`excluded.assignees`,
 };
@@ -176,7 +179,7 @@ async function saveChanges(
   tx: Transaction,
   remote: string,
   changes: Changes,
-  needsSpecLabel: string,
+  labels: { needs_spec: string; ready: string },
 ): Promise<void> {
   await inChunks(changes.issues, (chunk) =>
     tx
@@ -184,7 +187,8 @@ async function saveChanges(
       .values(
         chunk.map(({ labelEvents, ...issue }) => ({
           ...issue,
-          needsSpec: labelChanges(labelEvents, needsSpecLabel),
+          needsSpec: labelChanges(labelEvents, labels.needs_spec),
+          ready: labelChanges(labelEvents, labels.ready),
           remote,
           createdAt: new Date(issue.createdAt),
           closedAt: dateOrNull(issue.closedAt),
@@ -233,7 +237,7 @@ export async function saveSuccess(
   await db.transaction(async (tx) => {
     if (!(await lockedRemote(tx, remote))) return;
     if (replace) await forgetGitHostData(tx, [remote]);
-    await saveChanges(tx, remote, changes, settings.labels.needs_spec);
+    await saveChanges(tx, remote, changes, settings.labels);
     await replaceMilestones(tx, remote, milestones);
     await saveBlockers(tx, remote, blockers);
     const state = {
@@ -246,6 +250,8 @@ export async function saveSuccess(
       autoMerge: settings.autoMerge,
       bugLabel: settings.bugLabel,
       agent: settings.agent,
+      parallelWorkers: settings.parallelWorkers,
+      mergeMethod: settings.mergeMethod,
       historyRead: true,
       fixRead: true,
       stateEventsRead: true,
@@ -253,6 +259,7 @@ export async function saveSuccess(
       milestonesRead: true,
       assigneesRead: true,
       blockersRead: true,
+      readyRead: true,
     };
     await tx
       .insert(gitHostProject)

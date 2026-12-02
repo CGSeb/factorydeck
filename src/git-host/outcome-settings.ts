@@ -8,6 +8,24 @@ export interface ProjectOutcomeSettings {
   autoMerge: boolean | null;
   bugLabel: string | null;
   agent: string;
+  parallelWorkers: number | null;
+  mergeMethod: MergeMethod | null;
+}
+
+export const MERGE_METHODS = ['squash', 'merge', 'rebase'] as const;
+
+export type MergeMethod = (typeof MERGE_METHODS)[number];
+
+const MAX_PARALLEL_WORKERS = 32;
+
+function parallelWorkersOf(value: number | undefined): number | null {
+  return value !== undefined && value >= 1 && value <= MAX_PARALLEL_WORKERS
+    ? value
+    : null;
+}
+
+function mergeMethodOf(value: string | undefined): MergeMethod | null {
+  return MERGE_METHODS.find((method) => method === value) ?? null;
 }
 
 function stageLabels(settings: FactorySettings): StageLabels {
@@ -34,5 +52,9 @@ export function outcomeSettingsOf(
       ...Object.values(labels),
     ]),
     agent: projectAgentOf(settings.list('agents.used')),
+    parallelWorkers: parallelWorkersOf(
+      settings.integer('build.parallel_workers'),
+    ),
+    mergeMethod: mergeMethodOf(settings.text('repository.merge_method')),
   };
 }

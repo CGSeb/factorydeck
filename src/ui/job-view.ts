@@ -7,6 +7,7 @@ import {
   formatElapsed,
 } from './format.ts';
 import type { Job, JobRunItem, RunEventItem } from './job-api.ts';
+import { waitingSubject } from './job-shape.ts';
 import { ACTIVE_REFRESH_SECONDS, JOBS_PATH } from './jobs-view.ts';
 
 export const JOB_NOT_FOUND = 'Job not found.';
@@ -68,7 +69,7 @@ export function startedBy(job: Job): string {
 
 export function waitingLine(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
-  return `Waiting for a runner with ${job.waitingFor.agent}.`;
+  return `${waitingSubject(job.waitingFor)}.`;
 }
 
 export interface Fact {

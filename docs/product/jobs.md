@@ -35,7 +35,7 @@ The table lists the 200 most recently queued jobs of the selected projects and s
   - for a queued or finished job, nothing.
 - `Project`: with `All projects` only, the job's project as a project tag.
 - `State`: a badge.
-  - `Queued` (neutral). When no online runner reports the job's agent, `Waiting for a runner with <agent>` shows under it (`Waiting for a runner with claude-code`).
+  - `Queued` (neutral). When no online runner can take the job, a line shows under it from its [`waitingFor`](runners.md#a-job): `Waiting for a runner with <agent>` when no online runner reports the job's agent (`Waiting for a runner with claude-code`), else `Waiting for a runner with the labels <a>, <b>`, the labels the closest runner lacks joined by `, ` (`Waiting for a runner with the labels gpu, linux`).
   - `Running` (info), or `Cancelling…` (warning) while a cancel waits for its runner to stop it.
   - `Finished` (neutral): the agent exited with code 0. It does not mean the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened. No screen reads `Succeeded`.
   - `Failed` (danger), `Cancelled` (neutral).
@@ -88,7 +88,7 @@ The dialog closes on any answer, and stays open if the job ends meanwhile (confi
 - `Queued`: when the job was last queued.
 - `Exit code`: the agent's exit code, when its latest run has one.
 - `Reason`: for a failed or cancelled job, why it failed or who cancelled it (`Cancelled by Grace`), `—` when nothing says why.
-- While the job is queued, Run again included, `Runner`, `Started`, `Ended` and `Duration` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.` above them.
+- While the job is queued, Run again included, `Runner`, `Started`, `Ended` and `Duration` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.`, or `Waiting for a runner with the labels <a>, <b>.`, above them, as on the Jobs page.
 - Times read `12 Mar, 14:05`.
 
 `Result`, under the details, shows the agent's last message of an ended job that has one, as plain text with its line breaks.
