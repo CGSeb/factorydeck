@@ -237,7 +237,7 @@ Each job does one kind of work:
 - `answer`: write a person's answer to spec questions into the spec, then build or fix the issue by its kind.
 - `changes`: address a person's review comment on the issue's pull request, then ship it again.
 
-A job queued from `POST /api/jobs` is a `fix` when its issue is a bug (it carries the project's [bug label](outcomes.md#kinds) when the job is created) and a `build` otherwise. Run again keeps the kind. Jobs created before kinds existed are `build`.
+A job queued from `POST /api/jobs` is a `fix` when its issue is a bug (it carries the project's [bug label](outcomes.md#kinds) when the job is created) and a `build` otherwise. A person's [answer to spec questions](features.md#spec-questions-and-answers) queues an `answer` job, for a feature or a bug alike, with the URL of the posted comment. Run again keeps the kind. Jobs created before kinds existed are `build`.
 
 ### Runner labels
 

@@ -12,6 +12,7 @@ import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
+import { type AnswerSource, answerSource } from '../features/answers.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
@@ -28,7 +29,7 @@ import { changeRole } from '../team/change-role.ts';
 import { invitations } from '../team/invitations.ts';
 import { roleRuleStore, workItemRuleStore } from '../roles/project-rules.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
-import type { RunHostCli } from '../team/host-cli.ts';
+import type { HostCliOptions, RunHostCli } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
 import { secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
@@ -68,12 +69,30 @@ export interface AuthHarness {
   secretKey: string | undefined;
   publicUrl: string | undefined;
   hostCli: RunHostCli;
+  hostCliOptions: HostCliOptions;
+  databaseUp: () => boolean;
   app: (up?: boolean) => Server;
   addAccount: (
     email: string,
     options?: { active?: boolean; role?: 'manager' | 'dev'; name?: string },
   ) => Promise<number>;
   close: () => Promise<void>;
+}
+
+function answerSources(
+  db: Database,
+  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCliOptions'>,
+): AnswerSource {
+  const answers = () =>
+    answerSource(db, {
+      secretKey: secretKey(harness.secretKey),
+      hostCli: harness.hostCliOptions,
+      now: () => harness.clock,
+    });
+  return {
+    questions: (key) => answers().questions(key),
+    answer: (request, posted) => answers().answer(request, posted),
+  };
 }
 
 function accountSources(
@@ -86,10 +105,15 @@ function accountSources(
     | 'lockWaitMs'
     | 'secretKey'
     | 'hostCli'
+    | 'hostCliOptions'
   >,
-): Pick<AppOptions, 'auth' | 'team' | 'resets' | 'admin' | 'cli' | 'jobs'> {
+): Pick<
+  AppOptions,
+  'auth' | 'team' | 'resets' | 'admin' | 'cli' | 'jobs' | 'answers'
+> {
   return {
     jobs: jobStore(db, () => harness.clock),
+    answers: answerSources(db, harness),
     auth: {
       ...firstManagerSetup(db, { log: () => undefined }),
       ...signInSessions(db, { now: () => harness.clock }),
@@ -149,10 +173,12 @@ export async function authHarness(
     secretKey: undefined,
     publicUrl: undefined,
     hostCli: () => Promise.reject(new Error('Not used')),
+    hostCliOptions: {},
+    databaseUp: () => true,
     close,
     app: (up = true) =>
       createApp({
-        checkDatabase: () => Promise.resolve(up),
+        checkDatabase: () => Promise.resolve(up && harness.databaseUp()),
         uiDir,
         publicUrl: harness.publicUrl,
         overview,
