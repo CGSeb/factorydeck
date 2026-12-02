@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listBugs } from '../bugs/query.ts';
 import type { BugListResponse } from '../bugs/types.ts';
 import type { Database } from '../db/client.ts';
-import { job, project } from '../db/schema.ts';
+import { gitHostIssue, job, project } from '../db/schema.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
 import type {
   FeatureListResponse,
@@ -12,7 +12,7 @@ import type {
 } from '../features/types.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { APP, LIB, seedMilestoneIssues } from '../test/milestone-issues.ts';
-import { createTestDatabase } from '../test/postgres.ts';
+import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
   signedInAuth,
   unusedGitHost,
@@ -57,6 +57,24 @@ async function addJob(
   return row?.id ?? 0;
 }
 
+function closedBug(number: number) {
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000);
+  return {
+    remote: testRemote(LIB),
+    number,
+    title: `Issue ${String(number)}`,
+    state: 'closed',
+    labels: [{ name: 'bug', color: null }],
+    url: `https://git.example/issues/${String(number)}`,
+    createdAt: at(30),
+    updatedAt: at(2),
+    closedAt: at(2),
+    milestone: null,
+    reopened: false,
+    stateEvents: [],
+  };
+}
+
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   await seedMilestoneIssues(db);
@@ -66,8 +84,21 @@ beforeAll(async () => {
     cancelRequestedAt: new Date(),
   });
   await addJob(APP, 4, { state: 'succeeded', finishedAt: new Date() });
-  ids['running'] = await addJob(LIB, 1, { state: 'running' });
+  ids['running'] = await addJob(LIB, 1, {
+    state: 'running',
+    kind: 'changes',
+    commentUrl: 'https://git.example/pull/9#c1',
+    pullRequest: 9,
+  });
+  ids['fixing'] = await addJob(LIB, 2, { state: 'running', kind: 'fix' });
   await addJob(APP, 77);
+  await db.insert(gitHostIssue).values([closedBug(3), closedBug(4)]);
+  ids['closed'] = await addJob(LIB, 3, { kind: 'fix' });
+  await addJob(LIB, 4, {
+    kind: 'fix',
+    state: 'failed',
+    finishedAt: new Date(),
+  });
 });
 
 afterAll(async () => {
@@ -136,15 +167,28 @@ describe('job of an issue in /api/features', () => {
       id: ids['queued'],
       state: 'queued',
       cancelRequested: false,
+      kind: 'build',
     });
     expect(rowOf(rows, APP, 2)).toMatchObject({
       kind: 'bug',
-      job: { id: ids['cancelling'], state: 'running', cancelRequested: true },
+      job: {
+        id: ids['cancelling'],
+        state: 'running',
+        cancelRequested: true,
+        kind: 'build',
+      },
     });
     expect(rowOf(rows, LIB, 1).job).toEqual({
       id: ids['running'],
       state: 'running',
       cancelRequested: false,
+      kind: 'changes',
+    });
+    expect(rowOf(rows, LIB, 2).job).toEqual({
+      id: ids['fixing'],
+      state: 'running',
+      cancelRequested: false,
+      kind: 'fix',
     });
     expect(rowOf(rows, APP, 4).job).toBeNull();
     expect(rowOf(rows, APP, 3).job).toBeNull();
@@ -174,11 +218,19 @@ describe('job of an issue in /api/features/<n>', () => {
       id: ids['queued'],
       state: 'queued',
       cancelRequested: false,
+      kind: 'build',
     });
     expect((await detail(APP, 2)).job).toEqual({
       id: ids['cancelling'],
       state: 'running',
       cancelRequested: true,
+      kind: 'build',
+    });
+    expect((await detail(LIB, 2)).job).toEqual({
+      id: ids['fixing'],
+      state: 'running',
+      cancelRequested: false,
+      kind: 'fix',
     });
     expect((await detail(APP, 4)).job).toBeNull();
     expect(await detail(APP, 77)).toMatchObject({
@@ -188,13 +240,45 @@ describe('job of an issue in /api/features/<n>', () => {
   });
 });
 
-describe('/api/bugs', () => {
-  it('does not add a job to its rows', async () => {
-    const response = await server().request('/api/bugs?tz=UTC&period=all');
-    const body = (await response.json()) as BugListResponse;
-    if (body.status !== 'ok') throw new Error(body.status);
-    const rows = Object.values(body.list.groups).flat();
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.some((row) => 'job' in row)).toBe(false);
+async function bugGroups(query = 'period=all') {
+  const response = await server().request(`/api/bugs?tz=UTC&${query}`);
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as BugListResponse;
+  if (body.status !== 'ok') throw new Error(body.status);
+  return body.list.groups;
+}
+
+describe('job of a bug in /api/bugs', () => {
+  it('gives each bug of every group its queued or running job, else null', async () => {
+    const groups = await bugGroups();
+    const rows = Object.values(groups).flat();
+    expect(rows.every((row) => 'job' in row)).toBe(true);
+    const of = (root: string, number: number) =>
+      rows.find((row) => row.project === root && row.number === number)?.job;
+    expect(of(APP, 2)).toEqual({
+      id: ids['cancelling'],
+      state: 'running',
+      cancelRequested: true,
+      kind: 'build',
+    });
+    expect(of(LIB, 2)).toEqual({
+      id: ids['fixing'],
+      state: 'running',
+      cancelRequested: false,
+      kind: 'fix',
+    });
+    expect(groups.fixed.find((row) => row.number === 3)?.job).toEqual({
+      id: ids['closed'],
+      state: 'queued',
+      cancelRequested: false,
+      kind: 'fix',
+    });
+  });
+
+  it('gives null to a bug whose job ended', async () => {
+    const groups = await bugGroups();
+    expect(groups.fixed.find((row) => row.number === 4)).toMatchObject({
+      job: null,
+    });
   });
 });

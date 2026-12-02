@@ -69,6 +69,7 @@ export function issueBuilder(
         id: body.id,
         state: body.state,
         cancelRequested: body.cancelRequested,
+        kind: body.kind,
       },
     };
   };

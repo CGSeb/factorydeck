@@ -141,7 +141,7 @@ export const OneProject: Story = {
     ).toEqual(['Issue', 'State', 'Agent', 'Runner', 'Started by', 'When']);
     await expect(
       within(table).getByRole('link', {
-        name: 'Export the board as CSV (#41)',
+        name: 'Build Export the board as CSV (#41)',
       }),
     ).toHaveAttribute('href', '/jobs/1?project=example-app');
   },
@@ -170,7 +170,7 @@ export const AllProjects: Story = {
     const first = within(table).getAllByRole('row')[1];
     await expect(first).toHaveTextContent('Docs Site');
     await expect(
-      within(table).getByRole('link', { name: 'Add a search box (#12)' }),
+      within(table).getByRole('link', { name: 'Build Add a search box (#12)' }),
     ).toHaveAttribute('href', '/jobs/9');
   },
 };

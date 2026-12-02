@@ -1,3 +1,5 @@
+import type { IssueKind } from '../git-host/kind.ts';
+
 export const JOB_STATES = [
   'queued',
   'running',
@@ -11,6 +13,12 @@ export type JobState = (typeof JOB_STATES)[number];
 export const JOB_KINDS = ['build', 'fix', 'answer', 'changes'] as const;
 
 export type JobKind = (typeof JOB_KINDS)[number];
+
+export function jobKindOf(value: string): JobKind {
+  const kind = JOB_KINDS.find((known) => known === value);
+  if (kind === undefined) throw new Error(`Unknown job kind ${value}`);
+  return kind;
+}
 
 export interface WaitingFor {
   agent: string | null;
@@ -35,6 +43,7 @@ export interface IssueJob {
   id: number;
   state: 'queued' | 'running';
   cancelRequested: boolean;
+  kind: JobKind;
 }
 
 export const REMOTE_CHANGED = "The project's remote changed";
@@ -44,6 +53,7 @@ export interface Job {
   project: string;
   projectName: string;
   issue: { number: number; title: string | null };
+  issueKind: IssueKind | null;
   agent: string;
   kind: JobKind;
   runsOn: string[];

@@ -29,7 +29,7 @@ import { CancelJobDialog, JobActions } from './JobActions.tsx';
 import { JobDetails, JobResult } from './JobDetails.tsx';
 import { JobOutput } from './JobOutput.tsx';
 import { JobRunTabs } from './JobRunTabs.tsx';
-import { stateBadge } from './jobs-view.ts';
+import { jobAction, jobIssueText, stateBadge } from './jobs-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject } from './project-param.ts';
 import { useNow } from './use-now.ts';
@@ -51,14 +51,11 @@ const routerLink: RenderLink = ({ href, ...props }) => (
 );
 
 function JobTitle({ job }: { job: Job }): ReactElement {
-  const { number, title } = job.issue;
   return (
     <>
-      Build{' '}
+      {jobAction(job)}{' '}
       <Link className="fd-job-issue" to={issueHref(job)}>
-        {title === null
-          ? `#${String(number)}`
-          : `${title} (#${String(number)})`}
+        {jobIssueText(job.issue)}
       </Link>
     </>
   );

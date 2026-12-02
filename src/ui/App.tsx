@@ -25,6 +25,7 @@ import {
   cliConnectionsRoute,
 } from './CliConnectionsPage.tsx';
 import type { LoadFactory } from './factory-api.ts';
+import type { IssueKind } from '../git-host/kind.ts';
 import { FeaturePage } from './FeaturePage.tsx';
 import type { LoadFeature, LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
@@ -224,16 +225,27 @@ const SIGNED_IN_REDIRECTS = (
   </>
 );
 
+function issuePageRoute(
+  kind: IssueKind,
+  { loadFeature, buildIssue }: Pick<AppProps, 'loadFeature' | 'buildIssue'>,
+): ReactElement {
+  return (
+    <Route
+      path={`${kind === 'bug' ? 'bugs' : 'features'}/:number`}
+      element={
+        <FeaturePage
+          loadFeature={loadFeature}
+          kind={kind}
+          buildIssue={buildIssue}
+        />
+      }
+    />
+  );
+}
+
 function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
-  const {
-    loadSessions,
-    loadSession,
-    loadSkills,
-    loadSkill,
-    loadFeatures,
-    loadFeature,
-    buildIssue,
-  } = props;
+  const { loadSessions, loadSession, loadSkills, loadSkill, loadFeatures } =
+    props;
   return (
     <Routes>
       <Route element={<Layout {...props} />}>
@@ -242,17 +254,9 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
           path="features"
           element={<FeaturesPage loadFeatures={loadFeatures} />}
         />
-        <Route
-          path="features/:number"
-          element={
-            <FeaturePage loadFeature={loadFeature} buildIssue={buildIssue} />
-          }
-        />
+        {issuePageRoute('feature', props)}
         <Route path="bugs" element={<BugsPage {...props} />} />
-        <Route
-          path="bugs/:number"
-          element={<FeaturePage loadFeature={loadFeature} kind="bug" />}
-        />
+        {issuePageRoute('bug', props)}
         <Route path="stats" element={<StatsPage {...props} />} />
         <Route path="frictions" element={<FrictionsPage {...props} />} />
         <Route

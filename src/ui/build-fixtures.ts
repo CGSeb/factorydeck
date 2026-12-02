@@ -8,18 +8,35 @@ export const QUEUED_JOB: IssueJob = {
   id: 31,
   state: 'queued',
   cancelRequested: false,
+  kind: 'build',
 };
 
 export const RUNNING_JOB: IssueJob = {
   id: 32,
   state: 'running',
   cancelRequested: false,
+  kind: 'build',
 };
 
 export const CANCELLING_JOB: IssueJob = {
   id: 33,
   state: 'running',
   cancelRequested: true,
+  kind: 'build',
+};
+
+export const FIXING_JOB: IssueJob = { ...RUNNING_JOB, id: 34, kind: 'fix' };
+
+export const ANSWERING_JOB: IssueJob = {
+  ...RUNNING_JOB,
+  id: 35,
+  kind: 'answer',
+};
+
+export const REVISING_JOB: IssueJob = {
+  ...RUNNING_JOB,
+  id: 36,
+  kind: 'changes',
 };
 
 export function boardRow(
@@ -47,6 +64,10 @@ export const waitingRow = boardRow(64, 'Group by day', 'ready', {
 export const buildingRow = boardRow(65, 'Pick a runner', 'working', {
   job: RUNNING_JOB,
 });
+
+export const fixingBugRow = asBug(
+  boardRow(66, 'Wrong total', 'working', { job: FIXING_JOB }),
+);
 
 export interface BuildCalls {
   build: BuildIssue;
@@ -84,3 +105,7 @@ export const HAS_JOB: BuildOutcome = {
   message: 'Issue #60 already has a job',
   jobId: 31,
 };
+
+export function sentBody(init: RequestInit | undefined): unknown {
+  return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+}

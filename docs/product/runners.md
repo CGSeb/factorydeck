@@ -280,13 +280,14 @@ Every route below needs a signed-in account, dev or manager; a CLI token counts 
 Every route answers a job as:
 
 ```
-{ "id", "project", "projectName", "issue": { "number", "title" }, "agent", "kind",
+{ "id", "project", "projectName", "issue": { "number", "title" }, "issueKind", "agent", "kind",
   "runsOn", "auto", "commentUrl", "pullRequest", "state",
   "createdBy": { "id", "name" } | null, "createdAt", "queuedAt", "startedAt", "finishedAt",
   "runner", "result", "failure", "cancelRequested", "waitingFor", "lastAction" }
 ```
 
 - `project` is the project's slug and `projectName` its name, as in the features API; `issue.title` is the collected title, or `null`.
+- `issueKind` is the issue's [kind](outcomes.md#kinds), `"bug"` or `"feature"`, read at each request from the issue's current stored labels and the project's current bug label, or `null` for an issue not collected. It is never stored on the job: a relabel on the git host shows at the next collection, and it can differ from what the job's `kind` was chosen from.
 - `createdBy` is `null` once that account is deleted.
 - `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
 - `cancelRequested` is `true` while a cancel waits for the runner of a running job.

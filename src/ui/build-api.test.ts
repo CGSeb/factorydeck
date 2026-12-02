@@ -28,8 +28,20 @@ describe('issueBuilder', () => {
   it('gives the job of a 201 answer', async () => {
     expect(await issueBuilder(answer(201, queuedJobView))(KEY)).toEqual({
       status: 'queued',
-      job: { id: queuedJobView.id, state: 'queued', cancelRequested: false },
+      job: {
+        id: queuedJobView.id,
+        state: 'queued',
+        cancelRequested: false,
+        kind: queuedJobView.kind,
+      },
     });
+  });
+
+  it('keeps the kind of the job created, a fix for a bug', async () => {
+    const outcome = await issueBuilder(
+      answer(201, { ...queuedJobView, kind: 'fix', issueKind: 'bug' }),
+    )(KEY);
+    expect(outcome).toMatchObject({ status: 'queued', job: { kind: 'fix' } });
   });
 
   it('shows the error of a 4xx answer as it is, with the job of a 409', async () => {

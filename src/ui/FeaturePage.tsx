@@ -28,7 +28,7 @@ import {
 } from './features-api.ts';
 import { IssueAside, IssueTitle, TimelinePanel } from './IssueParts.tsx';
 import { issueActivity } from './issue-activity.ts';
-import { isBuildable } from './issue-build.ts';
+import { issueAction } from './issue-build.ts';
 import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
@@ -97,7 +97,7 @@ function BuildSlot({
       <BuildControl
         issue={issue}
         job={feature.job}
-        buildable={isBuildable(feature, feature.detail?.outcome.stage)}
+        action={issueAction(feature, feature.detail?.outcome.stage)}
         builds={builds}
         variant="page"
       />
@@ -127,7 +127,9 @@ function IssueHeader({
       summary={
         <span className="fd-issue-meta">
           {stage === undefined ? null : <StageBadge stage={stage} />}
-          <BuildSlot feature={feature} builds={builds} />
+          {page.step.requested === undefined ? (
+            <BuildSlot feature={feature} builds={builds} />
+          ) : null}
           <span>{issueActivity(feature, { kind, now: page.now })}</span>
         </span>
       }

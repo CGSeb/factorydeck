@@ -95,6 +95,35 @@ export function waitingText(job: Job): string | undefined {
   return waitingSubject(job.waitingFor);
 }
 
+export function jobAction({
+  kind,
+  issueKind,
+  pullRequest,
+}: Pick<Job, 'kind' | 'issueKind' | 'pullRequest'>): string {
+  switch (kind) {
+    case 'build':
+      return 'Build';
+    case 'fix':
+      return 'Fix';
+    case 'answer':
+      return issueKind === 'bug' ? 'Answer and fix' : 'Answer and build';
+    case 'changes':
+      return pullRequest === null
+        ? 'Changes for'
+        : `Changes on #${String(pullRequest)} for`;
+  }
+}
+
+export function jobIssueText({ number, title }: Job['issue']): string {
+  return title === null
+    ? `#${String(number)}`
+    : `${title} (#${String(number)})`;
+}
+
+export function jobSubject(job: Job): string {
+  return `${jobAction(job)} ${jobIssueText(job.issue)}`;
+}
+
 export function noteOf(job: Job): string | undefined {
   if (job.state === 'running') return job.lastAction ?? undefined;
   if (job.state === 'failed' || job.state === 'cancelled') {

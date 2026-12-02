@@ -21,6 +21,7 @@ import { StatusLine } from './components/StatusLine.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
 import type { LoadBugs } from './bugs-api.ts';
+import { BuildControl } from './BuildControl.tsx';
 import {
   BUG_GROUP_LABELS,
   BUG_PAGE_ROWS,
@@ -38,6 +39,7 @@ import {
   useRefreshing,
   useSkillFilters,
 } from './skills-api.ts';
+import { NO_BUILDS } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import './features-page.css';
 import './bugs-page.css';
@@ -57,6 +59,23 @@ function ReproducedCell({ row }: { row: BugRow }): ReactElement {
   return (
     <td>
       <ReproducedValue fix={row.fix} />
+    </td>
+  );
+}
+
+function StageCell({ row }: { row: BugRow }): ReactElement {
+  return (
+    <td>
+      <span className="fd-bugs-stage">
+        <StageBadge stage={row.stage} />
+        <BuildControl
+          issue={{ project: row.project, number: row.number }}
+          job={row.job}
+          action={null}
+          builds={NO_BUILDS}
+          variant="card"
+        />
+      </span>
     </td>
   );
 }
@@ -126,9 +145,7 @@ function BugTableRow({
           />
         </td>
       )}
-      <td>
-        <StageBadge stage={row.stage} />
-      </td>
+      <StageCell row={row} />
       <td className="fd-bugs-age">
         {ageText(row, context.group, context.now)}
       </td>

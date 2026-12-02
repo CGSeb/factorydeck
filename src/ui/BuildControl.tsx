@@ -2,7 +2,13 @@ import { type ReactElement, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { BuildKey } from './build-api.ts';
-import { BUILD, buildLabel, jobBadge, jobBadgeLabel } from './issue-build.ts';
+import {
+  type IssueAction,
+  actionLabel,
+  actionText,
+  jobBadge,
+  jobBadgeLabel,
+} from './issue-build.ts';
 import { OPEN_ITS_JOB, QUEUING } from './job-view.ts';
 import { jobPath } from './jobs-view.ts';
 import type { Builds } from './use-builds.ts';
@@ -13,7 +19,7 @@ export type BuildVariant = 'page' | 'card';
 export interface BuildControlProps {
   issue: BuildKey;
   job: IssueJob | null;
-  buildable: boolean;
+  action: IssueAction | null;
   builds: Builds;
   variant: BuildVariant;
 }
@@ -55,7 +61,7 @@ function useBuildFocus() {
 export function BuildControl({
   issue,
   job,
-  buildable,
+  action,
   builds,
   variant,
 }: BuildControlProps): ReactElement | null {
@@ -79,7 +85,7 @@ export function BuildControl({
       </Link>
     );
   }
-  if (!buildable || !builds.can) return null;
+  if (action === null || !builds.can) return null;
   const queuing = view?.state === 'queuing';
   return (
     <button
@@ -88,7 +94,9 @@ export function BuildControl({
       className="fd-build fd-control"
       data-variant={variant}
       disabled={queuing}
-      aria-label={variant === 'card' ? buildLabel(issue.number) : undefined}
+      aria-label={
+        variant === 'card' ? actionLabel(action, issue.number) : undefined
+      }
       onFocus={() => {
         buttonFocused.current = true;
       }}
@@ -102,7 +110,7 @@ export function BuildControl({
         });
       }}
     >
-      {queuing ? QUEUING : BUILD}
+      {queuing ? QUEUING : actionText(action)}
     </button>
   );
 }

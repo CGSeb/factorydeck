@@ -5,20 +5,20 @@ import {
   account,
   cliConnection,
   gitHostIssue,
+  gitHostProject,
   job,
   jobEvent,
   jobRun,
   project,
   runner,
 } from '../db/schema.ts';
+import { kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { projectNames } from '../projects/names.ts';
 import {
   ENDED_STATES,
-  JOB_KINDS,
   JOB_LIST_LIMIT,
   JOB_STATES,
-  type JobKind,
   type Job,
   type JobCounts,
   type JobDetail,
@@ -26,6 +26,7 @@ import {
   type JobList,
   type JobQuery,
   type JobState,
+  jobKindOf,
 } from './job-types.ts';
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 
@@ -38,6 +39,9 @@ const jobColumns = {
   project: project.slug,
   issueNumber: job.issueNumber,
   title: gitHostIssue.title,
+  collected: gitHostIssue.number,
+  labels: gitHostIssue.labels,
+  bugLabel: gitHostProject.bugLabel,
   agent: job.agent,
   kind: job.kind,
   runsOn: job.runsOn,
@@ -67,7 +71,8 @@ function jobRows(db: Reader) {
         eq(gitHostIssue.remote, project.remote),
         eq(gitHostIssue.number, job.issueNumber),
       ),
-    );
+    )
+    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
 }
 
 function stateFilter(state: JobFilter | undefined): SQL | undefined {
@@ -133,12 +138,6 @@ async function lastActions(
 
 type JobRow = Awaited<ReturnType<typeof jobRows>>[number];
 
-function jobKindOf(value: string): JobKind {
-  const kind = JOB_KINDS.find((known) => known === value);
-  if (kind === undefined) throw new Error(`Unknown job kind ${value}`);
-  return kind;
-}
-
 function jobStateOf(value: string): JobState {
   const state = JOB_STATES.find((known) => known === value);
   if (state === undefined) throw new Error(`Unknown job state ${value}`);
@@ -177,6 +176,10 @@ function jobOf(row: JobRow, context: JobContext): Job {
     project: row.project,
     projectName: context.projectName,
     issue: { number: row.issueNumber, title: row.title },
+    issueKind:
+      row.collected === null || row.labels === null
+        ? null
+        : kindOf({ labels: row.labels }, row.bugLabel),
     agent: row.agent,
     kind: jobKindOf(row.kind),
     runsOn: row.runsOn,

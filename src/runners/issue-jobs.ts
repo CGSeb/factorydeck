@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, project } from '../db/schema.ts';
 import type { WorkItemIssue } from '../git-host/types.ts';
-import { type IssueJob, OPEN_STATES } from './job-types.ts';
+import { type IssueJob, OPEN_STATES, jobKindOf } from './job-types.ts';
 
 export type IssueJobLookup = (key: {
   project: string;
@@ -20,6 +20,7 @@ export async function lookupIssueJobs(
       project: project.slug,
       number: job.issueNumber,
       state: job.state,
+      kind: job.kind,
       cancelRequestedAt: job.cancelRequestedAt,
     })
     .from(job)
@@ -40,6 +41,7 @@ export async function lookupIssueJobs(
       id: row.id,
       state: row.state,
       cancelRequested: row.cancelRequestedAt !== null,
+      kind: jobKindOf(row.kind),
     });
   }
   return ({ project: slug, number }) =>

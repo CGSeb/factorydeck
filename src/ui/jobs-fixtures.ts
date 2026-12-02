@@ -8,6 +8,7 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
     project: 'example-app',
     projectName: 'Example App',
     issue: { number: 40 + id, title: `Add the export button ${String(id)}` },
+    issueKind: 'feature',
     agent: 'claude-code',
     kind: 'build',
     runsOn: [],
@@ -183,3 +184,47 @@ export function manyJobs(count: number): Job[] {
     }),
   );
 }
+
+const KIND_TITLE = { number: 50, title: 'Lost filter' };
+
+export const buildKindJob = job(11, { issue: KIND_TITLE, kind: 'build' });
+
+export const fixKindJob = job(12, {
+  issue: KIND_TITLE,
+  kind: 'fix',
+  issueKind: 'bug',
+});
+
+export const answerBugKindJob = job(13, {
+  issue: KIND_TITLE,
+  kind: 'answer',
+  issueKind: 'bug',
+  commentUrl: 'https://example.test/issues/50#c1',
+});
+
+export const answerFeatureKindJob = job(14, {
+  issue: KIND_TITLE,
+  kind: 'answer',
+  commentUrl: 'https://example.test/issues/50#c2',
+});
+
+export const changesKindJob = job(15, {
+  issue: KIND_TITLE,
+  kind: 'changes',
+  commentUrl: 'https://example.test/pull/7#c3',
+  pullRequest: 7,
+});
+
+export const kindJobs: Job[] = [
+  buildKindJob,
+  fixKindJob,
+  answerBugKindJob,
+  answerFeatureKindJob,
+  changesKindJob,
+];
+
+export const untitledKindJobs: Job[] = kindJobs.map((item) => ({
+  ...item,
+  issue: { number: item.issue.number, title: null },
+  issueKind: item.issueKind === 'bug' ? 'bug' : null,
+}));
