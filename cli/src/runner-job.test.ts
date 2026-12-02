@@ -1,0 +1,120 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  RUN,
+  acceptRuns,
+  claims,
+  completed,
+  fakeClaude,
+  jobTest,
+  makeRemote,
+  messages,
+  repoOf,
+  routesOf,
+  start,
+  stop,
+  stream,
+  until,
+} from './test/job-fixtures.ts';
+import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
+
+const t = jobTest();
+
+const PROMPT =
+  'Build issue #12 with the build-feature skill. Build only issue #12; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.';
+
+describe('factorydeck runner start: a job', () => {
+  it('clones the project, runs Claude Code on the issue, sends its events and completes the run', async () => {
+    await makeRemote(t);
+    const file = await stream(t, [
+      { type: 'system', subtype: 'init', model: 'claude-test-1' },
+      {
+        type: 'assistant',
+        message: {
+          content: [{ type: 'text', text: '  Starting the build.  ' }],
+        },
+        parent_tool_use_id: null,
+      },
+      {
+        type: 'result',
+        subtype: 'success',
+        is_error: false,
+        num_turns: 3,
+        duration_ms: 4 * 60_000 + 5_000,
+        total_cost_usd: 1.234,
+        result: 'Issue #12 is reviewable.',
+      },
+    ]);
+    await fakeClaude(t, `cat "${file}"\nexit 0`);
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    expect(await completed(t)).toEqual({
+      outcome: 'succeeded',
+      exitCode: 0,
+      result: 'Issue #12 is reviewable.',
+      failure: null,
+    });
+    expect(messages(t)).toEqual([
+      'text: Claude Code started with claude-test-1',
+      'text: Starting the build.',
+      'summary: Finished after 3 turns in 4 min, $1.23',
+    ]);
+    const repo = repoOf(t);
+    expect((await readFile(path.join(t.fake, 'cwd.txt'), 'utf8')).trim()).toBe(
+      repo,
+    );
+    expect(await readFile(path.join(t.fake, 'stdin.txt'), 'utf8')).toBe(PROMPT);
+    expect(
+      (await readFile(path.join(t.fake, 'args.txt'), 'utf8'))
+        .trim()
+        .split('\n'),
+    ).toEqual([
+      '--print',
+      '--verbose',
+      '--output-format',
+      'stream-json',
+      '--dangerously-skip-permissions',
+    ]);
+    const env = await readFile(path.join(t.fake, 'env.txt'), 'utf8');
+    expect(env).toContain('FACTORYDECK_JOB_ID=7\n');
+    expect(env).toContain('FACTORYDECK_RUN_ID=41\n');
+    expect(env).toContain(`FAKE_DIR=${t.fake}\n`);
+    const ran = await stop(t);
+    expect(ran.stdout.slice(3)).toEqual([
+      '#12 widgets: started',
+      '#12 widgets: succeeded',
+      'Runner stopped.',
+    ]);
+    expect(ran.stderr).toEqual([WARNING]);
+    expect(ran.code).toBe(0);
+  });
+
+  it('lists the run in its heartbeats until the completion is accepted, and excludes its project from claims', async () => {
+    await makeRemote(t);
+    await fakeClaude(
+      t,
+      'while [ ! -f "$FAKE_DIR/gate" ]; do sleep 0.02; done\nexit 0',
+    );
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t, ['--slots', '2']);
+    await until(() =>
+      expect(
+        routesOf(t, BEAT).some((beat) =>
+          (beat.body as { runs: number[] }).runs.includes(41),
+        ),
+      ).toBe(true),
+    );
+    await until(() =>
+      expect(
+        routesOf(t, CLAIM).some((claim) =>
+          (claim.body as { exclude: string[] }).exclude.includes('widgets'),
+        ),
+      ).toBe(true),
+    );
+    const firstClaim = routesOf(t, CLAIM)[0]?.body as { exclude: string[] };
+    expect(firstClaim.exclude).toEqual([]);
+  });
+});

@@ -153,6 +153,7 @@ describe('factorydeck runner start: the heartbeats', () => {
       agents: ['claude-code'],
       labels: ['arm64', 'gpu'],
       slots: 3,
+      runs: [],
     };
     expect(bodies).toEqual([
       { ...sent, start: true },
@@ -167,6 +168,7 @@ describe('factorydeck runner start: the heartbeats', () => {
       'agents',
       'labels',
       'slots',
+      'runs',
     ]);
   });
 

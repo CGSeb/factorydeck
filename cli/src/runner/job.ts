@@ -1,0 +1,226 @@
+import type { Http } from '../http.ts';
+import { outageWaitSeconds } from './backoff.ts';
+import { startClaude } from './claude-agent.ts';
+import { ClaudeStream } from './claude-stream.ts';
+import { EventPump } from './event-pump.ts';
+import { EventQueue } from './event-queue.ts';
+import {
+  type StopReason,
+  endLine,
+  exitCompletion,
+  failed,
+  sendableCompletion,
+  stoppedCompletion,
+} from './job-ends.ts';
+import { type Group, type Sleep, stopGroup } from './process-group.ts';
+import { type Completion, type Link, sendCompletion } from './run-api.ts';
+import {
+  type Workspace,
+  isSafeSlug,
+  updateClone,
+  workspaceOf,
+} from './workspace.ts';
+
+export const IDLE_MS = 30 * 60 * 1000;
+export const CLAUDE_CODE = 'claude-code';
+export const STOP_DEADLINE_MS = 10_000;
+
+export interface ClaimedRun {
+  id: number;
+  jobId: number;
+  attempt: number;
+  project: { slug: string; remote: string };
+  issue: number;
+  agent: string;
+}
+
+export interface JobDeps {
+  origin: string;
+  token: string;
+  http: Http;
+  env: Record<string, string | undefined>;
+  homedir: string;
+  cliHome: string;
+  now: () => number;
+  sleep: Sleep;
+  out: (line: string) => void;
+  err: (line: string) => void;
+}
+
+export class Job {
+  readonly run: ClaimedRun;
+  readonly done: Promise<void>;
+  readonly #deps: JobDeps;
+  readonly #link: Link;
+  readonly #queue = new EventQueue();
+  readonly #pump: EventPump;
+  readonly #abort = new AbortController();
+  readonly #halt = new AbortController();
+  readonly #finish = new AbortController();
+  #reason: StopReason | undefined;
+  #group: Group | undefined;
+  #lastLine = 0;
+  #refusedShown = false;
+  #finishing = false;
+  #deadline: AbortController | undefined;
+
+  constructor(run: ClaimedRun, deps: JobDeps) {
+    this.run = run;
+    this.#deps = deps;
+    this.#link = { origin: deps.origin, token: deps.token, http: deps.http };
+    this.#pump = new EventPump(
+      this.#queue,
+      { link: this.#link, runId: run.id, sleep: deps.sleep },
+      {
+        gone: () => this.stop('drop'),
+        refused: (error) => this.#refused(error),
+      },
+    );
+    this.done = this.#main();
+  }
+
+  get label(): string {
+    return `#${String(this.run.issue)} ${this.run.project.slug}`;
+  }
+
+  stop(reason: StopReason): void {
+    if (reason === 'drop') {
+      this.#reason = 'drop';
+      this.#queue.clear();
+      this.#finish.abort();
+    } else this.#reason ??= reason;
+    if (reason === 'stopped' || reason === 'drop') this.#halt.abort();
+    if (reason === 'stopped' && this.#finishing) this.#startDeadline();
+    this.#abort.abort();
+    if (this.#group !== undefined)
+      void stopGroup(this.#group, this.#deps.sleep);
+  }
+
+  #refused(error: string): void {
+    if (this.#refusedShown) return;
+    this.#refusedShown = true;
+    this.#deps.err(`${this.label}: events refused: ${error}`);
+  }
+
+  #startDeadline(): void {
+    if (this.#deadline !== undefined) return;
+    const deadline = new AbortController();
+    this.#deadline = deadline;
+    void this.#deps.sleep(STOP_DEADLINE_MS, deadline.signal).then(() => {
+      if (!deadline.signal.aborted) this.#finish.abort();
+    });
+  }
+
+  async #main(): Promise<void> {
+    this.#deps.out(`${this.label}: started`);
+    const completion = sendableCompletion(await this.#execute());
+    if (this.#reason === 'drop') return;
+    this.#deps.out(`${this.label}: ${endLine(completion)}`);
+    this.#finishing = true;
+    if (this.#halt.signal.aborted) this.#startDeadline();
+    if (await this.#pump.flush(this.#finish.signal, this.#halt.signal)) {
+      await this.#complete(completion);
+    }
+    this.#deadline?.abort();
+  }
+
+  #stopped(result: string | null): Completion | undefined {
+    const reason = this.#reason;
+    if (reason === undefined || reason === 'drop') {
+      return reason === 'drop' ? failed('') : undefined;
+    }
+    return stoppedCompletion(reason, result);
+  }
+
+  async #execute(): Promise<Completion> {
+    const { agent, project } = this.run;
+    if (agent !== CLAUDE_CODE) return failed(`No adapter for ${agent}`);
+    if (!isSafeSlug(project.slug)) {
+      return failed(
+        `Could not update ${project.remote}: ${project.slug} is not a project slug`,
+      );
+    }
+    const workspace = workspaceOf(
+      this.#deps.cliHome,
+      this.#deps.origin,
+      project.slug,
+    );
+    const update = await updateClone(workspace, project.remote, project.slug, {
+      env: this.#deps.env,
+      signal: this.#abort.signal,
+      sleep: this.#deps.sleep,
+    });
+    const stopped = this.#stopped(null);
+    if (stopped !== undefined) return stopped;
+    if (update.status === 'failed') return failed(update.failure);
+    return this.#runAgent(workspace);
+  }
+
+  #line(stream: ClaudeStream, line: string): void {
+    const now = this.#deps.now();
+    this.#lastLine = now;
+    const time = new Date(now).toISOString();
+    for (const event of stream.eventsOf(line)) this.#queue.add(event, time);
+  }
+
+  async #runAgent(workspace: Workspace): Promise<Completion> {
+    const stream = new ClaudeStream({ ...workspace, home: this.#deps.homedir });
+    this.#lastLine = this.#deps.now();
+    const started = await startClaude({
+      cwd: workspace.repo,
+      env: {
+        ...this.#deps.env,
+        FACTORYDECK_JOB_ID: String(this.run.jobId),
+        FACTORYDECK_RUN_ID: String(this.run.id),
+      },
+      issue: this.run.issue,
+      onLine: (line) => this.#line(stream, line),
+    });
+    if (started.status === 'failed') {
+      return failed(`Could not start Claude Code: ${started.error}`);
+    }
+    this.#group = started.group;
+    if (this.#abort.signal.aborted)
+      void stopGroup(started.group, this.#deps.sleep);
+    const watching = new AbortController();
+    const pumping = this.#pump.run(watching.signal, this.#finish.signal);
+    const watchingIdle = this.#watchIdle(stream, watching.signal);
+    const exit = await started.exited;
+    await stopGroup(started.group, this.#deps.sleep);
+    await started.drained;
+    watching.abort();
+    await Promise.all([pumping, watchingIdle]);
+    return this.#stopped(stream.result) ?? exitCompletion(exit, stream.result);
+  }
+
+  async #watchIdle(stream: ClaudeStream, signal: AbortSignal): Promise<void> {
+    while (!signal.aborted) {
+      const wait = stream.toolRunning
+        ? IDLE_MS
+        : this.#lastLine + IDLE_MS - this.#deps.now();
+      if (wait <= 0) {
+        this.stop('idle');
+        return;
+      }
+      await this.#deps.sleep(wait, signal);
+    }
+  }
+
+  async #complete(completion: Completion): Promise<void> {
+    let outages = 0;
+    while (!this.#finish.signal.aborted) {
+      const sent = await sendCompletion(
+        this.#link,
+        this.run.id,
+        completion,
+        this.#finish.signal,
+      );
+      if (sent.status !== 'outage' || this.#halt.signal.aborted) return;
+      await this.#deps.sleep(
+        outageWaitSeconds(outages) * 1000,
+        this.#halt.signal,
+      );
+      outages += 1;
+    }
+  }
+}

@@ -15,6 +15,7 @@ import {
 export const WARNING =
   'A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.';
 export const BEAT = 'POST /api/cli/runner/heartbeat';
+export const CLAIM = 'POST /api/cli/runner/claim';
 export const OK: Reply = {
   status: 200,
   body: { runnerId: 1, heartbeatSeconds: 30 },
@@ -79,6 +80,7 @@ export function runnerTest(): RunnerTest {
     t.server = await startFakeServer();
     t.context = await fakeContext();
     t.context.env = { ...t.context.env, PATH: '' };
+    t.server.route(CLAIM, () => ({ status: 204 }));
     await saveServers(t, { [t.server.origin]: entry('fdk_a') });
   });
   afterEach(async () => {

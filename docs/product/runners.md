@@ -1,6 +1,6 @@
 # Runners and jobs
 
-A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the routes a runner calls (its [heartbeat](#the-heartbeat) and [the runner protocol](#the-runner-protocol) that takes jobs and reports them), the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again. [The Jobs page](jobs.md) shows the jobs.
+A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, [how it runs a job](#how-a-runner-runs-a-job), the stored data, the routes a runner calls (its [heartbeat](#the-heartbeat) and [the runner protocol](#the-runner-protocol) that takes jobs and reports them), the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again. [The Jobs page](jobs.md) shows the jobs.
 
 ## Starting a runner
 
@@ -13,6 +13,78 @@ factorydeck runner start https://deck.example.test --slots 2 --label gpu
 ```
 
 It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then waits for jobs in the foreground until Ctrl-C or `SIGTERM`, which stops it cleanly (`Runner stopped.`, exit 0); a second Ctrl-C or `SIGTERM` exits at once with code 130. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
+
+## How a runner runs a job
+
+A runner takes the jobs of the queue one after another, up to its slots, and builds each one with its coding agent on its own machine. It never receives a command or a prompt from the instance: only the project, the issue and the agent.
+
+**Claiming.** Once its first heartbeat succeeded, a runner that found at least one agent and has a free slot [claims a job](#claiming-a-job) every 5 seconds, and at once after one of its runs ends. It sends in `exclude` the projects of the runs it holds, so it runs at most one job per project at a time. A runner without an agent claims nothing. The answers of a claim are in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
+
+**Agents.** A runner reports only the agents it found on its `PATH` and has an adapter for: `claude` gives `claude-code`. `codex` is not reported, even when found. A claimed job whose agent has no adapter completes `failed` with `No adapter for <agent>`.
+
+**Workspace.** Each project has its own clone in `<CLI home>/runner/<instance>/<project slug>/repo`, where `<instance>` is the host of the instance's address in lower case, followed by `-<port>` when the address has an explicit port (`deck.example.test`, `127.0.0.1-5173`). The first job of a project clones `https://<remote>.git` (`<remote>` as the claim gives it, `github.com/owner/repo`) into a temporary folder beside `repo`, renamed to `repo` once the clone succeeds: a failed clone leaves no `repo` folder. Each job then runs, in `repo`, `git remote set-url origin https://<remote>.git` (so a changed remote is followed), `git fetch --prune origin`, `git remote set-head origin --auto`, switches to the default branch of `origin` and resets it to `origin/<branch>` with `git reset --hard`. Git uses the machine's own credentials and configuration (`url.<base>.insteadOf` included) and never asks for a password. A `repo` folder that is not a git repository completes the run `failed` with `Could not update <remote>: <slug> folder is not a clone`, deleting nothing; any other failed git step completes it `failed` with `Could not update <remote>: <git's error line>`. The runner deletes nothing in the clone besides what `git reset --hard` changes; build-feature puts its worktrees beside `repo`, in the project's folder, and cleans them itself.
+
+**The command.** For `claude-code`, the runner runs in `repo`:
+
+```
+claude --print --verbose --output-format stream-json --dangerously-skip-permissions
+```
+
+with this prompt on its standard input, where `<n>` is the issue:
+
+```
+Build issue #<n> with the build-feature skill. Build only issue #<n>; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+The prompt is fixed in the CLI. The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. A `claude` that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>`.
+
+**Events.** Each line the agent writes becomes zero or more [events](#runs-and-events), in order; the lines of its subagents are read the same way, with no prefix:
+
+| Line                                       | Event                                                                                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the start, with a model                    | `text` `Claude Code started with <model>`                                                                                                                                        |
+| a text of the agent                        | `text` with the text, trimmed; an empty text gives none                                                                                                                          |
+| a tool use                                 | `action`, see below                                                                                                                                                              |
+| a tool result marked as an error           | `failure` `failed: <its first line, 200 characters>`                                                                                                                             |
+| a rate-limit warning                       | `notice` `Near the <type> rate limit (<n>% used)`, `<n>` being the utilization × 100, rounded                                                                                    |
+| a rate-limit rejection                     | `notice` `Hit the <type> rate limit, resets at <YYYY-MM-DD HH:MM UTC>`                                                                                                           |
+| the result                                 | `summary` `Finished after <turns> turns in <duration>`, with `, $<cost>` (2 decimals) when it gives a cost; `Stopped (<subtype>) after <turns> turns in <duration>` for an error |
+| any other line, or a line that is not JSON | none                                                                                                                                                                             |
+
+`<type>` reads `5-hour`, `weekly` or `weekly Opus`, else the agent's own name for the limit; a rate limit that is not near nor hit gives no event. Durations read `12 s`, `4 min`, `1 h 20 min` (`1 h 05 min`), `2 d 3 h`.
+
+An action reads `Run <first line of the command, 160 characters>` (Bash), `Read <path>`, `Edit <path>` (Edit, MultiEdit, NotebookEdit), `Write <path>`, `Search for <pattern, 120>` (Grep), `Find <pattern, 120>` (Glob), `Fetch <url>`, `Search the web for <query, 120>`, `Start a subagent: <description, 120>` (Task, Agent), `Update the plan` (TodoWrite), `Use <server> <tool>` for an MCP tool, else `Use <tool name>`. A path inside the project's folder (the clone and build-feature's worktrees beside it) is shown relative to that folder (`repo/src/app.ts`, `feat-12-login/src/app.ts`); another path under the home folder starts with `~`; any other path is shown absolute. A text cut to a number of characters ends with `…`, within that number.
+
+Before it is sent, each event message, the run's `result` and its `failure` have their known secrets replaced with `[secret]`, with the rules of [friction details](cli.md#frictions), and the NUL character removed; the message and `result` are cut to 4000 characters and `failure` to 500.
+
+**Sending.** The runner [sends the events](#reporting-events) about once a second, at most 128 events and 400 KB of JSON per request. Events are numbered when they go into a request, from the last acknowledged sequence + 1, and a request is sent again unchanged until it is acknowledged, so the numbering has no gap.
+
+- No answer, a network error, a `408`, a `429` or a `5xx`: the same request is tried again after 5, 10, 20, 40, then 60 seconds.
+- `404` or `409` `This run has ended`: the run is handled like a `drop` (below).
+- Any other refusal: that request is dropped, the runner prints `#<n> <slug>: events refused: <error>` on stderr once per run, and the agent goes on.
+- While the instance does not answer, the runner keeps at most 5 MB of events not yet in a request; beyond, it drops the oldest and puts first among the remaining ones a `notice` `<k> events were lost while the instance did not answer.`
+
+**Ends.** When the agent exits, the runner stops what it left running in its process group, sends the last events, then [completes the run](#completing-a-run):
+
+| How it ended                                            | Outcome     | `failure`                          |
+| ------------------------------------------------------- | ----------- | ---------------------------------- |
+| exit code 0                                             | `succeeded` | none                               |
+| another exit code (a signal counts as 128 + its number) | `failed`    | `Claude Code exited with code <n>` |
+| no line for 30 minutes                                  | `idle`      | (the instance's)                   |
+| a cancel                                                | `cancelled` | (the instance's)                   |
+| the runner stopped                                      | `failed`    | `The runner was stopped`           |
+
+`result` is the result of the agent's last result line, else its last text, else none. The completion is tried again on no answer, a network error, a `408`, a `429` or a `5xx`, with the same waits, until it is accepted; any other answer (a `404` or a `409` included) counts as done. Until then the run stays in the heartbeat's `runs` and keeps its slot.
+
+`succeeded` (shown `Finished`) means the agent exited with code 0, not that the issue was built: build-feature also exits 0 when it posted spec questions, found the issue blocked or handed the pull request to a person. The job's `result`, build-feature's final report, says what happened, and the issue's stage on the board stays the truth.
+
+**Idle.** An agent that writes no line for 30 minutes is stopped and its run completes `idle`. Every line counts, its subagents' included, and the clock is paused while a tool use has started and its result has not come, so a long build or test run is never idle.
+
+**Stopping an agent** sends `SIGTERM` to its whole process group, then `SIGKILL` 10 seconds later if it is still there. A run listed in a heartbeat's `cancel` is stopped this way and completes `cancelled`, also while its clone or fetch runs (git is stopped). A run listed in `drop`, or whose events answer `404` or `This run has ended`, is stopped and not completed, and its unsent events are dropped.
+
+**Stopping the runner.** Ctrl-C or `SIGTERM` stops its agents the same way, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` with `The runner was stopped`, each request tried once and within 10 seconds, then prints `Runner stopped.` and exits 0. A refused heartbeat or claim that stops the runner (exit 1) stops its agents as on a `drop` first.
+
+**Lines.** The runner prints one line per job on stdout: `#<n> <slug>: started`, then `#<n> <slug>: succeeded`, `failed: <failure>`, `cancelled` or `idle`. A dropped run prints no end line.
 
 ## Runners
 
@@ -68,7 +140,7 @@ The removal is one conditional delete, taken after a lock on the runner's row: t
 
 `POST /api/cli/runner/heartbeat`, with the token of a CLI connection, records the runner of that connection and answers `200` `{ "runnerId": <id>, "heartbeatSeconds": 30, "cancel": [<run id>, …], "drop": [<run id>, …] }`, where `heartbeatSeconds` is the number of seconds until the next heartbeat. It counts as a use of the connection.
 
-The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "agents": ["claude-code", …], "labels": ["gpu", …], "slots": <n>, "runs": [<run id>, …] }`. A runner process sends `"start": true` on its heartbeats until the first one that answers `200`, and no `start` after that. `runs` lists the runs the runner is executing:
+The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "agents": ["claude-code", …], "labels": ["gpu", …], "slots": <n>, "runs": [<run id>, …] }`. A runner process sends `"start": true` on its heartbeats until the first one that answers `200`, and no `start` after that. `runs` lists the runs the runner is executing or whose completion it has not yet seen accepted:
 
 - each listed run that belongs to this runner and has not ended gets its [lease](#the-lease) renewed to now + 10 minutes;
 - `cancel` lists, by id, every run of this runner that has not ended and whose job has a cancel requested, listed or not: the runner stops it and completes it as `cancelled`;

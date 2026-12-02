@@ -1,0 +1,128 @@
+import { type Answer, errorOf, request } from '../http.ts';
+import { CLI_VERSION } from '../version.ts';
+import { outageWaitSeconds } from './backoff.ts';
+import { isOutage } from './run-api.ts';
+import {
+  type Runner,
+  cannotReach,
+  haltRunner,
+  wakeClaims,
+} from './runner-state.ts';
+
+export const HEARTBEAT_PATH = '/api/cli/runner/heartbeat';
+const DEFAULT_HEARTBEAT_SECONDS = 30;
+const MIN_HEARTBEAT_SECONDS = 5;
+const MAX_HEARTBEAT_SECONDS = 300;
+
+function heartbeatSeconds(body: unknown): number {
+  if (typeof body !== 'object' || body === null) {
+    return DEFAULT_HEARTBEAT_SECONDS;
+  }
+  const seconds = 'heartbeatSeconds' in body ? body.heartbeatSeconds : null;
+  return typeof seconds === 'number' &&
+    Number.isInteger(seconds) &&
+    seconds >= MIN_HEARTBEAT_SECONDS &&
+    seconds <= MAX_HEARTBEAT_SECONDS
+    ? seconds
+    : DEFAULT_HEARTBEAT_SECONDS;
+}
+
+function runIdsOf(body: unknown, field: 'cancel' | 'drop'): number[] {
+  if (typeof body !== 'object' || body === null || !(field in body)) return [];
+  const value: unknown = Reflect.get(body, field);
+  if (!Array.isArray(value)) return [];
+  return (value as unknown[]).filter((id) => typeof id === 'number');
+}
+
+function failureOf(status: number, body: unknown, origin: string): string {
+  if (status === 401) return `Run factorydeck login ${origin}`;
+  if (status === 404) {
+    return `${origin} does not accept runners. Update the instance.`;
+  }
+  const error = errorOf(body) ?? '';
+  if ((status === 400 || status === 409) && error.trim() !== '') return error;
+  return `Unexpected answer from ${origin} (HTTP ${String(status)}).`;
+}
+
+function connectedLines(runner: Runner): string[] {
+  const { agents, options } = runner;
+  const agentList = agents.length === 0 ? 'none' : agents.join(', ');
+  const labels =
+    options.labels.length === 0
+      ? ''
+      : ` · Labels: ${options.labels.join(', ')}`;
+  return [
+    `Runner ${runner.entry.machine} connected to ${runner.origin}`,
+    `Agents: ${agentList} · Slots: ${String(options.slots)}${labels}`,
+    'Waiting for jobs.',
+  ];
+}
+
+function heartbeat(runner: Runner): Promise<Answer> {
+  const { context, options } = runner;
+  const http = { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs };
+  return request(http, `${runner.origin}${HEARTBEAT_PATH}`, {
+    method: 'POST',
+    token: runner.entry.token,
+    signal: runner.halt.signal,
+    body: {
+      instance: runner.instance,
+      ...(runner.connected ? {} : { start: true }),
+      version: CLI_VERSION,
+      agents: runner.agents,
+      labels: options.labels,
+      slots: options.slots,
+      runs: [...runner.jobs.keys()],
+    },
+  });
+}
+
+function outageWait(runner: Runner): number {
+  cannotReach(runner);
+  const wait = outageWaitSeconds(runner.outages);
+  runner.outages += 1;
+  return wait;
+}
+
+function followOrders(runner: Runner, body: unknown): void {
+  for (const id of runIdsOf(body, 'drop')) runner.jobs.get(id)?.stop('drop');
+  for (const id of runIdsOf(body, 'cancel')) {
+    runner.jobs.get(id)?.stop('cancelled');
+  }
+}
+
+function connectedWait(runner: Runner, body: unknown): number {
+  const { out } = runner.context.output;
+  if (!runner.connected) {
+    for (const line of connectedLines(runner)) out(line);
+  } else if (runner.unreachable) {
+    out('Connected again.');
+  }
+  runner.connected = true;
+  runner.outages = 0;
+  runner.unreachable = false;
+  followOrders(runner, body);
+  if (!runner.canClaim) {
+    runner.canClaim = true;
+    wakeClaims(runner);
+  }
+  return heartbeatSeconds(body);
+}
+
+function waitAfter(runner: Runner, answer: Answer): number | undefined {
+  if (!answer.reached || isOutage(answer.status)) return outageWait(runner);
+  if (answer.status === 200) return connectedWait(runner, answer.body);
+  haltRunner(runner, failureOf(answer.status, answer.body, runner.origin));
+  return undefined;
+}
+
+export async function heartbeats(runner: Runner): Promise<void> {
+  const { context, halt } = runner;
+  while (!halt.signal.aborted) {
+    const answer = await heartbeat(runner);
+    if (halt.signal.aborted) return;
+    const waitSeconds = waitAfter(runner, answer);
+    if (waitSeconds === undefined) return;
+    await context.sleep(waitSeconds * 1000, halt.signal);
+  }
+}
