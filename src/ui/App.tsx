@@ -15,6 +15,7 @@ import {
   type SignOut,
 } from './auth-api.ts';
 import type { SessionGate } from './auth-gate.ts';
+import type { BuildIssue } from './build-api.ts';
 import { signInThenRead, useAccountView, useAuthPhase } from './auth-phase.ts';
 import type { LoadBugs } from './bugs-api.ts';
 import { BugsPage } from './BugsPage.tsx';
@@ -80,6 +81,7 @@ export interface AppProps
   loadRoles: LoadRoles;
   loadFeatures: LoadFeatures;
   loadFeature: LoadFeature;
+  buildIssue?: BuildIssue | undefined;
   loadBugs: LoadBugs;
   loadFactory: LoadFactory;
   loadCollection: LoadCollection;
@@ -230,6 +232,7 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
     loadSkill,
     loadFeatures,
     loadFeature,
+    buildIssue,
   } = props;
   return (
     <Routes>
@@ -241,7 +244,9 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         />
         <Route
           path="features/:number"
-          element={<FeaturePage loadFeature={loadFeature} />}
+          element={
+            <FeaturePage loadFeature={loadFeature} buildIssue={buildIssue} />
+          }
         />
         <Route path="bugs" element={<BugsPage {...props} />} />
         <Route

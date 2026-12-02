@@ -1,3 +1,4 @@
+import { issueBuilder } from './build-api.ts';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import './design/tokens.css';
@@ -135,6 +136,7 @@ const loadJob = jobLoader(gate.fetch);
 const loadRunEvents = runEventsLoader(gate.fetch);
 const cancelJob = jobCanceller(gate.fetch);
 const rerunJob = jobRerunner(gate.fetch);
+const buildIssue = issueBuilder(gate.fetch);
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
 const root = document.querySelector('#root');
@@ -149,6 +151,7 @@ if (root) {
       loadRoles={loadRoles}
       loadFeatures={loadFeatures}
       loadFeature={loadFeature}
+      buildIssue={buildIssue}
       loadBugs={loadBugs}
       loadFactory={loadFactory}
       loadCollection={loadCollection}

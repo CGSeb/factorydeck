@@ -23,6 +23,7 @@ import { emptyCounts, withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
+import { foundJob, lookupIssueJobs } from '../runners/issue-jobs.ts';
 import { type StateOptions, statedSessions } from '../sessions/query.ts';
 import { isSessionState } from '../sessions/types.ts';
 import {
@@ -169,6 +170,16 @@ async function usageDetail(
   };
 }
 
+function issueLookups(db: Database, key: IssueKey) {
+  return Promise.all([
+    lookupOutcomes(db, [key]),
+    lookupMilestones(db, [key]),
+    lookupAssignees(db, [key]),
+    lookupBlockers(db, [key]),
+    lookupIssueJobs(db, [key]),
+  ]);
+}
+
 export async function versionDetailOf(
   db: Database,
   key: IssueKey,
@@ -177,25 +188,14 @@ export async function versionDetailOf(
 ): Promise<FeatureDetail | typeof INVALID_VERSION | undefined> {
   const { version, ...period } = query;
   const scoped = { ...period, project: key.project };
-  const [
-    markers,
-    outcomeOf,
-    milestoneOf,
-    assigneesOf,
-    blockersOf,
-    detail,
-    names,
-    startAt,
-  ] = await Promise.all([
+  const [markers, lookups, detail, names, startAt] = await Promise.all([
     loadMarkers(db, config, { project: key.project }),
-    lookupOutcomes(db, [key]),
-    lookupMilestones(db, [key]),
-    lookupAssignees(db, [key]),
-    lookupBlockers(db, [key]),
+    issueLookups(db, key),
     issueDetail(db, key.project, key.number),
     projectNames(db),
     periodStart(db, scoped),
   ]);
+  const [outcomeOf, milestoneOf, assigneesOf, blockersOf, jobOf] = lookups;
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
   const [{ issue, whole, known }, frictions] = await Promise.all([
@@ -226,6 +226,7 @@ export async function versionDetailOf(
     ...(await usageDetail(db, issue, state)),
     frictions,
     allTime: allTimeOf(whole),
+    job: foundJob(jobOf, key, status),
   };
 }
 
