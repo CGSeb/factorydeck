@@ -69,6 +69,12 @@ const SHAPES = {
       <path d="M15.5 14.1A6 6 0 0 1 22 20" />
     </>
   ),
+  jobs: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m10 8 6 4-6 4Z" />
+    </>
+  ),
   runners: (
     <>
       <rect x="2" y="2" width="20" height="8" rx="2" />

@@ -32,6 +32,7 @@ import { collectionLoader, collectionRefresher } from './git-host-api.ts';
 import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
 import { rolesLoader } from './roles-api.ts';
+import { jobsLoader } from './jobs-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
 import { sessionLoader, sessionsLoader } from './sessions-api.ts';
 import { sidebarLoader } from './sidebar-api.ts';
@@ -123,6 +124,7 @@ const saveToken = tokenSaver(gate.fetch);
 const removeToken = tokenRemover(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
+const loadJobs = jobsLoader(gate.fetch);
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
 const root = document.querySelector('#root');
@@ -179,6 +181,7 @@ if (root) {
       removeToken={removeToken}
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
+      loadJobs={loadJobs}
       loadRunners={loadRunners}
       removeRunner={removeRunner}
       signIn={signIn}

@@ -1,0 +1,173 @@
+import type { Job, JobsView, LoadJobs } from './jobs-api.ts';
+
+export const JOBS_NOW = new Date('2026-03-12T10:00:00Z');
+
+export function job(id: number, extra: Partial<Job> = {}): Job {
+  return {
+    id,
+    project: 'example-app',
+    projectName: 'Example App',
+    issue: { number: 40 + id, title: `Add the export button ${String(id)}` },
+    agent: 'claude-code',
+    state: 'queued',
+    createdBy: { id: 1, name: 'Ada' },
+    createdAt: '2026-03-12T09:48:00Z',
+    queuedAt: '2026-03-12T09:48:00Z',
+    startedAt: null,
+    finishedAt: null,
+    runner: null,
+    result: null,
+    failure: null,
+    cancelRequested: false,
+    waitingFor: null,
+    lastAction: null,
+    ...extra,
+  };
+}
+
+export const queuedJob = job(1, {
+  issue: { number: 41, title: 'Export the board as CSV' },
+});
+
+export const waitingJob = job(2, {
+  issue: { number: 42, title: 'Show the cost per stage' },
+  agent: 'codex',
+  queuedAt: '2026-03-12T09:55:00Z',
+  waitingFor: { agent: 'codex' },
+});
+
+export const runningJob = job(3, {
+  issue: { number: 43, title: 'Group sessions by day' },
+  state: 'running',
+  queuedAt: '2026-03-12T09:30:00Z',
+  startedAt: '2026-03-12T09:31:00Z',
+  runner: 'build-box',
+  lastAction: 'pnpm vitest run src/ui/sessions-api.test.ts',
+});
+
+export const longActionJob = job(4, {
+  issue: { number: 44, title: 'Keep the filters in the URL' },
+  state: 'running',
+  queuedAt: '2026-03-12T08:30:00Z',
+  startedAt: '2026-03-12T08:40:00Z',
+  runner: 'ci-vm',
+  lastAction:
+    'Edit src/ui/components/FilterPills.tsx: keep the pressed pill in the URL search parameters so that a reload, a shared link and the project select all keep the chosen filter on every list page of the dashboard',
+});
+
+export const cancellingJob = job(5, {
+  issue: { number: 45, title: 'Rename the period pills' },
+  state: 'running',
+  queuedAt: '2026-03-12T09:00:00Z',
+  startedAt: '2026-03-12T09:02:00Z',
+  runner: 'build-box',
+  cancelRequested: true,
+  lastAction: 'git rebase origin/main',
+});
+
+export const finishedJob = job(6, {
+  issue: { number: 46, title: 'Show the runner version' },
+  state: 'succeeded',
+  queuedAt: '2026-03-12T07:00:00Z',
+  startedAt: '2026-03-12T07:01:00Z',
+  finishedAt: '2026-03-12T08:21:00Z',
+  runner: 'build-box',
+  result: 'Opened the pull request.',
+});
+
+export const failedJob = job(7, {
+  issue: { number: 47, title: null },
+  state: 'failed',
+  queuedAt: '2026-03-11T08:00:00Z',
+  startedAt: '2026-03-11T08:00:30Z',
+  finishedAt: '2026-03-11T08:04:00Z',
+  runner: 'ci-vm',
+  failure:
+    'The agent exited with code 1: the check command failed on the lint step after three attempts to fix the import order in the new module',
+});
+
+export const cancelledJob = job(8, {
+  issue: { number: 48, title: 'Sort the team by name' },
+  state: 'cancelled',
+  queuedAt: '2026-03-12T06:00:00Z',
+  finishedAt: '2026-03-12T06:10:00Z',
+  createdBy: null,
+  failure: 'Cancelled by Grace',
+});
+
+export const otherProjectJob = job(9, {
+  project: 'docs-site',
+  projectName: 'Docs Site',
+  issue: { number: 12, title: 'Add a search box' },
+  state: 'running',
+  queuedAt: '2026-03-12T09:40:00Z',
+  startedAt: '2026-03-12T09:41:00Z',
+  runner: 'ci-vm',
+  createdBy: { id: 2, name: 'Grace' },
+  lastAction: 'pnpm build',
+});
+
+export const someJobs: Job[] = [
+  waitingJob,
+  queuedJob,
+  runningJob,
+  cancellingJob,
+  longActionJob,
+  finishedJob,
+  cancelledJob,
+  failedJob,
+];
+
+export function countsOf(jobs: readonly Job[]): JobsView & { status: 'ok' } {
+  const queued = jobs.filter(({ state }) => state === 'queued');
+  const running = jobs.filter(({ state }) => state === 'running').length;
+  const oldest = queued.map(({ queuedAt }) => queuedAt).sort()[0] ?? null;
+  return {
+    status: 'ok',
+    refreshSeconds: 3600,
+    jobs: [...jobs],
+    queue: { queued: queued.length, oldestQueuedAt: oldest },
+    counts: {
+      all: jobs.length,
+      queued: queued.length,
+      running,
+      ended: jobs.length - queued.length - running,
+    },
+  };
+}
+
+export function jobsLoaderOf(view: JobsView | undefined): LoadJobs {
+  return () => Promise.resolve(view);
+}
+
+export function filteringLoader(jobs: readonly Job[]): LoadJobs {
+  const all = countsOf(jobs);
+  return ({ state }) =>
+    Promise.resolve({
+      ...all,
+      jobs: jobs.filter((item) => {
+        if (state === undefined) return true;
+        if (state === 'queued' || state === 'running') {
+          return item.state === state;
+        }
+        return item.state !== 'queued' && item.state !== 'running';
+      }),
+    });
+}
+
+export function pendingJobs(): LoadJobs {
+  return () => new Promise<undefined>(() => undefined);
+}
+
+export function manyJobs(count: number): Job[] {
+  return Array.from({ length: count }, (_, index) =>
+    job(100 + index, {
+      issue: { number: 100 + index, title: null },
+      state: 'succeeded',
+      queuedAt: '2026-03-10T07:00:00Z',
+      startedAt: '2026-03-10T07:01:00Z',
+      finishedAt: '2026-03-10T07:21:00Z',
+      runner: 'build-box',
+    }),
+  );
+}

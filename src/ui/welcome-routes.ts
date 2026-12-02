@@ -5,6 +5,7 @@ const OPEN_UNDER_WELCOME = [
   '/projects',
   '/projects/:slug',
   '/account/cli',
+  '/jobs',
   '/runners',
 ];
 

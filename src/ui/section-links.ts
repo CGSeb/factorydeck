@@ -18,6 +18,7 @@ const SECTIONS: readonly { path: string; label: string; icon: IconName }[] = [
   { path: '/sessions', label: 'Sessions', icon: 'sessions' },
   { path: '/skills', label: 'Skills', icon: 'skills' },
   { path: '/roles', label: 'Roles', icon: 'roles' },
+  { path: '/jobs', label: 'Jobs', icon: 'jobs' },
   { path: '/runners', label: 'Runners', icon: 'runners' },
 ];
 

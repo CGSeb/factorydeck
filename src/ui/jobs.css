@@ -1,0 +1,61 @@
+.fd-jobs-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+  min-width: 0;
+}
+
+.fd-jobs-queue {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-ink-2);
+}
+
+.fd-jobs-table tbody th[scope='row'] {
+  min-width: 14rem;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.fd-jobs-table td {
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.fd-job-note {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fd-text-xs);
+  font-weight: 400;
+  color: var(--fd-ink-2);
+}
+
+.fd-job-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-1);
+  align-items: flex-start;
+}
+
+.fd-job-waiting {
+  max-width: 10rem;
+  font-size: var(--fd-text-xs);
+  color: var(--fd-ink-2);
+  white-space: normal;
+}
+
+.fd-jobs-empty {
+  display: grid;
+  gap: var(--fd-space-1);
+}
+
+.fd-jobs-limit {
+  margin: 0;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-ink-2);
+}

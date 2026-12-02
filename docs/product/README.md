@@ -24,6 +24,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | [Projects](projects.md)                         | The projects a manager adds by their git remote, and the admin routes.                                       |
 | [The CLI](cli.md)                               | The `factorydeck` command, its login from the browser, its token, routes and connections.                    |
 | [Runners and jobs](runners.md)                  | The runner of each connected machine, its heartbeat, the Runners page, and the stored jobs, runs and events. |
+| [Jobs](jobs.md)                                 | The Jobs page: what is queued, what each runner is building now and how the last jobs ended.                 |
 | [Interface](interface.md)                       | Design tokens, components, charts, accessibility and layout rules every page follows.                        |
 
 ## Glossary

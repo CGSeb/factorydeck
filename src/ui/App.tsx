@@ -7,8 +7,6 @@ import {
   useNavigate,
 } from 'react-router';
 import {
-  pageLeaver,
-  SIGNED_OUT_PATH,
   type Account,
   type LoadAuthState,
   type LoadMe,
@@ -33,7 +31,6 @@ import type { LoadFrictions, LoadReport } from './frictions-api.ts';
 import type { LoadOccurrences, LoadOutput } from './occurrences-api.ts';
 import { FrictionsPage } from './FrictionsPage.tsx';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
-import type { AccountView, SidebarAccount } from './components/Sidebar.tsx';
 import type {
   AcceptInvitation,
   InvitationActions,
@@ -46,6 +43,8 @@ import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
 import { type RunnersSources, runnersRoute } from './RunnersPage.tsx';
+import { type JobsSources, jobsRoute } from './JobsPage.tsx';
+import { type SignedInProps, signedInProps } from './app-signed-in.ts';
 import type { CreateResetLink, ReadReset, SaveReset } from './reset-api.ts';
 import { resetScreen } from './ResetPage.tsx';
 import { SetupPage } from './SetupPage.tsx';
@@ -92,6 +91,7 @@ export interface AppProps
   loadFlow: LoadFlow;
   loadBugStats: LoadBugStats;
   loadWaiting: LoadWaiting;
+  loadJobs?: JobsSources['loadJobs'];
   loadRunners?: RunnersSources['loadRunners'];
   removeRunner?: RunnersSources['removeRunner'];
   loadSidebar?: LoadSidebar | undefined;
@@ -110,39 +110,6 @@ export interface AppProps
   createResetLink?: CreateResetLink | undefined;
   readReset?: ReadReset | undefined;
   saveReset?: SaveReset | undefined;
-}
-
-function isManager(view: AccountView): boolean {
-  return view.status === 'account' && view.account.role === 'manager';
-}
-
-function accountSlot(
-  view: AccountView,
-  { loadMe, signOut, leavePage }: AppProps,
-): SidebarAccount | undefined {
-  if (loadMe === undefined || signOut === undefined) return undefined;
-  return {
-    view,
-    signOut,
-    onSignedOut: () => {
-      (leavePage ?? pageLeaver())(SIGNED_OUT_PATH);
-    },
-  };
-}
-
-function signedInProps(
-  view: AccountView,
-  props: AppProps,
-): {
-  account: SidebarAccount | undefined;
-  team: boolean;
-  viewer: AccountView;
-} {
-  return {
-    account: accountSlot(view, props),
-    team: isManager(view),
-    viewer: view,
-  };
 }
 
 function RedirectToSignIn(): ReactElement {
@@ -250,9 +217,7 @@ const SIGNED_IN_REDIRECTS = (
   </>
 );
 
-function DashboardRoutes(
-  props: AppProps & ReturnType<typeof signedInProps>,
-): ReactElement {
+function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
   const {
     loadSessions,
     loadSession,
@@ -297,6 +262,7 @@ function DashboardRoutes(
           path="roles"
           element={<RolesPage {...props} manager={props.team} />}
         />
+        {jobsRoute(props)}
         {runnersRoute(props)}
         {teamRoute(props)}
         {projectsRoute(props)}
