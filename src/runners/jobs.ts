@@ -88,73 +88,92 @@ function targetRows(db: Transaction) {
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
 }
 
-function create(
+type Written<T> =
+  Exclude<T, { job: unknown }> | { status: 'written'; id: number };
+
+async function create(
   db: Database,
   request: { project: string; issue: number; by: number },
   at: Date,
 ): Promise<CreateJobResult> {
-  return lockedWrite(db, async (tx): Promise<CreateJobResult | 'raced'> => {
-    const [target] = await targetRows(tx).where(
-      eq(project.slug, request.project),
-    );
-    if (target === undefined) return { status: 'no-project' };
-    const refusal = await issueRefusal(tx, target, request.issue);
-    if (refusal !== undefined) return refusal;
-    const [created] = await tx
-      .insert(job)
-      .values({
-        projectId: target.projectId,
-        issueNumber: request.issue,
-        agent: target.agent ?? DEFAULT_AGENT,
-        state: 'queued',
-        createdBy: request.by,
-        createdAt: at,
-        queuedAt: at,
-      })
-      .returning({ id: job.id });
-    if (created === undefined) return 'raced';
-    return { status: 'created', job: await oneJob(tx, created.id, at) };
-  });
+  const result = await lockedWrite(
+    db,
+    async (tx): Promise<Written<CreateJobResult> | 'raced'> => {
+      const [target] = await targetRows(tx).where(
+        eq(project.slug, request.project),
+      );
+      if (target === undefined) return { status: 'no-project' };
+      const refusal = await issueRefusal(tx, target, request.issue);
+      if (refusal !== undefined) return refusal;
+      const [created] = await tx
+        .insert(job)
+        .values({
+          projectId: target.projectId,
+          issueNumber: request.issue,
+          agent: target.agent ?? DEFAULT_AGENT,
+          state: 'queued',
+          createdBy: request.by,
+          createdAt: at,
+          queuedAt: at,
+        })
+        .returning({ id: job.id });
+      if (created === undefined) return 'raced';
+      return { status: 'written', id: created.id };
+    },
+  );
+  return result.status === 'written'
+    ? { status: 'created', job: await oneJob(db, result.id, at) }
+    : result;
 }
 
-function rerun(db: Database, id: number, at: Date): Promise<RerunJobResult> {
-  return lockedWrite(db, async (tx): Promise<RerunJobResult | 'raced'> => {
-    const [found] = await tx
-      .select({
-        state: job.state,
-        issue: job.issueNumber,
-        projectId: project.id,
-        remote: project.remote,
-        agent: gitHostProject.agent,
-      })
-      .from(job)
-      .innerJoin(project, eq(project.id, job.projectId))
-      .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
-      .where(eq(job.id, id));
-    if (found === undefined) return { status: 'missing' };
-    if (OPEN_STATES.some((state) => state === found.state)) {
-      return { status: 'not-ended' };
-    }
-    const refusal = await issueRefusal(tx, found, found.issue);
-    if (refusal !== undefined) return refusal;
-    const [queued] = await tx
-      .update(job)
-      .set({
-        state: 'queued',
-        queuedAt: at,
-        agent: found.agent ?? DEFAULT_AGENT,
-        cancelRequestedAt: null,
-        cancelRequestedBy: null,
-        cancelReason: null,
-        finishedAt: null,
-        result: null,
-        failure: null,
-      })
-      .where(and(eq(job.id, id), inArray(job.state, [...ENDED_STATES])))
-      .returning({ id: job.id });
-    if (queued === undefined) return 'raced';
-    return { status: 'queued', job: await oneJob(tx, queued.id, at) };
-  });
+async function rerun(
+  db: Database,
+  id: number,
+  at: Date,
+): Promise<RerunJobResult> {
+  const result = await lockedWrite(
+    db,
+    async (tx): Promise<Written<RerunJobResult> | 'raced'> => {
+      const [found] = await tx
+        .select({
+          state: job.state,
+          issue: job.issueNumber,
+          projectId: project.id,
+          remote: project.remote,
+          agent: gitHostProject.agent,
+        })
+        .from(job)
+        .innerJoin(project, eq(project.id, job.projectId))
+        .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+        .where(eq(job.id, id));
+      if (found === undefined) return { status: 'missing' };
+      if (OPEN_STATES.some((state) => state === found.state)) {
+        return { status: 'not-ended' };
+      }
+      const refusal = await issueRefusal(tx, found, found.issue);
+      if (refusal !== undefined) return refusal;
+      const [queued] = await tx
+        .update(job)
+        .set({
+          state: 'queued',
+          queuedAt: at,
+          agent: found.agent ?? DEFAULT_AGENT,
+          cancelRequestedAt: null,
+          cancelRequestedBy: null,
+          cancelReason: null,
+          finishedAt: null,
+          result: null,
+          failure: null,
+        })
+        .where(and(eq(job.id, id), inArray(job.state, [...ENDED_STATES])))
+        .returning({ id: job.id });
+      if (queued === undefined) return 'raced';
+      return { status: 'written', id: queued.id };
+    },
+  );
+  return result.status === 'written'
+    ? { status: 'queued', job: await oneJob(db, result.id, at) }
+    : result;
 }
 
 async function cancel(
