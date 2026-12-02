@@ -68,7 +68,7 @@ The page reloads the list every `refreshSeconds`: the header follows it, a field
 
 ### What changing the remote does
 
-The slug never changes. Sessions are linked to a project by their remote when they are read ([Data](data.md#project-of-a-session)), so no stored session changes: once the remote is saved, the sessions of the new remote belong to the project, and those of the old one leave it at once and wait under remotes not added yet. Git host data and friction reports follow the remote, so they stay with the old remote, whose [git host collection](data.md#git-host) stops. Rules stay with the project. A new remote on another host (the part before the first `/` of the normalised remote) forgets the project's [git host token](#git-host-token) and its chosen git host; on the same host they stay.
+The slug never changes. Sessions are linked to a project by their remote when they are read ([Data](data.md#project-of-a-session)), so no stored session changes: once the remote is saved, the sessions of the new remote belong to the project, and those of the old one leave it at once and wait under remotes not added yet. Git host data and friction reports follow the remote, so they stay with the old remote, whose [git host collection](data.md#git-host) stops. Rules stay with the project. A new remote on another host (the part before the first `/` of the normalised remote) forgets the project's [git host token](#git-host-token) and its chosen git host; on the same host they stay. In the same save, the project's queued [jobs](runners.md#what-a-change-of-remote-does) are cancelled and its running ones are asked to stop, with `The project's remote changed`.
 
 ### The Git host section
 

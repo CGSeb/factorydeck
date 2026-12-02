@@ -23,6 +23,7 @@ import {
   insertDefaultRoleRules,
   insertDefaultWorkItemRules,
 } from '../roles/project-rules.ts';
+import { cancelForRemoteChange } from '../runners/jobs.ts';
 import { gitHostOf, hostOf } from './git-host-token.ts';
 import { remotesNotAdded } from './pending-remotes.ts';
 import { byProjectOrder } from './project-order.ts';
@@ -171,6 +172,7 @@ async function updateProject(
   tx: Transaction,
   id: number,
   changes: ProjectChanges,
+  at: Date,
 ): Promise<UpdateProjectResult> {
   await tx.execute(sql`select pg_advisory_xact_lock(${PROJECT_LOCK})`);
   const [current] = await tx
@@ -193,6 +195,9 @@ async function updateProject(
       .set({ ...changes, ...hostChanges(current.remote, changes.remote) })
       .where(eq(project.id, id));
   }
+  if (changes.remote !== undefined && changes.remote !== current.remote) {
+    await cancelForRemoteChange(tx, id, at);
+  }
   const [row] = await projectRows(tx).where(eq(project.id, id));
   if (row === undefined) return { status: 'missing' };
   return { status: 'updated', project: listedOf(row, await sessionCounts(tx)) };
@@ -212,7 +217,7 @@ export function projectStore(
       return rows.map((row) => listedOf(row, counts)).sort(byProjectOrder);
     },
     update: (id, changes) =>
-      db.transaction((tx) => updateProject(tx, id, changes)),
+      db.transaction((tx) => updateProject(tx, id, changes, now())),
     remove: (id) => removeProject(db, id, now(), removeLockTimeoutMs),
     remotesNotAdded: () => remotesNotAdded(db),
     add: (fields, by) =>

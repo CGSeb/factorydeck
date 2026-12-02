@@ -1,0 +1,114 @@
+export const JOB_STATES = [
+  'queued',
+  'running',
+  'succeeded',
+  'failed',
+  'cancelled',
+] as const;
+
+export type JobState = (typeof JOB_STATES)[number];
+
+export const JOB_FILTERS = ['queued', 'running', 'ended'] as const;
+
+export type JobFilter = (typeof JOB_FILTERS)[number];
+
+export const ENDED_STATES: readonly JobState[] = [
+  'succeeded',
+  'failed',
+  'cancelled',
+];
+
+export const OPEN_STATES: readonly JobState[] = ['queued', 'running'];
+
+export const JOB_LIST_LIMIT = 200;
+
+export const REMOTE_CHANGED = "The project's remote changed";
+
+export interface Job {
+  id: number;
+  project: string;
+  projectName: string;
+  issue: { number: number; title: string | null };
+  agent: string;
+  state: JobState;
+  createdBy: { id: number; name: string } | null;
+  createdAt: string;
+  queuedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  runner: string | null;
+  result: string | null;
+  failure: string | null;
+  cancelRequested: boolean;
+  waitingFor: { agent: string } | null;
+  lastAction: string | null;
+}
+
+export interface JobRunItem {
+  id: number;
+  attempt: number;
+  runner: string;
+  startedAt: string;
+  endedAt: string | null;
+  outcome: string | null;
+  exitCode: number | null;
+  recordingStopped: boolean;
+}
+
+export interface JobQuery {
+  project: string | undefined;
+  state: JobFilter | undefined;
+}
+
+export interface JobCounts {
+  all: number;
+  queued: number;
+  running: number;
+  ended: number;
+}
+
+export interface JobList {
+  jobs: Job[];
+  queue: { queued: number; oldestQueuedAt: string | null };
+  counts: JobCounts;
+}
+
+export interface JobDetail {
+  job: Job;
+  runs: JobRunItem[];
+}
+
+export type IssueRefusal = { issue: number } & (
+  | { status: 'not-collected' }
+  | { status: 'closed' }
+  | { status: 'has-job'; jobId: number }
+);
+
+export type CreateJobResult =
+  { status: 'created'; job: Job } | { status: 'no-project' } | IssueRefusal;
+
+export type RerunJobResult =
+  | { status: 'queued'; job: Job }
+  | { status: 'missing' }
+  | { status: 'not-ended' }
+  | IssueRefusal;
+
+export type CancelJobResult =
+  | { status: 'cancelled'; job: Job }
+  | { status: 'missing' }
+  | { status: 'ended' };
+
+export interface JobStore {
+  list: (query: JobQuery) => Promise<JobList>;
+  detail: (id: number) => Promise<JobDetail | undefined>;
+  create: (request: {
+    project: string;
+    issue: number;
+    by: number;
+  }) => Promise<CreateJobResult>;
+  cancel: (
+    id: number,
+    by: { id: number; name: string },
+  ) => Promise<CancelJobResult>;
+  rerun: (id: number) => Promise<RerunJobResult>;
+}

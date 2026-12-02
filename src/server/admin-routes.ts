@@ -32,6 +32,7 @@ import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { pathId } from './path-id.ts';
 
 export interface GitHostTokenSource {
   secretKey: SecretKey;
@@ -62,12 +63,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const NOT_FOUND = { error: 'Not found' };
-
-function projectId(value: string): number | undefined {
-  if (!/^[1-9][0-9]*$/.test(value)) return undefined;
-  const id = Number(value);
-  return Number.isSafeInteger(id) ? id : undefined;
-}
 
 async function jsonObject(c: Context): Promise<Record<string, unknown>> {
   const body: unknown = await c.req.json().catch(() => undefined);
@@ -104,7 +99,7 @@ function projectRoutes(
     return c.json(result.project, 201);
   });
   routes.patch('/:id', async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const fields = projectChanges(await jsonObject(c));
     const result = await fromDatabase(() =>
@@ -121,7 +116,7 @@ function projectRoutes(
     return c.json(result.project, 200);
   });
   routes.delete('/:id', async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const result = await fromDatabase(() => store.remove(id));
     if (result === 'removed') return c.body(null, 204);
@@ -140,7 +135,7 @@ function ruleRoutes<T>(
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   routes.get(`/:id/rules/${kind}`, async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const rules = await fromDatabase(() => store.rules(id));
     if (rules === undefined) return c.json(NOT_FOUND, 404);
@@ -149,7 +144,7 @@ function ruleRoutes<T>(
     return c.json(body, 200);
   });
   routes.put(`/:id/rules/${kind}`, async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const fields = fieldsOf(await jsonObject(c));
     const rules = await fromDatabase(() =>
@@ -188,7 +183,7 @@ function gitHostTokenRoutes(
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   routes.put('/:id/git-host', async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const target = await fromDatabase(() => store.project(id));
     if (target === undefined) return c.json(NOT_FOUND, 404);
@@ -225,7 +220,7 @@ function gitHostTokenRoutes(
     return savedAnswer(c, result, check.defaultBranch);
   });
   routes.delete('/:id/git-host/token', async (c) => {
-    const id = projectId(c.req.param('id'));
+    const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
     const forgotten = await fromDatabase(() => store.forget(id));
     if (forgotten === false) return c.json(NOT_FOUND, 404);
