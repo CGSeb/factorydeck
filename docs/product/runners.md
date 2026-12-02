@@ -120,7 +120,7 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 `succeeded` (shown `Finished`) means the agent exited with code 0, not that the issue was built: build-feature also exits 0 when it posted spec questions, found the issue blocked or handed the pull request to a person. The job's `result`, build-feature's final report, says what happened, and the issue's stage on the board stays the truth.
 
-**Idle.** An agent that writes no line for 30 minutes is stopped and its run completes `idle`. Every line counts, its subagents' included, and the clock is paused while a tool use has started and its result has not come (for Codex, while an item has started and not completed: a command, a wait on a subagent), so a long build, test run or worker is never idle.
+**Idle.** An agent that writes no line for 30 minutes is stopped and its run completes `idle`. Every line counts, its subagents' included, and the clock is paused while a tool use has started and its result has not come (for Codex, while a command, a subagent call such as a wait on a subagent, an MCP call or a web search has started and not completed; a plan, which Codex completes only at the end of its turn, does not pause it), so a long build, test run or worker is never idle.
 
 **Stopping an agent** sends `SIGTERM` to its whole process group, then `SIGKILL` 10 seconds later if it is still there. A run listed in a heartbeat's `cancel` is stopped this way and completes `cancelled`, also while its clone or fetch runs (git is stopped). A run listed in `drop`, or whose events answer `404` or `This run has ended`, is stopped and not completed, and its unsent events are dropped.
 

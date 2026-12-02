@@ -9,6 +9,12 @@ const COMMAND_LENGTH = 160;
 const TEXT_LENGTH = 120;
 const FAILURE_LENGTH = 200;
 const SHELL_WRAPPER = /^\s*(?:\S*\/)?(?:bash|sh|zsh)\s+-l?c\s+([\s\S]*)$/;
+const WAITING_ITEMS = new Set([
+  'command_execution',
+  'collab_tool_call',
+  'mcp_tool_call',
+  'web_search',
+]);
 const FILE_VERBS = new Map([
   ['add', 'Write'],
   ['update', 'Edit'],
@@ -133,7 +139,9 @@ export class CodexStream implements AgentStream {
   #started(item: unknown): AgentEvent[] {
     if (!isItem(item)) return [];
     const id = field(item, 'id');
-    if (id !== '') this.#openItems.add(id);
+    if (id !== '' && WAITING_ITEMS.has(field(item, 'type'))) {
+      this.#openItems.add(id);
+    }
     switch (item['type']) {
       case 'command_execution':
         return [

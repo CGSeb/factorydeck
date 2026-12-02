@@ -214,6 +214,18 @@ describe('the events of a Codex stream', () => {
     expect(stream.busy).toBe(false);
   });
 
+  it('is not busy for a started plan, which Codex completes only at the end of its turn', () => {
+    const stream = new CodexStream(codexPlaces);
+    for (const record of CODEX_STREAM.slice(0, -1)) {
+      stream.eventsOf(JSON.stringify(record));
+    }
+    expect(stream.busy).toBe(false);
+    stream.eventsOf(
+      JSON.stringify(started({ id: 'p', type: 'todo_list', items: [] })),
+    );
+    expect(stream.busy).toBe(false);
+  });
+
   it('knows when it failed itself, from a failed turn or an error event only', () => {
     const failedBy = (record: object): boolean => {
       const stream = new CodexStream(codexPlaces);
