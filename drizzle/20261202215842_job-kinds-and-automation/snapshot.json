@@ -1,0 +1,810 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "68efb9da-46e7-4b53-9372-94adf4e15cb9",
+  "prevIds": [
+    "4731fc10-f60f-447e-8b86-33de55de77a6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_issue",
+        "ready"
+      ],
+      "writes": [
+        "s|col|public.git_host_issue.ready",
+        "n|col|public.git_host_issue.ready",
+        "e|col|public.git_host_issue.ready"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "parallel_workers"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.parallel_workers",
+        "n|col|public.git_host_project.parallel_workers",
+        "e|col|public.git_host_project.parallel_workers"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "merge_method"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.merge_method",
+        "n|col|public.git_host_project.merge_method",
+        "e|col|public.git_host_project.merge_method"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "ready_read"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.ready_read",
+        "n|col|public.git_host_project.ready_read",
+        "e|col|public.git_host_project.ready_read"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.job.kind",
+        "n|col|public.job.kind",
+        "e|col|public.job.kind"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "comment_url"
+      ],
+      "writes": [
+        "s|col|public.job.comment_url",
+        "n|col|public.job.comment_url",
+        "e|col|public.job.comment_url"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "pull_request"
+      ],
+      "writes": [
+        "s|col|public.job.pull_request",
+        "n|col|public.job.pull_request",
+        "e|col|public.job.pull_request"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "runs_on"
+      ],
+      "writes": [
+        "s|col|public.job.runs_on",
+        "n|col|public.job.runs_on",
+        "e|col|public.job.runs_on"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "auto"
+      ],
+      "writes": [
+        "s|col|public.job.auto",
+        "n|col|public.job.auto",
+        "e|col|public.job.auto"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "auto_build"
+      ],
+      "writes": [
+        "s|col|public.project.auto_build",
+        "n|col|public.project.auto_build",
+        "e|col|public.project.auto_build"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "auto_fix"
+      ],
+      "writes": [
+        "s|col|public.project.auto_fix",
+        "n|col|public.project.auto_fix",
+        "e|col|public.project.auto_fix"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "auto_milestone"
+      ],
+      "writes": [
+        "s|col|public.project.auto_milestone",
+        "n|col|public.project.auto_milestone",
+        "e|col|public.project.auto_milestone"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "max_running"
+      ],
+      "writes": [
+        "s|col|public.project.max_running",
+        "n|col|public.project.max_running",
+        "e|col|public.project.max_running"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "runner_labels"
+      ],
+      "writes": [
+        "s|col|public.project.runner_labels",
+        "n|col|public.project.runner_labels",
+        "e|col|public.project.runner_labels"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "git_host_project"
+      ],
+      "writes": [
+        "s|ck|public.git_host_project.git_host_project_parallel_workers_check",
+        "n|ck|public.git_host_project.git_host_project_parallel_workers_check",
+        "e|ck|public.git_host_project.git_host_project_parallel_workers_check",
+        "n|con|public.git_host_project.git_host_project_parallel_workers_check"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public",
+        "n|col|public.git_host_project.parallel_workers"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "git_host_project"
+      ],
+      "writes": [
+        "s|ck|public.git_host_project.git_host_project_merge_method_check",
+        "n|ck|public.git_host_project.git_host_project_merge_method_check",
+        "e|ck|public.git_host_project.git_host_project_merge_method_check",
+        "n|con|public.git_host_project.git_host_project_merge_method_check"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public",
+        "n|col|public.git_host_project.merge_method"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_kind_check",
+        "n|ck|public.job.job_kind_check",
+        "e|ck|public.job.job_kind_check",
+        "n|con|public.job.job_kind_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_comment_url_check",
+        "n|ck|public.job.job_comment_url_check",
+        "e|ck|public.job.job_comment_url_check",
+        "n|con|public.job.job_comment_url_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.comment_url"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_comment_url_kind_check",
+        "n|ck|public.job.job_comment_url_kind_check",
+        "e|ck|public.job.job_comment_url_kind_check",
+        "n|con|public.job.job_comment_url_kind_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.comment_url",
+        "n|col|public.job.kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_pull_request_check",
+        "n|ck|public.job.job_pull_request_check",
+        "e|ck|public.job.job_pull_request_check",
+        "n|con|public.job.job_pull_request_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.pull_request"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_pull_request_kind_check",
+        "n|ck|public.job.job_pull_request_kind_check",
+        "e|ck|public.job.job_pull_request_kind_check",
+        "n|con|public.job.job_pull_request_kind_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.pull_request",
+        "n|col|public.job.kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_runs_on_check",
+        "n|ck|public.job.job_runs_on_check",
+        "e|ck|public.job.job_runs_on_check",
+        "n|con|public.job.job_runs_on_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.runs_on"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_auto_milestone_check",
+        "n|ck|public.project.project_auto_milestone_check",
+        "e|ck|public.project.project_auto_milestone_check",
+        "n|con|public.project.project_auto_milestone_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.auto_milestone"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_max_running_check",
+        "n|ck|public.project.project_max_running_check",
+        "e|ck|public.project.project_max_running_check",
+        "n|con|public.project.project_max_running_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.max_running"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_runner_labels_check",
+        "n|ck|public.project.project_runner_labels_check",
+        "e|ck|public.project.project_runner_labels_check",
+        "n|con|public.project.project_runner_labels_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.runner_labels"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_issue",
+        "name": "ready",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "parallel_workers",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "merge_method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "ready_read",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'build'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "comment_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "pull_request",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "runs_on",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "auto",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "auto_build",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "auto_fix",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "auto_milestone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "max_running",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "runner_labels",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "git_host_project_parallel_workers_check",
+        "value": "\"parallel_workers\" between 1 and 32",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "git_host_project_merge_method_check",
+        "value": "\"merge_method\" in ('squash', 'merge', 'rebase')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_kind_check",
+        "value": "\"kind\" in ('build', 'fix', 'answer', 'changes')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_comment_url_check",
+        "value": "char_length(\"comment_url\") <= 500",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_comment_url_kind_check",
+        "value": "(\"comment_url\" is not null) = (\"kind\" in ('answer', 'changes'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_pull_request_check",
+        "value": "\"pull_request\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_pull_request_kind_check",
+        "value": "(\"pull_request\" is not null) = (\"kind\" = 'changes')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_runs_on_check",
+        "value": "coalesce(array_length(\"runs_on\", 1), 0) <= 20",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_auto_milestone_check",
+        "value": "char_length(\"auto_milestone\") between 1 and 200",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_max_running_check",
+        "value": "\"max_running\" between 1 and 32",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_runner_labels_check",
+        "value": "coalesce(array_length(\"runner_labels\", 1), 0) <= 20",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import {
   job,
   queuedJob,
   runningJob,
+  waitingForLabelsJob,
   waitingJob,
 } from './jobs-fixtures.ts';
 import {
@@ -99,6 +100,12 @@ describe('waitingText', () => {
   it('names the agent a queued job waits for', () => {
     expect(waitingText(waitingJob)).toBe('Waiting for a runner with codex');
     expect(waitingText(queuedJob)).toBeUndefined();
+  });
+
+  it('names the labels a queued job waits for', () => {
+    expect(waitingText(waitingForLabelsJob)).toBe(
+      'Waiting for a runner with the labels gpu, linux',
+    );
   });
 });
 

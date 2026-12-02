@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   integer,
   jsonb,
@@ -43,6 +44,7 @@ export const gitHostIssue = pgTable(
     milestone: integer(),
     assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
     blockedBy: jsonb('blocked_by').$type<number[]>().notNull().default([]),
+    ready: jsonb().$type<LabelChange[]>().notNull().default([]),
   },
   (table) => [primaryKey({ columns: [table.remote, table.number] })],
 );
@@ -97,14 +99,30 @@ const gitHostSettingColumns = () => ({
   bodyClosesRead: boolean('body_closes_read').notNull().default(false),
 });
 
-export const gitHostProject = pgTable('git_host_project', {
-  remote: text().primaryKey(),
-  ...gitHostSettingColumns(),
-  milestonesRead: boolean('milestones_read').notNull().default(false),
-  assigneesRead: boolean('assignees_read').notNull().default(false),
-  blockersRead: boolean('blockers_read').notNull().default(false),
-  agent: text(),
-});
+export const gitHostProject = pgTable(
+  'git_host_project',
+  {
+    remote: text().primaryKey(),
+    ...gitHostSettingColumns(),
+    milestonesRead: boolean('milestones_read').notNull().default(false),
+    assigneesRead: boolean('assignees_read').notNull().default(false),
+    blockersRead: boolean('blockers_read').notNull().default(false),
+    agent: text(),
+    parallelWorkers: integer('parallel_workers'),
+    mergeMethod: text('merge_method'),
+    readyRead: boolean('ready_read').notNull().default(false),
+  },
+  (table) => [
+    check(
+      'git_host_project_parallel_workers_check',
+      sql`${table.parallelWorkers} between 1 and 32`,
+    ),
+    check(
+      'git_host_project_merge_method_check',
+      sql`${table.mergeMethod} in ('squash', 'merge', 'rebase')`,
+    ),
+  ],
+);
 
 export const gitHostRun = pgTable('git_host_run', {
   id: text().primaryKey(),

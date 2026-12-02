@@ -7,6 +7,7 @@ import {
   type JobList,
   type JobState,
 } from '../runners/job-types.ts';
+import { hasKindFields, isWaitingFor } from './job-shape.ts';
 import { PROJECT_PARAM } from './project-param.ts';
 
 export type { Job, JobCounts, JobFilter, JobState };
@@ -62,10 +63,6 @@ function isCreator(value: unknown): value is Job['createdBy'] {
   );
 }
 
-function isWaiting(value: unknown): value is Job['waitingFor'] {
-  return value === null || (isRecord(value) && isText(value['agent']));
-}
-
 function hasJobIdentity(value: Record<string, unknown>): boolean {
   return (
     typeof value['id'] === 'number' &&
@@ -88,7 +85,8 @@ function isJob(value: unknown): value is Job {
     isTextOrNull(value['runner']) &&
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
-    isWaiting(value['waitingFor']) &&
+    isWaitingFor(value['waitingFor']) &&
+    hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );
 }

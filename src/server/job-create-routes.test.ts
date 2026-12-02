@@ -28,6 +28,11 @@ describe('POST /api/jobs', () => {
       projectName: 'shop',
       issue: { number: 12, title: 'Add a filter' },
       agent: 'codex',
+      kind: 'build',
+      runsOn: [],
+      auto: false,
+      commentUrl: null,
+      pullRequest: null,
       state: 'queued',
       createdBy: { id: t.ada.id, name: 'Ada' },
       createdAt: START.toISOString(),
@@ -38,7 +43,7 @@ describe('POST /api/jobs', () => {
       result: null,
       failure: null,
       cancelRequested: false,
-      waitingFor: { agent: 'codex' },
+      waitingFor: { agent: 'codex', labels: [] },
       lastAction: null,
     });
     expect(await t.stored((answer.body as { id: number }).id)).toMatchObject({

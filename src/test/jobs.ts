@@ -34,7 +34,7 @@ export interface JobsTest {
   issue: (
     remote: string,
     number: number,
-    options?: { title?: string; state?: string },
+    options?: { title?: string; state?: string; labels?: string[] },
   ) => Promise<void>;
   addJob: (
     values: Partial<typeof job.$inferInsert> & { issueNumber: number },
@@ -137,7 +137,7 @@ function collected(
 ): Pick<JobsTest, 'issue' | 'addRunner'> {
   let keys = 0;
   return {
-    issue: async (remote, number, { title, state } = {}) => {
+    issue: async (remote, number, { title, state, labels = [] } = {}) => {
       await current()
         .db.insert(gitHostIssue)
         .values({
@@ -145,7 +145,7 @@ function collected(
           number,
           title: title ?? `Issue ${String(number)}`,
           state: state ?? 'open',
-          labels: [],
+          labels: labels.map((name) => ({ name, color: null })),
           url: `https://${remote}/issues/${String(number)}`,
           createdAt: START,
           updatedAt: START,

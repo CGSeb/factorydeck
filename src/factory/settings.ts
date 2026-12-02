@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { type Document, isSeq, parseDocument } from 'yaml';
+import { type Document, isScalar, isSeq, parseDocument } from 'yaml';
 import { FACTORY_FILE, factoryFile } from '../ingest/factory.ts';
+
+const INTEGER = /^[+-]?[0-9]+$/;
 
 export class FactorySettingsError extends Error {}
 
@@ -8,6 +10,7 @@ export interface FactorySettings {
   text(key: string): string | undefined;
   requireText(key: string): string;
   flag(key: string): boolean | undefined;
+  integer(key: string): number | undefined;
   list(key: string): unknown[] | undefined;
   requireFlag(key: string): boolean;
 }
@@ -30,12 +33,18 @@ function settingsOf(document: Document): FactorySettings {
     const value = valueAt(document, key);
     return typeof value === 'boolean' ? value : undefined;
   };
+  const integer = (key: string): number | undefined => {
+    const node: unknown = document.getIn(key.split('.'), true);
+    if (!isScalar(node) || typeof node.value !== 'number') return undefined;
+    return INTEGER.test(node.source ?? '') ? node.value : undefined;
+  };
   const list = (key: string): unknown[] | undefined => {
     const value = valueAt(document, key);
     return isSeq(value) ? value.toJSON() : undefined;
   };
   return {
     text,
+    integer,
     list,
     requireText: (key) => {
       const value = text(key);

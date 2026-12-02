@@ -125,6 +125,8 @@ describe('readRemoteFactory', () => {
         autoMerge: false,
         bugLabel: 'defect',
         agent: 'claude-code',
+        parallelWorkers: null,
+        mergeMethod: null,
       },
     });
     expect(
@@ -164,6 +166,8 @@ describe('readRemoteFactory', () => {
         autoMerge: null,
         bugLabel: null,
         agent: 'claude-code',
+        parallelWorkers: null,
+        mergeMethod: null,
       },
     });
     expect(calls.map((call) => call.args)).toEqual([

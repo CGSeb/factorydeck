@@ -66,6 +66,8 @@ The **merge time** of an issue is the `mergedAt` of the request that counts, or 
 
 The collection stores each time the needs-spec label was added to an issue or removed from it, and nothing else of the label history. An episode runs from an addition to the next removal; one with no removal is still waiting. Renaming the label later leaves earlier episodes under the old name uncounted.
 
+The collection stores the history of the ready label (`issues.labels.ready`) the same way, in `git_host_issue.ready`: each addition and removal with its time, nothing else. A project collected before this history existed is read once again in full to fill it, then incrementally. No figure reads it yet.
+
 ## Stops
 
 A stop is a moment the factory handed the issue to a person:

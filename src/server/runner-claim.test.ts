@@ -38,6 +38,10 @@ describe('POST /api/cli/runner/claim', () => {
           project: { slug: 'shop', remote: 'github.com/owner/shop' },
           issue: 3,
           agent: 'claude-code',
+          kind: 'build',
+          commentUrl: null,
+          pullRequest: null,
+          issueKind: null,
         },
       },
     });

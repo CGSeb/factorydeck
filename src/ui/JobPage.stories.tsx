@@ -21,6 +21,7 @@ import {
   run,
   runningJob,
   someEvents,
+  waitingForLabelsJobView,
   waitingJobView,
 } from './job-fixtures.ts';
 import { JobPage } from './JobPage.tsx';
@@ -104,6 +105,18 @@ export const WaitingForAgent: Story = {
       await canvas.findByText('Waiting for a runner with codex.'),
     ).toBeVisible();
     await expect(canvas.getByText(/^Codex · Example App/)).toBeVisible();
+  },
+};
+
+export const WaitingForLabels: Story = {
+  args: { loadJob: jobLoaderOf(okView(waitingForLabelsJobView)) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(
+        'Waiting for a runner with the labels gpu, linux.',
+      ),
+    ).toBeVisible();
   },
 };
 

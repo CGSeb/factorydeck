@@ -8,6 +8,15 @@ export const JOB_STATES = [
 
 export type JobState = (typeof JOB_STATES)[number];
 
+export const JOB_KINDS = ['build', 'fix', 'answer', 'changes'] as const;
+
+export type JobKind = (typeof JOB_KINDS)[number];
+
+export interface WaitingFor {
+  agent: string | null;
+  labels: string[];
+}
+
 export const JOB_FILTERS = ['queued', 'running', 'ended'] as const;
 
 export type JobFilter = (typeof JOB_FILTERS)[number];
@@ -36,6 +45,11 @@ export interface Job {
   projectName: string;
   issue: { number: number; title: string | null };
   agent: string;
+  kind: JobKind;
+  runsOn: string[];
+  auto: boolean;
+  commentUrl: string | null;
+  pullRequest: number | null;
   state: JobState;
   createdBy: { id: number; name: string } | null;
   createdAt: string;
@@ -46,7 +60,7 @@ export interface Job {
   result: string | null;
   failure: string | null;
   cancelRequested: boolean;
-  waitingFor: { agent: string } | null;
+  waitingFor: WaitingFor | null;
   lastAction: string | null;
 }
 
