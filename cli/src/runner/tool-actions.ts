@@ -43,11 +43,7 @@ function mcpAction(name: string): string | undefined {
   return `Use ${match[1] ?? ''} ${match[2] ?? ''}`;
 }
 
-export function toolAction(
-  name: string,
-  input: Input,
-  places: PathPlaces,
-): string {
+function actionOf(name: string, input: Input, places: PathPlaces): string {
   if (name === 'Bash') {
     return `Run ${short(firstLine(field(input, 'command')), COMMAND_LENGTH)}`;
   }
@@ -62,4 +58,12 @@ export function toolAction(
   if (name === 'WebFetch') return `Fetch ${field(input, 'url')}`;
   if (name === 'TodoWrite') return 'Update the plan';
   return mcpAction(name) ?? `Use ${name}`;
+}
+
+export function toolAction(
+  name: string,
+  input: Input,
+  places: PathPlaces,
+): string {
+  return actionOf(name, input, places).trimEnd();
 }

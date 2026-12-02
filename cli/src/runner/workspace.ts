@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { lstat, mkdir, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { type GitPlace, type GitResult, git } from './git.ts';
 
@@ -13,6 +13,7 @@ export type Update =
   | { status: 'failed'; failure: string }
   | { status: 'stopped' };
 
+const TEMPORARY = /^\.repo-[0-9a-f]{12}$/;
 const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]*$/;
 
 export function instanceFolder(origin: string): string {
@@ -58,6 +59,14 @@ async function cloneInto(
   place: GitPlace,
 ): Promise<GitResult> {
   await mkdir(workspace.project, { recursive: true });
+  for (const name of await readdir(workspace.project)) {
+    if (TEMPORARY.test(name)) {
+      await rm(path.join(workspace.project, name), {
+        recursive: true,
+        force: true,
+      });
+    }
+  }
   const temporary = path.join(
     workspace.project,
     `.repo-${randomBytes(6).toString('hex')}`,
@@ -114,6 +123,23 @@ async function steps(
 }
 
 export async function updateClone(
+  workspace: Workspace,
+  remote: string,
+  slug: string,
+  place: GitPlace,
+): Promise<Update> {
+  try {
+    return await updateFolder(workspace, remote, slug, place);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      status: 'failed',
+      failure: `Could not update ${remote}: ${message}`,
+    };
+  }
+}
+
+async function updateFolder(
   workspace: Workspace,
   remote: string,
   slug: string,

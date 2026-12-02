@@ -67,10 +67,12 @@ export function startJob(runner: Runner, run: ClaimedRun): void {
     err: context.output.err,
   });
   runner.jobs.set(run.id, job);
-  void job.done.then(() => {
-    runner.jobs.delete(run.id);
-    wakeClaims(runner);
-  });
+  void job.done
+    .catch(() => undefined)
+    .then(() => {
+      runner.jobs.delete(run.id);
+      wakeClaims(runner);
+    });
 }
 
 export function stopJobs(

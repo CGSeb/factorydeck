@@ -77,7 +77,7 @@ describe('factorydeck runner start: how a run ends', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     t.server.route('POST /api/cli/runner/heartbeat', () => {
-      void rm(path.join(t.bin, 'claude'));
+      void rm(path.join(t.bin, 'claude'), { force: true });
       return { status: 200, body: { heartbeatSeconds: 30 } };
     });
     void start(t);
@@ -102,6 +102,35 @@ describe('factorydeck runner start: how a run ends', () => {
       ),
     );
     expect(await readdir(path.dirname(repoOf(t)))).toEqual([]);
+  });
+
+  it('fails a run whose project folder cannot be made, and goes on', async () => {
+    await makeRemote(t);
+    await mkdir(t.context.home, { recursive: true });
+    await writeFile(path.join(t.context.home, 'runner'), 'a file');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    const completion = (await completed(t)) as { failure: string };
+    expect(completion.failure).toMatch(
+      new RegExp(`^Could not update ${REMOTE.replaceAll('.', '\\.')}: ENOTDIR`),
+    );
+    const ran = await stop(t);
+    expect(ran.code).toBe(0);
+    expect(ran.stdout.at(-1)).toBe('Runner stopped.');
+  });
+
+  it('removes the temporary folder a killed clone left before cloning again', async () => {
+    await makeRemote(t);
+    const left = path.join(path.dirname(repoOf(t)), '.repo-0123456789ab');
+    await mkdir(left, { recursive: true });
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    expect(((await completed(t)) as { outcome: string }).outcome).toBe(
+      'succeeded',
+    );
+    expect(await readdir(path.dirname(repoOf(t)))).toEqual(['repo']);
   });
 
   it('fails a run whose repo folder is not a clone, deleting nothing', async () => {

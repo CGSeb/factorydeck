@@ -90,6 +90,8 @@ describe('the events of a Claude Code stream', () => {
     ['mcp__github__create_issue', {}, 'Use github create_issue'],
     ['SomethingNew', {}, 'Use SomethingNew'],
     ['constructor', {}, 'Use constructor'],
+    ['Read', {}, 'Read'],
+    ['Grep', {}, 'Search for'],
   ])('maps a %s tool use', (name, input, action) => {
     expect(eventsOf(toolUse(name, input))).toEqual([`action: ${action}`]);
   });
