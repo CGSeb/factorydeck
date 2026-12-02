@@ -55,14 +55,14 @@ Then, in that shell:
      gh auth setup-git
      ```
 
-   - GitLab: log in, then make glab git's credential helper for your GitLab host:
+   - GitLab: log in, then make glab git's credential helper for your GitLab host. On a self-hosted GitLab, replace `gitlab.com` with its host, here and in `glab auth login --hostname <host>`:
 
      ```bash
      glab auth login
      git config --global credential.https://gitlab.com.helper '!glab auth git-credential'
      ```
 
-   - SSH instead: put a key in `~/.ssh`, add its public key to your git host, trust the host, and have git use SSH for its HTTPS addresses:
+   - SSH instead: put a key in `~/.ssh`, add its public key to your git host, trust the host, and have git use SSH for its HTTPS addresses (replace `github.com` with your git host):
 
      ```bash
      ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
@@ -95,6 +95,12 @@ Then, in that shell:
    ```bash
    codex plugin marketplace add CGSeb/factorydeck-skills
    codex plugin add factorydeck-skills@factorydeck
+   ```
+
+   `build-feature` starts subagents, which Codex runs only once they are enabled in `~/.codex/config.toml` with `[features]` then `multi_agent = true`. In a new volume, that file has no `[features]` table yet:
+
+   ```bash
+   printf '\n[features]\nmulti_agent = true\n' >> ~/.codex/config.toml
    ```
 
 6. Optionally, send the runner's own sessions to the instance, like a developer's machine:
@@ -211,8 +217,10 @@ Always give the home a named volume:
 ```bash
 docker run -it --rm -v factorydeck-runner:/home/runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
 docker run -d --name factorydeck-runner --hostname factorydeck-runner --restart unless-stopped \
-  -v factorydeck-runner:/home/runner ghcr.io/cgseb/factorydeck-runner https://deck.example.test
+  --stop-timeout 30 -v factorydeck-runner:/home/runner ghcr.io/cgseb/factorydeck-runner https://deck.example.test
 ```
+
+`--stop-timeout 30` gives the runner time to stop cleanly, which takes up to about 20 seconds: with Docker's default of 10 seconds, `docker stop` kills it first.
 
 The options after the image go to `factorydeck runner start` (`--slots`, `--label`). Without `-v`, Docker makes an anonymous volume and the logins are lost with the container.
 
