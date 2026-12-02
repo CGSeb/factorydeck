@@ -7,6 +7,26 @@ export interface Exit {
   signal: NodeJS.Signals | null;
 }
 
+const running = new Set<ChildProcess>();
+let watchingExit = false;
+
+function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid === undefined) return;
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    return;
+  }
+}
+
+function stopAllOnExit(): void {
+  if (watchingExit) return;
+  watchingExit = true;
+  process.once('exit', () => {
+    for (const child of running) signalGroup(child, 'SIGTERM');
+  });
+}
+
 export type Sleep = (ms: number, signal?: AbortSignal) => Promise<void>;
 
 export interface Group {
@@ -46,16 +66,10 @@ export function startGroup(
     child.once('error', () => resolve());
   });
   child.stdin?.on('error', () => undefined);
+  stopAllOnExit();
+  running.add(child);
+  void closed.then(() => running.delete(child));
   return { child, started, exited, closed };
-}
-
-function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
-  if (child.pid === undefined) return;
-  try {
-    process.kill(-child.pid, signal);
-  } catch {
-    return;
-  }
 }
 
 export async function stopGroup(group: Group, sleep: Sleep): Promise<void> {

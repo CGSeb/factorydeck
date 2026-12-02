@@ -1,7 +1,7 @@
 export const EXIT_INTERRUPTED = 130;
 
 export interface Signals {
-  on: (signal: 'SIGINT' | 'SIGTERM', listener: () => void) => void;
+  on: (signal: 'SIGINT' | 'SIGTERM' | 'SIGHUP', listener: () => void) => void;
   exit: (code: number) => void;
 }
 
@@ -23,5 +23,6 @@ export function stopOnSignals(signals: Signals): (stop: () => void) => void {
     if (terminates) return;
     terminates = true;
     signals.on('SIGTERM', interrupt);
+    signals.on('SIGHUP', interrupt);
   };
 }

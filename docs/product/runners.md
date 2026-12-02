@@ -12,7 +12,7 @@ On a Linux or macOS machine (on Windows, inside WSL, a container or a virtual ma
 factorydeck runner start https://deck.example.test --slots 2 --label gpu
 ```
 
-It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then waits for jobs in the foreground until Ctrl-C or `SIGTERM`, which stops it cleanly (`Runner stopped.`, exit 0); a second Ctrl-C or `SIGTERM` exits at once with code 130. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
+It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then takes jobs in the foreground until Ctrl-C, `SIGTERM` or `SIGHUP`, which stops it cleanly (`Runner stopped.`, exit 0); a second signal exits at once with code 130, sending `SIGTERM` to its agents without completing their runs. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
 ## How a runner runs a job
 
@@ -82,7 +82,7 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 **Stopping an agent** sends `SIGTERM` to its whole process group, then `SIGKILL` 10 seconds later if it is still there. A run listed in a heartbeat's `cancel` is stopped this way and completes `cancelled`, also while its clone or fetch runs (git is stopped). A run listed in `drop`, or whose events answer `404` or `This run has ended`, is stopped and not completed, and its unsent events are dropped.
 
-**Stopping the runner.** Ctrl-C or `SIGTERM` stops its agents the same way, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` with `The runner was stopped`, each request tried once and within 10 seconds, then prints `Runner stopped.` and exits 0. A refused heartbeat or claim that stops the runner (exit 1) stops its agents as on a `drop` first.
+**Stopping the runner.** Ctrl-C, `SIGTERM` or `SIGHUP` stops its agents the same way, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` with `The runner was stopped`, each request tried once and within 10 seconds, then prints `Runner stopped.` and exits 0. A refused heartbeat or claim that stops the runner (exit 1) stops its agents as on a `drop` first. A second signal during that stop exits at once (code 130): the runner sends `SIGTERM` to the process group of each agent still running and completes nothing, so those runs end `lost` when [their lease](#the-lease) passes. A job whose claim answer arrives while the runner stops, or reaches the instance after the runner gave up waiting for it, is never started nor completed: its run ends `lost` the same way.
 
 **Lines.** The runner prints one line per job on stdout: `#<n> <slug>: started`, then `#<n> <slug>: succeeded`, `failed: <failure>`, `cancelled` or `idle`. A dropped run prints no end line.
 

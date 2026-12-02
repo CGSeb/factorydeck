@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   KILL_AFTER_MS,
@@ -32,6 +34,29 @@ describe('stopping an agent', () => {
     expect(await group.exited).toEqual({ code: null, signal: 'SIGKILL' });
     await vi.waitFor(() => {
       expect(() => process.kill(-(group.child.pid ?? 0), 0)).toThrow('ESRCH');
+    });
+  });
+});
+
+describe('a runner that exits at once', () => {
+  it('stops the process groups of its agents', async () => {
+    const module = path.join(import.meta.dirname, 'runner', 'process-group.ts');
+    const script = `const { startGroup } = await import(${JSON.stringify(module)});
+const group = startGroup('sleep', ['30'], { cwd: '/', env: process.env, stdout: 'ignore' });
+await group.started;
+console.log(group.child.pid);
+process.exit(130);`;
+    let pid = 0;
+    try {
+      execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+        encoding: 'utf8',
+      });
+    } catch (error) {
+      pid = Number((error as { stdout: string }).stdout.trim());
+    }
+    expect(pid).toBeGreaterThan(0);
+    await vi.waitFor(() => {
+      expect(() => process.kill(-pid, 0)).toThrow('ESRCH');
     });
   });
 });
