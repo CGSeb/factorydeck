@@ -1,17 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, within } from 'storybook/test';
-import type { BuildIssue } from './build-api.ts';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { type BuildIssue, issueBuilder } from './build-api.ts';
 import {
   buildingRow,
+  fixingBugRow,
   needsSpecRow,
   queuedAnswer,
   readyBugRow,
   readyRow,
   secondReadyRow,
+  sentBody,
   waitingRow,
 } from './build-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
+import { job } from './jobs-fixtures.ts';
 import { OverviewBoard } from './OverviewBoard.tsx';
 
 const meta = {
@@ -33,6 +36,7 @@ const meta = {
         readyBugRow,
         waitingRow,
         buildingRow,
+        fixingBugRow,
       ],
       null,
     ),
@@ -91,7 +95,7 @@ export const ReadyCards: Story = {
 export const CardsWithoutButton: Story = {
   name: 'Cards without a Build button',
   play: async ({ canvasElement }) => {
-    for (const number of [62, 63, 64, 65]) {
+    for (const number of [62, 64, 65]) {
       await expect(
         within(cardOf(canvasElement, number)).queryByRole('button'),
       ).toBeNull();
@@ -137,5 +141,63 @@ export const RefusedOnCard: Story = {
     await expect(
       alert.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_PRECEDING,
     ).toBeTruthy();
+  },
+};
+
+const postJobs = fn<typeof fetch>(() =>
+  Promise.resolve(
+    new Response(
+      JSON.stringify(
+        job(163, {
+          project: readyBugRow.project,
+          issue: { number: 63, title: 'Lost filter' },
+          kind: 'fix',
+          issueKind: 'bug',
+        }),
+      ),
+      { status: 201 },
+    ),
+  ),
+);
+
+export const FixOnReadyBugCard: Story = {
+  name: 'Fix on a Ready bug card',
+  args: { buildIssue: fn<BuildIssue>(issueBuilder(postJobs)) },
+  beforeEach: () => {
+    postJobs.mockClear();
+  },
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, 63);
+    await expect(card.closest('section')).toHaveAccessibleName(/^Ready/);
+    await expect(
+      within(card).queryByRole('button', { name: /^Build/ }),
+    ).toBeNull();
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Fix bug #63' }),
+    );
+    await waitFor(() => expect(postJobs).toHaveBeenCalledTimes(1));
+    const [url, init] = postJobs.mock.calls[0] ?? [];
+    await expect(url).toBe('/api/jobs');
+    await expect(init?.method).toBe('POST');
+    await expect(sentBody(init)).toEqual({
+      project: readyBugRow.project,
+      issue: 63,
+    });
+    await expect(
+      await within(card).findByRole('link', {
+        name: 'Queued job of issue #63',
+      }),
+    ).toHaveAttribute('href', '/jobs/163');
+  },
+};
+
+export const WorkingBugCardFixing: Story = {
+  name: 'Working bug card with a Fixing badge',
+  play: async ({ canvasElement }) => {
+    const badge = within(cardOf(canvasElement, 66)).getByRole('link', {
+      name: 'Fixing job of issue #66',
+    });
+    await expect(badge).toHaveAttribute('href', '/jobs/34');
+    await expect(badge).toHaveAttribute('data-tone', 'info');
   },
 };

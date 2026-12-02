@@ -23,6 +23,12 @@ export interface Builds {
   ) => Promise<void>;
 }
 
+export const NO_BUILDS: Builds = {
+  can: false,
+  viewOf: () => undefined,
+  start: () => Promise.resolve(),
+};
+
 function keyOf({ project, number }: BuildKey): string {
   return `${String(number)} ${project}`;
 }

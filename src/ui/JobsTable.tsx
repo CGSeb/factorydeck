@@ -12,6 +12,7 @@ import {
   noteOf,
   stateBadge,
   waitingText,
+  jobAction,
   whenText,
   whenTime,
   whenTooltip,
@@ -35,6 +36,7 @@ function IssueCell({
         className="fd-issue-link"
         to={withProject(jobPath(job.id), project)}
       >
+        {jobAction(job)}{' '}
         {title === null ? (
           `#${String(number)}`
         ) : (

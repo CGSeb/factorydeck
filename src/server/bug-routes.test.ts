@@ -51,6 +51,7 @@ const fixed: BugRow = {
   tokens: 1200,
   tokenCounts: { input: 1000, cacheWrite: 0, cacheRead: 100, output: 100 },
   costUsd: 0.25,
+  job: null,
 };
 
 const list: BugList = {

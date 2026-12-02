@@ -10,9 +10,10 @@ import type { IssueRow } from '../git-host/query.ts';
 import { periodStart } from '../overview/query.ts';
 import { withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
+import { lookupIssueJobs } from '../runners/issue-jobs.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type BugProject, type BugUsage, bugGroups } from './groups.ts';
-import type { BugCounts, BugList } from './types.ts';
+import type { BugCounts, BugGroup, BugList, BugRow } from './types.ts';
 import { currentVersion, versionsOf } from './versions.ts';
 
 async function bugProjects(
@@ -107,6 +108,20 @@ async function bugUsages(
   );
 }
 
+async function withJobs(
+  db: Database,
+  groups: Record<BugGroup, BugRow[]>,
+): Promise<Record<BugGroup, BugRow[]>> {
+  const jobOf = await lookupIssueJobs(db, Object.values(groups).flat());
+  const placed = (group: BugGroup): BugRow[] =>
+    groups[group].map((row) => ({ ...row, job: jobOf(row) }));
+  return {
+    open: placed('open'),
+    fixing: placed('fixing'),
+    fixed: placed('fixed'),
+  };
+}
+
 export async function listBugs(
   db: Database,
   query: FeatureQuery,
@@ -142,15 +157,17 @@ export async function listBugs(
       bugLabels: new Map(projects.map((row) => [row.project, row.bugLabel])),
     },
   );
+  const { groups, counts } = bugGroups({
+    projects,
+    issues,
+    requests,
+    usage: (project, number) => usage.get(issueKey(project, number)),
+    startAt,
+  });
   return {
     bugTickets: true,
-    ...bugGroups({
-      projects,
-      issues,
-      requests,
-      usage: (project, number) => usage.get(issueKey(project, number)),
-      startAt,
-    }),
+    groups: await withJobs(db, groups),
+    counts,
     projects: names.options(),
   };
 }

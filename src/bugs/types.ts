@@ -1,6 +1,7 @@
 import type { IssueStage, Reproduced } from '../git-host/types.ts';
 import type { TokenCounts } from '../overview/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
+import type { IssueJob } from '../runners/job-types.ts';
 
 export const BUG_GROUPS = ['open', 'fixing', 'fixed'] as const;
 
@@ -41,6 +42,7 @@ export interface BugRow {
   tokens: number;
   tokenCounts: TokenCounts;
   costUsd: number | null;
+  job: IssueJob | null;
 }
 
 export interface BugCounts {

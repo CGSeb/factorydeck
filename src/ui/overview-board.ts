@@ -23,7 +23,7 @@ import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
-import { isBuildable } from './issue-build.ts';
+import { type IssueAction, issueAction } from './issue-build.ts';
 import { KIND_PARAM } from './kind-filter.ts';
 import { MILESTONE_PARAM } from './milestone-filter.ts';
 import { isEnough } from './components/stats-math.ts';
@@ -38,7 +38,7 @@ export const NO_ISSUE_TEXT = 'No issue to show in this period.';
 export interface CardBuild {
   issue: BuildKey;
   job: IssueJob | null;
-  buildable: boolean;
+  action: IssueAction | null;
 }
 
 export type BoardCard = StageColumnCard & { build: CardBuild };
@@ -252,7 +252,7 @@ function cardOf(
     build: {
       issue: { project: row.project, number: row.number },
       job: row.job,
-      buildable: isBuildable(row, row.outcome?.stage),
+      action: issueAction(row, row.outcome?.stage),
     },
   };
 }

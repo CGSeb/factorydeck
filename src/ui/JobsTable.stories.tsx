@@ -7,10 +7,12 @@ import {
   cancellingJob,
   failedJob,
   finishedJob,
+  kindJobs,
   longActionJob,
   queuedJob,
   runningJob,
   someJobs,
+  untitledKindJobs,
   waitingForLabelsJob,
   waitingJob,
 } from './jobs-fixtures.ts';
@@ -64,7 +66,7 @@ export const Queued: Story = {
   args: { jobs: [queuedJob] },
   play: async ({ canvasElement }) => {
     await expect(cells(canvasElement)).toEqual([
-      'Export the board as CSV (#41)',
+      'Build Export the board as CSV (#41)',
       'Queued',
       'Claude Code',
       '—',
@@ -140,7 +142,7 @@ export const Finished: Story = {
   args: { jobs: [finishedJob] },
   play: async ({ canvasElement }) => {
     await expect(cells(canvasElement)).toEqual([
-      'Show the runner version (#46)',
+      'Build Show the runner version (#46)',
       'Finished',
       'Claude Code',
       'build-box',
@@ -160,7 +162,7 @@ export const Failed: Story = {
     const note = canvasElement.querySelector('.fd-job-note');
     await expect(note).toHaveAttribute('title', failedJob.failure);
     const [issue = '', state, , , , time] = cells(canvasElement);
-    await expect(issue.startsWith('#47The agent exited')).toBe(true);
+    await expect(issue.startsWith('Build #47The agent exited')).toBe(true);
     await expect(state).toBe('Failed');
     await expect(time).toBe('1 d ago · 3 min');
     await expect(
@@ -173,10 +175,51 @@ export const CancelledWhileQueued: Story = {
   args: { jobs: [cancelledJob] },
   play: async ({ canvasElement }) => {
     const [issue, state, , runner, by, time] = cells(canvasElement);
-    await expect(issue).toBe('Sort the team by name (#48)Cancelled by Grace');
+    await expect(issue).toBe(
+      'Build Sort the team by name (#48)Cancelled by Grace',
+    );
     await expect(state).toBe('Cancelled');
     await expect(runner).toBe('—');
     await expect(by).toBe('—');
     await expect(time).toBe('3 h ago');
+  },
+};
+
+function issueCells(canvasElement: HTMLElement): (string | null)[] {
+  return [...canvasElement.querySelectorAll('tbody th a')].map(
+    (link) => link.textContent,
+  );
+}
+
+export const EveryKind: Story = {
+  name: 'Each kind of job',
+  args: { jobs: kindJobs },
+  play: async ({ canvasElement }) => {
+    await expect(issueCells(canvasElement)).toEqual([
+      'Build Lost filter (#50)',
+      'Fix Lost filter (#50)',
+      'Answer and fix Lost filter (#50)',
+      'Answer and build Lost filter (#50)',
+      'Changes on #7 for Lost filter (#50)',
+    ]);
+    await expect(
+      within(canvasElement).getByRole('link', {
+        name: 'Changes on #7 for Lost filter (#50)',
+      }),
+    ).toHaveAttribute('href', '/jobs/15?project=example-app');
+  },
+};
+
+export const EveryKindWithoutTitle: Story = {
+  name: 'Each kind of job without a collected title',
+  args: { jobs: untitledKindJobs },
+  play: async ({ canvasElement }) => {
+    await expect(issueCells(canvasElement)).toEqual([
+      'Build #50',
+      'Fix #50',
+      'Answer and fix #50',
+      'Answer and build #50',
+      'Changes on #7 for #50',
+    ]);
   },
 };

@@ -4,11 +4,15 @@ import type {
   IssueStage,
   WorkItemIssue,
 } from '../git-host/types.ts';
-import type { IssueJob } from '../runners/job-types.ts';
+import type { IssueJob, JobKind } from '../runners/job-types.ts';
 import type { Tone } from './components/label-styles.ts';
 import { waitingOn } from './components/waiting-on.ts';
 
 export const BUILD = 'Build';
+
+export const FIX = 'Fix';
+
+export type IssueAction = 'build' | 'fix';
 
 export interface BuildableIssue {
   issue: WorkItemIssue;
@@ -17,27 +21,40 @@ export interface BuildableIssue {
   job: IssueJob | null;
 }
 
-export function isBuildable(
+export function issueAction(
   { issue, kind, blockedBy, job }: BuildableIssue,
   stage: IssueStage | null | undefined,
-): boolean {
-  return (
+): IssueAction | null {
+  const ready =
     issue.status === 'found' &&
     stage === 'ready' &&
-    kind !== 'bug' &&
     waitingOn(stage, blockedBy) === null &&
-    job === null
-  );
+    job === null;
+  if (!ready) return null;
+  return kind === 'bug' ? 'fix' : 'build';
 }
 
-export function buildLabel(number: number): string {
-  return `Build issue #${String(number)}`;
+export function actionText(action: IssueAction): string {
+  return action === 'fix' ? FIX : BUILD;
 }
+
+export function actionLabel(action: IssueAction, number: number): string {
+  return action === 'fix'
+    ? `Fix bug #${String(number)}`
+    : `Build issue #${String(number)}`;
+}
+
+const RUNNING: Record<JobKind, string> = {
+  build: 'Building',
+  fix: 'Fixing',
+  answer: 'Answering',
+  changes: 'Revising',
+};
 
 export function jobBadge(job: IssueJob): { label: string; tone: Tone } {
   if (job.cancelRequested) return { label: 'Cancelling…', tone: 'warning' };
   return job.state === 'running'
-    ? { label: 'Building', tone: 'info' }
+    ? { label: RUNNING[job.kind], tone: 'info' }
     : { label: 'Queued', tone: 'neutral' };
 }
 

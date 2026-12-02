@@ -7,12 +7,15 @@ import {
   failedJob,
   finishedJob,
   job,
+  kindJobs,
   queuedJob,
   runningJob,
   waitingForLabelsJob,
   waitingJob,
 } from './jobs-fixtures.ts';
 import {
+  jobAction,
+  jobSubject,
   jobsRefreshSeconds,
   jobsSummary,
   noteOf,
@@ -185,5 +188,37 @@ describe('whenTooltip', () => {
     expect(whenTooltip(finishedJob)).toMatch(
       /^Queued 12 Mar, \d\d:\d\d\nStarted 12 Mar, \d\d:\d\d\nEnded 12 Mar, \d\d:\d\d$/,
     );
+  });
+});
+
+describe('jobSubject', () => {
+  it('reads each kind before the issue', () => {
+    expect(kindJobs.map(jobSubject)).toEqual([
+      'Build Lost filter (#50)',
+      'Fix Lost filter (#50)',
+      'Answer and fix Lost filter (#50)',
+      'Answer and build Lost filter (#50)',
+      'Changes on #7 for Lost filter (#50)',
+    ]);
+  });
+
+  it('reads the number alone without a collected title', () => {
+    expect(
+      kindJobs.map((item) =>
+        jobSubject({ ...item, issue: { number: 50, title: null } }),
+      ),
+    ).toEqual([
+      'Build #50',
+      'Fix #50',
+      'Answer and fix #50',
+      'Answer and build #50',
+      'Changes on #7 for #50',
+    ]);
+  });
+
+  it('answers and builds an issue of no known kind', () => {
+    expect(
+      jobAction({ kind: 'answer', issueKind: null, pullRequest: null }),
+    ).toBe('Answer and build');
   });
 });

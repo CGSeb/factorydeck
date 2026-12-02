@@ -27,6 +27,7 @@ describe('POST /api/jobs', () => {
       project: 'shop',
       projectName: 'shop',
       issue: { number: 12, title: 'Add a filter' },
+      issueKind: 'feature',
       agent: 'codex',
       kind: 'build',
       runsOn: [],

@@ -1,3 +1,4 @@
+import { isIssueKind } from '../git-host/kind.ts';
 import { JOB_KINDS, type WaitingFor } from '../runners/job-types.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -12,9 +13,10 @@ function isTextList(value: unknown): value is string[] {
 }
 
 export function hasKindFields(value: Record<string, unknown>): boolean {
-  const { commentUrl, pullRequest } = value;
+  const { commentUrl, pullRequest, issueKind } = value;
   return (
     (JOB_KINDS as readonly unknown[]).includes(value['kind']) &&
+    (issueKind === null || isIssueKind(issueKind)) &&
     isTextList(value['runsOn']) &&
     typeof value['auto'] === 'boolean' &&
     (commentUrl === null || typeof commentUrl === 'string') &&

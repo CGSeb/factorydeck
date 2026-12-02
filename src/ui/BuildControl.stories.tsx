@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { IssueJob } from '../runners/job-types.ts';
+import type { IssueAction } from './issue-build.ts';
 import type { BuildIssue } from './build-api.ts';
 import {
   BuildControl,
@@ -10,9 +11,12 @@ import {
   type BuildVariant,
 } from './BuildControl.tsx';
 import {
+  ANSWERING_JOB,
   CANCELLING_JOB,
+  FIXING_JOB,
   HAS_JOB,
   QUEUED_JOB,
+  REVISING_JOB,
   RUNNING_JOB,
   queuedAnswer,
 } from './build-fixtures.ts';
@@ -27,12 +31,12 @@ function noReload(): void {
 function BuildHarness({
   buildIssue,
   job,
-  buildable,
+  action,
   variant,
 }: {
   buildIssue: BuildIssue;
   job: IssueJob | null;
-  buildable: boolean;
+  action: IssueAction | null;
   variant: BuildVariant;
 }): ReactElement {
   const builds = useBuilds(buildIssue, job, noReload);
@@ -41,7 +45,7 @@ function BuildHarness({
       <BuildControl
         issue={ISSUE}
         job={job}
-        buildable={buildable}
+        action={action}
         builds={builds}
         variant={variant}
       />
@@ -63,7 +67,7 @@ const meta = {
   args: {
     buildIssue: fn<BuildIssue>((key) => Promise.resolve(queuedAnswer(key))),
     job: null,
-    buildable: true,
+    action: 'build',
     variant: 'page',
   },
 } satisfies Meta<typeof BuildHarness>;
@@ -99,6 +103,32 @@ export const CardButton: Story = {
   },
 };
 
+export const FixPageButton: Story = {
+  name: 'Fix button on a page',
+  args: { action: 'fix' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Fix' }));
+    await expect(args.buildIssue).toHaveBeenCalledWith(ISSUE);
+    await expect(
+      await canvas.findByRole('link', { name: 'Queued' }),
+    ).toHaveAttribute('href', '/jobs/160');
+  },
+};
+
+export const FixCardButton: Story = {
+  name: 'Fix button on a card',
+  args: { action: 'fix', variant: 'card' },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Fix bug #60' }));
+    await expect(args.buildIssue).toHaveBeenCalledWith(ISSUE);
+    await expect(
+      await canvas.findByRole('link', { name: 'Queued job of issue #60' }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const Queuing: Story = {
   name: 'Queuing…',
   args: { buildIssue: fn<BuildIssue>(() => new Promise(() => undefined)) },
@@ -111,7 +141,7 @@ export const Queuing: Story = {
 };
 
 export const Queued: Story = {
-  args: { job: QUEUED_JOB, buildable: false },
+  args: { job: QUEUED_JOB, action: null },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'Queued' });
     await expect(link).toHaveAttribute('href', '/jobs/31');
@@ -120,16 +150,40 @@ export const Queued: Story = {
 };
 
 export const Building: Story = {
-  args: { job: RUNNING_JOB, buildable: false },
+  args: { job: RUNNING_JOB, action: null },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'Building' });
     await expect(link).toHaveAttribute('data-tone', 'info');
   },
 };
 
+export const Fixing: Story = {
+  args: { job: FIXING_JOB, action: null },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Fixing' });
+    await expect(link).toHaveAttribute('data-tone', 'info');
+  },
+};
+
+export const Answering: Story = {
+  args: { job: ANSWERING_JOB, action: null },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Answering' });
+    await expect(link).toHaveAttribute('data-tone', 'info');
+  },
+};
+
+export const Revising: Story = {
+  args: { job: REVISING_JOB, action: null },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Revising' });
+    await expect(link).toHaveAttribute('data-tone', 'info');
+  },
+};
+
 export const Cancelling: Story = {
   name: 'Cancelling…',
-  args: { job: CANCELLING_JOB, buildable: false },
+  args: { job: CANCELLING_JOB, action: null },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', {
       name: 'Cancelling…',
@@ -159,12 +213,20 @@ export const SameSize: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
       {(['page', 'card'] as const).map((variant) =>
-        [null, QUEUED_JOB, RUNNING_JOB, CANCELLING_JOB].map((job) => (
+        [
+          null,
+          QUEUED_JOB,
+          RUNNING_JOB,
+          FIXING_JOB,
+          ANSWERING_JOB,
+          REVISING_JOB,
+          CANCELLING_JOB,
+        ].map((job) => (
           <BuildHarness
             key={`${variant} ${String(job?.id)}`}
             buildIssue={fn<BuildIssue>()}
             job={job}
-            buildable
+            action="build"
             variant={variant}
           />
         )),

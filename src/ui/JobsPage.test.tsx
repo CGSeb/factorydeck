@@ -89,16 +89,16 @@ describe('JobsPage refresh', () => {
     show(load);
     await flush();
     expect(
-      screen.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      screen.getByRole('link', { name: 'Build Export the board as CSV (#41)' }),
     ).toBeTruthy();
     await flush(5000);
     expect(
-      screen.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      screen.getByRole('link', { name: 'Build Export the board as CSV (#41)' }),
     ).toBeTruthy();
     await flush(10_000);
     await flush(10_000);
     expect(
-      screen.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      screen.getByRole('link', { name: 'Build Export the board as CSV (#41)' }),
     ).toBeTruthy();
     expect(screen.queryByText(/Database unreachable/)).toBeNull();
   });
@@ -111,7 +111,7 @@ describe('JobsPage refresh', () => {
     show(load);
     await flush();
     expect(
-      screen.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      screen.getByRole('link', { name: 'Build Export the board as CSV (#41)' }),
     ).toBeTruthy();
     await act(async () => {
       screen.getByRole('button', { name: /^Ended/ }).click();

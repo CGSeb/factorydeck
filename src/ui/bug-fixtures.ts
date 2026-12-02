@@ -50,6 +50,7 @@ export function bugRow(
     tokens,
     tokenCounts: splitTokens(tokens),
     costUsd: tokens === 0 ? 0 : tokens / 1_000_000,
+    job: null,
     ...extra,
   };
 }

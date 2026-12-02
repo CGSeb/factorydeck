@@ -4,7 +4,7 @@ What is queued, what each runner is building right now and how the last jobs end
 
 ## Where jobs come from
 
-A job is queued by pressing `Build` on a buildable issue: on its [issue page](features.md#build-from-the-issue-page), or on its card in the `Ready` column of the [overview board](overview.md#build-from-the-board). An issue with a queued or running job shows, on its page and its card, a link to its job: `Queued`, `Building` or `Cancelling…`. The board and the issue page read it from the `job` field of [the features API](features.md#api); once the job ends, they show no badge of it and the issue can be built again.
+A job is queued by pressing `Build` on a buildable issue, or `Fix` on a ready bug: on its [issue page](features.md#build-from-the-issue-page) (a bug's at its latest version), or on its card in the `Ready` column of the [overview board](overview.md#build-from-the-board). A bug's job is a `fix`, any other a `build`. An issue with a queued or running job shows, on its page, its card and its row of [`/bugs`](bugs.md#columns), a link to its job: `Queued`, `Cancelling…`, or while it runs, by the job's `kind`, `Building` (`build`), `Fixing` (`fix`), `Answering` (`answer`) or `Revising` (`changes`). The board and the issue page read it from the `job` field of [the features API](features.md#api), `/bugs` from that of [the bugs API](bugs.md#api); once the job ends, they show no badge of it and the issue can be built or fixed again.
 
 ## Where it is
 
@@ -29,7 +29,7 @@ Between the pills and the table, while at least one job of the selected projects
 
 The table lists the 200 most recently queued jobs of the selected projects and state, latest first; it scrolls inside its box on a narrow screen. Its columns:
 
-- `Issue`: `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected. It links to `/jobs/<id>`, [the job's page](#the-job-page). Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
+- `Issue`: what the job does, then `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected: `Build <title> (#<n>)` for a `build` job, `Fix <title> (#<n>)` for `fix`, `Answer and fix <title> (#<n>)` for `answer` when the job's [`issueKind`](runners.md#the-routes) is `bug` and `Answer and build <title> (#<n>)` otherwise, `Changes on #<p> for <title> (#<n>)` for `changes`, where `<p>` is the job's `pullRequest` (`Build #<n>`, `Changes on #<p> for #<n>`… without a title). The whole text is one link to `/jobs/<id>`, [the job's page](#the-job-page), and wraps when long. Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
   - for a running job, the last action its agent reported, nothing before its first one;
   - for a failed or cancelled job, why it failed or who cancelled it;
   - for a queued or finished job, nothing.
@@ -69,7 +69,7 @@ The list reloads every 5 seconds while a job of the selected projects is queued 
 ### Header
 
 - The back link `← Jobs` opens `/jobs` with the [project select](navigation.md#project-select). Choosing a project on the job page opens `/jobs` with that project.
-- The title reads `Build <title> (#<n>)`, or `Build #<n>` when the issue's title was not collected. `<title> (#<n>)` links to the issue's page, `/features/<n>?project=<slug>` (a bug's page opens from there).
+- The title reads what the job does, as in the `Issue` column of the [table](#the-table): `Build <title> (#<n>)`, `Fix <title> (#<n>)`, `Answer and fix <title> (#<n>)` or `Answer and build <title> (#<n>)`, `Changes on #<p> for <title> (#<n>)`, with `#<n>` in place of `<title> (#<n>)` when the issue's title was not collected. Only `<title> (#<n>)` (or `#<n>`) links, to the issue's page, `/features/<n>?project=<slug>` (a bug's page opens from there); the words before it, `#<p>` included, are plain text. `issueKind` is read at each request, so a relabel on the git host changes the `answer` wording at the next collection.
 - Under it: the state badge, as on the [table](#the-table) (`Queued`, `Running`, `Cancelling…`, `Finished`, `Failed`, `Cancelled`), then `<agent> · <project name> · started by <name> · <time>`. `<agent>` reads like the agent tags (`Claude Code`, `Codex`); `started by` names the account that created the job, `started by —` once that account is deleted, and stays the creator after Run again. `<time>` is when the job was created, as relative activity (`just now`, `12 min ago`, `Today, 14:05`, then a date), with the exact date and time in a tooltip.
 - `Finished` means the agent exited with code 0, not that the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened.
 
