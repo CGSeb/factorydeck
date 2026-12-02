@@ -12,6 +12,7 @@ import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
+import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
@@ -124,6 +125,7 @@ function accountSources(
         storeBatch(db, batch, sender, { lockWaitMs: harness.lockWaitMs }),
       offsets: (fileKeys) => readOffsets(db, fileKeys),
       runners: runnerHeartbeats(db, () => harness.clock),
+      runnerRuns: runnerRuns(db, () => harness.clock),
     },
   };
 }

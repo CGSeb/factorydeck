@@ -20,7 +20,12 @@ describe('the first heartbeat of a connection', () => {
     const response = await t.beat(token, LATER_BEAT);
     expect(await answer(response)).toEqual({
       status: 200,
-      body: { runnerId: await t.runnerId(), heartbeatSeconds: 30 },
+      body: {
+        runnerId: await t.runnerId(),
+        heartbeatSeconds: 30,
+        cancel: [],
+        drop: [],
+      },
     });
     expect(await t.runners()).toEqual([
       {

@@ -7,6 +7,10 @@ const MAX_VERSION = 40;
 const MAX_AGENTS = 10;
 const MAX_LABELS = 20;
 const MAX_SLOTS = 16;
+const MAX_RUNS = 16;
+const MAX_RUN_ID = Number.MAX_SAFE_INTEGER;
+export const INSTANCE_ERROR =
+  'Instance must be 16 to 64 letters, digits, - or _';
 
 export interface Heartbeat {
   instance: string;
@@ -15,6 +19,7 @@ export interface Heartbeat {
   agents: string[];
   labels: string[];
   slots: number;
+  runs: number[];
 }
 
 export type HeartbeatField = keyof Heartbeat;
@@ -64,16 +69,50 @@ function isSlotCount(value: unknown): value is number {
   );
 }
 
+export function isInstance(value: unknown): value is string {
+  return typeof value === 'string' && INSTANCE.test(value);
+}
+
+function runIds(value: unknown): number[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_RUNS) return undefined;
+  const found = new Set<number>();
+  for (const item of value as unknown[]) {
+    if (
+      typeof item !== 'number' ||
+      !Number.isInteger(item) ||
+      item < 1 ||
+      item > MAX_RUN_ID
+    ) {
+      return undefined;
+    }
+    found.add(item);
+  }
+  return [...found];
+}
+
+function capacityOf(
+  body: Record<string, unknown>,
+):
+  { runs: number[]; slots: number } | { error: string; field: HeartbeatField } {
+  const { runs: listed = [], slots } = body;
+  const runs = runIds(listed);
+  if (runs === undefined) {
+    return { error: 'Runs must be a list of run ids', field: 'runs' };
+  }
+  if (!isSlotCount(slots)) {
+    return {
+      error: 'Slots must be a whole number from 1 to 16',
+      field: 'slots',
+    };
+  }
+  return { runs, slots };
+}
+
 export function checkHeartbeat(
   body: Record<string, unknown>,
 ): CheckedHeartbeat {
   const { instance, start = false, version, agents, labels = [] } = body;
-  if (typeof instance !== 'string' || !INSTANCE.test(instance)) {
-    return refused(
-      'instance',
-      'Instance must be 16 to 64 letters, digits, - or _',
-    );
-  }
+  if (!isInstance(instance)) return refused('instance', INSTANCE_ERROR);
   if (typeof start !== 'boolean') {
     return refused('start', 'Start must be true or false');
   }
@@ -92,10 +131,9 @@ export function checkHeartbeat(
       'Labels must be at most 20 names of letters, digits, ., _ or -',
     );
   }
-  const { slots } = body;
-  if (!isSlotCount(slots)) {
-    return refused('slots', 'Slots must be a whole number from 1 to 16');
-  }
+  const capacity = capacityOf(body);
+  if ('field' in capacity) return { ok: false, ...capacity };
+  const { runs, slots } = capacity;
   return {
     ok: true,
     heartbeat: {
@@ -105,6 +143,7 @@ export function checkHeartbeat(
       agents: agentNames,
       labels: labelNames.toSorted(),
       slots,
+      runs,
     },
   };
 }

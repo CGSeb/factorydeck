@@ -1,6 +1,6 @@
 # Runners and jobs
 
-A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the route a runner calls, the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again; jobs are not shown on screen yet.
+A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the routes a runner calls (its [heartbeat](#the-heartbeat) and [the runner protocol](#the-runner-protocol) that takes jobs and reports them), the [Runners page](#the-runners-page) and the routes that queue, cancel and run jobs again; jobs are not shown on screen yet.
 
 ## Starting a runner
 
@@ -66,9 +66,13 @@ The removal is one conditional delete, taken after a lock on the runner's row: t
 
 ## The heartbeat
 
-`POST /api/cli/runner/heartbeat`, with the token of a CLI connection, records the runner of that connection and answers `200` `{ "runnerId": <id>, "heartbeatSeconds": 30 }`, the number of seconds until the next heartbeat. It counts as a use of the connection.
+`POST /api/cli/runner/heartbeat`, with the token of a CLI connection, records the runner of that connection and answers `200` `{ "runnerId": <id>, "heartbeatSeconds": 30, "cancel": [<run id>, …], "drop": [<run id>, …] }`, where `heartbeatSeconds` is the number of seconds until the next heartbeat. It counts as a use of the connection.
 
-The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "agents": ["claude-code", …], "labels": ["gpu", …], "slots": <n> }`. A runner process sends `"start": true` on its heartbeats until the first one that answers `200`, and no `start` after that.
+The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "agents": ["claude-code", …], "labels": ["gpu", …], "slots": <n>, "runs": [<run id>, …] }`. A runner process sends `"start": true` on its heartbeats until the first one that answers `200`, and no `start` after that. `runs` lists the runs the runner is executing:
+
+- each listed run that belongs to this runner and has not ended gets its [lease](#the-lease) renewed to now + 10 minutes;
+- `cancel` lists, by id, every run of this runner that has not ended and whose job has a cancel requested, listed or not: the runner stops it and completes it as `cancelled`;
+- `drop` lists, by id, the listed runs that are not this runner's, have ended or no longer exist (removing a project deletes its runs): the runner stops them without reporting.
 
 - **The first heartbeat** of a connection creates its runner, named after the connection's machine, with `started_at` and `last_seen_at` set to now, whatever its `start`.
 - **A later heartbeat** with the stored `instance` updates `version`, `agents`, `labels`, `slots` and `last_seen_at`.
@@ -85,6 +89,7 @@ The body is checked in this order; the first failure answers `400` `{ "error": "
 | `version`  | A string of 1 to 40 characters once trimmed, without a NUL character.                                                                                                                         | `Version is required`                                           |
 | `agents`   | A list, possibly empty, of at most 10 names of 1 to 40 characters from `a-z 0-9 -` once trimmed and lower-cased. Required. A name listed twice is kept once, at its first place.              | `Agents must be a list of agent names`                          |
 | `labels`   | Missing means none; else a list of at most 20 names matching `[a-z0-9][a-z0-9._-]{0,39}` once trimmed and lower-cased. A name listed twice is kept once; they are stored sorted by code unit. | `Labels must be at most 20 names of letters, digits, ., _ or -` |
+| `runs`     | Missing means none; else a list of at most 16 positive whole numbers. An id listed twice is kept once.                                                                                        | `Runs must be a list of run ids`                                |
 | `slots`    | A whole number from 1 to 16.                                                                                                                                                                  | `Slots must be a whole number from 1 to 16`                     |
 
 Unknown fields are ignored, so later CLI versions can add some. A body that is valid JSON but not an object, malformed JSON or an empty body counts as `{}` and fails on `instance`.
@@ -194,3 +199,67 @@ An ended job answers `409` `{ "error": "This job has already ended" }`, an unkno
 When a manager [changes a project's remote](projects.md#what-changing-the-remote-does), in the same transaction, its queued jobs become `cancelled` with `finished_at` now and `failure` `The project's remote changed`, and its running jobs get a cancel with no account and the reason `The project's remote changed`, which becomes their `failure` when their run ends. A person's cancel has no reason.
 
 Deactivating an account changes none of its jobs. [Removing a project](data.md#removing-a-project) deletes its jobs, which then answer `Job not found`.
+
+## The runner protocol
+
+A runner takes the next job of the queue, reports what its agent does and says how it ended. It never receives a command or a prompt from the instance: only the project, the issue number and the agent; it builds the command itself. The instance checks that a run belongs to the runner through the CLI connection of the token.
+
+Every route below takes the token of a CLI connection and starts with the shared answers of every `/api/cli/` route: `413` `{ "error": "Body too large" }` for a body over 1 MB, `415` for a body that is not JSON, `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable, `401` `{ "error": "Run factorydeck login" }` for a missing or refused token. Unknown fields are ignored. A run id in a path that is not a positive whole number counts as an unknown run.
+
+### Claiming a job
+
+`POST /api/cli/runner/claim` with `{ "instance": "<id>", "exclude": ["<project slug>", …] }`. After the shared answers, the first failing check answers:
+
+1. `400` `{ "error": "Instance must be 16 to 64 letters, digits, - or _", "field": "instance" }`, the heartbeat's rule; then `400` `{ "error": "Exclude must be a list of project slugs", "field": "exclude" }` when `exclude` is given and is not a list of at most 16 strings. A missing `exclude` means none; slugs match exactly, and unknown ones are ignored.
+2. `409` `{ "error": "Send a heartbeat first" }` when the connection has no runner.
+3. `409` `{ "error": "This runner was restarted elsewhere" }` when `instance` is not the runner's stored instance.
+
+Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose agent is among the `agents` of its last heartbeat and whose project is not excluded, whatever its issue's state now. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
+
+```
+{ "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent" } }
+```
+
+where `remote` is the project's normalised remote (`github.com/owner/repo`). Otherwise it answers `204` with no body. The claim locks the runner's row, and a job is taken by one claim only: two runners claiming together never get the same job, and claims sent together by one runner never exceed its slots. A claim is not a sign of life: a not-responding runner whose instance matches may claim, and only the heartbeat sets `last_seen_at`.
+
+### Reporting events
+
+`POST /api/cli/runner/runs/<id>/events` with `{ "events": [{ "sequence", "time", "kind", "message" }, …] }` stores the events of a run in order and answers `200` `{ "cursor": <n> }`, the highest stored sequence. After the shared answers, the first failing check answers:
+
+1. `404` `{ "error": "Run not found" }` for a run that is not this runner's; `409` `{ "error": "This run has ended" }` for an ended run.
+2. `413` `{ "error": "Batch too large", "limit": "events" }` for more than 128 events, then `413` `{ "error": "Batch too large", "limit": "bytes" }` for a request body over 400 KB (409,600 bytes).
+3. `400` `{ "error": "Invalid event" }` when `events` is missing or not a list, an event's `kind` is not `text`, `action`, `failure`, `notice` or `summary`, its `message` is not a string, is over 4000 characters or holds the NUL character, its `sequence` is not a whole number from 1 to 2,147,483,647, the sequences of the batch are not strictly increasing, or its `time` is not an ISO 8601 time with `Z` or an offset.
+4. `409` `{ "error": "Event <n> differs from the stored one" }` when an event whose sequence is already stored has another kind or message (one with the same kind and message is accepted again); `409` `{ "error": "Events after <cursor> are missing" }` when a sequence leaves a gap after the stored ones.
+
+A batch is stored whole or not at all. An empty `events` answers `200` with the current cursor. Messages are stored as received: the runner masks secrets and removes NUL characters before sending.
+
+**Recording cap.** A run records at most 5 MB (5,242,880 UTF-8 bytes) of messages. An event is stored while the run's recorded bytes plus the bytes of its message stay within that; the first event that would go over is stored instead, at its sequence and time, as a `notice` event `Recording stopped after 5 MB. The run goes on.` (whose bytes count too), and the run's recording stops. From then on, events are accepted without being stored and without the repeat, conflict and gap checks, and the cursor answered is the highest of the stored sequences and the sequences of the batch.
+
+### Completing a run
+
+`POST /api/cli/runner/runs/<id>/complete` with `{ "outcome": "succeeded" | "failed" | "cancelled" | "idle", "exitCode": <n> | null, "result": <text> | null, "failure": <text> | null }`. A missing `exitCode`, `result` or `failure` means `null`. After the shared answers, the first failing check answers:
+
+1. `404` `{ "error": "Run not found" }` for a run that is not this runner's.
+2. `400` `{ "error": "Invalid completion" }` for an unknown outcome, an `exitCode` that is not a whole number, or a `result` or `failure` that is not text or holds the NUL character.
+3. For a run that has already ended: `200` changing nothing when its outcome and exit code are the ones sent, else `409` `{ "error": "This run has ended" }` (a run the lease ended as `lost` included).
+
+Otherwise it ends the run (`ended_at` now, its outcome and exit code) and its job, with `finished_at` now, and answers `200` `{}`:
+
+| Outcome     | Job state   | Job `failure`                                                                        |
+| ----------- | ----------- | ------------------------------------------------------------------------------------ |
+| `succeeded` | `succeeded` | none                                                                                 |
+| `failed`    | `failed`    | the `failure` sent, cut to 500 characters                                            |
+| `idle`      | `failed`    | `No output for 30 minutes`                                                           |
+| `cancelled` | `cancelled` | its [cancel text](#jobs) when a cancel was requested, else `Cancelled on the runner` |
+
+The job's `result` is the `result` sent, cut to 4000 characters, whatever the outcome. The runner's outcome wins over a cancel requested meanwhile: a run that succeeded makes its job `succeeded`.
+
+### The lease
+
+Every run has a lease, set to 10 minutes after the claim and renewed to now + 10 minutes by each heartbeat that lists it. Every minute, the instance ends each run that has not ended and whose lease has passed: outcome `lost`, and its job `failed` with `Runner <runner name> stopped responding`, or `cancelled` with its [cancel text](#jobs) when a cancel was requested on it (the run stays `lost`). No job is run again automatically. A run whose runner was deleted with its CLI connection ends this way too, under the name it kept; a claim whose answer was lost on the network leaves a run the runner never lists, which ends `lost` after 10 minutes.
+
+While the database is unreachable the sweep skips that minute. At the start of the instance, and at the first sweep after the database answers again, every lease of a run that has not ended is pushed to at least now + 10 minutes before the sweep, so an outage of the instance does not end the runs of runners that kept working.
+
+### Reading the events of a run
+
+`GET /api/jobs/<id>/runs/<run id>/events?after=<n>`, for any signed-in account like the [job routes](#the-routes), answers `200` `{ "cursor": <n>, "events": [{ "sequence", "time", "kind", "message" }], "ended": <bool> }`: up to 500 events with a sequence above `after` (0 when missing), by sequence. `cursor` is the last sequence answered, or `after` when there is none; `ended` is `true` once the run has ended. The first failing check answers `400` `{ "error": "after must be a whole number" }` when `after` is not a whole number of 0 or more, then `404` `{ "error": "Job not found" }` for an unknown job, then `404` `{ "error": "Run not found" }` for an unknown run or a run of another job; `503` while the database is unreachable.

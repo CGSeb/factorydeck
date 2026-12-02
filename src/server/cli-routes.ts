@@ -7,6 +7,7 @@ import {
   type PendingLogins,
   formatUserCode,
 } from '../cli-login/pending.ts';
+import type { RunnerRuns } from '../runners/protocol.ts';
 import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
 import { RUN_LOGIN, jsonObject } from './cli-body.ts';
@@ -18,6 +19,7 @@ import {
   offsetsRoute,
 } from './ingest-routes.ts';
 import { runnerRoutes } from './runner-routes.ts';
+import { runnerRunRoutes } from './runner-run-routes.ts';
 
 export interface CliSource {
   logins: PendingLogins;
@@ -25,6 +27,7 @@ export interface CliSource {
   ingest?: StoreBatch | undefined;
   offsets?: ReadOffsets | undefined;
   runners?: RecordHeartbeat | undefined;
+  runnerRuns?: RunnerRuns | undefined;
 }
 
 export interface CliEnv {
@@ -151,6 +154,9 @@ export function cliRoutes(
   }
   if (source.runners !== undefined) {
     runnerRoutes(routes, source.runners, context);
+  }
+  if (source.runnerRuns !== undefined) {
+    runnerRunRoutes(routes, source.runnerRuns, context);
   }
   routes.get('/version', (c) => c.json({ parserVersion: PARSER_VERSION }));
   routes.get('/me', (c) => {
