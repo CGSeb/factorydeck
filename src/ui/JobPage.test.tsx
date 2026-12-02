@@ -232,6 +232,51 @@ describe('JobPage', () => {
     expect(calls()).toBe(2);
   });
 
+  it('reloads 5 seconds after a cancel whose answer is an ended job', async () => {
+    const queued = { ...runningJob, state: 'queued' as const, startedAt: null };
+    const { load, calls } = sequence([okView(queued)]);
+    show({
+      loadJob: load,
+      cancelJob: answering({ ...queued, state: 'cancelled' }),
+    });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Cancel job',
+      }),
+    );
+    await flush();
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(calls()).toBe(1);
+    await flush(4900);
+    expect(calls()).toBe(1);
+    await flush(100);
+    expect(calls()).toBe(2);
+  });
+
+  it('keeps the dialog open when the job ends meanwhile', async () => {
+    const { load } = sequence([
+      okView(runningJob, [run(3)]),
+      okView(ended, [{ ...run(3), endedAt: '2026-03-12T09:59:00Z' }]),
+    ]);
+    show({
+      loadJob: load,
+      cancelJob: refusing('This job has already ended'),
+    });
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await flush(5000);
+    expect(screen.getByText('Finished')).toBeTruthy();
+    const dialog = screen.getByRole('dialog', { name: 'Cancel this job?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel job' }));
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'This job has already ended',
+    );
+  });
+
   it('reloads the job at once after a refusal', async () => {
     const { load, calls } = sequence([okView(ended, [failedRun])]);
     show({ loadJob: load, rerunJob: refusing('Issue #43 is closed') });

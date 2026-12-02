@@ -7,6 +7,7 @@ import {
   jobRefreshSeconds,
   selectedTab,
 } from './job-view.ts';
+import { ACTIVE_REFRESH_SECONDS } from './jobs-view.ts';
 import { useRefreshing } from './skills-api.ts';
 
 export interface JobState {
@@ -31,10 +32,7 @@ export function useJob(load: LoadJob, id: number | undefined): JobState {
       if (answeredJob !== undefined && shown?.job.id === answeredJob.id) {
         const next = { ...shown, job: answeredJob };
         last.current = next;
-        return {
-          ...next,
-          refreshSeconds: jobRefreshSeconds(answeredJob, shown.refreshSeconds),
-        };
+        return { ...next, refreshSeconds: ACTIVE_REFRESH_SECONDS };
       }
       const next = await (id === undefined ? NO_REQUEST : load)(id ?? 0);
       if (next === undefined) return undefined;
