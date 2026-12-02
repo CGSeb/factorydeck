@@ -38,6 +38,7 @@ describe('POST /api/features/<n>/answer', () => {
         project: 'shop',
         projectName: 'Shop',
         issue: { number: 12, title: 'Issue 12' },
+        issueKind: 'feature',
         agent: 'codex',
         kind: 'answer',
         runsOn: ['gpu'],
