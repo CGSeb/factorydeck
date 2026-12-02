@@ -3,6 +3,7 @@ import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostProject, job, project } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
 import { jobDetail, listJobs, oneJob } from './job-read.ts';
 import {
@@ -26,7 +27,7 @@ interface Target {
 }
 
 async function issueRefusal(
-  db: Database,
+  db: Transaction,
   target: Target,
   issue: number,
 ): Promise<IssueRefusal | undefined> {
@@ -56,10 +57,18 @@ async function issueRefusal(
     : { status: 'has-job', issue, jobId: open.id };
 }
 
-async function retryingRaces<T>(write: () => Promise<T | 'raced'>): Promise<T> {
+async function lockedWrite<T>(
+  db: Database,
+  write: (tx: Transaction) => Promise<T | 'raced'>,
+): Promise<T> {
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
     try {
-      const result = await write();
+      const result = await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`,
+        );
+        return write(tx);
+      });
       if (result !== 'raced') return result;
     } catch (error) {
       if (errorCode(error) !== UNIQUE_VIOLATION) throw error;
@@ -68,7 +77,7 @@ async function retryingRaces<T>(write: () => Promise<T | 'raced'>): Promise<T> {
   throw new Error('Job write kept racing');
 }
 
-function targetRows(db: Database) {
+function targetRows(db: Transaction) {
   return db
     .select({
       projectId: project.id,
@@ -84,14 +93,14 @@ function create(
   request: { project: string; issue: number; by: number },
   at: Date,
 ): Promise<CreateJobResult> {
-  return retryingRaces(async (): Promise<CreateJobResult | 'raced'> => {
-    const [target] = await targetRows(db).where(
+  return lockedWrite(db, async (tx): Promise<CreateJobResult | 'raced'> => {
+    const [target] = await targetRows(tx).where(
       eq(project.slug, request.project),
     );
     if (target === undefined) return { status: 'no-project' };
-    const refusal = await issueRefusal(db, target, request.issue);
+    const refusal = await issueRefusal(tx, target, request.issue);
     if (refusal !== undefined) return refusal;
-    const [created] = await db
+    const [created] = await tx
       .insert(job)
       .values({
         projectId: target.projectId,
@@ -104,13 +113,13 @@ function create(
       })
       .returning({ id: job.id });
     if (created === undefined) return 'raced';
-    return { status: 'created', job: await oneJob(db, created.id, at) };
+    return { status: 'created', job: await oneJob(tx, created.id, at) };
   });
 }
 
 function rerun(db: Database, id: number, at: Date): Promise<RerunJobResult> {
-  return retryingRaces(async (): Promise<RerunJobResult | 'raced'> => {
-    const [found] = await db
+  return lockedWrite(db, async (tx): Promise<RerunJobResult | 'raced'> => {
+    const [found] = await tx
       .select({
         state: job.state,
         issue: job.issueNumber,
@@ -126,9 +135,9 @@ function rerun(db: Database, id: number, at: Date): Promise<RerunJobResult> {
     if (OPEN_STATES.some((state) => state === found.state)) {
       return { status: 'not-ended' };
     }
-    const refusal = await issueRefusal(db, found, found.issue);
+    const refusal = await issueRefusal(tx, found, found.issue);
     if (refusal !== undefined) return refusal;
-    const [queued] = await db
+    const [queued] = await tx
       .update(job)
       .set({
         state: 'queued',
@@ -144,7 +153,7 @@ function rerun(db: Database, id: number, at: Date): Promise<RerunJobResult> {
       .where(and(eq(job.id, id), inArray(job.state, [...ENDED_STATES])))
       .returning({ id: job.id });
     if (queued === undefined) return 'raced';
-    return { status: 'queued', job: await oneJob(db, queued.id, at) };
+    return { status: 'queued', job: await oneJob(tx, queued.id, at) };
   });
 }
 

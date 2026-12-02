@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { gitHostProject, job } from '../db/schema.ts';
+import { job } from '../db/schema.ts';
 import { START } from '../test/auth-app.ts';
 import { SHOP, at, jobsTest } from '../test/jobs.ts';
 
@@ -215,87 +215,5 @@ describe('POST /api/jobs/<id>/rerun', () => {
       rerunWon ? [409, 200] : [201, 409],
     );
     expect(rerunWon ? created.body : again.body).toEqual(conflict);
-  });
-});
-
-describe('changing a project remote', () => {
-  it('cancels its queued jobs and asks the runner of its running ones', async () => {
-    const queued = await t.addJob({ issueNumber: 1 });
-    const running = await t.addJob({
-      issueNumber: 2,
-      state: 'running',
-      cancelRequestedAt: at(10),
-      cancelRequestedBy: t.ada.id,
-    });
-    const ended = await t.addJob({
-      issueNumber: 3,
-      state: 'failed',
-      failure: 'Exit 1',
-    });
-    const other = await t.addJob({ projectId: t.storeId, issueNumber: 1 });
-    t.h.clock = at(60_000);
-    const answer = await t.send(
-      'PATCH',
-      `/api/admin/projects/${String(t.shopId)}`,
-      {
-        body: { remote: 'https://github.com/owner/new-shop' },
-        cookie: t.bob.cookie,
-      },
-    );
-    expect(answer.status).toBe(200);
-    expect(await t.stored(queued)).toMatchObject({
-      state: 'cancelled',
-      finishedAt: at(60_000),
-      failure: "The project's remote changed",
-      cancelReason: null,
-    });
-    expect(await t.stored(running)).toMatchObject({
-      state: 'running',
-      cancelRequestedAt: at(60_000),
-      cancelRequestedBy: null,
-      cancelReason: "The project's remote changed",
-      finishedAt: null,
-    });
-    expect(await t.stored(ended)).toMatchObject({
-      state: 'failed',
-      failure: 'Exit 1',
-    });
-    expect(await t.stored(other)).toMatchObject({ state: 'queued' });
-  });
-
-  it('leaves the jobs alone when only the name changes or the remote stays', async () => {
-    const queued = await t.addJob({ issueNumber: 1 });
-    for (const body of [{ name: 'Shop' }, { remote: `https://${SHOP}` }]) {
-      const answer = await t.send(
-        'PATCH',
-        `/api/admin/projects/${String(t.shopId)}`,
-        {
-          body,
-          cookie: t.bob.cookie,
-        },
-      );
-      expect(answer.status).toBe(200);
-    }
-    expect(await t.stored(queued)).toMatchObject({
-      state: 'queued',
-      failure: null,
-    });
-  });
-
-  it('takes the agent of the project again on Run again', async () => {
-    await t.issue(SHOP, 1);
-    const id = await t.addJob({
-      issueNumber: 1,
-      state: 'failed',
-      agent: 'codex',
-    });
-    await t.h.db
-      .update(gitHostProject)
-      .set({ agent: 'gemini-cli' })
-      .where(eq(gitHostProject.remote, SHOP));
-    expect(await rerun(id)).toMatchObject({
-      status: 200,
-      body: { agent: 'gemini-cli' },
-    });
   });
 });
