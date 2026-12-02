@@ -8,10 +8,13 @@ on:
       - 'cli/**'
       - 'src/cli-ingest/**'
       - '.github/workflows/release-cli.yml'
+      - 'Dockerfile.runner'
+      - '.dockerignore'
+      - 'deploy/runner/**'
   workflow_dispatch:
     inputs:
       dry-run:
-        description: Check and pack the CLI without publishing it to npm
+        description: Check and pack the CLI and build the runner image without publishing them
         type: boolean
         default: true
 
@@ -121,3 +124,48 @@ jobs:
         run: npm publish --provenance --access public --tag "$DIST_TAG"
         env:
           DIST_TAG: ${{ steps.release.outputs.dist-tag }}
+
+  runner-image:
+    name: Runner image
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUBLISH: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry-run)) }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check the tag and the version
+        id: release
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            node scripts/release-image.ts --runner --tag "$TAG" --publish
+          else
+            node scripts/release-image.ts --runner --tag "$TAG"
+          fi
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile.runner
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.release.outputs.tags }}
+          build-args: VERSION=${{ steps.release.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
