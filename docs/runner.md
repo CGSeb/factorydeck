@@ -25,7 +25,7 @@ curl -fsSLo .env https://raw.githubusercontent.com/CGSeb/factorydeck/main/deploy
 | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
 | `FACTORYDECK_URL`            | Yes      | The address of your instance, such as `https://deck.example.test`.                                       |
 | `FACTORYDECK_RUNNER_NAME`    | No       | The container's hostname, hence the runner's name on the Runners page. Empty means `factorydeck-runner`. |
-| `FACTORYDECK_RUNNER_VERSION` | No       | The image version to run, such as `2.1.0`. Empty means `latest`.                                         |
+| `FACTORYDECK_RUNNER_VERSION` | No       | The image version to run, such as `2.2.0`. Empty means `latest`.                                         |
 
 The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `latest` for a stable version, `<version>` only for a pre-release.
 
@@ -167,7 +167,7 @@ Mounting the host's Docker socket (`/var/run/docker.sock`) instead would work to
 The image holds Node only. A project whose checks need another toolchain gets it from an image built on top of the runner's:
 
 ```dockerfile
-FROM ghcr.io/cgseb/factorydeck-runner:2.1.0
+FROM ghcr.io/cgseb/factorydeck-runner:2.2.0
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
