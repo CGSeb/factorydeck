@@ -1,3 +1,5 @@
+import { chmod, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { gitHostProject, project } from '../db/schema.ts';
@@ -219,6 +221,38 @@ describe('GET /api/features/<n>/questions', () => {
       });
     },
   );
+
+  it('shares one time budget across every page of comments', async () => {
+    await t.waiting(SHOP, 12);
+    const full = Array.from({ length: 100 }, (_, index) =>
+      githubComment(index + 1, '2026-03-12T08:00:00Z', 'old'),
+    );
+    await t.fake.answer(SHOP_PAGE(1), { status: 200, body: full });
+    await t.fake.answer(SHOP_PAGE(2), { status: 200, body: [] });
+    const slow = join(t.fake.folder, 'slow-gh');
+    await writeFile(
+      slow,
+      `#!/bin/sh\nsleep 0.8\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
+    );
+    await chmod(slow, 0o755);
+    t.h.hostCliOptions = {
+      ...t.h.hostCliOptions,
+      commands: { github: slow },
+      timeoutMs: 1500,
+    };
+    expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
+      status: 502,
+      body: { error: 'Could not reach github.com' },
+    });
+    t.h.hostCliOptions = { ...t.h.hostCliOptions, timeoutMs: 4000 };
+    expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
+      status: 200,
+      body: {
+        questions: expect.objectContaining({ body: 'old' }) as unknown,
+        gitHost: 'github',
+      },
+    });
+  });
 
   it('names a missing CLI', async () => {
     await t.waiting(SHOP, 12);
