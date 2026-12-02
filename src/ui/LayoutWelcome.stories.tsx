@@ -31,6 +31,7 @@ const OPEN_PATHS = [
   '/projects',
   '/projects/example-app',
   '/account/cli',
+  '/runners',
 ];
 
 function Walk(): ReactElement {

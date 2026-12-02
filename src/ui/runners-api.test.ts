@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { runnerRemover, runnersLoader } from './runners-api.ts';
+import { quietRunner, someRunners } from './runners-fixtures.ts';
+import { removable, runnersSummary, slotsText } from './runners-view.ts';
+import { opensUnderWelcome } from './welcome-routes.ts';
+import { sectionLinks } from './section-links.ts';
+
+function answering(status: number, body?: unknown) {
+  const calls: { path: string; method: string }[] = [];
+  const fetchImpl: typeof fetch = (input, init) => {
+    calls.push({
+      path: typeof input === 'string' ? input : '',
+      method: init?.method ?? 'GET',
+    });
+    return Promise.resolve(
+      new Response(body === undefined ? null : JSON.stringify(body), {
+        status,
+      }),
+    );
+  };
+  return { fetchImpl, calls };
+}
+
+function failing(): typeof fetch {
+  return () => Promise.reject(new TypeError('offline'));
+}
+
+describe('runnersLoader', () => {
+  it('reads the runners', async () => {
+    const body = { status: 'ok', refreshSeconds: 10, runners: someRunners };
+    const { fetchImpl, calls } = answering(200, body);
+    expect(await runnersLoader(fetchImpl)()).toEqual(body);
+    expect(calls).toEqual([{ path: '/api/runners', method: 'GET' }]);
+  });
+
+  it('reads an unreachable database', async () => {
+    const { fetchImpl } = answering(503, {
+      status: 'unreachable',
+      refreshSeconds: 10,
+    });
+    expect(await runnersLoader(fetchImpl)()).toEqual({
+      status: 'unreachable',
+      refreshSeconds: 10,
+    });
+  });
+
+  it.each([
+    ['another status', answering(500, { error: 'Boom' }).fetchImpl],
+    [
+      'a malformed runner',
+      answering(200, {
+        status: 'ok',
+        refreshSeconds: 10,
+        runners: [{ ...quietRunner, agents: 'codex' }],
+      }).fetchImpl,
+    ],
+    ['no answer', failing()],
+  ])('gives nothing on %s', async (_case, fetchImpl) => {
+    expect(await runnersLoader(fetchImpl)()).toBeUndefined();
+  });
+});
+
+describe('runnerRemover', () => {
+  it.each([204, 404])('counts %i as removed', async (status) => {
+    const { fetchImpl, calls } = answering(
+      status,
+      status === 404 ? { error: 'Runner not found' } : undefined,
+    );
+    expect(await runnerRemover(fetchImpl)(2)).toEqual({ status: 'removed' });
+    expect(calls).toEqual([{ path: '/api/runners/2', method: 'DELETE' }]);
+  });
+
+  it('gives the message of a 409', async () => {
+    const { fetchImpl } = answering(409, { error: 'old-box is online' });
+    expect(await runnerRemover(fetchImpl)(2)).toEqual({
+      status: 'failed',
+      message: 'old-box is online',
+    });
+  });
+
+  it('says the database is unreachable on a 503', async () => {
+    const { fetchImpl } = answering(503, {
+      status: 'unreachable',
+      refreshSeconds: 10,
+    });
+    expect(await runnerRemover(fetchImpl)(2)).toEqual({
+      status: 'failed',
+      message: DATABASE_UNREACHABLE,
+    });
+  });
+
+  it('says the server could not be reached without an answer or a message', async () => {
+    expect(await runnerRemover(failing())(2)).toEqual({
+      status: 'failed',
+      message: SERVER_UNREACHABLE,
+    });
+    expect(await runnerRemover(answering(500).fetchImpl)(2)).toEqual({
+      status: 'failed',
+      message: SERVER_UNREACHABLE,
+    });
+  });
+});
+
+describe('runners view', () => {
+  it('counts the online runners and all of them', () => {
+    expect(runnersSummary(someRunners)).toBe('2 online · 5 runners');
+    expect(runnersSummary([quietRunner])).toBe('0 online · 1 runner');
+    expect(runnersSummary([])).toBe('0 online · 0 runners');
+  });
+
+  it('shows the busy runs as they are, even above the slots', () => {
+    expect(slotsText({ ...quietRunner, busy: 2, slots: 1 })).toBe('2 / 1');
+  });
+
+  it('offers Remove only to a not-responding runner without a run', () => {
+    expect(removable(quietRunner)).toBe(true);
+    expect(removable({ ...quietRunner, busy: 1 })).toBe(false);
+    expect(removable({ ...quietRunner, online: true })).toBe(false);
+  });
+
+  it('opens /runners under the welcome screen and links it after Roles', () => {
+    expect(opensUnderWelcome('/runners')).toBe(true);
+    const labels = sectionLinks('/runners', 'shop', false).map(
+      ({ label }) => label,
+    );
+    expect(labels.slice(-2)).toEqual(['Roles', 'Runners']);
+    expect(
+      sectionLinks('/runners', undefined, false).find(
+        ({ label }) => label === 'Runners',
+      ),
+    ).toMatchObject({ href: '/runners', current: true, icon: 'runners' });
+  });
+});

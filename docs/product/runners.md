@@ -1,6 +1,6 @@
 # Runners and jobs
 
-A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data and the route a runner calls; nothing about them is shown on screen yet.
+A **runner** is a machine whose CLI tells the instance it is alive and ready to run coding agents. A **job** is an issue of a project that the instance hands to a runner to build, with the **runs** that tried it and the **events** each run saw. This page describes how to start a runner, the stored data, the route a runner calls and the [Runners page](#the-runners-page); jobs are not shown on screen yet.
 
 ## Starting a runner
 
@@ -26,6 +26,43 @@ Each [CLI connection](cli.md#cli-connections) has at most one runner, created by
 A runner is **online** while its last heartbeat is less than 90 seconds old by the server's clock, and **not responding** from 90 seconds on.
 
 A runner goes with its connection: a [logout](cli.md#factorydeck-logout-url), a disconnect from the [Team page](accounts.md#cli-connections-of-the-team) or the [CLI connections page](cli.md#the-cli-connections-page), a [deactivation](accounts.md#deactivating-an-account) of the account, or the expiry of the connection deletes it. A runner whose connection is past its 30 days without use counts as deleted from then on, even before the connection is seen and deleted. A runner that was deleted is created again, under the connection's current machine name, by its next heartbeat. The runs it made keep its name.
+
+## The Runners page
+
+`Runners`, in the sidebar after `Roles` for every account (see [Sidebar](navigation.md#sidebar)), opens `/runners`. It shows its content under the [welcome screen](navigation.md#welcome-screen) too. The header reads `Runners` with the summary `<online> online · <total> runners` (`1 runner`; `0 online · 0 runners` with none). The page has no period pills, and the project select changes nothing on it.
+
+A table lists every runner, with no limit; it scrolls inside its box on a narrow screen. Online runners come first, then by name without letter case, then by id. Its columns:
+
+- `Runner`: its name. `Account`: the name of the account of its CLI connection.
+- `State`: `Online` (success tone) or `Not responding` (neutral tone), with `Last seen <relative time>` under it (`just now`, `3 min ago`, `2 h ago`, `5 d ago`) and the exact time in a tooltip.
+- `Agents`: one pill per agent it reports, read like the agent tags of the sessions pages (`Claude Code`, `Codex`, or any other name as stored); `None` when there is none.
+- `Labels`: one pill per label; nothing when there is none.
+- `Slots`: `<busy> / <slots>`, where `<busy>` is the number of its runs that have not ended, shown as it is even above `<slots>` (`2 / 1` just after a restart with fewer slots).
+- `Version`: the CLI version it reports.
+- For a manager, a last column: a not-responding runner with no run under way has a `Remove` button (accessible name `Remove <name>`); other runners have none.
+
+With no runner, the page shows `No runner yet.`, the line `Start one in a container or a virtual machine with:`, then the commands `factorydeck login <address>` and `factorydeck runner start <address>`, each with a `Copy` button like the [install guide](cli.md#the-cli-connections-page)'s, where `<address>` is the address the page is open at.
+
+The page reloads every `refreshSeconds` and keeps its rows while it reloads; it shows `Loading…` until the first answer, and `Database unreachable. Try again in a moment.` while the database does not answer (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
+
+### Removing a runner
+
+`Remove` asks `Remove <name>?` with `It comes back if it asks for work again.` and the buttons `Cancel` and `Remove` (danger). Confirming sends `DELETE /api/runners/<id>`; while it runs, the button reads `Removing…` and the dialog cannot be closed. On `204`, or on `404` (the runner was already gone), the dialog closes, the row leaves the list at once, the summary follows and the page reloads; the focus moves to the `Remove` button of the row that took its place (the new last row when it was the last), or to the page when that row has no `Remove` button or no row is left. Any other answer keeps the dialog open with a message: the API's message on a `409`, `Database unreachable. Try again in a moment.` on a `503`, `Could not reach the server` without an answer.
+
+Removing a runner deletes its row only, not its CLI connection: the machine stays logged in, and its next heartbeat creates it again, with a new id.
+
+### The runners routes
+
+`GET /api/runners`, for any signed-in account, answers `200` `{ "status": "ok", "refreshSeconds": <n>, "runners": [{ "id", "name", "account": { "id", "name" }, "online", "lastSeenAt", "agents", "labels", "slots", "busy", "version" }] }`, in the page's order, and `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable. `online` is computed by the server when it answers; a runner whose connection is past its 30 days is not listed.
+
+`DELETE /api/runners/<id>` answers, checking in this order:
+
+- `403` `{ "error": "Managers only" }` for a dev;
+- `404` `{ "error": "Runner not found" }` for an id that is not a whole number, an unknown runner, or a runner whose connection is past its 30 days;
+- `409` `{ "error": "<name> is online" }`, then `409` `{ "error": "<name> still holds a job" }` when one of its runs has not ended;
+- `204` once deleted; `503` while the database is unreachable.
+
+The removal is one conditional delete, taken after a lock on the runner's row: the row goes only if it is still not responding and has no run that has not ended. When nothing was deleted, the server reads the row again to choose between `404` and each `409`, so a heartbeat or a run started at the same time is never lost.
 
 ## The heartbeat
 

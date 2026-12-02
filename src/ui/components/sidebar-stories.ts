@@ -212,6 +212,7 @@ export const SECTION_PATHS = [
   '/sessions',
   '/skills',
   '/roles',
+  '/runners',
 ];
 
 function NarrowWindow({ children }: { children: ReactNode }): ReactNode {

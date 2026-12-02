@@ -45,6 +45,7 @@ import type { LoadOverview } from './overview-api.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
+import { type RunnersSources, runnersRoute } from './RunnersPage.tsx';
 import type { CreateResetLink, ReadReset, SaveReset } from './reset-api.ts';
 import { resetScreen } from './ResetPage.tsx';
 import { SetupPage } from './SetupPage.tsx';
@@ -91,6 +92,8 @@ export interface AppProps
   loadFlow: LoadFlow;
   loadBugStats: LoadBugStats;
   loadWaiting: LoadWaiting;
+  loadRunners?: RunnersSources['loadRunners'];
+  removeRunner?: RunnersSources['removeRunner'];
   loadSidebar?: LoadSidebar | undefined;
   loadReport?: LoadReport | undefined;
   markReport?: LoadReport | undefined;
@@ -294,6 +297,7 @@ function DashboardRoutes(
           path="roles"
           element={<RolesPage {...props} manager={props.team} />}
         />
+        {runnersRoute(props)}
         {teamRoute(props)}
         {projectsRoute(props)}
         {cliConnectionsRoute(props)}
