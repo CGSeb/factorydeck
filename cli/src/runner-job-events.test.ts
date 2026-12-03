@@ -94,7 +94,7 @@ describe('factorydeck runner start: sending events', () => {
     const ran = await stop(t);
     expect(ran.stderr).toEqual([
       WARNING,
-      '#12 widgets: events refused: Invalid event',
+      '#12 widgets (build): events refused: Invalid event',
     ]);
   });
 
@@ -112,7 +112,7 @@ describe('factorydeck runner start: sending events', () => {
       const ran = await stop(t);
       expect(routesOf(t, completeKey())).toEqual([]);
       expect(ran.stdout.filter((out) => out.startsWith('#12'))).toEqual([
-        '#12 widgets: started',
+        '#12 widgets (build): started',
       ]);
     },
   );

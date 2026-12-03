@@ -23,8 +23,12 @@ const claimSchema = z.object({
     jobId: id,
     attempt: id,
     project: z.object({ slug: z.string().min(1), remote: z.string().min(1) }),
-    issue: id,
+    issue: z.number(),
     agent: z.string().min(1),
+    kind: z.string().optional(),
+    issueKind: z.unknown().optional(),
+    commentUrl: z.unknown().optional(),
+    pullRequest: z.unknown().optional(),
   }),
 });
 
@@ -57,7 +61,9 @@ function claim(runner: Runner): Promise<Answer> {
 
 function claimedRun(body: unknown): ClaimedRun | undefined {
   const parsed = claimSchema.safeParse(body);
-  return parsed.success ? parsed.data.run : undefined;
+  if (!parsed.success) return undefined;
+  const { kind, ...run } = parsed.data.run;
+  return { ...run, kind: kind ?? 'build' };
 }
 
 function refusal(runner: Runner, status: number, body: unknown): void {

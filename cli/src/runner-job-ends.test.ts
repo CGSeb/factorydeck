@@ -39,7 +39,7 @@ describe('factorydeck runner start: how a run ends', () => {
       failure: 'Claude Code exited with code 3',
     });
     expect((await stop(t)).stdout).toContain(
-      '#12 widgets: failed: Claude Code exited with code 3',
+      '#12 widgets (build): failed: Claude Code exited with code 3',
     );
   });
 

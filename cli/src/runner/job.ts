@@ -2,6 +2,7 @@ import type { Http } from '../http.ts';
 import { outageWaitSeconds } from './backoff.ts';
 import { type Adapter, type AgentStream, adapterFor } from './adapters.ts';
 import { type Running, startAgent } from './agent-process.ts';
+import { type Task, promptFor, shownKind, taskOf } from './job-kinds.ts';
 import { EventPump } from './event-pump.ts';
 import { EventQueue } from './event-queue.ts';
 import {
@@ -31,6 +32,10 @@ export interface ClaimedRun {
   project: { slug: string; remote: string };
   issue: number;
   agent: string;
+  kind: string;
+  issueKind?: unknown;
+  commentUrl?: unknown;
+  pullRequest?: unknown;
 }
 
 export interface JobDeps {
@@ -79,7 +84,8 @@ export class Job {
   }
 
   get label(): string {
-    return `#${String(this.run.issue)} ${this.run.project.slug}`;
+    const { issue, project, kind } = this.run;
+    return `#${String(issue)} ${project.slug} (${shownKind(kind)})`;
   }
 
   stop(reason: StopReason): void {
@@ -133,6 +139,8 @@ export class Job {
 
   async #execute(): Promise<Completion> {
     const { agent, project } = this.run;
+    const read = taskOf({ ...this.run, remote: project.remote });
+    if (read.status === 'failed') return failed(read.failure);
     const adapter = adapterFor(agent);
     if (adapter === undefined) return failed(`No adapter for ${agent}`);
     if (!isSafeSlug(project.slug)) {
@@ -153,7 +161,7 @@ export class Job {
     const stopped = this.#stopped(null);
     if (stopped !== undefined) return stopped;
     if (update.status === 'failed') return failed(update.failure);
-    return this.#runAgent(adapter, workspace);
+    return this.#runAgent(adapter, workspace, read.task);
   }
 
   #line(stream: AgentStream, line: string | undefined): void {
@@ -164,7 +172,11 @@ export class Job {
     for (const event of stream.eventsOf(line)) this.#queue.add(event, time);
   }
 
-  async #runAgent(adapter: Adapter, workspace: Workspace): Promise<Completion> {
+  async #runAgent(
+    adapter: Adapter,
+    workspace: Workspace,
+    task: Task,
+  ): Promise<Completion> {
     const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
     const startedAt = this.#deps.now();
     this.#lastLine = startedAt;
@@ -175,7 +187,7 @@ export class Job {
         FACTORYDECK_JOB_ID: String(this.run.jobId),
         FACTORYDECK_RUN_ID: String(this.run.id),
       },
-      issue: this.run.issue,
+      prompt: promptFor(task),
       onLine: (line) => this.#line(stream, line),
     });
     if (started.status === 'failed') {

@@ -2,15 +2,10 @@ import type { Adapter } from './adapters.ts';
 import { readLines } from './lines.ts';
 import { type Exit, type Group, startGroup } from './process-group.ts';
 
-export function promptFor(issue: number): string {
-  const n = String(issue);
-  return `Build issue #${n} with the build-feature skill. Build only issue #${n}; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.`;
-}
-
 export interface AgentStart {
   cwd: string;
   env: Record<string, string | undefined>;
-  issue: number;
+  prompt: string;
   onLine: (line: string | undefined) => void;
 }
 
@@ -49,7 +44,7 @@ export async function startAgent(
     readLines(stdout, start.onLine),
     errorsRead,
   ]).then(() => undefined);
-  group.child.stdin?.end(promptFor(start.issue));
+  group.child.stdin?.end(start.prompt);
   return {
     status: 'started',
     group,

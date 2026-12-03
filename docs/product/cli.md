@@ -313,7 +313,9 @@ Waiting for jobs.
 | no answer, a network error, a `408`, a `429` or a `5xx`        | skips that claim, under the single `Could not reach <origin>, retrying.` of the outage                      |
 | any other answer                                               | skips that claim, prints `Unexpected answer from <origin> (HTTP <status>).` on stderr once per runner start |
 
-**Jobs.** For each job it prints on stdout `#<n> <slug>: started`, then `#<n> <slug>: succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<n>` is the issue and `<slug>` the project.
+A body is not a job when `run` is missing, its `id`, `jobId` or `attempt` is not a positive whole number, its `project` has no `slug` or `remote`, its `issue` is not a number, its `agent` is empty, or its `kind` is there and not a string. The other checks of a job (its [kind and what it acts on](runners.md#kinds-of-jobs)) complete its run `failed` instead.
+
+**Jobs.** For each job it prints on stdout `#<n> <slug> (<kind>): started`, then `#<n> <slug> (<kind>): succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<n>` is the issue, `<slug>` the project and `<kind>` the job's kind (`build` for a claim without `kind`; an unknown kind shown as in [its failure](runners.md#kinds-of-jobs)).
 
 **Refusals.** On these answers to a heartbeat, the runner stops its agents as on a `drop`, prints the line on stderr and exits 1, at start as later:
 
@@ -326,7 +328,7 @@ Waiting for jobs.
 
 **Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage (a heartbeat or a claim that gets no answer), and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
 
-**Stopping.** Ctrl-C, `SIGTERM` or `SIGHUP` (its terminal closed) stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat or a claim still waiting for its answer is abandoned. It stops its agents, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` (each request tried once, within 10 seconds), then prints `Runner stopped.` on stdout and exits 0. Without a job, nothing is sent to the server. A second signal exits at once with code 130: it sends `SIGTERM` to the process group of each agent still running, without sending their events or completing their runs, which the instance ends as `lost` when their lease passes (10 minutes). The instance shows the runner as not responding 90 seconds after its last heartbeat.
+**Stopping.** Ctrl-C, `SIGTERM` or `SIGHUP` (its terminal closed) stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat or a claim still waiting for its answer is abandoned. It stops its agents, prints `#<n> <slug> (<kind>): failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` (each request tried once, within 10 seconds), then prints `Runner stopped.` on stdout and exits 0. Without a job, nothing is sent to the server. A second signal exits at once with code 130: it sends `SIGTERM` to the process group of each agent still running, without sending their events or completing their runs, which the instance ends as `lost` when their lease passes (10 minutes). The instance shows the runner as not responding 90 seconds after its last heartbeat.
 
 Its lines carry no timestamp (Docker and the system journal add their own). Apart from its own clones under the CLI home, it reads and writes nothing in a project folder.
 

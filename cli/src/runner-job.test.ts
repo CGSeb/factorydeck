@@ -83,8 +83,8 @@ describe('factorydeck runner start: a job', () => {
     expect(env).toContain(`FAKE_DIR=${t.fake}\n`);
     const ran = await stop(t);
     expect(ran.stdout.slice(3)).toEqual([
-      '#12 widgets: started',
-      '#12 widgets: succeeded',
+      '#12 widgets (build): started',
+      '#12 widgets (build): succeeded',
       'Runner stopped.',
     ]);
     expect(ran.stderr).toEqual([WARNING]);

@@ -87,7 +87,7 @@ describe('factorydeck runner start: an idle agent', () => {
       result: 'Working',
       failure: null,
     });
-    expect((await stop(t)).stdout).toContain('#12 widgets: idle');
+    expect((await stop(t)).stdout).toContain('#12 widgets (build): idle');
     expect(await exists(path.join(t.fake, 'reached'))).toBe(false);
   });
 
@@ -134,7 +134,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
       result: 'Working',
       failure: null,
     });
-    expect((await stop(t)).stdout).toContain('#12 widgets: cancelled');
+    expect((await stop(t)).stdout).toContain('#12 widgets (build): cancelled');
   });
 
   it('stops git and completes cancelled a run cancelled during its fetch', async () => {
@@ -196,7 +196,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     const ran = await stop(t);
     expect(routesOf(t, completeKey())).toEqual([]);
     expect(ran.stdout.filter((out) => out.startsWith('#12'))).toEqual([
-      '#12 widgets: started',
+      '#12 widgets (build): started',
     ]);
   });
 
@@ -223,7 +223,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     const ran = await stop(t);
     expect(ran.code).toBe(0);
     expect(ran.stdout.slice(-2)).toEqual([
-      '#12 widgets: failed: The runner was stopped',
+      '#12 widgets (build): failed: The runner was stopped',
       'Runner stopped.',
     ]);
     expect(messages(t)).toEqual(['text: Working', 'text: Last words']);
