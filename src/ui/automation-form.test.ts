@@ -190,6 +190,25 @@ describe('shownEdits', () => {
   });
 });
 
+describe('shownEdits with several fields', () => {
+  it('drops an undone field and keeps a real change once the saved automation changes', () => {
+    const next = { ...saved, autoFix: true };
+    expect(
+      shownEdits(
+        {
+          base: saved,
+          fields: {
+            autoFix: false,
+            maxRunning: '6',
+            runnerLabels: 'LINUX gpu',
+          },
+        },
+        next,
+      ),
+    ).toEqual({ maxRunning: '6' });
+  });
+});
+
 describe('milestoneOptions with an edited title', () => {
   it('keeps an option for an edited title no longer in the list', () => {
     expect(milestoneOptions('2.1', [], '2.0').map((o) => o.label)).toEqual([

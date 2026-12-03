@@ -97,20 +97,35 @@ function sameLabels(
   );
 }
 
+function fieldChanged(
+  automation: ProjectAutomation,
+  values: AutomationValues,
+  field: keyof AutomationValues,
+): boolean {
+  if (field === 'milestone') {
+    return (
+      (values.milestone === '' ? null : values.milestone) !==
+      automation.milestone
+    );
+  }
+  if (field === 'maxRunning') {
+    const jobs = jobsValue(values.maxRunning);
+    return jobs === undefined || jobs !== automation.maxRunning;
+  }
+  if (field === 'runnerLabels') {
+    return !sameLabels(
+      normalLabels(values.runnerLabels),
+      automation.runnerLabels,
+    );
+  }
+  return values[field] !== automation[field];
+}
+
 export function automationChanged(
   automation: ProjectAutomation,
   values: AutomationValues,
 ): boolean {
-  const jobs = jobsValue(values.maxRunning);
-  return (
-    values.autoBuild !== automation.autoBuild ||
-    values.autoFix !== automation.autoFix ||
-    (values.milestone === '' ? null : values.milestone) !==
-      automation.milestone ||
-    jobs === undefined ||
-    jobs !== automation.maxRunning ||
-    !sameLabels(normalLabels(values.runnerLabels), automation.runnerLabels)
-  );
+  return FIELDS.some((field) => fieldChanged(automation, values, field));
 }
 
 export function settingsOf(
@@ -194,7 +209,16 @@ export function shownEdits(
 ): AutomationEdits {
   if (sameSettings(edits.base, saved)) return edits.fields;
   const values = { ...valuesOf(edits.base), ...edits.fields };
-  return automationChanged(edits.base, values) ? edits.fields : {};
+  const kept: AutomationEdits = {};
+  for (const field of FIELDS) {
+    if (
+      edits.fields[field] !== undefined &&
+      fieldChanged(edits.base, values, field)
+    ) {
+      Object.assign(kept, { [field]: edits.fields[field] });
+    }
+  }
+  return kept;
 }
 
 function errorsOf(
