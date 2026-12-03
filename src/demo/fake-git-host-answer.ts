@@ -1,4 +1,5 @@
 import { fakeBlockersAnswer } from './fake-git-host-blockers.ts';
+import { githubIssueAnswer } from './fake-git-host-issues.ts';
 import { type FakeGitHostData, fakeFactoryAnswer } from './fake-git-host.ts';
 
 type Row = Record<string, unknown>;
@@ -173,9 +174,10 @@ function githubList(call: Call, rows: Row[]): Row[] {
 function github(call: Call): unknown {
   const { data, args } = call;
   if (args[0] === 'api') {
-    return args[1] === 'graphql'
-      ? githubGraphql(call)
-      : githubMilestones(call, args[1] ?? '');
+    if (args[1] === 'graphql') return githubGraphql(call);
+    return (
+      githubIssueAnswer(data, args) ?? githubMilestones(call, args[1] ?? '')
+    );
   }
   if (option(call, '--repo') !== data.repository) {
     fail(

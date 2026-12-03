@@ -5,6 +5,8 @@ import { MISSING, formatElapsed } from './format.ts';
 import type { SkillFilters } from './skills-api.ts';
 
 export const NEEDS_PERSON_ROWS = 10;
+export const ANSWER_LINK = 'Answer';
+export const QUESTIONS_HASH = '#questions';
 
 export const WAIT_REASON_LABELS: Record<WaitReason, string> = {
   blocked: 'Blocked',
@@ -21,6 +23,7 @@ export interface NeedsPersonRow {
   label: string;
   href: string;
   reasons: string[];
+  answerHref: string | null;
   since: string | null;
   wait: string;
 }
@@ -47,18 +50,24 @@ export function needsPersonRows(
   now: Date,
 ): NeedsPersonRow[] {
   const colors = projectColors(list.projects.map(({ project }) => project));
-  return list.issues.map((issue) => ({
-    project: issue.project,
-    projectName: issue.projectName,
-    projectColor: colors.get(issue.project) ?? 'var(--fd-muted)',
-    number: issue.number,
-    label:
-      issue.title.trim() === ''
-        ? `#${String(issue.number)}`
-        : `#${String(issue.number)} ${issue.title}`,
-    href: featurePath(issue, filters),
-    reasons: issue.reasons.map((reason) => reasonLabel(reason, issue.score)),
-    since: issue.since,
-    wait: waitText(issue.since, now),
-  }));
+  return list.issues.map((issue) => {
+    const href = featurePath(issue, filters);
+    return {
+      project: issue.project,
+      projectName: issue.projectName,
+      projectColor: colors.get(issue.project) ?? 'var(--fd-muted)',
+      number: issue.number,
+      label:
+        issue.title.trim() === ''
+          ? `#${String(issue.number)}`
+          : `#${String(issue.number)} ${issue.title}`,
+      href,
+      reasons: issue.reasons.map((reason) => reasonLabel(reason, issue.score)),
+      answerHref: issue.reasons.includes('spec-question')
+        ? `${href}${QUESTIONS_HASH}`
+        : null,
+      since: issue.since,
+      wait: waitText(issue.since, now),
+    };
+  });
 }

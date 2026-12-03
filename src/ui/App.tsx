@@ -41,6 +41,7 @@ import type {
 import { inviteScreen } from './InvitePage.tsx';
 import { Layout } from './Layout.tsx';
 import type { LoadOverview } from './overview-api.ts';
+import type { QuestionsSources } from './questions-api.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
 import { RolesPage } from './RolesPage.tsx';
@@ -83,6 +84,7 @@ export interface AppProps
   loadFeatures: LoadFeatures;
   loadFeature: LoadFeature;
   buildIssue?: BuildIssue | undefined;
+  questions?: QuestionsSources | undefined;
   loadBugs: LoadBugs;
   loadFactory: LoadFactory;
   loadCollection: LoadCollection;
@@ -227,7 +229,11 @@ const SIGNED_IN_REDIRECTS = (
 
 function issuePageRoute(
   kind: IssueKind,
-  { loadFeature, buildIssue }: Pick<AppProps, 'loadFeature' | 'buildIssue'>,
+  {
+    loadFeature,
+    buildIssue,
+    questions,
+  }: Pick<AppProps, 'loadFeature' | 'buildIssue' | 'questions'>,
 ): ReactElement {
   return (
     <Route
@@ -237,6 +243,7 @@ function issuePageRoute(
           loadFeature={loadFeature}
           kind={kind}
           buildIssue={buildIssue}
+          questions={questions}
         />
       }
     />

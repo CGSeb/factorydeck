@@ -33,8 +33,9 @@ import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
-import { useRefreshing } from './skills-api.ts';
-import { type Builds, useBuilds, useReload } from './use-builds.ts';
+import { QuestionsSlot } from './QuestionsBlock.tsx';
+import type { QuestionsSources } from './questions-api.ts';
+import { type IssueActions, useIssuePage } from './use-issue-page.ts';
 import { useNow } from './use-now.ts';
 import { VersionBar } from './VersionBar.tsx';
 import {
@@ -52,6 +53,7 @@ export interface FeaturePageProps {
   loadFeature: LoadFeature;
   kind?: IssueKind;
   buildIssue?: BuildIssue | undefined;
+  questions?: QuestionsSources | undefined;
   now?: Date | undefined;
 }
 
@@ -62,6 +64,7 @@ interface PageContext {
   step: VersionStep;
   now: Date;
   buildIssue: BuildIssue | undefined;
+  questions: QuestionsSources | undefined;
 }
 
 const LISTS: Record<
@@ -86,17 +89,17 @@ function NotFound({ kind }: { kind: IssueKind }): ReactElement {
 
 function BuildSlot({
   feature,
-  builds,
+  actions: { builds, questions },
 }: {
   feature: FeatureDetail;
-  builds: Builds;
+  actions: IssueActions;
 }): ReactElement {
   const issue = { project: feature.project, number: feature.number };
   return (
     <>
       <BuildControl
         issue={issue}
-        job={feature.job}
+        job={questions.headerJob ?? feature.job}
         action={issueAction(feature, feature.detail?.outcome.stage)}
         builds={builds}
         variant="page"
@@ -109,11 +112,11 @@ function BuildSlot({
 function IssueHeader({
   feature,
   page,
-  builds,
+  actions,
 }: {
   feature: FeatureDetail;
   page: PageContext;
-  builds: Builds;
+  actions: IssueActions;
 }): ReactElement {
   const { kind, period } = page;
   const stage = feature.detail?.outcome.stage;
@@ -128,7 +131,7 @@ function IssueHeader({
         <span className="fd-issue-meta">
           {stage === undefined ? null : <StageBadge stage={stage} />}
           {page.step.requested === undefined ? (
-            <BuildSlot feature={feature} builds={builds} />
+            <BuildSlot feature={feature} actions={actions} />
           ) : null}
           <span>{issueActivity(feature, { kind, now: page.now })}</span>
         </span>
@@ -142,11 +145,11 @@ function IssueHeader({
 function FeatureContent({
   feature,
   page,
-  builds,
+  actions,
 }: {
   feature: FeatureDetail;
   page: PageContext;
-  builds: Builds;
+  actions: IssueActions;
 }): ReactElement {
   const { kind, period, step } = page;
   const colors = issueColors(feature);
@@ -163,7 +166,7 @@ function FeatureContent({
       }
     >
       <div className="fd-issue-page">
-        <IssueHeader feature={feature} page={page} builds={builds} />
+        <IssueHeader feature={feature} page={page} actions={actions} />
         {bar === null ? null : (
           <VersionBar
             shown={bar.shown}
@@ -173,6 +176,12 @@ function FeatureContent({
             }}
           />
         )}
+        <QuestionsSlot
+          feature={feature}
+          questions={actions.questions}
+          kind={kind}
+          now={page.now}
+        />
         <div className="fd-issue-content" aria-busy={busy}>
           <TimelinePanel
             feature={feature}
@@ -188,11 +197,11 @@ function FeatureContent({
 function Loaded({
   response,
   page,
-  builds,
+  actions,
 }: {
   response: FeatureResponse | undefined;
   page: PageContext;
-  builds: Builds;
+  actions: IssueActions;
 }): ReactElement {
   const { pathname, search } = useLocation();
   const { kind } = page;
@@ -217,7 +226,7 @@ function Loaded({
     );
   }
   if (feature.kind === null && kind === 'bug') return <NotFound kind={kind} />;
-  return <FeatureContent feature={feature} page={page} builds={builds} />;
+  return <FeatureContent feature={feature} page={page} actions={actions} />;
 }
 
 function FeatureLoader({
@@ -231,32 +240,23 @@ function FeatureLoader({
   number: number;
   page: PageContext;
 }): ReactElement {
-  const { period } = page;
-  const { requested } = page.step;
-  const [reloads, reload] = useReload();
-  const response = useRefreshing(
-    JSON.stringify({
-      project,
-      number,
-      period,
-      version: requested ?? null,
-      reloads,
-    }),
-    () => loadFeature({ project, number }, { period, project }, requested),
-    JSON.stringify({ project, number }),
-  );
-  const builds = useBuilds(
-    page.buildIssue,
-    response?.status === 'ok' ? response.feature : response,
-    reload,
-  );
-  return <Loaded response={response} page={page} builds={builds} />;
+  const { response, actions } = useIssuePage({
+    loadFeature,
+    project,
+    number,
+    period: page.period,
+    requested: page.step.requested,
+    buildIssue: page.buildIssue,
+    questions: page.questions,
+  });
+  return <Loaded response={response} page={page} actions={actions} />;
 }
 
 export function FeaturePage({
   loadFeature,
   kind = 'feature',
   buildIssue,
+  questions,
   now: fixedNow,
 }: FeaturePageProps): ReactElement {
   const params = useParams();
@@ -294,7 +294,7 @@ export function FeaturePage({
       loadFeature={loadFeature}
       project={project}
       number={number}
-      page={{ kind, period, onPeriod, step, now, buildIssue }}
+      page={{ kind, period, onPeriod, step, now, buildIssue, questions }}
     />
   );
 }

@@ -15,6 +15,7 @@ import {
 import { type FakeGitHostData, reopenedOnce } from './fake-git-host.ts';
 import { githubIssueAssignees } from './git-host-assignees.ts';
 import { githubBlockers } from './git-host-blockers.ts';
+import { needsSpecData } from './git-host-questions.ts';
 import {
   githubIssueMilestone,
   githubMilestoneRows,
@@ -53,39 +54,6 @@ export function reportComments(now: Date, request: DemoRequest): Row[] {
             request.hoursAgo - request.extraReport.lead,
           ),
         ]),
-  ];
-}
-
-function labelEvent(now: Date, added: boolean, daysAgo: number): Row {
-  return {
-    __typename: added ? 'LabeledEvent' : 'UnlabeledEvent',
-    createdAt: ago(now, daysAgo * DAY),
-    label: { name: 'agent:needs-spec' },
-  };
-}
-
-function needsSpecEvents(now: Date, issue: DemoIssue): Row[] {
-  const at = issue.needsSpecAt;
-  if (at !== undefined) {
-    return [
-      labelEvent(now, true, at.addedDaysAgo),
-      ...(at.removedDaysAgo === null
-        ? []
-        : [labelEvent(now, false, at.removedDaysAgo)]),
-    ];
-  }
-  if (issue.needsSpec !== true) return [];
-  return [
-    {
-      __typename: 'LabeledEvent',
-      createdAt: ago(now, (issue.daysAgo - 0.5) * DAY),
-      label: { name: 'agent:needs-spec' },
-    },
-    {
-      __typename: 'UnlabeledEvent',
-      createdAt: ago(now, (issue.daysAgo - 0.75) * DAY),
-      label: { name: 'agent:needs-spec' },
-    },
   ];
 }
 
@@ -305,11 +273,6 @@ export function demoGitHub(now: Date): FakeGitHostData {
       ...reopenedOnce(quality.reopened, ago(now, 3 * DAY), ago(now, 2 * DAY)),
       ...bugStateEvents(now),
     },
-    labelEvents: Object.fromEntries(
-      issues.map((issue) => [
-        String(issue.number),
-        needsSpecEvents(now, issue),
-      ]),
-    ),
+    ...needsSpecData(now, GITHUB_REPOSITORY, issues),
   };
 }
