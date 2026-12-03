@@ -49,6 +49,8 @@ Each gets the prompt of the job's [kind](#kinds-of-jobs) on its standard input.
 
 The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. An agent that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>` or `Could not start Codex: <error>`.
 
+**Sessions.** The sessions of a job are sent to the instance the runner took it from, never to the project's `dashboard.url` (see [`factorydeck push`](cli.md#factorydeck-push)): by the agent's hooks during the run when [`factorydeck hooks install`](cli.md#factorydeck-hooks-install) was done on the runner's machine, and by a [background push](cli.md#from-an-agents-hook) `factorydeck push --background --server <instance>` that the runner starts as soon as the agent has ended, whatever the outcome (a failed, cancelled, idle or crashed agent included), before it completes the run. A push that cannot start appends `<time> Could not start the push: <error>` to `push.log`; the run ends as it would.
+
 A Codex runner needs the factorydeck-skills plugin installed in Codex (`codex plugin add factorydeck-skills@factorydeck`) and, for build-feature's subagents, `multi_agent = true` under `[features]` in Codex's `config.toml`. The runner checks neither, nor Codex's version: a Codex whose stream gives no known event still ends by its exit code.
 
 **Events.** Each line the agent writes on its standard output becomes zero or more [events](#runs-and-events), in order. A line that is not JSON, or of a type not listed below, gives none. A line longer than 16 MB gives none either; reading goes on, and it counts as output for the [idle clock](#how-a-runner-runs-a-job).

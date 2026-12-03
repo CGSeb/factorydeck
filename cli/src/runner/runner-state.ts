@@ -1,6 +1,7 @@
 import type { Context } from '../context.ts';
 import type { ServerEntry } from '../credentials.ts';
 import { cliHome } from '../home.ts';
+import { startPush } from '../push/background.ts';
 import { type ClaimedRun, Job } from './job.ts';
 import type { RunnerOptions } from './options.ts';
 
@@ -63,6 +64,7 @@ export function startJob(runner: Runner, run: ClaimedRun): void {
     cliHome: cliHome(context),
     now: context.now,
     sleep: context.sleep,
+    startPush: () => startPush(runner.origin, context),
     out: context.output.out,
     err: context.output.err,
   });

@@ -43,6 +43,19 @@ describe('factorydeck runner start: how a run ends', () => {
     );
   });
 
+  it("starts a push to the runner's instance when a run ends, even a failed one", async () => {
+    await makeRemote(t);
+    await fakeClaude(t, `${text('Could not finish.')}\nexit 1`);
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await completed(t);
+    await stop(t);
+    expect(t.context.started).toEqual([
+      ['push', '--background', '--server', t.server.origin],
+    ]);
+  });
+
   it('adds the last line of standard error, unless an error result said why', async () => {
     await makeRemote(t);
     await fakeClaude(

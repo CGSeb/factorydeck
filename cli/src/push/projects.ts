@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -6,7 +6,9 @@ import { FACTORY_FILE } from '../../../src/ingest/factory.ts';
 import { resolveProjects } from '../../../src/ingest/project.ts';
 import { parseRemote } from '../../../src/team/remote.ts';
 import type { Context } from '../context.ts';
+import { cliHome } from '../home.ts';
 import { serverOrigin } from '../origin.ts';
+import { instanceFolder } from '../runner/workspace.ts';
 import type { PushSession } from './logs.ts';
 import type { ProjectEntry, PushState } from './state.ts';
 
@@ -64,6 +66,77 @@ async function gitRoot(
   return commonDir === '' ? undefined : path.dirname(commonDir);
 }
 
+interface RunnerClone {
+  origin: string | undefined;
+  repo: string;
+}
+
+function realFolder(folder: string): string {
+  try {
+    return realpathSync(folder);
+  } catch {
+    return folder;
+  }
+}
+
+function runnerCloneOf(
+  root: string,
+  home: string,
+  loggedIn: readonly string[],
+): RunnerClone | undefined {
+  for (const runner of new Set([
+    path.join(home, 'runner'),
+    path.join(realFolder(home), 'runner'),
+  ])) {
+    const [folder, slug] = path.relative(runner, root).split(path.sep);
+    if (
+      folder === undefined ||
+      slug === undefined ||
+      folder === '' ||
+      slug === '' ||
+      folder === '..' ||
+      path.isAbsolute(folder)
+    ) {
+      continue;
+    }
+    const origins = loggedIn.filter(
+      (origin) => instanceFolder(origin) === folder,
+    );
+    return {
+      origin: origins.length === 1 ? origins[0] : undefined,
+      repo: path.join(runner, folder, slug, 'repo'),
+    };
+  }
+  return undefined;
+}
+
+async function runnerDestination(
+  root: string,
+  clone: RunnerClone,
+  state: PushState,
+  context: Context,
+): Promise<ProjectEntry | undefined> {
+  const known = state.projects[root];
+  if (
+    clone.origin === undefined ||
+    (existsSync(clone.repo) && !existsSync(path.join(clone.repo, FACTORY_FILE)))
+  ) {
+    delete state.projects[root];
+    return undefined;
+  }
+  if (!existsSync(clone.repo)) {
+    return known === undefined
+      ? undefined
+      : { dashboardOrigin: clone.origin, remote: known.remote };
+  }
+  const remote = sentRemote(
+    await context.exec('git', ['remote', 'get-url', 'origin'], clone.repo),
+  );
+  const entry = { dashboardOrigin: clone.origin, remote };
+  state.projects[root] = entry;
+  return entry;
+}
+
 async function destinationOf(
   root: string,
   state: PushState,
@@ -93,6 +166,7 @@ export async function resolveDestinations(
   sessions: readonly PushSession[],
   state: PushState,
   context: Context,
+  loggedIn: readonly string[],
 ): Promise<Destinations> {
   const cwds = sessions.flatMap(({ cwd }) => (cwd === null ? [] : [cwd]));
   const roots = await resolveProjects(
@@ -102,8 +176,15 @@ export async function resolveDestinations(
   );
   const byRoot = new Map<string, ProjectEntry | undefined>();
   const invalidRoots: string[] = [];
+  const home = cliHome(context);
   for (const root of [...new Set(roots.values())].sort()) {
-    byRoot.set(root, await destinationOf(root, state, context, invalidRoots));
+    const clone = runnerCloneOf(root, home, loggedIn);
+    byRoot.set(
+      root,
+      clone === undefined
+        ? await destinationOf(root, state, context, invalidRoots)
+        : await runnerDestination(root, clone, state, context),
+    );
   }
   const bySession = new Map<string, ProjectEntry>();
   for (const session of sessions) {
