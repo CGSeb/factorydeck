@@ -54,6 +54,7 @@ function QuestionsHarness({
   });
   return (
     <QuestionsBlock
+      issue={ISSUE}
       questions={questions}
       kind={kind}
       issueUrl={ISSUE_URL}
@@ -246,6 +247,9 @@ export const JobWorking: Story = {
         exact: false,
       }),
     ).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: 'Building' }),
+    ).toHaveAttribute('href', '/jobs/32');
     await expect(canvas.queryByRole('textbox')).toBeNull();
   },
 };

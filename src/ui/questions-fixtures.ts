@@ -61,6 +61,7 @@ export const SHOWN: QuestionsOutcome = {
 
 export const POSTED: AnswerOutcome = {
   status: 'posted',
+  jobId: 170,
   job: { id: 170, state: 'queued', cancelRequested: false, kind: 'answer' },
 };
 

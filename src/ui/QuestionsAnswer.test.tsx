@@ -6,6 +6,7 @@ import {
   blockOf,
   press,
   questionsPage,
+  sendAnswer,
   settle,
   shownBlock,
   typeAnswer,
@@ -138,13 +139,25 @@ describe('Answering spec questions', () => {
     const block = await shownBlock();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(block.textContent).toContain(
-      'A job is already working on this issue. Open the job',
+      'A job is already working on this issue. Building',
     );
-    expect(
-      within(block)
-        .getByRole('link', { name: 'Open the job' })
-        .getAttribute('href'),
-    ).toBe(`/jobs/${String(RUNNING_JOB.id)}`);
+    const link = within(block).getByRole('link', { name: 'Building' });
+    expect(link.getAttribute('href')).toBe(`/jobs/${String(RUNNING_JOB.id)}`);
+    expect(link.className).toContain('fd-build');
+  });
+
+  it('shows the posted state for a 201 whose job already ended', async () => {
+    const { loadFeature } = questionsPage({
+      answer: () => ({ status: 'posted', jobId: 171, job: null }),
+    });
+    const block = await sendAnswer();
+    const status = within(block).getByRole('status');
+    const link = within(status).getByRole('link', { name: 'Open the job' });
+    expect(link.getAttribute('href')).toBe('/jobs/171');
+    expect(document.activeElement).toBe(link);
+    expect(within(block).queryByRole('alert')?.textContent ?? '').toBe('');
+    await settle();
+    expect(loadFeature).toHaveBeenCalledTimes(2);
   });
 
   it('shows a refusal under the button, keeps the text and the focus, and reloads nothing', async () => {

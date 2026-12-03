@@ -9,7 +9,10 @@ import { Markdown } from './components/Markdown.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { formatActivity, formatDateTime } from './format.ts';
+import type { BuildKey } from './build-api.ts';
+import { BuildControl } from './BuildControl.tsx';
 import { OPEN_ITS_JOB } from './job-view.ts';
+import { NO_BUILDS } from './use-builds.ts';
 import { jobPath } from './jobs-view.ts';
 import {
   BLOCK_LEVEL,
@@ -35,6 +38,7 @@ import { useGrowing, useHashScroll } from './use-questions-block.ts';
 import './questions-block.css';
 
 export interface QuestionsBlockProps {
+  issue: BuildKey;
   questions: Questions;
   kind: IssueKind;
   issueUrl: string | null;
@@ -166,7 +170,7 @@ function Posted({
     <div className="fd-questions-posted" role="status">
       <p>
         {postedText(kind)}{' '}
-        <Link ref={link} to={jobPath(posted.job.id)}>
+        <Link ref={link} to={jobPath(posted.jobId)}>
           {OPEN_THE_JOB}
         </Link>
       </p>
@@ -178,21 +182,25 @@ function Posted({
 }
 
 function Answering({
+  issue,
   questions,
   kind,
   job,
-}: {
-  questions: Questions;
-  kind: IssueKind;
-  job: IssueJob | null;
-}): ReactElement {
+}: Omit<QuestionsBlockProps, 'issueUrl' | 'now'>): ReactElement {
   if (questions.posted !== null) {
     return <Posted questions={questions} kind={kind} />;
   }
   if (job !== null) {
     return (
       <p className="fd-questions-working">
-        {JOB_WORKING} <Link to={jobPath(job.id)}>{OPEN_THE_JOB}</Link>
+        {JOB_WORKING}{' '}
+        <BuildControl
+          issue={issue}
+          job={job}
+          action={null}
+          builds={NO_BUILDS}
+          variant="page"
+        />
       </p>
     );
   }
@@ -200,6 +208,7 @@ function Answering({
 }
 
 function Content({
+  issue,
   questions,
   kind,
   issueUrl,
@@ -250,7 +259,7 @@ function Content({
       >
         <Markdown source={view.questions.body} blockLevel={BLOCK_LEVEL} />
       </div>
-      <Answering questions={questions} kind={kind} job={job} />
+      <Answering issue={issue} questions={questions} kind={kind} job={job} />
     </>
   );
 }
@@ -285,6 +294,7 @@ export function QuestionsSlot({
   if (!questions.shown) return null;
   return (
     <QuestionsBlock
+      issue={{ project: feature.project, number: feature.number }}
       questions={questions}
       kind={kind}
       issueUrl={feature.issue.status === 'found' ? feature.issue.url : null}

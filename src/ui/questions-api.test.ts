@@ -73,6 +73,7 @@ describe('questionsAnswerer', () => {
     const fetchImpl = answer(201, queuedJobView);
     expect(await questionsAnswerer(fetchImpl)(KEY, 'Yes, both.')).toEqual({
       status: 'posted',
+      jobId: queuedJobView.id,
       job: {
         id: queuedJobView.id,
         state: 'queued',
@@ -88,6 +89,14 @@ describe('questionsAnswerer', () => {
         body: JSON.stringify({ answer: 'Yes, both.' }),
       },
     );
+  });
+
+  it('gives the posted job of a 201 whatever its state, with no header job once it ended', async () => {
+    expect(
+      await questionsAnswerer(
+        answer(201, { ...queuedJobView, state: 'failed' }),
+      )(KEY, 'Yes'),
+    ).toEqual({ status: 'posted', jobId: queuedJobView.id, job: null });
   });
 
   it('keeps the labels warning of a 201', async () => {

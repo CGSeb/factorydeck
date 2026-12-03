@@ -23,7 +23,8 @@ export type QuestionsView =
 export type AnswerRefusal = Extract<AnswerOutcome, { status: 'refused' }>;
 
 export interface AnswerPosted {
-  job: IssueJob;
+  jobId: number;
+  job: IssueJob | null;
   warning?: string | undefined;
 }
 
@@ -114,12 +115,12 @@ function answered(
   data: unknown,
 ): IssueState {
   if (outcome.status === 'posted') {
-    const { job, warning } = outcome;
+    const { jobId, job, warning } = outcome;
     return {
       ...previous,
       sending: false,
       refusal: null,
-      posted: { job, warning, data },
+      posted: { jobId, job, warning, data },
     };
   }
   return {
@@ -225,8 +226,13 @@ export function useQuestions(input: QuestionsInput): Questions {
     sending: state.sending,
     refusal: state.refusal,
     posted:
-      posted === null ? null : { job: posted.job, warning: posted.warning },
-    headerJob: posted !== null && posted.data === data ? posted.job : undefined,
+      posted === null
+        ? null
+        : { jobId: posted.jobId, job: posted.job, warning: posted.warning },
+    headerJob:
+      posted !== null && posted.data === data
+        ? (posted.job ?? undefined)
+        : undefined,
     setText: (text) => {
       update(id, (previous) => ({ ...previous, text }));
     },

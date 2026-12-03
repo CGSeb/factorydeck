@@ -15,7 +15,12 @@ export type QuestionsOutcome =
   | { status: 'failed'; message: string };
 
 export type AnswerOutcome =
-  | { status: 'posted'; job: IssueJob; warning?: string | undefined }
+  | {
+      status: 'posted';
+      jobId: number;
+      job: IssueJob | null;
+      warning?: string | undefined;
+    }
   | {
       status: 'refused';
       message: string;
@@ -155,18 +160,18 @@ export function questionsAnswerer(
     }
     const body = await bodyOf(response);
     if (response.status !== 201) return refusalOf(response.status, body);
-    if (!isJob(body) || (body.state !== 'queued' && body.state !== 'running')) {
+    if (!isJob(body)) {
       return { status: 'refused', message: SERVER_UNREACHABLE };
     }
     const warning = textOf(body['warning']);
+    const { id, state, cancelRequested, kind } = body;
     return {
       status: 'posted',
-      job: {
-        id: body.id,
-        state: body.state,
-        cancelRequested: body.cancelRequested,
-        kind: body.kind,
-      },
+      jobId: id,
+      job:
+        state === 'queued' || state === 'running'
+          ? { id, state, cancelRequested, kind }
+          : null,
       ...(warning === undefined ? {} : { warning }),
     };
   };
