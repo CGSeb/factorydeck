@@ -169,8 +169,11 @@ async function readComments(
 export async function postComment(
   cli: IssueCli,
   target: IssueTarget,
-  base: string,
-  body: string,
+  {
+    base,
+    body,
+    refusal = (result) => hostMessage(target, result, true),
+  }: { base: string; body: string; refusal?: (result: Failed) => string },
 ): Promise<HostOutcome<string>> {
   const resource = target.gitHost === 'github' ? 'comments' : 'notes';
   const result = await cli([
@@ -181,7 +184,7 @@ export async function postComment(
     `body=${body}`,
     `${base}/${resource}`,
   ]);
-  if (!result.ok) return refused(target, result, true);
+  if (!result.ok) return { ok: false, error: refusal(result) };
   if (target.gitHost === 'github') {
     const url = text(field(result.value, 'html_url'));
     return url === ''
@@ -253,7 +256,7 @@ export function issueHost(
     post: (body) =>
       base === undefined
         ? Promise.resolve(NOT_FOUND)
-        : postComment(cli, target, base, body),
+        : postComment(cli, target, { base, body }),
     moveLabels: (from, to) =>
       base === undefined
         ? Promise.resolve(NOT_FOUND)

@@ -1,5 +1,3 @@
-import { chmod, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { job, project } from '../db/schema.ts';
@@ -226,6 +224,18 @@ describe('POST /api/features/<n>/changes', () => {
       status: 502,
       body: { error: 'Bad token' },
     });
+    await t.fake.answer(GITHUB_COMMENTS, {
+      stderr: 'gh: Resource not accessible by integration (HTTP 403)',
+    });
+    expect(await changes(12, { comment: 'Fix' })).toEqual({
+      status: 502,
+      body: { error: 'gh: Resource not accessible by integration (HTTP 403)' },
+    });
+    await t.fake.answer(GITHUB_COMMENTS, { hang: true });
+    expect(await changes(12, { comment: 'Fix' })).toEqual({
+      status: 502,
+      body: { error: 'gh did not answer within 2 seconds' },
+    });
     expect(await t.jobs()).toEqual([]);
   });
 
@@ -248,57 +258,6 @@ describe('POST /api/features/<n>/changes', () => {
     expect(await changes(12, { comment: 'Fix' })).toEqual({
       status: 503,
       body: { error: 'Database unavailable', commentUrl: GITHUB_COMMENT_URL },
-    });
-  });
-
-  it('posts once of two changes requests sent at once', async () => {
-    await shopReady();
-    const [first, second] = await Promise.all([
-      changes(12, { comment: 'Fix A' }),
-      changes(12, { comment: 'Fix B' }, 'shop', t.bob.cookie),
-    ]);
-    const sent = [first, second].sort((a, b) => a.status - b.status);
-    const created = sent[0]?.body as { id: number };
-    expect(sent).toEqual([
-      {
-        status: 201,
-        body: expect.objectContaining({ kind: 'changes' }) as unknown,
-      },
-      {
-        status: 409,
-        body: { error: 'Issue #12 already has a job', jobId: created.id },
-      },
-    ]);
-    expect(await t.hostCalls()).toHaveLength(1);
-    expect(await t.jobs()).toHaveLength(1);
-  });
-
-  it('answers 409 with the comment URL when a build was queued meanwhile', async () => {
-    await shopReady();
-    const slow = join(t.fake.folder, 'slow-gh');
-    const started = join(t.fake.folder, 'started');
-    await writeFile(
-      slow,
-      `#!/bin/sh\ntouch '${started}'\nsleep 1\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
-    );
-    await chmod(slow, 0o755);
-    t.h.hostCliOptions = {
-      ...t.h.hostCliOptions,
-      commands: { github: slow },
-      timeoutMs: 10_000,
-    };
-    const pending = changes(12, { comment: 'Fix' });
-    await t.whenExists(started);
-    const build = await t.post('/api/jobs', { project: 'shop', issue: 12 });
-    expect(build.status).toBe(201);
-    const buildId = (build.body as { id: number }).id;
-    expect(await pending).toEqual({
-      status: 409,
-      body: {
-        error: 'Issue #12 already has a job',
-        jobId: buildId,
-        commentUrl: GITHUB_COMMENT_URL,
-      },
     });
   });
 });

@@ -272,8 +272,11 @@ export function pullRequestHost(
       postComment(
         cli,
         { ...target, issue: pullRequest.number, issueUrl: pullRequest.url },
-        `${repository}/${target.gitHost === 'github' ? 'issues' : 'merge_requests'}/${String(pullRequest.number)}`,
-        body,
+        {
+          base: `${repository}/${target.gitHost === 'github' ? 'issues' : 'merge_requests'}/${String(pullRequest.number)}`,
+          body,
+          refusal: (result) => failed(target, result, timeoutMs),
+        },
       ),
   };
 }
