@@ -6,6 +6,7 @@ import {
   JOBS_NOW,
   countsOf,
   filteringLoader,
+  job,
   jobsLoaderOf,
   manyJobs,
   otherProjectJob,
@@ -144,6 +145,27 @@ export const OneProject: Story = {
         name: 'Build Export the board as CSV (#41)',
       }),
     ).toHaveAttribute('href', '/jobs/1?project=example-app');
+  },
+};
+
+export const AutomaticJob: Story = {
+  args: {
+    loadJobs: filteringLoader([
+      job(1, { auto: true, createdBy: null }),
+      job(2, { createdBy: null }),
+    ]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    const column = within(table)
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent === 'Started by');
+    const startedBy = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.children[column]?.textContent);
+    await expect(startedBy).toEqual(['Automatic', '—']);
   },
 };
 

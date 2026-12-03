@@ -11,6 +11,7 @@ import {
   jobPath,
   noteOf,
   stateBadge,
+  starterName,
   waitingText,
   jobAction,
   whenText,
@@ -99,7 +100,7 @@ function JobRow({
         <AgentTag agent={job.agent} />
       </td>
       <td>{job.runner ?? MISSING}</td>
-      <td>{job.createdBy?.name ?? MISSING}</td>
+      <td>{starterName(job)}</td>
       <td>
         <time dateTime={whenTime(job)} title={whenTooltip(job)}>
           {whenText(job, now)}

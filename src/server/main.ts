@@ -11,6 +11,7 @@ import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
+import { dispatchAll } from '../runners/dispatch.ts';
 import { jobStore } from '../runners/jobs.ts';
 import { answerSource } from '../features/answers.ts';
 import { pullRequestSource } from '../features/pull-requests.ts';
@@ -60,6 +61,12 @@ import { resetLinks } from '../team/reset-links.ts';
 import { type AppOptions, createApp } from './app.ts';
 import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
+import {
+  DISPATCH_INTERVAL_MS,
+  type DispatchLoop,
+  startDispatchLoop,
+  thenDispatch,
+} from './dispatch-loop.ts';
 import { type DatabaseCheck, databaseCheck } from './health.ts';
 import { instanceAddress, startLine } from './instance-address.ts';
 import { listen } from './listen.ts';
@@ -71,17 +78,45 @@ function startCollection(
   db: Database,
   intervalMinutes: number,
   key: SecretKey,
+  collected: () => void,
 ): CollectLoop {
   return startCollectLoop({
-    run: async () => {
+    run: thenDispatch(async () => {
       await collect(db, { secretKey: key });
-    },
+    }, collected),
     intervalMs: intervalMinutes * 60_000,
     onError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`Git host collection failed: ${message}`);
     },
   });
+}
+
+function startDispatch(db: Database): DispatchLoop {
+  return startDispatchLoop({
+    run: () => dispatchAll(db),
+    intervalMs: DISPATCH_INTERVAL_MS,
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Automatic dispatch failed: ${message}`);
+    },
+  });
+}
+
+function startCollectionAndDispatch(
+  db: Database,
+  env: Pick<
+    Env,
+    'FACTORYDECK_COLLECT_INTERVAL_MINUTES' | 'FACTORYDECK_SECRET_KEY'
+  >,
+): CollectLoop {
+  const dispatch = startDispatch(db);
+  return startCollection(
+    db,
+    env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
+    secretKey(env.FACTORYDECK_SECRET_KEY),
+    () => void dispatch.trigger(),
+  );
 }
 
 function teamSource(db: Database): TeamSource {
@@ -260,11 +295,7 @@ async function main(): Promise<void> {
   console.log(`Database schema up to date (${applied} migrations applied).`);
   loops.leases = startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
-  loops.collection = startCollection(
-    db,
-    env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
-    secretKey(env.FACTORYDECK_SECRET_KEY),
-  );
+  loops.collection = startCollectionAndDispatch(db, env);
 }
 
 main().catch((error: unknown) => {
