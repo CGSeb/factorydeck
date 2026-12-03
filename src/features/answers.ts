@@ -162,22 +162,26 @@ async function checks(
   return { number, found, labels, host: opened.host };
 }
 
-async function insertJob(
-  deps: Deps,
+export async function insertJob(
+  now: () => Date,
   tx: Transaction,
   {
     number,
     found,
     by,
     commentUrl,
+    kind = 'answer',
+    pullRequest = null,
   }: {
     number: number;
     found: AnswerProject;
     by: number;
     commentUrl: string;
+    kind?: 'answer' | 'changes';
+    pullRequest?: number | null;
   },
 ): Promise<{ id: number } | { jobId: number }> {
-  const at = deps.now();
+  const at = now();
   try {
     return await tx.transaction(async (savepoint) => {
       const [created] = await savepoint
@@ -186,8 +190,9 @@ async function insertJob(
           projectId: found.id,
           issueNumber: number,
           agent: found.agent,
-          kind: 'answer',
+          kind,
           commentUrl,
+          pullRequest,
           runsOn: found.runnerLabels,
           auto: false,
           state: 'queued',
@@ -228,7 +233,7 @@ async function answer(
     const commentUrl = comment.value;
     posted(commentUrl);
     const moved = await host.moveLabels(labels.needs_spec, labels.ready);
-    const inserted = await insertJob(deps, tx, {
+    const inserted = await insertJob(deps.now, tx, {
       number,
       found,
       by: request.by.id,

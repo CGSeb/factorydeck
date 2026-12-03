@@ -9,7 +9,7 @@ const MAX_ISSUE = 2_147_483_647;
 const PROJECT_NOT_FOUND = { error: 'Project not found' };
 const ISSUE_NOT_FOUND = { error: 'Issue not found' };
 
-function issueOf(value: string): number | undefined {
+export function issueOf(value: string): number | undefined {
   if (!/^[1-9][0-9]*$/.test(value)) return undefined;
   const issue = Number(value);
   return issue <= MAX_ISSUE ? issue : undefined;

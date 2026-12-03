@@ -22,6 +22,7 @@ export type IssueCliResult =
       failure: HostCliFailure;
       status: number | undefined;
       message: string;
+      timedOut?: true;
     };
 
 export type IssueCli = (
@@ -79,6 +80,7 @@ function execute(
           failure: failureOf(error, stderr),
           status: timedOut ? undefined : httpStatus(stderr),
           message: firstLine(stderr) || firstLine(stdout),
+          ...(timedOut ? { timedOut: true as const } : {}),
         });
       },
     );

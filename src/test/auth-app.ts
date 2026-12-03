@@ -13,6 +13,10 @@ import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
 import { type AnswerSource, answerSource } from '../features/answers.ts';
+import {
+  type PullRequestSource,
+  pullRequestSource,
+} from '../features/pull-requests.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import type { Database } from '../db/client.ts';
@@ -92,6 +96,23 @@ function answerSources(
   return {
     questions: (key) => answers().questions(key),
     answer: (request, posted) => answers().answer(request, posted),
+  };
+}
+
+function pullRequestSources(
+  db: Database,
+  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCliOptions'>,
+): PullRequestSource {
+  const source = () =>
+    pullRequestSource(db, {
+      secretKey: secretKey(harness.secretKey),
+      hostCli: harness.hostCliOptions,
+      now: () => harness.clock,
+    });
+  return {
+    pullRequest: (key) => source().pullRequest(key),
+    merge: (request) => source().merge(request),
+    changes: (request, posted) => source().changes(request, posted),
   };
 }
 
@@ -191,6 +212,7 @@ export async function authHarness(
         stats: unusedStats,
         runners: runnerList(db, () => harness.clock),
         ...accountSources(db, harness),
+        pullRequests: pullRequestSources(db, harness),
       }),
     addAccount: async (email, options = {}) => {
       const [row] = await db

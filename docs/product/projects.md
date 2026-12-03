@@ -118,6 +118,8 @@ Each token is encrypted with AES-256-GCM and a random 12-byte IV, bound to its p
 
 [Answering spec questions](features.md#spec-questions-and-answers) from the site also writes to the issues with the project's token: on GitHub, a fine-grained token then needs read and write access to Issues (a classic token with `repo` has it); on GitLab, the `api` scope. The check does not test that a token can write: a token that cannot answers `Token cannot write to this repository's issues` when someone answers.
 
+[Merging a pull request or asking for changes](features.md#merges-and-change-requests) from the site writes to pull requests and branches with the same token: on GitHub, a fine-grained token then also needs read and write access to Pull requests and Contents (a classic token with `repo` has them); on GitLab, the `api` scope. FactoryDeck never bypasses the repository's protection: branch protection, required reviews and required checks still apply, and a merge the git host refuses is reported, never forced. FactoryDeck is stricter still: every check of the pull request counts for `Checks have not passed`, required or not, and a GitLab pipeline waiting on a manual job blocks the merge too. The project's merge method (`repository.merge_method` of its factory.yml, `squash` when unset) is used: on GitLab, `squash` squashes, while `merge` and `rebase` use the GitLab project's own merge method; FactoryDeck never rebases a merge request.
+
 ### The check
 
 Before storing a token, the server reads, with that token, the repository of the project's remote and its `docs/agents/factory.yml` on its default branch, the one the git host answers:
