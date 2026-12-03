@@ -11,7 +11,58 @@ import {
   runningJob,
   waitingJobView,
 } from './job-fixtures.ts';
+import type { Job } from './job-api.ts';
 import { JobDetails, JobResult } from './JobDetails.tsx';
+
+const REPORT = [
+  '## Build report',
+  '',
+  'Built **two** issues; one needs a person.',
+  '',
+  '| Issue | Pull request | Score | Outcome |',
+  '| ----- | ------------ | ----- | ------- |',
+  '| #41 · Export the board | #52 | 92 | merged |',
+  '| #43 · Show the runner version | #54 | 71 | handed to the person: feat/043-show-the-runner-version-on-the-runners-page |',
+  '',
+  '- Worktrees removed',
+  '- [x] Checks pass',
+  '- [ ] Product page reviewed',
+  '',
+  'Run `pnpm check` again after the rebase:',
+  '',
+  '```',
+  'git fetch origin main && git rebase origin/main && pnpm check --reporter=verbose ./a/very/long/path/that/does/not/break/anywhere.ts',
+  '```',
+  '',
+  'Details in the [pull request](https://example.com/pulls/54).',
+].join('\n');
+
+const PLAIN = [
+  'Opened the pull request #52.',
+  'Branch feat/<NNN>-export-the-board, as the convention says.',
+  '',
+  'The checks pass.',
+].join('\n');
+
+const UNSAFE = [
+  'Keep <b>bold</b> and <script>window.ran = true</script> as typed.',
+  '',
+  '[A script link](javascript:alert(1))',
+  '',
+  '![Board screenshot](https://example.com/board.png)',
+].join('\n');
+
+function withResult(result: string): Job {
+  return { ...finishedJob, result };
+}
+
+function resultBlock(canvasElement: HTMLElement): HTMLElement {
+  const block = within(canvasElement)
+    .getByRole('heading', { name: 'Result' })
+    .closest('section');
+  if (block === null) throw new Error('No Result block');
+  return block;
+}
 
 const meta = {
   component: JobDetails,
@@ -71,5 +122,64 @@ export const WithResult: Story = {
     await expect(
       within(canvasElement).getByRole('heading', { name: 'Result' }),
     ).toBeVisible();
+  },
+};
+
+export const MarkdownResult: Story = {
+  args: { job: withResult(REPORT), runs: [finishedRun] },
+  render: (args) => <JobResult job={args.job} />,
+  play: async ({ canvasElement }) => {
+    const block = within(resultBlock(canvasElement));
+    await expect(
+      block.getByRole('heading', { level: 3, name: 'Build report' }),
+    ).toBeVisible();
+    await expect(block.getByText('two').tagName).toBe('STRONG');
+    const table = block.getByRole('region', { name: 'Table' });
+    await expect(within(table).getByRole('table')).toBeVisible();
+    await expect(
+      within(table).getByRole('columnheader', { name: 'Outcome' }),
+    ).toBeVisible();
+    await expect(block.getAllByRole('listitem')).toHaveLength(3);
+    await expect(block.getByText(/☑\s*Checks pass/)).toBeVisible();
+    await expect(block.getByText(/☐\s*Product page reviewed/)).toBeVisible();
+    await expect(block.getByText('pnpm check').tagName).toBe('CODE');
+    await expect(canvasElement.querySelector('pre code')).not.toBeNull();
+    const link = block.getByRole('link', { name: 'pull request' });
+    await expect(link).toHaveAttribute('href', 'https://example.com/pulls/54');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noreferrer');
+  },
+};
+
+export const PlainTextResult: Story = {
+  args: { job: withResult(PLAIN), runs: [finishedRun] },
+  render: (args) => <JobResult job={args.job} />,
+  play: async ({ canvasElement }) => {
+    const paragraphs = resultBlock(canvasElement).querySelectorAll('p');
+    await expect(paragraphs).toHaveLength(2);
+    await expect(paragraphs[0]?.querySelector('br')).not.toBeNull();
+    await expect(paragraphs[0]).toHaveTextContent(
+      'Branch feat/<NNN>-export-the-board, as the convention says.',
+    );
+  },
+};
+
+export const UnsafeResult: Story = {
+  args: { job: withResult(UNSAFE), runs: [finishedRun] },
+  render: (args) => <JobResult job={args.job} />,
+  play: async ({ canvasElement }) => {
+    const block = resultBlock(canvasElement);
+    await expect(block).toHaveTextContent(
+      'Keep <b>bold</b> and <script>window.ran = true</script> as typed.',
+    );
+    await expect(block.querySelector('b, script, img')).toBeNull();
+    await expect(block).toHaveTextContent('A script link');
+    const links = within(block).getAllByRole('link');
+    await expect(links).toHaveLength(1);
+    await expect(links[0]).toHaveAccessibleName('Board screenshot');
+    await expect(links[0]).toHaveAttribute(
+      'href',
+      'https://example.com/board.png',
+    );
   },
 };

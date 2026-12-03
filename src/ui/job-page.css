@@ -66,14 +66,6 @@
   overflow-wrap: anywhere;
 }
 
-.fd-job-result {
-  margin: 0;
-  font-size: var(--fd-text-md);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .fd-job-output-heading {
   margin: 0 0 var(--fd-space-3);
 }
