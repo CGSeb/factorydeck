@@ -114,19 +114,19 @@ export const ReturnsFocusToOpener: Story = {
 export const WithLinks: Story = {
   name: 'With links',
   args: {
-    title: 'Where the tokens went',
-    text: 'Tokens of the period, by role.',
+    title: 'Delivery figures',
+    text: 'The figures of the period.',
     cancelLabel: 'Close',
     danger: undefined,
     withLinks: true,
-    children: <a href="/roles">Roles</a>,
+    children: <a href="/stats">Stats</a>,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const close = canvas.getByRole('button', { name: 'Close' });
     await expect(close).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole('link', { name: 'Roles' })).toHaveFocus();
+    await expect(canvas.getByRole('link', { name: 'Stats' })).toHaveFocus();
     await userEvent.tab();
     await expect(close).toHaveFocus();
   },

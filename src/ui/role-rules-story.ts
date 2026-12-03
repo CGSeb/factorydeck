@@ -38,10 +38,10 @@ export const rulesFrame: Decorator = (Story) =>
         'div',
         null,
         createElement(Story),
-        createElement(Link, { to: '/roles' }, 'Roles'),
+        createElement(Link, { to: '/stats' }, 'Stats'),
       ),
     },
-    { path: '/roles', element: createElement('p', null, 'Roles page') },
+    { path: '/stats', element: createElement('p', null, 'Stats page') },
   ]);
 
 export function recordingPendingSave(): {

@@ -35,7 +35,10 @@ describe('skills API', () => {
       project: undefined,
     });
     expect(urls).toEqual(['/api/skills/kit%3Awrite-spec?period=all&tz=UTC']);
-    expect(skillPath('a/b', '?period=7d')).toBe('/skills/a%2Fb?period=7d');
+    expect(skillPath('a/b', '?period=7d')).toBe(
+      '/stats/skills/a%2Fb?period=7d',
+    );
+    expect(skillPath('kit:a')).toBe('/stats/skills/kit%3Aa');
   });
 
   it('gives nothing for an unexpected answer', async () => {

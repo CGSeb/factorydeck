@@ -7,7 +7,7 @@ import { SIDEBAR_KEY, readFold } from './sidebar-state.ts';
 
 const links = [
   { label: 'Overview', icon: 'overview', href: '#overview', current: true },
-  { label: 'Roles', icon: 'roles', href: '#roles', current: false },
+  { label: 'Jobs', icon: 'jobs', href: '#jobs', current: false },
 ] as const;
 
 function setWidth(width: number): void {

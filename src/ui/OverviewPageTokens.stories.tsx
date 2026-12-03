@@ -51,9 +51,7 @@ export const TokensDialogOpen: Story = {
       within(dialog).getByRole('group', { name: 'Tokens by role' }),
     ).toBeVisible();
     await expect(within(dialog).getByText('Tokens per day')).toBeVisible();
-    await expect(
-      within(dialog).getByRole('link', { name: 'Roles' }),
-    ).toHaveAttribute('href', '/roles?period=7d');
+    await expect(within(dialog).queryByRole('link')).toBeNull();
     await expect(address(canvasElement)).toHaveTextContent('/?period=7d');
   },
 };

@@ -22,5 +22,5 @@ The header `Sessions` says `<n> sessions` (`1 session`) for the period, project 
 The back link `← Sessions` keeps the project and period. The title, then a line with its state, its agent tag, its project, every branch it was on (comma-separated, in the order each first appeared, `—` with none) and `Work item #<n>` linked to its issue page. An unknown id shows `Session not found.`
 
 - `Sub-agents <k>`: description, role, work item, start, duration, tokens, sorted by start; `No sub-agents.` without.
-- `Skills`: each skill launched in the session, linked to its skill page, with its launches and tokens; left out without a skill. Its rows, `No skill` included, add up to the session's tokens.
+- `Skills`: each skill launched in the session, linked to its [skill page](skills.md#skill-page) (`/stats/skills/<name>`, with the project and period), with its launches and tokens; left out without a skill. Its rows, `No skill` included, add up to the session's tokens.
 - The aside: `Tokens, sub-agents included` with the total and its split into `Cache read`, `Cache write`, `Input`, `Output`; when the session has a work item, its [outcome](outcomes.md) (stage, serenity, rounds); `Working directory`, `First activity`, `Last activity`; and `Frictions`, the session's frictions over its whole life, linking to `/frictions?session=<id>&period=all`, or `None`.

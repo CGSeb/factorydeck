@@ -140,7 +140,7 @@ describe('runners view', () => {
     const labels = sectionLinks('/runners', 'shop', false).map(
       ({ label }) => label,
     );
-    expect(labels.slice(-3)).toEqual(['Roles', 'Jobs', 'Runners']);
+    expect(labels.slice(-3)).toEqual(['Sessions', 'Jobs', 'Runners']);
     expect(
       sectionLinks('/runners', undefined, false).find(
         ({ label }) => label === 'Runners',

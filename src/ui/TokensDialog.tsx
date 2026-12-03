@@ -3,7 +3,6 @@ import type { UsageOverview } from '../overview/types.ts';
 import type { RoleList } from '../roles/types.ts';
 import { DayBars } from './components/DayBars.tsx';
 import { Dialog } from './components/Dialog.tsx';
-import { type RenderLink, renderAnchor } from './components/link.ts';
 import { SplitBar } from './components/SplitBar.tsx';
 import { SplitLegend } from './components/SplitLegend.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -18,9 +17,7 @@ export type Block<T> = T | 'loading' | 'unreachable';
 export interface TokensDialogProps {
   overview: Block<UsageOverview>;
   roles: Block<RoleList>;
-  rolesHref: string;
   onClose: () => void;
-  renderLink?: RenderLink;
 }
 
 function TokensSplit({
@@ -68,9 +65,7 @@ function Content({
 export function TokensDialog({
   overview,
   roles,
-  rolesHref,
   onClose,
-  renderLink = renderAnchor,
 }: TokensDialogProps): ReactElement {
   return (
     <Dialog
@@ -78,15 +73,9 @@ export function TokensDialog({
       text="The tokens of the period, by role and over time."
       cancelLabel="Close"
       onCancel={onClose}
-      withLinks
     >
       <div className="fd-overview-dialog">
         <Content overview={overview} roles={roles} />
-        {renderLink({
-          href: rolesHref,
-          className: 'fd-panel-link',
-          children: 'Roles',
-        })}
       </div>
     </Dialog>
   );

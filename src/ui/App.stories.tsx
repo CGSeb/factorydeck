@@ -10,8 +10,12 @@ import { optionsOf } from './project-fixtures.ts';
 const meta = {
   component: App,
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/']}>
+    (Story, { parameters }) => (
+      <MemoryRouter
+        initialEntries={[
+          typeof parameters['entry'] === 'string' ? parameters['entry'] : '/',
+        ]}
+      >
         <Story />
       </MemoryRouter>
     ),
@@ -60,8 +64,17 @@ export const Skills: Story = {
   args: loaders,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('link', { name: 'Skills' }));
-    await expect(canvas.getByRole('link', { name: 'Skills' })).toHaveAttribute(
+    const sections = within(
+      canvas.getByRole('navigation', { name: 'Sections' }),
+    );
+    await expect(sections.queryByRole('link', { name: 'Skills' })).toBeNull();
+    await expect(sections.queryByRole('link', { name: 'Roles' })).toBeNull();
+    await userEvent.click(sections.getByRole('link', { name: 'Stats' }));
+    const views = within(
+      await canvas.findByRole('navigation', { name: 'Stats views' }),
+    );
+    await userEvent.click(views.getByRole('link', { name: 'Skills' }));
+    await expect(views.getByRole('link', { name: 'Skills' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -70,6 +83,12 @@ export const Skills: Story = {
     );
     await canvas.findByRole('heading', { name: 'kit:write-spec' });
     await expect(canvas.getByText('Launches per day')).toBeVisible();
+    await expect(sections.getByRole('link', { name: 'Stats' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await userEvent.click(canvas.getByRole('link', { name: '← Skills' }));
+    await canvas.findByRole('table', { name: 'Skills' });
   },
 };
 
@@ -115,21 +134,32 @@ export const Frictions: Story = {
   },
 };
 
-export const Roles: Story = {
+export const OldRolesAddress: Story = {
+  name: 'The old Roles address opens Stats',
   args: loaders,
+  parameters: { entry: '/roles?period=30d' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const sections = within(
       canvas.getByRole('navigation', { name: 'Sections' }),
     );
-    await userEvent.click(sections.getByRole('link', { name: 'Roles' }));
-    await expect(sections.getByRole('link', { name: 'Roles' })).toHaveAttribute(
+    await canvas.findByRole('heading', { level: 1, name: 'Stats' });
+    await expect(sections.getByRole('link', { name: 'Stats' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await canvas.findByRole('heading', { name: 'Roles' });
+    const views = within(
+      canvas.getByRole('navigation', { name: 'Stats views' }),
+    );
+    await expect(views.getByRole('link', { name: 'Delivery' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await expect(
-      await canvas.findByRole('rowheader', { name: 'builder' }),
+      canvas.getByRole('button', { name: 'Last 30 days' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      await canvas.findByRole('heading', { name: 'Autonomy' }),
     ).toBeVisible();
   },
 };
@@ -170,8 +200,6 @@ export const NoSessionYet: Story = {
       'Stats',
       'Frictions',
       'Sessions',
-      'Skills',
-      'Roles',
     ]) {
       await userEvent.click(canvas.getByRole('link', { name: section }));
       await expect(await canvas.findByText('No project yet')).toBeVisible();

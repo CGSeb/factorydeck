@@ -21,9 +21,8 @@ const DASHBOARD_PATHS = [
   '/frictions',
   '/sessions',
   '/sessions/abc',
-  '/skills',
-  '/skills/write-spec',
-  '/roles',
+  '/stats/skills',
+  '/stats/skills/write-spec',
 ];
 
 const OPEN_PATHS = [

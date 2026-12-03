@@ -70,15 +70,22 @@ export const SlowNoBugTickets: Story = {
   args: { loadBugStats: slowBugs(noBugTickets) },
   play: async ({ canvasElement }) => {
     await loaded(canvasElement);
-    await expect(controlsOf(canvasElement)).not.toBeNull();
+    await expect(
+      controlsOf(canvasElement)?.querySelector('[data-pending]'),
+    ).not.toBeNull();
     await waitFor(
       async () => {
-        await expect(controlsOf(canvasElement)).toBeNull();
+        await expect(
+          controlsOf(canvasElement)?.querySelector('[data-pending]'),
+        ).toBeNull();
       },
       { timeout: SLOW_MS * 5 },
     );
     await expect(
       within(canvasElement).queryByRole('group', { name: 'Kind' }),
     ).toBeNull();
+    await expect(
+      within(canvasElement).getByRole('navigation', { name: 'Stats views' }),
+    ).toBeVisible();
   },
 };

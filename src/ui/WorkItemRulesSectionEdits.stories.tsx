@@ -137,7 +137,7 @@ export const UnsavedChanges: Story = {
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
     await expect(unload.defaultPrevented).toBe(true);
-    await userEvent.click(canvas.getByRole('link', { name: 'Roles' }));
+    await userEvent.click(canvas.getByRole('link', { name: 'Stats' }));
     const dialog = await canvas.findByRole('dialog', { name: LEAVE_QUESTION });
     await expect(dialog).toHaveAccessibleDescription(
       'Your changes to the work item rules are lost.',
@@ -145,13 +145,13 @@ export const UnsavedChanges: Story = {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
     await expect(canvas.queryByRole('dialog')).toBeNull();
     await expect(workItemCells(canvasElement)[0]?.[1]).toBe('issue (\\d+)');
-    await userEvent.click(canvas.getByRole('link', { name: 'Roles' }));
+    await userEvent.click(canvas.getByRole('link', { name: 'Stats' }));
     await userEvent.click(
       within(
         await canvas.findByRole('dialog', { name: LEAVE_QUESTION }),
       ).getByRole('button', { name: 'Leave' }),
     );
-    await expect(await canvas.findByText('Roles page')).toBeVisible();
+    await expect(await canvas.findByText('Stats page')).toBeVisible();
   },
 };
 

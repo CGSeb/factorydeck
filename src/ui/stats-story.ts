@@ -2,36 +2,66 @@ import type { Decorator } from '@storybook/react-vite';
 import { type ReactElement, createElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { within } from 'storybook/test';
+import { StatsLayout } from './StatsLayout.tsx';
 
 function Location(): ReactElement {
-  const { search } = useLocation();
-  return createElement('output', { 'aria-label': 'Address' }, search);
+  const { pathname, search } = useLocation();
+  return createElement(
+    'output',
+    { 'aria-label': 'Address', 'data-path': pathname },
+    search,
+  );
 }
 
-export const statsRouter: Decorator = (Story, { parameters }) =>
-  createElement(
-    MemoryRouter,
-    {
-      initialEntries: [
-        typeof parameters['entry'] === 'string'
-          ? parameters['entry']
-          : '/stats?period=30d',
-      ],
-    },
+function statsFrame(view: 'delivery' | 'skills', entry: string): Decorator {
+  return (Story, { parameters }) =>
     createElement(
-      Routes,
-      null,
-      createElement(Route, {
-        path: '/stats',
-        element: createElement(
-          'div',
-          null,
-          createElement(Story),
-          createElement(Location),
+      MemoryRouter,
+      {
+        initialEntries: [
+          typeof parameters['entry'] === 'string' ? parameters['entry'] : entry,
+        ],
+      },
+      createElement(
+        Routes,
+        null,
+        createElement(
+          Route,
+          {
+            path: '/stats',
+            element: createElement(
+              'div',
+              null,
+              createElement(StatsLayout),
+              createElement(Location),
+            ),
+          },
+          createElement(Route, {
+            index: true,
+            element: view === 'delivery' ? createElement(Story) : null,
+          }),
+          createElement(Route, {
+            path: 'skills',
+            element: view === 'skills' ? createElement(Story) : null,
+          }),
         ),
-      }),
-    ),
-  );
+        createElement(Route, {
+          path: '/stats/skills/:name',
+          element: createElement('p', null, 'Skill page'),
+        }),
+      ),
+    );
+}
+
+export const statsRouter: Decorator = statsFrame(
+  'delivery',
+  '/stats?period=30d',
+);
+
+export const skillsRouter: Decorator = statsFrame(
+  'skills',
+  '/stats/skills?period=all',
+);
 
 export const AUTONOMY = '.fd-stats-autonomy';
 export const QUALITY = '.fd-stats-quality';

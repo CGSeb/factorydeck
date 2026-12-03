@@ -25,8 +25,8 @@ const SECTIONS: readonly [string, IconName][] = [
   ['Overview', 'overview'],
   ['Features', 'features'],
   ['Sessions', 'sessions'],
-  ['Skills', 'skills'],
-  ['Roles', 'roles'],
+  ['Stats', 'stats'],
+  ['Jobs', 'jobs'],
 ];
 
 function links(current: string): SidebarLink[] {
@@ -145,11 +145,11 @@ export const ExpandedFirstLinkCurrent: Story = {
 };
 
 export const ExpandedLastLinkCurrent: Story = {
-  render: () => <Harness current="Roles" />,
+  render: () => <Harness current="Jobs" />,
   decorators: stored('something-else'),
   play: async ({ canvasElement }) => {
     await expectFolded(canvasElement, false);
-    await expect(currentLinks(canvasElement)).toEqual(['Roles']);
+    await expect(currentLinks(canvasElement)).toEqual(['Jobs']);
   },
 };
 

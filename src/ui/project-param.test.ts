@@ -43,10 +43,10 @@ describe('projectTarget', () => {
       ),
     ).toBe('/?period=today&project=%2Fwork%2Flib');
     expect(
-      projectTarget(at('/skills/kit%3Aa', '?period=7d'), '/work/app'),
-    ).toBe('/skills/kit%3Aa?period=7d&project=%2Fwork%2Fapp');
-    expect(projectTarget(at('/roles'), '/work/app')).toBe(
-      '/roles?project=%2Fwork%2Fapp',
+      projectTarget(at('/stats/skills/kit%3Aa', '?period=7d'), '/work/app'),
+    ).toBe('/stats/skills/kit%3Aa?period=7d&project=%2Fwork%2Fapp');
+    expect(projectTarget(at('/stats'), '/work/app')).toBe(
+      '/stats?project=%2Fwork%2Fapp',
     );
   });
 

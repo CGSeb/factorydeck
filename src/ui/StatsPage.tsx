@@ -7,9 +7,7 @@ import type {
   QualityStats,
 } from '../stats/types.ts';
 import { CountBars } from './components/CountBars.tsx';
-import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
-import { PeriodPills } from './components/PeriodPills.tsx';
 import { ScoreHistogram } from './components/ScoreHistogram.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { FIGURE_HELP, MERGED_NOUN, REPORTED_NOUN } from './stats-help.ts';
@@ -20,6 +18,7 @@ import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { KIND_PARAM, useKindParam } from './kind-filter.ts';
 import { KindFilterSlot } from './KindFilterSlot.tsx';
 import { useSkillFilters } from './skills-api.ts';
+import { useStatsHeader } from './stats-header.ts';
 import {
   type StatsLoaders,
   showsBugsPanel,
@@ -252,37 +251,27 @@ export function StatsPage({
   now = new Date(),
   ...loaders
 }: StatsPageProps): ReactElement {
-  const [filters, setFilters] = useSkillFilters([KIND_PARAM]);
+  const [filters] = useSkillFilters([KIND_PARAM]);
   const [wanted, setKind] = useKindParam();
   const data = useStatsData(loaders, filters, wanted);
   const { autonomy: response, quality, flow, bugs, kind } = data;
+  useStatsHeader({
+    summary:
+      response?.status === 'ok'
+        ? autonomySummary(response.autonomy.current)
+        : undefined,
+    pending: response === undefined,
+    controls:
+      bugs === undefined || (bugs.status === 'ok' && bugs.bugs.bugTickets) ? (
+        <KindFilterSlot
+          kinds={bugs?.status === 'ok' ? bugs.bugs.kinds : undefined}
+          value={kind}
+          onChange={setKind}
+        />
+      ) : undefined,
+  });
   return (
-    <div className="fd-stats">
-      <PageHeader
-        title="Stats"
-        {...(response?.status === 'ok'
-          ? { summary: autonomySummary(response.autonomy.current) }
-          : {})}
-        pending={response === undefined}
-        slot={
-          <PeriodPills
-            value={filters.period}
-            onChange={(period: Period) => setFilters({ ...filters, period })}
-          />
-        }
-        {...(bugs === undefined ||
-        (bugs.status === 'ok' && bugs.bugs.bugTickets)
-          ? {
-              controls: (
-                <KindFilterSlot
-                  kinds={bugs?.status === 'ok' ? bugs.bugs.kinds : undefined}
-                  value={kind}
-                  onChange={setKind}
-                />
-              ),
-            }
-          : {})}
-      />
+    <>
       <Panel heading="Autonomy">
         <AutonomyContent
           response={response}
@@ -302,6 +291,6 @@ export function StatsPage({
       {showsBugsPanel(data) && (
         <StatsBugsPanel response={bugs} period={filters.period} now={now} />
       )}
-    </div>
+    </>
   );
 }

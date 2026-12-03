@@ -110,7 +110,7 @@ export const WithSubAgentsAndSkills: Story = {
     const skills = canvas.getByRole('region', { name: 'Skills' });
     await expect(
       within(skills).getByRole('link', { name: 'kit:write-spec' }),
-    ).toHaveAttribute('href', `/skills/kit%3Awrite-spec?${SCOPE}`);
+    ).toHaveAttribute('href', `/stats/skills/kit%3Awrite-spec?${SCOPE}`);
     await expect(skills).toHaveTextContent('No skill');
   },
 };

@@ -262,11 +262,9 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         <TokensDialog
           overview={overview}
           roles={roles}
-          rolesHref={listPath('/roles', filters)}
           onClose={() => {
             setTokensOpen(false);
           }}
-          renderLink={renderRouterLink}
         />
       )}
     </div>
