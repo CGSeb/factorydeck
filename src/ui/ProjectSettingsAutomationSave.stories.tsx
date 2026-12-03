@@ -237,6 +237,29 @@ export const RefreshShowsNewValues: Story = {
   },
 };
 
+export const RefreshAfterUndoneEdit: Story = {
+  name: 'Automation: an edit undone shows the next refreshed value',
+  args: (() => {
+    let calls = 0;
+    return {
+      loadProjects: listOf(() => {
+        calls += 1;
+        return withAutomation(calls > 3 ? { autoFix: true } : {});
+      }, 0.05),
+    };
+  })(),
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    const fix = canvas.getByLabelText('Fix ready bugs automatically');
+    await userEvent.click(fix);
+    await userEvent.click(fix);
+    await waitFor(() => expect(fix).toBeChecked());
+    await expect(
+      canvas.getByRole('button', { name: 'Save automation' }),
+    ).toBeDisabled();
+  },
+};
+
 export const LeaveAsks: Story = {
   name: 'Automation: leaving with unsaved changes asks Leave without saving the automation?',
   play: async ({ canvasElement }) => {

@@ -8,6 +8,7 @@ import {
   milestoneOptions,
   normalLabels,
   settingsOf,
+  shownEdits,
   showsNoRunner,
   valuesOf,
 } from './automation-form.ts';
@@ -159,5 +160,43 @@ describe('keptAutomationEdits', () => {
         sent,
       ),
     ).toEqual({ runnerLabels: 'gpu, linux, x' });
+  });
+});
+
+describe('shownEdits', () => {
+  it('keeps edits while the saved automation stays the same', () => {
+    expect(
+      shownEdits({ base: saved, fields: { autoFix: false } }, saved),
+    ).toEqual({ autoFix: false });
+  });
+
+  it('drops edits that were no change once the saved automation changes', () => {
+    const next = { ...saved, maxRunning: 7 };
+    expect(
+      shownEdits(
+        { base: saved, fields: { autoFix: false, runnerLabels: 'LINUX gpu' } },
+        next,
+      ),
+    ).toEqual({});
+  });
+
+  it('keeps real unsaved changes when the saved automation changes', () => {
+    const next = { ...saved, maxRunning: 7 };
+    expect(
+      shownEdits({ base: saved, fields: { autoFix: true } }, next),
+    ).toEqual({
+      autoFix: true,
+    });
+  });
+});
+
+describe('milestoneOptions with an edited title', () => {
+  it('keeps an option for an edited title no longer in the list', () => {
+    expect(milestoneOptions('2.1', [], '2.0').map((o) => o.label)).toEqual([
+      'Any milestone',
+      '2.1 (not found)',
+      '2.0 (not found)',
+    ]);
+    expect(milestoneOptions(null, someMilestones, '2.1')).toHaveLength(4);
   });
 });

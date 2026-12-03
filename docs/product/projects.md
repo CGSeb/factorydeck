@@ -190,11 +190,11 @@ Every route under `/api/admin/` checks, in order: a session (`401`, or `503` whi
 | Answer | When                                                                                                                                                                                                                               |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `404`  | `{ "error": "Not found" }`: `<id>` is not a positive integer, or no project has it (also one removed meanwhile).                                                                                                                   |
-| `503`  | `{ "status": "unreachable", "refreshSeconds": <n> }`: the database is unreachable.                                                                                                                                                 |
 | `400`  | `{ "error": "Must be true or false", "field": "autoBuild" }` (or `"autoFix"`): missing or not a boolean.                                                                                                                           |
 | `400`  | `{ "error": "Milestone must be text of 1 to 200 characters", "field": "milestone" }`: missing, neither text nor `null`, or empty or longer than 200 characters (UTF-16 code units) after trimming.                                 |
 | `400`  | `{ "error": "Jobs at once must be a whole number from 1 to 32", "field": "maxRunning" }`: missing, or neither `null` nor a whole number from 1 to 32.                                                                              |
 | `400`  | `{ "error": "Labels must be at most 20 names of letters, digits, ., _ or -", "field": "runnerLabels" }`: missing, not a list, more than 20 entries as sent, or an entry the [runner label](runners.md#runner-labels) rule refuses. |
+| `503`  | `{ "status": "unreachable", "refreshSeconds": <n> }`: the database is unreachable, for a body without a wrong field (a wrong field answers its `400` even then).                                                                   |
 
 The `400`s are checked in the order of the fields, and only the first wrong one answers.
 

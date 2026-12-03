@@ -141,10 +141,10 @@ function automationRoutes(
       fields.ok ? store.saveAutomation(id, fields.value) : store.automation(id),
     );
     if (result === undefined) return c.json(NOT_FOUND, 404);
-    if ('status' in result) return c.json(result, 503);
     if (!fields.ok) {
       return c.json({ error: fields.error, field: fields.field }, 400);
     }
+    if ('status' in result) return c.json(result, 503);
     return c.json(result, 200);
   });
   return routes;

@@ -132,11 +132,13 @@ export function settingsOf(
 export function milestoneOptions(
   saved: string | null,
   milestones: readonly ProjectMilestone[],
+  selected = '',
 ): MilestoneOption[] {
-  const missing =
-    saved !== null && !milestones.some((m) => m.title === saved)
-      ? [{ value: saved, label: `${saved} (not found)` }]
-      : [];
+  const missing = [
+    ...new Set([saved ?? '', selected].filter((title) => title !== '')),
+  ]
+    .filter((title) => !milestones.some((m) => m.title === title))
+    .map((title) => ({ value: title, label: `${title} (not found)` }));
   return [
     { value: '', label: ANY_MILESTONE },
     ...missing,
@@ -174,6 +176,27 @@ export function keptAutomationEdits(
   return kept;
 }
 
+export interface PendingEdits {
+  base: ProjectAutomation;
+  fields: AutomationEdits;
+}
+
+function sameSettings(
+  left: ProjectAutomation,
+  right: ProjectAutomation,
+): boolean {
+  return !automationChanged(left, valuesOf(right));
+}
+
+export function shownEdits(
+  edits: PendingEdits,
+  saved: ProjectAutomation,
+): AutomationEdits {
+  if (sameSettings(edits.base, saved)) return edits.fields;
+  const values = { ...valuesOf(edits.base), ...edits.fields };
+  return automationChanged(edits.base, values) ? edits.fields : {};
+}
+
 function errorsOf(
   outcome: Exclude<SaveAutomationOutcome, { status: 'saved' }>,
   name: string,
@@ -201,18 +224,38 @@ export interface AutomationForm {
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
+function usePendingEdits(saved: ProjectAutomation): {
+  fields: AutomationEdits;
+  edit: (fields: AutomationEdits) => void;
+  keep: (automation: ProjectAutomation, sent: AutomationValues) => void;
+} {
+  const [edits, setEdits] = useState<PendingEdits>({ base: saved, fields: {} });
+  return {
+    fields: shownEdits(edits, saved),
+    edit: (fields) => {
+      setEdits({ base: saved, fields });
+    },
+    keep: (automation, sent) => {
+      setEdits((previous) => ({
+        base: automation,
+        fields: keptAutomationEdits(previous.fields, sent),
+      }));
+    },
+  };
+}
+
 export function useAutomationForm(
   project: ListedProject,
   saveAutomation: SaveAutomation,
   onSaved: (project: ListedProject) => void,
   inputs: AutomationInputs,
 ): AutomationForm {
-  const [edits, setEdits] = useState<AutomationEdits>({});
+  const { fields, edit, keep } = usePendingEdits(project.automation);
   const [errors, setErrors] = useState<AutomationErrors>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useSavedFlag();
   const busy = useRef(false);
-  const values = { ...valuesOf(project.automation), ...edits };
+  const values = { ...valuesOf(project.automation), ...fields };
   const changed = automationChanged(project.automation, values);
   function refuse(next: AutomationErrors, field?: AutomationField): void {
     setErrors(next);
@@ -226,7 +269,7 @@ export function useAutomationForm(
     busy.current = false;
     setSaving(false);
     if (outcome.status === 'saved') {
-      setEdits((previous) => keptAutomationEdits(previous, values));
+      keep(outcome.automation, values);
       onSaved({ ...project, automation: outcome.automation });
       setSaved(true);
       return;
@@ -252,7 +295,7 @@ export function useAutomationForm(
     saving,
     saved,
     change: (field, value) => {
-      setEdits((previous) => ({ ...previous, [field]: value }));
+      edit({ ...fields, [field]: value });
       setSaved(false);
     },
     submit,

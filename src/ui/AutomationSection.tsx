@@ -71,16 +71,15 @@ function MilestoneField({
           form.change('milestone', event.currentTarget.value);
         }}
       >
-        {milestoneOptions(project.automation.milestone, project.milestones).map(
-          (option, index) => (
-            <option
-              key={`${String(index)}-${option.value}`}
-              value={option.value}
-            >
-              {option.label}
-            </option>
-          ),
-        )}
+        {milestoneOptions(
+          project.automation.milestone,
+          project.milestones,
+          form.values.milestone,
+        ).map((option, index) => (
+          <option key={`${String(index)}-${option.value}`} value={option.value}>
+            {option.label}
+          </option>
+        ))}
       </select>
       <FieldText id={fieldId} hint={MILESTONE_HINT} error={error} />
     </div>
