@@ -56,6 +56,7 @@ export interface PullRequestInput {
   issue: BuildKey;
   collected: number | null | undefined;
   data: unknown;
+  olderVersion: boolean;
   reload: () => void;
 }
 
@@ -79,11 +80,11 @@ function useIssueState(
 function useRead(
   sources: PullRequestSources | undefined,
   { project, number }: BuildKey,
-  { issue, wanted, round }: IssueState,
+  { issue, wanted, posted, round }: IssueState,
   update: Update,
 ): void {
   const read = sources?.readPullRequest;
-  const wantsRead = wanted !== null;
+  const wantsRead = wanted !== null || posted !== null;
   useEffect(() => {
     if (!wantsRead || read === undefined) return undefined;
     let live = true;
@@ -201,7 +202,7 @@ export function usePullRequest(input: PullRequestInput): PullRequest {
     update(id, (previous) => ({ ...previous, ...patch(previous) }));
   };
   return {
-    shown: isShown(sources, state),
+    shown: !input.olderVersion && isShown(sources, state),
     view: state.view,
     confirming: state.confirming,
     merging: state.merging,
@@ -263,6 +264,7 @@ export function useIssuePullRequest(
     issue,
     collected: collectedRequest(response, issue, requested),
     data: response,
+    olderVersion: requested !== undefined,
     reload,
   });
 }

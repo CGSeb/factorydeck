@@ -239,4 +239,31 @@ describe('Pull request block', () => {
     expect(document.querySelector('#pull-request')).toBeNull();
     expect(reads).toEqual([]);
   });
+
+  it('hides the block when the version bar goes to an older version', async () => {
+    const span = {
+      startedAt: '2026-11-10T09:00:00.000Z',
+      endedAt: null,
+      reopenedAt: null,
+      count: 2,
+    };
+    const loadFeature = vi.fn<LoadFeature>((_key, _filters, version) =>
+      Promise.resolve(
+        featureResponse({
+          ...reviewBug,
+          version: { ...span, number: version ?? 2 },
+        }),
+      ),
+    );
+    page({ loadFeature, kind: 'bug' });
+    await shownBlock();
+    await press(screen.getByRole('button', { name: 'Previous version' }));
+    await settle();
+    expect(loadFeature).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      1,
+    );
+    expect(document.querySelector('#pull-request')).toBeNull();
+  });
 });

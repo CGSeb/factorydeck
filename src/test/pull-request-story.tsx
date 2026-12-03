@@ -46,6 +46,7 @@ export function PullRequestHarness({
     issue: ISSUE,
     collected: 84,
     data: null,
+    olderVersion: false,
     reload: noReload,
   });
   return (

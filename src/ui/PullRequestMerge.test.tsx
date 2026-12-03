@@ -7,9 +7,11 @@ import {
   merged,
   page,
   press,
+  sendChanges,
+  settle,
   shownBlock,
 } from '../test/pull-request-page.tsx';
-import { HEAD_MOVED } from './pull-request-fixtures.ts';
+import { HEAD_MOVED, reviewFeature } from './pull-request-fixtures.ts';
 import { never } from './questions-fixtures.ts';
 
 afterEach(() => {
@@ -83,6 +85,22 @@ describe('Merge on the pull request block', () => {
     expect(
       within(block).queryByText('The pull request changed: reload it'),
     ).toBeNull();
+  });
+
+  it('reads again on Reload once the collected request is gone', async () => {
+    const { reads } = page({
+      features: [reviewFeature(), reviewFeature([])],
+      merge: () => HEAD_MOVED,
+    });
+    const block = await shownBlock();
+    await sendChanges(block);
+    await settle();
+    await merged(block);
+    const before = reads.length;
+    await press(button(block, 'Reload'));
+    await shownBlock();
+    expect(reads).toHaveLength(before + 1);
+    expect(within(block).queryByText('Loading the pull request…')).toBeNull();
   });
 
   it('shows another refusal without Reload', async () => {
