@@ -1,10 +1,12 @@
 import { type ReactElement, useCallback, useState } from 'react';
+import { AUTOMATION_LOST, LEAVE_AUTOMATION } from './automation-form.ts';
 import { Dialog } from './components/Dialog.tsx';
 import { LEAVE_TOKEN } from './git-host-view.ts';
 import { useLeaveGuard } from './leave-guard.ts';
 import { LEAVE_QUESTION } from './role-rules-rows.ts';
 
-export type UnsavedSection = 'rules' | 'workItemRules' | 'gitHost';
+export type UnsavedSection =
+  'rules' | 'workItemRules' | 'automation' | 'gitHost';
 
 export type Unsaved = Partial<Record<UnsavedSection, boolean>>;
 
@@ -32,6 +34,9 @@ function rulesWording(unsaved: Unsaved): LeaveWording | undefined {
 export function leaveWording(unsaved: Unsaved): LeaveWording | undefined {
   const rules = rulesWording(unsaved);
   if (rules !== undefined) return rules;
+  if (unsaved.automation === true) {
+    return { question: LEAVE_AUTOMATION, text: AUTOMATION_LOST };
+  }
   if (unsaved.gitHost !== true) return undefined;
   return {
     question: LEAVE_TOKEN,
@@ -70,6 +75,7 @@ export function useUnsaved(): {
   onRulesChanged: (changed: boolean) => void;
   onWorkItemRulesChanged: (changed: boolean) => void;
   onGitHostChanged: (changed: boolean) => void;
+  onAutomationChanged: (changed: boolean) => void;
 } {
   const [unsaved, setUnsaved] = useState<Unsaved>({});
   const report = useCallback((section: UnsavedSection, changed: boolean) => {
@@ -97,5 +103,17 @@ export function useUnsaved(): {
     },
     [report],
   );
-  return { unsaved, onRulesChanged, onWorkItemRulesChanged, onGitHostChanged };
+  const onAutomationChanged = useCallback(
+    (changed: boolean) => {
+      report('automation', changed);
+    },
+    [report],
+  );
+  return {
+    unsaved,
+    onRulesChanged,
+    onWorkItemRulesChanged,
+    onGitHostChanged,
+    onAutomationChanged,
+  };
 }

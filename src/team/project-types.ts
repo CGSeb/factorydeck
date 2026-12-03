@@ -1,4 +1,6 @@
 import type { FieldError } from '../auth/types.ts';
+import type { MilestoneState } from '../git-host/types.ts';
+import type { WaitingFor } from '../runners/job-types.ts';
 import type { GitHostKind } from './host-cli.ts';
 
 export interface TeamProject {
@@ -9,12 +11,35 @@ export interface TeamProject {
   createdAt: string;
 }
 
+export interface AutomationSettings {
+  autoBuild: boolean;
+  autoFix: boolean;
+  milestone: string | null;
+  maxRunning: number | null;
+  runnerLabels: string[];
+}
+
+export type AutomationField = keyof AutomationSettings;
+
+export interface ProjectAutomation extends AutomationSettings {
+  parallelWorkers: number | null;
+  waitingFor: WaitingFor | null;
+}
+
+export interface ProjectMilestone {
+  title: string;
+  state: MilestoneState;
+  dueOn: string | null;
+}
+
 export interface ListedProject extends TeamProject {
   sessions: number;
   gitHost: GitHostKind | null;
   tokenSet: boolean;
   tokenSetAt: string | null;
   tokenSetBy: { name: string } | null;
+  automation: ProjectAutomation;
+  milestones: ProjectMilestone[];
 }
 
 export interface PendingRemote {
@@ -70,7 +95,15 @@ export type UpdateProjectResult =
   | { status: 'exists'; name: string };
 export type RemoveProjectResult = 'removed' | 'not-found' | 'busy';
 
+export type AutomationFields =
+  | { ok: true; value: AutomationSettings }
+  | { ok: false; error: string; field: AutomationField };
+
 export const BUSY = 'Busy, try again';
+export const BOOLEAN_ERROR = 'Must be true or false';
+export const MILESTONE_ERROR = 'Milestone must be text of 1 to 200 characters';
+export const MAX_RUNNING_ERROR =
+  'Jobs at once must be a whole number from 1 to 32';
 
 export const NOT_A_REMOTE = 'Not a git remote';
 export const NAME_TYPE_ERROR = 'Name must be text';

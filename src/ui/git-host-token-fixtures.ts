@@ -1,3 +1,4 @@
+import { automationListed } from './automation-fixtures.ts';
 import type {
   RemoveToken,
   RemoveTokenOutcome,
@@ -17,6 +18,7 @@ export const githubNoToken: ListedProject = {
   tokenSet: false,
   tokenSetAt: null,
   tokenSetBy: null,
+  ...automationListed,
 };
 
 export const githubWithToken: ListedProject = {

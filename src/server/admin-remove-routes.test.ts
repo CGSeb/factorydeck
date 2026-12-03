@@ -45,6 +45,8 @@ function fakeApp(result: RemoveProjectResult): {
     remotesNotAdded: () => Promise.reject(new Error('Not used')),
     add: () => Promise.reject(new Error('Not used')),
     update: () => Promise.reject(new Error('Not used')),
+    automation: () => Promise.reject(new Error('Not used')),
+    saveAutomation: () => Promise.reject(new Error('Not used')),
     remove: (id) => {
       removed.push(id);
       return Promise.resolve(result);

@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOMATION } from '../test/listed-project.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { project } from '../db/schema.ts';
 import {
@@ -236,6 +237,7 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          ...DEFAULT_AUTOMATION,
         },
         {
           id: body.projects[1]?.id,
@@ -248,6 +250,7 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          ...DEFAULT_AUTOMATION,
         },
         {
           id: body.projects[2]?.id,
@@ -260,6 +263,7 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          ...DEFAULT_AUTOMATION,
         },
       ],
       pendingRemotes: [],

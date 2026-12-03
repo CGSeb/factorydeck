@@ -3,9 +3,11 @@ import { agentName } from './agent-name.ts';
 export const HEARTBEAT_SECONDS = 30;
 const INSTANCE = /^[A-Za-z0-9_-]{16,64}$/;
 const LABEL = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+export const LABELS_ERROR =
+  'Labels must be at most 20 names of letters, digits, ., _ or -';
 const MAX_VERSION = 40;
 const MAX_AGENTS = 10;
-const MAX_LABELS = 20;
+export const MAX_LABELS = 20;
 const MAX_SLOTS = 16;
 const MAX_RUNS = 16;
 const MAX_RUN_ID = Number.MAX_SAFE_INTEGER;
@@ -47,7 +49,7 @@ function names(
   return found;
 }
 
-function labelName(value: unknown): string | undefined {
+export function labelName(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const label = value.trim().toLowerCase();
   return LABEL.test(label) ? label : undefined;
@@ -126,10 +128,7 @@ export function checkHeartbeat(
   }
   const labelNames = names(labels, MAX_LABELS, labelName);
   if (labelNames === undefined) {
-    return refused(
-      'labels',
-      'Labels must be at most 20 names of letters, digits, ., _ or -',
-    );
+    return refused('labels', LABELS_ERROR);
   }
   const capacity = capacityOf(body);
   if ('field' in capacity) return { ok: false, ...capacity };

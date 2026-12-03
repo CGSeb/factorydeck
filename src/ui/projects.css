@@ -186,3 +186,24 @@
 .fd-git-host-actions .fd-git-host-remove:disabled {
   color: var(--fd-muted);
 }
+
+.fd-automation-check-row {
+  display: flex;
+  gap: var(--fd-space-2);
+  align-items: center;
+  font-size: var(--fd-text-md);
+}
+
+.fd-automation-check-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--fd-accent);
+}
+
+.fd-project-settings-form > .fd-automation-warning {
+  margin: 0 0 var(--fd-space-3);
+  font-size: var(--fd-text-sm);
+  line-height: 1.4;
+  color: var(--fd-warning);
+}
