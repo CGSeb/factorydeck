@@ -17,7 +17,6 @@ function methodOf(args: readonly string[]): string {
   return index === -1 ? 'GET' : (args[index + 1] ?? 'GET');
 }
 
-/** Answers the GitHub issue comment and label calls of the questions routes, or `undefined` for another endpoint. */
 export function githubIssueAnswer(
   data: FakeGitHostData,
   args: readonly string[],

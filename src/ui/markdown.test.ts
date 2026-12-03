@@ -73,6 +73,18 @@ describe('renderMarkdown', () => {
     expect(element.textContent).toContain('data proto');
   });
 
+  it('renders an image inside a link as the text of that one link', () => {
+    const element = rendered(
+      '[![Build badge](https://example.com/badge.svg)](https://example.com/ci) [![](https://example.com/b.svg)](/relative)',
+    );
+    const links = [...element.querySelectorAll('a')];
+    expect(
+      links.map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([['Build badge', 'https://example.com/ci']]);
+    expect(element.querySelectorAll('a a, img')).toHaveLength(0);
+    expect(element.textContent).toContain('https://example.com/b.svg');
+  });
+
   it('renders an image as a link to its URL, with no img', () => {
     const element = rendered(
       '![The board](https://example.com/board.png) ![](https://example.com/x.png) ![local](/x.png)',

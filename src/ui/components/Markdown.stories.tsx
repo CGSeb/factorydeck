@@ -25,6 +25,8 @@ const RICH = [
   'pnpm export --format csv --include-archived=false --out ./a-very-long-file-name-that-does-not-break-anywhere.csv',
   '```',
   '',
+  '[![Build badge](https://example.com/badge.svg)](https://example.com/ci)',
+  '',
   '![Board screenshot](https://example.com/board.png)',
 ].join('\n');
 
@@ -68,6 +70,9 @@ export const Rich: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Board screenshot' }),
     ).toHaveAttribute('href', 'https://example.com/board.png');
+    await expect(
+      canvas.getByRole('link', { name: 'Build badge' }),
+    ).toHaveAttribute('href', 'https://example.com/ci');
     await expect(canvas.getByRole('region', { name: 'Table' })).toBeVisible();
     await expect(canvas.queryByRole('checkbox')).toBeNull();
     await expect(canvas.queryByRole('img')).toBeNull();

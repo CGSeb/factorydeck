@@ -46,6 +46,7 @@ function headingLevels(depths: ReadonlySet<number>, base: number) {
 
 class BlockRenderer extends Renderer {
   private tables = 0;
+  private inLink = false;
   private readonly levels: ReadonlyMap<number, number>;
   private readonly tableCount: number;
 
@@ -65,15 +66,18 @@ class BlockRenderer extends Renderer {
   }
 
   override link({ href, tokens }: Tokens.Link): string {
+    const outer = this.inLink;
+    this.inLink = true;
     const inner = this.parser.parseInline(tokens);
+    this.inLink = outer;
     const target = linkTarget(href);
-    return target === null ? inner : anchor(target, inner);
+    return target === null || outer ? inner : anchor(target, inner);
   }
 
   override image({ href, text }: Tokens.Image): string {
     const label = escapeHtml(text === '' ? href : text);
     const target = linkTarget(href);
-    return target === null ? label : anchor(target, label);
+    return target === null || this.inLink ? label : anchor(target, label);
   }
 
   override checkbox({ checked }: Tokens.Checkbox): string {
