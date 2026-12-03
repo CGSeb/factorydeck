@@ -1,0 +1,195 @@
+import { eq, inArray } from 'drizzle-orm';
+import { gitHostMilestone, gitHostProject, project } from '../db/schema.ts';
+import { compareMilestones } from '../git-host/issue-milestones.ts';
+import type { Transaction } from '../ingest/store.ts';
+import { DEFAULT_AGENT } from '../runners/agent-name.ts';
+import { LABELS_ERROR, MAX_LABELS, labelName } from '../runners/heartbeat.ts';
+import { type Reader, onlineRunners } from '../runners/job-read.ts';
+import { type OnlineRunner, waitingFor } from '../runners/waiting-for.ts';
+import {
+  type AutomationField,
+  type AutomationFields,
+  type AutomationSettings,
+  type ProjectAutomation,
+  type ProjectMilestone,
+  BOOLEAN_ERROR,
+  MAX_RUNNING_ERROR,
+  MILESTONE_ERROR,
+} from './project-types.ts';
+
+const MAX_MILESTONE_LENGTH = 200;
+const MAX_RUNNING = 32;
+
+function refused(field: AutomationField, error: string): AutomationFields {
+  return { ok: false, error, field };
+}
+
+function milestoneOf(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== 'string') return undefined;
+  const title = value.trim();
+  return title.length >= 1 && title.length <= MAX_MILESTONE_LENGTH
+    ? title
+    : undefined;
+}
+
+function isMaxRunning(value: unknown): value is number | null {
+  return (
+    value === null ||
+    (typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= MAX_RUNNING)
+  );
+}
+
+function labelsOf(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length > MAX_LABELS) return undefined;
+  const labels = new Set<string>();
+  for (const item of value as unknown[]) {
+    const label = labelName(item);
+    if (label === undefined) return undefined;
+    labels.add(label);
+  }
+  return [...labels].toSorted();
+}
+
+export function automationFields(
+  body: Record<string, unknown>,
+): AutomationFields {
+  const { autoBuild, autoFix, maxRunning } = body;
+  if (typeof autoBuild !== 'boolean')
+    return refused('autoBuild', BOOLEAN_ERROR);
+  if (typeof autoFix !== 'boolean') return refused('autoFix', BOOLEAN_ERROR);
+  const milestone = milestoneOf(body['milestone']);
+  if (milestone === undefined) return refused('milestone', MILESTONE_ERROR);
+  if (!isMaxRunning(maxRunning)) {
+    return refused('maxRunning', MAX_RUNNING_ERROR);
+  }
+  const runnerLabels = labelsOf(body['runnerLabels']);
+  if (runnerLabels === undefined) return refused('runnerLabels', LABELS_ERROR);
+  return {
+    ok: true,
+    value: { autoBuild, autoFix, milestone, maxRunning, runnerLabels },
+  };
+}
+
+export interface AutomationRow {
+  remote: string;
+  autoBuild: boolean;
+  autoFix: boolean;
+  autoMilestone: string | null;
+  maxRunning: number | null;
+  runnerLabels: string[];
+}
+
+export interface RemoteSettings {
+  agent: string | null;
+  parallelWorkers: number | null;
+}
+
+export interface AutomationContext {
+  remotes: Map<string, RemoteSettings>;
+  milestones: Map<string, ProjectMilestone[]>;
+  online: OnlineRunner[];
+}
+
+function milestoneState(value: string): ProjectMilestone['state'] {
+  return value === 'closed' ? 'closed' : 'open';
+}
+
+export async function automationContext(
+  db: Reader,
+  remotes: readonly string[],
+  at: Date,
+): Promise<AutomationContext> {
+  if (remotes.length === 0) {
+    return { remotes: new Map(), milestones: new Map(), online: [] };
+  }
+  const settings = await db
+    .select({
+      remote: gitHostProject.remote,
+      agent: gitHostProject.agent,
+      parallelWorkers: gitHostProject.parallelWorkers,
+    })
+    .from(gitHostProject)
+    .where(inArray(gitHostProject.remote, [...remotes]));
+  const milestoneRows = await db
+    .select({
+      remote: gitHostMilestone.remote,
+      title: gitHostMilestone.title,
+      state: gitHostMilestone.state,
+      dueOn: gitHostMilestone.dueOn,
+    })
+    .from(gitHostMilestone)
+    .where(inArray(gitHostMilestone.remote, [...remotes]));
+  const online = await onlineRunners(db, at);
+  const milestones = new Map<string, ProjectMilestone[]>();
+  for (const { remote, title, state, dueOn } of milestoneRows) {
+    milestones.set(remote, [
+      ...(milestones.get(remote) ?? []),
+      { title, state: milestoneState(state), dueOn },
+    ]);
+  }
+  for (const list of milestones.values()) list.sort(compareMilestones);
+  return {
+    remotes: new Map(settings.map(({ remote, ...rest }) => [remote, rest])),
+    milestones,
+    online,
+  };
+}
+
+export function automationOf(
+  row: AutomationRow,
+  context: AutomationContext,
+): ProjectAutomation {
+  const settings = context.remotes.get(row.remote);
+  const agent = settings?.agent ?? DEFAULT_AGENT;
+  return {
+    autoBuild: row.autoBuild,
+    autoFix: row.autoFix,
+    milestone: row.autoMilestone,
+    maxRunning: row.maxRunning,
+    runnerLabels: row.runnerLabels,
+    parallelWorkers: settings?.parallelWorkers ?? null,
+    waitingFor: waitingFor({ agent, runsOn: row.runnerLabels }, context.online),
+  };
+}
+
+export function milestonesOf(
+  remote: string,
+  context: AutomationContext,
+): ProjectMilestone[] {
+  return context.milestones.get(remote) ?? [];
+}
+
+export async function saveAutomation(
+  tx: Transaction,
+  id: number,
+  settings: AutomationSettings,
+  at: Date,
+): Promise<ProjectAutomation | undefined> {
+  const [row] = await tx
+    .update(project)
+    .set({
+      autoBuild: settings.autoBuild,
+      autoFix: settings.autoFix,
+      autoMilestone: settings.milestone,
+      maxRunning: settings.maxRunning,
+      runnerLabels: settings.runnerLabels,
+    })
+    .where(eq(project.id, id))
+    .returning();
+  if (row === undefined) return undefined;
+  return automationOf(row, await automationContext(tx, [row.remote], at));
+}
+
+export async function storedAutomation(
+  db: Reader,
+  id: number,
+  at: Date,
+): Promise<ProjectAutomation | undefined> {
+  const [row] = await db.select().from(project).where(eq(project.id, id));
+  if (row === undefined) return undefined;
+  return automationOf(row, await automationContext(db, [row.remote], at));
+}

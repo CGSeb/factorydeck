@@ -1,3 +1,4 @@
+import { automationListed } from './automation-fixtures.ts';
 import type { Decorator } from '@storybook/react-vite';
 import { Fragment, type ReactElement, createElement, useState } from 'react';
 import { Link } from 'react-router';
@@ -26,6 +27,7 @@ export const storyProject: ListedProject = {
   tokenSet: false,
   tokenSetAt: null,
   tokenSetBy: null,
+  ...automationListed,
 };
 
 export const rulesFrame: Decorator = (Story) =>

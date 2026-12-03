@@ -1,0 +1,12 @@
+export const DEFAULT_AUTOMATION = {
+  automation: {
+    autoBuild: false,
+    autoFix: false,
+    milestone: null,
+    maxRunning: null,
+    runnerLabels: [],
+    parallelWorkers: null,
+    waitingFor: { agent: 'claude-code', labels: [] },
+  },
+  milestones: [],
+};

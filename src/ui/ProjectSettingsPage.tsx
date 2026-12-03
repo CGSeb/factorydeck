@@ -1,6 +1,8 @@
-import { type ReactElement, useId, useRef, useState } from 'react';
+import { type ReactElement, useId, useRef } from 'react';
 import { useParams } from 'react-router';
 import { Field } from './AddProjectDialog.tsx';
+import type { SaveAutomation } from './automation-api.ts';
+import { AutomationSection } from './AutomationSection.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -31,7 +33,7 @@ import {
 import type { LoadRoleRules, SaveRoleRules } from './role-rules-api.ts';
 import { RoleRulesSection } from './RoleRulesSection.tsx';
 import { SettingsLeavePrompt, useUnsaved } from './SettingsLeavePrompt.tsx';
-import { useRefreshing } from './skills-api.ts';
+import { useSettings } from './project-settings-load.ts';
 import type {
   LoadWorkItemRules,
   SaveWorkItemRules,
@@ -49,6 +51,7 @@ export interface ProjectSettingsPageProps {
   saveWorkItemRules?: SaveWorkItemRules | undefined;
   saveToken?: SaveToken | undefined;
   removeToken?: RemoveToken | undefined;
+  saveAutomation?: SaveAutomation | undefined;
 }
 
 export type ProjectSettingsSections = Omit<
@@ -160,41 +163,6 @@ function SettingsContent({
   return section(project);
 }
 
-function useSettings(loadProjects: LoadProjects, slug: string) {
-  const saves = useRef(0);
-  const [version, setVersion] = useState(0);
-  const loaded = useRefreshing(
-    `project-settings:${String(version)}`,
-    async () => {
-      const view = await loadProjects();
-      return view && { view, version, refreshSeconds: view.refreshSeconds };
-    },
-    'projects',
-  );
-  const view = loaded?.view;
-  const [saved, setSaved] = useState<{
-    version: number;
-    project: ListedProject;
-  }>();
-  const found =
-    view?.status === 'ok'
-      ? view.projects.find((project) => project.slug === slug)
-      : undefined;
-  const project =
-    saved !== undefined &&
-    loaded !== undefined &&
-    loaded.version < saved.version &&
-    saved.project.slug === slug
-      ? saved.project
-      : found;
-  const onSaved = (next: ListedProject): void => {
-    saves.current += 1;
-    setSaved({ version: saves.current, project: next });
-    setVersion(saves.current);
-  };
-  return { view, project, onSaved };
-}
-
 function LaterSections({
   project,
   secretKey,
@@ -213,7 +181,7 @@ function LaterSections({
 }: {
   project: ListedProject;
   secretKey: boolean;
-  sources: ProjectSettingsSections;
+  sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
   onSaved: (project: ListedProject) => void;
   onRulesChanged: (changed: boolean) => void;
   onWorkItemRulesChanged: (changed: boolean) => void;
@@ -258,6 +226,7 @@ export function ProjectSettingsPage({
   loadProjects,
   saveProject,
   removeToken,
+  saveAutomation,
   ...sources
 }: ProjectSettingsPageProps): ReactElement {
   const announcedRemoval = useAnnouncedTokenRemoval(removeToken);
@@ -265,7 +234,7 @@ export function ProjectSettingsPage({
   const selected = useProject();
   const { view, project, onSaved } = useSettings(loadProjects, slug);
   const secretKey = view?.status === 'ok' && view.secretKey;
-  const { unsaved, ...changes } = useUnsaved();
+  const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
     <div className="fd-projects-page">
       <PageHeader
@@ -295,6 +264,15 @@ export function ProjectSettingsPage({
               onSaved={onSaved}
               {...changes}
             />
+            {saveAutomation !== undefined && (
+              <AutomationSection
+                key={`automation-${String(shown.id)}`}
+                project={shown}
+                saveAutomation={saveAutomation}
+                onSaved={onSaved}
+                onChanged={onAutomationChanged}
+              />
+            )}
           </>
         )}
       />

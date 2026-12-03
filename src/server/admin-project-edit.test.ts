@@ -1,3 +1,4 @@
+import { DEFAULT_AUTOMATION } from '../test/listed-project.ts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { project, projectSession, rootRemote, session } from '../db/schema.ts';
 import {
@@ -117,6 +118,7 @@ describe('PATCH /api/admin/projects/:id', () => {
       tokenSet: false,
       tokenSetAt: null,
       tokenSetBy: null,
+      ...DEFAULT_AUTOMATION,
     });
     expect((await listed(cookie))[0]?.name).toBe('Shop front');
   });
@@ -199,6 +201,7 @@ describe('PATCH /api/admin/projects/:id', () => {
         tokenSet: false,
         tokenSetAt: null,
         tokenSetBy: null,
+        ...DEFAULT_AUTOMATION,
       });
     },
   );

@@ -1,3 +1,4 @@
+import { automationListed } from './automation-fixtures.ts';
 import type {
   AddProject,
   AddProjectOutcome,
@@ -27,6 +28,7 @@ export const someProjects: ListedProject[] = [
     tokenSet: false,
     tokenSetAt: null,
     tokenSetBy: null,
+    ...automationListed,
   },
   {
     id: 1,
@@ -39,6 +41,7 @@ export const someProjects: ListedProject[] = [
     tokenSet: true,
     tokenSetAt: '2026-03-01T10:00:00Z',
     tokenSetBy: { name: 'Ada' },
+    ...automationListed,
   },
   {
     id: 3,
@@ -51,6 +54,7 @@ export const someProjects: ListedProject[] = [
     tokenSet: false,
     tokenSetAt: null,
     tokenSetBy: null,
+    ...automationListed,
   },
 ];
 

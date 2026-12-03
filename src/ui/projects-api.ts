@@ -2,13 +2,23 @@ import type {
   ListedProject,
   NoRemote,
   PendingRemote,
+  ProjectAutomation,
+  ProjectMilestone,
   ProjectsResponse,
   TeamProject,
 } from '../team/project-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { isAutomation, isMilestone } from './automation-shape.ts';
 import { REFUSED_RETRY_SECONDS } from './team-api.ts';
 
-export type { ListedProject, NoRemote, PendingRemote, TeamProject };
+export type {
+  ListedProject,
+  NoRemote,
+  PendingRemote,
+  ProjectAutomation,
+  ProjectMilestone,
+  TeamProject,
+};
 
 export const PROJECTS_URL = '/api/admin/projects';
 
@@ -67,7 +77,10 @@ function isListed(value: unknown): value is ListedProject {
     isProject(value) &&
     isRecord(value) &&
     typeof value['sessions'] === 'number' &&
-    typeof value['tokenSet'] === 'boolean'
+    typeof value['tokenSet'] === 'boolean' &&
+    isAutomation(value['automation']) &&
+    Array.isArray(value['milestones']) &&
+    value['milestones'].every(isMilestone)
   );
 }
 
@@ -121,7 +134,7 @@ function okView(
   };
 }
 
-function errorOf(body: unknown): string | undefined {
+export function errorOf(body: unknown): string | undefined {
   if (!isRecord(body)) return undefined;
   const error = body['error'];
   return typeof error === 'string' && error !== '' ? error : undefined;

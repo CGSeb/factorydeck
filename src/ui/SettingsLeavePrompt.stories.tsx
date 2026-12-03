@@ -66,3 +66,36 @@ export const UnsavedRules: Story = {
     ).toBeVisible();
   },
 };
+
+export const UnsavedAutomation: Story = {
+  name: 'Unsaved automation, with or without a token: Leave without saving the automation?',
+  args: { unsaved: { automation: true, gitHost: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('link', { name: 'Projects' }));
+    const dialog = within(
+      await canvas.findByRole('dialog', {
+        name: 'Leave without saving the automation?',
+      }),
+    );
+    await expect(
+      dialog.getByText('Your changes to the automation are lost.'),
+    ).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Leave' }));
+    await expect(await canvas.findByText('Project list')).toBeVisible();
+  },
+};
+
+export const UnsavedRulesAndAutomation: Story = {
+  name: 'Unsaved rules and automation: the rules question',
+  args: { unsaved: { workItemRules: true, automation: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('link', { name: 'Projects' }));
+    await expect(
+      await canvas.findByRole('dialog', {
+        name: 'Leave without saving the rules?',
+      }),
+    ).toBeVisible();
+  },
+};

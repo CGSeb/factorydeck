@@ -86,7 +86,10 @@ function projectFilter(slug: string | undefined): SQL | undefined {
   return slug === undefined ? undefined : eq(project.slug, slug);
 }
 
-async function onlineRunners(db: Reader, at: Date): Promise<OnlineRunner[]> {
+export async function onlineRunners(
+  db: Reader,
+  at: Date,
+): Promise<OnlineRunner[]> {
   return db
     .select({ id: runner.id, agents: runner.agents, labels: runner.labels })
     .from(runner)

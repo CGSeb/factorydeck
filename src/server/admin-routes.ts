@@ -12,6 +12,7 @@ import {
   type ProjectsResponse,
   remoteTaken,
 } from '../team/project-types.ts';
+import { automationFields } from '../team/project-automation.ts';
 import {
   type ProjectStore,
   projectChanges,
@@ -123,6 +124,28 @@ function projectRoutes(
     if (result === 'not-found') return c.json(NOT_FOUND, 404);
     if (result === 'busy') return c.json({ error: BUSY }, 503);
     return c.json(result, 503);
+  });
+  return routes;
+}
+
+function automationRoutes(
+  store: ProjectStore,
+  { fromDatabase }: ApiContext,
+): Hono<AuthEnv> {
+  const routes = new Hono<AuthEnv>();
+  routes.put('/:id/automation', async (c) => {
+    const id = pathId(c.req.param('id'));
+    if (id === undefined) return c.json(NOT_FOUND, 404);
+    const fields = automationFields(await jsonObject(c));
+    const result = await fromDatabase(() =>
+      fields.ok ? store.saveAutomation(id, fields.value) : store.automation(id),
+    );
+    if (result === undefined) return c.json(NOT_FOUND, 404);
+    if (!fields.ok) {
+      return c.json({ error: fields.error, field: fields.field }, 400);
+    }
+    if ('status' in result) return c.json(result, 503);
+    return c.json(result, 200);
   });
   return routes;
 }
@@ -258,6 +281,7 @@ export function adminRoutes(
   }
   if (admin?.projects !== undefined) {
     const secretKey = admin.gitHostTokens?.secretKey.status === 'ok';
+    routes.route('/projects', automationRoutes(admin.projects, context));
     routes.route(
       '/projects',
       projectRoutes(admin.projects, context, secretKey),

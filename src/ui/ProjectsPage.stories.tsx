@@ -1,3 +1,4 @@
+import { automationListed } from './automation-fixtures.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -89,6 +90,7 @@ export const OneProject: Story = {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          ...automationListed,
         },
       ]),
     ),

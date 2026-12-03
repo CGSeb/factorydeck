@@ -4,11 +4,21 @@ import type { Database } from '../db/client.ts';
 import { account, project, projectSession } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import {
+  type AutomationContext,
+  automationContext,
+  automationOf,
+  milestonesOf,
+  saveAutomation,
+  storedAutomation,
+} from './project-automation.ts';
+import {
   type AddProjectResult,
+  type AutomationSettings,
   type ListedProject,
   type NewProject,
   type ProjectChangeFields,
   type ProjectChanges,
+  type ProjectAutomation,
   type ProjectFields,
   type RemoveProjectResult,
   type RemotesNotAdded,
@@ -38,6 +48,11 @@ export interface ProjectStore {
   add: (fields: NewProject, by: number) => Promise<AddProjectResult>;
   update: (id: number, changes: ProjectChanges) => Promise<UpdateProjectResult>;
   remove: (id: number) => Promise<RemoveProjectResult>;
+  automation: (id: number) => Promise<ProjectAutomation | undefined>;
+  saveAutomation: (
+    id: number,
+    settings: AutomationSettings,
+  ) => Promise<ProjectAutomation | undefined>;
 }
 
 export interface ProjectStoreOptions {
@@ -136,6 +151,7 @@ interface ProjectRow {
 function listedOf(
   { row, setBy }: ProjectRow,
   counts: Map<string, number>,
+  context: AutomationContext,
 ): ListedProject {
   const tokenSet = row.tokenCiphertext !== null;
   return {
@@ -145,7 +161,20 @@ function listedOf(
     tokenSet,
     tokenSetAt: tokenSet ? (row.tokenSetAt?.toISOString() ?? null) : null,
     tokenSetBy: tokenSet && setBy !== null ? { name: setBy } : null,
+    automation: automationOf(row, context),
+    milestones: milestonesOf(row.remote, context),
   };
+}
+
+async function listedRows(
+  db: Database | Transaction,
+  rows: readonly ProjectRow[],
+  at: Date,
+): Promise<ListedProject[]> {
+  const counts = await sessionCounts(db);
+  const remotes = rows.map(({ row }) => row.remote);
+  const context = await automationContext(db, remotes, at);
+  return rows.map((row) => listedOf(row, counts, context));
 }
 
 function projectRows(db: Database | Transaction) {
@@ -200,7 +229,9 @@ async function updateProject(
   }
   const [row] = await projectRows(tx).where(eq(project.id, id));
   if (row === undefined) return { status: 'missing' };
-  return { status: 'updated', project: listedOf(row, await sessionCounts(tx)) };
+  const [listed] = await listedRows(tx, [row], at);
+  if (listed === undefined) return { status: 'missing' };
+  return { status: 'updated', project: listed };
 }
 
 export function projectStore(
@@ -209,13 +240,11 @@ export function projectStore(
   { removeLockTimeoutMs }: ProjectStoreOptions = {},
 ): ProjectStore {
   return {
-    list: async () => {
-      const [rows, counts] = await Promise.all([
-        projectRows(db),
-        sessionCounts(db),
-      ]);
-      return rows.map((row) => listedOf(row, counts)).sort(byProjectOrder);
-    },
+    list: async () =>
+      (await listedRows(db, await projectRows(db), now())).sort(byProjectOrder),
+    automation: (id) => storedAutomation(db, id, now()),
+    saveAutomation: (id, settings) =>
+      db.transaction((tx) => saveAutomation(tx, id, settings, now())),
     update: (id, changes) =>
       db.transaction((tx) => updateProject(tx, id, changes, now())),
     remove: (id) => removeProject(db, id, now(), removeLockTimeoutMs),

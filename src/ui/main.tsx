@@ -62,6 +62,7 @@ import {
 import { resetLinkCreator, resetReader, resetSaver } from './reset-api.ts';
 import { teamLoader, withInvitations } from './team-api.ts';
 import { teamCliActions } from './team-cli-api.ts';
+import { automationSaver } from './automation-api.ts';
 import {
   projectAdder,
   projectRemover,
@@ -129,6 +130,7 @@ const saveRoleRules = roleRulesSaver(gate.fetch);
 const loadWorkItemRules = workItemRulesLoader(gate.fetch);
 const saveWorkItemRules = workItemRulesSaver(gate.fetch);
 const saveToken = tokenSaver(gate.fetch);
+const saveAutomation = automationSaver(gate.fetch);
 const removeToken = tokenRemover(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
@@ -198,6 +200,7 @@ if (root) {
       saveWorkItemRules={saveWorkItemRules}
       saveToken={saveToken}
       removeToken={removeToken}
+      saveAutomation={saveAutomation}
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
       loadJobs={loadJobs}
