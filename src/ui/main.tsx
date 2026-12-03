@@ -32,6 +32,11 @@ import { occurrencesLoader, outputLoader } from './occurrences-api.ts';
 import { collectionLoader, collectionRefresher } from './git-host-api.ts';
 import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
+import {
+  changesAsker,
+  pullRequestMerger,
+  pullRequestReader,
+} from './pull-request-api.ts';
 import { questionsAnswerer, questionsReader } from './questions-api.ts';
 import { rolesLoader } from './roles-api.ts';
 import { jobsLoader } from './jobs-api.ts';
@@ -144,6 +149,11 @@ const questions = {
   readQuestions: questionsReader(gate.fetch),
   answerQuestions: questionsAnswerer(gate.fetch),
 };
+const pullRequests = {
+  readPullRequest: pullRequestReader(gate.fetch),
+  mergePullRequest: pullRequestMerger(gate.fetch),
+  askForChanges: changesAsker(gate.fetch),
+};
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
 const root = document.querySelector('#root');
@@ -160,6 +170,7 @@ if (root) {
       loadFeature={loadFeature}
       buildIssue={buildIssue}
       questions={questions}
+      pullRequests={pullRequests}
       loadBugs={loadBugs}
       loadFactory={loadFactory}
       loadCollection={loadCollection}

@@ -99,6 +99,32 @@ The questions are read when the block appears (the page opens at `Needs spec`, o
 
 A page opened with `#questions` (the `Answer` link of [Needs a person](overview.md#needs-a-person)) scrolls the block into view once, when its questions (or its message) have replaced `Loading the questions…`, without moving the focus; a page that shows no block opens at the top.
 
+### Merge or ask for changes
+
+An open issue (feature or [bug](bugs.md#page-of-a-bug), only at its latest version) whose collected data shows an open pull or merge request that closes it shows a `Pull request` block (`id="pull-request"`) under the header, after the [Questions block](#answer-spec-questions) when both show, and before the timeline. With several open closing requests, the most recently created one counts, as on the server. The block reads the live request with [`GET /api/features/<n>/pull-request`](#merges-and-change-requests) and shows:
+
+- `#<p> <title> ↗`, a link to the request that opens in a new tab;
+- its checks, as the git host gives them now: `Checks passing` (success tone), `Checks failing` (danger), `Checks running` (neutral) or `No checks` (neutral), followed by `Conflicts with the base` in the danger tone only when the request cannot be merged (nothing while the git host has not worked it out);
+- the buttons `Merge` and `Ask for changes`.
+
+The block shows the request as it is now; the summary's `Pull request` and `Checks` rows keep the collected values. An issue with no open closing request in its collected data sends no request and shows no block. A live answer of `null` keeps the block, reading `The pull request is no longer open. The issue updates at the next collection.`, with no buttons. While it loads, the block holds its place with `Loading the pull request…`. A failed read shows `Could not read the pull request: <message>` (the git host's message for a `502`, the server's message for another refusal that has one, `Database unreachable. Try again in a moment.` for `503`, `Could not reach the server` with no answer) with a `Reload` button that reads it again. A `404` (the issue is not collected) leaves the block out.
+
+`Merge` carries the project's merge method in its tooltip: `Squash and merge`, `Merge commit` or `Rebase and merge`. It is enabled when the checks pass or there are none, the request is not known to conflict, it is not a draft, and the issue has no queued or running job. Otherwise it is disabled, with one reason under the buttons, the first that applies: `A job is already working on this issue.`, `The pull request is a draft.`, `Checks are failing.`, `Checks are still running.`, `Conflicts with the base.` `Ask for changes` is disabled with `A job is already working on this issue.` while the issue has a queued or running job; a reason both buttons share shows once. While a merge or a send runs, both buttons are disabled.
+
+`Merge` opens a dialog `Merge #<p>?` that reads `The branch is deleted after the merge.`, with `Cancel` and `Merge`. Its `Merge` sends [`POST /api/features/<n>/merge`](#merges-and-change-requests) with the head commit the block read; while it runs it reads `Merging…` and is disabled. The dialog closes on any answer, and the keyboard focus goes back to the block's `Merge`; the message shows under the block's buttons:
+
+- On success: `Merged. The issue updates at the next collection.` The block keeps `#<p> <title>` with this message and no buttons until the page is opened again, whatever the reloads bring, and the request is not read again.
+- Every `409` (the head moved, the checks have not passed, the request cannot be merged, it is a draft, the issue already has a job, the project has no token) shows its message with a `Reload` button, which reads the request again and clears the message. Any other refusal shows its message: the server's `error` (the git host's for a `502`), `Database unreachable. Try again in a moment.` for `503`, `Could not reach the server` with no answer.
+
+`Ask for changes` opens, under the buttons, a text area `What should change?` (full width, 8 rows, growing up to 20, then scrolling), which takes the keyboard focus, with `Send` and `Cancel`. `Cancel` closes the area and keeps its text for the next opening. `Send` is disabled while the text is empty after trimming; the page sets no length limit and shows the server's `400` message. `Send` posts the text with [`POST /api/features/<n>/changes`](#merges-and-change-requests); while it runs it reads `Sending…`, and the area and the button are disabled.
+
+- On `201` the area closes and empties, and the block shows `Comment posted. A job will address it on the pull request.` with `Open the job`, to `/jobs/<id>`, which takes the keyboard focus. The header shows the [job link](#build-from-the-issue-page), `Queued` from the job of the answer until the page's data reloads, which it does once, and the request is read again. The `changes` job ships the request as a build does: it may merge it when the gates and the score allow, or hand it back.
+- A refusal shows its message under `Send` and keeps the text: the server's `error` for a `4xx` answer that has one, followed by `Open its job` to `/jobs/<jobId>` on a `409` that names the issue's job; `Database unreachable. Try again in a moment.` for `503`; `Could not reach the server` for no answer or any other one. A `503` with a `commentUrl` (the comment is posted, but no job could be queued) reads `Your comment is posted, but no job was queued: the database did not answer.` followed by `See your comment ↗`, and empties the area, so the comment is not posted twice.
+
+The request is read when the block appears, when the collected closing request's number changes, after a `201` of `Ask for changes`, and on `Reload`; never on a change of period, on the `refreshSeconds` reload, nor after a successful merge.
+
+A page opened with `#pull-request` (the `Review` link of [Needs a person](overview.md#needs-a-person)) scrolls the block into view once, when the request has replaced `Loading the pull request…`, without moving the focus; a page that shows no block opens at the top.
+
 ### Timeline
 
 Titled `How it got merged` for a merged stage, else `Where it stands`. It lists, in order:

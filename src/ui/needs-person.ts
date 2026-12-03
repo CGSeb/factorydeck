@@ -7,6 +7,8 @@ import type { SkillFilters } from './skills-api.ts';
 export const NEEDS_PERSON_ROWS = 10;
 export const ANSWER_LINK = 'Answer';
 export const QUESTIONS_HASH = '#questions';
+export const REVIEW_LINK = 'Review';
+export const PULL_REQUEST_HASH = '#pull-request';
 
 export const WAIT_REASON_LABELS: Record<WaitReason, string> = {
   blocked: 'Blocked',
@@ -15,6 +17,11 @@ export const WAIT_REASON_LABELS: Record<WaitReason, string> = {
   'gates-failed': 'Gates failed',
 };
 
+export interface NeedsPersonReason {
+  label: string;
+  link: { text: string; href: string } | null;
+}
+
 export interface NeedsPersonRow {
   project: string;
   projectName: string;
@@ -22,8 +29,7 @@ export interface NeedsPersonRow {
   number: number;
   label: string;
   href: string;
-  reasons: string[];
-  answerHref: string | null;
+  reasons: NeedsPersonReason[];
   since: string | null;
   wait: string;
 }
@@ -36,6 +42,18 @@ export function reasonLabel(
   return reason === 'below-threshold' && score !== undefined
     ? `${label} (${String(score)})`
     : label;
+}
+
+function reasonLink(
+  reason: WaitReason,
+  href: string,
+): NeedsPersonReason['link'] {
+  if (reason === 'spec-question') {
+    return { text: ANSWER_LINK, href: `${href}${QUESTIONS_HASH}` };
+  }
+  return reason === 'below-threshold' || reason === 'gates-failed'
+    ? { text: REVIEW_LINK, href: `${href}${PULL_REQUEST_HASH}` }
+    : null;
 }
 
 export function waitText(since: string | null, now: Date): string {
@@ -62,10 +80,10 @@ export function needsPersonRows(
           ? `#${String(issue.number)}`
           : `#${String(issue.number)} ${issue.title}`,
       href,
-      reasons: issue.reasons.map((reason) => reasonLabel(reason, issue.score)),
-      answerHref: issue.reasons.includes('spec-question')
-        ? `${href}${QUESTIONS_HASH}`
-        : null,
+      reasons: issue.reasons.map((reason) => ({
+        label: reasonLabel(reason, issue.score),
+        link: reasonLink(reason, href),
+      })),
       since: issue.since,
       wait: waitText(issue.since, now),
     };

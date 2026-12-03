@@ -36,3 +36,18 @@ export function githubIssueAnswer(
     html_url: `https://github.com/${repository ?? ''}/issues/${number}#issuecomment-${String(id)}`,
   };
 }
+
+const PULL_ROUTE =
+  /^\/repos\/([^/]+\/[^/]+)\/(?:pulls\/(\d+)\/merge|git\/refs\/heads\/.+)$/;
+
+export function githubPullAnswer(
+  data: FakeGitHostData,
+  args: readonly string[],
+): unknown {
+  const url = new URL(args.at(-1) ?? '', 'https://github.invalid/');
+  const match = PULL_ROUTE.exec(url.pathname);
+  if (match === null || match[1] !== data.repository) return undefined;
+  const method = methodOf(args);
+  if (match[2] === undefined) return method === 'DELETE' ? {} : undefined;
+  return method === 'PUT' ? { merged: true, message: 'Merged' } : undefined;
+}

@@ -1,5 +1,5 @@
 import { fakeBlockersAnswer } from './fake-git-host-blockers.ts';
-import { githubIssueAnswer } from './fake-git-host-issues.ts';
+import { githubIssueAnswer, githubPullAnswer } from './fake-git-host-issues.ts';
 import { type FakeGitHostData, fakeFactoryAnswer } from './fake-git-host.ts';
 
 type Row = Record<string, unknown>;
@@ -171,20 +171,31 @@ function githubList(call: Call, rows: Row[]): Row[] {
   return found.slice(0, limit);
 }
 
+function githubApi(call: Call): unknown {
+  const { data, args } = call;
+  if (args[1] === 'graphql') return githubGraphql(call);
+  return (
+    githubIssueAnswer(data, args) ??
+    githubPullAnswer(data, args) ??
+    githubMilestones(call, args[1] ?? '')
+  );
+}
+
+function viewedNumber(args: readonly string[]): string | undefined {
+  const second = args[2];
+  return second?.startsWith('--') === true ? args.at(-1) : second;
+}
+
 function github(call: Call): unknown {
   const { data, args } = call;
-  if (args[0] === 'api') {
-    if (args[1] === 'graphql') return githubGraphql(call);
-    return (
-      githubIssueAnswer(data, args) ?? githubMilestones(call, args[1] ?? '')
-    );
-  }
+  if (args[0] === 'api') return githubApi(call);
   if (option(call, '--repo') !== data.repository) {
     fail(
       `GraphQL: Could not resolve to a Repository with the name '${option(call, '--repo') ?? ''}'.`,
     );
   }
-  const [kind, verb, number] = args;
+  const [kind, verb] = args;
+  const number = viewedNumber(args);
   const rows = kind === 'issue' ? data.issues : data.requests;
   if (verb !== 'view') return githubList(call, rows);
   const row = rows.find((candidate) => String(candidate['number']) === number);

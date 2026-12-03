@@ -7,9 +7,7 @@ import { ProjectTag } from './components/ProjectTag.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import {
-  ANSWER_LINK,
   NEEDS_PERSON_ROWS,
-  WAIT_REASON_LABELS,
   type NeedsPersonRow,
   needsPersonRows,
 } from './needs-person.ts';
@@ -55,20 +53,19 @@ function Row({
       )}
       <td>
         <ul className="fd-needs-person-reasons">
-          {row.reasons.map((reason) => (
-            <li key={reason}>
-              {reason}
-              {row.answerHref !== null &&
-              reason === WAIT_REASON_LABELS['spec-question'] ? (
+          {row.reasons.map(({ label, link }) => (
+            <li key={label}>
+              {label}
+              {link === null ? null : (
                 <>
                   {' '}
                   {renderLink({
-                    href: row.answerHref,
+                    href: link.href,
                     className: 'fd-needs-person-answer',
-                    children: ANSWER_LINK,
+                    children: link.text,
                   })}
                 </>
-              ) : null}
+              )}
             </li>
           ))}
         </ul>
