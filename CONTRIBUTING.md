@@ -14,7 +14,7 @@ pnpm db:migrate         # optional: pnpm start applies pending migrations itself
 pnpm collect            # read issues and pull or merge requests from each project's git host
 ```
 
-To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip `pnpm db:up`.
+To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip `pnpm db:up`. `pnpm db:ping` checks that it answers: it prints nothing when it does, and names its host and port when it does not.
 
 ## Running it
 
