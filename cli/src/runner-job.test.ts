@@ -22,7 +22,7 @@ import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
 const t = jobTest();
 
 const PROMPT =
-  'Build issue #12 with the build-feature skill. Build only issue #12; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.';
+  'Build issue #12 with the build-feature skill. Build only issue #12; take no other issue of the queue. If an earlier attempt left a branch or a worktree for this issue, continue from it rather than failing to create it. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge. This run ends when your turn ends: start every agent you need (worker, debugger, reviewer, shipper, spec check) in the foreground and wait for its result before going on, never end your turn while an agent or a command you started still runs, and so go through the whole skill (review, score, ship, merge or hand-over) within this run.';
 
 describe('factorydeck runner start: a job', () => {
   it('clones the project, runs Claude Code on the issue, sends its events and completes the run', async () => {

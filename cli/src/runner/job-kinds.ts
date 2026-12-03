@@ -113,7 +113,10 @@ export function taskOf(order: JobOrder): TaskRead {
 }
 
 const NOBODY = (who: 'the skill' | 'a skill'): string =>
-  `Nobody is at the terminal: wherever ${who} asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.`;
+  `Nobody is at the terminal: wherever ${who} asks the person, follow its steps for when the person is not there, and do not wait for a person to merge. This run ends when your turn ends: start every agent you need (worker, debugger, reviewer, shipper, spec check) in the foreground and wait for its result before going on, never end your turn while an agent or a command you started still runs, and so go through the whole skill (review, score, ship, merge or hand-over) within this run.`;
+
+const CONTINUE =
+  'If an earlier attempt left a branch or a worktree for this issue, continue from it rather than failing to create it.';
 
 function answerPrompt(n: string, url: string, bug: boolean): string {
   const record = bug
@@ -144,9 +147,9 @@ export function promptFor(task: Task): string {
   const n = String(task.issue);
   switch (task.kind) {
     case 'build':
-      return `Build issue #${n} with the build-feature skill. Build only issue #${n}; take no other issue of the queue. ${NOBODY('the skill')}`;
+      return `Build issue #${n} with the build-feature skill. Build only issue #${n}; take no other issue of the queue. ${CONTINUE} ${NOBODY('the skill')}`;
     case 'fix':
-      return `Fix bug #${n} with the fix-bug skill. Fix only bug #${n}; take no other bug of the queue. If issue #${n} is closed, change nothing and say so in your final report. ${NOBODY('the skill')}`;
+      return `Fix bug #${n} with the fix-bug skill. Fix only bug #${n}; take no other bug of the queue. If issue #${n} is closed, change nothing and say so in your final report. ${CONTINUE} ${NOBODY('the skill')}`;
     case 'answer':
       return answerPrompt(n, task.commentUrl, task.bug);
     case 'changes':
