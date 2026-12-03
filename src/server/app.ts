@@ -10,9 +10,11 @@ import {
   isPeriod,
 } from '../overview/types.ts';
 import type { AnswerSource } from '../features/answers.ts';
+import type { PullRequestSource } from '../features/pull-requests.ts';
 import { accountRoutes } from './account-routes.ts';
 import { type AdminSource, adminRoutes } from './admin-routes.ts';
 import { answerRoutes } from './answer-routes.ts';
+import { pullRequestRoutes } from './pull-request-routes.ts';
 import { type ApiContext, apiContext, isTimeZone } from './api-context.ts';
 import { bodySizeGuard, jsonBodyGuard, sessionGuard } from './auth-guard.ts';
 import { type AuthEnv, type AuthSource, authRoutes } from './auth-routes.ts';
@@ -64,6 +66,7 @@ export interface AppOptions {
   runners?: RunnerSource | undefined;
   jobs?: JobStore | undefined;
   answers?: AnswerSource | undefined;
+  pullRequests?: PullRequestSource | undefined;
 }
 
 function mountAccounts(
@@ -100,6 +103,12 @@ function mountSections(
   app.route('/api/roles', roleRoutes(options.roles, context));
   if (options.answers !== undefined) {
     app.route('/api/features', answerRoutes(options.answers, context));
+  }
+  if (options.pullRequests !== undefined) {
+    app.route(
+      '/api/features',
+      pullRequestRoutes(options.pullRequests, context),
+    );
   }
   app.route('/api/features', featureRoutes(options.features, context));
   app.route('/api/bugs', bugRoutes(options.features, context));

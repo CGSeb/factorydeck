@@ -36,6 +36,7 @@ export interface AnswerProject {
   slug: string;
   remote: string;
   agent: string;
+  mergeMethod: string | null;
   runnerLabels: string[];
   gitHost: GitHostKind | null;
   ciphertext: string | null;
@@ -58,6 +59,7 @@ export async function answerProject(
       slug: project.slug,
       remote: project.remote,
       agent: gitHostProject.agent,
+      mergeMethod: gitHostProject.mergeMethod,
       runnerLabels: project.runnerLabels,
       storedGitHost: project.gitHost,
       ciphertext: project.tokenCiphertext,

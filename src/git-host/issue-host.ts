@@ -166,7 +166,7 @@ async function readComments(
   }
 }
 
-async function postComment(
+export async function postComment(
   cli: IssueCli,
   target: IssueTarget,
   base: string,

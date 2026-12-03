@@ -13,6 +13,7 @@ import { pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
 import { answerSource } from '../features/answers.ts';
+import { pullRequestSource } from '../features/pull-requests.ts';
 import { leaseSweep, SWEEP_INTERVAL_MS } from '../runners/lease.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
@@ -97,11 +98,17 @@ function teamSource(db: Database): TeamSource {
 function accountSources(
   db: Database,
   env: Pick<Env, 'FACTORYDECK_SECRET_KEY'>,
-): Pick<AppOptions, 'team' | 'resets' | 'admin' | 'cli' | 'jobs' | 'answers'> {
+): Pick<
+  AppOptions,
+  'team' | 'resets' | 'admin' | 'cli' | 'jobs' | 'answers' | 'pullRequests'
+> {
   return {
     team: teamSource(db),
     jobs: jobStore(db),
     answers: answerSource(db, {
+      secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
+    }),
+    pullRequests: pullRequestSource(db, {
       secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
     }),
     resets: resetLinks(db),
