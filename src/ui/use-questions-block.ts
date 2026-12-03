@@ -6,12 +6,13 @@ export function useHashScroll(
   target: RefObject<HTMLDivElement | null>,
   scrollOnce: () => boolean,
   ready: boolean,
+  id: string = QUESTIONS_ID,
 ): void {
   const { hash } = useLocation();
   useEffect(() => {
-    if (!ready || hash !== `#${QUESTIONS_ID}` || !scrollOnce()) return;
+    if (!ready || hash !== `#${id}` || !scrollOnce()) return;
     target.current?.scrollIntoView?.({ block: 'start' });
-  }, [hash, ready, scrollOnce, target]);
+  }, [hash, ready, scrollOnce, target, id]);
 }
 
 export function useGrowing(

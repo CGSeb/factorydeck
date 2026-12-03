@@ -13,7 +13,6 @@ import {
 } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
-import type { BuildIssue } from './build-api.ts';
 import { BuildControl, BuildMessage } from './BuildControl.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
@@ -33,9 +32,15 @@ import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
+import { PullRequestSlot } from './PullRequestBlock.tsx';
 import { QuestionsSlot } from './QuestionsBlock.tsx';
-import type { QuestionsSources } from './questions-api.ts';
-import { type IssueActions, useIssuePage } from './use-issue-page.ts';
+import {
+  type IssueActions,
+  type IssueSources,
+  headerJob,
+  useIssuePage,
+  workingJob,
+} from './use-issue-page.ts';
 import { useNow } from './use-now.ts';
 import { VersionBar } from './VersionBar.tsx';
 import {
@@ -49,11 +54,9 @@ import {
 } from './version-param.ts';
 import './feature-page.css';
 
-export interface FeaturePageProps {
+export interface FeaturePageProps extends IssueSources {
   loadFeature: LoadFeature;
   kind?: IssueKind;
-  buildIssue?: BuildIssue | undefined;
-  questions?: QuestionsSources | undefined;
   now?: Date | undefined;
 }
 
@@ -63,8 +66,7 @@ interface PageContext {
   onPeriod: (period: Period) => void;
   step: VersionStep;
   now: Date;
-  buildIssue: BuildIssue | undefined;
-  questions: QuestionsSources | undefined;
+  sources: IssueSources;
 }
 
 const LISTS: Record<
@@ -89,17 +91,18 @@ function NotFound({ kind }: { kind: IssueKind }): ReactElement {
 
 function BuildSlot({
   feature,
-  actions: { builds, questions },
+  actions,
 }: {
   feature: FeatureDetail;
   actions: IssueActions;
 }): ReactElement {
   const issue = { project: feature.project, number: feature.number };
+  const { builds } = actions;
   return (
     <>
       <BuildControl
         issue={issue}
-        job={questions.headerJob ?? feature.job}
+        job={headerJob(feature, actions)}
         action={issueAction(feature, feature.detail?.outcome.stage)}
         builds={builds}
         variant="page"
@@ -182,6 +185,10 @@ function FeatureContent({
           kind={kind}
           now={page.now}
         />
+        <PullRequestSlot
+          pullRequest={actions.pullRequest}
+          job={workingJob(feature, actions)}
+        />
         <div className="fd-issue-content" aria-busy={busy}>
           <TimelinePanel
             feature={feature}
@@ -246,8 +253,7 @@ function FeatureLoader({
     number,
     period: page.period,
     requested: page.step.requested,
-    buildIssue: page.buildIssue,
-    questions: page.questions,
+    ...page.sources,
   });
   return <Loaded response={response} page={page} actions={actions} />;
 }
@@ -255,9 +261,8 @@ function FeatureLoader({
 export function FeaturePage({
   loadFeature,
   kind = 'feature',
-  buildIssue,
-  questions,
   now: fixedNow,
+  ...sources
 }: FeaturePageProps): ReactElement {
   const params = useParams();
   const { pathname, search } = useLocation();
@@ -294,7 +299,7 @@ export function FeaturePage({
       loadFeature={loadFeature}
       project={project}
       number={number}
-      page={{ kind, period, onPeriod, step, now, buildIssue, questions }}
+      page={{ kind, period, onPeriod, step, now, sources }}
     />
   );
 }

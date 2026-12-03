@@ -10,12 +10,19 @@ describe('needsPersonRows', () => {
     expect(rows[1]).toMatchObject({
       label: '#63 Audit log filters',
       href: `/features/63?project=${encodeURIComponent(LIB)}&period=30d`,
-      reasons: ['Blocked', 'Spec question'],
       wait: '3 h 05 min',
     });
     expect(rows[0]?.wait).toBe('1 d 4 h');
-    expect(rows[0]?.reasons).toEqual(['Below threshold (48)']);
-    expect(rows[2]?.reasons).toEqual(['Gates failed']);
+    expect(rows[1]?.reasons.map(({ label }) => label)).toEqual([
+      'Blocked',
+      'Spec question',
+    ]);
+    expect(rows[0]?.reasons.map(({ label }) => label)).toEqual([
+      'Below threshold (48)',
+    ]);
+    expect(rows[2]?.reasons.map(({ label }) => label)).toEqual([
+      'Gates failed',
+    ]);
     expect(rows[3]?.wait).toBe('—');
   });
 
@@ -35,10 +42,46 @@ describe('needsPersonRows', () => {
 
   it('links a spec question to the questions block of the issue page', () => {
     const rows = needsPersonRows(someWaiting, { period: '30d' }, WAITING_NOW);
-    expect(rows[1]?.answerHref).toBe(
-      `/features/63?project=${encodeURIComponent(LIB)}&period=30d#questions`,
+    expect(rows[1]?.reasons).toEqual([
+      { label: 'Blocked', link: null },
+      {
+        label: 'Spec question',
+        link: {
+          text: 'Answer',
+          href: `/features/63?project=${encodeURIComponent(LIB)}&period=30d#questions`,
+        },
+      },
+    ]);
+  });
+
+  it('links Below threshold and Gates failed to the pull request block', () => {
+    const rows = needsPersonRows(someWaiting, { period: '30d' }, WAITING_NOW);
+    const first = someWaiting.issues[0];
+    if (first === undefined) throw new Error('No waiting issue');
+    expect(rows[0]?.reasons).toEqual([
+      {
+        label: 'Below threshold (48)',
+        link: {
+          text: 'Review',
+          href: `/features/${String(first.number)}?project=${encodeURIComponent(first.project)}&period=30d#pull-request`,
+        },
+      },
+    ]);
+    expect(rows[2]?.reasons[0]?.link?.text).toBe('Review');
+    expect(rows[2]?.reasons[0]?.link?.href).toMatch(/#pull-request$/);
+  });
+
+  it('links a bug review to the bug page', () => {
+    const first = someWaiting.issues[0];
+    if (first === undefined) throw new Error('No waiting issue');
+    const rows = needsPersonRows(
+      { ...someWaiting, issues: [{ ...first, kind: 'bug' }] },
+      { period: '7d' },
+      WAITING_NOW,
     );
-    expect(rows[0]?.answerHref).toBeNull();
+    expect(rows[0]?.reasons[0]?.link?.href).toBe(
+      `/bugs/${String(first.number)}?project=${encodeURIComponent(first.project)}&period=7d#pull-request`,
+    );
   });
 
   it('links a bug spec question to the bug page', () => {
@@ -49,7 +92,7 @@ describe('needsPersonRows', () => {
       { period: '7d' },
       WAITING_NOW,
     );
-    expect(rows[0]?.answerHref).toBe(
+    expect(rows[0]?.reasons[1]?.link?.href).toBe(
       `/bugs/63?project=${encodeURIComponent(LIB)}&period=7d#questions`,
     );
   });

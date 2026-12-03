@@ -41,6 +41,7 @@ import type {
 import { inviteScreen } from './InvitePage.tsx';
 import { Layout } from './Layout.tsx';
 import type { LoadOverview } from './overview-api.ts';
+import type { PullRequestSources } from './pull-request-api.ts';
 import type { QuestionsSources } from './questions-api.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
@@ -85,6 +86,7 @@ export interface AppProps
   loadFeature: LoadFeature;
   buildIssue?: BuildIssue | undefined;
   questions?: QuestionsSources | undefined;
+  pullRequests?: PullRequestSources | undefined;
   loadBugs: LoadBugs;
   loadFactory: LoadFactory;
   loadCollection: LoadCollection;
@@ -233,7 +235,11 @@ function issuePageRoute(
     loadFeature,
     buildIssue,
     questions,
-  }: Pick<AppProps, 'loadFeature' | 'buildIssue' | 'questions'>,
+    pullRequests,
+  }: Pick<
+    AppProps,
+    'loadFeature' | 'buildIssue' | 'questions' | 'pullRequests'
+  >,
 ): ReactElement {
   return (
     <Route
@@ -244,6 +250,7 @@ function issuePageRoute(
           kind={kind}
           buildIssue={buildIssue}
           questions={questions}
+          pullRequests={pullRequests}
         />
       }
     />

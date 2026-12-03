@@ -40,7 +40,7 @@ export const EachReason: Story = {
     ).toBeVisible();
     const below = rowOf(canvasElement, '#58 Retry failed exports');
     await expect(within(below).getByRole('listitem')).toHaveTextContent(
-      /^Below threshold \(48\)$/,
+      /^Below threshold \(48\) Review$/,
     );
     await expect(below).toHaveTextContent('1 d 4 h');
     await expect(below).toHaveTextContent('Example App');
@@ -90,6 +90,29 @@ export const AnswerLink: Story = {
     const below = rowOf(canvasElement, '#58 Retry failed exports');
     await expect(
       within(below).queryByRole('link', { name: 'Answer' }),
+    ).toBeNull();
+  },
+};
+
+export const ReviewLink: Story = {
+  name: 'Review link after Below threshold and Gates failed',
+  play: async ({ canvasElement }) => {
+    const below = rowOf(canvasElement, '#58 Retry failed exports');
+    const review = within(below).getByRole('link', { name: 'Review' });
+    await expect(review).toHaveAttribute(
+      'href',
+      `/features/58?project=${encodeURIComponent(APP)}&period=7d#pull-request`,
+    );
+    await expect(review.closest('li')).toHaveTextContent(
+      /^Below threshold \(48\) Review$/,
+    );
+    const gates = rowOf(canvasElement, '#66 Webhook signatures');
+    await expect(
+      within(gates).getByRole('link', { name: 'Review' }),
+    ).toHaveAttribute('href', expect.stringMatching(/#pull-request$/));
+    const asking = rowOf(canvasElement, '#63 Audit log filters');
+    await expect(
+      within(asking).queryByRole('link', { name: 'Review' }),
     ).toBeNull();
   },
 };
