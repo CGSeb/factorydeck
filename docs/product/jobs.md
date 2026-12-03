@@ -91,7 +91,7 @@ The dialog closes on any answer, and stays open if the job ends meanwhile (confi
 - While the job is queued, Run again included, `Runner`, `Started`, `Ended` and `Duration` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.`, or `Waiting for a runner with the labels <a>, <b>.`, above them, as on the Jobs page.
 - Times read `12 Mar, 14:05`.
 
-`Result`, under the details, shows the agent's last message of an ended job that has one, as plain text with its line breaks.
+`Result`, under the details, shows the agent's last message of an ended job whose message is not empty once trimmed (a message of only spaces and line breaks shows no block). It is rendered as Markdown with the rules of the [questions block](features.md#answer-spec-questions) of the issue page: GitHub-flavoured Markdown, single line breaks kept, raw HTML shown as text (`feat/<NNN>-name` reads as typed), only absolute `http:`, `https:` and `mailto:` links kept (opening in a new tab), images as links, task-list items as `☐` and `☑`, each table in a focusable region named `Table` that scrolls sideways while the page does not. The message's highest heading level becomes an `h3`, under the block's `h2`, each lower level one step further with no gap, up to `h6`. Long lines and long unbroken strings wrap, in paragraphs, table cells and code blocks; code blocks never scroll sideways. A message cut mid-table or mid-fence renders what parses. The block has no height limit of its own. The `Output` block stays plain text.
 
 ### Output
 

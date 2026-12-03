@@ -151,9 +151,9 @@ export const FinishedWithResult: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Finished')).toBeVisible();
     await expect(canvas.getByRole('heading', { name: 'Result' })).toBeVisible();
-    await expect(
-      canvasElement.querySelector('.fd-job-result')?.textContent,
-    ).toBe('Opened the pull request #52.\nThe checks pass.');
+    await expect(canvasElement.querySelector('.fd-markdown p')?.innerHTML).toBe(
+      'Opened the pull request #52.<br>The checks pass.',
+    );
     await expect(facts(canvasElement)).toContain('Exit code0');
     await expect(
       canvas.getByRole('button', { name: 'Run again' }),
