@@ -1,6 +1,7 @@
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { Tone } from './components/label-styles.ts';
 import {
+  MISSING,
   formatAgo,
   formatCount,
   formatDateTime,
@@ -18,6 +19,12 @@ export const NO_JOB_HINT =
 export const NO_JOB_IN_STATE = 'No job in this state.';
 export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently queued jobs.`;
 export const ACTIVE_REFRESH_SECONDS = 5;
+export const AUTOMATIC = 'Automatic';
+
+export function starterName(job: Pick<Job, 'auto' | 'createdBy'>): string {
+  if (job.auto) return AUTOMATIC;
+  return job.createdBy?.name ?? MISSING;
+}
 
 export type StateChoice = JobFilter | typeof ALL_STATES;
 

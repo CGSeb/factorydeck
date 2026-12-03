@@ -64,6 +64,7 @@ export function backHref(project: string | undefined): string {
 }
 
 export function startedBy(job: Job): string {
+  if (job.auto) return 'started automatically';
   return `started by ${job.createdBy?.name ?? MISSING}`;
 }
 

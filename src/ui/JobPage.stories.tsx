@@ -97,6 +97,23 @@ export const Queued: Story = {
   },
 };
 
+export const StartedAutomatically: Story = {
+  args: {
+    loadJob: jobLoaderOf(
+      okView({ ...queuedJobView, auto: true, createdBy: null }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(
+        /Claude Code · Example App · started automatically ·/,
+      ),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/started by/)).toBeNull();
+  },
+};
+
 export const WaitingForAgent: Story = {
   args: { loadJob: jobLoaderOf(okView(waitingJobView)) },
   play: async ({ canvasElement }) => {
