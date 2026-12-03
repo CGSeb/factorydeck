@@ -47,6 +47,7 @@ export interface JobDeps {
   cliHome: string;
   now: () => number;
   sleep: Sleep;
+  startPush: () => Promise<void>;
   out: (line: string) => void;
   err: (line: string) => void;
 }
@@ -119,6 +120,7 @@ export class Job {
   async #main(): Promise<void> {
     this.#deps.out(`${this.label}: started`);
     const completion = sendableCompletion(await this.#execute());
+    await this.#deps.startPush();
     if (this.#reason === 'drop') return;
     this.#deps.out(`${this.label}: ${endLine(completion)}`);
     this.#finishing = true;

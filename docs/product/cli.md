@@ -127,7 +127,8 @@ dashboard:
 - A root without `docs/agents/factory.yml` is skipped, even when it was sent before. A root whose folder is gone keeps the `dashboard.url` and remote of its last push on this machine; never pushed from here, its sessions are skipped.
 - Once a project has a `dashboard.url`, every session of it still on the machine is sent, older ones included. Nothing is sent for the other projects.
 - Under WSL, it also reads the Claude Code and Codex folders of the Windows home (`cmd.exe /c echo %USERPROFILE%`, converted with `wslpath`), and a Windows working directory `X:\a\b` counts as `/mnt/x/a/b`. A missing folder is skipped silently. A log found in both homes under one file key is sent from the larger file.
-- `--server <url>` sends only the projects whose `dashboard.url` has that origin.
+- A session of a [runner's clone](runners.md#how-a-runner-runs-a-job) (any folder under `<CLI home>/runner/<instance>/<project slug>/`, the worktrees beside `repo` included, gone or not) goes to the instance of that runner, whatever the project's `dashboard.url` says: the logged-in server whose origin gives that `<instance>` folder, with the remote of the clone's `repo`. With no such login, or with several (`http://` and `https://` of one host and port), its sessions are skipped and sent nowhere else. A `dashboard.url` keeps naming the server of every other project of the machine.
+- `--server <url>` sends only the projects sent to that origin.
 
 **What is sent.** Each server gets its projects' sessions with its own token from `credentials.json`. Each thread carries the `origin` remote of its root, in the normalised form of [Remotes](projects.md#remotes) written `https://<host>/<path>`, so no user name or password leaves the machine; a root without `origin`, or whose `origin` is not a git remote, sends `null`. Nothing but the batch fields is sent.
 
@@ -163,7 +164,7 @@ A first `409 Offset mismatch` asks the offsets of the listed logs again and send
 
 `factorydeck push --hook` is made for the hooks of a coding agent (a `Stop` hook, Codex `notify`…), which [`factorydeck hooks install`](#factorydeck-hooks-install) adds: it starts the push in a detached background process and exits at once with code 0, printing nothing, whatever happens, so sending never slows down or breaks the agent.
 
-- Under `--hook`, everything exits 0 with no output, usage errors included, and extra arguments are ignored (Codex `notify` appends a JSON argument). Only the command and `--server` are read: a command other than `push`, or an invalid `--server`, starts nothing. `--server <url>` is passed on to the background push.
+- Under `--hook`, everything exits 0 with no output, usage errors included, and extra arguments are ignored (Codex `notify` appends a JSON argument). Only the command and `--server` are read: a command other than `push`, or an invalid `--server`, starts nothing. `--server <url>` is passed on to the background push. In a runner, the hooks send the sessions of its clones to its instance, as above.
 - What the agent writes on standard input is read and ignored: drained for at most 1 second or 1 MB, and not read at all on a terminal.
 - The background push is started with the same Node and entry file as the hook, in the user's home folder, with its own output ignored; the CLI folder and the log folders are passed on as absolute paths. A failed start appends `<time> Could not start the push: <error>` to `push.log` and still exits 0.
 - Under WSL with a minimal `PATH`, it finds `cmd.exe` at `/mnt/c/Windows/System32/cmd.exe` (and converts the Windows home itself when `wslpath` is missing); a missing Windows home is skipped.

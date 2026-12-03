@@ -133,7 +133,7 @@ export async function backgroundPush(
   return EXIT_OK;
 }
 
-async function startPush(
+export async function startPush(
   only: string | undefined,
   context: Context,
 ): Promise<void> {

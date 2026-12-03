@@ -122,7 +122,12 @@ async function pushFrom(run: Run, only: string | undefined): Promise<number> {
   const { context, state } = run;
   const { servers: tokens } = await readCredentials(credentialsPath(context));
   const sessions = await findSessions(context);
-  const destinations = await resolveDestinations(sessions, state, context);
+  const destinations = await resolveDestinations(
+    sessions,
+    state,
+    context,
+    Object.keys(tokens),
+  );
   for (const root of destinations.invalidRoots) {
     context.output.err(`Invalid dashboard.url in ${root}`);
   }
