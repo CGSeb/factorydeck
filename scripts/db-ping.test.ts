@@ -122,6 +122,12 @@ describe('pingDatabase', () => {
       '5432',
     ],
     ['postgresql://u@127.0.0.1:5999/x?host=127.0.0.3', '127.0.0.3', '5999'],
+    [
+      'postgresql://u:p@/checks?host=/var/run/postgresql',
+      '/var/run/postgresql',
+      '5432',
+    ],
+    ['postgresql://u@[::1]:5999/checks', '[::1]', '5999'],
   ])('shows the host and port the driver uses for %s', (url, host, port) => {
     vi.stubEnv('PGHOST', '');
     vi.stubEnv('PGPORT', '');
@@ -159,6 +165,7 @@ describe('pingDatabase', () => {
     'not a url',
     `mysql://factory:${PASSWORD}@127.0.0.1:3306/checks`,
     `https://factory:${PASSWORD}@example.invalid/checks`,
+    `postgresql//factory:${PASSWORD}@127.0.0.1/checks`,
   ])('refuses %s without printing it', async (url) => {
     const line = await pingDatabase(url);
     expect(line).toBe(INVALID_URL);

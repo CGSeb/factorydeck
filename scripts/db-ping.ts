@@ -11,13 +11,16 @@ export const INVALID_URL = 'DATABASE_URL is not a valid PostgreSQL URL.';
 
 type Target = { host: string; port: string; secrets: string[] };
 
-function isPostgresUrl(url: string): boolean {
-  try {
-    const { protocol } = new URL(url);
-    return protocol === 'postgres:' || protocol === 'postgresql:';
-  } catch {
-    return false;
-  }
+const POSTGRES_SCHEME = /^postgres(?:ql)?:\/\//i;
+
+function urlPassword(url: string): string {
+  const userinfo = /^postgres(?:ql)?:\/\/([^/?#]*)@/i.exec(url)?.[1] ?? '';
+  const colon = userinfo.indexOf(':');
+  return colon === -1 ? '' : userinfo.slice(colon + 1);
+}
+
+function shownHost(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
 }
 
 function decoded(value: string): string {
@@ -29,7 +32,7 @@ function decoded(value: string): string {
 }
 
 function driverClient(url: string, config: pg.ClientConfig = {}) {
-  if (!isPostgresUrl(url)) return undefined;
+  if (!POSTGRES_SCHEME.test(url)) return undefined;
   try {
     return new pg.Client({ ...config, connectionString: url });
   } catch {
@@ -38,9 +41,9 @@ function driverClient(url: string, config: pg.ClientConfig = {}) {
 }
 
 function targetOf(client: pg.Client, url: string): Target {
-  const { password } = new URL(url);
+  const password = urlPassword(url);
   return {
-    host: client.host,
+    host: shownHost(client.host),
     port: String(client.port),
     secrets: [
       password,
