@@ -18,6 +18,7 @@ export function startDispatchLoop({
 }: DispatchLoopOptions): DispatchLoop {
   let stopped = false;
   let current: Promise<void> | undefined;
+  let next: Promise<void> | undefined;
 
   function tick(): Promise<void> {
     if (current !== undefined) return current;
@@ -31,13 +32,22 @@ export function startDispatchLoop({
     return running;
   }
 
+  function trigger(): Promise<void> {
+    if (current === undefined) return tick();
+    next ??= current.then(() => {
+      next = undefined;
+      return tick();
+    });
+    return next;
+  }
+
   const timer = setInterval(() => void tick(), intervalMs);
   return {
-    trigger: tick,
+    trigger,
     stop: async () => {
       stopped = true;
       clearInterval(timer);
-      await current;
+      await (next ?? current);
     },
   };
 }

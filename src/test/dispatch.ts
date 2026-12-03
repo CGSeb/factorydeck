@@ -173,6 +173,7 @@ async function seed(
       autoBuild: true,
       autoFix: true,
       runnerLabels: ['linux'],
+      tokenCiphertext: 'stored-token-ciphertext',
     })
     .returning({ id: project.id });
   await db.insert(gitHostProject).values({

@@ -127,6 +127,14 @@ describe('the projects an automatic dispatch skips', () => {
     expect(await dispatch()).toEqual([1]);
   });
 
+  it('skips a project without a token, even with stored data, until a token is set', async () => {
+    await t.issue(1);
+    await t.setProject({ tokenCiphertext: null });
+    expect(await dispatch()).toEqual([]);
+    await t.setProject({ tokenCiphertext: 'stored-token-ciphertext' });
+    expect(await dispatch()).toEqual([1]);
+  });
+
   it('skips a project never collected successfully', async () => {
     await t.issue(1);
     await t.setHost({ syncedFrom: null });

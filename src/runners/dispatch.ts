@@ -40,6 +40,7 @@ type ProjectRow = Pick<
   | 'autoMilestone'
   | 'maxRunning'
   | 'runnerLabels'
+  | 'tokenCiphertext'
 >;
 
 type HostRow = typeof gitHostProject.$inferSelect;
@@ -59,6 +60,7 @@ async function lockedProject(
       autoMilestone: project.autoMilestone,
       maxRunning: project.maxRunning,
       runnerLabels: project.runnerLabels,
+      tokenCiphertext: project.tokenCiphertext,
     })
     .from(project)
     .where(eq(project.id, id))
@@ -232,6 +234,12 @@ async function queue(
   return queued;
 }
 
+function dispatched(target: ProjectRow): boolean {
+  return (
+    (target.autoBuild || target.autoFix) && target.tokenCiphertext !== null
+  );
+}
+
 export async function dispatchProject(
   db: Database,
   id: number,
@@ -239,7 +247,7 @@ export async function dispatchProject(
 ): Promise<number> {
   return db.transaction(async (tx) => {
     const target = await lockedProject(tx, id);
-    if (target === undefined || !(target.autoBuild || target.autoFix)) return 0;
+    if (target === undefined || !dispatched(target)) return 0;
     const host = await collectedHost(tx, target.remote);
     if (host === undefined) return 0;
     const limit = maxRunningOf(target.maxRunning, host.parallelWorkers);

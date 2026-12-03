@@ -38,7 +38,7 @@ describe('the dispatch loop', () => {
     await loop.stop();
   });
 
-  it('runs when triggered, and skips a tick or trigger that comes while one runs', async () => {
+  it('skips a tick that comes while one runs', async () => {
     const current = deferred();
     const run = vi.fn<() => Promise<void>>(() => current.promise);
     const loop = startDispatchLoop({
@@ -47,12 +47,29 @@ describe('the dispatch loop', () => {
       onError: vi.fn<(error: unknown) => void>(),
     });
     const first = loop.trigger();
-    void loop.trigger();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(run).toHaveBeenCalledTimes(1);
     current.resolve();
     await first;
-    await vi.advanceTimersByTimeAsync(60_000);
+    expect(run).toHaveBeenCalledTimes(1);
+    await loop.stop();
+  });
+
+  it('runs once more after the current one when triggered meanwhile', async () => {
+    const current = deferred();
+    const run = vi.fn<() => Promise<void>>(() => current.promise);
+    const loop = startDispatchLoop({
+      run,
+      intervalMs: 60_000,
+      onError: vi.fn<(error: unknown) => void>(),
+    });
+    void loop.trigger();
+    const again = loop.trigger();
+    const coalesced = loop.trigger();
+    expect(run).toHaveBeenCalledTimes(1);
+    current.resolve();
+    await again;
+    await coalesced;
     expect(run).toHaveBeenCalledTimes(2);
     await loop.stop();
   });
