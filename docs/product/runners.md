@@ -25,11 +25,11 @@ The official runner image, `ghcr.io/cgseb/factorydeck-runner` (`ghcr.io/<owner>/
 
 ## How a runner runs a job
 
-A runner takes the jobs of the queue one after another, up to its slots, and builds each one with its coding agent on its own machine. It never receives a command or a prompt from the instance: only the project, the issue and the agent.
+A runner takes the jobs of the queue one after another, up to its slots, and runs each one with its coding agent on its own machine. It never receives a command or a prompt from the instance: only the project, the issue, the agent and the job's kind with what it acts on.
 
 **Claiming.** Once its first heartbeat succeeded, a runner that found at least one agent and has a free slot [claims a job](#claiming-a-job) every 5 seconds, and at once after one of its runs ends. It sends in `exclude` the projects of the runs it holds, so it runs at most one job per project at a time. A runner without an agent claims nothing. The answers of a claim are in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
-**Agents.** A runner reports only the agents it found on its `PATH` and has an adapter for: `claude` gives `claude-code`, `codex` gives `codex`. Other agents (Cursor, Gemini CLI, Copilot…) are not reported, even when found. A claimed job whose agent has no adapter completes `failed` with `No adapter for <agent>`.
+**Agents.** A runner reports only the agents it found on its `PATH` and has an adapter for: `claude` gives `claude-code`, `codex` gives `codex`. Other agents (Cursor, Gemini CLI, Copilot…) are not reported, even when found. A claimed job whose agent has no adapter completes `failed` with `No adapter for <agent>`, after [the checks of its kind](#kinds-of-jobs).
 
 **Workspace.** Each project has its own clone in `<CLI home>/runner/<instance>/<project slug>/repo`, where `<instance>` is the host of the instance's address in lower case, followed by `-<port>` when the address has an explicit port (`deck.example.test`, `127.0.0.1-5173`). The first job of a project clones `https://<remote>.git` (`<remote>` as the claim gives it, `github.com/owner/repo`) into a temporary folder beside `repo`, renamed to `repo` once the clone succeeds: a failed clone leaves no `repo` folder, and a temporary folder left by a runner killed during its clone is removed before the next clone. Each job then runs, in `repo`, `git remote set-url origin https://<remote>.git` (so a changed remote is followed), `git fetch --prune origin`, `git remote set-head origin --auto`, switches to the default branch of `origin` and resets it to `origin/<branch>` with `git reset --hard`. Git uses the machine's own credentials and configuration (`url.<base>.insteadOf` included) and never asks for a password. A `repo` folder that is not a git repository completes the run `failed` with `Could not update <remote>: <slug> folder is not a clone`, deleting nothing; any other failed git step completes it `failed` with `Could not update <remote>: <git's error line>`, and a folder that cannot be made, renamed or removed with `Could not update <remote>: <the system's error>`. The runner deletes nothing in the clone besides what `git reset --hard` changes; build-feature puts its worktrees beside `repo`, in the project's folder, and cleans them itself.
 
@@ -45,13 +45,9 @@ For `codex`:
 codex exec --json --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -
 ```
 
-Each gets this prompt on its standard input, where `<n>` is the issue:
+Each gets the prompt of the job's [kind](#kinds-of-jobs) on its standard input.
 
-```
-Build issue #<n> with the build-feature skill. Build only issue #<n>; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
-```
-
-The prompt is fixed in the CLI. The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. An agent that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>` or `Could not start Codex: <error>`.
+The agent gets the runner's environment, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. An agent that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>` or `Could not start Codex: <error>`.
 
 A Codex runner needs the factorydeck-skills plugin installed in Codex (`codex plugin add factorydeck-skills@factorydeck`) and, for build-feature's subagents, `multi_agent = true` under `[features]` in Codex's `config.toml`. The runner checks neither, nor Codex's version: a Codex whose stream gives no known event still ends by its exit code.
 
@@ -100,7 +96,7 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 - No answer, a network error, a `408`, a `429` or a `5xx`: the same request is tried again after 5, 10, 20, 40, then 60 seconds.
 - `404` or `409` `This run has ended`: the run is handled like a `drop` (below).
-- Any other refusal: that request is dropped, the runner prints `#<n> <slug>: events refused: <error>` on stderr once per run, and the agent goes on.
+- Any other refusal: that request is dropped, the runner prints `#<n> <slug> (<kind>): events refused: <error>` on stderr once per run, and the agent goes on.
 - While the instance does not answer, the runner keeps at most 5 MB of events not yet in a request; beyond, it drops the oldest and puts first among the remaining ones a `notice` `<k> events were lost while the instance did not answer.`
 
 **Ends.** When the agent exits, the runner stops what it left running in its process group, sends the last events, then [completes the run](#completing-a-run):
@@ -124,9 +120,64 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 **Stopping an agent** sends `SIGTERM` to its whole process group, then `SIGKILL` 10 seconds later if it is still there. A run listed in a heartbeat's `cancel` is stopped this way and completes `cancelled`, also while its clone or fetch runs (git is stopped). A run listed in `drop`, or whose events answer `404` or `This run has ended`, is stopped and not completed, and its unsent events are dropped.
 
-**Stopping the runner.** Ctrl-C, `SIGTERM` or `SIGHUP` stops its agents the same way, prints `#<n> <slug>: failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` with `The runner was stopped`, each request tried once and within 10 seconds, then prints `Runner stopped.` and exits 0. A refused heartbeat or claim that stops the runner (exit 1) stops its agents as on a `drop` first. A second signal during that stop exits at once (code 130): the runner sends `SIGTERM` to the process group of each agent still running and completes nothing, so those runs end `lost` when [their lease](#the-lease) passes. A job whose claim answer arrives while the runner stops, or reaches the instance after the runner gave up waiting for it, is never started nor completed: its run ends `lost` the same way.
+**Stopping the runner.** Ctrl-C, `SIGTERM` or `SIGHUP` stops its agents the same way, prints `#<n> <slug> (<kind>): failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` with `The runner was stopped`, each request tried once and within 10 seconds, then prints `Runner stopped.` and exits 0. A refused heartbeat or claim that stops the runner (exit 1) stops its agents as on a `drop` first. A second signal during that stop exits at once (code 130): the runner sends `SIGTERM` to the process group of each agent still running and completes nothing, so those runs end `lost` when [their lease](#the-lease) passes. A job whose claim answer arrives while the runner stops, or reaches the instance after the runner gave up waiting for it, is never started nor completed: its run ends `lost` the same way.
 
-**Lines.** The runner prints one line per job on stdout: `#<n> <slug>: started`, then `#<n> <slug>: succeeded`, `failed: <failure>`, `cancelled` or `idle`. A dropped run prints no end line.
+**Lines.** The runner prints one line per job on stdout: `#<n> <slug> (<kind>): started`, then `#<n> <slug> (<kind>): succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<kind>` is the job's kind (`build` included, and for a claim without `kind`), an unknown one shown as in its failure. A dropped run prints no end line.
+
+### Kinds of jobs
+
+The runner chooses the prompt from the claim's `kind` and `issueKind`. Each prompt is fixed in the CLI, the same for both adapters: only the issue number `<n>`, the comment URL `<url>` and the pull request number `<p>` come from the claim. No text of the comment is sent to the runner: the agent reads the comment on the git host with the machine's own credentials. The prompts name skills of factorydeck-skills, and changing one is a change of the CLI.
+
+An issue is a bug when `issueKind` is `"bug"`; any other value (`"feature"`, `null`, missing) takes the wording for an issue that is not a bug. `issueKind` never changes the job's `kind`. A claim without `kind` (an instance older than job kinds) runs as `build`; a `kind` that is not a string is not a job (`Could not read the job sent by <origin>.`, see [`factorydeck runner start`](cli.md#factorydeck-runner-start-url)).
+
+`build`:
+
+```
+Build issue #<n> with the build-feature skill. Build only issue #<n>; take no other issue of the queue. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+`fix`:
+
+```
+Fix bug #<n> with the fix-bug skill. Fix only bug #<n>; take no other bug of the queue. If issue #<n> is closed, change nothing and say so in your final report. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+`answer`, for an issue that is not a bug:
+
+```
+A person answered the spec questions of issue #<n> in this comment: <url>. Read it. If issue #<n> is closed, change nothing and say so in your final report. If issue #<n> still has the needs-spec label, move its labels from the needs-spec label to the ready label. Write each answer into the spec of issue #<n> as the check-spec skill does with the person. If every question is now settled, add its checked line, then build issue #<n> with the build-feature skill, only that issue; if an earlier attempt left a branch or a worktree for this issue, continue from it. Otherwise post the questions still open on the issue as the check-spec skill does before a build, move the issue's labels from the ready label to the needs-spec label, hand the issue to the person, and stop without building. Nobody is at the terminal: wherever a skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+`answer`, for a bug:
+
+```
+A person answered the spec questions of issue #<n> in this comment: <url>. Read it. If issue #<n> is closed, change nothing and say so in your final report. If issue #<n> still has the needs-spec label, move its labels from the needs-spec label to the ready label. Write each answer into the bug report of issue #<n> as the check-bug skill does with the person. If every question is now settled, add its checked line, then fix bug #<n> with the fix-bug skill, only that bug; if an earlier attempt left a branch or a worktree for this issue, continue from it. Otherwise post the questions still open on the issue as the check-bug skill does before a fix, move the issue's labels from the ready label to the needs-spec label, hand the issue to the person, and stop without fixing. Nobody is at the terminal: wherever a skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+`changes`, for an issue that is not a bug:
+
+```
+A person reviewed pull request #<p> of issue #<n> and asked for changes in this comment: <url>. Read it. If pull request #<p> is no longer open, change nothing and say so in your final report. Otherwise move the labels of issue #<n> from the review label to the working label, then address that comment as a follow-up of the build-feature skill: work on pull request #<p>'s head branch as it is on the git host, in a worktree beside the clone (reuse the one already there for that branch after bringing it to the git host's state), make the change as its worker does, have it reviewed, ship it as an update of pull request #<p>, then score it and merge it or hand it to the person as the skill does. Work only on pull request #<p>. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+`changes`, for a bug:
+
+```
+A person reviewed pull request #<p> of issue #<n> and asked for changes in this comment: <url>. Read it. If pull request #<p> is no longer open, change nothing and say so in your final report. Otherwise move the labels of issue #<n> from the review label to the working label, then address that comment as a follow-up of the fix-bug skill: work on pull request #<p>'s head branch as it is on the git host, in a worktree beside the clone (reuse the one already there for that branch after bringing it to the git host's state), make the change as its debugger does, have it reviewed, ship it as an update of pull request #<p>, then score it and merge it or hand it to the person as the skill does. Work only on pull request #<p>. Nobody is at the terminal: wherever the skill asks the person, follow its steps for when the person is not there, and do not wait for a person to merge.
+```
+
+A partial answer never builds nor fixes: the checked line is added only when every question is settled. After a `changes` job, the pull request is scored again and merged when the gates and the score allow, as a normal build ships; otherwise it is handed back to the person. A job whose issue is closed, or whose pull request is no longer open, ends with the agent's exit code (`succeeded` on 0), its `result` saying why nothing was done.
+
+**Refusals.** A claimed job is checked in this order before the workspace steps, the first failure completing the run `failed`:
+
+1. A `kind` other than `build`, `fix`, `answer` and `changes`: `This runner cannot run <kind> jobs: update the factorydeck CLI.`, where `<kind>` has its secrets masked, its control characters removed, and is cut to 40 characters (ending with `…` when cut).
+2. An incomplete or unsafe job, `The job sent by the instance is incomplete.`, when:
+   - an `answer` or `changes` job has no `commentUrl`, or a `changes` job no `pullRequest`;
+   - `commentUrl` is not a string, does not parse as a URL, its scheme is not `https`, it is over 500 characters, it holds whitespace (Unicode whitespace included), a C0 or C1 control character or DEL, or it does not start with `https://<remote>/` (`<remote>` as the claim gives it; only the host is compared without letter case, so `HTTPS://` is refused). The URL must point under the project's remote, because the agent runs with permissions bypassed and reads that comment as its instructions: a URL whose dot segments (`..`, `%2e%2e`) lead out of `https://<remote>/` once resolved is refused too;
+   - the issue, or `pullRequest` for `changes`, is not a whole number from 1 to 2,147,483,647.
+3. An agent with no adapter: `No adapter for <agent>`.
+
+`commentUrl` is ignored for `build` and `fix`, and `pullRequest` for every kind but `changes`: a value there fails nothing. Everything else (workspace, adapters, events, ends, idle, cancel, drop, stop) is the same for every kind.
 
 ## Runners
 

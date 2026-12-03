@@ -113,7 +113,7 @@ describe('factorydeck runner start: a Codex job', () => {
     const env = await readFile(path.join(t.fake, 'env.txt'), 'utf8');
     expect(env).toContain('FACTORYDECK_JOB_ID=7\n');
     expect(env).toContain('FACTORYDECK_RUN_ID=41\n');
-    expect((await stop(t)).stdout).toContain('#12 widgets: succeeded');
+    expect((await stop(t)).stdout).toContain('#12 widgets (build): succeeded');
   });
 
   it('fails with the exit code and the last line of standard error, masked and cut', async () => {

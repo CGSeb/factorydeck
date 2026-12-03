@@ -90,7 +90,7 @@ describe('factorydeck runner start: claiming jobs', () => {
       const { code, stderr, stdout } = await ran;
       expect(code).toBe(1);
       expect(stderr).toEqual([WARNING, message.replace('%o', t.server.origin)]);
-      expect(stdout.at(-1)).toBe('#12 widgets: started');
+      expect(stdout.at(-1)).toBe('#12 widgets (build): started');
       expect(routesOf(t, completeKey())).toEqual([]);
     },
   );
@@ -111,10 +111,12 @@ describe('factorydeck runner start: claiming jobs', () => {
     claims(t, [
       { status: 200, body: { run: { id: 'x' } } },
       { status: 200, body: 'nonsense' },
-      { status: 200, body: { run: { ...RUN, issue: 0 } } },
+      { status: 200, body: { run: { ...RUN, issue: '12' } } },
+      { status: 200, body: { run: { ...RUN, kind: 5 } } },
+      { status: 200, body: { run: { ...RUN, kind: null } } },
     ]);
     void start(t);
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(4));
+    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(6));
     const ran = await stop(t);
     expect(ran.stderr).toEqual([
       WARNING,
