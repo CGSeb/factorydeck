@@ -50,11 +50,11 @@ checks:
   verification_skill: none
   services:
     # Succeeds only when the shared services the checks need answer; none when there are none.
-    check: docker info >/dev/null 2>&1
+    check: pnpm install --frozen-lockfile --prefer-offline && pnpm db:ping
     # Starts them, from the main checkout only.
-    start: pnpm db:up && pnpm db:migrate
+    start: pnpm db:migrate
     # What the person starts by hand when the check fails. Agents never start it themselves.
-    manual_start: Docker Desktop
+    manual_start: 'the PostgreSQL server of DATABASE_URL (pnpm db:up starts one in Docker)'
 
 specs:
   # A feature spec is the body of its issue: a user story with its acceptance criteria.

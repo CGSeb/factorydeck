@@ -122,7 +122,31 @@ It prints `Runner <name> connected to <url>` with the agents it found, and shows
 
 ## Services for the checks
 
-The runner runs each project's checks. A project whose checks need services, such as a database started with Docker Compose, needs them reachable from the container. A Docker-in-Docker sidecar gives the runner its own Docker daemon:
+The runner runs each project's checks. A project whose checks need services, such as a database, needs them reachable from the container. There are two ways.
+
+### A database the runner reaches
+
+When the checks only need a database, give the runner a server it reaches over the network, and its address in `DATABASE_URL` under `environment:` in `compose.yml`:
+
+```yaml
+services:
+  runner:
+    # …
+    environment:
+      DATABASE_URL: postgresql://checks:${CHECKS_DB_PASSWORD}@db.example.internal:5432/checks
+```
+
+A runner started without a container takes it from its own environment instead. The agent of each job gets the runner's environment, so `DATABASE_URL` set there reaches the checks of every job. Inside the container, `127.0.0.1` is the container itself: use a hostname or an address the container reaches.
+
+FactoryDeck's own checks (`pnpm db:ping`, then `pnpm db:migrate` and `pnpm check`) need:
+
+- a PostgreSQL 18 server dedicated to the checks, never the instance's own database: every build migrates it to the schema of the main branch, and the tests create and drop scratch databases on it;
+- a role with `CREATEDB`;
+- `max_connections` of at least 300: parallel workers each run the test suite, and every database test file opens its own scratch database.
+
+### A Docker daemon for the project's own services
+
+For a project whose checks start their own services, such as a database started with Docker Compose, a Docker-in-Docker sidecar gives the runner its own Docker daemon:
 
 ```yaml
 services:

@@ -24,6 +24,7 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:ping": "node scripts/db-ping.ts",
     "collect": "node src/git-host/cli.ts",
     "account:reset-link": "node src/team/reset-link-cli.ts",
     "cli": "node cli/src/main.ts",
