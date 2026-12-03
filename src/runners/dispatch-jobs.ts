@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { job } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
-import { OPEN_STATES } from './job-types.ts';
+import { OPEN_STATES, REMOTE_CHANGED } from './job-types.ts';
 
 type JobRow = Pick<
   typeof job.$inferSelect,
@@ -9,15 +9,15 @@ type JobRow = Pick<
   | 'state'
   | 'finishedAt'
   | 'cancelReason'
-  | 'cancelRequestedAt'
   | 'cancelRequestedBy'
+  | 'failure'
 >;
 
 function systemCancel(row: JobRow): boolean {
   return (
     row.state === 'cancelled' &&
     row.cancelRequestedBy === null &&
-    (row.cancelReason !== null || row.cancelRequestedAt === null)
+    (row.cancelReason !== null || row.failure === REMOTE_CHANGED)
   );
 }
 
@@ -33,8 +33,8 @@ export async function jobFacts(tx: Transaction, id: number): Promise<JobFacts> {
       state: job.state,
       finishedAt: job.finishedAt,
       cancelReason: job.cancelReason,
-      cancelRequestedAt: job.cancelRequestedAt,
       cancelRequestedBy: job.cancelRequestedBy,
+      failure: job.failure,
     })
     .from(job)
     .where(eq(job.projectId, id));

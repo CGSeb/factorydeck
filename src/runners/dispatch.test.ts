@@ -215,6 +215,17 @@ describe('the not-again rule of an automatic dispatch', () => {
     expect(await dispatch()).toEqual([1, 2]);
   });
 
+  it('counts a job cancelled on the runner itself', async () => {
+    await t.issue(1, readyAt(minutes(10)));
+    await t.addJob({
+      issueNumber: 1,
+      state: 'cancelled',
+      failure: 'Cancelled on the runner',
+      finishedAt: minutes(20),
+    });
+    expect(await dispatch()).toEqual([]);
+  });
+
   it('counts the creation as entering Ready when no addition is stored', async () => {
     await t.issue(1, { createdAt: minutes(30) });
     await t.issue(2, { createdAt: minutes(30) });
