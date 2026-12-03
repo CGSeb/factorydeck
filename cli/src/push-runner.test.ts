@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -89,6 +89,36 @@ describe('factorydeck push from a runner', () => {
     expect(ran.stdout).toEqual([
       `${dashboard.origin}: 1 sessions, 1 API calls, 0 frictions sent.`,
     ]);
+  });
+
+  it('finds the runner clone when the CLI home goes through a symbolic link', async () => {
+    const repo = await runnerClone(dashboard.origin, ELSEWHERE);
+    const linked = path.join(context.homedir, 'linked-home');
+    await symlink(context.home, linked);
+    context.env = { ...context.env, FACTORYDECK_CLI_HOME: linked };
+    await writeSession(
+      context,
+      's-job',
+      path.join(linked, path.relative(context.home, repo)),
+      ['r1'],
+    );
+
+    const ran = await runIn(context, ['push']);
+
+    expect(ran.stdout).toEqual([
+      `${dashboard.origin}: 1 sessions, 1 API calls, 0 frictions sent.`,
+    ]);
+  });
+
+  it('skips a runner clone without docs/agents/factory.yml', async () => {
+    const repo = await runnerClone(dashboard.origin, ELSEWHERE);
+    await rm(path.join(repo, 'docs'), { recursive: true });
+    await writeSession(context, 's-job', repo, ['r1']);
+
+    const ran = await runIn(context, ['push']);
+
+    expect(ran.code).toBe(0);
+    expect(sentThreads(dashboard)).toEqual([]);
   });
 
   it('never sends a runner clone of an instance it is not logged in to elsewhere', async () => {

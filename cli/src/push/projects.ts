@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -71,30 +71,43 @@ interface RunnerClone {
   repo: string;
 }
 
+function realFolder(folder: string): string {
+  try {
+    return realpathSync(folder);
+  } catch {
+    return folder;
+  }
+}
+
 function runnerCloneOf(
   root: string,
   home: string,
   loggedIn: readonly string[],
 ): RunnerClone | undefined {
-  const runner = path.join(home, 'runner');
-  const [folder, slug] = path.relative(runner, root).split(path.sep);
-  if (
-    folder === undefined ||
-    slug === undefined ||
-    folder === '' ||
-    slug === '' ||
-    folder === '..' ||
-    path.isAbsolute(folder)
-  ) {
-    return undefined;
+  for (const runner of new Set([
+    path.join(home, 'runner'),
+    path.join(realFolder(home), 'runner'),
+  ])) {
+    const [folder, slug] = path.relative(runner, root).split(path.sep);
+    if (
+      folder === undefined ||
+      slug === undefined ||
+      folder === '' ||
+      slug === '' ||
+      folder === '..' ||
+      path.isAbsolute(folder)
+    ) {
+      continue;
+    }
+    const origins = loggedIn.filter(
+      (origin) => instanceFolder(origin) === folder,
+    );
+    return {
+      origin: origins.length === 1 ? origins[0] : undefined,
+      repo: path.join(runner, folder, slug, 'repo'),
+    };
   }
-  const origins = loggedIn.filter(
-    (origin) => instanceFolder(origin) === folder,
-  );
-  return {
-    origin: origins.length === 1 ? origins[0] : undefined,
-    repo: path.join(runner, folder, slug, 'repo'),
-  };
+  return undefined;
 }
 
 async function runnerDestination(
@@ -103,15 +116,22 @@ async function runnerDestination(
   state: PushState,
   context: Context,
 ): Promise<ProjectEntry | undefined> {
-  if (clone.origin === undefined) {
+  const known = state.projects[root];
+  if (
+    clone.origin === undefined ||
+    (existsSync(clone.repo) && !existsSync(path.join(clone.repo, FACTORY_FILE)))
+  ) {
     delete state.projects[root];
     return undefined;
   }
-  const remote = existsSync(clone.repo)
-    ? sentRemote(
-        await context.exec('git', ['remote', 'get-url', 'origin'], clone.repo),
-      )
-    : (state.projects[root]?.remote ?? null);
+  if (!existsSync(clone.repo)) {
+    return known === undefined
+      ? undefined
+      : { dashboardOrigin: clone.origin, remote: known.remote };
+  }
+  const remote = sentRemote(
+    await context.exec('git', ['remote', 'get-url', 'origin'], clone.repo),
+  );
   const entry = { dashboardOrigin: clone.origin, remote };
   state.projects[root] = entry;
   return entry;
