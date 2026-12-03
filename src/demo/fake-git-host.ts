@@ -16,6 +16,7 @@ export const FakeGitHostSchema = z.object({
   milestones: z.array(RowSchema).optional(),
   closes: z.record(z.string(), z.array(RowSchema)).optional(),
   notes: z.record(z.string(), z.array(RowSchema)).optional(),
+  issueComments: z.record(z.string(), z.array(RowSchema)).optional(),
   stateEvents: z
     .record(
       z.string(),

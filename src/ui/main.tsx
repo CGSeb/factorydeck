@@ -32,6 +32,7 @@ import { occurrencesLoader, outputLoader } from './occurrences-api.ts';
 import { collectionLoader, collectionRefresher } from './git-host-api.ts';
 import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
+import { questionsAnswerer, questionsReader } from './questions-api.ts';
 import { rolesLoader } from './roles-api.ts';
 import { jobsLoader } from './jobs-api.ts';
 import {
@@ -137,6 +138,10 @@ const loadRunEvents = runEventsLoader(gate.fetch);
 const cancelJob = jobCanceller(gate.fetch);
 const rerunJob = jobRerunner(gate.fetch);
 const buildIssue = issueBuilder(gate.fetch);
+const questions = {
+  readQuestions: questionsReader(gate.fetch),
+  answerQuestions: questionsAnswerer(gate.fetch),
+};
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
 const root = document.querySelector('#root');
@@ -152,6 +157,7 @@ if (root) {
       loadFeatures={loadFeatures}
       loadFeature={loadFeature}
       buildIssue={buildIssue}
+      questions={questions}
       loadBugs={loadBugs}
       loadFactory={loadFactory}
       loadCollection={loadCollection}

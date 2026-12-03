@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
-import { APP } from './feature-fixtures.ts';
+import { APP, LIB } from './feature-fixtures.ts';
 import { NeedsPersonPanel } from './NeedsPersonPanel.tsx';
 import {
   WAITING_NOW,
@@ -69,9 +69,28 @@ export const SeveralReasons: Story = {
     const reasons = within(row).getAllByRole('listitem');
     await expect(reasons.map((item) => item.textContent)).toEqual([
       'Blocked',
-      'Spec question',
+      'Spec question Answer',
     ]);
     await expect(row).toHaveTextContent('3 h 05 min');
+  },
+};
+
+export const AnswerLink: Story = {
+  name: 'Answer link after a spec question',
+  play: async ({ canvasElement }) => {
+    const row = rowOf(canvasElement, '#63 Audit log filters');
+    const answer = within(row).getByRole('link', { name: 'Answer' });
+    await expect(answer).toHaveAttribute(
+      'href',
+      `/features/63?project=${encodeURIComponent(LIB)}&period=7d#questions`,
+    );
+    await expect(answer.closest('li')).toHaveTextContent(
+      /^Spec question Answer$/,
+    );
+    const below = rowOf(canvasElement, '#58 Retry failed exports');
+    await expect(
+      within(below).queryByRole('link', { name: 'Answer' }),
+    ).toBeNull();
   },
 };
 

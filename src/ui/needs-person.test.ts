@@ -33,6 +33,27 @@ describe('needsPersonRows', () => {
     expect(rows[1]?.href).toMatch(/^\/features\//);
   });
 
+  it('links a spec question to the questions block of the issue page', () => {
+    const rows = needsPersonRows(someWaiting, { period: '30d' }, WAITING_NOW);
+    expect(rows[1]?.answerHref).toBe(
+      `/features/63?project=${encodeURIComponent(LIB)}&period=30d#questions`,
+    );
+    expect(rows[0]?.answerHref).toBeNull();
+  });
+
+  it('links a bug spec question to the bug page', () => {
+    const second = someWaiting.issues[1];
+    if (second === undefined) throw new Error('No waiting issue');
+    const rows = needsPersonRows(
+      { ...someWaiting, issues: [{ ...second, kind: 'bug' }] },
+      { period: '7d' },
+      WAITING_NOW,
+    );
+    expect(rows[0]?.answerHref).toBe(
+      `/bugs/63?project=${encodeURIComponent(LIB)}&period=7d#questions`,
+    );
+  });
+
   it('colours the projects in the order of every project', () => {
     const rows = needsPersonRows(someWaiting, { period: '7d' }, WAITING_NOW);
     const app = rows.find((row) => row.project === APP);

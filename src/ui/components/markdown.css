@@ -1,0 +1,109 @@
+.fd-markdown {
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-md);
+  line-height: 1.55;
+  color: var(--fd-ink);
+  overflow-wrap: anywhere;
+}
+
+.fd-markdown > :first-child {
+  margin-top: 0;
+}
+
+.fd-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.fd-markdown :is(p, ul, ol, pre, blockquote, .fd-markdown-table) {
+  margin: 0 0 var(--fd-space-3);
+}
+
+.fd-markdown :is(h3, h4, h5, h6) {
+  margin: var(--fd-space-4) 0 var(--fd-space-2);
+  font-family: var(--fd-font-display);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fd-markdown h3 {
+  font-size: var(--fd-text-lg);
+}
+
+.fd-markdown :is(h4, h5, h6) {
+  font-size: var(--fd-text-md);
+}
+
+.fd-markdown :is(ul, ol) {
+  padding-left: 1.5em;
+}
+
+.fd-markdown li + li {
+  margin-top: var(--fd-space-1);
+}
+
+.fd-markdown a {
+  color: var(--fd-accent-ink);
+}
+
+.fd-markdown a:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}
+
+.fd-markdown code {
+  font-family: var(--fd-font-mono);
+  font-size: 0.9em;
+  background: var(--fd-surface-2);
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-markdown :not(pre) > code {
+  padding: 0.1em 0.3em;
+}
+
+.fd-markdown pre {
+  padding: var(--fd-space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--fd-surface-2);
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-markdown pre code {
+  background: none;
+}
+
+.fd-markdown blockquote {
+  padding-left: var(--fd-space-3);
+  color: var(--fd-ink-2);
+  border-left: 3px solid var(--fd-border);
+}
+
+.fd-markdown-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.fd-markdown-table:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}
+
+.fd-markdown table {
+  border-collapse: collapse;
+  font-size: var(--fd-text-sm);
+}
+
+.fd-markdown :is(th, td) {
+  min-width: 6em;
+  padding: var(--fd-space-2) var(--fd-space-3);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--fd-border);
+}
+
+.fd-markdown th {
+  font-weight: 600;
+  background: var(--fd-surface-2);
+}
