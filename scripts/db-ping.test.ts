@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { type AddressInfo, type Server, createServer } from 'node:net';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { postgresUrl } from '../src/test/postgres-url.ts';
 import {
   INVALID_URL,
@@ -17,6 +17,7 @@ const PASSWORD = 'synthetic-Secret-42';
 const servers: Server[] = [];
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await Promise.all(
     servers.splice(0).map(
       (server) =>
@@ -48,8 +49,9 @@ async function closedPort(): Promise<number> {
   return port;
 }
 
-function withPassword(url: string, password: string): string {
+function withLogin(url: string, user: string, password: string): string {
   const parsed = new URL(url);
+  parsed.username = user;
   parsed.password = password;
   return parsed.toString();
 }
@@ -86,7 +88,7 @@ describe('pingDatabase', () => {
   });
 
   it('reports a refused login without the password', async () => {
-    const url = withPassword(postgresUrl(), PASSWORD);
+    const url = withLogin(postgresUrl(), 'factory_ping_no_such_role', PASSWORD);
     const { hostname, port } = new URL(url);
     const line = await pingDatabase(url);
     expect(line).toMatch(
@@ -119,8 +121,31 @@ describe('pingDatabase', () => {
       'db.example.invalid',
       '5432',
     ],
+    ['postgresql://u@127.0.0.1:5999/x?host=127.0.0.3', '127.0.0.3', '5999'],
   ])('shows the host and port the driver uses for %s', (url, host, port) => {
+    vi.stubEnv('PGHOST', '');
+    vi.stubEnv('PGPORT', '');
     expect(pingTarget(url)).toMatchObject({ host, port });
+  });
+
+  it('shows PGHOST and PGPORT when the URL leaves out the host and port', () => {
+    vi.stubEnv('PGHOST', '127.0.0.2');
+    vi.stubEnv('PGPORT', '5998');
+    expect(pingTarget('postgresql:///checks')).toMatchObject({
+      host: '127.0.0.2',
+      port: '5998',
+    });
+  });
+
+  it('reports a password with an invalid percent sequence like any other', async () => {
+    const port = await closedPort();
+    const line = await pingDatabase(
+      `postgresql://factory:%zz${PASSWORD}@127.0.0.1:${port}/checks`,
+    );
+    expect(line).toMatch(
+      new RegExp(`^PostgreSQL at 127\\.0\\.0\\.1:${port} does not answer: `),
+    );
+    expect(line).not.toContain(PASSWORD);
   });
 
   it.each([undefined, '', '  '])(
@@ -163,6 +188,19 @@ describe('pnpm db:ping', () => {
       ),
     );
     expect(result.stderr).not.toContain(PASSWORD);
+  });
+
+  it('prints only its line when the URL asks for SSL', async () => {
+    const port = await closedPort();
+    const result = await runScript(
+      `postgresql://factory:${PASSWORD}@127.0.0.1:${port}/checks?sslmode=require`,
+    );
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(
+      new RegExp(
+        `^PostgreSQL at 127\\.0\\.0\\.1:${port} does not answer: [^\\n]+\\n$`,
+      ),
+    );
   });
 
   it('refuses an invalid URL from the environment', async () => {

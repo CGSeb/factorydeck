@@ -9,28 +9,53 @@ export const MISSING_URL =
 
 export const INVALID_URL = 'DATABASE_URL is not a valid PostgreSQL URL.';
 
-type Target = { host: string; port: string; password: string };
+type Target = { host: string; port: string; secrets: string[] };
 
-export function pingTarget(url: string): Target | undefined {
-  let parsed: URL;
+function isPostgresUrl(url: string): boolean {
   try {
-    parsed = new URL(url);
+    const { protocol } = new URL(url);
+    return protocol === 'postgres:' || protocol === 'postgresql:';
+  } catch {
+    return false;
+  }
+}
+
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function driverClient(url: string, config: pg.ClientConfig = {}) {
+  if (!isPostgresUrl(url)) return undefined;
+  try {
+    return new pg.Client({ ...config, connectionString: url });
   } catch {
     return undefined;
   }
-  if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
-    return undefined;
-  }
-  const host =
-    parsed.hostname || parsed.searchParams.get('host') || 'localhost';
+}
+
+function targetOf(client: pg.Client, url: string): Target {
+  const { password } = new URL(url);
   return {
-    host,
-    port: parsed.port || parsed.searchParams.get('port') || '5432',
-    password: decodeURIComponent(parsed.password),
+    host: client.host,
+    port: String(client.port),
+    secrets: [
+      password,
+      decoded(password),
+      typeof client.password === 'string' ? client.password : '',
+    ].filter((secret) => secret !== ''),
   };
 }
 
-function reasonOf(error: unknown, password: string): string {
+export function pingTarget(url: string): Target | undefined {
+  const client = driverClient(url);
+  return client === undefined ? undefined : targetOf(client, url);
+}
+
+function reasonOf(error: unknown, secrets: string[]): string {
   const raw =
     error instanceof Error
       ? error.message ||
@@ -38,7 +63,10 @@ function reasonOf(error: unknown, password: string): string {
         error.constructor.name
       : String(error);
   const reason = raw.replaceAll(/\s+/g, ' ').trim() || 'unknown error';
-  return password === '' ? reason : reason.replaceAll(password, '***');
+  return secrets.reduce(
+    (masked, secret) => masked.replaceAll(secret, '***'),
+    reason,
+  );
 }
 
 export async function pingDatabase(
@@ -46,14 +74,13 @@ export async function pingDatabase(
   timeoutMs: number = PING_TIMEOUT_MS,
 ): Promise<string | undefined> {
   if (url === undefined || url.trim() === '') return MISSING_URL;
-  const target = pingTarget(url.trim());
-  if (target === undefined) return INVALID_URL;
   let socket: Socket | undefined;
-  const client = new pg.Client({
-    connectionString: url.trim(),
+  const client = driverClient(url.trim(), {
     connectionTimeoutMillis: timeoutMs,
     stream: () => (socket = new Socket()),
   });
+  if (client === undefined) return INVALID_URL;
+  const target = targetOf(client, url.trim());
   client.on('error', () => undefined);
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -73,7 +100,7 @@ export async function pingDatabase(
     return undefined;
   } catch (error) {
     socket?.destroy();
-    return `PostgreSQL at ${target.host}:${target.port} does not answer: ${reasonOf(error, target.password)}`;
+    return `PostgreSQL at ${target.host}:${target.port} does not answer: ${reasonOf(error, target.secrets)}`;
   } finally {
     clearTimeout(timer);
     client.end().catch(() => undefined);
@@ -81,6 +108,7 @@ export async function pingDatabase(
 }
 
 export async function main(): Promise<number> {
+  process.removeAllListeners('warning');
   loadRootEnvFile();
   const problem = await pingDatabase(process.env['DATABASE_URL']);
   if (problem === undefined) return 0;
