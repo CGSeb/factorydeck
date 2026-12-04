@@ -1,10 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { CommandResult, Run } from './context.ts';
 
-// Each command runs in its own process group, so a timeout kills what it
-// started too (git-remote-https under git clone, the git an agent spawns):
-// those keep the output pipes open, and waiting for them would outlast the
-// timeout.
 export const run: Run = (program, args, options = {}) =>
   new Promise<CommandResult>((resolve) => {
     const child = spawn(program, args, {
@@ -48,6 +44,6 @@ function killGroup(pid: number | undefined): void {
   try {
     process.kill(-pid, 'SIGKILL');
   } catch {
-    // The group is already gone.
+    return;
   }
 }

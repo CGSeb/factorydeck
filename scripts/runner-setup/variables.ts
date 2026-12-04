@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { type Env, value } from './context.ts';
 
 export const URL_VARIABLE = 'FACTORYDECK_URL';
@@ -45,8 +46,21 @@ function optionGiven(args: string[], option: string): boolean {
 }
 
 function urlArgument(args: string[]): string | undefined {
-  const [first] = args;
-  return first !== undefined && !first.startsWith('-') ? first : undefined;
+  const many = { type: 'string', multiple: true } as const;
+  const { values, positionals } = parseArgs({
+    args,
+    options: {
+      server: { type: 'string' },
+      slots: many,
+      label: many,
+      agent: many,
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+    },
+    allowPositionals: true,
+    strict: false,
+  });
+  return typeof values.server === 'string' ? values.server : positionals[0];
 }
 
 function cliHome(env: Env, home: string): string {
@@ -57,11 +71,11 @@ function cliHome(env: Env, home: string): string {
   return path.resolve(home, given);
 }
 
-async function loginStored(
+async function storedMachine(
   origin: string,
   env: Env,
   home: string,
-): Promise<boolean> {
+): Promise<string | undefined> {
   try {
     const file = path.join(cliHome(env, home), 'credentials.json');
     const parsed: unknown = JSON.parse(await readFile(file, 'utf8'));
@@ -69,33 +83,42 @@ async function loginStored(
       typeof parsed === 'object' && parsed !== null
         ? Reflect.get(parsed, 'servers')
         : undefined;
-    return (
-      typeof servers === 'object' &&
-      servers !== null &&
-      Object.hasOwn(servers, origin)
-    );
+    if (typeof servers !== 'object' || servers === null) return undefined;
+    if (!Object.hasOwn(servers, origin)) return undefined;
+    const entry: unknown = Reflect.get(servers, origin);
+    const machine: unknown =
+      typeof entry === 'object' && entry !== null
+        ? Reflect.get(entry, 'machine')
+        : undefined;
+    return typeof machine === 'string' ? machine : '';
   } catch {
-    return false;
+    return undefined;
   }
 }
 
-async function missingVariables(
-  args: string[],
-  env: Env,
-  home: string,
-): Promise<string[]> {
-  const argument = urlArgument(args);
+interface Route {
+  missing: string[];
+  storedMachine?: string;
+}
+
+async function routeOf(args: string[], env: Env, home: string): Promise<Route> {
+  const fromArgs = urlArgument(args);
   const fromEnv = value(env, URL_VARIABLE);
-  const url = argument ?? fromEnv;
+  const url = fromArgs ?? fromEnv;
   const hasToken = value(env, TOKEN_VARIABLE) !== undefined;
   if (url === undefined) {
-    return hasToken ? [URL_VARIABLE] : [URL_VARIABLE, TOKEN_VARIABLE];
+    return {
+      missing: hasToken ? [URL_VARIABLE] : [URL_VARIABLE, TOKEN_VARIABLE],
+    };
   }
   const origin = serverOrigin(url);
-  if (origin === undefined || (await loginStored(origin, env, home))) return [];
-  if (!hasToken) return [TOKEN_VARIABLE];
-  // The CLI sends the runner token only to the origin of FACTORYDECK_URL.
-  return argument !== undefined && fromEnv === undefined ? [URL_VARIABLE] : [];
+  if (origin === undefined) return { missing: [] };
+  const envOrigin = fromEnv === undefined ? undefined : serverOrigin(fromEnv);
+  if (hasToken && envOrigin === origin) return { missing: [] };
+  const machine = await storedMachine(origin, env, home);
+  if (machine !== undefined) return { missing: [], storedMachine: machine };
+  if (!hasToken) return { missing: [TOKEN_VARIABLE] };
+  return { missing: fromEnv === undefined ? [URL_VARIABLE] : [] };
 }
 
 async function hostName(file: string): Promise<string> {
@@ -152,9 +175,13 @@ export async function readStart(
   env: Env,
   places: { home: string; hostHostnameFile: string; hostname: string },
 ): Promise<Start | { lines: string[] }> {
-  const missing = await missingVariables(args, env, places.home);
-  if (missing.length > 0) return { lines: missing.map(missingLine) };
-  const name = await runnerName(env, places.hostHostnameFile, places.hostname);
+  const route = await routeOf(args, env, places.home);
+  if (route.missing.length > 0)
+    return { lines: route.missing.map(missingLine) };
+  const name =
+    route.storedMachine === undefined || route.storedMachine === ''
+      ? await runnerName(env, places.hostHostnameFile, places.hostname)
+      : route.storedMachine;
   if (typeof name !== 'string') return { lines: [name.message] };
   const slots = optionGiven(args, '--slots') ? [] : slotsArgs(env);
   if ('message' in slots) return { lines: [slots.message] };

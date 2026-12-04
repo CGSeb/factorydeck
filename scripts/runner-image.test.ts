@@ -122,6 +122,7 @@ describe('deploy/runner/compose.yml', () => {
     expect(runner).toEqual({
       image:
         'ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}',
+      hostname: '${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}',
       env_file: '.env',
       restart: 'unless-stopped',
       stop_grace_period: '30s',

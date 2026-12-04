@@ -23,12 +23,15 @@ async function refused(args: string[] = []): Promise<string[]> {
   return t.err;
 }
 
-async function storeLogin(origin: string): Promise<void> {
+async function storeLogin(origin: string, machine?: string): Promise<void> {
   const folder = path.join(t.home, '.config', 'factorydeck');
   await mkdir(folder, { recursive: true });
   await writeFile(
     path.join(folder, 'credentials.json'),
-    JSON.stringify({ version: 1, servers: { [origin]: { token: 'x' } } }),
+    JSON.stringify({
+      version: 1,
+      servers: { [origin]: { token: 'x', machine } },
+    }),
   );
 }
 
@@ -95,6 +98,36 @@ describe('the runner setup: required variables', () => {
     expect(await planOf(['https://arg.example.test'])).toEqual(
       expect.arrayContaining(['https://arg.example.test']),
     );
+  });
+
+  it.each([
+    [['--server', 'https://arg.example.test']],
+    [['--label', 'gpu', 'https://arg.example.test']],
+    [['--slots=2', 'https://arg.example.test']],
+  ])('finds the URL argument where the CLI does: %j', async (args) => {
+    await storeLogin('https://arg.example.test');
+    t.env = {};
+    expect(await planOf(args)).toEqual(expect.arrayContaining(args));
+  });
+
+  it('names the runner after a stored login, which the runner uses without a token', async () => {
+    await storeLogin('https://deck.example.test', 'login-box');
+    t.env = {
+      FACTORYDECK_URL: 'https://deck.example.test',
+      FACTORYDECK_RUNNER_NAME: 'box-1',
+    };
+    expect(((await planOf()) as string[])[0]).toBe('login-box');
+    expect(t.out.at(-1)).toMatch(/^Runner login-box: /);
+  });
+
+  it('names the runner from the variables when the runner token is used', async () => {
+    await storeLogin('https://deck.example.test', 'login-box');
+    t.env = {
+      FACTORYDECK_URL: 'https://deck.example.test',
+      FACTORYDECK_RUNNER_TOKEN: 'fdr_x',
+      FACTORYDECK_RUNNER_NAME: 'box-1',
+    };
+    expect(((await planOf()) as string[])[0]).toBe('box-1');
   });
 
   it('leaves an invalid URL to the CLI, which gives its own message', async () => {

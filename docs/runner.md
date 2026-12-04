@@ -25,19 +25,19 @@ curl -fsSLo .env https://raw.githubusercontent.com/CGSeb/factorydeck/main/deploy
 
 The runner sets itself up from the `.env` at every start: no shell in the container, no login by hand, no plugin to install. Fill in `.env`:
 
-| Variable                                       | Required | What it does                                                                                                                                           |
-| ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `FACTORYDECK_URL`                              | Yes      | The address of your instance, such as `https://deck.example.test`.                                                                                     |
-| `FACTORYDECK_RUNNER_TOKEN`                     | Yes      | A [runner token](product/runners.md#runner-tokens) of that instance. Not needed when a login is stored in the volume.                                  |
-| `GH_TOKEN`, `GITLAB_TOKEN`                     | No       | A token of your git host, so jobs clone, push and open pull requests. `GH_HOST` and `GITLAB_HOST` name a host other than `github.com` or `gitlab.com`. |
-| `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` | No       | Claude Code's login: a token from `claude setup-token`, or an API key.                                                                                 |
-| `OPENAI_API_KEY`                               | No       | Codex's login.                                                                                                                                         |
-| `GIT_USER_NAME`, `GIT_USER_EMAIL`              | No       | The author of the agents' commits. Empty means the git host account's name and no-reply address.                                                       |
-| `FACTORYDECK_RUNNER_NAME`                      | No       | The runner's name on the Runners page. Empty means the Docker host's name.                                                                             |
-| `FACTORYDECK_RUNNER_SLOTS`                     | No       | How many jobs it runs at once, from 1 to 16. Empty means 1.                                                                                            |
-| `FACTORYDECK_RUNNER_LABELS`                    | No       | Its labels, separated by commas.                                                                                                                       |
-| `FACTORYDECK_SKILLS_SOURCE`                    | No       | Where the factorydeck-skills come from, `owner/repo` or a git URL. Empty means `CGSeb/factorydeck-skills`.                                             |
-| `FACTORYDECK_RUNNER_VERSION`                   | No       | The image version to run, such as `2.2.0`. Empty means `latest`.                                                                                       |
+| Variable                                       | Required | What it does                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FACTORYDECK_URL`                              | Yes      | The address of your instance, such as `https://deck.example.test`.                                                                                                                                                                                                             |
+| `FACTORYDECK_RUNNER_TOKEN`                     | Yes      | A [runner token](product/runners.md#runner-tokens) of that instance. Not needed when a login is stored in the volume.                                                                                                                                                          |
+| `GH_TOKEN`, `GITLAB_TOKEN`                     | No       | A token of your git host, so jobs clone, push and open pull requests. `GH_HOST` and `GITLAB_HOST` name a host other than `github.com` or `gitlab.com`.                                                                                                                         |
+| `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` | No       | Claude Code's login: a token from `claude setup-token`, or an API key.                                                                                                                                                                                                         |
+| `OPENAI_API_KEY`                               | No       | Codex's login.                                                                                                                                                                                                                                                                 |
+| `GIT_USER_NAME`, `GIT_USER_EMAIL`              | No       | The author of the agents' commits. Empty means the git host account's name and no-reply address.                                                                                                                                                                               |
+| `FACTORYDECK_RUNNER_NAME`                      | No       | The runner's name on the Runners page. Empty means the Docker host's name. A runner logged in from a shell, without a runner token, keeps the name it had at `factorydeck login`: the container's hostname, which `compose.yml` sets to this variable or `factorydeck-runner`. |
+| `FACTORYDECK_RUNNER_SLOTS`                     | No       | How many jobs it runs at once, from 1 to 16. Empty means 1.                                                                                                                                                                                                                    |
+| `FACTORYDECK_RUNNER_LABELS`                    | No       | Its labels, separated by commas.                                                                                                                                                                                                                                               |
+| `FACTORYDECK_SKILLS_SOURCE`                    | No       | Where the factorydeck-skills come from, `owner/repo` or a git URL. Empty means `CGSeb/factorydeck-skills`.                                                                                                                                                                     |
+| `FACTORYDECK_RUNNER_VERSION`                   | No       | The image version to run, such as `2.2.0`. Empty means `latest`.                                                                                                                                                                                                               |
 
 [The runner's environment](product/runners.md#the-runners-environment) gives each variable's rules and what happens without it. The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `latest` for a stable version, `<version>` only for a pre-release.
 
@@ -54,7 +54,7 @@ Everything the runner keeps lives in its home, `/home/runner`, a named volume: t
 
 ## Or log in from a shell
 
-Logins stored in the volume work as well, and stay until you remove them. The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
+Logins stored in the volume work as well, and stay until you remove them. Without a runner token, the runner takes the name the CLI saved at `factorydeck login`, the container's hostname then: `FACTORYDECK_RUNNER_NAME`, or `factorydeck-runner`. The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
 
 Before any `docker compose up`, open a shell in the container once:
 
@@ -138,6 +138,7 @@ A Docker-in-Docker sidecar is the other way: it gives the runner a daemon in a c
 services:
   dind:
     image: docker:dind
+    hostname: ${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}
     privileged: true
     restart: unless-stopped
     environment:
@@ -167,6 +168,7 @@ volumes:
 ```
 
 - The runner shares the sidecar's network, so a port a project's Compose services publish on `127.0.0.1` reaches the runner, and the daemon, without TLS, listens only inside that network.
+- The hostname belongs to the sidecar, so `hostname:` moves to `dind`.
 - The runner's volume is also mounted at `/home/runner` in the sidecar, so a bind mount from a clone finds the same files.
 
 Mounting the host's Docker socket (`/var/run/docker.sock`) instead would work too, but it gives the container, and every agent in it, control of the host.
@@ -226,7 +228,7 @@ docker run -d --name factorydeck-runner --restart unless-stopped --stop-timeout 
 
 `--stop-timeout 30` gives the runner time to stop cleanly, which takes up to about 20 seconds: with Docker's default of 10 seconds, `docker stop` kills it first.
 
-The options after the image go to `factorydeck runner start` and win over the `.env`: a URL as first argument (the runner token is only sent to the server of `FACTORYDECK_URL`), `--slots`, `--label` (which replaces `FACTORYDECK_RUNNER_LABELS`) or `--agent`. Without `-v`, Docker makes an anonymous volume and what the runner kept is lost with the container.
+The options after the image go to `factorydeck runner start` and win over the `.env`: a URL (first argument or `--server`; the runner token is only sent to the server of `FACTORYDECK_URL`), `--slots`, `--label` (which replaces `FACTORYDECK_RUNNER_LABELS`) or `--agent`. Without `-v`, Docker makes an anonymous volume and what the runner kept is lost with the container.
 
 ## Secrets
 
