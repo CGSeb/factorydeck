@@ -126,6 +126,13 @@ function bearerGuard(
     if (cli.kind === 'runner-token' && !runnerTokenAllows(c)) {
       return c.json({ error: RUNNER_TOKENS_ONLY_RUN }, 403);
     }
+    if (
+      cli.kind === 'runner-token' &&
+      cli.runnerName === undefined &&
+      c.req.header(RUNNER_HEADER) !== undefined
+    ) {
+      return c.json({ error: RUNNER_NAME_REQUIRED, field: RUNNER_HEADER }, 400);
+    }
     c.set('cli', cli);
     return next();
   };

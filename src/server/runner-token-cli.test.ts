@@ -101,6 +101,30 @@ describe('routes under /api/cli/ with a runner token', () => {
     },
   );
 
+  it.each([[''], ['has space'], ['é'], ['a'.repeat(65)]])(
+    'answers 400 outside the runner routes for the name %j, before the body',
+    async (name) => {
+      const { token } = await t.createToken('Fleet');
+      for (const [method, path, body] of [
+        ['GET', '/api/cli/me', undefined],
+        ['GET', '/api/cli/version', undefined],
+        ['POST', '/api/cli/ingest', '{not json'],
+        ['POST', '/api/cli/ingest/offsets', '{not json'],
+      ] as const) {
+        expect(
+          await t.withToken(token, path, { method, body, runner: name }),
+        ).toEqual({ status: 400, body: NAME_REQUIRED });
+      }
+    },
+  );
+
+  it('keeps answering 403 first on a route runner tokens cannot use', async () => {
+    const { token } = await t.createToken('Fleet');
+    expect(
+      await t.withToken(token, '/api/cli/logout', { runner: 'has space' }),
+    ).toEqual({ status: 403, body: ONLY_RUNNERS });
+  });
+
   it('ignores the runner header with a connection token', async () => {
     const token = await t.cli.connect(t.ada.cookie, 'laptop');
     expect(
