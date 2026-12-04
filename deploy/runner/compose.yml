@@ -1,13 +1,16 @@
 services:
   runner:
     image: ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}
-    hostname: ${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}
+    privileged: true
     env_file: .env
     restart: unless-stopped
     stop_grace_period: 30s
     volumes:
+      - docker-data:/var/lib/docker
+      # Optional: keeps the caches, the clones and a stored login between restarts; this line may be removed.
       - runner-home:/home/runner
       - /etc/hostname:/etc/host-hostname:ro
 
 volumes:
+  docker-data:
   runner-home:

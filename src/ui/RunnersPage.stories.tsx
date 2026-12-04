@@ -131,6 +131,18 @@ export const Empty: Story = {
     await expect(
       within(empty).getAllByRole('button', { name: /Copy/ }),
     ).toHaveLength(2);
+    await expect(empty).toHaveTextContent(
+      'Or run it in Docker: see Running a runner in Docker.',
+    );
+    const guide = within(empty).getByRole('link', {
+      name: 'Running a runner in Docker',
+    });
+    await expect(guide).toHaveAttribute(
+      'href',
+      'https://github.com/CGSeb/factorydeck/blob/main/docs/runner.md',
+    );
+    await expect(guide).toHaveAttribute('target', '_blank');
+    await expect(guide).toHaveAttribute('rel', 'noreferrer');
     await expect(canvas.queryByRole('table')).toBeNull();
   },
 };

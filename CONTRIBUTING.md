@@ -23,6 +23,8 @@ To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip
 - `pnpm build` then `pnpm demo [--port <n>]` serves synthetic sessions and issues on `http://127.0.0.1:4318`, in a `factorydeck_demo_<port>` database of its own. Use it to try a change, and for any screenshot.
 - `pnpm storybook` opens the component catalogue on `http://127.0.0.1:6006`.
 
+`pnpm shot` and `pnpm shift` launch a local Chromium. With `PLAYWRIGHT_WS_ENDPOINT` set, as in a job of a runner, they use that Playwright browser server (the one of `compose.test.yaml`) instead and open the app at `host.docker.internal`, and `pnpm demo` and `pnpm dev` listen on `0.0.0.0` so that it reaches them.
+
 `pnpm collect` reads the repository of each project through `gh` or `glab`, with the project's token.
 
 ## Getting data in development

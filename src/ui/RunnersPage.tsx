@@ -15,6 +15,9 @@ import type {
 } from './runners-api.ts';
 import {
   NO_RUNNER,
+  OR_IN_DOCKER,
+  RUNNER_GUIDE,
+  RUNNER_GUIDE_URL,
   REMOVE,
   REMOVE_TEXT,
   REMOVING,
@@ -74,6 +77,13 @@ function NoRunner({
       <p>{START_ONE}</p>
       <CopyBlock text={loginCommand(origin)} copy={copy} />
       <CopyBlock text={runnerStartCommand(origin)} copy={copy} />
+      <p>
+        {OR_IN_DOCKER}
+        <a href={RUNNER_GUIDE_URL} target="_blank" rel="noreferrer">
+          {RUNNER_GUIDE}
+        </a>
+        .
+      </p>
       {manager && <p>{TOKEN_HINT}</p>}
     </section>
   );
