@@ -116,10 +116,10 @@ export const NeverCollected: Story = {
 
 export const RefreshClearsCollectionError: Story = {
   args: {
-    loadCollection: collectionLoaderOf(
+    loadCollection: collectionLoaderOf(() =>
       collectionResponse(new Date().toISOString(), [appFailure]),
     ),
-    refreshCollection: refresherOf(
+    refreshCollection: refresherOf(() =>
       collectionResponse(new Date().toISOString(), []),
     ),
   },
@@ -144,7 +144,7 @@ export const RefreshClearsCollectionError: Story = {
 
 export const MissingTokenBanner: Story = {
   args: {
-    loadCollection: collectionLoaderOf(
+    loadCollection: collectionLoaderOf(() =>
       collectionResponse(
         new Date().toISOString(),
         [],
