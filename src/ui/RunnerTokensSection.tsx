@@ -25,7 +25,11 @@ import {
   revokeText,
   revokeTitle,
 } from './runner-tokens-view.ts';
-import { useRemove, useRowButtonFocus } from './runners-state.ts';
+import {
+  type Confirming,
+  useRemove,
+  useRowButtonFocus,
+} from './runners-state.ts';
 import './invitations.css';
 import './runners.css';
 
@@ -115,17 +119,17 @@ function stayOpen(): void {}
 
 function RevokeDialog({
   token,
-  busy,
-  error,
+  confirming,
   onCancel,
   onConfirm,
 }: {
-  token: RunnerTokenItem;
-  busy: boolean;
-  error: string | undefined;
+  token: RunnerTokenItem | undefined;
+  confirming: Confirming<RunnerTokenItem> | undefined;
   onCancel: () => void;
   onConfirm: () => void;
-}): ReactElement {
+}): ReactElement | null {
+  if (token === undefined || confirming === undefined) return null;
+  const { busy, error } = confirming;
   return (
     <Dialog
       title={revokeTitle(token.name)}
@@ -225,8 +229,10 @@ export function RunnerTokensSection({
 }: RunnerTokensSectionProps): ReactElement {
   const section = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState(false);
-  const { view, removed, reload } = useRunnerTokens(loadTokens, refreshSeconds);
-  const tokens = view?.status === 'ok' ? view.tokens : [];
+  const { view, tokens, removed, reload } = useRunnerTokens(
+    loadTokens,
+    refreshSeconds,
+  );
   const { confirming, shown, ask, cancel, confirm } = useTokenRevoke(
     revokeToken,
     tokens,
@@ -243,17 +249,14 @@ export function RunnerTokensSection({
             }}
           />
           <TokensContent view={view} now={now} onRevoke={ask} />
-          {shown !== undefined && confirming !== undefined && (
-            <RevokeDialog
-              token={shown}
-              busy={confirming.busy}
-              error={confirming.error}
-              onCancel={cancel}
-              onConfirm={confirm}
-            />
-          )}
         </div>
       )}
+      <RevokeDialog
+        token={shown}
+        confirming={confirming}
+        onCancel={cancel}
+        onConfirm={confirm}
+      />
       {creating && (
         <NewTokenDialog
           create={createToken}

@@ -14,6 +14,7 @@ import type {
   CreateTokenOutcome,
   CreatedRunnerToken,
   LoadRunnerTokens,
+  RunnerTokenItem,
   RunnerTokensView,
 } from './runner-tokens-api.ts';
 import { useRefreshing } from './skills-api.ts';
@@ -23,10 +24,13 @@ export function useRunnerTokens(
   refreshSeconds: number,
 ): {
   view: RunnerTokensView | undefined;
+  tokens: readonly RunnerTokenItem[];
   removed: (id: number) => void;
   reload: () => void;
 } {
   const [version, setVersion] = useState(0);
+  const stopped = useRef(false);
+  const lastTokens = useRef<readonly RunnerTokenItem[]>([]);
   const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
   const every = useRef(refreshSeconds);
   every.current = refreshSeconds;
@@ -39,22 +43,21 @@ export function useRunnerTokens(
         : { view: next, refreshSeconds: every.current };
     },
     'runner-tokens',
+    ({ view: next }) => next.status !== 'forbidden',
   );
+  stopped.current = loaded?.view.status === 'forbidden';
+  if (loaded?.view.status === 'ok') lastTokens.current = loaded.view.tokens;
+  const tokens = lastTokens.current.filter(({ id }) => !gone.has(id));
   const view =
-    loaded?.view.status === 'ok'
-      ? {
-          ...loaded.view,
-          tokens: loaded.view.tokens.filter(({ id }) => !gone.has(id)),
-        }
-      : loaded?.view;
+    loaded?.view.status === 'ok' ? { ...loaded.view, tokens } : loaded?.view;
   const reload = useCallback(() => {
-    setVersion((previous) => previous + 1);
+    if (!stopped.current) setVersion((previous) => previous + 1);
   }, []);
   const removed = useCallback((id: number) => {
     setGone((previous) => new Set([...previous, id]));
-    setVersion((previous) => previous + 1);
+    if (!stopped.current) setVersion((previous) => previous + 1);
   }, []);
-  return { view, removed, reload };
+  return { view, tokens, removed, reload };
 }
 
 export interface NewTokenForm {
