@@ -126,13 +126,17 @@ export function collectionResponse(
 }
 
 export function collectionLoaderOf(
-  response: CollectionResponse,
+  response: CollectionResponse | (() => CollectionResponse),
 ): LoadCollection {
-  return () => Promise.resolve(response);
+  return () =>
+    Promise.resolve(typeof response === 'function' ? response() : response);
 }
 
-export function refresherOf(response: CollectionResponse): RefreshCollection {
-  return () => Promise.resolve(response);
+export function refresherOf(
+  response: CollectionResponse | (() => CollectionResponse),
+): RefreshCollection {
+  return () =>
+    Promise.resolve(typeof response === 'function' ? response() : response);
 }
 
 export function pendingRefresher(): RefreshCollection {
