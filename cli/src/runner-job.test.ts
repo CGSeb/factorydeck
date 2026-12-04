@@ -93,10 +93,7 @@ describe('factorydeck runner start: a job', () => {
 
   it('lists the run in its heartbeats until the completion is accepted, and excludes its project from claims', async () => {
     await makeRemote(t);
-    await fakeClaude(
-      t,
-      'while [ ! -f "$FAKE_DIR/gate" ]; do sleep 0.02; done\nexit 0',
-    );
+    await fakeClaude(t, 'wait_for gate\nexit 0');
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t, ['--slots', '2']);
