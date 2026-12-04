@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
-import { quietRunner, someRunners } from './runners-fixtures.ts';
+import { quietRunner, someRunners, tokenRunner } from './runners-fixtures.ts';
 import { removable, runnersSummary, slotsText } from './runners-view.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import { sectionLinks } from './section-links.ts';
@@ -27,6 +27,22 @@ function failing(): typeof fetch {
 }
 
 describe('runnersLoader', () => {
+  it('reads the runner token of a runner', async () => {
+    const body = {
+      status: 'ok',
+      refreshSeconds: 10,
+      runners: [tokenRunner],
+    };
+    expect(await runnersLoader(answering(200, body).fetchImpl)()).toEqual(body);
+    const bad = {
+      ...body,
+      runners: [{ ...tokenRunner, runnerToken: { id: 3 } }],
+    };
+    expect(
+      await runnersLoader(answering(200, bad).fetchImpl)(),
+    ).toBeUndefined();
+  });
+
   it('reads the runners', async () => {
     const body = { status: 'ok', refreshSeconds: 10, runners: someRunners };
     const { fetchImpl, calls } = answering(200, body);

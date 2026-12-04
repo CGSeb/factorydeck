@@ -1,4 +1,4 @@
-import { type ReactElement, useId, useRef } from 'react';
+import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { Route } from 'react-router';
 import { Dialog } from './components/Dialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -25,7 +25,17 @@ import {
   runnersSummary,
 } from './runners-view.ts';
 import { RunnersTable } from './RunnersTable.tsx';
-import { useRemove, useRowButtonFocus, useRunners } from './runners-state.ts';
+import {
+  RunnerTokensSection,
+  type RunnerTokensSources,
+} from './RunnerTokensSection.tsx';
+import { TOKEN_HINT } from './runner-tokens-view.ts';
+import {
+  type Confirming,
+  useRemove,
+  useRowButtonFocus,
+  useRunners,
+} from './runners-state.ts';
 import { useNow } from './use-now.ts';
 import './invitations.css';
 import './cli-connections.css';
@@ -34,6 +44,7 @@ import './runners.css';
 export interface RunnersPageProps {
   loadRunners: LoadRunners;
   removeRunner: RemoveRunner;
+  tokens?: RunnerTokensSources | undefined;
   manager?: boolean | undefined;
   origin?: string | undefined;
   copy?: WriteClipboard | undefined;
@@ -45,9 +56,11 @@ const LOADING = 'Loading…';
 function NoRunner({
   origin,
   copy,
+  manager,
 }: {
   origin: string;
   copy: WriteClipboard;
+  manager: boolean;
 }): ReactElement {
   const title = useId();
   return (
@@ -61,6 +74,7 @@ function NoRunner({
       <p>{START_ONE}</p>
       <CopyBlock text={loginCommand(origin)} copy={copy} />
       <CopyBlock text={runnerStartCommand(origin)} copy={copy} />
+      {manager && <p>{TOKEN_HINT}</p>}
     </section>
   );
 }
@@ -68,21 +82,19 @@ function NoRunner({
 function stayOpen(): void {}
 
 function RemoveDialog({
-  name,
-  busy,
-  error,
+  confirming,
   onCancel,
   onConfirm,
 }: {
-  name: string;
-  busy: boolean;
-  error: string | undefined;
+  confirming: Confirming<RunnerItem> | undefined;
   onCancel: () => void;
   onConfirm: () => void;
-}): ReactElement {
+}): ReactElement | null {
+  if (confirming === undefined) return null;
+  const { item, busy, error } = confirming;
   return (
     <Dialog
-      title={removeTitle(name)}
+      title={removeTitle(item.name)}
       text={REMOVE_TEXT}
       cancelLabel="Cancel"
       onCancel={busy ? stayOpen : onCancel}
@@ -121,7 +133,7 @@ function RunnersContent({
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   if (view.runners.length === 0)
-    return <NoRunner origin={origin} copy={copy} />;
+    return <NoRunner origin={origin} copy={copy} manager={manager} />;
   return (
     <RunnersTable
       runners={view.runners}
@@ -132,9 +144,32 @@ function RunnersContent({
   );
 }
 
+function useRunnerRemoval(
+  removeRunner: RemoveRunner,
+  view: RunnersView | undefined,
+  removed: (id: number) => void,
+  rows: {
+    page: RefObject<HTMLElement | null>;
+    table: RefObject<HTMLElement | null>;
+  },
+): ReturnType<typeof useRemove<RunnerItem>> {
+  const focusRow = useRowButtonFocus(rows.page, rows.table);
+  return useRemove<RunnerItem>(removeRunner, (runner) => {
+    const rows = view?.status === 'ok' ? view.runners : [];
+    focusRow(
+      Math.max(
+        0,
+        rows.findIndex(({ id }) => id === runner.id),
+      ),
+    );
+    removed(runner.id);
+  });
+}
+
 export function RunnersPage({
   loadRunners,
   removeRunner,
+  tokens,
   manager = false,
   origin = window.location.origin,
   copy = writeClipboard,
@@ -142,20 +177,13 @@ export function RunnersPage({
 }: RunnersPageProps): ReactElement {
   const now = useNow(fixedNow);
   const page = useRef<HTMLDivElement>(null);
-  const focusRow = useRowButtonFocus(page);
-  const { view, removed } = useRunners(loadRunners);
-  const { confirming, ask, cancel, confirm } = useRemove(
+  const table = useRef<HTMLDivElement>(null);
+  const { view, removed, reload } = useRunners(loadRunners);
+  const { confirming, ask, cancel, confirm } = useRunnerRemoval(
     removeRunner,
-    (runner) => {
-      const rows = view?.status === 'ok' ? view.runners : [];
-      focusRow(
-        Math.max(
-          0,
-          rows.findIndex(({ id }) => id === runner.id),
-        ),
-      );
-      removed(runner.id);
-    },
+    view,
+    removed,
+    { page, table },
   );
   return (
     <div ref={page} className="fd-runners-page" tabIndex={-1}>
@@ -166,23 +194,32 @@ export function RunnersPage({
           : {})}
         pending={view === undefined}
       />
-      <RunnersContent
-        view={view}
-        origin={origin}
-        copy={copy}
-        now={now}
-        manager={manager}
-        onRemove={ask}
-      />
-      {confirming !== undefined && (
-        <RemoveDialog
-          name={confirming.runner.name}
-          busy={confirming.busy}
-          error={confirming.error}
-          onCancel={cancel}
-          onConfirm={confirm}
+      <div ref={table}>
+        <RunnersContent
+          view={view}
+          origin={origin}
+          copy={copy}
+          now={now}
+          manager={manager}
+          onRemove={ask}
+        />
+      </div>
+      {manager && tokens !== undefined && view !== undefined && (
+        <RunnerTokensSection
+          {...tokens}
+          refreshSeconds={view.refreshSeconds}
+          origin={origin}
+          copy={copy}
+          now={now}
+          page={page}
+          onChanged={reload}
         />
       )}
+      <RemoveDialog
+        confirming={confirming}
+        onCancel={cancel}
+        onConfirm={confirm}
+      />
     </div>
   );
 }
@@ -190,11 +227,13 @@ export function RunnersPage({
 export interface RunnersSources {
   loadRunners?: LoadRunners | undefined;
   removeRunner?: RemoveRunner | undefined;
+  runnerTokens?: RunnerTokensSources | undefined;
 }
 
 export function runnersRoute({
   loadRunners,
   removeRunner,
+  runnerTokens,
   team,
 }: RunnersSources & { team: boolean }): ReactElement | undefined {
   if (loadRunners === undefined || removeRunner === undefined) {
@@ -207,6 +246,7 @@ export function runnersRoute({
         <RunnersPage
           loadRunners={loadRunners}
           removeRunner={removeRunner}
+          tokens={runnerTokens}
           manager={team}
         />
       }

@@ -254,7 +254,7 @@ A runner of a token goes with its token: deleting the token, or [deactivating](a
 
 ## Runner tokens
 
-A **runner token** lets a manager connect any number of runners with one secret put in their environment, instead of running `factorydeck login` and approving a code on each machine. It reaches only what a runner needs (see [Routes with a token](cli.md#routes-with-a-token)), and deleting it disconnects every runner that uses it. No screen lists them yet: they are managed through the routes below.
+A **runner token** lets a manager connect any number of runners with one secret put in their environment, instead of running `factorydeck login` and approving a code on each machine. It reaches only what a runner needs (see [Routes with a token](cli.md#routes-with-a-token)), and deleting it disconnects every runner that uses it. A manager creates, copies and revokes them in the [Runner tokens section](#the-runner-tokens-section) of the Runners page, which calls the routes below.
 
 A token is `fdr_` followed by 32 random bytes in base64url, shown once, in the answer that creates it. The instance stores, for each token:
 
@@ -279,7 +279,7 @@ These routes take the session cookie, like every route outside `/api/cli/`; a ru
 
 A table lists every runner, with no limit; it scrolls inside its box on a narrow screen. Online runners come first, then by name without letter case, then by id. Its columns:
 
-- `Runner`: its name. `Account`: the name of the account of its CLI connection, or of the manager who created its runner token.
+- `Runner`: its name. `Account`: the name of the account of its CLI connection; for a runner of a runner token, `<token name> (token)`, for every role.
 - `State`: `Online` (success tone) or `Not responding` (neutral tone), with `Last seen <relative time>` under it (`just now`, `3 min ago`, `2 h ago`, `5 d ago`) and the exact time in a tooltip.
 - `Agents`: one pill per agent it reports, read like the agent tags of the sessions pages (`Claude Code`, `Codex`, or any other name as stored); `None` when there is none.
 - `Labels`: one pill per label; nothing when there is none.
@@ -287,9 +287,26 @@ A table lists every runner, with no limit; it scrolls inside its box on a narrow
 - `Version`: the CLI version it reports.
 - For a manager, a last column: a not-responding runner with no run under way has a `Remove` button (accessible name `Remove <name>`); other runners have none.
 
-With no runner, the page shows `No runner yet.`, the line `Start one in a container or a virtual machine with:`, then the commands `factorydeck login <address>` and `factorydeck runner start <address>`, each with a `Copy` button like the [install guide](cli.md#the-cli-connections-page)'s, where `<address>` is the address the page is open at.
+With no runner, the page shows `No runner yet.`, the line `Start one in a container or a virtual machine with:`, then the commands `factorydeck login <address>` and `factorydeck runner start <address>`, each with a `Copy` button like the [install guide](cli.md#the-cli-connections-page)'s, where `<address>` is the address the page is open at. For a manager, it adds the line `Or put a runner token in its .env: see Runner tokens below.`
 
 The page reloads every `refreshSeconds` and keeps its rows while it reloads; it shows `Loading…` until the first answer, and `Database unreachable. Try again in a moment.` while the database does not answer (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
+
+### The Runner tokens section
+
+For a manager, the page shows a `Runner tokens` section under the runners table, or under the empty state: an `h2` `Runner tokens` with a `New token` button next to it. A dev does not see it, and the page does not ask for the tokens. It appears once the runners have answered, then loads on its own: `Loading…` until its first answer, `Database unreachable. Try again in a moment.` while the database does not answer, `No runner token yet.` with no token. It reloads with the page, every `refreshSeconds`, and keeps its rows while it reloads; a reload that gets no answer keeps them. A reload answered `403` (the account is no longer a manager) hides the section.
+
+A table lists the tokens of `GET /api/runner-tokens` in its order; it scrolls inside its box on a narrow screen. Its columns:
+
+- `Name`: the token's name. `Created by`: the name of the manager who created it.
+- `Created` and `Last used`: relative times (`3 min ago`, `2 h ago`) with the exact time in a tooltip; `Last used` reads `Never` for a token never used.
+- `Runners online`: the number of its runners that are online, a plain number (`0` included).
+- A `Revoke` button (accessible name `Revoke <name>`).
+
+**Creating a token.** `New token` opens a dialog `New runner token` with a `Name` field and the buttons `Cancel` and `Create`. `Create` trims the name; a name that is not 1 to 60 characters (counted in code points, as the server counts them) gets `Name must be 1 to 60 characters` under the field, without a request. While `POST /api/runner-tokens` runs, the button reads `Creating…`, `Cancel` is disabled, and neither Escape nor a click on the backdrop closes the dialog. A `400` or `409` shows its message under the field; a `403` shows the API's message (`Managers only`) under the buttons, a `503` `Database unreachable. Try again in a moment.`, and no answer `Could not reach the server`.
+
+On `201`, the dialog shows the token in a read-only `Token` field with a `Copy` button like the [install guide](cli.md#the-cli-connections-page)'s, which takes the focus, the line `Copy it now: it is not shown again.`, then, under `In a runner's .env:`, the lines `FACTORYDECK_URL=<address>` and `FACTORYDECK_RUNNER_TOKEN=<token>` with their own `Copy` button, where `<address>` is the address the page is open at (see [The runner's environment](#the-runners-environment)), and a `Done` button. Only `Done` closes the dialog then: Escape and the backdrop do nothing. The runners table and the token list reload on the `201`. The token lives only in the dialog: it never goes in the address, the browser's storage or the logs, and closing the dialog drops it from the page. When the dialog closes, the focus goes back to `New token`.
+
+**Revoking a token.** `Revoke` asks `Revoke <name>?` with `Every runner that uses it stops: <n> online now.` and the buttons `Cancel` and `Revoke` (danger), where `<n>` is the row's `Runners online` as last loaded, updated by each reload. Confirming sends `DELETE /api/runner-tokens/<id>`; while it runs, the button reads `Revoking…` and the dialog cannot be closed. On `204`, or on `404` (the token was already gone), the dialog closes, the row leaves the list at once, and the runners table and the token list reload; the focus moves to the `Revoke` button of the row that took its place (the new last row when it was the last), or to the page when no token is left. Any other answer keeps the dialog open with a message: the API's message on a `403`, `Database unreachable. Try again in a moment.` on a `503`, `Could not reach the server` without an answer.
 
 ### Removing a runner
 
