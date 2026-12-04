@@ -4,6 +4,7 @@ import { credentialsPath, homeFile } from './home.ts';
 import { hooksLine } from './hooks/hooks.ts';
 import { type Answer, request } from './http.ts';
 import { lockHeld } from './push/lock.ts';
+import { type RunnerTokenLogin, runnerTokenSetup } from './runner-token.ts';
 import { type PushState, readState } from './push/state.ts';
 import { scheduleLine } from './schedule/schedule.ts';
 
@@ -31,6 +32,55 @@ async function check(
     entry.machine,
     statusResult(answer),
   ];
+}
+
+function tokenNameOf(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null) return undefined;
+  const runnerToken: unknown = Reflect.get(body, 'runnerToken');
+  if (typeof runnerToken !== 'object' || runnerToken === null) return undefined;
+  const name: unknown = Reflect.get(runnerToken, 'name');
+  return typeof name === 'string' ? name : undefined;
+}
+
+async function checkRunnerToken(
+  login: RunnerTokenLogin,
+  context: Context,
+): Promise<string[]> {
+  const answer = await request(context, `${login.origin}/api/cli/me`, {
+    method: 'GET',
+    token: login.token,
+    runner: login.name,
+  });
+  const result = statusResult(answer);
+  const tokenName = answer.reached ? tokenNameOf(answer.body) : undefined;
+  return [
+    login.origin,
+    result === OK && tokenName !== undefined
+      ? `runner token ${tokenName}`
+      : 'runner token',
+    login.name,
+    result,
+  ];
+}
+
+function runnerTokenRow(
+  servers: Record<string, ServerEntry>,
+  only: string | undefined,
+  context: Context,
+): Promise<string[]>[] {
+  const setup = runnerTokenSetup(context.env, context.hostname);
+  if (setup.kind === 'refused') {
+    context.output.err(setup.message);
+    return [];
+  }
+  if (
+    setup.kind !== 'token' ||
+    servers[setup.origin] !== undefined ||
+    (only !== undefined && only !== setup.origin)
+  ) {
+    return [];
+  }
+  return [checkRunnerToken(setup, context)];
 }
 
 export function formatRows(rows: string[][], terminal: boolean): string[] {
@@ -101,7 +151,8 @@ export async function status(
 ): Promise<number> {
   const { servers } = await readCredentials(credentialsPath(context));
   const entries = selected(servers, only);
-  if (entries.length === 0) {
+  const tokenRows = runnerTokenRow(servers, only, context);
+  if (entries.length === 0 && tokenRows.length === 0) {
     context.output.out(
       only === undefined
         ? 'Not logged in. Run factorydeck login <url>.'
@@ -110,9 +161,12 @@ export async function status(
     await machineLines(context);
     return 0;
   }
-  const rows = await Promise.all(
-    entries.map(([origin, entry]) => check(origin, entry, context)),
-  );
+  const rows = (
+    await Promise.all([
+      ...entries.map(([origin, entry]) => check(origin, entry, context)),
+      ...tokenRows,
+    ])
+  ).sort(([a = ''], [b = '']) => (a < b ? -1 : a > b ? 1 : 0));
   for (const line of formatRows(rows, context.output.terminal)) {
     context.output.out(line);
   }

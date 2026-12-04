@@ -23,6 +23,7 @@ import {
   errorCode,
 } from '../cli-ingest/store-batch.ts';
 import type { ApiContext } from './api-context.ts';
+import { senderMachine } from './cli-caller.ts';
 import type { CliEnv } from './cli-routes.ts';
 
 export type StoreBatch = (batch: Batch, sender: Sender) => Promise<StoreResult>;
@@ -175,9 +176,12 @@ export function ingestRoute(
       return c.json({ error: checked.error, path: checked.path }, 400);
     }
     if (checked.status === 'too-large') return tooLarge(c, checked.limit);
-    const { account, machine } = c.get('cli');
+    const cli = c.get('cli');
     const result = await fromDatabase(() =>
-      store(checked.batch, { accountId: account.id, machine }),
+      store(checked.batch, {
+        accountId: cli.account.id,
+        machine: senderMachine(cli),
+      }),
     ).catch((error: unknown) => {
       console.error(
         `Could not store a CLI batch (${errorCode(error) ?? 'no code'})`,

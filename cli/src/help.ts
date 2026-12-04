@@ -110,5 +110,10 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     '  --slots <n>     How many jobs it runs at once, from 1 to 16 (default 1)',
     '  --label <name>  A label of this runner; repeat it for several labels',
     SERVER_LINE,
+    '',
+    'Without a login, it uses a runner token from the environment:',
+    '  FACTORYDECK_URL           The instance, used when no <url> is given',
+    '  FACTORYDECK_RUNNER_TOKEN  A runner token of that instance',
+    "  FACTORYDECK_RUNNER_NAME   This runner's name (default: the machine name)",
   ],
 };

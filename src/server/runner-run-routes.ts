@@ -25,10 +25,8 @@ function claimRoute(
     if (!checked.ok) {
       return c.json({ error: checked.error, field: checked.field }, 400);
     }
-    const { connectionId } = c.get('cli');
-    const result = await fromDatabase(() =>
-      runs.claim(connectionId, checked.claim),
-    );
+    const owner = c.get('owner');
+    const result = await fromDatabase(() => runs.claim(owner, checked.claim));
     switch (result.status) {
       case 'unreachable':
         return c.json(result, 503);
@@ -53,10 +51,8 @@ function eventsRoute(
     const bytes = (await c.req.arrayBuffer()).byteLength;
     const checked = checkEvents(await jsonObject(c), bytes);
     const runId = pathId(c.req.param('id'));
-    const { connectionId } = c.get('cli');
-    const result = await fromDatabase(() =>
-      runs.events(connectionId, runId, checked),
-    );
+    const owner = c.get('owner');
+    const result = await fromDatabase(() => runs.events(owner, runId, checked));
     switch (result.status) {
       case 'unreachable':
         return c.json(result, 503);
@@ -94,9 +90,9 @@ function completeRoute(
   routes.post('/runner/runs/:id/complete', async (c) => {
     const completion = checkCompletion(await jsonObject(c));
     const runId = pathId(c.req.param('id'));
-    const { connectionId } = c.get('cli');
+    const owner = c.get('owner');
     const result = await fromDatabase(() =>
-      runs.complete(connectionId, runId, completion),
+      runs.complete(owner, runId, completion),
     );
     switch (result.status) {
       case 'unreachable':

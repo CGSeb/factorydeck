@@ -2,6 +2,7 @@ import { and, isNull, lt, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { jobRun } from '../db/schema.ts';
 import { endJobsOfLostRuns, leaseEnd } from './run-end.ts';
+import { deleteStaleTokenRunners } from './runner-owner.ts';
 
 export const SWEEP_INTERVAL_MS = 60_000;
 
@@ -47,6 +48,7 @@ export function leaseSweep(
         pushFirst = false;
       }
       await endExpiredRuns(db, now());
+      await deleteStaleTokenRunners(db, now());
     } catch (error) {
       if (await databaseAnswers()) throw error;
       pushFirst = true;

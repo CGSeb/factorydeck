@@ -1,6 +1,7 @@
 import type { Context, Output } from '../context.ts';
 import { type ServerEntry, readCredentials } from '../credentials.ts';
 import { credentialsPath, homeFile } from '../home.ts';
+import { runnerTokenRefused, runnerTokenSetup } from '../runner-token.ts';
 import { releaseLock, takeLock } from './lock.ts';
 import { type PushSession, findSessions } from './logs.ts';
 import { type Destinations, resolveDestinations } from './projects.ts';
@@ -43,12 +44,23 @@ function byOrigin(
   return servers;
 }
 
-export function failureLine(origin: string, failure: PushFailure): string {
+interface PushLogin {
+  token: string;
+  runner?: string | undefined;
+}
+
+export function failureLine(
+  origin: string,
+  failure: PushFailure,
+  viaRunnerToken = false,
+): string {
   switch (failure.kind) {
     case 'unreachable':
       return `Could not reach ${origin}, will send next time.`;
     case 'token':
-      return `Token refused by ${origin}: run factorydeck login ${origin}.`;
+      return viaRunnerToken
+        ? runnerTokenRefused(origin)
+        : `Token refused by ${origin}: run factorydeck login ${origin}.`;
     case 'mismatch':
       return `Offset mismatch on ${origin}, will send next time.`;
     case 'paused':
@@ -70,7 +82,12 @@ function skippedPart(skipped: number): string {
   return ` (${skipped} ${skipped === 1 ? 'line' : 'lines'} over 20 MB skipped)`;
 }
 
-function report(origin: string, result: ServerResult, output: Output): void {
+function report(
+  login: { origin: string; runner?: string | undefined },
+  result: ServerResult,
+  output: Output,
+): void {
+  const { origin } = login;
   if (result.batches > 0) {
     output.out(
       `${origin}: ${result.sessions.size} sessions, ${result.apiCalls} API calls, ${result.frictions} frictions sent${resentPart(result.resent.size)}.${skippedPart(result.skippedLines.size)}`,
@@ -79,7 +96,7 @@ function report(origin: string, result: ServerResult, output: Output): void {
     output.out(`${origin}: nothing new.`);
   }
   if (result.failure !== undefined) {
-    output.err(failureLine(origin, result.failure));
+    output.err(failureLine(origin, result.failure, login.runner !== undefined));
   }
 }
 
@@ -92,7 +109,7 @@ interface Run {
 async function pushAll(
   run: Run,
   servers: Map<string, ServerLog[]>,
-  tokens: Record<string, ServerEntry>,
+  tokens: Record<string, PushLogin>,
 ): Promise<number> {
   const { context, state } = run;
   const origins = [...servers.keys()].sort();
@@ -104,23 +121,39 @@ async function pushAll(
     code = EXIT_FAILURE;
   }
   for (const origin of origins) {
-    const token = tokens[origin]?.token;
-    if (token === undefined) continue;
+    const login = tokens[origin];
+    if (login === undefined) continue;
     const result = await pushServer(
-      { origin, token, context },
+      { origin, token: login.token, runner: login.runner, context },
       servers.get(origin) ?? [],
       serverLogs(state, origin),
       () => saveKeepingPending(run.statePath, state),
     );
-    report(origin, result, context.output);
+    report({ origin, runner: login.runner }, result, context.output);
     if (result.failure !== undefined) code = EXIT_FAILURE;
   }
   return code;
 }
 
+function withRunnerToken(
+  servers: Record<string, ServerEntry>,
+  context: Context,
+): Record<string, PushLogin> {
+  const setup = runnerTokenSetup(context.env, context.hostname);
+  if (setup.kind === 'refused') context.output.err(setup.message);
+  if (setup.kind !== 'token' || servers[setup.origin] !== undefined) {
+    return servers;
+  }
+  return {
+    ...servers,
+    [setup.origin]: { token: setup.token, runner: setup.name },
+  };
+}
+
 async function pushFrom(run: Run, only: string | undefined): Promise<number> {
   const { context, state } = run;
-  const { servers: tokens } = await readCredentials(credentialsPath(context));
+  const credentials = await readCredentials(credentialsPath(context));
+  const tokens = withRunnerToken(credentials.servers, context);
   const sessions = await findSessions(context);
   const destinations = await resolveDestinations(
     sessions,

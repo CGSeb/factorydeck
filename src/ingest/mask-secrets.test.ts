@@ -181,6 +181,7 @@ describe('maskSecrets', () => {
       '[secret] and [secret]',
     ],
     [`glpat-${'z'.repeat(20)}`, '[secret]'],
+    [`echo fdr_${'Ab-_'.repeat(11)}`, 'echo [secret]'],
     [
       'PASSWORD="unterminated value\nnext line',
       'PASSWORD="[secret]"\nnext line',

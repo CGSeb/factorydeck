@@ -41,6 +41,7 @@ export interface ClaimedRun {
 export interface JobDeps {
   origin: string;
   token: string;
+  runner: string | undefined;
   http: Http;
   env: Record<string, string | undefined>;
   homedir: string;
@@ -72,7 +73,12 @@ export class Job {
   constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
     this.#deps = deps;
-    this.#link = { origin: deps.origin, token: deps.token, http: deps.http };
+    this.#link = {
+      origin: deps.origin,
+      token: deps.token,
+      runner: deps.runner,
+      http: deps.http,
+    };
     this.#pump = new EventPump(
       this.#queue,
       { link: this.#link, runId: run.id, sleep: deps.sleep },

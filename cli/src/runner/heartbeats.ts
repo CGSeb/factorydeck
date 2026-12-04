@@ -6,6 +6,7 @@ import {
   type Runner,
   cannotReach,
   haltRunner,
+  refusedLogin,
   wakeClaims,
 } from './runner-state.ts';
 
@@ -34,8 +35,9 @@ function runIdsOf(body: unknown, field: 'cancel' | 'drop'): number[] {
   return (value as unknown[]).filter((id) => typeof id === 'number');
 }
 
-function failureOf(status: number, body: unknown, origin: string): string {
-  if (status === 401) return `Run factorydeck login ${origin}`;
+function failureOf(runner: Runner, status: number, body: unknown): string {
+  const { origin } = runner;
+  if (status === 401) return refusedLogin(runner);
   if (status === 404) {
     return `${origin} does not accept runners. Update the instance.`;
   }
@@ -52,7 +54,7 @@ function connectedLines(runner: Runner): string[] {
       ? ''
       : ` · Labels: ${options.labels.join(', ')}`;
   return [
-    `Runner ${runner.entry.machine} connected to ${runner.origin}`,
+    `Runner ${runner.login.machine} connected to ${runner.origin}`,
     `Agents: ${agentList} · Slots: ${String(options.slots)}${labels}`,
     'Waiting for jobs.',
   ];
@@ -63,7 +65,8 @@ function heartbeat(runner: Runner): Promise<Answer> {
   const http = { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs };
   return request(http, `${runner.origin}${HEARTBEAT_PATH}`, {
     method: 'POST',
-    token: runner.entry.token,
+    token: runner.login.token,
+    runner: runner.login.runnerName,
     signal: runner.halt.signal,
     body: {
       instance: runner.instance,
@@ -112,7 +115,7 @@ function connectedWait(runner: Runner, body: unknown): number {
 function waitAfter(runner: Runner, answer: Answer): number | undefined {
   if (!answer.reached || isOutage(answer.status)) return outageWait(runner);
   if (answer.status === 200) return connectedWait(runner, answer.body);
-  haltRunner(runner, failureOf(answer.status, answer.body, runner.origin));
+  haltRunner(runner, failureOf(runner, answer.status, answer.body));
   return undefined;
 }
 

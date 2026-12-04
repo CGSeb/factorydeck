@@ -16,14 +16,39 @@ import {
 import { account, cliConnection } from './auth-schema.ts';
 import { project } from './project-schema.ts';
 
+export const runnerToken = pgTable(
+  'runner_token',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    name: text().notNull(),
+    hash: text().notNull().unique(),
+    createdBy: bigint('created_by', { mode: 'number' })
+      .notNull()
+      .references(() => account.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      'runner_token_name_check',
+      sql`char_length(${table.name}) between 1 and 60`,
+    ),
+    uniqueIndex('runner_token_name_unique').on(sql`lower(${table.name})`),
+    index().on(table.createdBy),
+  ],
+);
+
 export const runner = pgTable(
   'runner',
   {
     id: bigserial({ mode: 'number' }).primaryKey(),
     connectionId: bigint('connection_id', { mode: 'number' })
-      .notNull()
       .unique()
       .references(() => cliConnection.id, { onDelete: 'cascade' }),
+    tokenId: bigint('token_id', { mode: 'number' }).references(
+      () => runnerToken.id,
+      { onDelete: 'cascade' },
+    ),
     name: text().notNull(),
     instance: text().notNull(),
     version: text().notNull(),
@@ -35,6 +60,13 @@ export const runner = pgTable(
   },
   (table) => [
     check('runner_slots_check', sql`${table.slots} between 1 and 16`),
+    check(
+      'runner_owner_check',
+      sql`(${table.connectionId} is null) <> (${table.tokenId} is null)`,
+    ),
+    uniqueIndex('runner_token_name_unique_per_token')
+      .on(table.tokenId, sql`lower(${table.name})`)
+      .where(sql`${table.tokenId} is not null`),
   ],
 );
 

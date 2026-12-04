@@ -10,6 +10,7 @@ export interface Received {
   method: string;
   path: string;
   authorization: string | undefined;
+  runner: string | undefined;
   encoding: string | undefined;
   body: unknown;
   bytes: number;
@@ -90,6 +91,7 @@ export async function startFakeServer(): Promise<FakeServer> {
         method: request.method ?? '',
         path: request.url ?? '',
         authorization: request.headers.authorization,
+        runner: [request.headers['x-factorydeck-runner']].flat()[0],
         encoding: request.headers['content-encoding'],
         ...read,
       };

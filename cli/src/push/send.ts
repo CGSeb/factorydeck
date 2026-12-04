@@ -14,7 +14,7 @@ import {
   type StoredOffset,
 } from '../../../src/cli-ingest/offsets-schema.ts';
 import type { Context } from '../context.ts';
-import { type Answer, errorOf, request } from '../http.ts';
+import { type Answer, errorOf, request, runnerHeader } from '../http.ts';
 
 export type Failure =
   | { kind: 'unreachable' }
@@ -34,6 +34,7 @@ export type Offsets =
 export interface Server {
   origin: string;
   token: string;
+  runner?: string | undefined;
   context: Context;
 }
 
@@ -81,6 +82,7 @@ async function postBatch(server: Server, body: Buffer): Promise<Answer> {
           'content-type': 'application/json',
           'content-encoding': 'gzip',
           authorization: `Bearer ${server.token}`,
+          ...runnerHeader(server.runner),
         },
         body: new Uint8Array(body),
         redirect: 'manual',
@@ -128,7 +130,12 @@ async function askOnce(server: Server, fileKeys: string[]): Promise<Offsets> {
   const answer = await request(
     { fetch: context.fetch, timeoutMs: context.uploadTimeoutMs },
     `${server.origin}/api/cli/ingest/offsets`,
-    { method: 'POST', body: { fileKeys }, token: server.token },
+    {
+      method: 'POST',
+      body: { fileKeys },
+      token: server.token,
+      runner: server.runner,
+    },
   );
   if (!answer.reached || answer.status !== 200) return failureOf(answer);
   const parsed = offsetsSchema.safeParse(answer.body);
@@ -164,6 +171,7 @@ export async function checkVersion(
   const answer = await request(context, `${server.origin}/api/cli/version`, {
     method: 'GET',
     token: server.token,
+    runner: server.runner,
   });
   if (answer.reached && answer.status === 404) return { kind: 'paused' };
   if (!answer.reached || answer.status !== 200) return failureOf(answer);

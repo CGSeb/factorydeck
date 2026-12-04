@@ -12,6 +12,8 @@ On a Linux or macOS machine (on Windows, inside WSL, a container or a virtual ma
 factorydeck runner start https://deck.example.test --slots 2 --label gpu
 ```
 
+Instead of a login, a machine can use a [runner token](#runner-tokens): with `FACTORYDECK_URL` and `FACTORYDECK_RUNNER_TOKEN` in its environment, `factorydeck runner start` needs no login and no URL.
+
 It finds the coding agents the machine can run (`claude` on the `PATH` is `claude-code`, `codex` is `codex`), sends its first heartbeat, prints `Runner <machine> connected to <origin>` with its agents, slots and labels, then takes jobs in the foreground until Ctrl-C, `SIGTERM` or `SIGHUP`, which stops it cleanly (`Runner stopped.`, exit 0); a second signal exits at once with code 130, sending `SIGTERM` to its agents without completing their runs. Without a URL it uses the only instance the CLI is logged in to. Every option, message and exit code is in [`factorydeck runner start`](cli.md#factorydeck-runner-start-url).
 
 ### The runner image
@@ -183,16 +185,39 @@ A partial answer never builds nor fixes: the checked line is added only when eve
 
 ## Runners
 
-Each [CLI connection](cli.md#cli-connections) has at most one runner, created by its first [heartbeat](#the-heartbeat). It stores:
+A runner belongs either to a [CLI connection](cli.md#cli-connections) or to a [runner token](#runner-tokens), never both. Each CLI connection has at most one runner, created by its first [heartbeat](#the-heartbeat). A runner token has any number of runners, one per name its machines send in `X-FactoryDeck-Runner`: two runners of one token never share a name (compared without letter case), while runners of different tokens, or of a token and a connection, may. A runner stores:
 
-- `name`: the connection's machine name when the runner was created, never changed afterwards. Two runners may have the same name.
+- `name`: for a runner of a connection, the connection's machine name when the runner was created; for a runner of a token, the `X-FactoryDeck-Runner` name of its first heartbeat, kept as first spelled. Never changed afterwards.
 - `instance`: the id of the runner process that sent the heartbeats, as sent, compared with letter case.
 - `version` (the CLI version, trimmed), `agents` (the coding agents the machine can run, such as `claude-code` or `codex`: `claude` on the `PATH` is `claude-code`, `codex` is `codex`), `labels` (names a job's [`runs_on`](#runner-labels) must all be in for this runner to [claim](#claiming-a-job) it) and `slots` (how many jobs it runs at once, 1 to 16).
 - `started_at`: when its current process started; `last_seen_at`: its last heartbeat.
 
 A runner is **online** while its last heartbeat is less than 90 seconds old by the server's clock, and **not responding** from 90 seconds on.
 
-A runner goes with its connection: a [logout](cli.md#factorydeck-logout-url), a disconnect from the [Team page](accounts.md#cli-connections-of-the-team) or the [CLI connections page](cli.md#the-cli-connections-page), a [deactivation](accounts.md#deactivating-an-account) of the account, or the expiry of the connection deletes it. A runner whose connection is past its 30 days without use counts as deleted from then on, even before the connection is seen and deleted. A runner that was deleted is created again, under the connection's current machine name, by its next heartbeat. The runs it made keep its name.
+A runner of a connection goes with its connection: a [logout](cli.md#factorydeck-logout-url), a disconnect from the [Team page](accounts.md#cli-connections-of-the-team) or the [CLI connections page](cli.md#the-cli-connections-page), a [deactivation](accounts.md#deactivating-an-account) of the account, or the expiry of the connection deletes it. A runner whose connection is past its 30 days without use counts as deleted from then on, even before the connection is seen and deleted. A runner that was deleted is created again, under the connection's current machine name, by its next heartbeat. The runs it made keep its name.
+
+A runner of a token goes with its token: deleting the token, or [deactivating](accounts.md#deactivating-an-account) the account that created it, deletes its runners. A runner of a token not seen for 30 days counts as deleted from then on, and the [lease sweep](#the-lease) deletes it; its next heartbeat under that name creates it again. In every case, its runs that have not ended keep its name and end when their [lease](#the-lease) passes, `lost`, their jobs `failed` with `Runner <name> stopped responding`, or `cancelled` with their cancel text.
+
+## Runner tokens
+
+A **runner token** lets a manager connect any number of runners with one secret put in their environment, instead of running `factorydeck login` and approving a code on each machine. It reaches only what a runner needs (see [Routes with a token](cli.md#routes-with-a-token)), and deleting it disconnects every runner that uses it. No screen lists them yet: they are managed through the routes below.
+
+A token is `fdr_` followed by 32 random bytes in base64url, shown once, in the answer that creates it. The instance stores, for each token:
+
+- `name`: what the manager typed, trimmed, 1 to 60 characters counted in code points, without a NUL character, unique among the instance's tokens without letter case;
+- `hash`: the lowercase hex SHA-256 of the whole token, like a CLI connection's; the token itself is never stored;
+- `created_by`: the manager's account; `created_at`;
+- `last_used_at`: null until its first use, then moved by each accepted request, at most once a minute.
+
+A token does not expire: only its deletion or the [deactivation](accounts.md#deactivating-an-account) of its creator ends it, and reactivating the account brings none back. A change of its creator's role changes nothing: the token keeps working, stays listed, and its sessions stay attributed to that account. There is no limit on the number of tokens nor on the runners of a token.
+
+### Runner token routes
+
+These routes take the session cookie, like every route outside `/api/cli/`; a runner token counts for nothing there. Each one starts with the shared answers (`413` `{ "error": "Body too large" }`, `415` `{ "error": "JSON body expected" }`, `503` while the database does not answer to check the session, `401` `{ "error": "Not signed in" }`), then answers `403` `{ "error": "Managers only" }` for a dev.
+
+- `GET /api/runner-tokens` answers `200` `{ "status": "ok", "tokens": [{ "id", "name", "createdBy": { "id", "name" }, "createdAt", "lastUsedAt", "runners": <n> }] }`, sorted by name without letter case, then by id, with no pagination; `runners` counts its runners that are online. `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database does not answer.
+- `POST /api/runner-tokens` with `{ "name": "<text>" }` answers `201` `{ "id", "name", "token": "fdr_…" }`. Then, in this order: `400` `{ "error": "Name must be 1 to 60 characters", "field": "name" }`, also for a missing `name` or one that is not a string; `409` `{ "error": "A token named <name> already exists", "field": "name" }`, also for the second of two creations of one name at once; `503` while the database does not answer to store it. Unknown fields are ignored.
+- `DELETE /api/runner-tokens/<id>` answers `204`; `404` `{ "error": "Runner token not found" }` for an unknown id or one that is not a whole number; `503` while the database does not answer.
 
 ## The Runners page
 
@@ -200,7 +225,7 @@ A runner goes with its connection: a [logout](cli.md#factorydeck-logout-url), a 
 
 A table lists every runner, with no limit; it scrolls inside its box on a narrow screen. Online runners come first, then by name without letter case, then by id. Its columns:
 
-- `Runner`: its name. `Account`: the name of the account of its CLI connection.
+- `Runner`: its name. `Account`: the name of the account of its CLI connection, or of the manager who created its runner token.
 - `State`: `Online` (success tone) or `Not responding` (neutral tone), with `Last seen <relative time>` under it (`just now`, `3 min ago`, `2 h ago`, `5 d ago`) and the exact time in a tooltip.
 - `Agents`: one pill per agent it reports, read like the agent tags of the sessions pages (`Claude Code`, `Codex`, or any other name as stored); `None` when there is none.
 - `Labels`: one pill per label; nothing when there is none.
@@ -216,16 +241,16 @@ The page reloads every `refreshSeconds` and keeps its rows while it reloads; it 
 
 `Remove` asks `Remove <name>?` with `It comes back if it asks for work again.` and the buttons `Cancel` and `Remove` (danger). Confirming sends `DELETE /api/runners/<id>`; while it runs, the button reads `Removing…` and the dialog cannot be closed. On `204`, or on `404` (the runner was already gone), the dialog closes, the row leaves the list at once, the summary follows and the page reloads; the focus moves to the `Remove` button of the row that took its place (the new last row when it was the last), or to the page when that row has no `Remove` button or no row is left. Any other answer keeps the dialog open with a message: the API's message on a `409`, `Database unreachable. Try again in a moment.` on a `503`, `Could not reach the server` without an answer.
 
-Removing a runner deletes its row only, not its CLI connection: the machine stays logged in, and its next heartbeat creates it again, with a new id.
+Removing a runner deletes its row only, not its CLI connection nor its runner token: the machine stays logged in, and its next heartbeat (under the same name, for a runner of a token) creates it again, with a new id.
 
 ### The runners routes
 
-`GET /api/runners`, for any signed-in account, answers `200` `{ "status": "ok", "refreshSeconds": <n>, "runners": [{ "id", "name", "account": { "id", "name" }, "online", "lastSeenAt", "agents", "labels", "slots", "busy", "version" }] }`, in the page's order, and `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable. `online` is computed by the server when it answers; a runner whose connection is past its 30 days is not listed.
+`GET /api/runners`, for any signed-in account, answers `200` `{ "status": "ok", "refreshSeconds": <n>, "runners": [{ "id", "name", "account": { "id", "name" }, "runnerToken", "online", "lastSeenAt", "agents", "labels", "slots", "busy", "version" }] }`, in the page's order, and `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable. `runnerToken` is `{ "id", "name" }` for a runner of a token and `null` for a runner of a connection; `account` of a runner of a token is the token's creator. `online` is computed by the server when it answers; a runner whose connection is past its 30 days, or a runner of a token not seen for 30 days, is not listed.
 
 `DELETE /api/runners/<id>` answers, checking in this order:
 
 - `403` `{ "error": "Managers only" }` for a dev;
-- `404` `{ "error": "Runner not found" }` for an id that is not a whole number, an unknown runner, or a runner whose connection is past its 30 days;
+- `404` `{ "error": "Runner not found" }` for an id that is not a whole number, an unknown runner, a runner whose connection is past its 30 days, or a runner of a token not seen for 30 days;
 - `409` `{ "error": "<name> is online" }`, then `409` `{ "error": "<name> still holds a job" }` when one of its runs has not ended;
 - `204` once deleted; `503` while the database is unreachable.
 
@@ -233,7 +258,7 @@ The removal is one conditional delete, taken after a lock on the runner's row: t
 
 ## The heartbeat
 
-`POST /api/cli/runner/heartbeat`, with the token of a CLI connection, records the runner of that connection and answers `200` `{ "runnerId": <id>, "heartbeatSeconds": 30, "cancel": [<run id>, …], "drop": [<run id>, …] }`, where `heartbeatSeconds` is the number of seconds until the next heartbeat. It counts as a use of the connection.
+`POST /api/cli/runner/heartbeat`, with the token of a CLI connection, records the runner of that connection; with a [runner token](#runner-tokens), it records the runner of that token named by the `X-FactoryDeck-Runner` header (see [The runner protocol](#the-runner-protocol)). It answers `200` `{ "runnerId": <id>, "heartbeatSeconds": 30, "cancel": [<run id>, …], "drop": [<run id>, …] }`, where `heartbeatSeconds` is the number of seconds until the next heartbeat. It counts as a use of the connection or of the runner token.
 
 The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "agents": ["claude-code", …], "labels": ["gpu", …], "slots": <n>, "runs": [<run id>, …] }`. A runner process sends `"start": true` on its heartbeats until the first one that answers `200`, and no `start` after that. `runs` lists the runs the runner is executing or whose completion it has not yet seen accepted:
 
@@ -241,11 +266,11 @@ The body is `{ "instance": "<id>", "start": true, "version": "<cli version>", "a
 - `cancel` lists, by id, every run of this runner that has not ended and whose job has a cancel requested, listed or not: the runner stops it and completes it as `cancelled`;
 - `drop` lists, by id, the listed runs that are not this runner's, have ended or no longer exist (removing a project deletes its runs): the runner stops them without reporting.
 
-- **The first heartbeat** of a connection creates its runner, named after the connection's machine, with `started_at` and `last_seen_at` set to now, whatever its `start`.
+- **The first heartbeat** of a connection creates its runner, named after the connection's machine, with `started_at` and `last_seen_at` set to now, whatever its `start`. The first heartbeat of a name with a runner token creates the runner of that token with that name the same way. A heartbeat whose name differs from a stored one of the token only by letter case is that same runner, and the stored spelling is kept.
 - **A later heartbeat** with the stored `instance` updates `version`, `agents`, `labels`, `slots` and `last_seen_at`.
 - **A restarted runner takes over**: a heartbeat with `"start": true` and another `instance` than the stored one is always accepted, however recently the runner was seen. It stores the new `instance`, sets `started_at` to now and updates the other fields. Every run of that runner that has not ended ends at once, with outcome `lost`, and its job ends: `failed` with `Runner <name> was restarted`, or `cancelled`, with its [cancel text](#jobs), when a cancel was requested on it.
 - **The old process of a restarted runner**: a heartbeat without `"start": true` whose `instance` differs from the stored one answers `409` `{ "error": "This runner was restarted elsewhere" }` and changes nothing.
-- The heartbeats of one connection are handled one at a time: of two first heartbeats sent together, the second is handled as a later heartbeat. A connection deleted while its heartbeat is handled answers `401` `{ "error": "Run factorydeck login" }` and stores nothing.
+- The heartbeats of one connection, or of one runner token, are handled one at a time: of two first heartbeats sent together, the second is handled as a later heartbeat. A connection or a runner token deleted while its heartbeat is handled answers `401` `{ "error": "Run factorydeck login" }` and stores nothing.
 
 The body is checked in this order; the first failure answers `400` `{ "error": "<message>", "field": "<field>" }` and stores nothing:
 
@@ -394,9 +419,9 @@ Deactivating an account changes none of its jobs. [Removing a project](data.md#r
 
 ## The runner protocol
 
-A runner takes the next job of the queue, reports what its agent does and says how it ended. It never receives a command or a prompt from the instance: only the project, the issue number, the agent and the job's kind with what it acts on; it builds the command itself. The instance checks that a run belongs to the runner through the CLI connection of the token.
+A runner takes the next job of the queue, reports what its agent does and says how it ended. It never receives a command or a prompt from the instance: only the project, the issue number, the agent and the job's kind with what it acts on; it builds the command itself. The instance checks that a run belongs to the runner through the CLI connection of the token, or through the runner token and the runner's name.
 
-Every route below takes the token of a CLI connection and starts with the shared answers of every `/api/cli/` route: `413` `{ "error": "Body too large" }` for a body over 1 MB, `415` for a body that is not JSON, `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable, `401` `{ "error": "Run factorydeck login" }` for a missing or refused token. Unknown fields are ignored. A run id in a path that is not a positive whole number counts as an unknown run.
+Every route below takes the token of a CLI connection or a [runner token](#runner-tokens) and starts with the shared answers of every `/api/cli/` route: `413` `{ "error": "Body too large" }` for a body over 1 MB, `415` for a body that is not JSON, `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable, `401` `{ "error": "Run factorydeck login" }` for a missing or refused token. With a runner token, every request under `/api/cli/runner/` (the heartbeat included) carries the header `X-FactoryDeck-Runner: <name>`, which names the runner among the token's; without it, or with a name that is not 1 to 64 characters from `A-Z a-z 0-9 . _ -`, the route answers `400` `{ "error": "Runner name is required", "field": "X-FactoryDeck-Runner" }` before checking the body. With a connection token, the header is ignored. Unknown fields are ignored. A run id in a path that is not a positive whole number counts as an unknown run.
 
 ### Claiming a job
 
@@ -449,7 +474,7 @@ The job's `result` is the `result` sent, cut to 4000 characters, whatever the ou
 
 ### The lease
 
-Every run has a lease, set to 10 minutes after the claim and renewed to now + 10 minutes by each heartbeat that lists it. Every minute, the instance ends each run that has not ended and whose lease has passed: outcome `lost`, and its job `failed` with `Runner <runner name> stopped responding`, or `cancelled` with its [cancel text](#jobs) when a cancel was requested on it (the run stays `lost`). No job is run again automatically. A run whose runner was deleted with its CLI connection ends this way too, under the name it kept; a claim whose answer was lost on the network leaves a run the runner never lists, which ends `lost` after 10 minutes.
+Every run has a lease, set to 10 minutes after the claim and renewed to now + 10 minutes by each heartbeat that lists it. Every minute, the instance ends each run that has not ended and whose lease has passed: outcome `lost`, and its job `failed` with `Runner <runner name> stopped responding`, or `cancelled` with its [cancel text](#jobs) when a cancel was requested on it (the run stays `lost`). No job is run again automatically. A run whose runner was deleted with its CLI connection or its runner token ends this way too, under the name it kept; a claim whose answer was lost on the network leaves a run the runner never lists, which ends `lost` after 10 minutes.
 
 While the database is unreachable the sweep skips that minute. At the start of the instance, and at the first sweep after the database answers again, every lease of a run that has not ended is pushed to at least now + 10 minutes before the sweep, so an outage of the instance does not end the runs of runners that kept working.
 

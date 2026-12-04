@@ -17,7 +17,7 @@ const PEM_BEGIN = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g;
 const PEM_END = /-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
 
 const TOKEN =
-  /(?<![A-Za-z0-9_-])(?:(?:ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|sk-ant-|sk-|xoxb-|xoxp-)[A-Za-z0-9_-]{20}[A-Za-z0-9_-]*|AKIA[0-9A-Z]{16})/g;
+  /(?<![A-Za-z0-9_-])(?:(?:ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|sk-ant-|sk-|xoxb-|xoxp-|fdr_)[A-Za-z0-9_-]{20}[A-Za-z0-9_-]*|AKIA[0-9A-Z]{16})/g;
 
 const AUTH_SCHEME = /\b(Bearer|Basic)([ \t]+)[A-Za-z0-9._~+/=-]+/gi;
 

@@ -2,6 +2,7 @@ import { and, eq, inArray, max } from 'drizzle-orm';
 import { z } from 'zod';
 import { jobEvent, jobRun, runner } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { type RunnerOwner, ownedBy } from './runner-owner.ts';
 
 export const EVENT_KINDS = [
   'text',
@@ -74,7 +75,7 @@ export type OwnedRun =
 
 export async function lockOwnedRun(
   tx: Transaction,
-  connectionId: number,
+  owner: RunnerOwner,
   runId: number | undefined,
 ): Promise<OwnedRun> {
   if (runId === undefined) return { status: 'not-found' };
@@ -89,7 +90,7 @@ export async function lockOwnedRun(
     })
     .from(jobRun)
     .innerJoin(runner, eq(runner.id, jobRun.runnerId))
-    .where(and(eq(jobRun.id, runId), eq(runner.connectionId, connectionId)))
+    .where(and(eq(jobRun.id, runId), ownedBy(owner)))
     .for('update', { of: jobRun });
   if (found === undefined) return { status: 'not-found' };
   if (found.endedAt !== null) {
@@ -245,11 +246,11 @@ async function recordBatch(
 
 export async function storeEvents(
   tx: Transaction,
-  connectionId: number,
+  owner: RunnerOwner,
   runId: number | undefined,
   checked: CheckedEvents,
 ): Promise<EventsResult> {
-  const owned = await lockOwnedRun(tx, connectionId, runId);
+  const owned = await lockOwnedRun(tx, owner, runId);
   if (owned.status === 'not-found') return owned;
   if (owned.status === 'ended') return { status: 'ended' };
   if (checked.status !== 'ok') return checked;

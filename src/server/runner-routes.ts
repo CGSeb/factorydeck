@@ -17,10 +17,8 @@ export function runnerRoutes(
     if (!checked.ok) {
       return c.json({ error: checked.error, field: checked.field }, 400);
     }
-    const { connectionId } = c.get('cli');
-    const result = await fromDatabase(() =>
-      record(connectionId, checked.heartbeat),
-    );
+    const owner = c.get('owner');
+    const result = await fromDatabase(() => record(owner, checked.heartbeat));
     switch (result.status) {
       case 'unreachable':
         return c.json(result, 503);

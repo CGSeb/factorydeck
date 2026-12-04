@@ -19,6 +19,7 @@ import {
 } from '../features/pull-requests.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
+import { runnerTokens } from '../runners/runner-tokens.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
 import {
@@ -171,6 +172,7 @@ function accountSources(
       offsets: (fileKeys) => readOffsets(db, fileKeys),
       runners: runnerHeartbeats(db, () => harness.clock),
       runnerRuns: runnerRuns(db, () => harness.clock),
+      runnerTokens: runnerTokens(db, () => harness.clock),
     },
   };
 }
@@ -211,6 +213,7 @@ export async function authHarness(
         gitHost: unusedGitHost,
         stats: unusedStats,
         runners: runnerList(db, () => harness.clock),
+        runnerTokens: runnerTokens(db, () => harness.clock),
         ...accountSources(db, harness),
         pullRequests: pullRequestSources(db, harness),
       }),

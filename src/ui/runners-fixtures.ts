@@ -18,6 +18,7 @@ function runner(
     id,
     name,
     account: { id: 1, name: 'Ada' },
+    runnerToken: null,
     online: true,
     lastSeenAt: '2026-03-12T09:59:40Z',
     agents: ['claude-code'],
