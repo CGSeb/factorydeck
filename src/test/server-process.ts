@@ -12,8 +12,20 @@ export interface Run {
   exited: Promise<number | null>;
 }
 
-export function start(env: Record<string, string>, cwd?: string): Run {
-  const child = spawn(process.execPath, [MAIN], {
+/**
+ * `merged` sends stderr to the stdout pipe: with two pipes, the order in which
+ * their chunks arrive says nothing about the order the server wrote them in.
+ */
+export function start(
+  env: Record<string, string>,
+  cwd?: string,
+  streams: 'split' | 'merged' = 'split',
+): Run {
+  const [command, args] =
+    streams === 'merged'
+      ? ['/bin/sh', ['-c', 'exec "$0" "$1" 2>&1', process.execPath, MAIN]]
+      : [process.execPath, [MAIN]];
+  const child = spawn(command, args, {
     env: {
       PATH: process.env.PATH,
       FACTORYDECK_HOST: '',
