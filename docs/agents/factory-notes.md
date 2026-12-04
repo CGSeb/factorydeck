@@ -6,6 +6,7 @@ What agents must know about this repository that `docs/agents/factory.yml` canno
 
 - The checks need a PostgreSQL 18 server at `DATABASE_URL`, from the environment or the root `.env`, dedicated to the checks and never the FactoryDeck instance's own database: every build migrates it to the main branch's schema, and the tests create and drop scratch databases on it. Its role needs `CREATEDB`, and the server `max_connections` of at least 300: parallel workers each run the suite, and every database test file opens its own scratch database. `pnpm db:ping` checks that it answers; `pnpm db:up` is one way to get one.
 - `pnpm db:up` starts PostgreSQL 18 on `127.0.0.1:5434` and waits until it is healthy, and `pnpm db:migrate` brings its database up to date. Run both from the main checkout only, never from a worktree. A worktree links `.env` from the main checkout.
+- A FactoryDeck runner gets that server from the test stack `compose.test.yaml` (`checks.services.stack`), started fresh for each job; it needs a Docker daemon in the runner.
 - Narrower checks while building: `pnpm vitest run <file>`, `pnpm typecheck`, `pnpm lint`. UI stories: `pnpm vitest run src/ui/stories.test.tsx`, and `pnpm build-storybook` (part of `pnpm check`).
 - Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>`; never edit a generated migration.
 
