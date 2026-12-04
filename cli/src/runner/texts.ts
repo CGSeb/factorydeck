@@ -1,4 +1,4 @@
-import { maskSecrets } from '../../../src/ingest/mask-secrets.ts';
+import { SECRET, maskSecrets } from '../../../src/ingest/mask-secrets.ts';
 
 export const MAX_MESSAGE = 4000;
 export const MAX_RESULT = 4000;
@@ -30,8 +30,30 @@ export function firstLine(text: string): string {
   return text.trim().split(/\r?\n/, 1)[0]?.trim() ?? '';
 }
 
+export const SECRET_VARIABLES = [
+  'FACTORYDECK_RUNNER_TOKEN',
+  'GH_TOKEN',
+  'GITLAB_TOKEN',
+  'CLAUDE_CODE_OAUTH_TOKEN',
+  'ANTHROPIC_API_KEY',
+  'OPENAI_API_KEY',
+] as const;
+export const MIN_SECRET_VALUE = 8;
+let secretValues: string[] = [];
+
+export function useSecretValues(env: Record<string, string | undefined>): void {
+  const values = new Set<string>();
+  for (const name of SECRET_VARIABLES) {
+    const value = (env[name] ?? '').trim();
+    if (value.length >= MIN_SECRET_VALUE) values.add(value);
+  }
+  secretValues = [...values].sort((a, b) => b.length - a.length);
+}
+
 export function masked(text: string): string {
-  return maskSecrets(text).replaceAll('\0', '');
+  let plain = text;
+  for (const value of secretValues) plain = plain.replaceAll(value, SECRET);
+  return maskSecrets(plain).replaceAll('\0', '');
 }
 
 export function sendable(text: string, length: number): string {

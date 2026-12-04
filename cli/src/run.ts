@@ -25,8 +25,8 @@ function dispatch(
   context: Context,
 ): Promise<number> {
   if (parsed.kind === 'runner') {
-    const { origin, slots, labels } = parsed;
-    return runnerStart(origin, { slots, labels }, context);
+    const { origin, slots, labels, agents } = parsed;
+    return runnerStart(origin, { slots, labels }, context, agents);
   }
   if (parsed.kind === 'hooks') return hooks(parsed.action, context);
   if (parsed.kind === 'schedule') return schedule(parsed.action, context);
