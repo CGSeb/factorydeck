@@ -58,6 +58,7 @@ checks:
     stack: compose.test.yaml
     stack_env:
       DATABASE_URL: 'postgresql://checks:checks@${db:5432}/checks'
+      PLAYWRIGHT_WS_ENDPOINT: 'ws://${browser:3000}/'
 
 specs:
   # A feature spec is the body of its issue: a user story with its acceptance criteria.

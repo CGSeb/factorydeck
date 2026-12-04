@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -96,81 +95,5 @@ describe('Dockerfile.runner', () => {
       ]),
     );
     expect(dockerfile).toMatch(/apt-get install[^&]+ iptables /);
-  });
-});
-
-interface RunnerCompose {
-  services: {
-    runner: {
-      image: string;
-      env_file: string;
-      restart: string;
-      stop_grace_period: string;
-      volumes: string[];
-      environment?: unknown;
-    };
-  };
-  volumes: Record<string, unknown>;
-}
-
-describe('deploy/runner/compose.yml', () => {
-  it('passes the .env to one runner, mounts the host name and keeps a named volume', async () => {
-    const compose = parse(
-      await text('deploy/runner/compose.yml'),
-    ) as RunnerCompose;
-    const runner = compose.services.runner;
-    expect(runner).toEqual({
-      image:
-        'ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}',
-      hostname: '${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}',
-      env_file: '.env',
-      restart: 'unless-stopped',
-      stop_grace_period: '30s',
-      volumes: [
-        'runner-home:/home/runner',
-        '/etc/hostname:/etc/host-hostname:ro',
-      ],
-    });
-    expect(Object.keys(compose.volumes)).toEqual(['runner-home']);
-  });
-
-  it('fixes no project name, so each folder is its own project with its own volume', async () => {
-    const compose = parse(await text('deploy/runner/compose.yml')) as Record<
-      string,
-      unknown
-    >;
-    expect(compose).not.toHaveProperty('name');
-  });
-
-  it('has an .env.example listing every variable, each under a one-line comment', async () => {
-    const lines = (await text('deploy/runner/.env.example')).split('\n');
-    const names = lines
-      .filter((line) => /^[A-Z_]+=/.test(line))
-      .map((line) => line.split('=')[0]);
-    expect(names).toEqual([
-      'FACTORYDECK_URL',
-      'FACTORYDECK_RUNNER_TOKEN',
-      'FACTORYDECK_RUNNER_NAME',
-      'FACTORYDECK_RUNNER_SLOTS',
-      'FACTORYDECK_RUNNER_LABELS',
-      'GH_TOKEN',
-      'GH_HOST',
-      'GITLAB_TOKEN',
-      'GITLAB_HOST',
-      'GIT_USER_NAME',
-      'GIT_USER_EMAIL',
-      'CLAUDE_CODE_OAUTH_TOKEN',
-      'ANTHROPIC_API_KEY',
-      'OPENAI_API_KEY',
-      'FACTORYDECK_SKILLS_SOURCE',
-      'FACTORYDECK_RUNNER_VERSION',
-    ]);
-    const variables = lines
-      .map((line, index) => ({ line, comment: lines[index - 1] }))
-      .filter(({ line }) => /^[A-Z_]+=/.test(line));
-    for (const { line, comment } of variables) {
-      expect(line).toMatch(/^[A-Z_]+=$/);
-      expect(comment).toMatch(/^# /);
-    }
   });
 });

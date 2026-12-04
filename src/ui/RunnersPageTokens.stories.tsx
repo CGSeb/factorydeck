@@ -167,6 +167,9 @@ export const ForADev: Story = {
     ).toBeVisible();
     await expect(hasSection(canvasElement)).toBe(false);
     await expect(canvas.queryByText(/runner token in its .env/)).toBeNull();
+    await expect(
+      canvas.getByRole('link', { name: 'Running a runner in Docker' }),
+    ).toBeVisible();
     await expect(args.tokens?.loadTokens).not.toHaveBeenCalled();
   },
 };

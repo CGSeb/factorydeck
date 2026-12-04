@@ -21,7 +21,7 @@ import {
   writeDemoSessions,
 } from '../src/demo/sessions.ts';
 import { collect, collectSummary } from '../src/git-host/collect.ts';
-import { LOCAL_ONLY } from './local-only.ts';
+import { localOnly } from './local-only.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -100,7 +100,7 @@ const server = spawn(
     stdio: 'inherit',
     env: {
       ...process.env,
-      ...LOCAL_ONLY,
+      ...localOnly(process.env),
       DATABASE_URL: demoUrl,
       FACTORYDECK_PORT: String(port),
       FACTORYDECK_SECRET_KEY: FAKE_SECRET_KEY,

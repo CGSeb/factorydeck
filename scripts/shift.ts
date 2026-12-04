@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import type { Locator, Page } from 'playwright';
+import { loadRootEnvFile } from '../src/config/env.ts';
 import { launchBrowser, openPage } from './browser.ts';
 import { pageUrl } from './shot-targets.ts';
 import {
@@ -114,6 +115,7 @@ async function check(
   return moves.every(({ beforeData }) => !beforeData);
 }
 
+loadRootEnvFile();
 const browser = await launchBrowser();
 let shifted = false;
 try {
