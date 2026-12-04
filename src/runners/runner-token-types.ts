@@ -1,3 +1,5 @@
+import type { ProjectList } from './projects.ts';
+
 const MAX_NAME = 60;
 export const RUNNER_TOKEN_NAME_ERROR = 'Name must be 1 to 60 characters';
 
@@ -8,6 +10,7 @@ export interface RunnerTokenItem {
   createdAt: string;
   lastUsedAt: string | null;
   runners: number;
+  projects: ProjectList;
 }
 
 export type RunnerTokensResponse =

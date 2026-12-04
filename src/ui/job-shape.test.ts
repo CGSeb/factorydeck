@@ -33,8 +33,11 @@ describe('hasKindFields', () => {
 describe('isWaitingFor', () => {
   it('reads an agent or a list of labels, or nothing', () => {
     expect(isWaitingFor(null)).toBe(true);
-    expect(isWaitingFor({ agent: 'codex', labels: [] })).toBe(true);
-    expect(isWaitingFor({ agent: null, labels: ['gpu'] })).toBe(true);
+    expect(isWaitingFor({ agent: 'codex', labels: [], project: false })).toBe(
+      true,
+    );
+    expect(isWaitingFor({ agent: null, labels: [], project: true })).toBe(true);
+    expect(isWaitingFor({ agent: null, labels: ['gpu'] })).toBe(false);
     expect(isWaitingFor({ agent: 'codex' })).toBe(false);
     expect(isWaitingFor({ agent: 1, labels: [] })).toBe(false);
     expect(isWaitingFor([])).toBe(false);
@@ -43,11 +46,20 @@ describe('isWaitingFor', () => {
 
 describe('waitingSubject', () => {
   it('names the agent, or the labels joined by a comma', () => {
-    expect(waitingSubject({ agent: 'codex', labels: [] })).toBe(
-      'Waiting for a runner with codex',
-    );
-    expect(waitingSubject({ agent: null, labels: ['gpu', 'linux'] })).toBe(
-      'Waiting for a runner with the labels gpu, linux',
-    );
+    expect(
+      waitingSubject({ agent: 'codex', labels: [], project: false }, 'Atlas'),
+    ).toBe('Waiting for a runner with codex');
+    expect(
+      waitingSubject(
+        { agent: null, labels: ['gpu', 'linux'], project: false },
+        'Atlas',
+      ),
+    ).toBe('Waiting for a runner with the labels gpu, linux');
+  });
+
+  it('names the project when no runner that reports the agent is allowed it', () => {
+    expect(
+      waitingSubject({ agent: null, labels: [], project: true }, 'Atlas'),
+    ).toBe('Waiting for a runner that takes Atlas');
   });
 });

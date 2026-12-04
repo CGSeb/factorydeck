@@ -22,6 +22,7 @@ function token(
     createdAt: '2026-03-10T09:00:00Z',
     lastUsedAt: '2026-03-12T09:59:30Z',
     runners: 2,
+    projects: 'all',
     ...extra,
   };
 }

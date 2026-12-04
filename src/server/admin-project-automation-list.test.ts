@@ -113,7 +113,7 @@ describe('GET /api/admin/projects automation', () => {
         maxRunning: null,
         runnerLabels: [],
         parallelWorkers: null,
-        waitingFor: { agent: 'claude-code', labels: [] },
+        waitingFor: { agent: 'claude-code', labels: [], project: false },
       },
       milestones: [],
     });
@@ -129,7 +129,7 @@ describe('GET /api/admin/projects automation', () => {
     expect((await listed('shop'))?.automation).toEqual({
       ...SETTINGS,
       parallelWorkers: 6,
-      waitingFor: { agent: 'codex', labels: [] },
+      waitingFor: { agent: 'codex', labels: [], project: false },
     });
   });
 
@@ -147,6 +147,7 @@ describe('GET /api/admin/projects automation', () => {
     expect((await listed('shop'))?.automation['waitingFor']).toEqual({
       agent: null,
       labels: ['linux'],
+      project: false,
     });
 
     await addRunner('full-box', ['claude-code'], ['gpu', 'linux', 'x']);

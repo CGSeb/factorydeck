@@ -10,11 +10,13 @@ import {
 } from '../runners/types.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { runnerProjectsRoute } from './runner-projects-route.ts';
 
 export function runnerListRoutes(
   runners: RunnerSource,
-  { refreshSeconds, fromDatabase }: ApiContext,
+  context: ApiContext,
 ): Hono<AuthEnv> {
+  const { refreshSeconds, fromDatabase } = context;
   const routes = new Hono<AuthEnv>();
   routes.get('/', async (c) => {
     const body: RunnersResponse = await fromDatabase(async () => ({
@@ -24,6 +26,7 @@ export function runnerListRoutes(
     }));
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
+  routes.route('/', runnerProjectsRoute(runners, context));
   routes.delete('/:id', async (c) => {
     if (c.get('account').role !== 'manager') {
       return c.json({ error: MANAGERS_ONLY }, 403);

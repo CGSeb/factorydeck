@@ -4,7 +4,8 @@ import { compareMilestones } from '../git-host/issue-milestones.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
 import { LABELS_ERROR, MAX_LABELS, labelName } from '../runners/heartbeat.ts';
-import { type Reader, onlineRunners } from '../runners/job-read.ts';
+import type { Reader } from '../runners/job-read.ts';
+import { onlineRunners } from '../runners/online-runners.ts';
 import { type OnlineRunner, waitingFor } from '../runners/waiting-for.ts';
 import {
   type AutomationField,
@@ -75,6 +76,7 @@ export function automationFields(
 }
 
 export interface AutomationRow {
+  id: number;
   remote: string;
   autoBuild: boolean;
   autoFix: boolean;
@@ -152,7 +154,10 @@ export function automationOf(
     maxRunning: row.maxRunning,
     runnerLabels: row.runnerLabels,
     parallelWorkers: settings?.parallelWorkers ?? null,
-    waitingFor: waitingFor({ agent, runsOn: row.runnerLabels }, context.online),
+    waitingFor: waitingFor(
+      { agent, runsOn: row.runnerLabels, projectId: row.id },
+      context.online,
+    ),
   };
 }
 

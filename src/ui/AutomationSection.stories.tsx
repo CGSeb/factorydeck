@@ -165,7 +165,7 @@ export const NoRunner: Story = {
       withAutomation({
         autoFix: true,
         runnerLabels: ['gpu'],
-        waitingFor: { agent: null, labels: ['gpu'] },
+        waitingFor: { agent: null, labels: ['gpu'], project: false },
       }),
     ),
   },

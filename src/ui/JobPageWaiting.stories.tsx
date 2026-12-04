@@ -1,0 +1,46 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { expect, within } from 'storybook/test';
+import {
+  JOB_NOW,
+  answering,
+  eventsOf,
+  someEvents,
+  jobLoaderOf,
+  okView,
+  waitingForProjectJobView,
+} from './job-fixtures.ts';
+import { JobPage } from './JobPage.tsx';
+
+const meta = {
+  component: JobPage,
+  args: {
+    loadJob: jobLoaderOf(okView(waitingForProjectJobView)),
+    loadRunEvents: eventsOf(someEvents, false),
+    cancelJob: answering(waitingForProjectJobView),
+    rerunJob: answering(waitingForProjectJobView),
+    now: JOB_NOW,
+  },
+  decorators: [
+    (Story) => (
+      <MemoryRouter initialEntries={['/jobs/8']}>
+        <Routes>
+          <Route path="/jobs/:id" element={<Story />} />
+        </Routes>
+      </MemoryRouter>
+    ),
+  ],
+} satisfies Meta<typeof JobPage>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const WaitingForProject: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText('Waiting for a runner that takes Example App.'),
+    ).toBeVisible();
+  },
+};

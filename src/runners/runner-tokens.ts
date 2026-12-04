@@ -5,6 +5,13 @@ import type { Account } from '../auth/types.ts';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import { account, runner, runnerToken } from '../db/schema.ts';
+import { type Projects, namedList } from './projects.ts';
+import {
+  firstUnknownProject,
+  projectNamesById,
+  replaceTokenProjects,
+  tokenSelections,
+} from './projects-store.ts';
 import { RUNNER_TOKEN_PREFIX } from './runner-name.ts';
 import type { RunnerTokenItem } from './runner-token-types.ts';
 import { ONLINE_SECONDS } from './types.ts';
@@ -29,11 +36,24 @@ export interface TokenSignedIn {
 
 export type CreatedToken =
   | { status: 'created'; id: number; name: string; token: string }
-  | { status: 'taken'; name: string };
+  | { status: 'taken'; name: string }
+  | { status: 'unknown-project'; id: number };
+
+export type TokenProjectsChange =
+  | { status: 'saved' }
+  | { status: 'not-found' }
+  | { status: 'unknown-project'; id: number };
+
+export interface NewToken {
+  accountId: number;
+  name: string;
+  projects: Projects;
+}
 
 export interface RunnerTokens {
   list: () => Promise<RunnerTokenItem[]>;
-  create: (accountId: number, name: string) => Promise<CreatedToken>;
+  create: (request: NewToken) => Promise<CreatedToken>;
+  setProjects: (id: number, projects: Projects) => Promise<TokenProjectsChange>;
   remove: (id: number) => Promise<boolean>;
   authenticate: (token: string) => Promise<TokenSignedIn | undefined>;
 }
@@ -69,9 +89,15 @@ async function list(db: Database, at: Date): Promise<RunnerTokenItem[]> {
     })
     .from(runnerToken)
     .innerJoin(account, eq(account.id, runnerToken.createdBy));
+  const selections = await tokenSelections(
+    db,
+    rows.map(({ id }) => id),
+  );
+  const names = await projectNamesById(db);
   return rows
     .map(({ accountId, accountName, createdAt, lastUsedAt, ...row }) => ({
       ...row,
+      projects: namedList(selections.get(row.id) ?? 'all', names),
       createdBy: { id: accountId, name: accountName },
       createdAt: createdAt.toISOString(),
       lastUsedAt: lastUsedAt === null ? null : lastUsedAt.toISOString(),
@@ -81,27 +107,58 @@ async function list(db: Database, at: Date): Promise<RunnerTokenItem[]> {
 
 async function create(
   db: Database,
-  accountId: number,
-  name: string,
+  { accountId, name, projects }: NewToken,
   at: Date,
 ): Promise<CreatedToken> {
   const token = newRunnerToken();
   try {
-    const [created] = await db
-      .insert(runnerToken)
-      .values({
-        name,
-        hash: hashToken(token),
-        createdBy: accountId,
-        createdAt: at,
-      })
-      .returning({ id: runnerToken.id });
-    if (created === undefined) throw new Error('No runner token created');
-    return { status: 'created', id: created.id, name, token };
+    return await db.transaction(async (tx): Promise<CreatedToken> => {
+      if (projects !== 'all') {
+        const unknown = await firstUnknownProject(tx, projects);
+        if (unknown !== undefined) {
+          return { status: 'unknown-project', id: unknown };
+        }
+      }
+      const [created] = await tx
+        .insert(runnerToken)
+        .values({
+          name,
+          hash: hashToken(token),
+          createdBy: accountId,
+          createdAt: at,
+        })
+        .returning({ id: runnerToken.id });
+      if (created === undefined) throw new Error('No runner token created');
+      await replaceTokenProjects(tx, created.id, projects);
+      return { status: 'created', id: created.id, name, token };
+    });
   } catch (error) {
     if (errorCode(error) === UNIQUE_VIOLATION) return { status: 'taken', name };
     throw error;
   }
+}
+
+async function setProjects(
+  db: Database,
+  id: number,
+  projects: Projects,
+): Promise<TokenProjectsChange> {
+  return db.transaction(async (tx): Promise<TokenProjectsChange> => {
+    const [found] = await tx
+      .select({ id: runnerToken.id })
+      .from(runnerToken)
+      .where(eq(runnerToken.id, id))
+      .for('update');
+    if (found === undefined) return { status: 'not-found' };
+    if (projects !== 'all') {
+      const unknown = await firstUnknownProject(tx, projects);
+      if (unknown !== undefined) {
+        return { status: 'unknown-project', id: unknown };
+      }
+    }
+    await replaceTokenProjects(tx, id, projects);
+    return { status: 'saved' };
+  });
 }
 
 async function remove(db: Database, id: number): Promise<boolean> {
@@ -166,7 +223,8 @@ export function runnerTokens(
 ): RunnerTokens {
   return {
     list: () => list(db, now()),
-    create: (accountId, name) => create(db, accountId, name, now()),
+    create: (request) => create(db, request, now()),
+    setProjects: (id, projects) => setProjects(db, id, projects),
     remove: (id) => remove(db, id),
     authenticate: (token) => authenticate(db, token, now()),
   };

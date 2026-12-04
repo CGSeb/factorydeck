@@ -94,7 +94,7 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       maxRunning: 5,
       runnerLabels: ['a.b_c-d', 'gpu', 'linux'],
       parallelWorkers: 4,
-      waitingFor: { agent: 'claude-code', labels: [] },
+      waitingFor: { agent: 'claude-code', labels: [], project: false },
     });
     expect(await stored(id)).toEqual({
       autoBuild: true,

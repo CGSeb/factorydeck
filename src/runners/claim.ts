@@ -8,6 +8,7 @@ import {
   max,
   notInArray,
   Param,
+  type SQL,
   sql,
 } from 'drizzle-orm';
 import {
@@ -21,6 +22,8 @@ import {
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
+import type { Projects } from './projects.ts';
+import { runnerSelections } from './projects-store.ts';
 import { leaseEnd } from './run-end.ts';
 import { type RunnerOwner, ownedBy } from './runner-owner.ts';
 
@@ -79,6 +82,24 @@ export function checkClaim(body: Record<string, unknown>): CheckedClaim {
 interface Taker {
   agents: string[];
   labels: string[];
+  projects: Projects;
+}
+
+function projectsFilter(projects: Projects): SQL | undefined {
+  if (projects === 'all') return undefined;
+  return projects.length === 0 ? sql`false` : inArray(job.projectId, projects);
+}
+
+async function takerOf(
+  tx: Transaction,
+  stored: Omit<Taker, 'projects'> & {
+    id: number;
+    tokenId: number | null;
+    ownProjects: string | null;
+  },
+): Promise<Taker> {
+  const selection = await runnerSelections(tx, [stored]);
+  return { ...stored, projects: selection.get(stored.id)?.allowed ?? 'all' };
 }
 
 async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
@@ -111,6 +132,7 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
         inArray(job.agent, taker.agents),
         sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
         exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
+        projectsFilter(taker.projects),
       ),
     )
     .orderBy(asc(job.queuedAt), asc(job.id))
@@ -156,6 +178,8 @@ export async function claimJob(
       agents: runner.agents,
       labels: runner.labels,
       slots: runner.slots,
+      tokenId: runner.tokenId,
+      ownProjects: runner.ownProjects,
     })
     .from(runner)
     .where(ownedBy(owner))
@@ -169,7 +193,7 @@ export async function claimJob(
   if ((busy?.runs ?? 0) >= stored.slots || stored.agents.length === 0) {
     return { status: 'nothing' };
   }
-  const found = await nextJob(tx, stored, exclude);
+  const found = await nextJob(tx, await takerOf(tx, stored), exclude);
   if (found === undefined) return { status: 'nothing' };
   const [previous] = await tx
     .select({ attempt: max(jobRun.attempt) })

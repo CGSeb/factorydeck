@@ -39,6 +39,8 @@ describe('GET /api/runners', () => {
             slots: 3,
             busy: 1,
             version: '2.2.0',
+            ownProjects: null,
+            allowedProjects: 'all',
           },
         ],
       },

@@ -247,12 +247,13 @@ A runner belongs either to a [CLI connection](cli.md#cli-connections) or to a [r
 - `instance`: the id of the runner process that sent the heartbeats, as sent, compared with letter case.
 - `version` (the CLI version, trimmed), `agents` (the coding agents the machine can run, such as `claude-code` or `codex`: `claude` on the `PATH` is `claude-code`, `codex` is `codex`), `labels` (names a job's [`runs_on`](#runner-labels) must all be in for this runner to [claim](#claiming-a-job) it) and `slots` (how many jobs it runs at once, 1 to 16).
 - `started_at`: when its current process started; `last_seen_at`: its last heartbeat.
+- its own choice of [projects](#allowed-projects): none (the default), all projects or a selection. A heartbeat never changes it.
 
 A runner is **online** while its last heartbeat is less than 90 seconds old by the server's clock, and **not responding** from 90 seconds on.
 
 A runner of a connection goes with its connection: a [logout](cli.md#factorydeck-logout-url), a disconnect from the [Team page](accounts.md#cli-connections-of-the-team) or the [CLI connections page](cli.md#the-cli-connections-page), a [deactivation](accounts.md#deactivating-an-account) of the account, or the expiry of the connection deletes it. A runner whose connection is past its 30 days without use counts as deleted from then on, even before the connection is seen and deleted. A runner that was deleted is created again, under the connection's current machine name, by its next heartbeat. The runs it made keep its name.
 
-A runner of a token goes with its token: deleting the token, or [deactivating](accounts.md#deactivating-an-account) the account that created it, deletes its runners. A runner of a token not seen for 30 days counts as deleted from then on, and the [lease sweep](#the-lease) deletes it; its next heartbeat under that name creates it again. In every case, its runs that have not ended keep its name and end when their [lease](#the-lease) passes, `lost`, their jobs `failed` with `Runner <name> stopped responding`, or `cancelled` with their cancel text.
+A runner of a token goes with its token: deleting the token, or [deactivating](accounts.md#deactivating-an-account) the account that created it, deletes its runners. A runner of a token not seen for 30 days counts as deleted from then on, and the [lease sweep](#the-lease) deletes it; its next heartbeat under that name creates it again. A runner deleted for any reason (removal, expiry, deletion of its token or connection) takes its own choice of projects with it: created again, it has none. In every case, its runs that have not ended keep its name and end when their [lease](#the-lease) passes, `lost`, their jobs `failed` with `Runner <name> stopped responding`, or `cancelled` with their cancel text.
 
 ## Runner tokens
 
@@ -263,16 +264,26 @@ A token is `fdr_` followed by 32 random bytes in base64url, shown once, in the a
 - `name`: what the manager typed, trimmed, 1 to 60 characters counted in code points, without a NUL character, unique among the instance's tokens without letter case;
 - `hash`: the lowercase hex SHA-256 of the whole token, like a CLI connection's; the token itself is never stored;
 - `created_by`: the manager's account; `created_at`;
-- `last_used_at`: null until its first use, then moved by each accepted request, at most once a minute.
+- `last_used_at`: null until its first use, then moved by each accepted request, at most once a minute;
+- its [projects](#allowed-projects): all projects (the default, projects added later included) or a selection of one or more projects. A token that exists before this was added has all projects. A heartbeat never changes them.
 
 A token does not expire: only its deletion or the [deactivation](accounts.md#deactivating-an-account) of its creator ends it, and reactivating the account brings none back. A change of its creator's role changes nothing: the token keeps working, stays listed, and its sessions stay attributed to that account. There is no limit on the number of tokens nor on the runners of a token.
+
+### Allowed projects
+
+A runner takes jobs only from its **allowed projects**: its own choice when it has one, else the projects of its token for a runner of a token, and all projects for a runner of a CLI connection. A runner's own choice is none (the default), `"all"` or a selection; for a runner of a connection, `"all"` is stored as no choice of its own. The allowed projects restrict [claims](#claiming-a-job) only: agents, labels and slots keep applying, a job is queued whether or not a runner is allowed its project, and the automatic dispatch is unchanged.
+
+A change applies from the next claim: runs under way go on and queued jobs stay queued. Removing a project removes it from every selection; a selection left empty stays a selection that allows no project, never all projects, and reads `[]`. A repeated id of a selection counts once.
+
+There is no screen to choose them yet: only the routes below, for managers (see [Runner token routes](#runner-token-routes) and [The runners routes](#the-runners-routes)). Checks of `projects`, each `400` with `"field": "projects"`, in this order: `Projects must be "all" or a list of project ids` (any other value, a missing one on a `PUT`, `null` on a token, an entry that is not a whole number from 1 to `Number.MAX_SAFE_INTEGER`), `Select at least one project` (an empty list), then `Unknown project <id>` (the first id of the list that no project has, also for a project removed while the request runs). Nothing is stored on a refusal. Of two `PUT`s at once on one token or runner, the last write wins and both answer `204`.
 
 ### Runner token routes
 
 These routes take the session cookie, like every route outside `/api/cli/`; a runner token counts for nothing there. Each one starts with the shared answers (`413` `{ "error": "Body too large" }`, `415` `{ "error": "JSON body expected" }`, `503` while the database does not answer to check the session, `401` `{ "error": "Not signed in" }`), then answers `403` `{ "error": "Managers only" }` for a dev.
 
-- `GET /api/runner-tokens` answers `200` `{ "status": "ok", "tokens": [{ "id", "name", "createdBy": { "id", "name" }, "createdAt", "lastUsedAt", "runners": <n> }] }`, sorted by name without letter case, then by id, with no pagination; `runners` counts its runners that are online. `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database does not answer.
-- `POST /api/runner-tokens` with `{ "name": "<text>" }` answers `201` `{ "id", "name", "token": "fdr_…" }`. Then, in this order: `400` `{ "error": "Name must be 1 to 60 characters", "field": "name" }`, also for a missing `name` or one that is not a string; `409` `{ "error": "A token named <name> already exists", "field": "name" }`, also for the second of two creations of one name at once; `503` while the database does not answer to store it. Unknown fields are ignored.
+- `GET /api/runner-tokens` answers `200` `{ "status": "ok", "tokens": [{ "id", "name", "createdBy": { "id", "name" }, "createdAt", "lastUsedAt", "runners": <n>, "projects" }] }`, sorted by name without letter case, then by id, with no pagination; `runners` counts its runners that are online; `projects` is `"all"` or `[{ "id", "name" }]` sorted by name without letter case, then id. `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database does not answer.
+- `POST /api/runner-tokens` with `{ "name": "<text>", "projects": "all" | [<id>, …] }` (`projects` optional, missing means `"all"`) answers `201` `{ "id", "name", "token": "fdr_…" }`. Then, in this order: `400` `{ "error": "Name must be 1 to 60 characters", "field": "name" }`, also for a missing `name` or one that is not a string; the two [checks of `projects`](#allowed-projects) that need no database; `503` while the database does not answer; `400` `Unknown project <id>`; `409` `{ "error": "A token named <name> already exists", "field": "name" }`, also for the second of two creations of one name at once; `503` while the database does not answer to store it. Unknown fields are ignored.
+- `PUT /api/runner-tokens/<id>/projects` with `{ "projects": "all" | [<id>, …] }` replaces the token's projects and answers `204`. Order: `404` `{ "error": "Runner token not found" }` for an id that is not a whole number; the two checks of `projects` that need no database; `503` while the database does not answer; `404` `{ "error": "Runner token not found" }` for an unknown token; `400` `Unknown project <id>`.
 - `DELETE /api/runner-tokens/<id>` answers `204`; `404` `{ "error": "Runner token not found" }` for an unknown id or one that is not a whole number; `503` while the database does not answer.
 
 ## The Runners page
@@ -318,7 +329,9 @@ Removing a runner deletes its row only, not its CLI connection nor its runner to
 
 ### The runners routes
 
-`GET /api/runners`, for any signed-in account, answers `200` `{ "status": "ok", "refreshSeconds": <n>, "runners": [{ "id", "name", "account": { "id", "name" }, "runnerToken", "online", "lastSeenAt", "agents", "labels", "slots", "busy", "version" }] }`, in the page's order, and `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable. `runnerToken` is `{ "id", "name" }` for a runner of a token and `null` for a runner of a connection; `account` of a runner of a token is the token's creator. `online` is computed by the server when it answers; a runner whose connection is past its 30 days, or a runner of a token not seen for 30 days, is not listed.
+`GET /api/runners`, for any signed-in account, answers `200` `{ "status": "ok", "refreshSeconds": <n>, "runners": [{ "id", "name", "account": { "id", "name" }, "runnerToken", "online", "lastSeenAt", "agents", "labels", "slots", "busy", "version", "ownProjects", "allowedProjects" }] }`, in the page's order, and `503` `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable. `runnerToken` is `{ "id", "name" }` for a runner of a token and `null` for a runner of a connection; `account` of a runner of a token is the token's creator. `online` is computed by the server when it answers; a runner whose connection is past its 30 days, or a runner of a token not seen for 30 days, is not listed. `ownProjects` is `null` (no choice of its own), `"all"` or `[{ "id", "name" }]`; `allowedProjects` is `"all"` or such a list; both lists are sorted by name without letter case, then id.
+
+`PUT /api/runners/<id>/projects` with `{ "projects": null | "all" | [<id>, …] }` replaces the runner's own choice (`null` removes it) and answers `204`, whether the runner is online or not. For a manager only (`403` `{ "error": "Managers only" }`), then in this order: `404` `{ "error": "Runner not found" }` for an id that is not a whole number; the two checks of `projects` that need no database; `503` while the database is unreachable; `404` `Runner not found` for every runner the list does not show; `400` `Unknown project <id>`.
 
 `DELETE /api/runners/<id>` answers, checking in this order:
 
@@ -443,9 +456,10 @@ Every route answers a job as:
 - `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
 - `cancelRequested` is `true` while a cancel waits for the runner of a running job.
 - `kind`, `runsOn` (a list), `auto`, `commentUrl` (or `null`) and `pullRequest` (a number, or `null`) are the stored [job fields](#jobs).
-- `waitingFor` is `null` for a job that is not queued, and for a queued job that an [online](#runners) runner can take: one runner that reports the job's agent and holds every label of its `runs_on` (free slots are not considered). Otherwise it is `{ "agent": "<agent>" | null, "labels": [<missing labels>] }`:
-  - when no online runner reports the job's agent, `agent` is that agent and `labels` is empty;
-  - otherwise `agent` is `null` and `labels` lists the labels of `runs_on` missing on the online runner reporting the agent that misses the fewest (ties: the lowest runner id), sorted by code unit. It is never empty: when each label is held by some runner but no runner holds them all, it still names what the closest runner lacks.
+- `waitingFor` is `null` for a job that is not queued, and for a queued job that an [online](#runners) runner can take: one runner that reports the job's agent and holds every label of its `runs_on` (free slots are not considered). Otherwise it is `{ "agent": "<agent>" | null, "labels": [<missing labels>], "project": <boolean> }`, an online runner taking a job when it reports its agent, is allowed its [project](#allowed-projects) and holds its labels:
+  - when no online runner reports the job's agent, `agent` is that agent, `labels` is empty and `project` is `false`;
+  - otherwise, when no online runner reporting the agent is allowed the job's project, it is `{ "agent": null, "labels": [], "project": true }`;
+  - otherwise `agent` is `null`, `project` is `false` and `labels` lists the labels of `runs_on` missing on the online runner reporting the agent and allowed the project that misses the fewest (ties: the lowest runner id), sorted by code unit. It is never empty: when each label is held by some runner but no runner holds them all, it still names what the closest runner lacks.
 - `lastAction` is the message of the latest `action` event of a running job's latest run, else `null`.
 
 #### `POST /api/jobs`
@@ -504,7 +518,7 @@ Every route below takes the token of a CLI connection or a [runner token](#runne
 2. `409` `{ "error": "Send a heartbeat first" }` when the connection has no runner.
 3. `409` `{ "error": "This runner was restarted elsewhere" }` when `instance` is not the runner's stored instance.
 
-Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
+Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose project is among the runner's [allowed projects](#allowed-projects), whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
 
 ```
 { "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent",

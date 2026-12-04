@@ -7,10 +7,18 @@ import {
   runner,
   runnerToken,
 } from '../db/schema.ts';
+import { type Projects, namedList } from './projects.ts';
+import {
+  firstUnknownProject,
+  projectNamesById,
+  replaceRunnerProjects,
+  runnerSelections,
+} from './projects-store.ts';
 import { runnerAlive } from './runner-owner.ts';
 import {
   ONLINE_SECONDS,
   type RunnerItem,
+  type RunnerProjectsChange,
   type RunnerRemoval,
 } from './types.ts';
 
@@ -20,6 +28,10 @@ const REMOVE_ATTEMPTS = 3;
 export interface RunnerSource {
   list: () => Promise<RunnerItem[]>;
   remove: (id: number) => Promise<RunnerRemoval>;
+  setProjects: (
+    id: number,
+    projects: Projects | null,
+  ) => Promise<RunnerProjectsChange>;
 }
 
 const openRuns = sql<number>`(select count(*)::int from ${jobRun} where ${jobRun.runnerId} = ${runner.id} and ${jobRun.endedAt} is null)`;
@@ -47,6 +59,7 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       slots: runner.slots,
       busy: openRuns,
       version: runner.version,
+      ownProjects: runner.ownProjects,
     })
     .from(runner)
     .leftJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
@@ -59,20 +72,52 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       ),
     )
     .where(runnerAlive(at));
+  const selections = await runnerSelections(db, rows);
+  const names = await projectNamesById(db);
   return rows
     .map(
-      ({ accountId, accountName, tokenId, tokenName, lastSeenAt, ...row }) => ({
-        ...row,
-        account: { id: accountId, name: accountName },
-        runnerToken:
-          tokenId === null || tokenName === null
-            ? null
-            : { id: tokenId, name: tokenName },
-        online: at.getTime() - lastSeenAt.getTime() < ONLINE_MS,
-        lastSeenAt: lastSeenAt.toISOString(),
-      }),
+      ({ accountId, accountName, tokenId, tokenName, lastSeenAt, ...row }) => {
+        const selection = selections.get(row.id);
+        const own = selection?.own ?? null;
+        return {
+          ...row,
+          ownProjects: own === null ? null : namedList(own, names),
+          allowedProjects: namedList(selection?.allowed ?? 'all', names),
+          account: { id: accountId, name: accountName },
+          runnerToken:
+            tokenId === null || tokenName === null
+              ? null
+              : { id: tokenId, name: tokenName },
+          online: at.getTime() - lastSeenAt.getTime() < ONLINE_MS,
+          lastSeenAt: lastSeenAt.toISOString(),
+        };
+      },
     )
     .sort(byPageOrder);
+}
+
+async function setProjects(
+  db: Database,
+  id: number,
+  projects: Projects | null,
+  at: Date,
+): Promise<RunnerProjectsChange> {
+  return db.transaction(async (tx): Promise<RunnerProjectsChange> => {
+    const [found] = await tx
+      .select({ id: runner.id, tokenId: runner.tokenId })
+      .from(runner)
+      .where(and(eq(runner.id, id), runnerAlive(at)))
+      .for('update');
+    if (found === undefined) return { status: 'not-found' };
+    if (Array.isArray(projects)) {
+      const unknown = await firstUnknownProject(tx, projects);
+      if (unknown !== undefined) {
+        return { status: 'unknown-project', id: unknown };
+      }
+    }
+    await replaceRunnerProjects(tx, id, projects, found.tokenId !== null);
+    return { status: 'saved' };
+  });
 }
 
 async function deleteIdle(
@@ -151,5 +196,6 @@ export function runnerList(
   return {
     list: () => list(db, now()),
     remove: (id) => remove(db, id, now()),
+    setProjects: (id, projects) => setProjects(db, id, projects, now()),
   };
 }

@@ -23,6 +23,7 @@ export function jobKindOf(value: string): JobKind {
 export interface WaitingFor {
   agent: string | null;
   labels: string[];
+  project: boolean;
 }
 
 export const JOB_FILTERS = ['queued', 'running', 'ended'] as const;
