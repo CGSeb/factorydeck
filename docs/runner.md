@@ -173,6 +173,55 @@ volumes:
 
 Mounting the host's Docker socket (`/var/run/docker.sock`) instead would work too, but it gives the container, and every agent in it, control of the host.
 
+### A test stack for each job
+
+A project whose checks need services can describe them once, in its own repository, as a test stack: a Compose file, and the variables that give the agent their addresses. The runner starts that stack before the agent of each of the project's jobs, under a project name of the run's own (`fd-run-<run id>`), gives the agent the variables, and removes the stack (`down -v`) once the run is completed, or dropped; the job keeps its slot until `down` ends or 2 minutes pass. The details are in [How a runner runs a job](product/runners.md#how-a-runner-runs-a-job).
+
+In the project's `docs/agents/factory.yml`:
+
+```yaml
+checks:
+  services:
+    stack: compose.test.yaml
+    stack_env:
+      DATABASE_URL: 'postgresql://checks:checks@${db:5432}/checks'
+      REDIS_URL: 'redis://${cache:6379}/0'
+```
+
+And in `compose.test.yaml`, at the project's root:
+
+```yaml
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: checks
+      POSTGRES_PASSWORD: checks
+      POSTGRES_DB: checks
+    ports: ['5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U checks -d checks']
+      interval: 2s
+      retries: 30
+  cache:
+    image: redis:7
+    ports: ['6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      retries: 30
+```
+
+- `stack` is a path relative to the repository's root, inside it; `stack: none`, or no `stack`, means no stack.
+- Give each service a healthcheck: the runner waits until every service is healthy (`up --wait`), for 5 minutes at most, pulling and building included.
+- Publish container ports without a host port (`'5432'`, never `'5432:5432'`): Compose then picks a free host port, so two jobs at once never collide. A fixed host port already taken fails the job.
+- In `stack_env`, `${<service>:<port>}` becomes `127.0.0.1:<host port>` of that service's published container port; any other `${…}` stays as written. Quote the values in single quotes. They are committed: put there only the test credentials of the stack file, never a secret.
+- Leave out what a runner's clone does not have: no `.env` file, no variable without a default, no `container_name`. Migrations stay in the checks (`checks.services.start`).
+
+A stack needs a Docker daemon whose published ports reach the runner on `127.0.0.1`: the image's own daemon (above), or a sidecar that shares the runner's network, like the Docker-in-Docker one. Give each runner its own daemon: a runner without `DOCKER_HOST` removes, when it starts, every `fd-run-<n>` Compose project it does not hold, as stacks a stopped runner left behind, one after the other and up to 2 minutes each, before its first claim; each one it could not remove prints `fd-run-<n>: could not remove the test stack: <reason>` in the container's log. The host's Docker socket does not support stacks: its published ports are not on the container's `127.0.0.1`, and its daemon is shared.
+
+Not every runner has Docker. Give those that do a [runner label](product/runners.md#runner-labels), `docker`, with `--label docker` after the image (or under `command:` in `compose.yml`), and add `docker` to the `runner_labels` of each project with a stack: its jobs then go only to those runners, through their `runs_on`. A job that reaches a runner without Docker fails with `This runner has no Docker daemon: the project's test stack cannot start.`
+
 ## Other toolchains
 
 The image holds Node only. A project whose checks need another toolchain gets it from an image built on top of the runner's:

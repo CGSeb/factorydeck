@@ -8,7 +8,6 @@ import {
   RUN,
   acceptRuns,
   claims,
-  commitTo,
   completed,
   fakeClaude,
   jobTest,
@@ -19,6 +18,7 @@ import {
   stop,
   text,
 } from './test/job-fixtures.ts';
+import { commitTo } from './test/remote-fixtures.ts';
 
 const t = jobTest();
 
