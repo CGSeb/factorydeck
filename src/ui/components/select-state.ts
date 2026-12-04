@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type RefObject,
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -10,6 +11,7 @@ import {
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
+  disabled?: boolean;
 }
 
 function clamp(index: number, length: number): number {
@@ -72,6 +74,50 @@ function useCloseOnOutsidePointer(
   }, [rootRef, open, close]);
 }
 
+function useCloseOnScrollOrResize(
+  rootRef: RefObject<HTMLElement | null>,
+  open: boolean,
+  close: () => void,
+): void {
+  useEffect(() => {
+    if (!open) return undefined;
+    function onScroll(event: Event): void {
+      const inside =
+        event.target instanceof Node &&
+        rootRef.current?.contains(event.target) === true;
+      if (!inside) close();
+    }
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [rootRef, open, close]);
+}
+
+function useCloseWhenLeft(
+  rootRef: RefObject<HTMLElement | null>,
+  open: boolean,
+  setOpen: (open: boolean) => void,
+): void {
+  const close = useCallback(() => {
+    setOpen(false);
+  }, [setOpen]);
+  useCloseOnOutsidePointer(rootRef, open, close);
+  useCloseOnScrollOrResize(rootRef, open, close);
+}
+
+function indexOfValue<T extends string>(
+  options: readonly SelectOption<T>[],
+  value: T,
+): number {
+  return Math.max(
+    options.findIndex((option) => option.value === value),
+    0,
+  );
+}
+
 export interface SelectState {
   rootRef: RefObject<HTMLDivElement | null>;
   listId: string;
@@ -81,7 +127,7 @@ export interface SelectState {
   setActive: (index: number) => void;
   selectedIndex: number;
   show: (index?: number) => void;
-  choose: (index: number) => void;
+  choose: (index: number, closeIfRefused?: boolean) => void;
   close: () => void;
   toggle: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -91,19 +137,14 @@ export function useSelect<T extends string>(
   options: readonly SelectOption<T>[],
   value: T,
   onChange: (value: T) => void,
-  initiallyOpen = false,
+  { initiallyOpen = false, disabled = false } = {},
 ): SelectState {
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const optionIdPrefix = useId();
   const [open, setOpen] = useState(initiallyOpen);
-  useCloseOnOutsidePointer(rootRef, open, () => {
-    setOpen(false);
-  });
-  const selectedIndex = Math.max(
-    options.findIndex((option) => option.value === value),
-    0,
-  );
+  useCloseWhenLeft(rootRef, open, setOpen);
+  const selectedIndex = indexOfValue(options, value);
   const [active, setActive] = useState(selectedIndex);
 
   function show(index = selectedIndex): void {
@@ -111,21 +152,25 @@ export function useSelect<T extends string>(
     setOpen(true);
   }
 
-  function choose(index: number): void {
+  function choose(index: number, closeIfRefused = false): void {
     const option = options[index];
+    if (option?.disabled === true) {
+      if (closeIfRefused) setOpen(false);
+      return;
+    }
     setOpen(false);
     if (option !== undefined && option.value !== value) onChange(option.value);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
-    if (options.length === 0) return;
+    if (options.length === 0 || disabled) return;
     const action = keyAction(event.key, open, active, options.length);
     if (action === undefined) return;
     if (action.kind !== 'choose' || !action.keepDefault) event.preventDefault();
     if (action.kind === 'open') show(action.index);
     else if (action.kind === 'move')
       setActive(clamp(action.index, options.length));
-    else if (action.kind === 'choose') choose(active);
+    else if (action.kind === 'choose') choose(active, action.keepDefault);
     else setOpen(false);
   }
 
@@ -144,7 +189,7 @@ export function useSelect<T extends string>(
     },
     toggle: (): void => {
       if (open) setOpen(false);
-      else show();
+      else if (!disabled) show();
     },
     onKeyDown,
   };

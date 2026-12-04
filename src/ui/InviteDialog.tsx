@@ -6,6 +6,7 @@ import {
   useRef,
 } from 'react';
 import type { Role } from './auth-api.ts';
+import { Select } from './components/Select.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
 import {
@@ -65,7 +66,7 @@ function InviteFields({
 }: {
   form: InviteFormState;
   email: (element: HTMLInputElement | null) => void;
-  role: RefObject<HTMLSelectElement | null>;
+  role: RefObject<HTMLButtonElement | null>;
 }): ReactElement {
   const id = useId();
   return (
@@ -90,25 +91,20 @@ function InviteFields({
       </div>
       <div className="fd-setup-field">
         <label htmlFor={`${id}-role`}>Role</label>
-        <select
-          ref={role}
+        <Select
+          triggerRef={role}
           id={`${id}-role`}
-          name="role"
-          className="fd-invite-select"
+          size="field"
           value={form.values.role}
-          {...errorProps(`${id}-role`, form.errors.role)}
-          onChange={(event) => {
-            form.change({
-              role: event.currentTarget.value === 'manager' ? 'manager' : 'dev',
-            });
+          options={ROLE_OPTIONS}
+          invalid={form.errors.role !== undefined}
+          describedBy={
+            errorProps(`${id}-role`, form.errors.role)['aria-describedby']
+          }
+          onChange={(role) => {
+            form.change({ role });
           }}
-        >
-          {ROLE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        />
         <p id={`${id}-role-error`} className="fd-setup-error" role="alert">
           {form.errors.role}
         </p>
@@ -131,7 +127,7 @@ function InviteForm({
   first: RefObject<HTMLElement | null>;
 }): ReactElement {
   const email = useRef<HTMLInputElement | null>(null);
-  const role = useRef<HTMLSelectElement | null>(null);
+  const role = useRef<HTMLButtonElement | null>(null);
   const form = useInviteForm(invite, onCreated, { email, role });
   return (
     <form

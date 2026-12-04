@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { chooseOption } from './components/select-test.ts';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   githubWithToken,
@@ -82,9 +83,12 @@ export const RefreshKeepsHost: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const select = await canvas.findByLabelText('Host');
-    await userEvent.selectOptions(select, 'gitlab');
+    await chooseOption(select, 'gitlab');
     await new Promise((done) => setTimeout(done, 200));
-    await expect(canvas.getByLabelText('Host')).toHaveValue('gitlab');
+    await expect(canvas.getByLabelText('Host')).toHaveAttribute(
+      'data-value',
+      'gitlab',
+    );
   },
 };
 
@@ -164,10 +168,7 @@ export const LeaveWithChangedHost: Story = {
   parameters: { entry: '/projects/atlas' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.selectOptions(
-      await canvas.findByLabelText('Host'),
-      'github',
-    );
+    await chooseOption(await canvas.findByLabelText('Host'), 'github');
     await userEvent.click(canvas.getByRole('link', { name: '← Projects' }));
     await expect(
       await canvas.findByRole('dialog', {

@@ -232,7 +232,7 @@ function errorsOf(
 
 export type AutomationInputs = Record<
   AutomationField,
-  RefObject<HTMLInputElement | HTMLSelectElement | null>
+  RefObject<HTMLInputElement | HTMLButtonElement | null>
 >;
 
 export interface AutomationForm {

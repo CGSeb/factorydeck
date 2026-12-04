@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { chooseOption, optionTexts } from './components/select-test.ts';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { GitHostSection } from './GitHostSection.tsx';
 import {
@@ -91,13 +92,13 @@ export const UnknownHost: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const select = canvas.getByLabelText('Host');
-    await expect(select).toHaveValue('');
-    await expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Choose…', 'GitHub', 'GitLab']);
-    await userEvent.selectOptions(select, 'gitlab');
+    await expect(select).toHaveAttribute('data-value', '');
+    await expect(await optionTexts(select)).toEqual([
+      'Choose…',
+      'GitHub',
+      'GitLab',
+    ]);
+    await chooseOption(select, 'gitlab');
     await expect(
       canvas.getByRole('button', { name: 'Save token' }),
     ).toBeDisabled();
@@ -127,13 +128,9 @@ export const StoredHost: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const select = canvas.getByLabelText('Host');
-    await expect(select).toHaveValue('gitlab');
-    await expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['GitHub', 'GitLab']);
-    await userEvent.selectOptions(select, 'github');
+    await expect(select).toHaveAttribute('data-value', 'gitlab');
+    await expect(await optionTexts(select)).toEqual(['GitHub', 'GitLab']);
+    await chooseOption(select, 'github');
     await saveTyped(canvasElement, '  glpat-example  ');
     await waitFor(() =>
       expect(args.saveToken).toHaveBeenCalledWith(2, {

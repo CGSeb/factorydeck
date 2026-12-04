@@ -89,7 +89,9 @@ export function workItemRowAt(
 
 export function workItemCells(canvasElement: HTMLElement): [string, string][] {
   return workItemRows(canvasElement).map((row) => [
-    within(row).getByLabelText<HTMLSelectElement>(/^From of rule \d+$/).value,
+    within(row).getByRole('combobox', { name: /^From of rule \d+$/ }).dataset[
+      'value'
+    ] ?? '',
     within(row).getByLabelText<HTMLInputElement>(/^Pattern of rule \d+$/).value,
   ]);
 }

@@ -67,7 +67,8 @@
   outline-offset: 1px;
 }
 
-.fd-setup-field input[aria-invalid='true'] {
+.fd-setup-field input[aria-invalid='true'],
+.fd-setup-field .fd-select-trigger[aria-invalid='true'] {
   border-color: var(--fd-danger-strong);
 }
 

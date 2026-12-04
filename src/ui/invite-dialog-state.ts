@@ -34,7 +34,7 @@ export function useInviteForm(
   onCreated: (invitation: CreatedInvitation) => void,
   fields: {
     email: RefObject<HTMLInputElement | null>;
-    role: RefObject<HTMLSelectElement | null>;
+    role: RefObject<HTMLButtonElement | null>;
   },
 ): InviteForm {
   const [values, setValues] = useState<InviteInput>({

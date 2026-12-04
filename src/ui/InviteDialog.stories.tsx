@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { chooseOption, optionTexts } from './components/select-test.ts';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
 import { STORY_ORIGIN, createdInvitation } from './invitation-fixtures.ts';
@@ -49,11 +50,9 @@ export const InviteForm: Story = {
     ).toBeVisible();
     await waitFor(() => expect(canvas.getByLabelText('Email')).toHaveFocus());
     const role = canvas.getByLabelText('Role');
-    await expect(role).toHaveValue('dev');
-    await expect(
-      [...role.querySelectorAll('option')].map((option) => option.textContent),
-    ).toEqual(['Dev', 'Manager']);
-    await userEvent.selectOptions(role, 'manager');
+    await expect(role).toHaveAttribute('data-value', 'dev');
+    await expect(await optionTexts(role)).toEqual(['Dev', 'Manager']);
+    await chooseOption(role, 'manager');
     await submit(canvasElement);
     await waitFor(() =>
       expect(args.onCreated).toHaveBeenCalledWith(createdInvitation()),

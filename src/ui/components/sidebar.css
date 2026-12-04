@@ -61,11 +61,8 @@
   max-width: none;
 }
 
-.fd-sidebar .fd-select .fd-select-list,
-.fd-sidebar .fd-select[data-align] .fd-select-list {
-  right: 0;
-  left: 0;
-  min-width: 0;
+.fd-sidebar .fd-select .fd-select-list {
+  width: var(--fd-select-width);
   max-width: none;
 }
 
