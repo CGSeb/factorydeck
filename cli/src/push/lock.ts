@@ -1,5 +1,13 @@
 import { randomBytes } from 'node:crypto';
-import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import {
+  link,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 
 function hasCode(error: unknown, code: string): boolean {
@@ -43,9 +51,37 @@ async function readText(file: string): Promise<string | undefined> {
   return readFile(file, 'utf8').catch(() => undefined);
 }
 
-function holderGone(text: string): boolean {
+const CLOCK_TICKS_PER_SECOND = 100;
+const START_TIME_SLACK_MS = 2000;
+
+async function startedAt(pid: number): Promise<number | undefined> {
+  const [processStat, systemStat] = await Promise.all([
+    readText(`/proc/${pid}/stat`),
+    readText('/proc/stat'),
+  ]);
+  const boot = Number(/^btime (\d+)$/m.exec(systemStat ?? '')?.[1]);
+  const ticks = Number(
+    processStat?.slice(processStat.lastIndexOf(')') + 2).split(' ')[19],
+  );
+  if (!Number.isFinite(boot) || !Number.isFinite(ticks)) return undefined;
+  return boot * 1000 + (ticks / CLOCK_TICKS_PER_SECOND) * 1000;
+}
+
+async function holderGone(file: string, text: string): Promise<boolean> {
   const pid = Number(text.trim());
-  return !Number.isInteger(pid) || pid <= 0 || !processAlive(pid);
+  if (!Number.isInteger(pid) || pid <= 0 || !processAlive(pid)) return true;
+  const [started, written] = await Promise.all([
+    startedAt(pid),
+    stat(file).then(
+      (info) => info.mtimeMs,
+      () => undefined,
+    ),
+  ]);
+  return (
+    started !== undefined &&
+    written !== undefined &&
+    written < started - START_TIME_SLACK_MS
+  );
 }
 
 async function takeOver(file: string, stale: string): Promise<boolean> {
@@ -70,7 +106,7 @@ export async function takeLock(file: string): Promise<boolean> {
   if (await create(file)) return true;
   const text = await readText(file);
   if (text === undefined) return create(file);
-  if (!holderGone(text)) return false;
+  if (!(await holderGone(file, text))) return false;
   return takeOver(file, text);
 }
 
@@ -82,5 +118,5 @@ export async function releaseLock(file: string): Promise<void> {
 
 export async function lockHeld(file: string): Promise<boolean> {
   const text = await readText(file);
-  return text !== undefined && !holderGone(text);
+  return text !== undefined && !(await holderGone(file, text));
 }

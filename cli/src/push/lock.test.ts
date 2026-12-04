@@ -1,8 +1,15 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { releaseLock, takeLock } from './lock.ts';
+import { lockHeld, releaseLock, takeLock } from './lock.ts';
 
 const DEAD_PID = '2147483646';
 
@@ -46,5 +53,18 @@ describe('the push lock', () => {
     expect(await takeLock(lock)).toBe(false);
     await releaseLock(lock);
     expect(await readFile(lock, 'utf8')).toBe(String(process.ppid));
+  });
+
+  it('takes over a lock written before its holder process started', async () => {
+    await writeFile(lock, String(process.ppid));
+    await utimes(lock, 1, 1);
+    expect(await takeLock(lock)).toBe(true);
+    expect(await readFile(lock, 'utf8')).toBe(String(process.pid));
+  });
+
+  it('reports no held lock when its holder started after the lock was written', async () => {
+    await writeFile(lock, String(process.ppid));
+    await utimes(lock, 1, 1);
+    expect(await lockHeld(lock)).toBe(false);
   });
 });

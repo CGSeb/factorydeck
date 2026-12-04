@@ -160,7 +160,7 @@ dashboard:
 
 A first `409 Offset mismatch` asks the offsets of the listed logs again and sends them from the server's offset. `<error>` is the answer's `error`, or `Unexpected answer` without one. A refused log is not skipped: it fails again next time.
 
-**One at a time.** A push holds `push.lock` in the CLI folder while it runs. A second push prints `Another push is running.` and exits with code 0; a lock whose process is gone is taken over. Once it holds the lock, a push writes `lastPush.startedAt` to `state.json` and clears `pendingSince`. A manual push that ends with a `pendingSince` (a hook came while it ran) starts a [background push](#from-an-agents-hook), which sends it after the window.
+**One at a time.** A push holds `push.lock` in the CLI folder while it runs. A second push prints `Another push is running.` and exits with code 0; a lock is taken over when its process is gone, or when the lock was written before that process started (the process id now belongs to another process, as after a runner container restart). Once it holds the lock, a push writes `lastPush.startedAt` to `state.json` and clears `pendingSince`. A manual push that ends with a `pendingSince` (a hook came while it ran) starts a [background push](#from-an-agents-hook), which sends it after the window.
 
 #### From an agent's hook
 
