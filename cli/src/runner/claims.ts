@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type Answer, errorOf, request } from '../http.ts';
 import type { ClaimedRun } from './job.ts';
 import { isOutage } from './run-api.ts';
+import { removeLeftStacks } from './stack.ts';
 import {
   type Runner,
   cannotReach,
@@ -116,6 +117,13 @@ async function pause(runner: Runner, ms: number | undefined): Promise<void> {
 }
 
 export async function claims(runner: Runner): Promise<void> {
+  const { context } = runner;
+  await removeLeftStacks((id) => runner.jobs.has(id), {
+    cwd: context.cwd,
+    env: context.env,
+    signal: runner.halt.signal,
+    sleep: context.sleep,
+  });
   while (!runner.halt.signal.aborted) {
     if (!claimable(runner)) {
       await pause(runner, undefined);

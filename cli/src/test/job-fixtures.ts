@@ -16,6 +16,7 @@ import {
   startFakeServer,
 } from './fake-server.ts';
 import { BEAT, CLAIM, entry, saveServers } from './runner-fixtures.ts';
+import { fakeDocker } from './docker-fixtures.ts';
 import { TestClock } from './test-clock.ts';
 
 export const REMOTE = 'git.example.test/acme/widgets';
@@ -99,33 +100,6 @@ export async function makeRemote(
   );
   git(['clone', '--quiet', '--bare', work, bare], t.root);
   return work;
-}
-
-export function commitTo(t: JobTest, work: string, file: string): void {
-  execFileSync('sh', ['-c', `echo change > ${file}`], { cwd: work });
-  git(['add', '.'], work);
-  git(
-    [
-      '-c',
-      'user.name=Test',
-      '-c',
-      'user.email=test@example.test',
-      'commit',
-      '--quiet',
-      '-m',
-      file,
-    ],
-    work,
-  );
-  git(
-    [
-      'push',
-      '--quiet',
-      path.join(t.root, 'remotes', 'acme', 'widgets.git'),
-      'HEAD',
-    ],
-    work,
-  );
 }
 
 export const fakeClaude = (t: JobTest, body: string): Promise<void> =>
@@ -302,7 +276,7 @@ export function jobTest(): JobTest {
     );
     t.server.route(CLAIM, () => ({ status: 204 }));
     await saveServers(t, { [t.server.origin]: entry('fdk_a') });
-    await fakeClaude(t, 'exit 0');
+    await Promise.all([fakeClaude(t, 'exit 0'), fakeDocker(t.bin)]);
   });
   afterEach(async () => {
     t.context.stopRunner?.();

@@ -322,6 +322,8 @@ A body is not a job when `run` is missing, its `id`, `jobId` or `attempt` is not
 
 **Jobs.** For each job it prints on stdout `#<n> <slug> (<kind>): started`, then `#<n> <slug> (<kind>): succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<n>` is the issue, `<slug>` the project and `<kind>` the job's kind (`build` for a claim without `kind`; an unknown kind shown as in [its failure](runners.md#kinds-of-jobs)).
 
+A job whose project has a [test stack](runners.md#how-a-runner-runs-a-job) prints `#<n> <slug> (<kind>): could not remove the test stack: <reason>` on stderr when the stack's `down` fails. Before its first claim, a runner started without `DOCKER_HOST` removes the `fd-run-<n>` Compose projects an earlier runner left on its Docker daemon, printing nothing.
+
 **Refusals.** On these answers to a heartbeat, the runner stops its agents as on a `drop`, prints the line on stderr and exits 1, at start as later:
 
 | Answer                                                                                         | Line                                                                                                                               |
