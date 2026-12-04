@@ -131,3 +131,54 @@ describe('the runner entry point', () => {
     ]);
   });
 });
+
+describe('the runner entry point with a docker info that never answers', () => {
+  const hangs = {
+    FAKE_DOCKER_HANGS: '1',
+    FAKE_DOCKERD_HANGS: 'socket open, still starting',
+  };
+
+  it('gives up within the wait, stops the daemon and starts the runner', async () => {
+    const started = Date.now();
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: hangs,
+      waitSeconds: 2,
+    });
+    expect(Date.now() - started).toBeLessThan(3500);
+    expect(run.stderr).toBe(
+      'Docker did not start: socket open, still starting\n',
+    );
+    expect(run.calls).toEqual([
+      'dockerd --data-root <fake>/docker --shutdown-timeout 5',
+      'dockerd stopped',
+      `${asRunner} https://deck.example.test`,
+      'factorydeck runner start https://deck.example.test HOME=/home/runner',
+    ]);
+  });
+
+  it('stops the daemon on a stop signal during the wait', async () => {
+    let signalled = 0;
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: hangs,
+      waitSeconds: 30,
+      onStart: async (child, fake) => {
+        await until(async () =>
+          (await readFile(path.join(fake, 'calls'), 'utf8')).includes(
+            'dockerd',
+          ),
+        );
+        signalled = Date.now();
+        child.kill('SIGTERM');
+      },
+    });
+    expect(Date.now() - signalled).toBeLessThan(3500);
+    expect(run.code).toBe(143);
+    expect(run.stderr).toBe('');
+    expect(run.calls).toEqual([
+      'dockerd --data-root <fake>/docker --shutdown-timeout 5',
+      'dockerd stopped',
+    ]);
+  });
+});

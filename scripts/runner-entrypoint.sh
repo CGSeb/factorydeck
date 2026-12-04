@@ -60,17 +60,21 @@ start_daemon() {
   mkdir -p "$data_root" "$(dirname "$dockerd_log")"
   setsid dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
   dockerd_pid=$!
-  local deadline=$((SECONDS + wait_seconds))
+  local deadline=$((SECONDS + wait_seconds)) remaining
   while :; do
     stop_if_signalled
-    if docker info >/dev/null 2>&1; then
+    remaining=$((deadline - SECONDS))
+    ((remaining > 0)) || break
+    if timeout "$((remaining < 2 ? remaining : 2))" docker info >/dev/null 2>&1; then
       return 0
     fi
+    stop_if_signalled
     if ((SECONDS >= deadline)) || ! kill -0 "$dockerd_pid" 2>/dev/null; then
       break
     fi
     sleep 0.5
   done
+  stop_if_signalled
   echo "Docker did not start: $(last_error_line)" >&2
   stop_daemon
   return 1

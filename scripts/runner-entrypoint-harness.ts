@@ -60,7 +60,10 @@ const stubs: Record<string, string> = {
     'touch "$FAKE/ready"',
     'while :; do sleep 0.05; done',
   ].join('\n'),
-  docker: 'test -e "$FAKE/ready"',
+  docker: [
+    '[ -z "${FAKE_DOCKER_HANGS:-}" ] || exec sleep 1000',
+    'test -e "$FAKE/ready"',
+  ].join('\n'),
 };
 
 interface Run {
