@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import type { ReadyCounts } from '../sidebar/types.ts';
 import { fetchJson } from './skills-api.ts';
 
+export interface SidebarCounts {
+  ready?: ReadyCounts | undefined;
+  running?: number | undefined;
+}
+
 export type LoadSidebar = (
   project: string | undefined,
-) => Promise<ReadyCounts | undefined>;
+) => Promise<SidebarCounts | undefined>;
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
@@ -21,6 +26,17 @@ export function readyOf(body: unknown): ReadyCounts | undefined {
   return isCount(feature) && isCount(bug) ? { feature, bug } : undefined;
 }
 
+export function runningOf(body: unknown): number | undefined {
+  if (typeof body !== 'object' || body === null || !('jobs' in body)) {
+    return undefined;
+  }
+  const { jobs } = body;
+  if (typeof jobs !== 'object' || jobs === null || !('running' in jobs)) {
+    return undefined;
+  }
+  return isCount(jobs.running) ? jobs.running : undefined;
+}
+
 export function sidebarLoader(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): LoadSidebar {
@@ -32,17 +48,21 @@ export function sidebarLoader(
       fetchImpl,
       search === '' ? '/api/sidebar' : `/api/sidebar?${search}`,
     );
-    return readyOf(body);
+    const ready = readyOf(body);
+    const running = runningOf(body);
+    return ready === undefined && running === undefined
+      ? undefined
+      : { ready, running };
   };
 }
 
-export function useReadyCounts(
+export function useSidebarCounts(
   load: LoadSidebar | undefined,
   project: string | undefined,
   refreshSeconds: number,
   version: number,
-): ReadyCounts | undefined {
-  const [counts, setCounts] = useState<ReadyCounts>();
+): SidebarCounts {
+  const [counts, setCounts] = useState<SidebarCounts>({});
   useEffect(() => {
     if (load === undefined) return;
     let active = true;
@@ -50,7 +70,12 @@ export function useReadyCounts(
     async function poll(loader: LoadSidebar): Promise<void> {
       const next = await loader(project);
       if (!active) return;
-      if (next !== undefined) setCounts(next);
+      if (next !== undefined) {
+        setCounts((last) => ({
+          ready: next.ready ?? last.ready,
+          running: next.running ?? last.running,
+        }));
+      }
       timer = setTimeout(() => void poll(loader), refreshSeconds * 1000);
     }
     void poll(load);
