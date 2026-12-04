@@ -23,17 +23,30 @@ export interface RunnerProjects {
   allowed: Projects;
 }
 
+const CHUNK_SIZE = 20000;
+
+function chunks<T>(items: readonly T[]): T[][] {
+  const parts: T[][] = [];
+  for (let start = 0; start < items.length; start += CHUNK_SIZE) {
+    parts.push(items.slice(start, start + CHUNK_SIZE));
+  }
+  return parts;
+}
+
 export async function firstUnknownProject(
   tx: Transaction,
   ids: readonly number[],
 ): Promise<number | undefined> {
   if (ids.length === 0) return undefined;
-  const found = await tx
-    .select({ id: project.id })
-    .from(project)
-    .where(inArray(project.id, [...ids]))
-    .for('share');
-  const known = new Set(found.map((row) => row.id));
+  const known = new Set<number>();
+  for (const part of chunks(ids)) {
+    const found = await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(inArray(project.id, part))
+      .for('share');
+    for (const row of found) known.add(row.id);
+  }
   return ids.find((id) => !known.has(id));
 }
 
@@ -124,9 +137,11 @@ export async function replaceTokenProjects(
     .delete(runnerTokenProject)
     .where(eq(runnerTokenProject.tokenId, tokenId));
   if (projects !== 'all' && projects.length > 0) {
-    await tx
-      .insert(runnerTokenProject)
-      .values(projects.map((projectId) => ({ tokenId, projectId })));
+    for (const part of chunks(projects)) {
+      await tx
+        .insert(runnerTokenProject)
+        .values(part.map((projectId) => ({ tokenId, projectId })));
+    }
   }
 }
 
@@ -148,9 +163,11 @@ export async function replaceRunnerProjects(
     .where(eq(runner.id, runnerId));
   await tx.delete(runnerProject).where(eq(runnerProject.runnerId, runnerId));
   if (Array.isArray(projects) && projects.length > 0) {
-    await tx
-      .insert(runnerProject)
-      .values(projects.map((projectId) => ({ runnerId, projectId })));
+    for (const part of chunks(projects)) {
+      await tx
+        .insert(runnerProject)
+        .values(part.map((projectId) => ({ runnerId, projectId })));
+    }
   }
 }
 
