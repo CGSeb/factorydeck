@@ -36,7 +36,7 @@ Everything the runner needs to remember lives in its home, `/home/runner`, a nam
 Before any `docker compose up`, open a shell in the container once:
 
 ```bash
-docker compose run --rm --entrypoint bash runner
+docker compose run --rm --user runner --entrypoint bash runner
 ```
 
 Then, in that shell:
@@ -239,7 +239,7 @@ The agents never update themselves in the image: a new image brings their new ve
 Always give the home a named volume:
 
 ```bash
-docker run -it --rm -v factorydeck-runner:/home/runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
+docker run -it --rm -v factorydeck-runner:/home/runner --user runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
 docker run -d --name factorydeck-runner --hostname factorydeck-runner --restart unless-stopped \
   --stop-timeout 30 -v factorydeck-runner:/home/runner ghcr.io/cgseb/factorydeck-runner https://deck.example.test
 ```
