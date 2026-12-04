@@ -27,7 +27,7 @@ export type TokenRemoval =
 
 export interface GitHostInputs {
   token: RefObject<HTMLInputElement | null>;
-  gitHost: RefObject<HTMLSelectElement | null>;
+  gitHost: RefObject<HTMLButtonElement | null>;
 }
 
 export interface GitHostForm {

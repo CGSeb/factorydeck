@@ -124,12 +124,9 @@
 }
 
 .fd-select-list {
-  position: absolute;
-  top: calc(100% + var(--fd-space-1));
-  left: 0;
+  position: fixed;
   z-index: 10;
   box-sizing: border-box;
-  min-width: 100%;
   max-width: min(24em, calc(100vw - 2 * var(--fd-space-4)));
   max-height: 320px;
   margin: 0;
@@ -142,11 +139,6 @@
   border: 1px solid var(--fd-border);
   border-radius: var(--fd-radius-card);
   box-shadow: var(--fd-shadow-pop);
-}
-
-.fd-select[data-align='end'] .fd-select-list {
-  right: 0;
-  left: auto;
 }
 
 .fd-select-option {
@@ -176,6 +168,42 @@
 .fd-select-option[aria-selected='true'] {
   font-weight: 600;
   color: var(--fd-accent-ink);
+}
+
+.fd-select-option[aria-disabled='true'] {
+  color: var(--fd-muted);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.fd-select[data-size='field'],
+.fd-select[data-size='cell'] {
+  display: block;
+  width: 100%;
+}
+
+.fd-select[data-size='field'] .fd-select-trigger,
+.fd-select[data-size='cell'] .fd-select-trigger {
+  width: 100%;
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-md);
+  font-weight: 400;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-select[data-size='field'] .fd-select-trigger {
+  height: 40px;
+  padding: 0 var(--fd-space-3);
+}
+
+.fd-select[data-size='cell'] .fd-select-trigger {
+  height: 36px;
+  padding: 0 var(--fd-space-2);
+}
+
+.fd-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .fd-select-check {

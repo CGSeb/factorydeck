@@ -6,6 +6,7 @@ import {
   useRef,
 } from 'react';
 import { Panel } from './components/Panel.tsx';
+import { Select } from './components/Select.tsx';
 import {
   AUTOMATION,
   type AutomationForm,
@@ -53,34 +54,29 @@ function MilestoneField({
   id: string;
   project: ListedProject;
   form: AutomationForm;
-  select: Ref<HTMLSelectElement>;
+  select: Ref<HTMLButtonElement>;
 }): ReactElement {
   const fieldId = `${id}-milestone`;
   const error = form.errors.milestone;
   return (
     <div className="fd-setup-field">
       <label htmlFor={fieldId}>{MILESTONE_LABEL}</label>
-      <select
-        ref={select}
+      <Select
+        triggerRef={select}
         id={fieldId}
-        name="milestone"
-        className="fd-invite-select"
+        size="field"
         value={form.values.milestone}
-        {...described(fieldId, error, true)}
-        onChange={(event) => {
-          form.change('milestone', event.currentTarget.value);
-        }}
-      >
-        {milestoneOptions(
+        options={milestoneOptions(
           project.automation.milestone,
           project.milestones,
           form.values.milestone,
-        ).map((option, index) => (
-          <option key={`${String(index)}-${option.value}`} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        )}
+        invalid={error !== undefined}
+        describedBy={described(fieldId, error, true)['aria-describedby']}
+        onChange={(milestone) => {
+          form.change('milestone', milestone);
+        }}
+      />
       <FieldText id={fieldId} hint={MILESTONE_HINT} error={error} />
     </div>
   );
@@ -195,7 +191,7 @@ function JobFields({
 interface Refs {
   autoBuild: RefObject<HTMLInputElement | null>;
   autoFix: RefObject<HTMLInputElement | null>;
-  milestone: RefObject<HTMLSelectElement | null>;
+  milestone: RefObject<HTMLButtonElement | null>;
   maxRunning: RefObject<HTMLInputElement | null>;
   runnerLabels: RefObject<HTMLInputElement | null>;
 }
@@ -210,7 +206,7 @@ export function AutomationSection({
   const inputs: Refs = {
     autoBuild: useRef<HTMLInputElement | null>(null),
     autoFix: useRef<HTMLInputElement | null>(null),
-    milestone: useRef<HTMLSelectElement | null>(null),
+    milestone: useRef<HTMLButtonElement | null>(null),
     maxRunning: useRef<HTMLInputElement | null>(null),
     runnerLabels: useRef<HTMLInputElement | null>(null),
   };

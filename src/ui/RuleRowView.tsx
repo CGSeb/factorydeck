@@ -1,4 +1,5 @@
 import { type ReactElement, useId } from 'react';
+import { Select } from './components/Select.tsx';
 import { errorProps } from './invite-dialog-state.ts';
 import type { RulesForm } from './rules-form.ts';
 import type { RowErrors, RuleRow } from './rules-rows.ts';
@@ -57,18 +58,20 @@ function RuleCell<F extends string>({
           }}
         />
       ) : (
-        <select
-          {...shared}
-          onChange={(event) => {
-            onChange(event.currentTarget.value);
-          }}
-        >
-          {column.options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+        <Select
+          id={id}
+          size="cell"
+          ariaLabel={label}
+          dataControl={column.field}
+          value={value}
+          options={column.options.map((option) => ({
+            value: option,
+            label: option,
+          }))}
+          invalid={error !== undefined}
+          describedBy={shared['aria-describedby']}
+          onChange={onChange}
+        />
       )}
       <p id={`${id}-error`} className="fd-setup-error" role="alert">
         {error}

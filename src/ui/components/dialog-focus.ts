@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 const BUTTONS = 'button:not(:disabled)';
 const LINKS_AND_BUTTONS = `a[href], ${BUTTONS}`;
-export const FORM_STOPS = `input:not(:disabled), select:not(:disabled), ${BUTTONS}`;
+export const FORM_STOPS = `input:not(:disabled), ${BUTTONS}`;
 
 function keepFocusInside(
   event: KeyboardEvent,

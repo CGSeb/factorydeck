@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { chooseOption } from './components/select-test.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { rulesFrame, storyProject } from './role-rules-story.ts';
@@ -119,11 +120,11 @@ export const UndoneEditKeepsSaveDisabled: Story = {
     const from = within(workItemRowAt(canvasElement, 0)).getByRole('combobox', {
       name: /^From of rule \d+$/,
     });
-    await userEvent.selectOptions(from, 'title');
+    await chooseOption(from, 'title');
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeEnabled();
-    await userEvent.selectOptions(from, 'branch');
+    await chooseOption(from, 'branch');
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeDisabled();

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { chooseOption } from './components/select-test.ts';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   githubWithToken,
@@ -118,7 +119,7 @@ export const OnePromptForBoth: Story = {
   play: async ({ canvasElement }) => {
     const { canvas, roles, workItems } = await sections(canvasElement);
     await retype(roles.getAllByLabelText(/^Name of rule \d+$/)[0], 'maker');
-    await userEvent.selectOptions(
+    await chooseOption(
       workItems.getByRole('combobox', { name: 'From of rule 1' }),
       'title',
     );

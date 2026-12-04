@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { optionTexts } from './components/select-test.ts';
 import { expect, fn, within } from 'storybook/test';
 import {
   SETTINGS_PATH,
@@ -58,7 +59,7 @@ export const Off: Story = {
       canvas.getByLabelText('Fix ready bugs automatically'),
     ).not.toBeChecked();
     const milestone = canvas.getByLabelText('Only this milestone');
-    await expect(milestone).toHaveDisplayValue('Any milestone');
+    await expect(milestone).toHaveTextContent('Any milestone');
     await expect(milestone).toBeEnabled();
     await expect(milestone).toHaveAccessibleDescription(
       'Bugs are fixed whatever their milestone.',
@@ -93,12 +94,14 @@ export const OnWithMilestone: Story = {
     await expect(
       canvas.getByLabelText('Fix ready bugs automatically'),
     ).toBeChecked();
-    await expect(canvas.getByLabelText('Only this milestone')).toHaveValue(
+    const milestone = canvas.getByLabelText('Only this milestone');
+    await expect(milestone).toHaveAttribute('data-value', '2.1');
+    await expect(await optionTexts(milestone)).toEqual([
+      'Any milestone',
       '2.1',
-    );
-    await expect(
-      canvas.getAllByRole('option').map((option) => option.textContent),
-    ).toEqual(['Any milestone', '2.1', '2.2', '2.0 · closed']);
+      '2.2',
+      '2.0 · closed',
+    ]);
   },
 };
 
@@ -111,12 +114,9 @@ export const MilestoneNotFound: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = await section(canvasElement);
-    await expect(
-      canvas.getByLabelText('Only this milestone'),
-    ).toHaveDisplayValue('Spring (not found)');
-    await expect(
-      canvas.getAllByRole('option').map((option) => option.textContent),
-    ).toEqual([
+    const milestone = canvas.getByLabelText('Only this milestone');
+    await expect(milestone).toHaveTextContent('Spring (not found)');
+    await expect(await optionTexts(milestone)).toEqual([
       'Any milestone',
       'Spring (not found)',
       '2.1',

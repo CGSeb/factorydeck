@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Select } from './Select.tsx';
 import { surfaceFrame } from './story-frame.ts';
 
@@ -97,5 +97,78 @@ export const ClosedByAClickOutside: Story = {
     await userEvent.click(trigger);
     await userEvent.click(document.body);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  },
+};
+
+export const DisabledOption: Story = {
+  args: {
+    onChange: fn(),
+    options: [
+      { value: 'stage', label: 'Stage' },
+      { value: 'tokens', label: 'Tokens', disabled: true },
+      { value: 'activity', label: 'Last activity' },
+    ],
+  },
+  play: async ({ canvasElement, args }) => {
+    const trigger = combobox(canvasElement);
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    const active = document.getElementById(
+      trigger.getAttribute('aria-activedescendant') ?? '',
+    );
+    await expect(active).toHaveTextContent('Tokens');
+    await expect(active).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(
+      within(canvasElement).getByRole('option', { name: 'Tokens' }),
+    );
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await expect(args.onChange).toHaveBeenCalledWith('activity');
+  },
+};
+
+export const DisabledCurrentValue: Story = {
+  args: {
+    value: 'tokens',
+    options: [
+      { value: 'stage', label: 'Stage' },
+      { value: 'tokens', label: 'Tokens', disabled: true },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    await expect(trigger).toHaveTextContent('Tokens');
+    await userEvent.click(trigger);
+    await expect(
+      within(canvasElement).getByRole('option', { selected: true }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+export const ClosedByAScroll: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    await userEvent.click(trigger);
+    const list = within(canvasElement).getByRole('listbox');
+    list.dispatchEvent(new Event('scroll'));
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    document.body.dispatchEvent(new Event('scroll'));
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute('aria-expanded', 'false'),
+    );
+  },
+};
+
+export const ClosedByAResize: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    await userEvent.click(trigger);
+    window.dispatchEvent(new Event('resize'));
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute('aria-expanded', 'false'),
+    );
   },
 };
