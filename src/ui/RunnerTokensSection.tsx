@@ -222,7 +222,7 @@ export function RunnerTokensSection({
   now,
   page,
   onChanged,
-}: RunnerTokensSectionProps): ReactElement | null {
+}: RunnerTokensSectionProps): ReactElement {
   const section = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState(false);
   const { view, removed, reload } = useRunnerTokens(loadTokens, refreshSeconds);
@@ -233,15 +233,27 @@ export function RunnerTokensSection({
     removed,
     { page, section, onChanged },
   );
-  if (view?.status === 'forbidden') return null;
   return (
-    <div ref={section} className="fd-runner-tokens">
-      <TokensHead
-        onNew={() => {
-          setCreating(true);
-        }}
-      />
-      <TokensContent view={view} now={now} onRevoke={ask} />
+    <>
+      {view?.status !== 'forbidden' && (
+        <div ref={section} className="fd-runner-tokens">
+          <TokensHead
+            onNew={() => {
+              setCreating(true);
+            }}
+          />
+          <TokensContent view={view} now={now} onRevoke={ask} />
+          {shown !== undefined && confirming !== undefined && (
+            <RevokeDialog
+              token={shown}
+              busy={confirming.busy}
+              error={confirming.error}
+              onCancel={cancel}
+              onConfirm={confirm}
+            />
+          )}
+        </div>
+      )}
       {creating && (
         <NewTokenDialog
           create={createToken}
@@ -256,15 +268,6 @@ export function RunnerTokensSection({
           copy={copy}
         />
       )}
-      {shown !== undefined && confirming !== undefined && (
-        <RevokeDialog
-          token={shown}
-          busy={confirming.busy}
-          error={confirming.error}
-          onCancel={cancel}
-          onConfirm={confirm}
-        />
-      )}
-    </div>
+    </>
   );
 }

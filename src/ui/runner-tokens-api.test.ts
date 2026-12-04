@@ -91,6 +91,15 @@ describe('runnerTokenCreator', () => {
     ]);
   });
 
+  it('marks an unreadable 201 as stored', async () => {
+    const { fetchImpl } = answering(201, { id: 9 });
+    expect(await runnerTokenCreator(fetchImpl)('fleet')).toEqual({
+      status: 'failed',
+      message: SERVER_UNREACHABLE,
+      stored: true,
+    });
+  });
+
   it('puts a 400 or 409 under the field', async () => {
     for (const [status, error] of [
       [400, 'Name must be 1 to 60 characters'],

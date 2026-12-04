@@ -113,6 +113,7 @@ export function useNewToken(
       refuse(outcome.message);
       return;
     }
+    if (outcome.stored === true) onCreated();
     setFormError(outcome.message);
   }
 

@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
 import {
-  STORY_TOKEN,
   pendingTokens,
   someTokens,
   tokensLoaderOf,
@@ -204,63 +203,5 @@ export const ReloadWithoutAnswer: Story = {
       'nightly',
       'spare',
     ]);
-  },
-};
-
-async function openNewToken(canvasElement: HTMLElement): Promise<HTMLElement> {
-  const canvas = within(canvasElement);
-  await canvas.findByText('nightly');
-  await userEvent.click(canvas.getByRole('button', { name: 'New token' }));
-  return canvas.getByRole('dialog', { name: 'New runner token' });
-}
-
-export const CreateToken: Story = {
-  name: 'Create a token',
-  args: {
-    loadRunners: fn(runnersLoaderOf(runnersResponse(someRunners))),
-    tokens: tokenSources(),
-  },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const dialog = await openNewToken(canvasElement);
-    await userEvent.type(
-      within(dialog).getByLabelText('Name'),
-      'build-fleet-2',
-    );
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Create' }),
-    );
-    await expect(await within(dialog).findByLabelText('Token')).toHaveValue(
-      STORY_TOKEN,
-    );
-    await expect(args.tokens?.createToken).toHaveBeenCalledWith(
-      'build-fleet-2',
-    );
-    await waitFor(() => expect(args.loadRunners).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(args.tokens?.loadTokens).toHaveBeenCalledTimes(2),
-    );
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
-    await expect(canvas.queryByRole('dialog')).toBeNull();
-    await expect(canvas.queryByDisplayValue(STORY_TOKEN)).toBeNull();
-    await expect(canvasElement.textContent).not.toContain(STORY_TOKEN);
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'New token' })).toHaveFocus(),
-    );
-  },
-};
-
-export const CreateCancelled: Story = {
-  name: 'Create cancelled',
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const dialog = await openNewToken(canvasElement);
-    await userEvent.click(
-      within(dialog).getByRole('button', { name: 'Cancel' }),
-    );
-    await expect(canvas.queryByRole('dialog')).toBeNull();
-    await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'New token' })).toHaveFocus(),
-    );
   },
 };

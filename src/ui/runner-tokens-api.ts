@@ -22,7 +22,7 @@ export interface CreatedRunnerToken {
 export type CreateTokenOutcome =
   | { status: 'created'; token: CreatedRunnerToken }
   | { status: 'invalid'; message: string }
-  | { status: 'failed'; message: string };
+  | { status: 'failed'; message: string; stored?: true };
 
 export type CreateRunnerToken = (name: string) => Promise<CreateTokenOutcome>;
 
@@ -98,7 +98,7 @@ async function createOutcome(response: Response): Promise<CreateTokenOutcome> {
   if (response.status === 201) {
     const token = createdOf(await response.json().catch(() => undefined));
     return token === undefined
-      ? { status: 'failed', message: SERVER_UNREACHABLE }
+      ? { status: 'failed', message: SERVER_UNREACHABLE, stored: true }
       : { status: 'created', token };
   }
   if (response.status === 503) {
