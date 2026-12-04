@@ -66,6 +66,24 @@ export const InviteForm: Story = {
   },
 };
 
+export const RoleListClosedWithEscape: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    args.onClose.mockClear();
+    const role = canvas.getByLabelText('Role');
+    await userEvent.click(role);
+    await expect(role).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    await expect(role).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      canvas.getByRole('dialog', { name: INVITE_TITLE }),
+    ).toBeVisible();
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await expect(args.onClose).toHaveBeenCalled();
+  },
+};
+
 export const Creating: Story = {
   args: { invite: fn(() => new Promise<InviteOutcome>(() => undefined)) },
   play: async ({ canvasElement, args }) => {
