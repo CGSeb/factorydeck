@@ -5,6 +5,7 @@ import {
   type Removal,
   type StackStart,
   dockerReady,
+  removalFailure,
   removeWithin,
   stackName,
   startStack,
@@ -57,7 +58,8 @@ export async function removeStack(
 ): Promise<void> {
   if (removal === undefined) return;
   const removed = await removeWithin(removal, DOWN_WAIT_MS, cut);
-  if (removed.status === 'failed') {
-    err(`${label}: could not remove the test stack: ${removed.error}`);
+  const reason = removalFailure(removed);
+  if (reason !== undefined) {
+    err(`${label}: could not remove the test stack: ${reason}`);
   }
 }

@@ -220,3 +220,67 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await completed(t, 42);
   });
 });
+
+describe('factorydeck runner start: a test stack a run could not remove', () => {
+  it('prints a down still running after 2 minutes and frees the slot', async () => {
+    await project(t);
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await completed(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    const claimed = routesOf(t, CLAIM).length;
+    t.clock.advance(120_000);
+    await until(() =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(claimed),
+    );
+    const ran = await stop(t);
+    await open(t, 'down-gate');
+    expect(ran.stderr).toContain(
+      '#12 widgets (build): could not remove the test stack: down did not end within 2 min',
+    );
+  });
+
+  it('prints a down cut by a runner stop before the runner exits', async () => {
+    await project(t);
+    await script(t, 'up.sh', 'wait_for never');
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(UP));
+    const ran = await stop(t);
+    await open(t, 'down-gate');
+    expect(ran.stderr).toContain(
+      '#12 widgets (build): could not remove the test stack: the runner stopped before down ended',
+    );
+    expect(ran.stdout.at(-1)).toBe('Runner stopped.');
+  });
+
+  it('prints the down of a dropped run cut by a runner stop', async () => {
+    await project(t);
+    await script(t, 'up.sh', 'wait_for never');
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(UP));
+    t.drop = [41];
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    const ran = await stop(t);
+    await open(t, 'down-gate');
+    expect(ran.stderr).toContain(
+      '#12 widgets (build): could not remove the test stack: the runner stopped before down ended',
+    );
+  });
+
+  it('prints nothing for a stack it removed', async () => {
+    await project(t);
+    await runOnce(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    await waitReal(100);
+    const ran = await stop(t);
+    expect(ran.stderr.join('\n')).not.toContain('could not remove');
+  });
+});

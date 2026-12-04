@@ -64,6 +64,17 @@ export async function script(
   await writeFile(path.join(t.fake, name), `${body}\n`);
 }
 
+export async function hang(t: JobTest, ...calls: string[]): Promise<void> {
+  await writeFile(path.join(t.fake, 'hang'), `${calls.join('\n')}\n`);
+}
+
+export async function terms(t: JobTest): Promise<string[]> {
+  const text = await readFile(path.join(t.fake, 'terms'), 'utf8').catch(
+    () => '',
+  );
+  return text.split('\n').filter((line) => line !== '');
+}
+
 export async function waitReal(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }

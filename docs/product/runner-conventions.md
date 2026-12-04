@@ -18,6 +18,7 @@ Every command exits 0 on success, 1 on a failure, 2 on a usage error (an argumen
 ## Processes
 
 - The runner starts the agent and its git commands in a process group of their own. Stopping one sends `SIGTERM` to the whole group, then `SIGKILL` 10 seconds later if it is still running ([How a runner runs a job](runners.md#how-a-runner-runs-a-job)).
+- The Docker commands of a job's test stack and of the leftover cleanup (`docker info`, `docker compose version`, `docker compose port`, `config --services`, `ps`, `ls`) have 30 seconds each, measured by the runner from their start; at 30 seconds their process group gets `SIGTERM`, then `SIGKILL` 10 seconds later if it still runs. `up` has 5 minutes, stopped the same way. `down` has 2 minutes, after which it is left running ([How a runner runs a job](runners.md#how-a-runner-runs-a-job)).
 - When the CLI exits, it sends `SIGTERM` to every process group it still runs.
 - A run has no time limit as a whole; an agent that prints nothing for 30 minutes is stopped, and its run ends `idle`.
 
@@ -55,6 +56,6 @@ The CLI masks secrets in everything it sends with the masking rules of [The CLI]
 
 The CLI does not follow one rule today in these cases. A spec whose feature meets one of them says which rule it follows.
 
-- **Time limits on external commands.** The agent and the runner's git commands have none; the small commands the CLI runs for itself (`git rev-parse`, the schedulers) have 10 seconds; the runner image's entry point waits 30 seconds for Docker. Nothing says how long a new external command may run, nor whether its timeout stops its process group.
+- **Time limits on external commands.** The agent and the runner's git commands have none. Nothing says how long a new external command may run, nor whether its timeout stops its process group.
 - **Blank values of other variables.** `FACTORYDECK_CLI_HOME` counts blank as unset but is not trimmed; `DISPLAY`, `WSL_DISTRO_NAME` and `DOCKER_HOST` count only an empty value as unset, so spaces count as set.
 - **A refused setup that does not stop the command.** `runner start` stops on an invalid runner-token setup (exit 2); `push` prints the same line and goes on without the token.

@@ -19,23 +19,17 @@ const TEMPLATE = /\$\{([A-Za-z0-9][A-Za-z0-9_.-]*):([0-9]+)\}/g;
 const RUNNER_VARIABLES = new Set(['FACTORYDECK_JOB_ID', 'FACTORYDECK_RUN_ID']);
 const PUBLISHED = /:([0-9]+)$/;
 const MAX_PORT = 65_535;
-const LEFT_STACK = /^fd-run-([0-9]+)$/;
 
 const containerSchema = z.object({
   Service: z.string(),
   State: z.unknown(),
   Health: z.unknown(),
 });
-const projectsSchema = z.array(z.object({ Name: z.string() }));
 
 export type StackStart =
   | { status: 'ok'; env: Record<string, string> }
   | { status: 'failed'; failure: string }
   | { status: 'stopped' };
-
-export interface StackPlace extends DockerPlace {
-  now: () => number;
-}
 
 export function stackName(runId: number): string {
   return `fd-run-${String(runId)}`;
@@ -50,9 +44,11 @@ export async function dockerReady(
 ): Promise<StackStart | undefined> {
   const info = await docker(['info'], place);
   if (info.status === 'stopped') return info;
+  if (info.status === 'late') return stackFailure(info.error);
   if (info.status === 'failed') return { status: 'failed', failure: NO_DAEMON };
   const compose = await docker(['compose', 'version'], place);
   if (compose.status === 'stopped') return compose;
+  if (compose.status === 'late') return stackFailure(compose.error);
   if (compose.status === 'failed') {
     return { status: 'failed', failure: NO_COMPOSE };
   }
@@ -119,7 +115,7 @@ async function unhealthyService(
 
 async function up(
   compose: string[],
-  place: StackPlace,
+  place: DockerPlace,
 ): Promise<StackStart | undefined> {
   if (place.signal.aborted) return { status: 'stopped' };
   const startedAt = place.now();
@@ -166,12 +162,15 @@ class Ports {
   async published(
     service: string,
     port: string,
-  ): Promise<{ port: string | undefined } | { stopped: true }> {
+  ): Promise<
+    { port: string | undefined } | { stopped: true } | { late: string }
+  > {
     const key = `${service}:${port}`;
     if (this.#known.has(key)) return { port: this.#known.get(key) };
     const args = [...this.#compose, 'port', service, port];
     const answer = await docker(args, this.#place);
     if (answer.status === 'stopped') return { stopped: true };
+    if (answer.status === 'late') return { late: answer.error };
     const found = answer.status === 'ok' ? hostPort(answer.stdout) : undefined;
     this.#known.set(key, found);
     return { port: found };
@@ -189,6 +188,7 @@ async function resolvedValue(
     const [whole, service = '', port = ''] = match;
     const answer = await ports.published(service, port);
     if ('stopped' in answer) return { status: 'stopped' };
+    if ('late' in answer) return stackFailure(answer.late);
     const published = answer.port;
     if (published === undefined) {
       return stackFailure(`${whole} in ${name} is not a published port`);
@@ -218,7 +218,7 @@ async function resolved(
 export async function startStack(
   stack: StackConfig,
   name: string,
-  place: StackPlace,
+  place: DockerPlace,
 ): Promise<StackStart> {
   const compose = ['compose', '-p', name, '-f', stack.file];
   const failed = await up(compose, place);
@@ -253,6 +253,14 @@ export type Removed =
   { status: 'removed' | 'cut' | 'late' } | { status: 'failed'; error: string };
 
 export const DOWN_LATE = 'down did not end within 2 min';
+export const DOWN_CUT = 'the runner stopped before down ended';
+
+export function removalFailure(removed: Removed): string | undefined {
+  if (removed.status === 'failed') return removed.error;
+  if (removed.status === 'late') return DOWN_LATE;
+  if (removed.status === 'cut') return DOWN_CUT;
+  return undefined;
+}
 
 export async function removeWithin(
   removal: Removal,
@@ -273,45 +281,4 @@ export async function removeWithin(
   ]);
   waiting.abort();
   return result;
-}
-
-function projectNames(stdout: string): string[] {
-  try {
-    const parsed = projectsSchema.safeParse(JSON.parse(stdout));
-    return parsed.success ? parsed.data.map((project) => project.Name) : [];
-  } catch {
-    return [];
-  }
-}
-
-export async function removeLeftStacks(
-  held: (runId: number) => boolean,
-  place: DockerPlace,
-  err: (line: string) => void,
-): Promise<void> {
-  if ((place.env['DOCKER_HOST'] ?? '') !== '') return;
-  const args = ['compose', 'ls', '-a', '--format', 'json'];
-  const listed = await docker(args, place);
-  if (listed.status !== 'ok') return;
-  for (const name of projectNames(listed.stdout)) {
-    const id = LEFT_STACK.exec(name)?.[1];
-    if (id === undefined || held(Number(id))) continue;
-    if (place.signal.aborted) return;
-    const removal = {
-      name,
-      cwd: place.cwd,
-      env: place.env,
-      sleep: place.sleep,
-    };
-    const removed = await removeWithin(removal, DOWN_WAIT_MS, place.signal);
-    const reason =
-      removed.status === 'failed'
-        ? removed.error
-        : removed.status === 'late'
-          ? DOWN_LATE
-          : undefined;
-    if (reason !== undefined) {
-      err(`${name}: could not remove the test stack: ${reason}`);
-    }
-  }
 }
