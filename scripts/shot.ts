@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import { loadRootEnvFile } from '../src/config/env.ts';
 import { launchBrowser, openPage } from './browser.ts';
 import { shotTargets } from './shot-targets.ts';
 
@@ -25,6 +26,7 @@ const targets = shotTargets({
   out: values.out,
 });
 
+loadRootEnvFile();
 const browser = await launchBrowser();
 try {
   for (const target of targets) {

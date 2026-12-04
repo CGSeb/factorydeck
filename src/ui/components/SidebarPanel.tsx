@@ -3,6 +3,7 @@ import { THEME_LABELS, type Theme } from '../design/theme.ts';
 import { AccountMenu, type SidebarAccount } from './AccountMenu.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { Logo } from './Logo.tsx';
+import { SOURCE_URL } from '../source-url.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
 import type { Tip, TipHandlers } from './sidebar-state.ts';
 import './controls.css';
@@ -205,7 +206,6 @@ function SidebarNav({
   );
 }
 
-const SOURCE_URL = 'https://github.com/CGSeb/factorydeck';
 const CREDIT = 'Open source · by CGSeb';
 const SOURCE_LINK_NAME = 'FactoryDeck on GitHub';
 
