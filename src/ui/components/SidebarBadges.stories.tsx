@@ -14,15 +14,22 @@ const SECTIONS: readonly [string, IconName][] = [
   ['Bugs', 'bugs'],
   ['Stats', 'stats'],
   ['Sessions', 'sessions'],
+  ['Jobs', 'jobs'],
 ];
 
 interface Ready {
   feature: number;
   bug?: number | undefined;
+  running?: number | undefined;
   current?: string;
 }
 
-function links({ feature, bug, current = 'Overview' }: Ready): SidebarLink[] {
+function links({
+  feature,
+  bug,
+  running,
+  current = 'Overview',
+}: Ready): SidebarLink[] {
   return SECTIONS.filter(
     ([label]) => bug !== undefined || label !== 'Bugs',
   ).map(([label, icon]) => ({
@@ -35,7 +42,9 @@ function links({ feature, bug, current = 'Overview' }: Ready): SidebarLink[] {
         ? { count: feature, tone: 'neutral' }
         : label === 'Bugs' && bug !== undefined
           ? { count: bug, tone: 'danger' }
-          : undefined,
+          : label === 'Jobs' && running !== undefined
+            ? { count: running, tone: 'neutral', unit: 'running' }
+            : undefined,
   }));
 }
 
@@ -195,5 +204,77 @@ export const DrawerWithBadges: Story = {
     await expect(
       canvasElement.querySelectorAll('.fd-sidebar-badge'),
     ).toHaveLength(2);
+  },
+};
+
+export const ExpandedWithJobsBadge: Story = {
+  decorators: stored(undefined),
+  args: { links: links({ feature: 3, bug: 2, running: 4 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const jobs = canvas.getByRole('link', { name: 'Jobs, 4 running' });
+    await expect(jobs).toHaveTextContent('Jobs4');
+    await expect(
+      jobs.querySelector('.fd-sidebar-badge[data-tone="neutral"]'),
+    ).toHaveAttribute('aria-hidden', 'true');
+    await expect(badges(canvasElement)).toEqual(['3', '2', '4']);
+  },
+};
+
+export const FoldedWithJobsPastille: Story = {
+  decorators: stored('collapsed'),
+  args: { links: links({ feature: 3, bug: 2, running: 4 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(badges(canvasElement)).toEqual(['3', '2', '4']);
+    await userEvent.hover(
+      canvas.getByRole('link', { name: 'Jobs, 4 running' }),
+    );
+    await expect(
+      await canvas.findByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent('Jobs · 4 running');
+  },
+};
+
+export const JobsCountZero: Story = {
+  decorators: stored(undefined),
+  args: { links: links({ feature: 0, bug: 0, running: 0 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(badges(canvasElement)).toEqual([]);
+    await expect(canvas.getByRole('link', { name: 'Jobs' })).toBeVisible();
+  },
+};
+
+export const FoldedJobsCountZero: Story = {
+  decorators: stored('collapsed'),
+  args: { links: links({ feature: 0, bug: 0, running: 0 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(badges(canvasElement)).toEqual([]);
+    await userEvent.hover(canvas.getByRole('link', { name: 'Jobs' }));
+    await expect(
+      await canvas.findByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent(/^Jobs$/);
+  },
+};
+
+export const JobsCountAbove99: Story = {
+  decorators: stored(undefined),
+  args: { links: links({ feature: 0, bug: 0, running: 120 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(badges(canvasElement)).toEqual(['99+']);
+    await expect(
+      canvas.getByRole('link', { name: 'Jobs, 120 running' }),
+    ).toBeVisible();
+  },
+};
+
+export const FoldedJobsCountAbove99: Story = {
+  decorators: stored('collapsed'),
+  args: { links: links({ feature: 0, bug: 0, running: 120 }) },
+  play: async ({ canvasElement }) => {
+    await expect(badges(canvasElement)).toEqual(['99+']);
   },
 };

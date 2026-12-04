@@ -36,7 +36,7 @@ import { projectOf, projectTarget, withProject } from './project-param.ts';
 import type { LayoutOutletContext } from './layout-outlet.ts';
 import { hasBugTickets, managerLinks, sectionLinks } from './section-links.ts';
 import { projectLabel } from './ProjectSelect.tsx';
-import { type LoadSidebar, useReadyCounts } from './sidebar-api.ts';
+import { type LoadSidebar, useSidebarCounts } from './sidebar-api.ts';
 import { WelcomePanel, type WelcomePanelProps } from './WelcomePanel.tsx';
 import './styles.css';
 import './shell.css';
@@ -264,7 +264,7 @@ export function Layout({
     refetch,
     collection.reread,
   );
-  const ready = useReadyCounts(
+  const counts = useSidebarCounts(
     loadSidebar,
     project,
     status?.refreshSeconds ?? RETRY_SECONDS,
@@ -283,7 +283,7 @@ export function Layout({
             pathname,
             project,
             hasBugTickets(bugTickets, project),
-            ready,
+            counts,
           ),
           ...managerLinks(team, pathname, project),
         ]}

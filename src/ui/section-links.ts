@@ -1,11 +1,12 @@
 import { matchPath } from 'react-router';
-import type { ReadyCounts } from '../sidebar/types.ts';
 import type { IconName } from './components/Icon.tsx';
 import type { SidebarBadge, SidebarLink } from './components/Sidebar.tsx';
 import { withProject } from './project-param.ts';
+import type { SidebarCounts } from './sidebar-api.ts';
 
 const BUGS_PATH = '/bugs';
 const FEATURES_PATH = '/features';
+const JOBS_PATH = '/jobs';
 const TEAM_PATH = '/team';
 const PROJECTS_PATH = '/projects';
 
@@ -16,7 +17,7 @@ const SECTIONS: readonly { path: string; label: string; icon: IconName }[] = [
   { path: '/stats', label: 'Stats', icon: 'stats' },
   { path: '/frictions', label: 'Frictions', icon: 'frictions' },
   { path: '/sessions', label: 'Sessions', icon: 'sessions' },
-  { path: '/jobs', label: 'Jobs', icon: 'jobs' },
+  { path: JOBS_PATH, label: 'Jobs', icon: 'jobs' },
   { path: '/runners', label: 'Runners', icon: 'runners' },
 ];
 
@@ -29,10 +30,13 @@ export function hasBugTickets(
     : bugTickets.includes(project);
 }
 
-function readyBadge(
+function countBadge(
   path: string,
-  ready: ReadyCounts | undefined,
+  { ready, running }: SidebarCounts,
 ): SidebarBadge | undefined {
+  if (path === JOBS_PATH && running !== undefined) {
+    return { count: running, tone: 'neutral', unit: 'running' };
+  }
   if (ready === undefined) return undefined;
   if (path === FEATURES_PATH) return { count: ready.feature, tone: 'neutral' };
   if (path === BUGS_PATH) return { count: ready.bug, tone: 'danger' };
@@ -43,7 +47,7 @@ export function sectionLinks(
   pathname: string,
   project: string | undefined,
   bugs: boolean,
-  ready?: ReadyCounts,
+  counts: SidebarCounts = {},
 ): SidebarLink[] {
   return SECTIONS.filter(({ path }) => bugs || path !== BUGS_PATH).map(
     ({ path, label, icon }) => ({
@@ -51,7 +55,7 @@ export function sectionLinks(
       icon,
       href: withProject(path, project),
       current: matchPath({ path, end: path === '/' }, pathname) !== null,
-      badge: readyBadge(path, ready),
+      badge: countBadge(path, counts),
     }),
   );
 }
