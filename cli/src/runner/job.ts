@@ -107,7 +107,7 @@ export class Job {
     } else this.#reason ??= reason;
     if (reason === 'stopped' || reason === 'drop') this.#halt.abort();
     if (reason === 'stopped' && this.#finishing) this.#startDeadline();
-    if (reason === 'drop' && leaving) this.#startDeadline();
+    if (leaving && this.#reason === 'drop') this.#startDeadline();
     this.#abort.abort();
     if (this.#group !== undefined)
       void stopGroup(this.#group, this.#deps.sleep);

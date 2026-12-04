@@ -83,6 +83,27 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
   });
 
+  it('waits for the down of a dropped run no longer than the 10 seconds of a runner stop', async () => {
+    await project(t);
+    await script(t, 'up.sh', 'wait_for never');
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(UP));
+    t.drop = [41];
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    const stopping = stop(t);
+    const ended = await Promise.race([
+      stopping.then(() => true),
+      waitReal(600).then(() => false),
+    ]);
+    await open(t, 'down-gate');
+    expect(ended).toBe(true);
+    expect((await stopping).stdout.at(-1)).toBe('Runner stopped.');
+    expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
+  });
+
   it('frees the slot of a dropped run after 2 minutes of down', async () => {
     await project(t);
     await script(t, 'up.sh', 'wait_for never');
