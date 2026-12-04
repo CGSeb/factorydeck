@@ -148,7 +148,25 @@ FactoryDeck's own checks (`pnpm db:ping`, then `pnpm db:migrate` and `pnpm check
 
 ### A Docker daemon for the project's own services
 
-For a project whose checks start their own services, such as a database started with Docker Compose, a Docker-in-Docker sidecar gives the runner its own Docker daemon:
+For a project whose checks start their own services, such as a database started with Docker Compose, the runner needs a Docker daemon. The image runs its own when the container is privileged: add `privileged: true` to the `runner` service (`--privileged` with `docker run`) and a volume for `/var/lib/docker`, one per runner:
+
+```yaml
+services:
+  runner:
+    # …
+    privileged: true
+    volumes:
+      - runner-home:/home/runner
+      - runner-docker:/var/lib/docker
+
+volumes:
+  runner-home:
+  runner-docker:
+```
+
+The entry point starts the daemon before the runner and stops it after; [The runner image](product/runners.md#the-runner-image) gives its modes, `FACTORYDECK_DOCKER=off` and `DOCKER_HOST`. Without `privileged: true`, the runner prints `No Docker daemon in this runner: …` at start.
+
+A Docker-in-Docker sidecar is the other way: it gives the runner a daemon in a container of its own, which the runner reaches through `DOCKER_HOST`:
 
 ```yaml
 services:

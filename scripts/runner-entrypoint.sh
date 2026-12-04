@@ -11,11 +11,13 @@ runner_uid=1000
 no_daemon_message='No Docker daemon in this runner: projects whose checks need their own services cannot run here.'
 
 exec_runner() {
+  local session=()
+  [ -z "${own_session:-}" ] || session=(setsid)
   if [ "$(id -u)" = 0 ]; then
     export HOME=/home/runner USER=runner LOGNAME=runner
-    exec setpriv --reuid="$runner_uid" --regid="$runner_uid" --init-groups -- factorydeck runner start "$@"
+    exec "${session[@]}" setpriv --reuid="$runner_uid" --regid="$runner_uid" --init-groups -- factorydeck runner start "$@"
   fi
-  exec factorydeck runner start "$@"
+  exec "${session[@]}" factorydeck runner start "$@"
 }
 
 docker_mode() {
@@ -56,7 +58,7 @@ last_error_line() {
 start_daemon() {
   nest_cgroups
   mkdir -p "$data_root" "$(dirname "$dockerd_log")"
-  dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
+  setsid dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
   dockerd_pid=$!
   local deadline=$((SECONDS + wait_seconds))
   while :; do
@@ -119,7 +121,7 @@ trap 'forward HUP' HUP
 start_daemon || exec_runner "$@"
 stop_if_signalled
 
-exec_runner "$@" &
+own_session=1 exec_runner "$@" &
 runner_pid=$!
 if [ -n "$pending_signal" ]; then
   kill -"$pending_signal" "$runner_pid" 2>/dev/null || true
