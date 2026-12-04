@@ -109,6 +109,8 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     'Options:',
     '  --slots <n>     How many jobs it runs at once, from 1 to 16 (default 1)',
     '  --label <name>  A label of this runner; repeat it for several labels',
+    '  --agent <name>  Offer only this agent: claude-code or codex; repeat it for',
+    '                  both, or give none for no agent (default: every agent found)',
     SERVER_LINE,
     '',
     'With a runner token, used in place of a login for FACTORYDECK_URL:',

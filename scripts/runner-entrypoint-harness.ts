@@ -31,6 +31,7 @@ const waitingRunner = [
 
 const stubs: Record<string, string> = {
   id: 'echo 0',
+  'factorydeck-runner-start': 'exec factorydeck runner start "$@"',
   setpriv: [
     'echo "setpriv $*" >> "$FAKE/calls"',
     'while [ "$1" != -- ]; do shift; done',
@@ -46,13 +47,13 @@ const stubs: Record<string, string> = {
     'exit "${FAKE_RUNNER_EXIT:-0}"',
   ].join('\n'),
   dockerd: [
+    'trap \'echo "dockerd stopped" >> "$FAKE/calls"; exit 0\' TERM',
     'echo "dockerd $*" >> "$FAKE/calls"',
     'ps -o sid= -p $$ | tr -d " " > "$FAKE/dockerd-sid"',
     'if [ -n "${FAKE_DOCKERD_FAILS:-}" ]; then',
     '  printf "%s\\n\\n  \\n" "$FAKE_DOCKERD_FAILS"',
     '  exit 1',
     'fi',
-    'trap \'echo "dockerd stopped" >> "$FAKE/calls"; exit 0\' TERM',
     'if [ -n "${FAKE_DOCKERD_HANGS:-}" ]; then',
     '  echo "$FAKE_DOCKERD_HANGS"',
     '  while :; do sleep 0.05; done',
@@ -184,5 +185,6 @@ export async function runnerStarted(fake: string): Promise<void> {
   );
 }
 
-export const asRunner =
-  'setpriv --reuid=1000 --regid=1000 --init-groups -- factorydeck runner start';
+const setpriv = 'setpriv --reuid=1000 --regid=1000 --init-groups --';
+export const asRunner = `${setpriv} factorydeck-runner-start`;
+export const runnerOnly = `${setpriv} factorydeck runner start`;

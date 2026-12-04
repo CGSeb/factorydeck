@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,6 @@ import {
   RUN,
   acceptRuns,
   claims,
-  commitTo,
   completed,
   fakeClaude,
   jobTest,
@@ -18,6 +18,7 @@ import {
   stop,
   text,
 } from './test/job-fixtures.ts';
+import { commitTo } from './test/remote-fixtures.ts';
 
 const t = jobTest();
 
@@ -125,6 +126,13 @@ describe('factorydeck runner start: how a run ends', () => {
   });
 
   it('fails a run whose agent cannot be started', async () => {
+    t.context.env = {
+      ...t.context.env,
+      PATH: (t.context.env['PATH'] ?? '')
+        .split(path.delimiter)
+        .filter((dir) => dir === t.bin || !existsSync(path.join(dir, 'claude')))
+        .join(path.delimiter),
+    };
     await makeRemote(t);
     claims(t, [RUN]);
     acceptRuns(t);

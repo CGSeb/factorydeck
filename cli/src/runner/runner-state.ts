@@ -105,6 +105,6 @@ export function stopJobs(
   reason: 'stopped' | 'drop',
 ): Promise<void[]> {
   const jobs = [...runner.jobs.values()];
-  for (const job of jobs) job.stop(reason);
+  for (const job of jobs) job.stop(reason, true);
   return Promise.all(jobs.map((job) => job.done));
 }

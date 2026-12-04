@@ -15,6 +15,8 @@ import {
 } from './job-ends.ts';
 import { type Group, type Sleep, stopGroup } from './process-group.ts';
 import { type Completion, type Link, sendCompletion } from './run-api.ts';
+import { prepareStack, removeStack } from './job-stack.ts';
+import type { Removal } from './stack.ts';
 import {
   type Workspace,
   isSafeSlug,
@@ -63,12 +65,14 @@ export class Job {
   readonly #abort = new AbortController();
   readonly #halt = new AbortController();
   readonly #finish = new AbortController();
+  readonly #stackCut = new AbortController();
   #reason: StopReason | undefined;
   #group: Group | undefined;
   #lastLine = 0;
   #refusedShown = false;
   #finishing = false;
   #deadline: AbortController | undefined;
+  #stack: Removal | undefined;
 
   constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
@@ -95,7 +99,7 @@ export class Job {
     return `#${String(issue)} ${project.slug} (${shownKind(kind)})`;
   }
 
-  stop(reason: StopReason): void {
+  stop(reason: StopReason, leaving = false): void {
     if (reason === 'drop') {
       this.#reason = 'drop';
       this.#queue.clear();
@@ -103,6 +107,7 @@ export class Job {
     } else this.#reason ??= reason;
     if (reason === 'stopped' || reason === 'drop') this.#halt.abort();
     if (reason === 'stopped' && this.#finishing) this.#startDeadline();
+    if (leaving && this.#reason === 'drop') this.#startDeadline();
     this.#abort.abort();
     if (this.#group !== undefined)
       void stopGroup(this.#group, this.#deps.sleep);
@@ -119,7 +124,9 @@ export class Job {
     const deadline = new AbortController();
     this.#deadline = deadline;
     void this.#deps.sleep(STOP_DEADLINE_MS, deadline.signal).then(() => {
-      if (!deadline.signal.aborted) this.#finish.abort();
+      if (deadline.signal.aborted) return;
+      this.#finish.abort();
+      this.#stackCut.abort();
     });
   }
 
@@ -127,14 +134,30 @@ export class Job {
     this.#deps.out(`${this.label}: started`);
     const completion = sendableCompletion(await this.#execute());
     await this.#deps.startPush();
-    if (this.#reason === 'drop') return;
+    if (this.#reason === 'drop') {
+      await this.#removeStack();
+      this.#deadline?.abort();
+      return;
+    }
     this.#deps.out(`${this.label}: ${endLine(completion)}`);
     this.#finishing = true;
     if (this.#halt.signal.aborted) this.#startDeadline();
     if (await this.#pump.flush(this.#finish.signal, this.#halt.signal)) {
       await this.#complete(completion);
     }
+    await this.#removeStack();
     this.#deadline?.abort();
+  }
+
+  async #removeStack(): Promise<void> {
+    const removal = this.#stack;
+    this.#stack = undefined;
+    await removeStack(
+      removal,
+      this.#stackCut.signal,
+      this.label,
+      this.#deps.err,
+    );
   }
 
   #stopped(result: string | null): Completion | undefined {
@@ -169,7 +192,17 @@ export class Job {
     const stopped = this.#stopped(null);
     if (stopped !== undefined) return stopped;
     if (update.status === 'failed') return failed(update.failure);
-    return this.#runAgent(adapter, workspace, read.task);
+    const stack = await prepareStack(workspace, {
+      runId: this.run.id,
+      deps: this.#deps,
+      signal: this.#abort.signal,
+      queue: this.#queue,
+      pump: (signal) => this.#pump.run(signal, this.#finish.signal),
+      started: (removal) => (this.#stack = removal),
+    });
+    if (stack.status === 'stopped') return this.#stopped(null) ?? failed('');
+    if (stack.status === 'failed') return failed(stack.failure);
+    return this.#runAgent(adapter, workspace, read.task, stack.env);
   }
 
   #line(stream: AgentStream, line: string | undefined): void {
@@ -184,6 +217,7 @@ export class Job {
     adapter: Adapter,
     workspace: Workspace,
     task: Task,
+    stackEnv: Record<string, string>,
   ): Promise<Completion> {
     const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
     const startedAt = this.#deps.now();
@@ -192,6 +226,7 @@ export class Job {
       cwd: workspace.repo,
       env: {
         ...this.#deps.env,
+        ...stackEnv,
         FACTORYDECK_JOB_ID: String(this.run.jobId),
         FACTORYDECK_RUN_ID: String(this.run.id),
       },
