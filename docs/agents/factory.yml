@@ -1,10 +1,10 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/CGSeb/factorydeck-skills/main/skills/setup-factory/factory.schema.json
 #
-# How this repository runs its agent workflow. The factorydeck skills and their stop gate read
+# How this repository runs its agent workflow. The factorydeck skills read
 # this file; /setup-factory wrote it, and you can edit it by hand or from FactoryDeck.
 # Keep it to plain block YAML: two-space indentation, one key per line, strings in quotes
-# when they hold « : », « # » or start with a symbol. The stop gate reads repository.main_branch,
-# checks.command and checks.stop_gate with a small shell parser. What needs more than a value
+# when they hold « : », « # » or start with a symbol. build-feature's gates read
+# some values with a small shell parser. What needs more than a value
 # (notes on the checks, the commit convention, the rules for the reviewer) goes in
 # docs/agents/factory-notes.md.
 
@@ -46,15 +46,18 @@ people:
 checks:
   # One command that runs format, lint, types and tests.
   command: pnpm check
-  stop_gate: true
   verification_skill: none
   services:
     # Succeeds only when the shared services the checks need answer; none when there are none.
     check: pnpm install --frozen-lockfile --prefer-offline && pnpm db:ping
-    # Starts them, from the main checkout only.
+    # Prepares the running services for the checks, from the main checkout only.
     start: pnpm db:migrate
     # What the person starts by hand when the check fails. Agents never start it themselves.
     manual_start: 'the PostgreSQL server of DATABASE_URL (pnpm db:up starts one in Docker)'
+    # The test stack a runner starts before each job, and the variables it sets for that job.
+    stack: compose.test.yaml
+    stack_env:
+      DATABASE_URL: 'postgresql://checks:checks@${db:5432}/checks'
 
 specs:
   # A feature spec is the body of its issue: a user story with its acceptance criteria.

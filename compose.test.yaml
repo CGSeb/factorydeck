@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:18
+    # Without an init process, postgres is PID 1 and adopts orphans, such as the pg_isready of a healthcheck Docker timed out; it takes their exit code 2 for a crashed backend and restarts every connection.
+    init: true
+    # Parallel workers and reviewers each run the test suite, and every database test file opens its own scratch database.
+    command: ['postgres', '-c', 'max_connections=300']
+    environment:
+      POSTGRES_DB: checks
+      POSTGRES_USER: checks
+      POSTGRES_PASSWORD: checks
+    ports:
+      - '5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U checks -d checks']
+      interval: 2s
+      timeout: 3s
+      retries: 30
