@@ -41,10 +41,5 @@ rm -f "$plan"
 name="${fields[0]:-}"
 [ -z "$name" ] || export FACTORYDECK_RUNNER_NAME="$name"
 
-runner_args=("${fields[@]:1}")
-url=()
-if [ "${#runner_args[@]}" -gt 0 ] && [ "${runner_args[0]:0:1}" != - ]; then
-  url=("${runner_args[0]}")
-fi
-factorydeck push "${url[@]}" &
-exec factorydeck runner start "${runner_args[@]}"
+factorydeck push &
+exec factorydeck runner start "${fields[@]:1}"

@@ -226,7 +226,7 @@ docker run -d --name factorydeck-runner --restart unless-stopped --stop-timeout 
 
 `--stop-timeout 30` gives the runner time to stop cleanly, which takes up to about 20 seconds: with Docker's default of 10 seconds, `docker stop` kills it first.
 
-The options after the image go to `factorydeck runner start` and win over the `.env`: a URL as first argument, `--slots`, `--label` (which replaces `FACTORYDECK_RUNNER_LABELS`) or `--agent`. Without `-v`, Docker makes an anonymous volume and what the runner kept is lost with the container.
+The options after the image go to `factorydeck runner start` and win over the `.env`: a URL as first argument (the runner token is only sent to the server of `FACTORYDECK_URL`), `--slots`, `--label` (which replaces `FACTORYDECK_RUNNER_LABELS`) or `--agent`. Without `-v`, Docker makes an anonymous volume and what the runner kept is lost with the container.
 
 ## Secrets
 

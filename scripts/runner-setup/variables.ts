@@ -84,16 +84,18 @@ async function missingVariables(
   env: Env,
   home: string,
 ): Promise<string[]> {
-  const url = urlArgument(args) ?? value(env, URL_VARIABLE);
-  const missing: string[] = [];
-  if (url === undefined) missing.push(URL_VARIABLE);
-  if (value(env, TOKEN_VARIABLE) !== undefined) return missing;
-  const origin = url === undefined ? undefined : serverOrigin(url);
-  if (url !== undefined && origin === undefined) return missing;
-  if (origin === undefined || !(await loginStored(origin, env, home))) {
-    missing.push(TOKEN_VARIABLE);
+  const argument = urlArgument(args);
+  const fromEnv = value(env, URL_VARIABLE);
+  const url = argument ?? fromEnv;
+  const hasToken = value(env, TOKEN_VARIABLE) !== undefined;
+  if (url === undefined) {
+    return hasToken ? [URL_VARIABLE] : [URL_VARIABLE, TOKEN_VARIABLE];
   }
-  return missing;
+  const origin = serverOrigin(url);
+  if (origin === undefined || (await loginStored(origin, env, home))) return [];
+  if (!hasToken) return [TOKEN_VARIABLE];
+  // The CLI sends the runner token only to the origin of FACTORYDECK_URL.
+  return argument !== undefined && fromEnv === undefined ? [URL_VARIABLE] : [];
 }
 
 async function hostName(file: string): Promise<string> {

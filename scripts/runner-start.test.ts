@@ -122,14 +122,21 @@ describe('the runner start script', () => {
     ]);
   });
 
-  it('sends the push to the URL given as an argument, and exits with the runner code', async () => {
+  it('passes a URL argument to the runner only, and exits with the runner code', async () => {
     const run = await start(['https://arg.example.test'], {
       ...ENV,
       FAKE_RUNNER_EXIT: '3',
     });
     expect(run.code).toBe(3);
     expect(run.calls).toContain(
-      'factorydeck push https://arg.example.test NAME=box-1 GH=unset GHE=unset',
+      'factorydeck push NAME=box-1 GH=unset GHE=unset',
+    );
+    expect(run.calls).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^factorydeck runner start https:\/\/arg\.example\.test /,
+        ),
+      ]),
     );
   });
 

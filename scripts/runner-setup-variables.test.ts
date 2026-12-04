@@ -80,6 +80,23 @@ describe('the runner setup: required variables', () => {
     );
   });
 
+  it('asks for FACTORYDECK_URL when a runner token comes with a URL argument alone', async () => {
+    t.env = { FACTORYDECK_RUNNER_TOKEN: 'fdr_x' };
+    expect(await refused(['https://arg.example.test'])).toEqual([
+      "Set FACTORYDECK_URL in the runner's .env.",
+    ]);
+  });
+
+  it('takes a runner token with a URL argument when FACTORYDECK_URL is set', async () => {
+    t.env = {
+      FACTORYDECK_URL: 'https://arg.example.test',
+      FACTORYDECK_RUNNER_TOKEN: 'fdr_x',
+    };
+    expect(await planOf(['https://arg.example.test'])).toEqual(
+      expect.arrayContaining(['https://arg.example.test']),
+    );
+  });
+
   it('leaves an invalid URL to the CLI, which gives its own message', async () => {
     t.env = { FACTORYDECK_URL: 'deck.example.test' };
     expect(await planOf()).toEqual(expect.arrayContaining(['container-1']));
