@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { chooseOption } from './components/select-test.ts';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
   SETTINGS_PATH,
@@ -51,10 +52,7 @@ export const EditAndSave: Story = {
     await userEvent.click(
       canvas.getByLabelText('Build ready features automatically'),
     );
-    await userEvent.selectOptions(
-      canvas.getByLabelText('Only this milestone'),
-      '2.1',
-    );
+    await chooseOption(canvas.getByLabelText('Only this milestone'), '2.1');
     await userEvent.type(canvas.getByLabelText('Jobs at once'), '2');
     await userEvent.type(canvas.getByLabelText('Runner labels'), 'Linux, gpu');
     await userEvent.click(

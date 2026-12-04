@@ -1,7 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, within } from 'storybook/test';
-import type { ReadyCounts } from '../sidebar/types.ts';
 import { chooseOption } from './components/select-test.ts';
 import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import {
@@ -11,22 +10,27 @@ import {
 } from './git-host-fixtures.ts';
 import { Layout } from './Layout.tsx';
 import { optionsOf } from './project-fixtures.ts';
-import type { LoadSidebar } from './sidebar-api.ts';
+import type { LoadSidebar, SidebarCounts } from './sidebar-api.ts';
 
 const APP_ROOT = '/home/dev/example-app';
 const LIB_ROOT = '/home/dev/example-lib';
 
-const COUNTS: Readonly<Record<string, ReadyCounts>> = {
-  '': { feature: 7, bug: 2 },
-  [APP_ROOT]: { feature: 4, bug: 2 },
-  [LIB_ROOT]: { feature: 3, bug: 0 },
+const COUNTS: Readonly<Record<string, SidebarCounts>> = {
+  '': { ready: { feature: 7, bug: 2 }, running: 3 },
+  [APP_ROOT]: { ready: { feature: 4, bug: 2 }, running: 2 },
+  [LIB_ROOT]: { ready: { feature: 3, bug: 0 }, running: 0 },
 };
 
 function loaderOf(pending: readonly string[] = []): LoadSidebar {
   return (project) =>
     pending.includes(project ?? '')
       ? new Promise(() => undefined)
-      : Promise.resolve(COUNTS[project ?? ''] ?? { feature: 0, bug: 0 });
+      : Promise.resolve(
+          COUNTS[project ?? ''] ?? {
+            ready: { feature: 0, bug: 0 },
+            running: 0,
+          },
+        );
 }
 
 function at(path: string): Decorator {
@@ -65,6 +69,9 @@ export const CountsFollowTheProject: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Bugs, 2 ready' }),
     ).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: 'Jobs, 3 running' }),
+    ).toBeVisible();
     await chooseOption(
       canvas.getByRole('combobox', { name: 'Project' }),
       LIB_ROOT,
@@ -77,6 +84,7 @@ export const CountsFollowTheProject: Story = {
       `/features?project=${encodeURIComponent(LIB_ROOT)}`,
     );
     await expect(canvas.queryByRole('link', { name: /^Bugs/ })).toBeNull();
+    await expect(canvas.getByRole('link', { name: 'Jobs' })).toBeVisible();
   },
 };
 
@@ -97,6 +105,9 @@ export const LastCountsStayWhileAProjectLoads: Story = {
     );
     await expect(
       canvas.getByRole('link', { name: 'Bugs, 2 ready' }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: 'Jobs, 3 running' }),
     ).toBeVisible();
   },
 };

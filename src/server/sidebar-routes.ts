@@ -1,9 +1,14 @@
 import { Hono } from 'hono';
-import type { ReadyCounts, SidebarResponse } from '../sidebar/types.ts';
+import type {
+  JobCounts,
+  ReadyCounts,
+  SidebarResponse,
+} from '../sidebar/types.ts';
 import type { ApiContext } from './api-context.ts';
 
 export interface SidebarSource {
   ready: (project: string | undefined) => Promise<ReadyCounts>;
+  jobs: (project: string | undefined) => Promise<JobCounts>;
 }
 
 export function sidebarRoutes(
@@ -13,9 +18,13 @@ export function sidebarRoutes(
   const routes = new Hono();
   routes.get('/', async (c) => {
     const project = c.req.query('project') || undefined;
-    const body: SidebarResponse = await fromDatabase(async () => ({
-      ready: await sidebar.ready(project),
-    }));
+    const body: SidebarResponse = await fromDatabase(async () => {
+      const [ready, jobs] = await Promise.all([
+        sidebar.ready(project),
+        sidebar.jobs(project),
+      ]);
+      return { ready, jobs };
+    });
     return c.json(body, 'ready' in body ? 200 : 503);
   });
   return routes;

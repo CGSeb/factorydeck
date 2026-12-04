@@ -25,7 +25,7 @@ Each project's dispatch runs in one transaction that first locks the project, so
 
 ## Where it is
 
-`Jobs`, a play-in-a-circle icon, sits in the sidebar after `Sessions` and before `Runners` for every account, dev or manager (see [Sidebar](navigation.md#sidebar)). It opens `/jobs`, carrying only `project` like the other sidebar links. Like the [Runners page](runners.md#the-runners-page), it shows its content under the [welcome screen](navigation.md#welcome-screen) too.
+`Jobs`, a play-in-a-circle icon, sits in the sidebar after `Sessions` and before `Runners` for every account, dev or manager (see [Sidebar](navigation.md#sidebar)). It opens `/jobs`, carrying only `project` like the other sidebar links, and a badge with the number of running jobs (see [Sidebar](navigation.md#sidebar)). Like the [Runners page](runners.md#the-runners-page), it shows its content under the [welcome screen](navigation.md#welcome-screen) too.
 
 ## Header
 

@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { chooseOption, optionTexts } from './components/select-test.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
@@ -63,11 +64,12 @@ export const Defaults: Story = {
     ).toEqual(['From', 'Pattern', 'Actions']);
     const second = within(workItemRowAt(canvasElement, 1));
     const from = second.getByRole('combobox', { name: 'From of rule 2' });
-    await expect(
-      within(from)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['marker', 'description', 'branch', 'title']);
+    await expect(await optionTexts(from)).toEqual([
+      'marker',
+      'description',
+      'branch',
+      'title',
+    ]);
     const pattern = second.getByRole('textbox', { name: 'Pattern of rule 2' });
     await expect(pattern).toHaveAttribute('data-pattern', 'true');
     for (const name of [
@@ -149,7 +151,7 @@ export const Saving: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('table');
-    await userEvent.selectOptions(
+    await chooseOption(
       within(workItemRowAt(canvasElement, 1)).getByRole('combobox', {
         name: /^From of rule \d+$/,
       }),

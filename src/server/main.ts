@@ -42,6 +42,7 @@ import {
 } from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
+import { jobCounts } from '../sidebar/jobs.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
 import { autonomyStats } from '../stats/autonomy.ts';
@@ -284,7 +285,10 @@ async function main(): Promise<void> {
       refresh: () => loops.collection?.refresh() ?? Promise.resolve(),
     },
     stats: statsSource(db, rules),
-    sidebar: { ready: (project) => readyCounts(db, project) },
+    sidebar: {
+      ready: (project) => readyCounts(db, project),
+      jobs: (project) => jobCounts(db, project),
+    },
     runners: runnerList(db),
     runnerTokens: runnerTokens(db),
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },

@@ -1,6 +1,7 @@
 import { type ReactElement, useId, useRef } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { Panel } from './components/Panel.tsx';
+import { Select } from './components/Select.tsx';
 import { formatDateTime } from './format.ts';
 import {
   type GitHostForm,
@@ -63,7 +64,7 @@ function HostField({
 }: {
   id: string;
   form: GitHostForm;
-  select: (element: HTMLSelectElement | null) => void;
+  select: (element: HTMLButtonElement | null) => void;
 }): ReactElement {
   const fieldId = `${id}-gitHost`;
   if (form.readOnly !== undefined) {
@@ -77,21 +78,24 @@ function HostField({
   return (
     <div className="fd-setup-field">
       <label htmlFor={fieldId}>Host</label>
-      <select
-        ref={select}
+      <Select
+        triggerRef={select}
         id={fieldId}
-        name="gitHost"
-        className="fd-invite-select"
+        size="field"
         value={form.host}
-        {...errorProps(fieldId, form.errors.gitHost)}
-        onChange={(event) => {
-          form.changeHost(hostChoice(event.currentTarget.value));
+        options={[
+          ...(form.host === '' ? [{ value: '', label: CHOOSE }] : []),
+          { value: 'github', label: HOST_LABELS.github },
+          { value: 'gitlab', label: HOST_LABELS.gitlab },
+        ]}
+        invalid={form.errors.gitHost !== undefined}
+        describedBy={
+          errorProps(fieldId, form.errors.gitHost)['aria-describedby']
+        }
+        onChange={(host) => {
+          form.changeHost(hostChoice(host));
         }}
-      >
-        {form.host === '' && <option value="">{CHOOSE}</option>}
-        <option value="github">{HOST_LABELS.github}</option>
-        <option value="gitlab">{HOST_LABELS.gitlab}</option>
-      </select>
+      />
       <p id={`${fieldId}-error`} className="fd-setup-error" role="alert">
         {form.errors.gitHost}
       </p>
@@ -204,7 +208,7 @@ export function GitHostSection({
 }: GitHostSectionProps): ReactElement {
   const id = useId();
   const token = useRef<HTMLInputElement | null>(null);
-  const gitHost = useRef<HTMLSelectElement | null>(null);
+  const gitHost = useRef<HTMLButtonElement | null>(null);
   const form = useGitHostForm({
     project,
     secretKey,

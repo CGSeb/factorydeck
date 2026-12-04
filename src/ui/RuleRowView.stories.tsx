@@ -59,7 +59,7 @@ export const FirstRow: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole('combobox', { name: 'From of rule 1' }),
-    ).toHaveValue('branch');
+    ).toHaveAttribute('data-value', 'branch');
     await expect(
       canvas.getByRole('textbox', { name: 'Pattern of rule 1' }),
     ).toHaveAttribute('data-pattern', 'true');
