@@ -148,27 +148,44 @@ describe('pnpm start', () => {
       },
       [CLAUDE_LINE, CODEX_LINE, INTERVAL_LINE],
     ],
-  ])(
-    'starts with %j and says so before the listen line',
-    async (set, lines) => {
-      const port = await freePort();
-      const run = start({
+  ])('starts with %j and says so on stderr', async (set, lines) => {
+    const port = await freePort();
+    const run = start({
+      DATABASE_URL,
+      FACTORYDECK_PORT: String(port),
+      ...set,
+    });
+    running.push(run);
+    const warnings = lines.map((line) => `${line}\n`).join('');
+    await waitFor(
+      () =>
+        run.output().includes('FactoryDeck on') &&
+        run.errors().includes(warnings),
+    );
+    expect(run.output()).toContain(`FactoryDeck on http://127.0.0.1:${port}\n`);
+    expect(run.errors().startsWith(warnings)).toBe(true);
+    expect(run.errors()).not.toContain('FactoryDeck on');
+    expect(run.errors().match(/no longer used/g)).toHaveLength(lines.length);
+    expect(run.child.exitCode).toBeNull();
+  });
+
+  it('warns about a removed variable before the listen line', async () => {
+    const port = await freePort();
+    const run = start(
+      {
         DATABASE_URL,
         FACTORYDECK_PORT: String(port),
-        ...set,
-      });
-      running.push(run);
-      await waitFor(() => run.output().includes('FactoryDeck on'));
-      const warnings = lines.map((line) => `${line}\n`).join('');
-      expect(run.output()).toContain(
-        `${warnings}FactoryDeck on http://127.0.0.1:${port}\n`,
-      );
-      expect(run.errors().startsWith(warnings)).toBe(true);
-      expect(run.errors()).not.toContain('FactoryDeck on');
-      expect(run.errors().match(/no longer used/g)).toHaveLength(lines.length);
-      expect(run.child.exitCode).toBeNull();
-    },
-  );
+        FACTORYDECK_INGEST_INTERVAL_SECONDS: '0',
+      },
+      undefined,
+      'merged',
+    );
+    running.push(run);
+    await waitFor(() => run.output().includes('FactoryDeck on'));
+    expect(run.output()).toContain(
+      `${INTERVAL_LINE}\nFactoryDeck on http://127.0.0.1:${port}\n`,
+    );
+  });
 
   it('reads no session log of its disk, and gives FACTORYDECK_REFRESH_SECONDS as the reload interval', async () => {
     const scratch = await createScratchDatabase();

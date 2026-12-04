@@ -9,12 +9,14 @@ import {
   jobTest,
   makeRemote,
   messages,
+  open,
   routesOf,
   start,
   stop,
   text,
   until,
 } from './test/job-fixtures.ts';
+import { FAKE_DOCKER, fakeDocker } from './test/docker-fixtures.ts';
 import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
 import { TestClock } from './test/test-clock.ts';
 
@@ -39,6 +41,26 @@ describe('factorydeck runner start: claiming jobs', () => {
       instance: firstBeat.instance,
       exclude: [],
     });
+  });
+
+  it('waits between its first claims when its first heartbeat answers during the leftover cleanup', async () => {
+    await fakeDocker(
+      t.bin,
+      FAKE_DOCKER.replace(
+        '"compose ls -a --format json") ',
+        '"compose ls -a --format json") wait_for listed; ',
+      ),
+    );
+    const waitsBeforeClaim: number[] = [];
+    t.server.route(CLAIM, () => {
+      waitsBeforeClaim.push(t.clock.sleeps.filter((ms) => ms === 5000).length);
+      return { status: 204 };
+    });
+    void start(t);
+    await until(() => expect(t.context.stdout).toContain('Waiting for jobs.'));
+    await open(t, 'listed');
+    await until(() => expect(waitsBeforeClaim.length).toBeGreaterThan(2));
+    expect(waitsBeforeClaim.slice(0, 3)).toEqual([0, 1, 2]);
   });
 
   it('claims nothing without an agent', async () => {
