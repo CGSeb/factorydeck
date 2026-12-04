@@ -115,6 +115,20 @@ describe('factorydeck push with a runner token', () => {
     });
   });
 
+  it('prints a refused setup and goes on without the token', async () => {
+    context.env = { ...context.env, FACTORYDECK_RUNNER_NAME: 'has space' };
+    const repo = await runnerClone(instance.origin, other.origin);
+    await writeSession(context, 's-job', repo, ['r1']);
+
+    const ran = await runIn(context, ['push']);
+
+    expect(ran.stderr).toEqual([
+      'FACTORYDECK_RUNNER_NAME must be 1 to 64 letters, digits, ., _ or -',
+    ]);
+    expect(instance.server.received).toEqual([]);
+    expect(other.server.received).toEqual([]);
+  });
+
   it('says when the instance refuses the runner token', async () => {
     context.env = { ...context.env, FACTORYDECK_RUNNER_TOKEN: 'fdr_wrong' };
     const repo = await runnerClone(instance.origin, other.origin);

@@ -111,7 +111,7 @@ export const COMMAND_HELP: Record<CommandName, string[]> = {
     '  --label <name>  A label of this runner; repeat it for several labels',
     SERVER_LINE,
     '',
-    'Without a login, it uses a runner token from the environment:',
+    'With a runner token, used in place of a login for FACTORYDECK_URL:',
     '  FACTORYDECK_URL           The instance, used when no <url> is given',
     '  FACTORYDECK_RUNNER_TOKEN  A runner token of that instance',
     "  FACTORYDECK_RUNNER_NAME   This runner's name (default: the machine name)",
