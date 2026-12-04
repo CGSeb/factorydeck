@@ -46,15 +46,50 @@ describe('Dockerfile.runner', () => {
     );
   });
 
-  it('runs factorydeck runner start under tini as runner, with its home as a volume and no healthcheck', async () => {
+  it('starts as root under tini with its entry point, the home and the Docker data as volumes, and no healthcheck', async () => {
     const dockerfile = await text('Dockerfile.runner');
     expect(dockerfile).toContain(
-      'ENTRYPOINT ["tini", "--", "factorydeck", "runner", "start"]',
+      'ENTRYPOINT ["tini", "--", "factorydeck-runner-entrypoint"]',
     );
-    expect(dockerfile).toMatch(/^USER runner$/m);
+    expect(dockerfile).toContain(
+      'COPY scripts/runner-entrypoint.sh /usr/local/bin/factorydeck-runner-entrypoint',
+    );
+    expect(dockerfile).not.toMatch(/^USER /m);
     expect(dockerfile).toMatch(/^VOLUME \/home\/runner$/m);
+    expect(dockerfile).toMatch(/^VOLUME \/var\/lib\/docker$/m);
     expect(dockerfile).toMatch(/DISABLE_AUTOUPDATER=1/);
     expect(dockerfile).not.toMatch(/^HEALTHCHECK/m);
+  });
+
+  it('makes runner, uid 1000, a member of the docker group', async () => {
+    const dockerfile = await text('Dockerfile.runner');
+    expect(dockerfile).toContain(
+      'usermod --login runner --home /home/runner node',
+    );
+    expect(dockerfile).toContain('groupadd --system docker');
+    expect(dockerfile).toContain('usermod --append --groups docker runner');
+    expect(await text('scripts/runner-entrypoint.sh')).toMatch(
+      /^runner_uid=1000$/m,
+    );
+  });
+
+  it('installs the Docker daemon from the same pinned archive as the CLI', async () => {
+    const dockerfile = await text('Dockerfile.runner');
+    expect(dockerfile).toContain(
+      'curl -fsSL --retry 3 -o docker.tgz "https://download.docker.com/linux/static/stable/${arch}/docker-${DOCKER_VERSION}.tgz"',
+    );
+    const binaries = /for binary in ([^;]+); do/.exec(dockerfile)?.[1];
+    expect(binaries?.split(' ')).toEqual(
+      expect.arrayContaining([
+        'docker',
+        'dockerd',
+        'docker-proxy',
+        'containerd',
+        'containerd-shim-runc-v2',
+        'runc',
+      ]),
+    );
+    expect(dockerfile).toMatch(/apt-get install[^&]+ iptables /);
   });
 });
 

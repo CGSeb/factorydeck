@@ -33,10 +33,12 @@ The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `lates
 
 Everything the runner needs to remember lives in its home, `/home/runner`, a named volume: the CLI's connection to the instance, the git host logins, the agents' logins, SSH keys, the git configuration, the installed skills and the hooks, and the clones the runner builds in. The image holds no token, and the volume survives a new container.
 
+The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
+
 Before any `docker compose up`, open a shell in the container once:
 
 ```bash
-docker compose run --rm --entrypoint bash runner
+docker compose run --rm --user runner --entrypoint bash runner
 ```
 
 Then, in that shell:
@@ -146,7 +148,25 @@ FactoryDeck's own checks (`pnpm db:ping`, then `pnpm db:migrate` and `pnpm check
 
 ### A Docker daemon for the project's own services
 
-For a project whose checks start their own services, such as a database started with Docker Compose, a Docker-in-Docker sidecar gives the runner its own Docker daemon:
+For a project whose checks start their own services, such as a database started with Docker Compose, the runner needs a Docker daemon. The image runs its own when the container is privileged: add `privileged: true` to the `runner` service (`--privileged` with `docker run`) and a volume for `/var/lib/docker`, one per runner:
+
+```yaml
+services:
+  runner:
+    # …
+    privileged: true
+    volumes:
+      - runner-home:/home/runner
+      - runner-docker:/var/lib/docker
+
+volumes:
+  runner-home:
+  runner-docker:
+```
+
+The entry point starts the daemon before the runner and stops it after; [The runner image](product/runners.md#the-runner-image) gives its modes, `FACTORYDECK_DOCKER=off` and `DOCKER_HOST`. Without `privileged: true`, the runner prints `No Docker daemon in this runner: …` at start.
+
+A Docker-in-Docker sidecar is the other way: it gives the runner a daemon in a container of its own, which the runner reaches through `DOCKER_HOST`:
 
 ```yaml
 services:
@@ -192,12 +212,12 @@ The image holds Node only. A project whose checks need another toolchain gets it
 
 ```dockerfile
 FROM ghcr.io/cgseb/factorydeck-runner:2.2.0
-USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-USER runner
 ```
+
+Leave the image's user as it is: its entry point starts as root to run the Docker daemon, then runs the runner as `runner`. A derived image that ends with `USER runner` gets no daemon, even with `--privileged`.
 
 Install tools outside `/home/runner` (`/usr/local`, or with the system's package manager): a volume that already exists never receives what a new image puts in the home. Replace `image:` in `compose.yml` with `build: .` next to that `Dockerfile`.
 
@@ -239,7 +259,7 @@ The agents never update themselves in the image: a new image brings their new ve
 Always give the home a named volume:
 
 ```bash
-docker run -it --rm -v factorydeck-runner:/home/runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
+docker run -it --rm -v factorydeck-runner:/home/runner --user runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
 docker run -d --name factorydeck-runner --hostname factorydeck-runner --restart unless-stopped \
   --stop-timeout 30 -v factorydeck-runner:/home/runner ghcr.io/cgseb/factorydeck-runner https://deck.example.test
 ```

@@ -39,8 +39,10 @@ RUN set -eu; \
 RUN set -eu; \
     case "${TARGETARCH}" in amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; *) echo "Unsupported architecture ${TARGETARCH}" >&2; exit 1 ;; esac; \
     curl -fsSL --retry 3 -o docker.tgz "https://download.docker.com/linux/static/stable/${arch}/docker-${DOCKER_VERSION}.tgz"; \
-    tar -xzf docker.tgz docker/docker; \
-    install -D -m 0755 docker/docker /out/bin/docker; \
+    tar -xzf docker.tgz; \
+    for binary in docker dockerd docker-proxy docker-init containerd containerd-shim-runc-v2 ctr runc; do \
+      install -D -m 0755 "docker/${binary}" "/out/bin/${binary}"; \
+    done; \
     binary="docker-compose-linux-${arch}"; \
     release="https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}"; \
     curl -fsSL --retry 3 -O "${release}/${binary}"; \
@@ -60,7 +62,7 @@ LABEL org.opencontainers.image.source="https://github.com/CGSeb/factorydeck" \
       org.factorydeck.runner.codex.version="${CODEX_VERSION}"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       ca-certificates curl git jq openssh-client procps tini \
+       ca-certificates curl git iptables jq openssh-client procps tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=tools /out/ /usr/local/
 RUN corepack enable \
@@ -75,10 +77,13 @@ RUN npm install -g --no-audit --no-fund /tmp/factorydeck.tgz \
 RUN usermod --login runner --home /home/runner node \
     && groupmod --new-name runner node \
     && rm -rf /home/node \
-    && install -d -o runner -g runner -m 0755 /home/runner
+    && install -d -o runner -g runner -m 0755 /home/runner \
+    && groupadd --system docker \
+    && usermod --append --groups docker runner
+COPY scripts/runner-entrypoint.sh /usr/local/bin/factorydeck-runner-entrypoint
 ENV DISABLE_AUTOUPDATER=1 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-USER runner
 WORKDIR /home/runner
 VOLUME /home/runner
-ENTRYPOINT ["tini", "--", "factorydeck", "runner", "start"]
+VOLUME /var/lib/docker
+ENTRYPOINT ["tini", "--", "factorydeck-runner-entrypoint"]
