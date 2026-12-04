@@ -13,7 +13,7 @@ A [runner](product/runners.md) is a machine whose CLI takes jobs from your insta
 
 ## Get the files
 
-Put [`compose.yml`](../deploy/runner/compose.yml) and a copy of [`.env.example`](../deploy/runner/.env.example), named `.env`, in a folder of their own, then set `FACTORYDECK_URL` in `.env` to your instance's address. Compose names the container and the volume after that folder, so give each runner [its own folder](#several-runners):
+Put [`compose.yml`](../deploy/runner/compose.yml) and a copy of [`.env.example`](../deploy/runner/.env.example), named `.env`, in a folder of their own. Compose names the container and the volume after that folder, so give each runner on one machine [its own folder](#several-runners):
 
 ```bash
 mkdir factorydeck-runner && cd factorydeck-runner
@@ -21,19 +21,40 @@ curl -fsSLo compose.yml https://raw.githubusercontent.com/CGSeb/factorydeck/main
 curl -fsSLo .env https://raw.githubusercontent.com/CGSeb/factorydeck/main/deploy/runner/.env.example
 ```
 
-| Variable                     | Required | What it does                                                                                             |
-| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| `FACTORYDECK_URL`            | Yes      | The address of your instance, such as `https://deck.example.test`.                                       |
-| `FACTORYDECK_RUNNER_NAME`    | No       | The container's hostname, hence the runner's name on the Runners page. Empty means `factorydeck-runner`. |
-| `FACTORYDECK_RUNNER_VERSION` | No       | The image version to run, such as `2.2.0`. Empty means `latest`.                                         |
+## Start it from its `.env`
 
-The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `latest` for a stable version, `<version>` only for a pre-release.
+The runner sets itself up from the `.env` at every start: no shell in the container, no login by hand, no plugin to install. Fill in `.env`:
 
-## First start: log in
+| Variable                                       | Required | What it does                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FACTORYDECK_URL`                              | Yes      | The address of your instance, such as `https://deck.example.test`.                                                                                                                                                                                                             |
+| `FACTORYDECK_RUNNER_TOKEN`                     | Yes      | A [runner token](product/runners.md#runner-tokens) of that instance. Not needed when a login is stored in the volume.                                                                                                                                                          |
+| `GH_TOKEN`, `GITLAB_TOKEN`                     | No       | A token of your git host, so jobs clone, push and open pull requests. `GH_HOST` and `GITLAB_HOST` name a host other than `github.com` or `gitlab.com`.                                                                                                                         |
+| `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` | No       | Claude Code's login: a token from `claude setup-token`, or an API key.                                                                                                                                                                                                         |
+| `OPENAI_API_KEY`                               | No       | Codex's login.                                                                                                                                                                                                                                                                 |
+| `GIT_USER_NAME`, `GIT_USER_EMAIL`              | No       | The author of the agents' commits. Empty means the git host account's name and no-reply address.                                                                                                                                                                               |
+| `FACTORYDECK_RUNNER_NAME`                      | No       | The runner's name on the Runners page. Empty means the Docker host's name. A runner logged in from a shell, without a runner token, keeps the name it had at `factorydeck login`: the container's hostname, which `compose.yml` sets to this variable or `factorydeck-runner`. |
+| `FACTORYDECK_RUNNER_SLOTS`                     | No       | How many jobs it runs at once, from 1 to 16. Empty means 1.                                                                                                                                                                                                                    |
+| `FACTORYDECK_RUNNER_LABELS`                    | No       | Its labels, separated by commas.                                                                                                                                                                                                                                               |
+| `FACTORYDECK_SKILLS_SOURCE`                    | No       | Where the factorydeck-skills come from, `owner/repo` or a git URL. Empty means `CGSeb/factorydeck-skills`.                                                                                                                                                                     |
+| `FACTORYDECK_RUNNER_VERSION`                   | No       | The image version to run, such as `2.2.0`. Empty means `latest`.                                                                                                                                                                                                               |
 
-Everything the runner needs to remember lives in its home, `/home/runner`, a named volume: the CLI's connection to the instance, the git host logins, the agents' logins, SSH keys, the git configuration, the installed skills and the hooks, and the clones the runner builds in. The image holds no token, and the volume survives a new container.
+[The runner's environment](product/runners.md#the-runners-environment) gives each variable's rules and what happens without it. The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `latest` for a stable version, `<version>` only for a pre-release.
 
-The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
+Then start the runner:
+
+```bash
+docker compose up -d
+docker compose logs -f runner
+```
+
+At each start, the runner sets up git for the git host's token, its commit author, the agents that have a login, the factorydeck-skills for each of them (installed, or updated to their latest version) and the hooks that send the agents' sessions, then prints one line such as `Runner build-1: Claude Code · git host github.com · skills 0.30.0`, and `Runner <name> connected to <url>`. It shows online on the Runners page. An agent without a login is left out (`Codex: no login, left out.`), and without a git host token it says `No git host token: jobs cannot clone or push.` and still connects. A required variable missing stops the container with `Set <NAME> in the runner's .env.`, and Compose restarts it again and again until it is set.
+
+Everything the runner keeps lives in its home, `/home/runner`, a named volume: the clones the runner builds in and the caches, plus the logins of the shell route below. The runner works without it too: each start rebuilds the setup from the `.env`. A variable removed from the `.env` removes its effect at the next start.
+
+## Or log in from a shell
+
+Logins stored in the volume work as well, and stay until you remove them. Without a runner token, the runner takes the name the CLI saved at `factorydeck login`, the container's hostname then: `FACTORYDECK_RUNNER_NAME`, or `factorydeck-runner`. The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
 
 Before any `docker compose up`, open a shell in the container once:
 
@@ -41,86 +62,31 @@ Before any `docker compose up`, open a shell in the container once:
 docker compose run --rm --user runner --entrypoint bash runner
 ```
 
-Then, in that shell:
+Then, in that shell, log in to what you did not put in the `.env`:
 
-1. Connect the CLI to the instance. It prints a URL and a code: open the URL in a browser, sign in and approve the code.
+1. Connect the CLI to the instance, in place of `FACTORYDECK_RUNNER_TOKEN`. It prints a URL and a code: open the URL in a browser, sign in and approve the code.
 
    ```bash
    factorydeck login https://deck.example.test
    ```
 
-2. Log in to your git host, so the runner can clone, push and open pull requests.
-   - GitHub: log in with the scopes build-feature needs, then let git use that login for HTTPS clones and pushes:
-
-     ```bash
-     gh auth login --scopes repo,workflow
-     gh auth setup-git
-     ```
-
-   - GitLab: log in, then make glab git's credential helper for your GitLab host. On a self-hosted GitLab, replace `gitlab.com` with its host, here and in `glab auth login --hostname <host>`:
-
-     ```bash
-     glab auth login
-     git config --global credential.https://gitlab.com.helper '!glab auth git-credential'
-     ```
-
-   - SSH instead: put a key in `~/.ssh`, add its public key to your git host, trust the host, and have git use SSH for its HTTPS addresses (replace `github.com` with your git host):
-
-     ```bash
-     ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
-     ssh-keyscan github.com >> ~/.ssh/known_hosts
-     git config --global url."git@github.com:".insteadOf "https://github.com/"
-     ```
-
-3. Name the author of the agents' commits:
+2. Log in to your git host with SSH, in place of a token: put a key in `~/.ssh`, add its public key to your git host, trust the host, and have git use SSH for its HTTPS addresses (replace `github.com` with your git host):
 
    ```bash
-   git config --global user.name "FactoryDeck runner"
-   git config --global user.email "runner@example.test"
+   ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
+   ssh-keyscan github.com >> ~/.ssh/known_hosts
+   git config --global url."git@github.com:".insteadOf "https://github.com/"
    ```
 
-4. Log in to the coding agents you use. Claude Code: run `claude`, type `/login` and follow it, then `/exit`. Codex:
+   Then name the author of the agents' commits in the `.env` (`GIT_USER_NAME`, `GIT_USER_EMAIL`), or here with `git config --global user.name` and `user.email`.
+
+3. Log in to the coding agents, in place of their variables. Claude Code: run `claude`, type `/login` and follow it, then `/exit`. Codex:
 
    ```bash
    codex login --device-auth
    ```
 
-5. Install the factorydeck-skills for each agent, the way the [factorydeck-skills README](https://github.com/CGSeb/factorydeck-skills#install) says. Claude Code, in a `claude` session:
-
-   ```text
-   /plugin marketplace add CGSeb/factorydeck-skills
-   /plugin install factorydeck-skills@factorydeck
-   ```
-
-   Codex:
-
-   ```bash
-   codex plugin marketplace add CGSeb/factorydeck-skills
-   codex plugin add factorydeck-skills@factorydeck
-   ```
-
-   `build-feature` starts subagents, which Codex runs only once they are enabled in `~/.codex/config.toml` with `[features]` then `multi_agent = true`. In a new volume, that file has no `[features]` table yet:
-
-   ```bash
-   printf '\n[features]\nmulti_agent = true\n' >> ~/.codex/config.toml
-   ```
-
-6. Optionally, send the runner's own sessions to the instance, like a developer's machine:
-
-   ```bash
-   factorydeck hooks install
-   ```
-
-   `factorydeck schedule install` does not work in the container, which has no cron: the hooks are enough.
-
-Leave the shell (`exit`), then start the runner:
-
-```bash
-docker compose up -d
-docker compose logs -f runner
-```
-
-It prints `Runner <name> connected to <url>` with the agents it found, and shows online on the Runners page under `FACTORYDECK_RUNNER_NAME`. Started before the logins, the container stops with `Run factorydeck login` and restarts again and again until they are done.
+Leave the shell (`exit`), then start the runner with `docker compose up -d`: the setup finds these logins, installs the skills and the hooks, and starts the runner.
 
 ## Services for the checks
 
@@ -172,6 +138,7 @@ A Docker-in-Docker sidecar is the other way: it gives the runner a daemon in a c
 services:
   dind:
     image: docker:dind
+    hostname: ${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}
     privileged: true
     restart: unless-stopped
     environment:
@@ -183,8 +150,7 @@ services:
 
   runner:
     image: ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}
-    command:
-      - '${FACTORYDECK_URL:?Set FACTORYDECK_URL in the .env next to compose.yml}'
+    env_file: .env
     network_mode: service:dind
     environment:
       DOCKER_HOST: tcp://127.0.0.1:2375
@@ -194,6 +160,7 @@ services:
     stop_grace_period: 30s
     volumes:
       - runner-home:/home/runner
+      - /etc/hostname:/etc/host-hostname:ro
 
 volumes:
   runner-home:
@@ -201,8 +168,8 @@ volumes:
 ```
 
 - The runner shares the sidecar's network, so a port a project's Compose services publish on `127.0.0.1` reaches the runner, and the daemon, without TLS, listens only inside that network.
+- The hostname belongs to the sidecar, so `hostname:` moves to `dind`.
 - The runner's volume is also mounted at `/home/runner` in the sidecar, so a bind mount from a clone finds the same files.
-- The hostname now belongs to the sidecar: set `hostname: ${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}` on `dind` to name the runner.
 
 Mounting the host's Docker socket (`/var/run/docker.sock`) instead would work too, but it gives the container, and every agent in it, control of the host.
 
@@ -272,7 +239,9 @@ Install tools outside `/home/runner` (`/usr/local`, or with the system's package
 
 ## Several runners
 
-Run one container per runner, each with its own volume, its own `FACTORYDECK_RUNNER_NAME` and its own `factorydeck login`: one folder per runner, each with a name of its own and its own `compose.yml` and `.env`. Compose names the project after its folder, and the container and the volume after the project, so two folders with the same name, or the same `-p` or `COMPOSE_PROJECT_NAME`, share one container and one volume. Then do the [first start](#first-start-log-in) in each folder:
+The same `.env` on many machines gives one runner per machine, each named after its Docker host: starting a hundred runners is the same `.env` on a hundred machines.
+
+On one machine, run one container per runner, each with its own volume and its own `FACTORYDECK_RUNNER_NAME`: they share the host's name otherwise, and keep replacing each other's runner on the instance. Use one folder per runner, each with a name of its own and its own `compose.yml` and `.env`. Compose names the project after its folder, and the container and the volume after the project, so two folders with the same name, or the same `-p` or `COMPOSE_PROJECT_NAME`, share one container and one volume:
 
 ```bash
 for name in runner-a runner-b; do
@@ -282,16 +251,9 @@ for name in runner-a runner-b; do
 done
 ```
 
-Never copy a volume: two containers would share one CLI connection and keep replacing each other's runner on the instance. Renaming a folder gives its runner a new, empty volume: run `factorydeck login` again there.
+Never copy a volume that holds a `factorydeck login`: two containers would share one CLI connection. Renaming a folder gives its runner a new, empty volume: its logins made from a shell are to be done again.
 
-To run several jobs at once in one container, give it slots instead:
-
-```yaml
-command:
-  - '${FACTORYDECK_URL:?Set FACTORYDECK_URL in the .env next to compose.yml}'
-  - --slots
-  - '2'
-```
+To run several jobs at once in one container, give it slots instead: `FACTORYDECK_RUNNER_SLOTS=2` in its `.env`.
 
 ## Upgrading
 
@@ -308,15 +270,15 @@ The agents never update themselves in the image: a new image brings their new ve
 Always give the home a named volume:
 
 ```bash
-docker run -it --rm -v factorydeck-runner:/home/runner --user runner --entrypoint bash ghcr.io/cgseb/factorydeck-runner
-docker run -d --name factorydeck-runner --hostname factorydeck-runner --restart unless-stopped \
-  --stop-timeout 30 -v factorydeck-runner:/home/runner ghcr.io/cgseb/factorydeck-runner https://deck.example.test
+docker run -d --name factorydeck-runner --restart unless-stopped --stop-timeout 30 \
+  --env-file .env -v factorydeck-runner:/home/runner -v /etc/hostname:/etc/host-hostname:ro \
+  ghcr.io/cgseb/factorydeck-runner
 ```
 
 `--stop-timeout 30` gives the runner time to stop cleanly, which takes up to about 20 seconds: with Docker's default of 10 seconds, `docker stop` kills it first.
 
-The options after the image go to `factorydeck runner start` (`--slots`, `--label`). Without `-v`, Docker makes an anonymous volume and the logins are lost with the container.
+The options after the image go to `factorydeck runner start` and win over the `.env`: a URL (first argument or `--server`; the runner token is only sent to the server of `FACTORYDECK_URL`), `--slots`, `--label` (which replaces `FACTORYDECK_RUNNER_LABELS`) or `--agent`. Without `-v`, Docker makes an anonymous volume and what the runner kept is lost with the container.
 
-## Agent tokens
+## Secrets
 
-The agents also read their own token variables: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` for Claude Code, `OPENAI_API_KEY` for Codex, `GH_TOKEN` for `gh`. Added under `environment:` in `compose.yml`, they reach the agents, and the runner masks their values in the events it sends. The example passes none: the logins in the volume are enough.
+The `.env` holds the runner's secrets: keep it readable by you only (`chmod 600 .env`). The setup prints none of them, and the runner masks the values of `FACTORYDECK_RUNNER_TOKEN`, `GH_TOKEN`, `GITLAB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` in the events it sends. The agent of each job gets the runner's environment, these variables included: that is how it pushes and opens pull requests.

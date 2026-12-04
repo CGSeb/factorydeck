@@ -54,6 +54,12 @@ describe('Dockerfile.runner', () => {
     expect(dockerfile).toContain(
       'COPY scripts/runner-entrypoint.sh /usr/local/bin/factorydeck-runner-entrypoint',
     );
+    expect(dockerfile).toContain(
+      'COPY scripts/runner-start.sh /usr/local/bin/factorydeck-runner-start',
+    );
+    expect(dockerfile).toContain(
+      'COPY scripts/runner-setup/ /usr/local/lib/factorydeck-runner-setup/',
+    );
     expect(dockerfile).not.toMatch(/^USER /m);
     expect(dockerfile).toMatch(/^VOLUME \/home\/runner$/m);
     expect(dockerfile).toMatch(/^VOLUME \/var\/lib\/docker$/m);
@@ -97,8 +103,7 @@ interface RunnerCompose {
   services: {
     runner: {
       image: string;
-      hostname: string;
-      command: string[];
+      env_file: string;
       restart: string;
       stop_grace_period: string;
       volumes: string[];
@@ -109,7 +114,7 @@ interface RunnerCompose {
 }
 
 describe('deploy/runner/compose.yml', () => {
-  it('runs one runner named after FACTORYDECK_RUNNER_NAME on a named volume', async () => {
+  it('passes the .env to one runner, mounts the host name and keeps a named volume', async () => {
     const compose = parse(
       await text('deploy/runner/compose.yml'),
     ) as RunnerCompose;
@@ -118,12 +123,13 @@ describe('deploy/runner/compose.yml', () => {
       image:
         'ghcr.io/cgseb/factorydeck-runner:${FACTORYDECK_RUNNER_VERSION:-latest}',
       hostname: '${FACTORYDECK_RUNNER_NAME:-factorydeck-runner}',
-      command: [
-        '${FACTORYDECK_URL:?Set FACTORYDECK_URL in the .env next to compose.yml}',
-      ],
+      env_file: '.env',
       restart: 'unless-stopped',
       stop_grace_period: '30s',
-      volumes: ['runner-home:/home/runner'],
+      volumes: [
+        'runner-home:/home/runner',
+        '/etc/hostname:/etc/host-hostname:ro',
+      ],
     });
     expect(Object.keys(compose.volumes)).toEqual(['runner-home']);
   });
@@ -136,15 +142,35 @@ describe('deploy/runner/compose.yml', () => {
     expect(compose).not.toHaveProperty('name');
   });
 
-  it('has an .env.example with the three variables the compose file reads', async () => {
-    const names = (await text('deploy/runner/.env.example'))
-      .split('\n')
+  it('has an .env.example listing every variable, each under a one-line comment', async () => {
+    const lines = (await text('deploy/runner/.env.example')).split('\n');
+    const names = lines
       .filter((line) => /^[A-Z_]+=/.test(line))
       .map((line) => line.split('=')[0]);
     expect(names).toEqual([
       'FACTORYDECK_URL',
+      'FACTORYDECK_RUNNER_TOKEN',
       'FACTORYDECK_RUNNER_NAME',
+      'FACTORYDECK_RUNNER_SLOTS',
+      'FACTORYDECK_RUNNER_LABELS',
+      'GH_TOKEN',
+      'GH_HOST',
+      'GITLAB_TOKEN',
+      'GITLAB_HOST',
+      'GIT_USER_NAME',
+      'GIT_USER_EMAIL',
+      'CLAUDE_CODE_OAUTH_TOKEN',
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+      'FACTORYDECK_SKILLS_SOURCE',
       'FACTORYDECK_RUNNER_VERSION',
     ]);
+    const variables = lines
+      .map((line, index) => ({ line, comment: lines[index - 1] }))
+      .filter(({ line }) => /^[A-Z_]+=/.test(line));
+    for (const { line, comment } of variables) {
+      expect(line).toMatch(/^[A-Z_]+=$/);
+      expect(comment).toMatch(/^# /);
+    }
   });
 });

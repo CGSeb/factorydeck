@@ -8,6 +8,7 @@ import { claims } from './claims.ts';
 import { heartbeats } from './heartbeats.ts';
 import type { RunnerOptions } from './options.ts';
 import { type Runner, type RunnerLogin, stopJobs } from './runner-state.ts';
+import { useSecretValues } from './texts.ts';
 
 export { HEARTBEAT_PATH } from './heartbeats.ts';
 export const WINDOWS_REFUSAL =
@@ -126,6 +127,7 @@ export async function runnerStart(
   only: string | undefined,
   options: RunnerOptions,
   context: Context,
+  given?: string[],
 ): Promise<number> {
   if (context.platform === 'win32') {
     context.output.err(WINDOWS_REFUSAL);
@@ -142,7 +144,8 @@ export async function runnerStart(
     for (const line of login.lines) context.output.err(line);
     return login.code;
   }
-  const agents = await findAgents(context.env['PATH'], context.cwd);
+  const agents = given ?? (await findAgents(context.env['PATH'], context.cwd));
+  useSecretValues(context.env);
   context.output.err(RUNNER_WARNING);
   return runUntilStopped(newRunner(login, { agents, options }, context, halt));
 }

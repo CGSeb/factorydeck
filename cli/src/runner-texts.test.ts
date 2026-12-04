@@ -4,7 +4,7 @@ import {
   MAX_BATCH_BYTES,
   MAX_BATCH_EVENTS,
 } from './runner/event-queue.ts';
-import { cut, duration, sendable } from './runner/texts.ts';
+import { cut, duration, sendable, useSecretValues } from './runner/texts.ts';
 
 const TIME = '2026-01-02T03:04:05.000Z';
 
@@ -24,6 +24,33 @@ describe('runner texts', () => {
     );
     expect(masked).not.toContain('ghp_abcdefghijklmnopqrstuvwxyz0123456789');
     expect(sendable('x'.repeat(5000), 4000)).toHaveLength(4000);
+  });
+
+  it('masks the exact values of the secret variables set at start, from 8 characters', () => {
+    useSecretValues({
+      FACTORYDECK_RUNNER_TOKEN: ' runner-value-1 ',
+      GH_TOKEN: 'plainvalue2',
+      GITLAB_TOKEN: 'glvalue3x',
+      CLAUDE_CODE_OAUTH_TOKEN: 'claude-value-4',
+      ANTHROPIC_API_KEY: 'anthropic-5',
+      OPENAI_API_KEY: 'openai-value-6',
+      OTHER_VALUE: 'not-a-secret-7',
+      SHORT: 'short',
+    });
+    try {
+      expect(
+        sendable(
+          'runner-value-1 plainvalue2 glvalue3x claude-value-4 anthropic-5 openai-value-6 not-a-secret-7',
+          4000,
+        ),
+      ).toBe(
+        '[secret] [secret] [secret] [secret] [secret] [secret] not-a-secret-7',
+      );
+      useSecretValues({ GH_TOKEN: 'seven77', OPENAI_API_KEY: '' });
+      expect(sendable('seven77', 4000)).toBe('seven77');
+    } finally {
+      useSecretValues({});
+    }
   });
 
   it.each([
