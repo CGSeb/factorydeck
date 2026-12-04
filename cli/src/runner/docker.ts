@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { mkdtemp, open, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,16 +10,19 @@ import {
   stopGroup,
 } from './process-group.ts';
 
+export const COMMAND_MS = 30_000;
+
 export interface DockerPlace {
   cwd: string;
   env: Record<string, string | undefined>;
   signal: AbortSignal;
   sleep: Sleep;
+  now: () => number;
 }
 
 export type DockerResult =
   | { status: 'ok'; stdout: string }
-  | { status: 'failed'; error: string }
+  | { status: 'failed' | 'late'; error: string }
   | { status: 'stopped' };
 
 export function lastLine(text: string): string {
@@ -81,17 +85,56 @@ export function startDocker(args: string[], place: DockerPlace): Started {
   return { group, result };
 }
 
+async function limitReached(
+  place: DockerPlace,
+  startedAt: number,
+  signal: AbortSignal,
+): Promise<boolean> {
+  while (!signal.aborted) {
+    const left = startedAt + COMMAND_MS - place.now();
+    if (left <= 0) return true;
+    await place.sleep(left, signal);
+  }
+  return false;
+}
+
 export async function docker(
   args: string[],
   place: DockerPlace,
 ): Promise<DockerResult> {
   if (place.signal.aborted) return { status: 'stopped' };
+  const startedAt = place.now();
   const started = startDocker(args, place);
   const stop = (): void => void stopGroup(started.group, place.sleep);
   place.signal.addEventListener('abort', stop, { once: true });
+  const timer = new AbortController();
+  let late = false;
+  void limitReached(place, startedAt, timer.signal).then((reached) => {
+    if (!reached || place.signal.aborted) return;
+    late = true;
+    stop();
+  });
   const result = await started.result;
+  timer.abort();
   place.signal.removeEventListener('abort', stop);
-  return result;
+  if (result.status === 'stopped' || !late) return result;
+  return {
+    status: 'late',
+    error: `${nameOf(args)} did not end within ${String(COMMAND_MS / 1000)} s`,
+  };
+}
+
+const detachedFolders = new Set<string>();
+let removingOnExit = false;
+
+function removeFoldersOnExit(): void {
+  if (removingOnExit) return;
+  removingOnExit = true;
+  process.once('exit', () => {
+    for (const folder of detachedFolders) {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
 }
 
 export type Detached = Promise<string | undefined>;
@@ -102,6 +145,8 @@ export async function detachedDocker(
   env: Record<string, string | undefined>,
 ): Detached {
   const folder = await mkdtemp(path.join(tmpdir(), 'factorydeck-docker-'));
+  detachedFolders.add(folder);
+  removeFoldersOnExit();
   const file = path.join(folder, 'stderr');
   const handle = await open(file, 'w');
   const child = spawn('docker', args, {
@@ -121,6 +166,7 @@ export async function detachedDocker(
   const { error, code } = await ended;
   const stderr = await readFile(file, 'utf8').catch(() => '');
   await rm(folder, { recursive: true, force: true });
+  detachedFolders.delete(folder);
   if (error !== undefined) return error.message;
   if (code === 0) return undefined;
   return exitError(stderr, nameOf(args), code);

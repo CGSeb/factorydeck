@@ -27,6 +27,8 @@ interface Exited {
   stderr: string;
 }
 
+const NO_DOCKER = 'unix:///nonexistent/docker.sock';
+
 function start(
   argv: string[],
   home: string,
@@ -38,6 +40,7 @@ function start(
       PATH: path.join(root, 'empty-path'),
       HOME: root,
       FACTORYDECK_CLI_HOME: home,
+      DOCKER_HOST: NO_DOCKER,
     },
     stdio: [input, 'pipe', 'pipe'],
   });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { type Answer, errorOf, request } from '../http.ts';
 import type { ClaimedRun } from './job.ts';
 import { isOutage } from './run-api.ts';
-import { removeLeftStacks } from './stack.ts';
+import { removeLeftStacks } from './left-stacks.ts';
 import {
   type Runner,
   cannotReach,
@@ -125,6 +125,7 @@ export async function claims(runner: Runner): Promise<void> {
       env: context.env,
       signal: runner.halt.signal,
       sleep: context.sleep,
+      now: context.now,
     },
     context.output.err,
   );

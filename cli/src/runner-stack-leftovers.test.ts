@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,7 +10,7 @@ import {
   until,
 } from './test/job-fixtures.ts';
 import { CLAIM } from './test/runner-fixtures.ts';
-import { dockerCalls, script, waitReal } from './test/stack-fixtures.ts';
+import { dockerCalls, hang, script, waitReal } from './test/stack-fixtures.ts';
 
 const t = jobTest();
 
@@ -61,6 +61,8 @@ describe('factorydeck runner start: test stacks left by an earlier runner', () =
       () => '',
     );
     expect(log).toBe('');
+    const ran = await stop(t);
+    expect(ran.stderr.join('\n')).not.toContain('Could not list');
   });
 
   it('removes them with an empty DOCKER_HOST, as without one', async () => {
@@ -113,5 +115,105 @@ describe('factorydeck runner start: a test stack it could not remove', () => {
     await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
     const ran = await stop(t);
     expect(ran.stderr.join('\n')).not.toContain('could not remove');
+  });
+});
+
+const LS = 'compose ls -a --format json';
+
+async function listLines(): Promise<string[]> {
+  await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
+  const ran = await stop(t);
+  return ran.stderr.filter((line) =>
+    line.startsWith('Could not list the test stacks left behind'),
+  );
+}
+
+describe('factorydeck runner start: test stacks it could not list', () => {
+  it.each([
+    [
+      'with its last error line',
+      "echo 'Cannot connect to the Docker daemon' >&2\necho ' ' >&2\nexit 1",
+      'Cannot connect to the Docker daemon',
+    ],
+    ['with its exit code', 'exit 3', 'docker compose ls exited with code 3'],
+    [
+      'that prints no JSON',
+      "echo 'not json'\nexit 0",
+      'docker compose ls printed no project list',
+    ],
+    [
+      'that prints no list',
+      `echo '{"Name":"fd-run-3"}'\nexit 0`,
+      'docker compose ls printed no project list',
+    ],
+  ])(
+    'prints a docker compose ls %s once, then claims',
+    async (_case, body, reason) => {
+      await script(t, 'ls.sh', body);
+      void start(t);
+      expect(await listLines()).toEqual([
+        `Could not list the test stacks left behind: ${reason}`,
+      ]);
+      expect(await dockerCalls(t)).toEqual([]);
+    },
+  );
+
+  it('prints a docker compose ls still running after 30 seconds, then claims', async () => {
+    await hang(t, LS);
+    void start(t);
+    await until(async () =>
+      expect(
+        await readFile(path.join(t.fake, 'docker.log'), 'utf8').catch(() => ''),
+      ).toContain(LS),
+    );
+    t.clock.advance(29_999);
+    await waitReal(100);
+    expect(routesOf(t, CLAIM)).toEqual([]);
+    t.clock.advance(1);
+    expect(await listLines()).toEqual([
+      'Could not list the test stacks left behind: docker compose ls did not end within 30 s',
+    ]);
+    expect(await readFile(path.join(t.fake, 'terms'), 'utf8')).toBe(`${LS}\n`);
+  });
+
+  it('prints a runner without a docker command, then claims', async () => {
+    await rm(path.join(t.bin, 'docker'));
+    t.context.env = { ...t.context.env, PATH: t.bin };
+    void start(t);
+    expect(await listLines()).toEqual([
+      'Could not list the test stacks left behind: spawn docker ENOENT',
+    ]);
+  });
+
+  it('prints nothing for an empty list', async () => {
+    void start(t);
+    expect(await listLines()).toEqual([]);
+  });
+});
+
+describe('factorydeck runner start: a stop during the removal of test stacks left behind', () => {
+  it('prints the down it cut and nothing for those not tried', async () => {
+    await writeFile(
+      path.join(t.fake, 'ls.json'),
+      JSON.stringify([
+        { Name: 'fd-run-3', Status: 'exited(2)' },
+        { Name: 'fd-run-5', Status: 'exited(1)' },
+      ]),
+    );
+    await script(t, 'down.sh', 'wait_for down-gate');
+    void start(t);
+    await until(async () =>
+      expect(await dockerCalls(t)).toEqual([
+        'compose -p fd-run-3 down -v --remove-orphans',
+      ]),
+    );
+    const ran = await stop(t);
+    await open(t, 'down-gate');
+    expect(ran.stderr.filter((line) => line.startsWith('fd-run-'))).toEqual([
+      'fd-run-3: could not remove the test stack: the runner stopped before down ended',
+    ]);
+    expect(await dockerCalls(t)).toEqual([
+      'compose -p fd-run-3 down -v --remove-orphans',
+    ]);
   });
 });
