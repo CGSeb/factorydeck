@@ -133,6 +133,8 @@ export async function claims(runner: Runner): Promise<void> {
       await pause(runner, undefined);
       continue;
     }
+    // This claim answers every wake received so far; only a later one skips the pause.
+    runner.woken = false;
     const answer = await claim(runner);
     if (runner.halt.signal.aborted) return;
     handle(runner, answer);
