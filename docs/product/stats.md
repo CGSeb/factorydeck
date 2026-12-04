@@ -6,7 +6,7 @@ The header `Stats` says `<n> issues merged · <m> without a person` (`No issue m
 
 ## Views
 
-Under the title, a navigation named `Stats views` holds two pills: `Delivery`, this page at `/stats`, then `Skills`, the [skills list](skills.md#skills-view) at `/stats/skills`. The pill of the view on screen is dark and has `aria-current="page"`. Both keep the `period` and `project` of the URL, cleaned as session links clean them (an invalid period and an empty `project` are dropped, `period` first), and drop every other parameter, `kind` included. Changing view keeps the title, the summary line, the period pills and the pills themselves in place, and the focus on the pill just activated. Below 768 px the pills wrap like the period pills. In the sidebar, `Stats` is the current link on both views and on a skill page.
+Under the title, a navigation named `Stats views` holds two pills: `Delivery`, this page at `/stats`, then `Skills`, the [skills list](skills.md#skills-view) at `/stats/skills`. The pill of the view on screen is dark and has `aria-current="page"`. Both keep the `period` and `project` of the URL, cleaned as session links clean them (an invalid period and an empty `project` are dropped, `period` first), and drop every other parameter, `kind` included. Changing view keeps the title, the summary line, the period pills and the pills themselves in place, and the focus on the pill just activated: until the new view has loaded, the summary line keeps the text of the previous one. Below 768 px the pills wrap like the period pills. In the sidebar, `Stats` is the current link on both views and on a skill page.
 
 ## Kind filter
 

@@ -1,4 +1,4 @@
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useCallback, useState } from 'react';
 import { Outlet, useMatch } from 'react-router';
 import type { Period } from '../overview/types.ts';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -7,6 +7,7 @@ import { KIND_PARAM } from './kind-filter.ts';
 import { useSkillFilters } from './skills-api.ts';
 import {
   NO_STATS_HEADER,
+  nextStatsHeader,
   type SetStatsHeader,
   type StatsHeader,
 } from './stats-header.ts';
@@ -22,7 +23,9 @@ export function StatsLayout(): ReactElement {
     skills ? SKILLS_PARAMS : DELIVERY_PARAMS,
   );
   const [header, setHeader] = useState<StatsHeader>(NO_STATS_HEADER);
-  const outlet: SetStatsHeader = setHeader;
+  const outlet: SetStatsHeader = useCallback((next: StatsHeader) => {
+    setHeader((shown) => nextStatsHeader(shown, next));
+  }, []);
   return (
     <div className="fd-stats">
       <PageHeader

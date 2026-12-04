@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { flowLoaderOf } from './flow-fixtures.ts';
 import { skillsLoader, someSkills } from './skill-fixtures.ts';
+import type { SkillListResponse } from '../skills/types.ts';
 import { SkillsPage } from './SkillsPage.tsx';
 import { bugStatsLoaderOf } from './stats-bug-fixtures.ts';
 import { autonomyLoaderOf, qualityLoaderOf } from './stats-fixtures.ts';
@@ -50,7 +51,15 @@ const meta = {
             />
             <Route
               path="skills"
-              element={<SkillsPage loadSkills={skillsLoader(someSkills)} />}
+              element={
+                <SkillsPage
+                  loadSkills={
+                    parameters['skillsNeverLoad'] === true
+                      ? () => new Promise<SkillListResponse>(() => undefined)
+                      : skillsLoader(someSkills)
+                  }
+                />
+              }
             />
           </Route>
         </Routes>
@@ -183,5 +192,25 @@ export const PeriodOnSkills: Story = {
       'href',
       '/stats?period=30d',
     );
+  },
+};
+
+export const SummaryStaysWhileLoading: Story = {
+  name: 'The summary line stays while the next view loads',
+  parameters: { entry: '/stats?period=30d', skillsNeverLoad: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', {
+      name: 'Merged without a person, by week',
+    });
+    const summary = canvasElement.querySelector('.fd-page-summary');
+    const text = summary?.textContent ?? '';
+    await expect(text).not.toBe('');
+    await userEvent.click(viewLink(canvasElement, 'Skills'));
+    await waitFor(() =>
+      expect(address(canvasElement)).toBe('/stats/skills?period=30d'),
+    );
+    await expect(canvasElement.querySelector('.fd-page-summary')).toBe(summary);
+    await expect(summary).toHaveTextContent(text);
   },
 };
