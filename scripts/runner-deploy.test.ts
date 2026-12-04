@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import {
+  JOB_VARIABLES,
+  clearJobEnvironment,
+} from '../src/test/job-environment.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -184,6 +188,22 @@ describe('deploy/runner/.env.example', () => {
     expect(await text('deploy/runner/.env.example')).not.toContain(
       'DOCKER_HOST',
     );
+  });
+});
+
+describe("the tests inside a runner's job", () => {
+  it('see none of the variables of the .env, nor those the runner adds', async () => {
+    expect(JOB_VARIABLES).toEqual(expect.arrayContaining(await exampleNames()));
+    const env: Record<string, string | undefined> = {
+      FACTORYDECK_RUNNER_TOKEN: 'fdr_synthetic',
+      FACTORYDECK_RUN_ID: '2',
+      DATABASE_URL: 'postgresql://checks:checks@127.0.0.1:5432/checks',
+    };
+    clearJobEnvironment(env);
+    expect(env).toEqual({
+      DATABASE_URL: 'postgresql://checks:checks@127.0.0.1:5432/checks',
+    });
+    expect(process.env['FACTORYDECK_RUNNER_TOKEN']).toBeUndefined();
   });
 });
 
