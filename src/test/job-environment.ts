@@ -1,4 +1,3 @@
-/** What a runner puts in the environment of its job's agent: tests that inherit it would act on the real runner and instance. */
 export const JOB_VARIABLES = [
   'FACTORYDECK_URL',
   'FACTORYDECK_RUNNER_TOKEN',

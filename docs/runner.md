@@ -84,7 +84,7 @@ The runner shows `Online` on the instance's `Runners` page, with its agents, lab
 for name in runner-a runner-b; do
   mkdir "$name"
   cp factorydeck-runner/compose.yml "$name"/
-  (umask 077 && sed "s/^# FACTORYDECK_RUNNER_NAME=.*/FACTORYDECK_RUNNER_NAME=$name/" factorydeck-runner/.env > "$name"/.env)
+  (umask 077 && { grep -vE '^(# *)?FACTORYDECK_RUNNER_NAME=' factorydeck-runner/.env; echo "FACTORYDECK_RUNNER_NAME=$name"; } > "$name"/.env)
   (cd "$name" && docker compose up -d)
 done
 ```

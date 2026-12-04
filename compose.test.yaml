@@ -16,7 +16,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  # Playwright's browser server, so pnpm shot and pnpm shift need no browser in the runner. Its version is that of the playwright dependency.
   browser:
     image: mcr.microsoft.com/playwright:v1.65.1-noble
     init: true

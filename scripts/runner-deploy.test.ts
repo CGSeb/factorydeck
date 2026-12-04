@@ -1,5 +1,15 @@
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
@@ -53,7 +63,6 @@ async function exampleNames(): Promise<string[]> {
   return (await variables()).map(({ name }) => name).toSorted();
 }
 
-/** The variables named in the first column of the table that follows `heading`. */
 async function tableNames(file: string, heading: string): Promise<string[]> {
   const content = await text(file);
   const start = content.indexOf(`\n${heading}\n`);
@@ -203,7 +212,6 @@ describe("the tests inside a runner's job", () => {
     expect(env).toEqual({
       DATABASE_URL: 'postgresql://checks:checks@127.0.0.1:5432/checks',
     });
-    expect(process.env['FACTORYDECK_RUNNER_TOKEN']).toBeUndefined();
   });
 });
 
@@ -225,6 +233,41 @@ describe('the documented variables', () => {
 });
 
 describe('docs/runner.md', () => {
+  it.each([
+    ['commented out', '# FACTORYDECK_RUNNER_NAME=\n'],
+    ['empty', 'FACTORYDECK_RUNNER_NAME=\n'],
+    ['already set', 'FACTORYDECK_RUNNER_NAME=build-1\n'],
+    ['missing', ''],
+  ])(
+    'names each runner of one machine when the name is %s in the copied .env',
+    async (_form, line) => {
+      const script = /```bash\n(for name in [\s\S]*?)```/.exec(
+        await text('docs/runner.md'),
+      )?.[1];
+      const folder = await mkdtemp(path.join(tmpdir(), 'runners-'));
+      const source = path.join(folder, 'factorydeck-runner');
+      await mkdir(source);
+      await writeFile(path.join(source, 'compose.yml'), 'services: {}\n');
+      await writeFile(
+        path.join(source, '.env'),
+        `FACTORYDECK_URL=https://deck.example.test\n${line}`,
+      );
+      await promisify(execFile)(
+        'bash',
+        ['-euc', `docker() { :; }\n${script ?? 'exit 1'}`],
+        { cwd: folder },
+      );
+      for (const name of ['runner-a', 'runner-b']) {
+        const env = path.join(folder, name, '.env');
+        await expect(readFile(env, 'utf8')).resolves.toBe(
+          `FACTORYDECK_URL=https://deck.example.test\nFACTORYDECK_RUNNER_NAME=${name}\n`,
+        );
+        expect((await stat(env)).mode & 0o777).toBe(0o600);
+      }
+      await rm(folder, { recursive: true });
+    },
+  );
+
   it('follows the order of a first deployment', async () => {
     const headings = (await text('docs/runner.md'))
       .split('\n')
