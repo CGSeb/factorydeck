@@ -31,6 +31,7 @@ const waitingRunner = [
 
 const stubs: Record<string, string> = {
   id: 'echo 0',
+  'factorydeck-runner-start': 'exec factorydeck runner start "$@"',
   setpriv: [
     'echo "setpriv $*" >> "$FAKE/calls"',
     'while [ "$1" != -- ]; do shift; done',
@@ -184,5 +185,6 @@ export async function runnerStarted(fake: string): Promise<void> {
   );
 }
 
-export const asRunner =
-  'setpriv --reuid=1000 --regid=1000 --init-groups -- factorydeck runner start';
+const setpriv = 'setpriv --reuid=1000 --regid=1000 --init-groups --';
+export const asRunner = `${setpriv} factorydeck-runner-start`;
+export const runnerOnly = `${setpriv} factorydeck runner start`;

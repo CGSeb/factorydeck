@@ -11,13 +11,14 @@ runner_uid=1000
 no_daemon_message='No Docker daemon in this runner: projects whose checks need their own services cannot run here.'
 
 exec_runner() {
-  local session=()
+  local session=() command=(factorydeck-runner-start)
   [ -z "${own_session:-}" ] || session=(setsid)
+  [ -z "${runner_only:-}" ] || command=(factorydeck runner start)
   if [ "$(id -u)" = 0 ]; then
     export HOME=/home/runner USER=runner LOGNAME=runner
-    exec "${session[@]}" setpriv --reuid="$runner_uid" --regid="$runner_uid" --init-groups -- factorydeck runner start "$@"
+    exec "${session[@]}" setpriv --reuid="$runner_uid" --regid="$runner_uid" --init-groups -- "${command[@]}" "$@"
   fi
-  exec "${session[@]}" factorydeck runner start "$@"
+  exec "${session[@]}" "${command[@]}" "$@"
 }
 
 docker_mode() {
@@ -96,7 +97,7 @@ stop_if_signalled() {
 }
 
 case "${1:-}" in
-  --version | --help) exec_runner "$@" ;;
+  --version | --help) runner_only=1 exec_runner "$@" ;;
 esac
 
 case "$(docker_mode)" in

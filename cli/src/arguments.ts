@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { type CommandName, isCommand } from './help.ts';
 import { HOOKS_ACTIONS, type HooksAction } from './hooks/hooks.ts';
 import { invalidServerUrl, serverOrigin } from './origin.ts';
-import { type RunnerOptions, runnerOptions } from './runner/options.ts';
+import { type RunnerChoices, runnerOptions } from './runner/options.ts';
 import { SCHEDULE_ACTIONS, type ScheduleAction } from './schedule/schedule.ts';
 
 type ActionCommand = 'hooks' | 'schedule';
@@ -16,13 +16,13 @@ export type Parsed =
       command: Exclude<CommandName, SubCommand>;
       origin: string | undefined;
     }
-  | ({ kind: 'runner'; origin: string | undefined } & RunnerOptions)
+  | ({ kind: 'runner'; origin: string | undefined } & RunnerChoices)
   | { kind: 'hooks'; action: HooksAction }
   | { kind: 'schedule'; action: ScheduleAction }
   | { kind: 'usage'; command: CommandName | undefined; message: string };
 
 const KNOWN_OPTIONS = new Set(['help', 'server', 'version']);
-const RUNNER_OPTIONS = new Set(['slots', 'label']);
+const RUNNER_OPTIONS = new Set(['slots', 'label', 'agent']);
 
 interface Raw {
   values: Record<string, string | boolean | (string | boolean)[] | undefined>;
@@ -38,6 +38,7 @@ function read(argv: string[]): Raw {
       version: { type: 'boolean', short: 'v' },
       slots: { type: 'string', multiple: true },
       label: { type: 'string', multiple: true },
+      agent: { type: 'string', multiple: true },
     },
     allowPositionals: true,
     strict: false,
@@ -175,7 +176,11 @@ function runnerOf(raw: Raw): Parsed {
   if (name !== undefined && name !== 'start') {
     return usage(`Unknown runner action: ${name}.`);
   }
-  const options = runnerOptions(raw.values['slots'], raw.values['label']);
+  const options = runnerOptions(
+    raw.values['slots'],
+    raw.values['label'],
+    raw.values['agent'],
+  );
   if ('message' in options) return usage(options.message);
   const server = serverIn(rest, true, raw);
   if ('message' in server) return usage(server.message);

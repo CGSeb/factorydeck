@@ -81,6 +81,8 @@ RUN usermod --login runner --home /home/runner node \
     && groupadd --system docker \
     && usermod --append --groups docker runner
 COPY scripts/runner-entrypoint.sh /usr/local/bin/factorydeck-runner-entrypoint
+COPY scripts/runner-start.sh /usr/local/bin/factorydeck-runner-start
+COPY scripts/runner-setup/ /usr/local/lib/factorydeck-runner-setup/
 ENV DISABLE_AUTOUPDATER=1 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /home/runner

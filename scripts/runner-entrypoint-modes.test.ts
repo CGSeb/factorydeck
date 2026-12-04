@@ -4,6 +4,7 @@ import {
   entrypoint,
   noDaemon,
   privileged,
+  runnerOnly,
   unprivileged,
 } from './runner-entrypoint-harness.ts';
 
@@ -39,17 +40,18 @@ describe('the runner entry point modes', () => {
       'DOCKER_HOST is set',
       ['https://deck.example.test'],
       { DOCKER_HOST: 'tcp://127.0.0.1:2375', FACTORYDECK_DOCKER: 'off' },
+      asRunner,
     ],
-    ['the first argument is --version', ['--version'], {}],
-    ['the first argument is --help', ['--help'], {}],
+    ['the first argument is --version', ['--version'], {}, runnerOnly],
+    ['the first argument is --help', ['--help'], {}, runnerOnly],
   ])(
     'starts no daemon and prints nothing when %s',
-    async (_case, args, env) => {
+    async (_case, args, env, command) => {
       const run = await entrypoint(args, { capEff: privileged, env });
       expect(run.code).toBe(0);
       expect(run.stderr).toBe('');
       expect(run.calls).toEqual([
-        `${asRunner} ${args.join(' ')}`,
+        `${command} ${args.join(' ')}`,
         `factorydeck runner start ${args.join(' ')} HOME=/home/runner`,
       ]);
     },
