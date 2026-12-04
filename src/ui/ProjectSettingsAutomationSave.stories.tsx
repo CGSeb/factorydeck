@@ -197,7 +197,10 @@ export const RefreshKeepsEdits: Story = {
   name: 'Automation: the refresh keeps unsaved edits, and the warning follows the saved settings',
   args: {
     loadProjects: listOf(
-      () => withAutomation({ waitingFor: { agent: 'codex', labels: [] } }),
+      () =>
+        withAutomation({
+          waitingFor: { agent: 'codex', labels: [], project: false },
+        }),
       0.05,
     ),
   },

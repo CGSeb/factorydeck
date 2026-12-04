@@ -26,6 +26,8 @@ function runner(
     slots: 2,
     busy: 0,
     version: '2.2.0',
+    ownProjects: null,
+    allowedProjects: 'all',
     ...extra,
   };
 }

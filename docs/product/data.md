@@ -27,6 +27,8 @@ A session belongs to the [project](projects.md) whose remote is the remote recor
 
 A manager [removes a project](projects.md#removing-a-project) from `/projects`. A session is the project's as [above](#project-of-a-session): by the remote recorded for its root, else by the remote a CLI sent with it.
 
+Removing a project also removes it from every selection of [allowed projects](runners.md#allowed-projects) of the runner tokens and the runners; a selection left empty allows no project.
+
 Removing deletes, in one transaction, the project and every stored row of its remote: its sessions with their sub-agents, API calls, skill launches, prompts, frictions, closing lines and CLI read offsets; its [role rules](roles-and-work-items.md#role-rules) and [work item rules](roles-and-work-items.md#work-item-rules); the issues, pull requests and milestones stored under its remote, with their reports and label history, and their collection state; the friction reports of the project; its [jobs](runners.md#jobs), with their runs and the events of those runs; and the recorded remote of every root with that remote. The tables that only the local ingestion of earlier versions wrote (its skipped logs, state and read offsets) keep their rows.
 
 - Each deleted session is listed in `removed_session` (session id, project name, removal time). A [batch a CLI sends](cli.md#sending-sessions) skips every thread of a listed session, main log and sub-agents, even when its logs grow. A later session of the repository is stored as any other: its remote is no project's, so it is one of the [sessions of no project](#project-of-a-session) until a manager adds the remote again.
@@ -131,6 +133,8 @@ Collection runs at server start, then every `FACTORYDECK_COLLECT_INTERVAL_MINUTE
 Figures and labels, not conversations: token counts, models and times, session titles, sub-agent descriptions, branches, skill and slash command names, closing lines, and for each friction its kind, tool, category, program, exit code, a hash of its command and the command of a refusing hook. No prompt or file content is stored. The details of a friction sent by a [CLI](cli.md#frictions) are stored with it: the command or input of a tool error, its output and its first lines, or the message of a stop block and its first lines.
 
 The [occurrences](frictions.md#occurrences) of a friction row and the friction report show those stored details, which are never written to the server's output; a friction without them says `No details were sent for this friction.`
+
+The [allowed projects](runners.md#allowed-projects) of the runner tokens and of the runners are stored as project ids, never as names.
 
 Accounts are stored with a hash of their password, sign-in sessions with a hash of their token; never a password nor a token ([Accounts](accounts.md)).
 

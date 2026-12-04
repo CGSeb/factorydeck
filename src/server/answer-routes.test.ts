@@ -55,7 +55,7 @@ describe('POST /api/features/<n>/answer', () => {
         result: null,
         failure: null,
         cancelRequested: false,
-        waitingFor: { agent: 'codex', labels: [] },
+        waitingFor: { agent: 'codex', labels: [], project: false },
         lastAction: null,
       },
     });

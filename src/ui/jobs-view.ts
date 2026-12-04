@@ -99,7 +99,7 @@ export function stateBadge(job: Job): Badge {
 
 export function waitingText(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
-  return waitingSubject(job.waitingFor);
+  return waitingSubject(job.waitingFor, job.projectName);
 }
 
 export function jobAction({

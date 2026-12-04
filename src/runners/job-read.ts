@@ -1,4 +1,4 @@
-import { type SQL, and, count, desc, eq, gt, inArray, min } from 'drizzle-orm';
+import { type SQL, and, count, desc, eq, inArray, min } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
   account,
@@ -8,7 +8,6 @@ import {
   jobEvent,
   jobRun,
   project,
-  runner,
 } from '../db/schema.ts';
 import { kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
@@ -26,8 +25,8 @@ import {
   type JobState,
   jobKindOf,
 } from './job-types.ts';
-import { runnerAlive } from './runner-owner.ts';
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
+import { onlineRunners } from './online-runners.ts';
 
 export const ONLINE_MS = 90_000;
 
@@ -41,6 +40,7 @@ const jobColumns = {
   collected: gitHostIssue.number,
   labels: gitHostIssue.labels,
   bugLabel: gitHostProject.bugLabel,
+  projectId: job.projectId,
   agent: job.agent,
   kind: job.kind,
   runsOn: job.runsOn,
@@ -83,21 +83,6 @@ function stateFilter(state: JobFilter | undefined): SQL | undefined {
 
 function projectFilter(slug: string | undefined): SQL | undefined {
   return slug === undefined ? undefined : eq(project.slug, slug);
-}
-
-export async function onlineRunners(
-  db: Reader,
-  at: Date,
-): Promise<OnlineRunner[]> {
-  return db
-    .select({ id: runner.id, agents: runner.agents, labels: runner.labels })
-    .from(runner)
-    .where(
-      and(
-        gt(runner.lastSeenAt, new Date(at.getTime() - ONLINE_MS)),
-        runnerAlive(at),
-      ),
-    );
 }
 
 async function latestRuns(

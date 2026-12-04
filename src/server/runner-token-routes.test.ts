@@ -37,6 +37,7 @@ describe('POST /api/runner-tokens', () => {
       createdBy: t.bob.id,
       createdAt: START,
       lastUsedAt: null,
+      allProjects: true,
     });
     expect(JSON.stringify(stored)).not.toContain(body.token);
   });
@@ -127,6 +128,7 @@ describe('GET /api/runner-tokens', () => {
             createdAt: START.toISOString(),
             lastUsedAt: null,
             runners: 0,
+            projects: 'all',
           },
           {
             id: beta.id,
@@ -135,6 +137,7 @@ describe('GET /api/runner-tokens', () => {
             createdAt: START.toISOString(),
             lastUsedAt: new Date(START.getTime() + 60_000).toISOString(),
             runners: 1,
+            projects: 'all',
           },
         ],
       },

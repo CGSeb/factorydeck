@@ -70,7 +70,7 @@ export function startedBy(job: Job): string {
 
 export function waitingLine(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
-  return `${waitingSubject(job.waitingFor)}.`;
+  return `${waitingSubject(job.waitingFor, job.projectName)}.`;
 }
 
 export interface Fact {

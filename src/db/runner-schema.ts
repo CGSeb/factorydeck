@@ -27,6 +27,7 @@ export const runnerToken = pgTable(
       .references(() => account.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    allProjects: boolean('all_projects').notNull().default(true),
   },
   (table) => [
     check(
@@ -35,6 +36,22 @@ export const runnerToken = pgTable(
     ),
     uniqueIndex('runner_token_name_unique').on(sql`lower(${table.name})`),
     index().on(table.createdBy),
+  ],
+);
+
+export const runnerTokenProject = pgTable(
+  'runner_token_project',
+  {
+    tokenId: bigint('token_id', { mode: 'number' })
+      .notNull()
+      .references(() => runnerToken.id, { onDelete: 'cascade' }),
+    projectId: bigint('project_id', { mode: 'number' })
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tokenId, table.projectId] }),
+    index().on(table.projectId),
   ],
 );
 
@@ -57,8 +74,13 @@ export const runner = pgTable(
     slots: integer().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    ownProjects: text('own_projects'),
   },
   (table) => [
+    check(
+      'runner_own_projects_check',
+      sql`${table.ownProjects} in ('all', 'selection')`,
+    ),
     check('runner_slots_check', sql`${table.slots} between 1 and 16`),
     check(
       'runner_owner_check',
@@ -67,6 +89,22 @@ export const runner = pgTable(
     uniqueIndex('runner_token_name_unique_per_token')
       .on(table.tokenId, sql`lower(${table.name})`)
       .where(sql`${table.tokenId} is not null`),
+  ],
+);
+
+export const runnerProject = pgTable(
+  'runner_project',
+  {
+    runnerId: bigint('runner_id', { mode: 'number' })
+      .notNull()
+      .references(() => runner.id, { onDelete: 'cascade' }),
+    projectId: bigint('project_id', { mode: 'number' })
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.runnerId, table.projectId] }),
+    index().on(table.projectId),
   ],
 );
 

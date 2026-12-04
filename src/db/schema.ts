@@ -302,4 +302,12 @@ export {
   removedSession,
   rootRemote,
 } from './project-schema.ts';
-export { job, jobEvent, jobRun, runner, runnerToken } from './runner-schema.ts';
+export {
+  job,
+  jobEvent,
+  jobRun,
+  runner,
+  runnerProject,
+  runnerToken,
+  runnerTokenProject,
+} from './runner-schema.ts';

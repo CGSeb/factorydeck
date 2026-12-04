@@ -11,6 +11,7 @@ import {
   queuedJob,
   runningJob,
   waitingForLabelsJob,
+  waitingForProjectJob,
   waitingJob,
 } from './jobs-fixtures.ts';
 import {
@@ -108,6 +109,14 @@ describe('waitingText', () => {
   it('names the labels a queued job waits for', () => {
     expect(waitingText(waitingForLabelsJob)).toBe(
       'Waiting for a runner with the labels gpu, linux',
+    );
+  });
+});
+
+describe('waitingText for a project', () => {
+  it('names the project the job waits for a runner to take', () => {
+    expect(waitingText(waitingForProjectJob)).toBe(
+      'Waiting for a runner that takes Example App',
     );
   });
 });

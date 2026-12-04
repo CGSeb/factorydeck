@@ -39,14 +39,20 @@ export const waitingJob = job(2, {
   issue: { number: 42, title: 'Show the cost per stage' },
   agent: 'codex',
   queuedAt: '2026-03-12T09:55:00Z',
-  waitingFor: { agent: 'codex', labels: [] },
+  waitingFor: { agent: 'codex', labels: [], project: false },
 });
 
 export const waitingForLabelsJob = job(7, {
   issue: { number: 47, title: 'Render the charts on a GPU box' },
   runsOn: ['gpu', 'linux'],
   queuedAt: '2026-03-12T09:57:00Z',
-  waitingFor: { agent: null, labels: ['gpu', 'linux'] },
+  waitingFor: { agent: null, labels: ['gpu', 'linux'], project: false },
+});
+
+export const waitingForProjectJob = job(8, {
+  issue: { number: 48, title: 'Publish the weekly digest' },
+  queuedAt: '2026-03-12T09:58:00Z',
+  waitingFor: { agent: null, labels: [], project: true },
 });
 
 export const runningJob = job(3, {

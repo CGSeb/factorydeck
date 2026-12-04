@@ -140,7 +140,7 @@ describe('hints and warning', () => {
   });
 
   it('warns only when a saved switch is on and no runner can take the jobs', () => {
-    const waiting = { agent: 'claude-code', labels: [] };
+    const waiting = { agent: 'claude-code', labels: [], project: false };
     expect(showsNoRunner({ ...automationOff, waitingFor: waiting })).toBe(
       false,
     );
