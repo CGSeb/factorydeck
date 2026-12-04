@@ -283,16 +283,15 @@ export async function skillsFor(
   { source, manifest, knownId }: SkillsSource,
 ): Promise<SkillsResult> {
   const plugins = agent.id === CLAUDE_CODE.id ? CLAUDE_PLUGINS : CODEX_PLUGINS;
+  const deadline = new Deadline(context);
   let error: string;
   if ('error' in manifest) error = manifest.error;
   else {
     try {
-      const version = await installSkills(
-        agent,
-        plugins,
-        new Deadline(context),
-        { source, manifest },
-      );
+      const version = await installSkills(agent, plugins, deadline, {
+        source,
+        manifest,
+      });
       if (version !== undefined) return { version };
       error = 'the plugin is not listed as installed';
     } catch (caught) {
@@ -301,9 +300,7 @@ export async function skillsFor(
   }
   const id = 'error' in manifest ? knownId : pluginId(manifest);
   const kept =
-    id === undefined
-      ? undefined
-      : await plugins.installed(new Deadline(context), id);
+    id === undefined ? undefined : await plugins.installed(deadline, id);
   if (kept === undefined) {
     context.out(`Could not install the skills for ${agent.name}: ${error}`);
     return { leftOut: true };

@@ -178,14 +178,15 @@ export async function readStart(
   const route = await routeOf(args, env, places.home);
   if (route.missing.length > 0)
     return { lines: route.missing.map(missingLine) };
-  const name =
-    route.storedMachine === undefined || route.storedMachine === ''
-      ? await runnerName(env, places.hostHostnameFile, places.hostname)
-      : route.storedMachine;
+  const name = await runnerName(env, places.hostHostnameFile, places.hostname);
   if (typeof name !== 'string') return { lines: [name.message] };
+  const chosen =
+    route.storedMachine === undefined || route.storedMachine === ''
+      ? name
+      : route.storedMachine;
   const slots = optionGiven(args, '--slots') ? [] : slotsArgs(env);
   if ('message' in slots) return { lines: [slots.message] };
   const labels = optionGiven(args, '--label') ? [] : labelsArgs(env);
   if ('message' in labels) return { lines: [labels.message] };
-  return { name, args: [...args, ...slots, ...labels] };
+  return { name: chosen, args: [...args, ...slots, ...labels] };
 }

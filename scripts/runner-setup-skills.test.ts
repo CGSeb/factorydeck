@@ -161,6 +161,30 @@ describe('the runner setup: skills', () => {
     );
   });
 
+  it('checks the installed version after a failed update within the same 60 seconds', async () => {
+    t.env['ANTHROPIC_API_KEY'] = 'sk-ant-api-example';
+    await setup([], t.context());
+    t.claude.latest = '0.31.0';
+    t.reply('claude plugin update', () => {
+      t.clock += 50_000;
+      return failed('Error: network unreachable');
+    });
+    const context = t.context();
+    const run = context.run;
+    const listTimeouts: number[] = [];
+    context.run = (program, args, options = {}) => {
+      if (program === 'claude' && args.join(' ') === 'plugin list --json') {
+        listTimeouts.push(options.timeoutMs ?? 0);
+      }
+      return run(program, args, options);
+    };
+    await setup([], context);
+    expect(listTimeouts.at(-1)).toBe(10_000);
+    expect(t.out).toContain(
+      'Could not update the skills for Claude Code: Error: network unreachable; keeping 0.30.0.',
+    );
+  });
+
   it('shows one version per agent when they differ', async () => {
     await bothAgents();
     t.codex.latest = '0.29.0';

@@ -120,6 +120,17 @@ describe('the runner setup: required variables', () => {
     expect(t.out.at(-1)).toMatch(/^Runner login-box: /);
   });
 
+  it('refuses an invalid FACTORYDECK_RUNNER_NAME with a stored login', async () => {
+    await storeLogin('https://deck.example.test', 'login-box');
+    t.env = {
+      FACTORYDECK_URL: 'https://deck.example.test',
+      FACTORYDECK_RUNNER_NAME: 'a b',
+    };
+    expect(await refused()).toEqual([
+      'FACTORYDECK_RUNNER_NAME must be 1 to 64 characters from A-Z a-z 0-9 . _ -.',
+    ]);
+  });
+
   it('names the runner from the variables when the runner token is used', async () => {
     await storeLogin('https://deck.example.test', 'login-box');
     t.env = {
