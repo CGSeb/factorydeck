@@ -13,6 +13,7 @@ import './sidebar.css';
 export interface SidebarBadge {
   count: number;
   tone: 'neutral' | 'danger';
+  unit?: string;
 }
 
 export interface SidebarLink {
@@ -39,14 +40,14 @@ export function linkName(link: SidebarLink): string {
   const badge = shownBadge(link);
   return badge === undefined
     ? link.label
-    : `${link.label}, ${String(badge.count)} ready`;
+    : `${link.label}, ${String(badge.count)} ${badge.unit ?? 'ready'}`;
 }
 
 export function linkTip(link: SidebarLink): string {
   const badge = shownBadge(link);
   return badge === undefined
     ? link.label
-    : `${link.label} · ${String(badge.count)} ready`;
+    : `${link.label} · ${String(badge.count)} ${badge.unit ?? 'ready'}`;
 }
 
 export interface ProjectSlotControl {

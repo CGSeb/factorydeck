@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
+import {
+  account,
+  gitHostIssue,
+  gitHostProject,
+  gitHostRequest,
+  job,
+  project,
+} from '../db/schema.ts';
+import { jobCounts } from '../sidebar/jobs.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
@@ -42,6 +50,46 @@ interface Seed {
   state?: 'open' | 'closed';
   labels?: string[];
   merged?: boolean;
+}
+
+async function seedJobs(): Promise<void> {
+  const [owner] = await db
+    .insert(account)
+    .values({
+      email: 'ada@example.test',
+      name: 'ada',
+      passwordHash: 'x',
+      role: 'dev',
+      active: true,
+      createdAt: CREATED,
+    })
+    .returning({ id: account.id });
+  const projects = await db
+    .select({ id: project.id, slug: project.slug })
+    .from(project);
+  const idOf = (slug: string): number =>
+    projects.find((row) => row.slug === slug)?.id ?? 0;
+  const states: [string, string, boolean][] = [
+    [APP, 'running', false],
+    [APP, 'running', true],
+    [APP, 'queued', false],
+    [APP, 'succeeded', false],
+    [APP, 'cancelled', false],
+    [LIB, 'running', false],
+    [LIB, 'failed', false],
+  ];
+  await db.insert(job).values(
+    states.map(([root, state, cancelRequested], index) => ({
+      projectId: idOf(root),
+      issueNumber: index + 1,
+      agent: 'claude-code',
+      state,
+      cancelRequestedAt: cancelRequested ? CREATED : null,
+      createdBy: owner?.id ?? 0,
+      createdAt: CREATED,
+      queuedAt: CREATED,
+    })),
+  );
 }
 
 async function seed({
@@ -101,6 +149,7 @@ beforeAll(async () => {
       projectRow(FAILED, null, true),
       projectRow(OTHER, 'bug'),
     ]);
+  await seedJobs();
   await seed({ number: 1, labels: ['spec', 'agent:ready'] });
   await seed({ number: 2, labels: ['bug', 'agent:ready'] });
   await seed({ number: 3, labels: ['Bug', ' Agent:Ready '] });
@@ -127,6 +176,7 @@ afterAll(async () => {
 function app(
   sidebar: SidebarSource = {
     ready: (project) => readyCounts(db, project),
+    jobs: (project) => jobCounts(db, project),
   },
   reachable = true,
 ) {
@@ -162,29 +212,32 @@ describe('GET /api/sidebar', () => {
   it('counts the ready features and bugs of one project', async () => {
     expect(await ready(`?project=${encodeURIComponent(APP)}`)).toEqual({
       ready: { feature: 1, bug: 2 },
+      jobs: { running: 2 },
     });
   });
 
   it('counts every ready issue as a feature in a project without a bug label', async () => {
     expect(await ready(`?project=${encodeURIComponent(LIB)}`)).toEqual({
       ready: { feature: 2, bug: 0 },
+      jobs: { running: 1 },
     });
   });
 
   it('counts a project whose last collection failed from its stored data', async () => {
     expect(await ready(`?project=${encodeURIComponent(FAILED)}`)).toEqual({
       ready: { feature: 1, bug: 0 },
+      jobs: { running: 0 },
     });
   });
 
   it('sums every project without a project or with an empty one', async () => {
-    const all = { ready: { feature: 4, bug: 2 } };
+    const all = { ready: { feature: 4, bug: 2 }, jobs: { running: 3 } };
     expect(await ready('')).toEqual(all);
     expect(await ready('?project=')).toEqual(all);
   });
 
   it("answers 0 for an unknown project and a root whose remote is no project's", async () => {
-    const none = { ready: { feature: 0, bug: 0 } };
+    const none = { ready: { feature: 0, bug: 0 }, jobs: { running: 0 } };
     expect(await ready('?project=%2Fwork%2Funknown')).toEqual(none);
     expect(await ready(`?project=${encodeURIComponent(`${APP}/`)}`)).toEqual(
       none,
