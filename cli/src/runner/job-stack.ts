@@ -56,8 +56,8 @@ export async function removeStack(
   err: (line: string) => void,
 ): Promise<void> {
   if (removal === undefined) return;
-  const error = await removeWithin(removal, DOWN_WAIT_MS, cut);
-  if (error !== undefined) {
-    err(`${label}: could not remove the test stack: ${error}`);
+  const removed = await removeWithin(removal, DOWN_WAIT_MS, cut);
+  if (removed.status === 'failed') {
+    err(`${label}: could not remove the test stack: ${removed.error}`);
   }
 }

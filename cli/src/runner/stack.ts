@@ -249,20 +249,30 @@ export interface Removal {
   sleep: Sleep;
 }
 
+export type Removed =
+  { status: 'removed' | 'cut' | 'late' } | { status: 'failed'; error: string };
+
+export const DOWN_LATE = 'down did not end within 2 min';
+
 export async function removeWithin(
   removal: Removal,
   ms: number,
   cut: AbortSignal,
-): Promise<string | undefined> {
-  const removed = removeStack(removal.name, removal.cwd, removal.env);
+): Promise<Removed> {
+  const removed = removeStack(removal.name, removal.cwd, removal.env).then(
+    (error): Removed =>
+      error === undefined ? { status: 'removed' } : { status: 'failed', error },
+  );
   const waiting = new AbortController();
   const signal = AbortSignal.any([waiting.signal, cut]);
-  const error = await Promise.race([
+  const result = await Promise.race([
     removed,
-    removal.sleep(ms, signal).then(() => undefined),
+    removal
+      .sleep(ms, signal)
+      .then((): Removed => ({ status: cut.aborted ? 'cut' : 'late' })),
   ]);
   waiting.abort();
-  return error;
+  return result;
 }
 
 function projectNames(stdout: string): string[] {
@@ -277,6 +287,7 @@ function projectNames(stdout: string): string[] {
 export async function removeLeftStacks(
   held: (runId: number) => boolean,
   place: DockerPlace,
+  err: (line: string) => void,
 ): Promise<void> {
   if ((place.env['DOCKER_HOST'] ?? '') !== '') return;
   const args = ['compose', 'ls', '-a', '--format', 'json'];
@@ -292,6 +303,15 @@ export async function removeLeftStacks(
       env: place.env,
       sleep: place.sleep,
     };
-    await removeWithin(removal, DOWN_WAIT_MS, place.signal);
+    const removed = await removeWithin(removal, DOWN_WAIT_MS, place.signal);
+    const reason =
+      removed.status === 'failed'
+        ? removed.error
+        : removed.status === 'late'
+          ? DOWN_LATE
+          : undefined;
+    if (reason !== undefined) {
+      err(`${name}: could not remove the test stack: ${reason}`);
+    }
   }
 }

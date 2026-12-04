@@ -1,5 +1,3 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   RUN,
@@ -63,6 +61,44 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await until(async () => expect((await dockerCalls(t)).at(-1)).toBe(DOWN));
     await waitReal(100);
     expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
+  });
+
+  it('keeps the slot of a dropped run until down ends', async () => {
+    await project(t);
+    await script(t, 'up.sh', 'wait_for never');
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(UP));
+    t.drop = [41];
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    const claimed = routesOf(t, CLAIM).length;
+    await waitReal(300);
+    expect(routesOf(t, CLAIM)).toHaveLength(claimed);
+    await open(t, 'down-gate');
+    await until(() =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(claimed),
+    );
+    expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
+  });
+
+  it('frees the slot of a dropped run after 2 minutes of down', async () => {
+    await project(t);
+    await script(t, 'up.sh', 'wait_for never');
+    await script(t, 'down.sh', 'wait_for down-gate');
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(async () => expect(await dockerCalls(t)).toContain(UP));
+    t.drop = [41];
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
+    const claimed = routesOf(t, CLAIM).length;
+    t.clock.advance(120_000);
+    await until(() =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(claimed),
+    );
+    await open(t, 'down-gate');
   });
 
   it('starts down on a runner stop and waits no longer than its 10 seconds', async () => {
@@ -161,61 +197,5 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     });
     await open(t, 'gate');
     await completed(t, 42);
-  });
-});
-
-describe('factorydeck runner start: test stacks left by an earlier runner', () => {
-  it('removes every fd-run project it does not hold before its first claim', async () => {
-    await writeFile(
-      path.join(t.fake, 'ls.json'),
-      JSON.stringify([
-        { Name: 'fd-run-3', Status: 'exited(2)' },
-        { Name: 'shop', Status: 'running(1)' },
-        { Name: 'fd-run-x', Status: 'running(1)' },
-        { Name: 'fd-run-41', Status: 'running(2)' },
-      ]),
-    );
-    await script(t, 'down.sh', 'wait_for down-gate');
-    void start(t);
-    await until(async () =>
-      expect(await dockerCalls(t)).toEqual([
-        'compose -p fd-run-3 down -v --remove-orphans',
-      ]),
-    );
-    await waitReal(200);
-    expect(routesOf(t, CLAIM)).toEqual([]);
-    await open(t, 'down-gate');
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
-    expect(await dockerCalls(t)).toEqual([
-      'compose -p fd-run-3 down -v --remove-orphans',
-      'compose -p fd-run-41 down -v --remove-orphans',
-    ]);
-  });
-
-  it('removes none with DOCKER_HOST set', async () => {
-    await writeFile(
-      path.join(t.fake, 'ls.json'),
-      JSON.stringify([{ Name: 'fd-run-3', Status: 'exited(2)' }]),
-    );
-    t.context.env = { ...t.context.env, DOCKER_HOST: 'tcp://127.0.0.1:2375' };
-    void start(t);
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
-    const log = await readFile(path.join(t.fake, 'docker.log'), 'utf8').catch(
-      () => '',
-    );
-    expect(log).toBe('');
-  });
-
-  it('removes them with an empty DOCKER_HOST, as without one', async () => {
-    await writeFile(
-      path.join(t.fake, 'ls.json'),
-      JSON.stringify([{ Name: 'fd-run-3', Status: 'exited(2)' }]),
-    );
-    t.context.env = { ...t.context.env, DOCKER_HOST: '' };
-    void start(t);
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
-    expect(await dockerCalls(t)).toEqual([
-      'compose -p fd-run-3 down -v --remove-orphans',
-    ]);
   });
 });

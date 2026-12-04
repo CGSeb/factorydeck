@@ -118,12 +118,16 @@ async function pause(runner: Runner, ms: number | undefined): Promise<void> {
 
 export async function claims(runner: Runner): Promise<void> {
   const { context } = runner;
-  await removeLeftStacks((id) => runner.jobs.has(id), {
-    cwd: context.cwd,
-    env: context.env,
-    signal: runner.halt.signal,
-    sleep: context.sleep,
-  });
+  await removeLeftStacks(
+    (id) => runner.jobs.has(id),
+    {
+      cwd: context.cwd,
+      env: context.env,
+      signal: runner.halt.signal,
+      sleep: context.sleep,
+    },
+    context.output.err,
+  );
   while (!runner.halt.signal.aborted) {
     if (!claimable(runner)) {
       await pause(runner, undefined);

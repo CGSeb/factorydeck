@@ -65,6 +65,7 @@ export class Job {
   readonly #abort = new AbortController();
   readonly #halt = new AbortController();
   readonly #finish = new AbortController();
+  readonly #stackCut = new AbortController();
   #reason: StopReason | undefined;
   #group: Group | undefined;
   #lastLine = 0;
@@ -98,7 +99,7 @@ export class Job {
     return `#${String(issue)} ${project.slug} (${shownKind(kind)})`;
   }
 
-  stop(reason: StopReason): void {
+  stop(reason: StopReason, leaving = false): void {
     if (reason === 'drop') {
       this.#reason = 'drop';
       this.#queue.clear();
@@ -106,6 +107,7 @@ export class Job {
     } else this.#reason ??= reason;
     if (reason === 'stopped' || reason === 'drop') this.#halt.abort();
     if (reason === 'stopped' && this.#finishing) this.#startDeadline();
+    if (reason === 'drop' && leaving) this.#startDeadline();
     this.#abort.abort();
     if (this.#group !== undefined)
       void stopGroup(this.#group, this.#deps.sleep);
@@ -122,7 +124,9 @@ export class Job {
     const deadline = new AbortController();
     this.#deadline = deadline;
     void this.#deps.sleep(STOP_DEADLINE_MS, deadline.signal).then(() => {
-      if (!deadline.signal.aborted) this.#finish.abort();
+      if (deadline.signal.aborted) return;
+      this.#finish.abort();
+      this.#stackCut.abort();
     });
   }
 
@@ -131,7 +135,8 @@ export class Job {
     const completion = sendableCompletion(await this.#execute());
     await this.#deps.startPush();
     if (this.#reason === 'drop') {
-      void this.#removeStack();
+      await this.#removeStack();
+      this.#deadline?.abort();
       return;
     }
     this.#deps.out(`${this.label}: ${endLine(completion)}`);
@@ -147,7 +152,12 @@ export class Job {
   async #removeStack(): Promise<void> {
     const removal = this.#stack;
     this.#stack = undefined;
-    await removeStack(removal, this.#finish.signal, this.label, this.#deps.err);
+    await removeStack(
+      removal,
+      this.#stackCut.signal,
+      this.label,
+      this.#deps.err,
+    );
   }
 
   #stopped(result: string | null): Completion | undefined {
