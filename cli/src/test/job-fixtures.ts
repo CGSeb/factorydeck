@@ -234,6 +234,13 @@ export function repoOf(t: JobTest, slug = SLUG): string {
   );
 }
 
+function withoutDockerHost(
+  env: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const { DOCKER_HOST: _host, ...rest } = env;
+  return rest;
+}
+
 export function jobTest(): JobTest {
   const t = new JobTest();
   beforeEach(async () => {
@@ -256,7 +263,7 @@ export function jobTest(): JobTest {
     t.context.now = t.clock.now;
     t.context.sleep = t.clock.sleep;
     t.context.env = {
-      ...t.context.env,
+      ...withoutDockerHost(t.context.env),
       ...gitEnv(),
       PATH: `${t.bin}:${process.env['PATH'] ?? ''}`,
       FAKE_DIR: t.fake,

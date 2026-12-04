@@ -40,7 +40,10 @@ export async function fakeContext(): Promise<FakeContext> {
     onStop: (stop) => {
       context.stopRunner = stop;
     },
-    env: { FACTORYDECK_CLI_HOME: home },
+    env: {
+      FACTORYDECK_CLI_HOME: home,
+      DOCKER_HOST: 'unix:///nonexistent/docker.sock',
+    },
     platform: 'darwin',
     homedir: root,
     cwd: root,

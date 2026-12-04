@@ -2,10 +2,14 @@ import { chmod, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const FAKE_DOCKER = [
+  'if [ -f "$FAKE_DIR/hang" ] && grep -qxF -- "$*" "$FAKE_DIR/hang"; then',
+  `  trap 'printf "%s\\n" "$*" >> "$FAKE_DIR/terms"' TERM`,
+  '  while true; do sleep 0.02; done',
+  'fi',
   'case "$*" in',
   '  info) [ -f "$FAKE_DIR/no-daemon" ] && exit 1; exit 0 ;;',
   '  "compose version") [ -f "$FAKE_DIR/no-compose" ] && exit 1; exit 0 ;;',
-  '  "compose ls -a --format json") cat "$FAKE_DIR/ls.json" 2>/dev/null || echo "[]" ;;',
+  '  "compose ls -a --format json") [ -f "$FAKE_DIR/ls.sh" ] && . "$FAKE_DIR/ls.sh"; cat "$FAKE_DIR/ls.json" 2>/dev/null || echo "[]" ;;',
   '  *" up -d --wait") pwd > "$FAKE_DIR/up-cwd.txt"; [ -f "$FAKE_DIR/up.sh" ] && . "$FAKE_DIR/up.sh" ;;',
   '  *" port db 5432") echo "0.0.0.0:49153" ;;',
   '  *" port cache 6379") echo "[::]:49154" ;;',
