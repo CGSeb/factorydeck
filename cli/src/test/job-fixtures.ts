@@ -16,7 +16,7 @@ import {
   startFakeServer,
 } from './fake-server.ts';
 import { BEAT, CLAIM, entry, saveServers } from './runner-fixtures.ts';
-import { fakeDocker } from './docker-fixtures.ts';
+import { WAIT_FOR, fakeDocker } from './docker-fixtures.ts';
 import { TestClock } from './test-clock.ts';
 
 export const REMOTE = 'git.example.test/acme/widgets';
@@ -116,7 +116,7 @@ export async function fakeAgent(
     `printf '%s\\n' "$@" > "$FAKE_DIR/args.txt"`,
     'pwd > "$FAKE_DIR/cwd.txt"',
     'env > "$FAKE_DIR/env.txt"',
-    'wait_for() { while [ ! -f "$FAKE_DIR/$1" ]; do sleep 0.02; done; }',
+    WAIT_FOR,
     body,
     '',
   ].join('\n');

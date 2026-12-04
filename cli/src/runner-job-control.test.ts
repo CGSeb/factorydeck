@@ -20,6 +20,7 @@ import {
   text,
   until,
 } from './test/job-fixtures.ts';
+import { HANG } from './test/docker-fixtures.ts';
 import { BEAT } from './test/runner-fixtures.ts';
 
 const t = jobTest();
@@ -144,7 +145,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     }).trim();
     await writeFile(
       path.join(t.bin, 'git'),
-      `#!/bin/sh\nif [ "$1" = fetch ]; then touch "$FAKE_DIR/fetching"; while true; do sleep 0.02; done; fi\nexec ${realGit} "$@"\n`,
+      `#!/bin/sh\nif [ "$1" = fetch ]; then touch "$FAKE_DIR/fetching"; ${HANG}; fi\nexec ${realGit} "$@"\n`,
     );
     await chmod(path.join(t.bin, 'git'), 0o755);
     claims(t, [RUN]);

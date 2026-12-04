@@ -1,10 +1,15 @@
 import { chmod, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+/** A test removes `$FAKE_DIR` when it ends: every fake program that waits must end then, or it outlives the tests. */
+export const WAIT_FOR =
+  'wait_for() { while [ ! -f "$FAKE_DIR/$1" ]; do [ -d "$FAKE_DIR" ] || exit 1; sleep 0.02; done; }';
+export const HANG = 'while [ -d "$FAKE_DIR" ]; do sleep 0.02; done; exit 1';
+
 export const FAKE_DOCKER = [
   'if [ -f "$FAKE_DIR/hang" ] && grep -qxF -- "$*" "$FAKE_DIR/hang"; then',
   `  trap 'printf "%s\\n" "$*" >> "$FAKE_DIR/terms"' TERM`,
-  '  while true; do sleep 0.02; done',
+  `  ${HANG}`,
   'fi',
   'case "$*" in',
   '  info) [ -f "$FAKE_DIR/no-daemon" ] && exit 1; exit 0 ;;',
@@ -28,7 +33,7 @@ export async function fakeDocker(
   const script = [
     '#!/bin/sh',
     'printf \'%s\\n\' "$*" >> "$FAKE_DIR/docker.log"',
-    'wait_for() { while [ ! -f "$FAKE_DIR/$1" ]; do sleep 0.02; done; }',
+    WAIT_FOR,
     body,
     '',
   ].join('\n');

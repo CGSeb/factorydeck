@@ -19,7 +19,7 @@ let bin = '';
 let pidFile = '';
 
 async function hangingDocker(): Promise<void> {
-  const script = `#!/bin/sh\necho $$ > "${pidFile}"\nwhile true; do sleep 0.02; done\n`;
+  const script = `#!/bin/sh\necho $$ > "${pidFile}"\nwhile [ -d "${root}" ]; do sleep 0.02; done\n`;
   await writeFile(path.join(bin, 'docker'), script);
   await chmod(path.join(bin, 'docker'), 0o755);
 }
