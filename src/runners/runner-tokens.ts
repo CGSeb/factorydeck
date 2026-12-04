@@ -6,27 +6,20 @@ import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import { account, runner, runnerToken } from '../db/schema.ts';
 import { RUNNER_TOKEN_PREFIX } from './runner-name.ts';
+import type { RunnerTokenItem } from './runner-token-types.ts';
 import { ONLINE_SECONDS } from './types.ts';
 
 const TOKEN_BYTES = 32;
 const LAST_USE_STEP_MS = 60 * 1000;
-const MAX_NAME = 60;
+export {
+  RUNNER_TOKEN_NAME_ERROR,
+  type RunnerTokenItem,
+  type RunnerTokensResponse,
+  runnerTokenName,
+} from './runner-token-types.ts';
+
 const UNIQUE_VIOLATION = '23505';
 export const RUNNER_TOKEN_NOT_FOUND = 'Runner token not found';
-export const RUNNER_TOKEN_NAME_ERROR = 'Name must be 1 to 60 characters';
-
-export interface RunnerTokenItem {
-  id: number;
-  name: string;
-  createdBy: { id: number; name: string };
-  createdAt: string;
-  lastUsedAt: string | null;
-  runners: number;
-}
-
-export type RunnerTokensResponse =
-  | { status: 'ok'; tokens: RunnerTokenItem[] }
-  | { status: 'unreachable'; refreshSeconds: number };
 
 export interface TokenSignedIn {
   account: Account;
@@ -43,14 +36,6 @@ export interface RunnerTokens {
   create: (accountId: number, name: string) => Promise<CreatedToken>;
   remove: (id: number) => Promise<boolean>;
   authenticate: (token: string) => Promise<TokenSignedIn | undefined>;
-}
-
-export function runnerTokenName(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const name = value.trim();
-  const length = Array.from(name).length;
-  if (length < 1 || length > MAX_NAME || name.includes('\0')) return undefined;
-  return name;
 }
 
 export function takenMessage(name: string): string {

@@ -47,6 +47,11 @@ import {
   runEventsLoader,
 } from './job-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
+import {
+  runnerTokenCreator,
+  runnerTokenRevoker,
+  runnerTokensLoader,
+} from './runner-tokens-api.ts';
 import { sessionLoader, sessionsLoader } from './sessions-api.ts';
 import { sidebarLoader } from './sidebar-api.ts';
 import { skillLoader, skillsLoader } from './skills-api.ts';
@@ -156,6 +161,11 @@ const pullRequests = {
 };
 const loadRunners = runnersLoader(gate.fetch);
 const removeRunner = runnerRemover(gate.fetch);
+const runnerTokens = {
+  loadTokens: runnerTokensLoader(gate.fetch),
+  createToken: runnerTokenCreator(gate.fetch),
+  revokeToken: runnerTokenRevoker(gate.fetch),
+};
 const root = document.querySelector('#root');
 if (root) {
   const app = (
@@ -221,6 +231,7 @@ if (root) {
       rerunJob={rerunJob}
       loadRunners={loadRunners}
       removeRunner={removeRunner}
+      runnerTokens={runnerTokens}
       signIn={signIn}
       readCliLogin={readCliLogin}
       decideCliLogin={decideCliLogin}

@@ -13,6 +13,7 @@ import {
   removable,
   slotsText,
 } from './runners-view.ts';
+import { tokenAccount } from './runner-tokens-view.ts';
 import './invitations.css';
 import './runners.css';
 
@@ -71,7 +72,7 @@ function RunnerRow({
   return (
     <tr>
       <th scope="row">{runner.name}</th>
-      <td>{runner.account.name}</td>
+      <td>{tokenAccount(runner.account, runner.runnerToken)}</td>
       <StateCell runner={runner} now={now} />
       <td>
         <span className="fd-runner-pills">

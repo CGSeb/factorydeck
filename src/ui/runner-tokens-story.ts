@@ -1,0 +1,70 @@
+import { fn, within } from 'storybook/test';
+import type {
+  LoadRunnerTokens,
+  RunnerTokensView,
+} from './runner-tokens-api.ts';
+import {
+  createAnswer,
+  createdToken,
+  revokeAnswer,
+  someTokens,
+  tokensLoaderOf,
+  tokensResponse,
+} from './runner-tokens-fixtures.ts';
+import type { RunnerTokensSources } from './RunnerTokensSection.tsx';
+import { someRunners } from './runners-fixtures.ts';
+
+export function tokenSources(
+  loadTokens: LoadRunnerTokens = tokensLoaderOf(tokensResponse(someTokens)),
+): RunnerTokensSources {
+  return {
+    loadTokens: fn(loadTokens),
+    createToken: fn(createAnswer(createdToken())),
+    revokeToken: fn(revokeAnswer({ status: 'removed' })),
+  };
+}
+
+export function answers(
+  ...views: (RunnerTokensView | undefined)[]
+): LoadRunnerTokens {
+  let call = 0;
+  return () => {
+    const view = views[Math.min(call, views.length - 1)];
+    call += 1;
+    return Promise.resolve(view);
+  };
+}
+
+export const FAST = {
+  status: 'ok',
+  refreshSeconds: 0.05,
+  runners: someRunners,
+} as const;
+
+export async function section(
+  canvasElement: HTMLElement,
+): Promise<HTMLElement> {
+  const heading = await within(canvasElement).findByRole('heading', {
+    level: 2,
+    name: 'Runner tokens',
+  });
+  return heading.closest<HTMLElement>('.fd-runner-tokens') ?? canvasElement;
+}
+
+export function hasSection(canvasElement: HTMLElement): boolean {
+  return (
+    within(canvasElement).queryByRole('heading', {
+      level: 2,
+      name: 'Runner tokens',
+    }) !== null
+  );
+}
+
+export function tokenNames(canvasElement: HTMLElement): string[] {
+  const table = within(canvasElement).queryByRole('table', {
+    name: 'Runner tokens',
+  });
+  return [...(table?.querySelectorAll('tbody th') ?? [])].map(
+    (cell) => cell.textContent,
+  );
+}

@@ -1,14 +1,9 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react';
-import type {
-  LoadRunners,
-  RemoveRunner,
-  RunnerItem,
-  RunnersView,
-} from './runners-api.ts';
+import type { LoadRunners, RemoveOutcome, RunnersView } from './runners-api.ts';
 import { useRefreshing } from './skills-api.ts';
 
-export interface Confirming {
-  runner: RunnerItem;
+export interface Confirming<T> {
+  item: T;
   busy: boolean;
   error?: string | undefined;
 }
@@ -16,6 +11,7 @@ export interface Confirming {
 export function useRunners(load: LoadRunners): {
   view: RunnersView | undefined;
   removed: (id: number) => void;
+  reload: () => void;
 } {
   const [version, setVersion] = useState(0);
   const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
@@ -31,40 +27,43 @@ export function useRunners(load: LoadRunners): {
     setGone((previous) => new Set([...previous, id]));
     setVersion((previous) => previous + 1);
   }, []);
-  return { view, removed };
+  const reload = useCallback(() => {
+    setVersion((previous) => previous + 1);
+  }, []);
+  return { view, removed, reload };
 }
 
-export function useRemove(
-  remove: RemoveRunner,
-  onRemoved: (runner: RunnerItem) => void,
+export function useRemove<T extends { id: number }>(
+  remove: (id: number) => Promise<RemoveOutcome>,
+  onRemoved: (item: T) => void,
 ): {
-  confirming: Confirming | undefined;
-  ask: (runner: RunnerItem) => void;
+  confirming: Confirming<T> | undefined;
+  ask: (item: T) => void;
   cancel: () => void;
   confirm: () => void;
 } {
-  const [confirming, setConfirming] = useState<Confirming>();
-  async function run(runner: RunnerItem): Promise<void> {
-    setConfirming({ runner, busy: true });
-    const outcome = await remove(runner.id);
+  const [confirming, setConfirming] = useState<Confirming<T>>();
+  async function run(item: T): Promise<void> {
+    setConfirming({ item, busy: true });
+    const outcome = await remove(item.id);
     if (outcome.status === 'removed') {
-      onRemoved(runner);
+      onRemoved(item);
       setConfirming(undefined);
       return;
     }
-    setConfirming({ runner, busy: false, error: outcome.message });
+    setConfirming({ item, busy: false, error: outcome.message });
   }
   return {
     confirming,
-    ask: (runner) => {
-      setConfirming({ runner, busy: false });
+    ask: (item) => {
+      setConfirming({ item, busy: false });
     },
     cancel: () => {
       setConfirming(undefined);
     },
     confirm: () => {
       if (confirming !== undefined && !confirming.busy) {
-        void run(confirming.runner);
+        void run(confirming.item);
       }
     },
   };
@@ -72,15 +71,18 @@ export function useRemove(
 
 export function useRowButtonFocus(
   page: RefObject<HTMLElement | null>,
+  rows: RefObject<HTMLElement | null> = page,
 ): (index: number) => void {
   const [target, setTarget] = useState<number>();
   useEffect(() => {
     const root = page.current;
     if (target === undefined || root === null) return;
-    const rows = [...root.querySelectorAll<HTMLElement>('tbody tr')];
-    const row = rows[Math.min(target, rows.length - 1)];
+    const table = [
+      ...(rows.current ?? root).querySelectorAll<HTMLElement>('tbody tr'),
+    ];
+    const row = table[Math.min(target, table.length - 1)];
     (row?.querySelector<HTMLElement>('button') ?? root).focus();
     setTarget(undefined);
-  }, [target, page]);
+  }, [target, page, rows]);
   return setTarget;
 }

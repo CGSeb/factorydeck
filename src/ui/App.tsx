@@ -106,6 +106,7 @@ export interface AppProps
   rerunJob?: JobSources['rerunJob'];
   loadRunners?: RunnersSources['loadRunners'];
   removeRunner?: RunnersSources['removeRunner'];
+  runnerTokens?: RunnersSources['runnerTokens'];
   loadSidebar?: LoadSidebar | undefined;
   loadReport?: LoadReport | undefined;
   markReport?: LoadReport | undefined;
