@@ -32,12 +32,19 @@ function isAccount(value: unknown): value is RunnerItem['account'] {
   );
 }
 
+function isOwned(value: Record<string, unknown>): boolean {
+  return (
+    isAccount(value['account']) &&
+    (value['runnerToken'] === null || isAccount(value['runnerToken']))
+  );
+}
+
 function isRunner(value: unknown): value is RunnerItem {
   return (
     isRecord(value) &&
     typeof value['id'] === 'number' &&
     typeof value['name'] === 'string' &&
-    isAccount(value['account']) &&
+    isOwned(value) &&
     typeof value['online'] === 'boolean' &&
     typeof value['lastSeenAt'] === 'string' &&
     isTextList(value['agents']) &&

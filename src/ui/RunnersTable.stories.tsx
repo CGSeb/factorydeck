@@ -4,6 +4,7 @@ import {
   RUNNERS_NOW,
   agentlessRunner,
   restartedRunner,
+  tokenRunner,
 } from './runners-fixtures.ts';
 import { RunnersTable } from './RunnersTable.tsx';
 
@@ -41,5 +42,20 @@ export const ForADev: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole('columnheader')).toHaveLength(7);
     await expect(canvas.queryByRole('button')).toBeNull();
+  },
+};
+
+export const RunnerOfAToken: Story = {
+  name: 'Runner of a runner token',
+  args: { runners: [tokenRunner, restartedRunner], manager: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [tokenRow, connectionRow] = canvas.getAllByRole('row').slice(1);
+    await expect(
+      within(tokenRow ?? canvasElement).getByText('build-fleet (token)'),
+    ).toBeVisible();
+    await expect(
+      within(connectionRow ?? canvasElement).getByText('Grace'),
+    ).toBeVisible();
   },
 };

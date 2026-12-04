@@ -62,6 +62,10 @@ export const agentlessRunner = runner(5, 'spare-vm', {
   agents: [],
 });
 
+export const tokenRunner = runner(7, 'fleet-1', {
+  runnerToken: { id: 3, name: 'build-fleet' },
+});
+
 export const someRunners: RunnerItem[] = [
   onlineRunner,
   restartedRunner,

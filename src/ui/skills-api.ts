@@ -120,6 +120,7 @@ export function useRefreshing<T extends { refreshSeconds: number }>(
   key: string,
   load: () => Promise<T | undefined>,
   scope: string,
+  goOn?: (response: T) => boolean,
 ): T | undefined {
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -134,6 +135,7 @@ export function useRefreshing<T extends { refreshSeconds: number }>(
       const next = await load();
       if (!active) return;
       if (next !== undefined) setLoaded({ key, scope, response: next });
+      if (next !== undefined && goOn?.(next) === false) return;
       timer = setTimeout(
         () => void refresh(),
         (next?.refreshSeconds ?? RETRY_SECONDS) * 1000,
