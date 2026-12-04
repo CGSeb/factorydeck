@@ -161,7 +161,7 @@ describe('factorydeck runner start: how a run ends', () => {
         `^Could not update ${REMOTE.replaceAll('.', '\\.')}: fatal: .+`,
       ),
     );
-    expect(await readdir(path.dirname(repoOf(t)))).toEqual([]);
+    expect(await readdir(path.dirname(repoOf(t)))).toEqual(['clones.json']);
   });
 
   it('fails a run whose project folder cannot be made, and goes on', async () => {
@@ -190,7 +190,10 @@ describe('factorydeck runner start: how a run ends', () => {
     expect(((await completed(t)) as { outcome: string }).outcome).toBe(
       'succeeded',
     );
-    expect(await readdir(path.dirname(repoOf(t)))).toEqual(['repo']);
+    expect(await readdir(path.dirname(repoOf(t)))).toEqual([
+      'clones.json',
+      'repo',
+    ]);
   });
 
   it('fails a run whose repo folder is not a clone, deleting nothing', async () => {

@@ -15,14 +15,10 @@ import {
 } from './job-ends.ts';
 import { type Group, type Sleep, stopGroup } from './process-group.ts';
 import { type Completion, type Link, sendCompletion } from './run-api.ts';
+import type { Clone, ClonePool } from './clones.ts';
 import { prepareStack, removeStack } from './job-stack.ts';
 import type { Removal } from './stack.ts';
-import {
-  type Workspace,
-  isSafeSlug,
-  updateClone,
-  workspaceOf,
-} from './workspace.ts';
+import { type Workspace, isSafeSlug, updateClone } from './workspace.ts';
 
 export const IDLE_MS = 30 * 60 * 1000;
 export const STOP_DEADLINE_MS = 10_000;
@@ -48,6 +44,7 @@ export interface JobDeps {
   env: Record<string, string | undefined>;
   homedir: string;
   cliHome: string;
+  clones: ClonePool;
   now: () => number;
   sleep: Sleep;
   startPush: () => Promise<void>;
@@ -73,6 +70,7 @@ export class Job {
   #finishing = false;
   #deadline: AbortController | undefined;
   #stack: Removal | undefined;
+  #clone: Clone | undefined;
 
   constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
@@ -131,6 +129,16 @@ export class Job {
   }
 
   async #main(): Promise<void> {
+    try {
+      await this.#serve();
+    } finally {
+      if (this.#clone !== undefined) {
+        this.#deps.clones.release(this.run.project.slug, this.#clone);
+      }
+    }
+  }
+
+  async #serve(): Promise<void> {
     this.#deps.out(`${this.label}: started`);
     const completion = sendableCompletion(await this.#execute());
     await this.#deps.startPush();
@@ -179,11 +187,20 @@ export class Job {
         `Could not update ${project.remote}: ${project.slug} is not a project slug`,
       );
     }
-    const workspace = workspaceOf(
-      this.#deps.cliHome,
-      this.#deps.origin,
-      project.slug,
+    const clone = await this.#deps.clones.take(
+      {
+        home: this.#deps.cliHome,
+        origin: this.#deps.origin,
+        slug: project.slug,
+      },
+      this.run.issue,
+      this.#deps.now(),
     );
+    if (clone === undefined) {
+      return failed(`Could not update ${project.remote}: no free clone`);
+    }
+    this.#clone = clone;
+    const { workspace } = clone;
     const update = await updateClone(workspace, project.remote, project.slug, {
       env: this.#deps.env,
       signal: this.#abort.signal,

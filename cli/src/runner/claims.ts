@@ -42,11 +42,6 @@ function claimable(runner: Runner): boolean {
   );
 }
 
-function excluded(runner: Runner): string[] {
-  const slugs = [...runner.jobs.values()].map((job) => job.run.project.slug);
-  return [...new Set(slugs)];
-}
-
 function claim(runner: Runner): Promise<Answer> {
   const { context } = runner;
   return request(
@@ -57,7 +52,7 @@ function claim(runner: Runner): Promise<Answer> {
       token: runner.login.token,
       runner: runner.login.runnerName,
       signal: runner.halt.signal,
-      body: { instance: runner.instance, exclude: excluded(runner) },
+      body: { instance: runner.instance },
     },
   );
 }

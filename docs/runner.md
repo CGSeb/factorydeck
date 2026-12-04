@@ -91,7 +91,7 @@ done
 
 Never copy a volume that holds a `factorydeck login`: two containers would share one CLI connection. Renaming a folder gives its runner new, empty volumes.
 
-To run several jobs at once in one runner instead, give it slots: `FACTORYDECK_RUNNER_SLOTS=2` in its `.env`.
+To run several jobs at once in one runner instead, give it slots: `FACTORYDECK_RUNNER_SLOTS=2` in its `.env`. Jobs of one project may run at once, each in a clone of its own (`repo`, `slot-2/repo`, and so on, under the project's folder in `runner-home`; the runner never deletes them, so a project takes disk space for as many clones as the slots it has used). A project whose checks use a server set in the runner's environment (no test stack) then shares it between those jobs: give it a test stack, or run the runner with `--slots 1`.
 
 ## Upgrading
 

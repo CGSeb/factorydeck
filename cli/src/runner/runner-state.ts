@@ -2,6 +2,7 @@ import type { Context } from '../context.ts';
 import { cliHome } from '../home.ts';
 import { startPush } from '../push/background.ts';
 import { runnerTokenEnv, runnerTokenRefused } from '../runner-token.ts';
+import type { ClonePool } from './clones.ts';
 import { type ClaimedRun, Job } from './job.ts';
 import type { RunnerOptions } from './options.ts';
 
@@ -28,6 +29,7 @@ export interface Runner {
   wake: AbortController;
   woken: boolean;
   shown: Set<string>;
+  clones: ClonePool;
 }
 
 export function untilAborted(signal: AbortSignal): Promise<void> {
@@ -85,6 +87,7 @@ export function startJob(runner: Runner, run: ClaimedRun): void {
     env: agentEnv(runner),
     homedir: context.homedir,
     cliHome: cliHome(context),
+    clones: runner.clones,
     now: context.now,
     sleep: context.sleep,
     startPush: () => startPush(runner.origin, context),

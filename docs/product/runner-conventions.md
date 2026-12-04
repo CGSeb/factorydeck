@@ -33,7 +33,7 @@ Every command exits 0 on success, 1 on a failure, 2 on a usage error (an argumen
 | Runner stop (Ctrl-C, `SIGTERM`, `SIGHUP`)                       | each agent is stopped, events are sent, each request is tried once within 10 seconds | each run, `failed` with `The runner was stopped` |
 | Second signal                                                   | the runner exits 130 at once, after `SIGTERM` to every group                         | nothing                                          |
 
-A run's slot stays taken until its end is done: its completion accepted or given up. The runner claims again at once when a slot is freed, otherwise every 5 seconds.
+A run's slot stays taken until its end is done: its completion accepted or given up. The runner claims again at once when a slot is freed, otherwise every 5 seconds. A slot also holds the clone its run works in (see [Workspace](runners.md#how-a-runner-runs-a-job)): jobs of one project run at the same time, each in its own clone, and the clone is free again when the slot is.
 
 ## Failure reasons and printed lines
 
