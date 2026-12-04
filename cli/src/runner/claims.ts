@@ -6,6 +6,7 @@ import {
   type Runner,
   cannotReach,
   haltRunner,
+  refusedLogin,
   showOnce,
   startJob,
   untilAborted,
@@ -52,7 +53,8 @@ function claim(runner: Runner): Promise<Answer> {
     `${runner.origin}${CLAIM_PATH}`,
     {
       method: 'POST',
-      token: runner.entry.token,
+      token: runner.login.token,
+      runner: runner.login.runnerName,
       signal: runner.halt.signal,
       body: { instance: runner.instance, exclude: excluded(runner) },
     },
@@ -69,7 +71,7 @@ function claimedRun(body: unknown): ClaimedRun | undefined {
 function refusal(runner: Runner, status: number, body: unknown): void {
   const error = errorOf(body);
   if (status === 401) {
-    haltRunner(runner, `Run factorydeck login ${runner.origin}`);
+    haltRunner(runner, refusedLogin(runner));
   } else if (status === 409 && error === RESTARTED_ELSEWHERE) {
     haltRunner(runner, RESTARTED_ELSEWHERE);
   } else if (status === 409 && error === SEND_HEARTBEAT_FIRST) {

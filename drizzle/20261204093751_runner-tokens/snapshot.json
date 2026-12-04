@@ -1,0 +1,485 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b0e2be22-2241-4880-b45a-44ef80b2d06d",
+  "prevIds": [
+    "68efb9da-46e7-4b53-9372-94adf4e15cb9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "runner_token"
+      ],
+      "writes": [
+        "s|tbl|public.runner_token",
+        "n|tbl|public.runner_token",
+        "e|tbl|public.runner_token",
+        "n|rel|public.runner_token",
+        "n|type|public.runner_token",
+        "n|rel|public.runner_token_pkey",
+        "n|rel|public.runner_token_hash_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "runner",
+        "token_id"
+      ],
+      "writes": [
+        "s|col|public.runner.token_id",
+        "n|col|public.runner.token_id",
+        "e|col|public.runner.token_id"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "runner",
+        "connection_id"
+      ],
+      "writes": [
+        "s|colprop|public.runner.connection_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public",
+        "n|col|public.runner.connection_id"
+      ],
+      "sqlHash": "f3d2022c0df78d45"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runner",
+        "runner_token_name_unique_per_token"
+      ],
+      "writes": [
+        "s|idx|public.runner_token_name_unique_per_token",
+        "n|idx|public.runner_token_name_unique_per_token",
+        "e|idx|public.runner_token_name_unique_per_token",
+        "n|rel|public.runner_token_name_unique_per_token"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public",
+        "n|col|public.runner.token_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runner_token",
+        "runner_token_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.runner_token_name_unique",
+        "n|idx|public.runner_token_name_unique",
+        "e|idx|public.runner_token_name_unique",
+        "n|rel|public.runner_token_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.runner_token",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "runner_token",
+        "runner_token_created_by_index"
+      ],
+      "writes": [
+        "s|idx|public.runner_token_created_by_index",
+        "n|idx|public.runner_token_created_by_index",
+        "e|idx|public.runner_token_created_by_index",
+        "n|rel|public.runner_token_created_by_index"
+      ],
+      "reads": [
+        "n|tbl|public.runner_token",
+        "n|sch|public",
+        "n|col|public.runner_token.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runner"
+      ],
+      "writes": [
+        "s|fk|public.runner.runner_token_id_runner_token_id_fkey",
+        "n|fk|public.runner.runner_token_id_runner_token_id_fkey",
+        "e|fk|public.runner.runner_token_id_runner_token_id_fkey",
+        "n|con|public.runner.runner_token_id_runner_token_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public",
+        "n|tbl|public.runner_token",
+        "n|sch|public",
+        "n|col|public.runner.token_id",
+        "n|col|public.runner_token.id",
+        "e|uniqueness|public.runner_token.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runner_token"
+      ],
+      "writes": [
+        "s|fk|public.runner_token.runner_token_created_by_account_id_fkey",
+        "n|fk|public.runner_token.runner_token_created_by_account_id_fkey",
+        "e|fk|public.runner_token.runner_token_created_by_account_id_fkey",
+        "n|con|public.runner_token.runner_token_created_by_account_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runner_token",
+        "n|sch|public",
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.runner_token.created_by",
+        "n|col|public.account.id",
+        "e|uniqueness|public.account.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "runner"
+      ],
+      "writes": [
+        "s|ck|public.runner.runner_owner_check",
+        "n|ck|public.runner.runner_owner_check",
+        "e|ck|public.runner.runner_owner_check",
+        "n|con|public.runner.runner_owner_check"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public",
+        "n|col|public.runner.connection_id",
+        "n|col|public.runner.token_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "runner_token",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner",
+        "name": "token_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "id",
+        "type": "bigserial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "created_by",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "last_used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner",
+        "name": "runner_token_name_unique_per_token",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"token_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_created_by_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner",
+        "name": "runner_token_id_runner_token_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "token_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "runner_token",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_created_by_account_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "account",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner",
+        "name": "runner_owner_check",
+        "value": "(\"connection_id\" is null) <> (\"token_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner_token",
+        "name": "runner_token_name_check",
+        "value": "char_length(\"name\") between 1 and 60",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"runner\",\"connection_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

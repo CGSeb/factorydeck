@@ -31,7 +31,9 @@ import { type ProjectSource, projectRoutes } from './project-routes.ts';
 import { type ResetSource, resetRoutes } from './reset-routes.ts';
 import { type RoleSource, roleRoutes } from './role-routes.ts';
 import type { RunnerSource } from '../runners/list.ts';
+import type { RunnerTokens } from '../runners/runner-tokens.ts';
 import { runnerListRoutes } from './runner-list-routes.ts';
+import { runnerTokenRoutes } from './runner-token-routes.ts';
 import { type SessionSource, sessionRoutes } from './session-routes.ts';
 import { type SidebarSource, sidebarRoutes } from './sidebar-routes.ts';
 import { type SkillSource, skillRoutes } from './skill-routes.ts';
@@ -64,6 +66,7 @@ export interface AppOptions {
   admin?: AdminSource | undefined;
   cli?: CliSource | undefined;
   runners?: RunnerSource | undefined;
+  runnerTokens?: RunnerTokens | undefined;
   jobs?: JobStore | undefined;
   answers?: AnswerSource | undefined;
   pullRequests?: PullRequestSource | undefined;
@@ -93,6 +96,25 @@ function mountAccounts(
   app.route('/api/admin', adminRoutes(options.admin, context));
 }
 
+function mountRunners(
+  app: Hono<AuthEnv>,
+  options: AppOptions,
+  context: ApiContext,
+): void {
+  if (options.runners !== undefined) {
+    app.route('/api/runners', runnerListRoutes(options.runners, context));
+  }
+  if (options.runnerTokens !== undefined) {
+    app.route(
+      '/api/runner-tokens',
+      runnerTokenRoutes(options.runnerTokens, context),
+    );
+  }
+  if (options.jobs !== undefined) {
+    app.route('/api/jobs', jobRoutes(options.jobs, context));
+  }
+}
+
 function mountSections(
   app: Hono<AuthEnv>,
   options: AppOptions,
@@ -119,12 +141,7 @@ function mountSections(
   if (options.sidebar !== undefined) {
     app.route('/api/sidebar', sidebarRoutes(options.sidebar, context));
   }
-  if (options.runners !== undefined) {
-    app.route('/api/runners', runnerListRoutes(options.runners, context));
-  }
-  if (options.jobs !== undefined) {
-    app.route('/api/jobs', jobRoutes(options.jobs, context));
-  }
+  mountRunners(app, options, context);
   mountAccounts(app, options, context);
 }
 

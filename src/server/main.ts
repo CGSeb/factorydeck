@@ -18,6 +18,7 @@ import { pullRequestSource } from '../features/pull-requests.ts';
 import { leaseSweep, SWEEP_INTERVAL_MS } from '../runners/lease.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
+import { runnerTokens } from '../runners/runner-tokens.ts';
 import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
 import { listBugs } from '../bugs/query.ts';
@@ -164,6 +165,7 @@ function accountSources(
       offsets: (fileKeys) => readOffsets(db, fileKeys),
       runners: runnerHeartbeats(db),
       runnerRuns: runnerRuns(db),
+      runnerTokens: runnerTokens(db),
     },
   };
 }
@@ -284,6 +286,7 @@ async function main(): Promise<void> {
     stats: statsSource(db, rules),
     sidebar: { ready: (project) => readyCounts(db, project) },
     runners: runnerList(db),
+    runnerTokens: runnerTokens(db),
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
     ...accountSources(db, env),
   });

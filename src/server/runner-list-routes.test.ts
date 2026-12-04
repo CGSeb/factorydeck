@@ -31,6 +31,7 @@ describe('GET /api/runners', () => {
             id,
             name: 'build-box',
             account: { id: t.adaId, name: 'Ada' },
+            runnerToken: null,
             online: true,
             lastSeenAt: START.toISOString(),
             agents: ['claude-code', 'codex'],

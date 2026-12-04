@@ -1,6 +1,6 @@
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { PARSER_VERSION } from '../cli-ingest/batch.ts';
-import type { CliConnections, CliSignedIn } from '../cli-login/connections.ts';
+import type { CliConnections } from '../cli-login/connections.ts';
 import {
   LOGIN_LIFETIME_MS,
   POLL_INTERVAL_MS,
@@ -8,8 +8,16 @@ import {
   formatUserCode,
 } from '../cli-login/pending.ts';
 import type { RunnerRuns } from '../runners/protocol.ts';
+import {
+  RUNNER_HEADER,
+  RUNNER_TOKEN_PREFIX,
+  runnerNameOf,
+} from '../runners/runner-name.ts';
+import type { RunnerOwner } from '../runners/runner-owner.ts';
+import type { RunnerTokens } from '../runners/runner-tokens.ts';
 import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
+import { type CliCaller, meOf } from './cli-caller.ts';
 import { RUN_LOGIN, jsonObject } from './cli-body.ts';
 import { overHttps } from './auth-routes.ts';
 import {
@@ -28,10 +36,11 @@ export interface CliSource {
   offsets?: ReadOffsets | undefined;
   runners?: RecordHeartbeat | undefined;
   runnerRuns?: RunnerRuns | undefined;
+  runnerTokens?: Pick<RunnerTokens, 'authenticate'> | undefined;
 }
 
 export interface CliEnv {
-  Variables: { cli: CliSignedIn };
+  Variables: { cli: CliCaller; owner: RunnerOwner };
 }
 
 export { RUN_LOGIN };
@@ -45,6 +54,15 @@ const OPEN_CLI_ROUTES = new Set([
   'POST /api/cli/login',
   'POST /api/cli/login/poll',
 ]);
+const RUNNER_TOKEN_ROUTES = new Set([
+  'GET /api/cli/me',
+  'GET /api/cli/version',
+  'POST /api/cli/ingest',
+  'POST /api/cli/ingest/offsets',
+]);
+const RUNNER_PATH_PREFIX = '/api/cli/runner/';
+export const RUNNER_TOKENS_ONLY_RUN = 'Runner tokens only run runners';
+export const RUNNER_NAME_REQUIRED = 'Runner name is required';
 
 function machineError(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -68,18 +86,69 @@ export function bearerToken(c: Context): string | undefined {
   return BEARER.exec(c.req.header('authorization') ?? '')?.groups?.['token'];
 }
 
+function runnerTokenAllows(c: Context): boolean {
+  const method = c.req.method === 'HEAD' ? 'GET' : c.req.method;
+  return (
+    RUNNER_TOKEN_ROUTES.has(`${method} ${c.req.path}`) ||
+    c.req.path.startsWith(RUNNER_PATH_PREFIX)
+  );
+}
+
+async function callerOf(
+  c: Context,
+  { connections, runnerTokens }: CliSource,
+): Promise<CliCaller | undefined> {
+  const token = bearerToken(c);
+  if (token?.startsWith(RUNNER_TOKEN_PREFIX) === true) {
+    const signedIn = await runnerTokens?.authenticate(token);
+    if (signedIn === undefined) return undefined;
+    const runnerName = runnerNameOf(c.req.header(RUNNER_HEADER));
+    return { kind: 'runner-token', runnerName, ...signedIn };
+  }
+  const signedIn = await connections.authenticate(token);
+  return signedIn === undefined
+    ? undefined
+    : { kind: 'connection', ...signedIn };
+}
+
 function bearerGuard(
-  connections: CliConnections,
+  source: CliSource,
   { fromDatabase }: ApiContext,
 ): MiddlewareHandler<CliEnv> {
   return async (c, next) => {
     if (OPEN_CLI_ROUTES.has(`${c.req.method} ${c.req.path}`)) return next();
     const signedIn = await fromDatabase(async () => ({
-      cli: await connections.authenticate(bearerToken(c)),
+      cli: await callerOf(c, source),
     }));
     if ('status' in signedIn) return c.json(signedIn, 503);
-    if (signedIn.cli === undefined) return c.json({ error: RUN_LOGIN }, 401);
-    c.set('cli', signedIn.cli);
+    const { cli } = signedIn;
+    if (cli === undefined) return c.json({ error: RUN_LOGIN }, 401);
+    if (cli.kind === 'runner-token' && !runnerTokenAllows(c)) {
+      return c.json({ error: RUNNER_TOKENS_ONLY_RUN }, 403);
+    }
+    if (
+      cli.kind === 'runner-token' &&
+      cli.runnerName === undefined &&
+      c.req.header(RUNNER_HEADER) !== undefined
+    ) {
+      return c.json({ error: RUNNER_NAME_REQUIRED, field: RUNNER_HEADER }, 400);
+    }
+    c.set('cli', cli);
+    return next();
+  };
+}
+
+function runnerOwnerGuard(): MiddlewareHandler<CliEnv> {
+  return async (c, next) => {
+    const cli = c.get('cli');
+    if (cli.kind === 'connection') {
+      c.set('owner', { connectionId: cli.connectionId });
+      return next();
+    }
+    if (cli.runnerName === undefined) {
+      return c.json({ error: RUNNER_NAME_REQUIRED, field: RUNNER_HEADER }, 400);
+    }
+    c.set('owner', { tokenId: cli.tokenId, name: cli.runnerName });
     return next();
   };
 }
@@ -146,7 +215,8 @@ export function cliRoutes(
   context: ApiContext,
 ): Hono<CliEnv> {
   const routes = new Hono<CliEnv>();
-  routes.use('*', bearerGuard(source.connections, context));
+  routes.use('*', bearerGuard(source, context));
+  routes.use('/runner/*', runnerOwnerGuard());
   loginRoutes(routes, source, context);
   if (source.ingest !== undefined) ingestRoute(routes, source.ingest, context);
   if (source.offsets !== undefined) {
@@ -159,14 +229,14 @@ export function cliRoutes(
     runnerRunRoutes(routes, source.runnerRuns, context);
   }
   routes.get('/version', (c) => c.json({ parserVersion: PARSER_VERSION }));
-  routes.get('/me', (c) => {
-    const { account, machine } = c.get('cli');
-    return c.json({ account, machine });
-  });
+  routes.get('/me', (c) => c.json(meOf(c.get('cli'))));
   routes.post('/logout', async (c) => {
-    const { connectionId } = c.get('cli');
+    const cli = c.get('cli');
+    if (cli.kind !== 'connection') {
+      return c.json({ error: RUNNER_TOKENS_ONLY_RUN }, 403);
+    }
     const result = await context.fromDatabase(() =>
-      source.connections.disconnect(connectionId),
+      source.connections.disconnect(cli.connectionId),
     );
     if (result !== undefined) return c.json(result, 503);
     return c.body(null, 204);

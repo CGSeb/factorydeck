@@ -1,7 +1,13 @@
-import { and, eq, exists, gt, isNull, lte, notExists, sql } from 'drizzle-orm';
-import { CONNECTION_LIFETIME_MS } from '../cli-login/connections.ts';
+import { and, eq, isNull, lte, notExists, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { account, cliConnection, jobRun, runner } from '../db/schema.ts';
+import {
+  account,
+  cliConnection,
+  jobRun,
+  runner,
+  runnerToken,
+} from '../db/schema.ts';
+import { runnerAlive } from './runner-owner.ts';
 import {
   ONLINE_SECONDS,
   type RunnerItem,
@@ -14,13 +20,6 @@ const REMOVE_ATTEMPTS = 3;
 export interface RunnerSource {
   list: () => Promise<RunnerItem[]>;
   remove: (id: number) => Promise<RunnerRemoval>;
-}
-
-function connectionAlive(at: Date) {
-  return gt(
-    cliConnection.lastUsedAt,
-    new Date(at.getTime() - CONNECTION_LIFETIME_MS),
-  );
 }
 
 const openRuns = sql<number>`(select count(*)::int from ${jobRun} where ${jobRun.runnerId} = ${runner.id} and ${jobRun.endedAt} is null)`;
@@ -40,6 +39,8 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       name: runner.name,
       accountId: account.id,
       accountName: account.name,
+      tokenId: runnerToken.id,
+      tokenName: runnerToken.name,
       lastSeenAt: runner.lastSeenAt,
       agents: runner.agents,
       labels: runner.labels,
@@ -48,16 +49,29 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       version: runner.version,
     })
     .from(runner)
-    .innerJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
-    .innerJoin(account, eq(account.id, cliConnection.accountId))
-    .where(connectionAlive(at));
+    .leftJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
+    .leftJoin(runnerToken, eq(runnerToken.id, runner.tokenId))
+    .innerJoin(
+      account,
+      eq(
+        account.id,
+        sql`coalesce(${cliConnection.accountId}, ${runnerToken.createdBy})`,
+      ),
+    )
+    .where(runnerAlive(at));
   return rows
-    .map(({ accountId, accountName, lastSeenAt, ...row }) => ({
-      ...row,
-      account: { id: accountId, name: accountName },
-      online: at.getTime() - lastSeenAt.getTime() < ONLINE_MS,
-      lastSeenAt: lastSeenAt.toISOString(),
-    }))
+    .map(
+      ({ accountId, accountName, tokenId, tokenName, lastSeenAt, ...row }) => ({
+        ...row,
+        account: { id: accountId, name: accountName },
+        runnerToken:
+          tokenId === null || tokenName === null
+            ? null
+            : { id: tokenId, name: tokenName },
+        online: at.getTime() - lastSeenAt.getTime() < ONLINE_MS,
+        lastSeenAt: lastSeenAt.toISOString(),
+      }),
+    )
     .sort(byPageOrder);
 }
 
@@ -84,17 +98,7 @@ async function deleteIdle(
               .from(jobRun)
               .where(and(eq(jobRun.runnerId, id), isNull(jobRun.endedAt))),
           ),
-          exists(
-            tx
-              .select({ id: cliConnection.id })
-              .from(cliConnection)
-              .where(
-                and(
-                  eq(cliConnection.id, runner.connectionId),
-                  connectionAlive(at),
-                ),
-              ),
-          ),
+          runnerAlive(at),
         ),
       )
       .returning({ id: runner.id });
@@ -114,8 +118,7 @@ async function refusalOf(
       busy: openRuns,
     })
     .from(runner)
-    .innerJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
-    .where(and(eq(runner.id, id), connectionAlive(at)));
+    .where(and(eq(runner.id, id), runnerAlive(at)));
   if (found === undefined) return { status: 'not-found' };
   if (at.getTime() - found.lastSeenAt.getTime() < ONLINE_MS) {
     return { status: 'online', name: found.name };

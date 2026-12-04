@@ -5,6 +5,7 @@ export interface RunnerItem {
   id: number;
   name: string;
   account: { id: number; name: string };
+  runnerToken: { id: number; name: string } | null;
   online: boolean;
   lastSeenAt: string;
   agents: string[];

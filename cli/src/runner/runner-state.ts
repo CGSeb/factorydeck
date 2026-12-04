@@ -1,13 +1,19 @@
 import type { Context } from '../context.ts';
-import type { ServerEntry } from '../credentials.ts';
 import { cliHome } from '../home.ts';
 import { startPush } from '../push/background.ts';
+import { runnerTokenEnv, runnerTokenRefused } from '../runner-token.ts';
 import { type ClaimedRun, Job } from './job.ts';
 import type { RunnerOptions } from './options.ts';
 
+export interface RunnerLogin {
+  token: string;
+  machine: string;
+  runnerName: string | undefined;
+}
+
 export interface Runner {
   origin: string;
-  entry: ServerEntry;
+  login: RunnerLogin;
   agents: string[];
   options: RunnerOptions;
   instance: string;
@@ -53,13 +59,30 @@ export function showOnce(runner: Runner, line: string): void {
   runner.context.output.err(line);
 }
 
+function agentEnv(runner: Runner): Record<string, string | undefined> {
+  const { env } = runner.context;
+  const { token, runnerName } = runner.login;
+  if (runnerName === undefined) return env;
+  return {
+    ...env,
+    ...runnerTokenEnv({ origin: runner.origin, token, name: runnerName }),
+  };
+}
+
+export function refusedLogin(runner: Runner): string {
+  return runner.login.runnerName === undefined
+    ? `Run factorydeck login ${runner.origin}`
+    : runnerTokenRefused(runner.origin);
+}
+
 export function startJob(runner: Runner, run: ClaimedRun): void {
   const { context } = runner;
   const job = new Job(run, {
     origin: runner.origin,
-    token: runner.entry.token,
+    token: runner.login.token,
+    runner: runner.login.runnerName,
     http: { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs },
-    env: context.env,
+    env: agentEnv(runner),
     homedir: context.homedir,
     cliHome: cliHome(context),
     now: context.now,

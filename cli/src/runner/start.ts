@@ -2,11 +2,12 @@ import { randomBytes } from 'node:crypto';
 import type { Context } from '../context.ts';
 import { type ServerEntry, readCredentials } from '../credentials.ts';
 import { credentialsPath } from '../home.ts';
+import { runnerTokenSetup, urlOrigin } from '../runner-token.ts';
 import { findAgents } from './agents.ts';
 import { claims } from './claims.ts';
 import { heartbeats } from './heartbeats.ts';
 import type { RunnerOptions } from './options.ts';
-import { type Runner, stopJobs } from './runner-state.ts';
+import { type Runner, type RunnerLogin, stopJobs } from './runner-state.ts';
 
 export { HEARTBEAT_PATH } from './heartbeats.ts';
 export const WINDOWS_REFUSAL =
@@ -16,7 +17,18 @@ export const RUNNER_WARNING =
 const INSTANCE_BYTES = 18;
 
 type Login =
-  { origin: string; entry: ServerEntry } | { code: number; lines: string[] };
+  { origin: string; login: RunnerLogin } | { code: number; lines: string[] };
+
+function storedLogin(origin: string, entry: ServerEntry): Login {
+  return {
+    origin,
+    login: {
+      token: entry.token,
+      machine: entry.machine,
+      runnerName: undefined,
+    },
+  };
+}
 
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -28,7 +40,7 @@ function loginOf(
 ): Login {
   if (only !== undefined) {
     const entry = servers[only];
-    if (entry !== undefined) return { origin: only, entry };
+    if (entry !== undefined) return storedLogin(only, entry);
     return {
       code: 1,
       lines: [`Not logged in to ${only}. Run factorydeck login ${only}.`],
@@ -38,7 +50,7 @@ function loginOf(
   const [origin] = origins;
   const entry = origin === undefined ? undefined : servers[origin];
   if (origin !== undefined && entry !== undefined && origins.length === 1) {
-    return { origin, entry };
+    return storedLogin(origin, entry);
   }
   if (origins.length === 0) {
     return { code: 1, lines: ['Not logged in. Run factorydeck login <url>.'] };
@@ -66,7 +78,7 @@ async function runUntilStopped(runner: Runner): Promise<number> {
 }
 
 function newRunner(
-  login: { origin: string; entry: ServerEntry },
+  login: { origin: string; login: RunnerLogin },
   found: { agents: string[]; options: RunnerOptions },
   context: Context,
   halt: AbortController,
@@ -89,6 +101,27 @@ function newRunner(
   };
 }
 
+async function chosenLogin(
+  only: string | undefined,
+  context: Context,
+): Promise<Login> {
+  const setup = runnerTokenSetup(context.env, context.hostname);
+  if (setup.kind === 'refused') return { code: 2, lines: [setup.message] };
+  const fromEnv =
+    only === undefined ? urlOrigin(context.env) : { origin: only };
+  if ('message' in fromEnv) return { code: 2, lines: [fromEnv.message] };
+  const target = fromEnv.origin;
+  if (setup.kind === 'token' && target === setup.origin) {
+    const { token, name } = setup;
+    return {
+      origin: setup.origin,
+      login: { token, machine: name, runnerName: name },
+    };
+  }
+  const { servers } = await readCredentials(credentialsPath(context));
+  return loginOf(target, servers);
+}
+
 export async function runnerStart(
   only: string | undefined,
   options: RunnerOptions,
@@ -100,12 +133,11 @@ export async function runnerStart(
   }
   const halt = new AbortController();
   context.onStop(() => halt.abort());
-  const { servers } = await readCredentials(credentialsPath(context));
+  const login = await chosenLogin(only, context);
   if (halt.signal.aborted) {
     context.output.out('Runner stopped.');
     return 0;
   }
-  const login = loginOf(only, servers);
   if ('code' in login) {
     for (const line of login.lines) context.output.err(line);
     return login.code;

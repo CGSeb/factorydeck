@@ -105,6 +105,8 @@ Last push: 2026-03-12 10:30, ok
 
 The line is the origin, the account's name and email, the machine name, and the result: `ok`, `token refused` (`401`), `unreachable` (no answer within 10 seconds, or `503`) or `unexpected answer (HTTP <n>)`. Columns are padded only on a terminal. The account and the machine come from the credentials file, so they show even when the server cannot be reached. `status` never rewrites the file: a refused token stays until `logout` or the next `login`.
 
+When the origin of `FACTORYDECK_URL` is reached through a [runner token](#runner-tokens) (`FACTORYDECK_RUNNER_TOKEN` is set and no login is stored for that origin), its line, sorted with the others, is `<origin>  runner token <token name>  <runner name>  ok`, with the token's name from `GET /api/cli/me` and the [runner name](#runner-tokens) it sends in `X-FactoryDeck-Runner`; when the server cannot be reached or refuses the token, it is `<origin>  runner token  <runner name>  <result>`, with the results above. A refused runner-token setup prints its message (see [Runner tokens](#runner-tokens)) on stderr and adds no line.
+
 - It exits with code 1 when a server is not `ok`, 0 otherwise.
 - With no token: `Not logged in. Run factorydeck login <url>.` (exit 0).
 - With `--server <url>`, it checks only that server, or prints `Not logged in to <origin>.` (exit 0).
@@ -130,7 +132,7 @@ dashboard:
 - A session of a [runner's clone](runners.md#how-a-runner-runs-a-job) (any folder under `<CLI home>/runner/<instance>/<project slug>/`, the worktrees beside `repo` included, gone or not) goes to the instance of that runner, whatever the project's `dashboard.url` says: the logged-in server whose origin gives that `<instance>` folder, with the remote of the clone's `repo`. The CLI home is also recognised through a symbolic link. As for any root, a clone whose `repo` has no `docs/agents/factory.yml` is skipped, and a gone `repo` keeps the remote of its last push on this machine (never pushed from here, its sessions are skipped). With no such login, or with several (`http://` and `https://` of one host and port), its sessions are skipped and sent nowhere else. A `dashboard.url` keeps naming the server of every other project of the machine.
 - `--server <url>` sends only the projects sent to that origin.
 
-**What is sent.** Each server gets its projects' sessions with its own token from `credentials.json`. Each thread carries the `origin` remote of its root, in the normalised form of [Remotes](projects.md#remotes) written `https://<host>/<path>`, so no user name or password leaves the machine; a root without `origin`, or whose `origin` is not a git remote, sends `null`. Nothing but the batch fields is sent.
+**What is sent.** Each server gets its projects' sessions with its own token from `credentials.json`. When `FACTORYDECK_RUNNER_TOKEN` is set and no login is stored for the origin of `FACTORYDECK_URL`, that origin gets them with the [runner token](#runner-tokens) instead, with the runner name in `X-FactoryDeck-Runner`, and counts as a logged-in server for the runner's clones; no other origin ever gets the token, so a project whose `dashboard.url` names another origin still needs a login there. A `401` on the runner token prints `Runner token refused by <origin>: create a new one on the Runners page.` instead of the line of the table below. A refused runner-token setup (`FACTORYDECK_URL` missing or invalid, or an invalid `FACTORYDECK_RUNNER_NAME`; see [Runner tokens](#runner-tokens)) prints its message on stderr, in `push.log` too, and the push goes on without the token. Each thread carries the `origin` remote of its root, in the normalised form of [Remotes](projects.md#remotes) written `https://<host>/<path>`, so no user name or password leaves the machine; a root without `origin`, or whose `origin` is not a git remote, sends `null`. Nothing but the batch fields is sent.
 
 **How.** For each server, sorted by origin:
 
@@ -275,11 +277,13 @@ Removes only the task of FactoryDeck and prints `Schedule removed.`, or `No sche
 
 ### factorydeck runner start [\<url\>]
 
-Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` that this machine can run coding agents, then takes the jobs of the queue and builds them with Claude Code in the foreground, as [How a runner runs a job](runners.md#how-a-runner-runs-a-job) describes. It uses the CLI login of that instance on this machine; `--server <url>` works as on the other commands.
+Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` that this machine can run coding agents, then takes the jobs of the queue and builds them with Claude Code in the foreground, as [How a runner runs a job](runners.md#how-a-runner-runs-a-job) describes. It uses the CLI login of that instance on this machine, or a [runner token](#runner-tokens); `--server <url>` works as on the other commands.
 
 > A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine.
 
-**Which instance.** Without `<url>` or `--server`, it uses the only instance of `credentials.json`. With none, it prints `Not logged in. Run factorydeck login <url>.` and exits 1; with several, it prints `Several instances: run factorydeck runner start <url>.`, then one origin per line, sorted, and exits 2. With a `<url>` this machine has no login for, it prints `Not logged in to <origin>. Run factorydeck login <origin>.` and exits 1. A `credentials.json` that cannot be read prints `Could not read <path>.` and exits 1. The login is read once, at start: a later `logout` or `login` on this machine is not picked up, and the next refused token stops the runner. The CLI reads no environment variable for the instance address; a container passes it as the `<url>` argument.
+**Which instance.** Without `<url>` or `--server`, it uses the only instance of `credentials.json`. With none, it prints `Not logged in. Run factorydeck login <url>.` and exits 1; with several, it prints `Several instances: run factorydeck runner start <url>.`, then one origin per line, sorted, and exits 2. With a `<url>` this machine has no login for, it prints `Not logged in to <origin>. Run factorydeck login <origin>.` and exits 1. A `credentials.json` that cannot be read prints `Could not read <path>.` and exits 1. The login is read once, at start: a later `logout` or `login` on this machine is not picked up, and the next refused token stops the runner. Without `<url>` or `--server`, a set `FACTORYDECK_URL` names the instance in their place (an invalid one prints `Invalid server URL: <value>. It needs http:// or https://.`, exit 2).
+
+**With a runner token.** When `FACTORYDECK_RUNNER_TOKEN` is set and the instance's origin is the one of `FACTORYDECK_URL`, the runner uses the token in place of the stored login for that origin, needs no `credentials.json` entry, and sends `X-FactoryDeck-Runner` with its runner name on every request; it prints that name in `Runner <name> connected to <origin>`. `FACTORYDECK_RUNNER_TOKEN` without `FACTORYDECK_URL` stops it with `Set FACTORYDECK_URL with FACTORYDECK_RUNNER_TOKEN.`, an invalid `FACTORYDECK_RUNNER_NAME` with `FACTORYDECK_RUNNER_NAME must be 1 to 64 letters, digits, ., _ or -` (both exit 2, before reading any file). A `401` to a heartbeat or a claim stops it with `Runner token refused by <origin>: create a new one on the Runners page.` (exit 1). The runner passes `FACTORYDECK_URL` (the instance's origin), `FACTORYDECK_RUNNER_TOKEN` and `FACTORYDECK_RUNNER_NAME` to its agents, so their hooks can push.
 
 **Windows.** Runners run on Linux or macOS. On Windows, after the usage errors and before reading any file, it prints `Runners run on Linux or macOS: use WSL, a container or a virtual machine.` and exits 2.
 
@@ -298,7 +302,7 @@ Agents: claude-code · Slots: 1 · Labels: arm64, gpu
 Waiting for jobs.
 ```
 
-`ada-laptop` is the machine of the login in `credentials.json`. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. A `200` whose body cannot be read still counts as connected.
+`ada-laptop` is the machine of the login in `credentials.json`, or the runner name with a runner token. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. A `200` whose body cannot be read still counts as connected.
 
 **Next heartbeats.** Each next heartbeat goes `heartbeatSeconds` of the last answer after that answer arrived (an integer from 5 to 300; anything else counts as 30). It never sends one while another waits for its answer, and gives each request 15 seconds. Each heartbeat lists in `runs` the runs it is executing or whose completion it has not yet seen accepted; it stops the runs the answer lists in `cancel` and `drop`.
 
@@ -320,12 +324,12 @@ A body is not a job when `run` is missing, its `id`, `jobId` or `attempt` is not
 
 **Refusals.** On these answers to a heartbeat, the runner stops its agents as on a `drop`, prints the line on stderr and exits 1, at start as later:
 
-| Answer                                                                                         | Line                                                                |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `401`                                                                                          | `Run factorydeck login <origin>`                                    |
-| `409` (another `runner start` with the same login took over) or `400`, with an `error` message | the server's message, such as `This runner was restarted elsewhere` |
-| `404`                                                                                          | `<origin> does not accept runners. Update the instance.`            |
-| any other answer, or a `400` or `409` without an `error` message or with a blank one           | `Unexpected answer from <origin> (HTTP <status>).`                  |
+| Answer                                                                                         | Line                                                                                                                               |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `401`                                                                                          | `Run factorydeck login <origin>`, or with a runner token `Runner token refused by <origin>: create a new one on the Runners page.` |
+| `409` (another `runner start` with the same login took over) or `400`, with an `error` message | the server's message, such as `This runner was restarted elsewhere`                                                                |
+| `404`                                                                                          | `<origin> does not accept runners. Update the instance.`                                                                           |
+| any other answer, or a `400` or `409` without an `error` message or with a blank one           | `Unexpected answer from <origin> (HTTP <status>).`                                                                                 |
 
 **Outages.** No answer within 15 seconds, a network error, a `408`, a `429` or a `5xx` never stops the runner: it prints `Could not reach <origin>, retrying.` on stderr once per outage (a heartbeat or a claim that gets no answer), and tries again after 5, 10, 20, 40 then 60 seconds, 60 from then on. When a heartbeat succeeds again, it prints `Connected again.` on stdout, or the connected lines above when it had never connected; the next outage starts again from 5 seconds.
 
@@ -510,17 +514,29 @@ Both need the session cookie: a CLI token counts for nothing there (`401` with `
 
 While the database is unreachable, both answer `503` with the usual unreachable body.
 
+## Runner tokens
+
+A [runner token](runners.md#runner-tokens), created by a manager, connects runners without `factorydeck login`. The CLI reads it from three environment variables; an empty or blank value counts as unset, and values are trimmed:
+
+- `FACTORYDECK_URL`: the instance the token belongs to. The CLI sends the token only to that origin, never to another one.
+- `FACTORYDECK_RUNNER_TOKEN`: the token, `fdr_…`. It is a secret: the CLI never prints it, and the runner masks it in the events it sends, like the other known secrets.
+- `FACTORYDECK_RUNNER_NAME`: the runner's name, 1 to 64 characters from `A-Z a-z 0-9 . _ -`. Unset, the name is the machine name with every character outside those turned into `-`, cut to 64 characters (`unknown` for an empty one). Runners of one token need distinct names: two machines running at once under one name take each other over.
+
+[`runner start`](#factorydeck-runner-start-url), [`push`](#factorydeck-push), the hooks' background push and [`status`](#factorydeck-status) use them as their sections say.
+
 ## Routes with a token
 
-The token is checked on the whole `/api/cli/` prefix, before any route, except `POST /api/cli/login` and `POST /api/cli/login/poll`. A request with `Authorization: Bearer <token>` of an active connection is signed in as its account on the routes under `/api/cli/`, and nowhere else: on every other route, the token counts for nothing and the session cookie is needed. On the routes under `/api/cli/`, the cookie counts for nothing. A missing, wrong, disconnected or expired token, or the token of a deactivated account, answers `401` with `{ "error": "Run factorydeck login" }`.
+The token is checked on the whole `/api/cli/` prefix, before any route, except `POST /api/cli/login` and `POST /api/cli/login/poll`. It is either the token of a CLI connection or a [runner token](runners.md#runner-tokens) (`fdr_…`). A request with `Authorization: Bearer <token>` of an active connection is signed in as its account on the routes under `/api/cli/`, and nowhere else: on every other route, the token counts for nothing and the session cookie is needed. On the routes under `/api/cli/`, the cookie counts for nothing. A missing, wrong, disconnected or expired token, or the token of a deactivated account, answers `401` with `{ "error": "Run factorydeck login" }`.
 
-| Route                            | Answer                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET /api/cli/me`                | `200` `{ "account": { "id", "email", "name", "role" }, "machine": "<machine name>" }`.  |
-| `POST /api/cli/logout`           | Deletes the connection of the token and answers `204`; the token is refused afterwards. |
-| `POST /api/cli/ingest`           | Stores a batch of session figures: see [Sending sessions](#sending-sessions).           |
-| `POST /api/cli/ingest/offsets`   | Gives the stored offset of each log: see [Offsets](#offsets).                           |
-| `POST /api/cli/runner/heartbeat` | Records the machine's runner: see [The heartbeat](runners.md#the-heartbeat).            |
+| Route                            | Answer                                                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/cli/me`                | `200` `{ "account": { "id", "email", "name", "role" }, "machine": "<machine name>", "runnerToken": null }`; with a runner token, `account` is the token's creator, `machine` the `X-FactoryDeck-Runner` name or `null`, and `runnerToken` `{ "id", "name" }`. |
+| `POST /api/cli/logout`           | Deletes the connection of the token and answers `204`; the token is refused afterwards.                                                                                                                                                                       |
+| `POST /api/cli/ingest`           | Stores a batch of session figures: see [Sending sessions](#sending-sessions).                                                                                                                                                                                 |
+| `POST /api/cli/ingest/offsets`   | Gives the stored offset of each log: see [Offsets](#offsets).                                                                                                                                                                                                 |
+| `POST /api/cli/runner/heartbeat` | Records the machine's runner: see [The heartbeat](runners.md#the-heartbeat).                                                                                                                                                                                  |
+
+A runner token is accepted on `GET /api/cli/me`, `GET /api/cli/version`, `POST /api/cli/ingest`, `POST /api/cli/ingest/offsets` and every route under `/api/cli/runner/`; on any other route under `/api/cli/` (`POST /api/cli/logout` included) it answers `403` `{ "error": "Runner tokens only run runners" }`. A wrong or deleted runner token, or one whose creator is deactivated, answers `401` `{ "error": "Run factorydeck login" }`. Under `/api/cli/runner/`, a runner token needs the `X-FactoryDeck-Runner` header (see [The runner protocol](runners.md#the-runner-protocol)); on the other routes it is optional and names the machine, but when it is there with a name that is not 1 to 64 characters from `A-Z a-z 0-9 . _ -` the route answers the same `400` `{ "error": "Runner name is required", "field": "X-FactoryDeck-Runner" }` before checking the body (a route refused with `403` keeps its `403`). Each accepted request moves the token's `last_used_at`.
 
 `POST /api/cli/login` and `POST /api/cli/login/poll` need no token. An unknown route under `/api/cli/` answers `401` with `{ "error": "Run factorydeck login" }` without a valid token, and `404` with one. While the database is unreachable, a route that reads the connections answers `503` with the usual unreachable body.
 
@@ -680,7 +696,7 @@ A friction is known by its file key, `recordId`, `kind` and `position`: the firs
 
 - `remote` is the `origin` remote of the thread's working directory, stored in the normalised form of [Remotes](projects.md#remotes). A remote that is not a git remote (a path, a `file://` URL) counts as `null`, never as an error.
 - A session belongs to the project of its main log's remote; a sub-agent's remote gives the project only while the main log has none. A session whose remote is no project's is stored and shows once a project with that remote is added; a session with no remote is stored with none.
-- Each session records the account and the machine (the CLI connection's name) that sent it first. A session sent later by another account keeps its first sender; the records of the second are added like any other. A session stored by the local ingestion of an earlier version gets the first CLI sender that sends it. `GET /api/sessions/<id>` gives it as `sentBy: { "name": "<the account's current name>", "machine": "<machine>" }`, or `null` for a session never sent by a CLI.
+- Each session records the account and the machine (the CLI connection's name) that sent it first. Sent with a [runner token](runners.md#runner-tokens), the account is the token's creator and the machine the `X-FactoryDeck-Runner` name, or the token's name when the request has none (an invalid one is refused with `400`). A session sent later by another account keeps its first sender; the records of the second are added like any other. A session stored by the local ingestion of an earlier version gets the first CLI sender that sends it. `GET /api/sessions/<id>` gives it as `sentBy: { "name": "<the account's current name>", "machine": "<machine>" }`, or `null` for a session never sent by a CLI.
 - Sending the same batch twice stores nothing twice (a thread sent from `0` replaces its key's records): a session, a sub-agent and an API call are known by their session id, sub-agent id and record key, a skill launch, a prompt and a closing line by their file key and record id, never by the machine.
 - The instance never deletes a session or a record because a CLI stopped sending it.
 

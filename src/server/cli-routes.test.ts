@@ -128,6 +128,7 @@ describe('the login flow', () => {
     expect(await me.json()).toEqual({
       account: body.account,
       machine: 'laptop',
+      runnerToken: null,
     });
   });
 

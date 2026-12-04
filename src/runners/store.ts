@@ -1,9 +1,20 @@
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { cliConnection, job, jobRun, runner } from '../db/schema.ts';
+import {
+  cliConnection,
+  job,
+  jobRun,
+  runner,
+  runnerToken,
+} from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import type { Heartbeat } from './heartbeat.ts';
 import { endJobsOfLostRuns, leaseEnd } from './run-end.ts';
+import {
+  type RunnerOwner,
+  TOKEN_RUNNER_LIFETIME_MS,
+  ownedBy,
+} from './runner-owner.ts';
 
 export interface RunOrders {
   cancel: number[];
@@ -16,7 +27,7 @@ export type HeartbeatResult =
   | { status: 'connection-gone' };
 
 export type RecordHeartbeat = (
-  connectionId: number,
+  owner: RunnerOwner,
   heartbeat: Heartbeat,
 ) => Promise<HeartbeatResult>;
 
@@ -79,35 +90,69 @@ async function recorded(
   };
 }
 
+interface NewRunner {
+  connectionId: number | null;
+  tokenId: number | null;
+  name: string;
+}
+
+async function lockOwner(
+  tx: Transaction,
+  owner: RunnerOwner,
+  at: Date,
+): Promise<NewRunner | undefined> {
+  if ('connectionId' in owner) {
+    const [connection] = await tx
+      .select({ machine: cliConnection.machine })
+      .from(cliConnection)
+      .where(eq(cliConnection.id, owner.connectionId))
+      .for('update');
+    if (connection === undefined) return undefined;
+    return {
+      connectionId: owner.connectionId,
+      tokenId: null,
+      name: connection.machine,
+    };
+  }
+  const [token] = await tx
+    .select({ id: runnerToken.id })
+    .from(runnerToken)
+    .where(eq(runnerToken.id, owner.tokenId))
+    .for('update');
+  if (token === undefined) return undefined;
+  await tx
+    .delete(runner)
+    .where(
+      and(
+        ownedBy(owner),
+        lte(
+          runner.lastSeenAt,
+          new Date(at.getTime() - TOKEN_RUNNER_LIFETIME_MS),
+        ),
+      ),
+    );
+  return { connectionId: null, tokenId: owner.tokenId, name: owner.name };
+}
+
 async function record(
   db: Database,
-  connectionId: number,
+  owner: RunnerOwner,
   heartbeat: Heartbeat,
   at: Date,
 ): Promise<HeartbeatResult> {
   return db.transaction(async (tx): Promise<HeartbeatResult> => {
-    const [connection] = await tx
-      .select({ machine: cliConnection.machine })
-      .from(cliConnection)
-      .where(eq(cliConnection.id, connectionId))
-      .for('update');
-    if (connection === undefined) return { status: 'connection-gone' };
+    const fresh = await lockOwner(tx, owner, at);
+    if (fresh === undefined) return { status: 'connection-gone' };
     const { instance, start, version, agents, labels, slots } = heartbeat;
     const reported = { version, agents, labels, slots, lastSeenAt: at };
     const [stored] = await tx
       .select({ id: runner.id, instance: runner.instance })
       .from(runner)
-      .where(eq(runner.connectionId, connectionId));
+      .where(ownedBy(owner));
     if (stored === undefined) {
       const [created] = await tx
         .insert(runner)
-        .values({
-          connectionId,
-          name: connection.machine,
-          instance,
-          startedAt: at,
-          ...reported,
-        })
+        .values({ ...fresh, instance, startedAt: at, ...reported })
         .returning({ id: runner.id });
       if (created === undefined) throw new Error('No runner created');
       return recorded(tx, created.id, heartbeat.runs, at);
@@ -130,6 +175,5 @@ export function runnerHeartbeats(
   db: Database,
   now: () => Date = () => new Date(),
 ): RecordHeartbeat {
-  return (connectionId, heartbeat) =>
-    record(db, connectionId, heartbeat, now());
+  return (owner, heartbeat) => record(db, owner, heartbeat, now());
 }

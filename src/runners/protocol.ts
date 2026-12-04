@@ -1,4 +1,5 @@
 import type { Database } from '../db/client.ts';
+import type { RunnerOwner } from './runner-owner.ts';
 import { type Claim, type ClaimResult, claimJob } from './claim.ts';
 import {
   type CompleteResult,
@@ -12,14 +13,14 @@ import {
 } from './events.ts';
 
 export interface RunnerRuns {
-  claim: (connectionId: number, claim: Claim) => Promise<ClaimResult>;
+  claim: (owner: RunnerOwner, claim: Claim) => Promise<ClaimResult>;
   events: (
-    connectionId: number,
+    owner: RunnerOwner,
     runId: number | undefined,
     checked: CheckedEvents,
   ) => Promise<EventsResult>;
   complete: (
-    connectionId: number,
+    owner: RunnerOwner,
     runId: number | undefined,
     completion: Completion | undefined,
   ) => Promise<CompleteResult>;
@@ -30,13 +31,13 @@ export function runnerRuns(
   now: () => Date = () => new Date(),
 ): RunnerRuns {
   return {
-    claim: (connectionId, claim) =>
-      db.transaction((tx) => claimJob(tx, connectionId, claim, now())),
-    events: (connectionId, runId, checked) =>
-      db.transaction((tx) => storeEvents(tx, connectionId, runId, checked)),
-    complete: (connectionId, runId, completion) =>
+    claim: (owner, claim) =>
+      db.transaction((tx) => claimJob(tx, owner, claim, now())),
+    events: (owner, runId, checked) =>
+      db.transaction((tx) => storeEvents(tx, owner, runId, checked)),
+    complete: (owner, runId, completion) =>
       db.transaction((tx) =>
-        completeRun(tx, { connectionId, runId }, completion, now()),
+        completeRun(tx, { owner, runId }, completion, now()),
       ),
   };
 }

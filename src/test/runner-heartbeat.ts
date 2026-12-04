@@ -27,7 +27,7 @@ export interface HeartbeatTest extends CliClient {
     headers?: Record<string, string>,
   ) => Promise<Response>;
   runners: () => Promise<
-    Omit<typeof runner.$inferSelect, 'id' | 'connectionId'>[]
+    Omit<typeof runner.$inferSelect, 'id' | 'connectionId' | 'tokenId'>[]
   >;
   runnerId: () => Promise<number>;
 }

@@ -4,6 +4,7 @@ import {
   account,
   accountToken,
   cliConnection,
+  runnerToken,
   signInSession,
 } from '../db/schema.ts';
 import type { ChangeRefusal } from './account-change.ts';
@@ -54,6 +55,7 @@ async function deactivate(
     .where(eq(account.id, accountId));
   await tx.delete(signInSession).where(eq(signInSession.accountId, accountId));
   await tx.delete(cliConnection).where(eq(cliConnection.accountId, accountId));
+  await tx.delete(runnerToken).where(eq(runnerToken.createdBy, accountId));
   await tx
     .update(accountToken)
     .set({ usedAt: now })

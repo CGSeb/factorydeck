@@ -1,9 +1,7 @@
 import { type SQL, and, count, desc, eq, gt, inArray, min } from 'drizzle-orm';
-import { CONNECTION_LIFETIME_MS } from '../cli-login/connections.ts';
 import type { Database } from '../db/client.ts';
 import {
   account,
-  cliConnection,
   gitHostIssue,
   gitHostProject,
   job,
@@ -28,6 +26,7 @@ import {
   type JobState,
   jobKindOf,
 } from './job-types.ts';
+import { runnerAlive } from './runner-owner.ts';
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 
 export const ONLINE_MS = 90_000;
@@ -93,14 +92,10 @@ export async function onlineRunners(
   return db
     .select({ id: runner.id, agents: runner.agents, labels: runner.labels })
     .from(runner)
-    .innerJoin(cliConnection, eq(cliConnection.id, runner.connectionId))
     .where(
       and(
         gt(runner.lastSeenAt, new Date(at.getTime() - ONLINE_MS)),
-        gt(
-          cliConnection.lastUsedAt,
-          new Date(at.getTime() - CONNECTION_LIFETIME_MS),
-        ),
+        runnerAlive(at),
       ),
     );
 }

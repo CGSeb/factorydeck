@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { job, jobRun } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { lockOwnedRun } from './events.ts';
+import type { RunnerOwner } from './runner-owner.ts';
 import { cancelText, cutText } from './run-end.ts';
 
 export const COMPLETION_OUTCOMES = [
@@ -86,11 +87,11 @@ function failureOf({ outcome, failure }: Completion) {
 
 export async function completeRun(
   tx: Transaction,
-  run: { connectionId: number; runId: number | undefined },
+  run: { owner: RunnerOwner; runId: number | undefined },
   completion: Completion | undefined,
   at: Date,
 ): Promise<CompleteResult> {
-  const owned = await lockOwnedRun(tx, run.connectionId, run.runId);
+  const owned = await lockOwnedRun(tx, run.owner, run.runId);
   if (owned.status === 'not-found') return owned;
   if (completion === undefined) return { status: 'invalid' };
   if (owned.status === 'ended') {

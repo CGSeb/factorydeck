@@ -22,6 +22,7 @@ import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
 import { leaseEnd } from './run-end.ts';
+import { type RunnerOwner, ownedBy } from './runner-owner.ts';
 
 const MAX_EXCLUDE = 16;
 
@@ -143,7 +144,7 @@ function claimedRun(
 
 export async function claimJob(
   tx: Transaction,
-  connectionId: number,
+  owner: RunnerOwner,
   { instance, exclude }: Claim,
   at: Date,
 ): Promise<ClaimResult> {
@@ -157,7 +158,7 @@ export async function claimJob(
       slots: runner.slots,
     })
     .from(runner)
-    .where(eq(runner.connectionId, connectionId))
+    .where(ownedBy(owner))
     .for('update');
   if (stored === undefined) return { status: 'no-runner' };
   if (stored.instance !== instance) return { status: 'restarted-elsewhere' };

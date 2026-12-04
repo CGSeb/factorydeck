@@ -10,7 +10,16 @@ export interface Call {
   method: 'GET' | 'POST';
   body?: unknown;
   token?: string;
+  runner?: string | undefined;
   signal?: AbortSignal;
+}
+
+export const RUNNER_NAME_HEADER = 'x-factorydeck-runner';
+
+export function runnerHeader(
+  runner: string | undefined,
+): Record<string, string> {
+  return runner === undefined ? {} : { [RUNNER_NAME_HEADER]: runner };
 }
 
 function parseJson(text: string): unknown {
@@ -28,6 +37,7 @@ function headersOf(call: Call): Record<string, string> {
     ...(call.token === undefined
       ? {}
       : { authorization: `Bearer ${call.token}` }),
+    ...runnerHeader(call.runner),
   };
 }
 

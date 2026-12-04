@@ -6,6 +6,7 @@ export const RUN_ENDED = 'This run has ended';
 export interface Link {
   origin: string;
   token: string;
+  runner: string | undefined;
   http: Http;
 }
 
@@ -35,6 +36,7 @@ function post(
   return request(link.http, `${link.origin}${path}`, {
     method: 'POST',
     token: link.token,
+    runner: link.runner,
     body,
     ...(signal === undefined ? {} : { signal }),
   });
