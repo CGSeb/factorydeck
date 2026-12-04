@@ -48,6 +48,7 @@ nest_cgroups() {
 
 last_error_line() {
   local line
+  local LC_ALL=C.UTF-8
   line="$(grep -v '^[[:space:]]*$' "$dockerd_log" 2>/dev/null | tail -n 1)"
   printf '%s' "${line:0:200}"
 }
@@ -55,10 +56,11 @@ last_error_line() {
 start_daemon() {
   nest_cgroups
   mkdir -p "$data_root" "$(dirname "$dockerd_log")"
-  dockerd --data-root "$data_root" --shutdown-timeout 5 >>"$dockerd_log" 2>&1 &
+  dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
   dockerd_pid=$!
   local deadline=$((SECONDS + wait_seconds))
   while :; do
+    stop_if_signalled
     if docker info >/dev/null 2>&1; then
       return 0
     fi
@@ -75,8 +77,16 @@ start_daemon() {
 stop_daemon() {
   [ -n "${dockerd_pid:-}" ] || return 0
   kill -TERM "$dockerd_pid" 2>/dev/null || true
-  wait "$dockerd_pid" 2>/dev/null || true
+  while kill -0 "$dockerd_pid" 2>/dev/null; do
+    wait "$dockerd_pid" 2>/dev/null
+  done
   dockerd_pid=
+}
+
+stop_if_signalled() {
+  [ -n "$pending_signal" ] || return 0
+  stop_daemon
+  exit $((128 + $(kill -l "$pending_signal")))
 }
 
 case "${1:-}" in
@@ -91,19 +101,29 @@ case "$(docker_mode)" in
     ;;
 esac
 
-start_daemon || exec_runner "$@"
-
 interrupted=0
+pending_signal=
+runner_pid=
 forward() {
   interrupted=1
-  kill -"$1" "$runner_pid" 2>/dev/null || true
+  if [ -n "$runner_pid" ]; then
+    kill -"$1" "$runner_pid" 2>/dev/null || true
+  else
+    pending_signal=$1
+  fi
 }
 trap 'forward TERM' TERM
 trap 'forward INT' INT
 trap 'forward HUP' HUP
 
+start_daemon || exec_runner "$@"
+stop_if_signalled
+
 exec_runner "$@" &
 runner_pid=$!
+if [ -n "$pending_signal" ]; then
+  kill -"$pending_signal" "$runner_pid" 2>/dev/null || true
+fi
 while :; do
   interrupted=0
   wait "$runner_pid"

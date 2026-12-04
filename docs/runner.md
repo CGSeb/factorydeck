@@ -33,6 +33,8 @@ The image's tags are those of the CLI: `<version>`, `<major>.<minor>` and `lates
 
 Everything the runner needs to remember lives in its home, `/home/runner`, a named volume: the CLI's connection to the instance, the git host logins, the agents' logins, SSH keys, the git configuration, the installed skills and the hooks, and the clones the runner builds in. The image holds no token, and the volume survives a new container.
 
+The image starts as root, so a shell opened in a running runner with `docker compose exec` or `docker exec` is root, with `/root` as its home: add `--user runner` there too (`docker compose exec --user runner runner bash`), or the logins land outside the volume.
+
 Before any `docker compose up`, open a shell in the container once:
 
 ```bash
@@ -192,12 +194,12 @@ The image holds Node only. A project whose checks need another toolchain gets it
 
 ```dockerfile
 FROM ghcr.io/cgseb/factorydeck-runner:2.2.0
-USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-USER runner
 ```
+
+Leave the image's user as it is: its entry point starts as root to run the Docker daemon, then runs the runner as `runner`. A derived image that ends with `USER runner` gets no daemon, even with `--privileged`.
 
 Install tools outside `/home/runner` (`/usr/local`, or with the system's package manager): a volume that already exists never receives what a new image puts in the home. Replace `image:` in `compose.yml` with `build: .` next to that `Dockerfile`.
 

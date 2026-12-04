@@ -41,11 +41,14 @@ const stubs: Record<string, string> = {
   dockerd: [
     'echo "dockerd $*" >> "$FAKE/calls"',
     'if [ -n "${FAKE_DOCKERD_FAILS:-}" ]; then',
-    '  echo "starting"',
     '  printf "%s\\n\\n  \\n" "$FAKE_DOCKERD_FAILS"',
     '  exit 1',
     'fi',
     'trap \'echo "dockerd stopped" >> "$FAKE/calls"; exit 0\' TERM',
+    'if [ -n "${FAKE_DOCKERD_HANGS:-}" ]; then',
+    '  echo "$FAKE_DOCKERD_HANGS"',
+    '  while :; do sleep 0.05; done',
+    'fi',
     'touch "$FAKE/ready"',
     'while :; do sleep 0.05; done',
   ].join('\n'),
@@ -64,6 +67,8 @@ async function entrypoint(
   options: {
     capEff: string;
     env?: Record<string, string>;
+    waitSeconds?: number;
+    oldLog?: string;
     onStart?: (child: ChildProcess, fake: string) => Promise<void>;
   },
 ): Promise<Run> {
@@ -86,7 +91,14 @@ async function entrypoint(
       .replace(/^cgroup_root=.*$/m, `cgroup_root=${fake}/cgroup`)
       .replace(/^data_root=.*$/m, `data_root=${fake}/docker`)
       .replace(/^dockerd_log=.*$/m, `dockerd_log=${fake}/log/dockerd.log`)
-      .replace(/^wait_seconds=.*$/m, 'wait_seconds=5');
+      .replace(
+        /^wait_seconds=.*$/m,
+        `wait_seconds=${options.waitSeconds ?? 5}`,
+      );
+    if (options.oldLog !== undefined) {
+      await mkdir(path.join(fake, 'log'));
+      await writeFile(path.join(fake, 'log', 'dockerd.log'), options.oldLog);
+    }
     await writeFile(path.join(fake, 'entrypoint'), copy, { mode: 0o755 });
     const env: Record<string, string | undefined> = {
       ...process.env,
@@ -176,6 +188,63 @@ describe('the runner entry point', () => {
     expect(run.calls.at(-1)).toBe(
       'factorydeck runner start https://deck.example.test HOME=/home/runner',
     );
+  });
+
+  it('cuts the last error line to 200 characters, not bytes, in the C locale', async () => {
+    const error = `échec : ${'é'.repeat(300)}`;
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: { FAKE_DOCKERD_FAILS: error, LC_ALL: 'C' },
+    });
+    expect(run.stderr).toBe(`Docker did not start: ${error.slice(0, 200)}\n`);
+  });
+
+  it('reports only the log of the daemon it started, not the previous one', async () => {
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: { FAKE_DOCKERD_FAILS: ' ' },
+      oldLog: 'error of the previous start\n',
+    });
+    expect(run.stderr).toBe('Docker did not start: \n');
+  });
+
+  it('stops a daemon that does not answer in time, then starts the runner', async () => {
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: { FAKE_DOCKERD_HANGS: 'still waiting for containerd' },
+      waitSeconds: 1,
+    });
+    expect(run.code).toBe(0);
+    expect(run.stderr).toBe(
+      'Docker did not start: still waiting for containerd\n',
+    );
+    expect(run.calls).toEqual([
+      'dockerd --data-root <fake>/docker --shutdown-timeout 5',
+      'dockerd stopped',
+      `${asRunner} https://deck.example.test`,
+      'factorydeck runner start https://deck.example.test HOME=/home/runner',
+    ]);
+  });
+
+  it('stops the daemon and starts no runner on a stop signal during the wait', async () => {
+    const run = await entrypoint(['https://deck.example.test'], {
+      capEff: privileged,
+      env: { FAKE_DOCKERD_HANGS: 'starting' },
+      onStart: async (child, fake) => {
+        await until(async () =>
+          (await readFile(path.join(fake, 'calls'), 'utf8')).includes(
+            'dockerd',
+          ),
+        );
+        child.kill('SIGTERM');
+      },
+    });
+    expect(run.code).toBe(143);
+    expect(run.stderr).toBe('');
+    expect(run.calls).toEqual([
+      'dockerd --data-root <fake>/docker --shutdown-timeout 5',
+      'dockerd stopped',
+    ]);
   });
 
   it.each([
