@@ -91,7 +91,7 @@ describe('factorydeck runner start: a job', () => {
     expect(ran.code).toBe(0);
   });
 
-  it('lists the run in its heartbeats until the completion is accepted, and excludes its project from claims', async () => {
+  it('lists the run in its heartbeats until the completion is accepted, and claims without excluding its project', async () => {
     await makeRemote(t);
     await fakeClaude(t, 'wait_for gate\nexit 0');
     claims(t, [RUN]);
@@ -104,14 +104,9 @@ describe('factorydeck runner start: a job', () => {
         ),
       ).toBe(true),
     );
-    await until(() =>
-      expect(
-        routesOf(t, CLAIM).some((claim) =>
-          (claim.body as { exclude: string[] }).exclude.includes('widgets'),
-        ),
-      ).toBe(true),
-    );
-    const firstClaim = routesOf(t, CLAIM)[0]?.body as { exclude: string[] };
-    expect(firstClaim.exclude).toEqual([]);
+    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(1));
+    for (const claim of routesOf(t, CLAIM)) {
+      expect(Object.keys(claim.body as object)).toEqual(['instance']);
+    }
   });
 });

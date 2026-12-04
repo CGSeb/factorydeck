@@ -31,22 +31,24 @@ afterEach(async () => {
   await removeContext(context);
 });
 
-async function runnerClone(origin: string, dashboardUrl: string) {
+async function runnerClone(
+  origin: string,
+  dashboardUrl: string,
+  inner: string[] = [],
+  remote = 'https://git.example.test/acme/widgets.git',
+) {
   const url = new URL(origin);
   const repo = path.join(
     context.home,
     'runner',
     `${url.hostname}-${url.port}`,
     'widgets',
+    ...inner,
     'repo',
   );
   await mkdir(path.join(repo, 'docs', 'agents'), { recursive: true });
   execFileSync('git', ['init', '-q'], { cwd: repo });
-  execFileSync(
-    'git',
-    ['remote', 'add', 'origin', 'https://git.example.test/acme/widgets.git'],
-    { cwd: repo },
-  );
+  execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: repo });
   await writeFile(
     path.join(repo, 'docs', 'agents', 'factory.yml'),
     `version: 2\ndashboard:\n  url: ${dashboardUrl}\n`,
@@ -129,6 +131,42 @@ describe('factorydeck push from a runner', () => {
 
     expect(ran.code).toBe(0);
     expect(sentThreads(dashboard)).toEqual([]);
+  });
+
+  it('sends the sessions of a slot folder according to its own clone, and any other folder according to repo', async () => {
+    const repo = await runnerClone(dashboard.origin, ELSEWHERE);
+    const second = await runnerClone(
+      dashboard.origin,
+      ELSEWHERE,
+      ['slot-2'],
+      'https://git.example.test/acme/gadgets.git',
+    );
+    await writeSession(context, 's-first', repo, ['r1']);
+    await writeSession(
+      context,
+      's-second',
+      path.join(path.dirname(second), 'worktrees', 'feat-12-gone'),
+      ['r2'],
+    );
+    await writeSession(
+      context,
+      's-other',
+      path.join(path.dirname(repo), 'elsewhere', 'tree'),
+      ['r3'],
+    );
+
+    const ran = await runIn(context, ['push']);
+
+    expect(ran.code).toBe(0);
+    expect(
+      sentThreads(dashboard)
+        .map((thread) => thread.remote)
+        .sort((a, b) => String(a).localeCompare(String(b))),
+    ).toEqual([
+      'https://git.example.test/acme/gadgets',
+      'https://git.example.test/acme/widgets',
+      'https://git.example.test/acme/widgets',
+    ]);
   });
 
   it("keeps sending a developer's project to its dashboard.url", async () => {

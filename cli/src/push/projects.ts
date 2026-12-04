@@ -66,6 +66,8 @@ async function gitRoot(
   return commonDir === '' ? undefined : path.dirname(commonDir);
 }
 
+const SLOT_FOLDER = /^slot-([2-9]|1[0-6])$/;
+
 interface RunnerClone {
   origin: string | undefined;
   repo: string;
@@ -88,7 +90,7 @@ function runnerCloneOf(
     path.join(home, 'runner'),
     path.join(realFolder(home), 'runner'),
   ])) {
-    const [folder, slug] = path.relative(runner, root).split(path.sep);
+    const [folder, slug, inner] = path.relative(runner, root).split(path.sep);
     if (
       folder === undefined ||
       slug === undefined ||
@@ -104,7 +106,13 @@ function runnerCloneOf(
     );
     return {
       origin: origins.length === 1 ? origins[0] : undefined,
-      repo: path.join(runner, folder, slug, 'repo'),
+      repo: path.join(
+        runner,
+        folder,
+        slug,
+        ...(inner !== undefined && SLOT_FOLDER.test(inner) ? [inner] : []),
+        'repo',
+      ),
     };
   }
   return undefined;

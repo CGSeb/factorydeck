@@ -4,6 +4,7 @@ import { type ServerEntry, readCredentials } from '../credentials.ts';
 import { credentialsPath } from '../home.ts';
 import { runnerTokenSetup, urlOrigin } from '../runner-token.ts';
 import { findAgents } from './agents.ts';
+import { ClonePool } from './clones.ts';
 import { claims } from './claims.ts';
 import { heartbeats } from './heartbeats.ts';
 import type { RunnerOptions } from './options.ts';
@@ -99,6 +100,7 @@ function newRunner(
     wake: new AbortController(),
     woken: false,
     shown: new Set(),
+    clones: new ClonePool(found.options.slots),
   };
 }
 
