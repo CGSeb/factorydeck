@@ -87,7 +87,7 @@ interface Taker {
 
 function projectsFilter(projects: Projects): SQL | undefined {
   if (projects === 'all') return undefined;
-  return projects.length === 0 ? sql`false` : inArray(job.projectId, projects);
+  return sql`${job.projectId} = any(${new Param(projects)}::int[])`;
 }
 
 async function takerOf(

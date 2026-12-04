@@ -6,7 +6,7 @@ import { runnerTokenTest, TOKENS } from '../test/runner-tokens.ts';
 import { projectRoutes } from '../test/runner-projects.ts';
 
 const t = runnerTokenTest();
-const { put, create } = projectRoutes(t);
+const { put, create, claimedIssue } = projectRoutes(t);
 const COUNT = 70000;
 const BATCH = 5000;
 
@@ -57,7 +57,7 @@ describe('a list of more projects than a query has parameters', () => {
         .where(eq(runnerTokenProject.tokenId, tokenId)),
     ).toHaveLength(COUNT);
 
-    const { runnerId } = await t.tokenRunner(token, 'box');
+    const { runnerId, instance } = await t.tokenRunner(token, 'box');
     const own = await put(`/api/runners/${String(runnerId)}/projects`, {
       projects: ids,
     });
@@ -68,6 +68,9 @@ describe('a list of more projects than a query has parameters', () => {
         .from(runnerProject)
         .where(eq(runnerProject.runnerId, runnerId)),
     ).toHaveLength(COUNT);
+
+    await t.addJob({ issueNumber: 1, projectId: ids.at(-1) ?? 0 });
+    expect(await claimedIssue(token, 'box', instance)).toBe(1);
 
     const unknown = await put(`/api/runners/${String(runnerId)}/projects`, {
       projects: [...ids, 987654321],
