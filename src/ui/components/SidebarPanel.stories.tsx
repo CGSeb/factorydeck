@@ -7,7 +7,7 @@ const meta = {
   args: {
     links: [
       { label: 'Overview', icon: 'overview', href: '#overview', current: true },
-      { label: 'Roles', icon: 'roles', href: '#roles', current: false },
+      { label: 'Jobs', icon: 'jobs', href: '#jobs', current: false },
     ],
     folded: false,
     themeControl: { theme: 'system', onCycle: fn() },
@@ -51,6 +51,6 @@ export const Folded: Story = {
     await expect(canvas.getByRole('complementary')).toHaveTextContent(
       'FactoryDeck',
     );
-    await expect(canvas.getByRole('link', { name: 'Roles' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Jobs' })).toBeVisible();
   },
 };

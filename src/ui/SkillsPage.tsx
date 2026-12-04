@@ -1,9 +1,6 @@
 import type { ReactElement } from 'react';
-import type { Period } from '../overview/types.ts';
 import type { SkillListResponse } from '../skills/types.ts';
-import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
-import { PeriodPills } from './components/PeriodPills.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { skillsSummary } from './skill-view.ts';
@@ -13,6 +10,7 @@ import {
   useSkillFilters,
 } from './skills-api.ts';
 import { SkillTable } from './SkillTable.tsx';
+import { useStatsHeader } from './stats-header.ts';
 import './skills.css';
 
 export interface SkillsPageProps {
@@ -44,29 +42,21 @@ function SkillsContent({
 }
 
 export function SkillsPage({ loadSkills }: SkillsPageProps): ReactElement {
-  const [filters, setFilters, search] = useSkillFilters();
+  const [filters, , search] = useSkillFilters();
   const response = useRefreshing(
     JSON.stringify(filters),
     () => loadSkills(filters),
     'skills',
   );
+  useStatsHeader({
+    summary:
+      response?.status === 'ok'
+        ? skillsSummary(response.list.skills)
+        : undefined,
+    pending: response === undefined,
+  });
   return (
     <div className="fd-skills">
-      <PageHeader
-        title="Skills"
-        summary={
-          response?.status === 'ok'
-            ? skillsSummary(response.list.skills)
-            : undefined
-        }
-        pending={response === undefined}
-        slot={
-          <PeriodPills
-            value={filters.period}
-            onChange={(period: Period) => setFilters({ ...filters, period })}
-          />
-        }
-      />
       <SkillsContent response={response} search={search} />
     </div>
   );

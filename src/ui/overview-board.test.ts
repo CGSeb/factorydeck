@@ -281,9 +281,9 @@ describe('panel', () => {
   });
 
   it('keeps the period and project in list links', () => {
-    expect(listPath('/roles', ALL)).toBe('/roles?period=7d');
-    expect(listPath('/roles', { period: 'today', project: APP })).toBe(
-      `/roles?period=today&project=${encodeURIComponent(APP)}`,
+    expect(listPath('/stats', ALL)).toBe('/stats?period=7d');
+    expect(listPath('/stats', { period: 'today', project: APP })).toBe(
+      `/stats?period=today&project=${encodeURIComponent(APP)}`,
     );
   });
 });

@@ -73,9 +73,9 @@ export const ManagerSeesTheTeamLink: Story = {
     const link = await canvas.findByRole('link', { name: 'Team' });
     await expect(link).toHaveAttribute('href', '/team');
     const names = linkNames(canvasElement).filter((name) =>
-      ['Roles', 'Runners', 'Team'].includes(name),
+      ['Sessions', 'Runners', 'Team'].includes(name),
     );
-    await expect(names).toEqual(['Roles', 'Runners', 'Team']);
+    await expect(names).toEqual(['Sessions', 'Runners', 'Team']);
   },
 };
 
@@ -83,7 +83,7 @@ export const NoTeamLinkWhileMeLoads: Story = {
   args: { loadMe: never },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('link', { name: 'Roles' });
+    await canvas.findByRole('link', { name: 'Sessions' });
     await expect(canvas.queryByRole('link', { name: 'Team' })).toBeNull();
   },
 };
@@ -92,7 +92,7 @@ export const NoTeamLinkForADev: Story = {
   args: { loadMe: meAs('dev') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('link', { name: 'Roles' });
+    await canvas.findByRole('link', { name: 'Sessions' });
     await new Promise((done) => setTimeout(done, 0));
     await expect(canvas.queryByRole('link', { name: 'Team' })).toBeNull();
   },
@@ -103,7 +103,7 @@ export const NoTeamLinkWhenMeFails: Story = {
   args: { loadMe: meAnswering({ status: 'signed-out' }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('link', { name: 'Roles' });
+    await canvas.findByRole('link', { name: 'Sessions' });
     await new Promise((done) => setTimeout(done, 0));
     await expect(canvas.queryByRole('link', { name: 'Team' })).toBeNull();
   },
@@ -132,7 +132,7 @@ export const ManagerSeesTheProjectsLink: Story = {
     const link = await canvas.findByRole('link', { name: 'Projects' });
     await expect(link).toHaveAttribute('href', '/projects');
     await expect(linkNames(canvasElement).slice(-5)).toEqual([
-      'Roles',
+      'Sessions',
       'Jobs',
       'Runners',
       'Team',
@@ -164,7 +164,7 @@ export const NoProjectsLinkForADev: Story = {
   args: { loadMe: meAs('dev') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('link', { name: 'Roles' });
+    await canvas.findByRole('link', { name: 'Sessions' });
     await new Promise((done) => setTimeout(done, 0));
     await expect(canvas.queryByRole('link', { name: 'Projects' })).toBeNull();
   },
@@ -174,7 +174,7 @@ export const NoProjectsLinkWhileMeLoads: Story = {
   args: { loadMe: never },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('link', { name: 'Roles' });
+    await canvas.findByRole('link', { name: 'Sessions' });
     await expect(canvas.queryByRole('link', { name: 'Projects' })).toBeNull();
   },
 };
@@ -249,8 +249,8 @@ export const RunnersPageUnderTheWelcomeScreen: Story = {
 };
 
 export const JobsLinkForADev: Story = {
-  name: 'Dev: Jobs follows Roles, comes before Runners and opens /jobs',
-  parameters: { path: '/roles?project=atlas&period=30d' },
+  name: 'Dev: Jobs follows Sessions, comes before Runners and opens /jobs',
+  parameters: { path: '/sessions?project=atlas&period=30d' },
   args: { loadMe: meAs('dev') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -258,7 +258,7 @@ export const JobsLinkForADev: Story = {
     await expect(link.querySelector('[data-icon="jobs"]')).not.toBeNull();
     await expect(link).toHaveAttribute('href', '/jobs?project=atlas');
     const names = linkNames(canvasElement);
-    await expect(names.indexOf('Jobs')).toBe(names.indexOf('Roles') + 1);
+    await expect(names.indexOf('Jobs')).toBe(names.indexOf('Sessions') + 1);
     await expect(names.indexOf('Runners')).toBe(names.indexOf('Jobs') + 1);
     await userEvent.click(link);
     await canvas.findByRole('table', { name: 'Jobs' });
@@ -267,13 +267,13 @@ export const JobsLinkForADev: Story = {
 };
 
 export const JobsLinkForAManager: Story = {
-  name: 'Manager: Roles, Jobs, Runners, Team, Projects',
+  name: 'Manager: Sessions, Jobs, Runners, Team, Projects',
   args: { loadMe: meAs('manager') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: 'Projects' });
     await expect(linkNames(canvasElement).slice(-5)).toEqual([
-      'Roles',
+      'Sessions',
       'Jobs',
       'Runners',
       'Team',

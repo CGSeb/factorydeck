@@ -5,6 +5,7 @@ import {
   sessionHref,
   sessionsHref,
   skillHref,
+  statsViewHref,
 } from './session-links.ts';
 
 const both = { project: '/work/app', period: '7d' } as const;
@@ -60,8 +61,38 @@ describe('session links', () => {
 
   it('opens the skill page with the period and the project', () => {
     expect(skillHref('kit:write-spec', both)).toBe(
-      '/skills/kit%3Awrite-spec?period=7d&project=%2Fwork%2Fapp',
+      '/stats/skills/kit%3Awrite-spec?period=7d&project=%2Fwork%2Fapp',
     );
-    expect(skillHref('kit:a', none)).toBe('/skills/kit%3Aa');
+    expect(skillHref('kit:a', none)).toBe('/stats/skills/kit%3Aa');
+  });
+});
+
+describe('Stats view links', () => {
+  const scoped = (query: string) => scopeOf(new URLSearchParams(query));
+
+  it('keep the period then the project, and drop every other parameter', () => {
+    const scope = scoped('project=%2Fwork%2Fapp&kind=bug&period=7d&state=x');
+    expect(statsViewHref('/stats', scope)).toBe(
+      '/stats?period=7d&project=%2Fwork%2Fapp',
+    );
+    expect(statsViewHref('/stats/skills', scope)).toBe(
+      '/stats/skills?period=7d&project=%2Fwork%2Fapp',
+    );
+  });
+
+  it('keep the period alone or the project alone', () => {
+    expect(statsViewHref('/stats/skills', scoped('period=30d'))).toBe(
+      '/stats/skills?period=30d',
+    );
+    expect(statsViewHref('/stats', scoped('project=shop'))).toBe(
+      '/stats?project=shop',
+    );
+  });
+
+  it('drop an invalid period, an empty project and the kind', () => {
+    expect(
+      statsViewHref('/stats/skills', scoped('period=year&project=&kind=bug')),
+    ).toBe('/stats/skills');
+    expect(statsViewHref('/stats', scoped(''))).toBe('/stats');
   });
 });

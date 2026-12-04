@@ -130,6 +130,31 @@ describe('sectionLinks', () => {
     expect(links.filter((link) => link.badge !== undefined)).toHaveLength(1);
   });
 
+  it('lists the sections without Skills nor Roles', () => {
+    expect(
+      sectionLinks('/', undefined, true).map((link) => link.label),
+    ).toEqual([
+      'Overview',
+      'Features',
+      'Bugs',
+      'Stats',
+      'Frictions',
+      'Sessions',
+      'Jobs',
+      'Runners',
+    ]);
+  });
+
+  it.each(['/stats', '/stats/skills', '/stats/skills/kit%3Areview'])(
+    'makes Stats the current link on %s',
+    (pathname) => {
+      const current = sectionLinks(pathname, undefined, true).filter(
+        (link) => link.current,
+      );
+      expect(current.map((link) => link.label)).toEqual(['Stats']);
+    },
+  );
+
   it('shows no badge before the first counts', () => {
     const links = sectionLinks('/', undefined, true);
     expect(links.every((link) => link.badge === undefined)).toBe(true);

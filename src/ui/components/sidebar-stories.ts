@@ -210,8 +210,6 @@ export const SECTION_PATHS = [
   '/stats',
   '/frictions',
   '/sessions',
-  '/skills',
-  '/roles',
   '/jobs',
   '/runners',
 ];

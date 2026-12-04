@@ -45,7 +45,6 @@ import type { PullRequestSources } from './pull-request-api.ts';
 import type { QuestionsSources } from './questions-api.ts';
 import { OverviewPage } from './OverviewPage.tsx';
 import type { LoadRoles } from './roles-api.ts';
-import { RolesPage } from './RolesPage.tsx';
 import { type RunnersSources, runnersRoute } from './RunnersPage.tsx';
 import { type JobsSources, jobsRoute } from './JobsPage.tsx';
 import { type JobSources, jobRoute } from './JobPage.tsx';
@@ -70,6 +69,8 @@ import type {
   LoadQuality,
   LoadWaiting,
 } from './stats-api.ts';
+import { StatsLayout } from './StatsLayout.tsx';
+import { MOVED_PAGES } from './moved-pages.ts';
 import { StatsPage } from './StatsPage.tsx';
 import { type TeamSources, teamRoute } from './TeamPage.tsx';
 import { type ProjectsSources, projectsRoute } from './ProjectsPage.tsx';
@@ -272,7 +273,17 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         {issuePageRoute('feature', props)}
         <Route path="bugs" element={<BugsPage {...props} />} />
         {issuePageRoute('bug', props)}
-        <Route path="stats" element={<StatsPage {...props} />} />
+        <Route path="stats" element={<StatsLayout />}>
+          <Route index element={<StatsPage {...props} />} />
+          <Route
+            path="skills"
+            element={<SkillsPage loadSkills={loadSkills} />}
+          />
+        </Route>
+        <Route
+          path="stats/skills/:name"
+          element={<SkillPage loadSkill={loadSkill} />}
+        />
         <Route path="frictions" element={<FrictionsPage {...props} />} />
         <Route
           path="sessions"
@@ -281,15 +292,6 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         <Route
           path="sessions/:id"
           element={<SessionPage loadSession={loadSession} />}
-        />
-        <Route path="skills" element={<SkillsPage loadSkills={loadSkills} />} />
-        <Route
-          path="skills/:name"
-          element={<SkillPage loadSkill={loadSkill} />}
-        />
-        <Route
-          path="roles"
-          element={<RolesPage {...props} manager={props.team} />}
         />
         {jobsRoute(props)}
         {jobRoute(props)}
@@ -300,6 +302,7 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
       </Route>
       {cliRoute(props)}
       {SIGNED_IN_REDIRECTS}
+      {MOVED_PAGES}
     </Routes>
   );
 }

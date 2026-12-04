@@ -25,7 +25,7 @@ export const WithSkills: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole('link', { name: 'kit:write-spec' }),
-    ).toHaveAttribute('href', '/skills/kit%3Awrite-spec?period=all');
+    ).toHaveAttribute('href', '/stats/skills/kit%3Awrite-spec?period=all');
     await expect(canvas.getByText('No skill')).toBeVisible();
     await expect(canvas.getByText('600.0K')).toBeVisible();
     await expect(canvas.getAllByRole('rowheader').at(-1)).toHaveTextContent(

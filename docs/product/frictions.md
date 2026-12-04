@@ -54,7 +54,7 @@ One full-width column, in this order; a block left out leaves no gap:
 - **Failed commands** (category `command-failed`): `Program` (`—` for none), `Failures`, `Exit codes` (distinct, ascending, at most 5 then `, …`), `Distinct commands`, sorted by failures then program.
 - **Repeated failures**: one row per thread and command with 3 failures or more: `Program`, `Failures`, `Role`, `Issue`, `Session`, `Last`. With none: `No command failed 3 times in one thread.`
 - **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip; `—` without a command), `Blocks`, `Sessions`, `Last`.
-- **By role**: `Role`, `Threads` (as `/roles` counts them), `Frictions`, `Per thread` (one decimal), `Main kind`; sorted by per thread, then frictions, then name.
+- **By role**: `Role`, `Threads` (as [Roles and work items](roles-and-work-items.md#roles) defines them), `Frictions`, `Per thread` (one decimal), `Main kind`; sorted by per thread, then frictions, then name.
 - **Issues with the most frictions**: `Issue`, `Project` (only with `All projects`), `Stage`, `Frictions`, `Repeated failures`; sorted by frictions then number; left out under an issue filter.
 - **Context peaks** (with `All` only).
 

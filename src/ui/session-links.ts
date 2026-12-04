@@ -74,6 +74,16 @@ export function skillHref(
   );
 }
 
+export function statsViewHref(
+  path: string,
+  { project, period }: LinkScope,
+): string {
+  return withQuery(path, [
+    ['period', period],
+    [PROJECT_PARAM, project],
+  ]);
+}
+
 export function sessionTitle({
   title,
   id,

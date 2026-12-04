@@ -26,6 +26,7 @@ import {
   useRefreshing,
   useSkillFilters,
 } from './skills-api.ts';
+import { STATS_SKILLS_PATH } from './StatsViews.tsx';
 import './skills.css';
 
 export interface SkillPageProps {
@@ -207,7 +208,7 @@ export function SkillPage({ loadSkill }: SkillPageProps): ReactElement {
   return (
     <div className="fd-skills">
       <PageHeader
-        back={{ label: 'Skills', href: `/skills${search}` }}
+        back={{ label: 'Skills', href: `${STATS_SKILLS_PATH}${search}` }}
         title={<span className="fd-skill-title">{name}</span>}
         slot={
           <PeriodPills

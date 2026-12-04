@@ -24,12 +24,12 @@ const meta = {
         initialEntries={[
           typeof parameters['entry'] === 'string'
             ? parameters['entry']
-            : '/skills/kit%3Awrite-spec?period=all',
+            : '/stats/skills/kit%3Awrite-spec?period=all',
         ]}
       >
         <Routes>
           <Route
-            path="/skills/:name"
+            path="/stats/skills/:name"
             element={
               <>
                 <Story />
@@ -37,7 +37,7 @@ const meta = {
               </>
             }
           />
-          <Route path="/skills" element={<p>Skill list</p>} />
+          <Route path="/stats/skills" element={<p>Skill list</p>} />
           <Route
             path="/sessions/:id"
             element={
@@ -79,13 +79,13 @@ function columnValues(canvasElement: HTMLElement, name: string): string[] {
 export const SevenDays: Story = {
   name: '7 days of launches',
   args: { loadSkill: skillLoader(weekDetail) },
-  parameters: { entry: '/skills/kit%3Awrite-spec?period=7d' },
+  parameters: { entry: '/stats/skills/kit%3Awrite-spec?period=7d' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { level: 1, name: 'kit:write-spec' });
     await expect(
       canvas.getByRole('link', { name: '← Skills' }),
-    ).toHaveAttribute('href', '/skills?period=7d');
+    ).toHaveAttribute('href', '/stats/skills?period=7d');
     await expect(
       canvas.getByRole('button', { name: 'Last 7 days' }),
     ).toHaveAttribute('aria-pressed', 'true');
@@ -129,7 +129,7 @@ export const SevenDays: Story = {
 export const TodayByHour: Story = {
   name: 'Today by hour',
   args: { loadSkill: skillLoader(todayDetail) },
-  parameters: { entry: '/skills/kit%3Awrite-spec?period=today' },
+  parameters: { entry: '/stats/skills/kit%3Awrite-spec?period=today' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { name: 'Launches per hour' });
@@ -147,7 +147,7 @@ export const OneProject: Story = {
   args: { loadSkill: skillLoader(writeSpecDetail) },
   parameters: {
     entry:
-      '/skills/kit%3Awrite-spec?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
+      '/stats/skills/kit%3Awrite-spec?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -162,7 +162,7 @@ export const OneProject: Story = {
       canvas.getByRole('link', { name: '← Skills' }),
     ).toHaveAttribute(
       'href',
-      '/skills?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
+      '/stats/skills?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
     );
     await userEvent.click(canvas.getByRole('link', { name: 'b81e44d0' }));
     await canvas.findByText('Session page');

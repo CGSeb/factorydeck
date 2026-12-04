@@ -641,7 +641,7 @@ The readers give each tool error and each stop block its [`details`](#frictions)
 
 ### Skill launches, prompts and closing lines
 
-A thread may carry three more arrays, each empty or left out when it has none. They hold the [records of a log](data.md#session-logs): the [Skills](skills-and-roles.md) page counts the launches, and the closing lines give a thread its [work item and role](roles-and-work-items.md) on every page, including the issue story.
+A thread may carry three more arrays, each empty or left out when it has none. They hold the [records of a log](data.md#session-logs): the [Skills view](skills.md) counts the launches, and the closing lines give a thread its [work item and role](roles-and-work-items.md) on every page, including the issue story.
 
 - `skillLaunches`: each skill launched, by a `Skill` tool call or by a typed slash command: `recordId` (the log record's id), `at`, `skill` (at most 200 characters) and `subAgentId`, which is the thread's own (`null` on a session log) and may be left out. One record can launch several skills. A slash command whose skill instructions come in a later batch is resolved by the CLI, which keeps the pending command and sends the launch once resolved, on the session log.
 - `prompts`: each prompt the developer typed, on a session log only: `recordId`, `at`, `promptId` (a string of at most 200 characters, or `null`) and `command`, the slash command's name without the `/`, or `null` for a plain prompt. **The text of a prompt is never sent**, only the name of the command it typed.

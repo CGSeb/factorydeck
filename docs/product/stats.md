@@ -4,6 +4,10 @@
 
 The header `Stats` says `<n> issues merged · <m> without a person` (`No issue merged` with none).
 
+## Views
+
+Under the title, a navigation named `Stats views` holds two pills: `Delivery`, this page at `/stats`, then `Skills`, the [skills list](skills.md#skills-view) at `/stats/skills`. The pill of the view on screen is dark and has `aria-current="page"`. Both keep the `period` and `project` of the URL, cleaned as session links clean them (an invalid period and an empty `project` are dropped, `period` first), and drop every other parameter, `kind` included. Changing view keeps the title, the summary line, the period pills and the pills themselves in place, and the focus on the pill just activated: until the new view has loaded, the summary line keeps the text of the previous one. Below 768 px the pills wrap like the period pills. In the sidebar, `Stats` is the current link on both views and on a skill page.
+
 ## Kind filter
 
 When at least one factory project of the selection has a [bug label](outcomes.md#kinds), even with no bug in the period, the header shows the [kind filter of `/features`](features.md#kind-filter) under its title: `All` (the default), `Features <n>` and `Bugs <n>`, where `<n>` is the number of issues of that [kind](outcomes.md#kinds) merged in the period. The `kind` parameter and its matching rules are those of `/features`: another spelling, an empty or unknown value means `All`, and a `kind` in the URL while the filter is absent is ignored. The kind is kept when the period or the project changes. Until the page knows whether the selection has bug tickets, the header keeps the filter's row empty at its height, so the panels never move when the filter appears; the row closes when no project has a bug label. With a `kind` in the URL, the panels wait for that answer before they load.

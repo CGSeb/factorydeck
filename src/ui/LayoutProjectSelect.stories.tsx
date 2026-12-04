@@ -41,7 +41,7 @@ function at(path: string): Decorator {
           <Route path="sessions/:id" element={<p>Session page</p>} />
           <Route path="features" element={<p>Feature list</p>} />
           <Route path="features/:number" element={<p>Issue page</p>} />
-          <Route path="roles" element={<p>Role list</p>} />
+          <Route path="stats/skills" element={<p>Skill list</p>} />
         </Route>
       </Routes>
       <Location />
@@ -172,7 +172,7 @@ export const ProjectSelectOneProject: Story = {
   args: {
     loadFactory: factoryLoaderOf(factoryResponse(true, twoProjects)),
   },
-  decorators: [at(`/roles?period=all&project=${ENCODED_LIB}`)],
+  decorators: [at(`/stats/skills?period=all&project=${ENCODED_LIB}`)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitForOption(() => projectSelect(canvasElement), 'example-lib');
@@ -180,13 +180,13 @@ export const ProjectSelectOneProject: Story = {
     await expect(sectionHrefs(canvasElement)).toEqual(
       SECTION_PATHS.map((path) => `${path}?project=${ENCODED_LIB}`),
     );
-    await expect(canvas.getByRole('link', { name: 'Roles' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Stats' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     await chooseOption(projectSelect(canvasElement), APP);
     await expect(address(canvasElement)).toHaveTextContent(
-      `/roles?period=all&project=${ENCODED_APP}`,
+      `/stats/skills?period=all&project=${ENCODED_APP}`,
     );
   },
 };

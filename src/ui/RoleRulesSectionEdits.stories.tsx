@@ -150,20 +150,20 @@ export const UnsavedChanges: Story = {
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
     await expect(unload.defaultPrevented).toBe(true);
-    await userEvent.click(canvas.getByRole('link', { name: 'Roles' }));
+    await userEvent.click(canvas.getByRole('link', { name: 'Stats' }));
     const dialog = await canvas.findByRole('dialog', { name: LEAVE_QUESTION });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
     await expect(canvas.queryByRole('dialog')).toBeNull();
     await expect(
       within(rowAt(canvasElement, 0)).getByLabelText(/^Name of rule \d+$/),
     ).toHaveValue('maker');
-    await userEvent.click(canvas.getByRole('link', { name: 'Roles' }));
+    await userEvent.click(canvas.getByRole('link', { name: 'Stats' }));
     await userEvent.click(
       within(
         await canvas.findByRole('dialog', { name: LEAVE_QUESTION }),
       ).getByRole('button', { name: 'Leave' }),
     );
-    await expect(await canvas.findByText('Roles page')).toBeVisible();
+    await expect(await canvas.findByText('Stats page')).toBeVisible();
   },
 };
 
@@ -174,8 +174,8 @@ export const NoChangesLeaveFreely: Story = {
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
     await expect(unload.defaultPrevented).toBe(false);
-    await userEvent.click(canvas.getByRole('link', { name: 'Roles' }));
-    await expect(await canvas.findByText('Roles page')).toBeVisible();
+    await userEvent.click(canvas.getByRole('link', { name: 'Stats' }));
+    await expect(await canvas.findByText('Stats page')).toBeVisible();
   },
 };
 

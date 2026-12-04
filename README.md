@@ -50,7 +50,7 @@ FactoryDeck is one dashboard for the whole team, on an instance you host. [The C
 | 🧩 **Features**      | Every issue with its sessions, review rounds, score and tokens split by role.                                         |
 | 🐞 **Bugs**          | Open, in progress and fixed bugs, and whether each fix's test failed on the main branch first.                        |
 | 🧵 **Sessions**      | Every session and sub-agent, with its model, its tokens and the issue it worked on.                                   |
-| ⚡ **Skills, roles** | Which skills your factory launches and how often, and where the tokens go by skill, role and model.                   |
+| ⚡ **Skills, roles** | Which skills your factory launches and how often, and where the tokens go by skill and role.                          |
 | 👥 **Team**          | Manager and developer accounts, invitation links, and the machines connected to the instance.                         |
 
 Token amounts show their estimated cost at API list prices on hover.

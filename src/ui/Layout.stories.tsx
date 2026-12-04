@@ -19,7 +19,7 @@ function at(path: string): Decorator {
         <Route element={<Story />}>
           <Route index element={<p>Section content</p>} />
           <Route path="sessions" element={<p>Session list</p>} />
-          <Route path="roles" element={<p>Role list</p>} />
+          <Route path="stats/skills" element={<p>Skill list</p>} />
         </Route>
       </Routes>
     </MemoryRouter>
@@ -52,8 +52,8 @@ export const SessionsActive: Story = {
   },
 };
 
-export const RolesActive: Story = {
-  decorators: [at('/roles')],
+export const StatsSkillsActive: Story = {
+  decorators: [at('/stats/skills')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const links = canvas.getAllByRole('link');
@@ -63,13 +63,11 @@ export const RolesActive: Story = {
       'Stats',
       'Frictions',
       'Sessions',
-      'Skills',
-      'Roles',
       'Jobs',
       'Runners',
       'GitHub',
     ]);
-    await expect(canvas.getByRole('link', { name: 'Roles' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'Stats' })).toHaveAttribute(
       'aria-current',
       'page',
     );

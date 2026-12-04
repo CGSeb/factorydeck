@@ -9,7 +9,6 @@ const meta = {
   args: {
     overview: weekOverview,
     roles: roleList(someRoles),
-    rolesHref: '/roles?period=7d',
     onClose: fn(),
   },
 } satisfies Meta<typeof TokensDialog>;
@@ -29,9 +28,7 @@ export const ByDay: Story = {
       within(dialog).getByRole('group', { name: 'Tokens by role' }),
     ).toBeVisible();
     await expect(within(dialog).getByText('Tokens per day')).toBeVisible();
-    await expect(
-      within(dialog).getByRole('link', { name: 'Roles' }),
-    ).toHaveAttribute('href', '/roles?period=7d');
+    await expect(within(dialog).queryByRole('link')).toBeNull();
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Close' }),
     );

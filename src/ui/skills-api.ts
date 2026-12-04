@@ -81,7 +81,7 @@ export function skillLoader(
 }
 
 export function skillPath(skill: string, search = ''): string {
-  return `/skills/${encodeURIComponent(skill)}${search}`;
+  return `/stats/skills/${encodeURIComponent(skill)}${search}`;
 }
 
 export function useSkillFilters(

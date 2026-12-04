@@ -100,7 +100,7 @@ describe('the Team link', () => {
     ],
   ])('is absent when me answers %s', async (_, result) => {
     renderApp(() => Promise.resolve(result));
-    await screen.findByRole('link', { name: 'Roles' });
+    await screen.findByRole('link', { name: 'Sessions' });
     await settle();
     expect(screen.queryByRole('link', { name: 'Team' })).toBeNull();
   });

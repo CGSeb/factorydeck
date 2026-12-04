@@ -1,40 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { noSkillUsage, skillsLoader, someSkills } from './skill-fixtures.ts';
 import { SkillsPage } from './SkillsPage.tsx';
-
-function Location(): ReactElement {
-  const { search } = useLocation();
-  return <output aria-label="Address">{search}</output>;
-}
+import { skillsRouter } from './stats-story.ts';
 
 const meta = {
+  title: 'StatsPage/Skills view',
   component: SkillsPage,
-  decorators: [
-    (Story, { parameters }) => (
-      <MemoryRouter
-        initialEntries={[
-          typeof parameters['entry'] === 'string'
-            ? parameters['entry']
-            : '/skills?period=all',
-        ]}
-      >
-        <Routes>
-          <Route
-            path="/skills"
-            element={
-              <>
-                <Story />
-                <Location />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [skillsRouter],
 } satisfies Meta<typeof SkillsPage>;
 
 export default meta;
@@ -54,7 +27,7 @@ export const WithSkills: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: 'kit:write-spec' });
     await expect(
-      canvas.getByRole('heading', { level: 1, name: 'Skills' }),
+      canvas.getByRole('heading', { level: 1, name: 'Stats' }),
     ).toBeVisible();
     await expect(
       canvas.getByText(
@@ -87,7 +60,7 @@ export const WithSkills: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: 'kit:write-spec' }),
-    ).toHaveAttribute('href', '/skills/kit%3Awrite-spec?period=all');
+    ).toHaveAttribute('href', '/stats/skills/kit%3Awrite-spec?period=all');
     const noSkill = bodyRows(canvasElement).at(-1) ?? canvasElement;
     await expect(within(noSkill).queryByRole('link')).toBeNull();
     await expect(
@@ -112,7 +85,7 @@ export const WithSkills: Story = {
 export const OneProject: Story = {
   args: { loadSkills: skillsLoader(someSkills) },
   parameters: {
-    entry: '/skills?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
+    entry: '/stats/skills?period=all&project=%2Fhome%2Fdev%2Fexample-lib',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

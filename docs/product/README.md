@@ -19,7 +19,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | [Stats](stats.md)                                   | Autonomy, quality, flow and cost figures, their trends and their definitions.                                |
 | [Frictions](frictions.md)                           | Tool errors and blocked stops, by category, tool, command, role and issue, with occurrences.                 |
 | [Sessions](sessions.md)                             | Session states, the session list and the session page.                                                       |
-| [Skills and roles](skills-and-roles.md)             | Skill launches and attribution, tokens by role and by model.                                                 |
+| [Skills](skills.md)                                 | Skill launches and attribution, the Skills view of Stats and the skill page.                                 |
 | [Accounts](accounts.md)                             | Roles, the setup code of a new instance, the first manager and the session cookie.                           |
 | [Projects](projects.md)                             | The projects a manager adds by their git remote, and the admin routes.                                       |
 | [The CLI](cli.md)                                   | The `factorydeck` command, its login from the browser, its token, routes and connections.                    |

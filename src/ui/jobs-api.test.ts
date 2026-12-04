@@ -103,11 +103,11 @@ describe('jobsUrl', () => {
 });
 
 describe('the Jobs link', () => {
-  it('comes after Roles and before Runners, carrying only the project', () => {
+  it('comes after Sessions and before Runners, carrying only the project', () => {
     const links = sectionLinks('/jobs', 'example-app', false);
     const labels = links.map(({ label }) => label);
-    expect(labels.slice(labels.indexOf('Roles'))).toEqual([
-      'Roles',
+    expect(labels.slice(labels.indexOf('Sessions'))).toEqual([
+      'Sessions',
       'Jobs',
       'Runners',
     ]);
