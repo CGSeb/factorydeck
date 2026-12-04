@@ -55,6 +55,10 @@ class Deadline {
     this.#end = context.now() + NETWORK_TIMEOUT_MS;
   }
 
+  get spent(): boolean {
+    return this.#end - this.#context.now() <= 0;
+  }
+
   async run(program: string, args: string[]): Promise<CommandResult> {
     const timeoutMs = this.#end - this.#context.now();
     if (timeoutMs <= 0) return { failure: TIMED_OUT };
@@ -233,27 +237,32 @@ export type SkillsResult = { version: string } | { leftOut: true };
 interface Wanted {
   source: string;
   manifest: Manifest;
+  known: { version: string | undefined };
 }
 
 async function installSkills(
   agent: Agent,
   plugins: AgentPlugins,
   deadline: Deadline,
-  { source, manifest }: Wanted,
+  { source, manifest, known }: Wanted,
 ): Promise<string | undefined> {
   const { program } = agent;
   const id = pluginId(manifest);
+  known.version = await plugins.installed(deadline, id);
   const marketplaces = await plugins.marketplaces(deadline);
   const current = marketplaces.get(manifest.marketplace);
-  if (current !== undefined && sourceKey(current) !== sourceKey(source)) {
+  const replaced =
+    current !== undefined && sourceKey(current) !== sourceKey(source);
+  if (replaced) {
     await deadline.ok(program, [
       'plugin',
       'marketplace',
       'remove',
       manifest.marketplace,
     ]);
+    known.version = undefined;
   }
-  if (current !== undefined && sourceKey(current) === sourceKey(source)) {
+  if (current !== undefined && !replaced) {
     await deadline.ok(program, [
       'plugin',
       ...plugins.refresh,
@@ -262,10 +271,10 @@ async function installSkills(
   } else {
     await deadline.ok(program, ['plugin', 'marketplace', 'add', source]);
   }
-  const before = await plugins.installed(deadline, id);
+  if (replaced) known.version = await plugins.installed(deadline, id);
   await deadline.ok(program, [
     'plugin',
-    ...plugins.install(before !== undefined),
+    ...plugins.install(known.version !== undefined),
     id,
   ]);
   return plugins.installed(deadline, id);
@@ -284,14 +293,13 @@ export async function skillsFor(
 ): Promise<SkillsResult> {
   const plugins = agent.id === CLAUDE_CODE.id ? CLAUDE_PLUGINS : CODEX_PLUGINS;
   const deadline = new Deadline(context);
+  const known: Wanted['known'] = { version: undefined };
   let error: string;
   if ('error' in manifest) error = manifest.error;
   else {
     try {
-      const version = await installSkills(agent, plugins, deadline, {
-        source,
-        manifest,
-      });
+      const wanted = { source, manifest, known };
+      const version = await installSkills(agent, plugins, deadline, wanted);
       if (version !== undefined) return { version };
       error = 'the plugin is not listed as installed';
     } catch (caught) {
@@ -300,7 +308,10 @@ export async function skillsFor(
   }
   const id = 'error' in manifest ? knownId : pluginId(manifest);
   const kept =
-    id === undefined ? undefined : await plugins.installed(deadline, id);
+    id === undefined
+      ? undefined
+      : ((await plugins.installed(deadline, id)) ??
+        (deadline.spent ? known.version : undefined));
   if (kept === undefined) {
     context.out(`Could not install the skills for ${agent.name}: ${error}`);
     return { leftOut: true };

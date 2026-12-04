@@ -36,14 +36,14 @@ describe('the runner setup: skills', () => {
     ]);
     expect(skillCalls()).toEqual([
       'git clone --quiet --depth 1 https://github.com/CGSeb/factorydeck-skills.git ~/.cache/factorydeck/skills-source',
+      'claude plugin list --json',
       'claude plugin marketplace list --json',
       'claude plugin marketplace add CGSeb/factorydeck-skills',
-      'claude plugin list --json',
       'claude plugin install deck-skills@deck-market',
       'claude plugin list --json',
+      'codex plugin list --json',
       'codex plugin marketplace list --json',
       'codex plugin marketplace add CGSeb/factorydeck-skills',
-      'codex plugin list --json',
       'codex plugin add deck-skills@deck-market',
       'codex plugin list --json',
     ]);
@@ -61,14 +61,14 @@ describe('the runner setup: skills', () => {
     await setup([], t.context());
     expect(skillCalls()).toEqual([
       'git clone --quiet --depth 1 https://github.com/CGSeb/factorydeck-skills.git ~/.cache/factorydeck/skills-source',
+      'claude plugin list --json',
       'claude plugin marketplace list --json',
       'claude plugin marketplace update factorydeck',
-      'claude plugin list --json',
       'claude plugin update factorydeck-skills@factorydeck',
       'claude plugin list --json',
+      'codex plugin list --json',
       'codex plugin marketplace list --json',
       'codex plugin marketplace upgrade factorydeck',
-      'codex plugin list --json',
       'codex plugin add factorydeck-skills@factorydeck',
       'codex plugin list --json',
     ]);
@@ -86,6 +86,7 @@ describe('the runner setup: skills', () => {
     await setup([], t.context());
     expect(skillCalls()).toEqual([
       'git clone --quiet --depth 1 https://git.example.test/team/skills.git ~/.cache/factorydeck/skills-source',
+      'claude plugin list --json',
       'claude plugin marketplace list --json',
       'claude plugin marketplace remove factorydeck',
       'claude plugin marketplace add https://git.example.test/team/skills.git',
@@ -183,6 +184,41 @@ describe('the runner setup: skills', () => {
     expect(t.out).toContain(
       'Could not update the skills for Claude Code: Error: network unreachable; keeping 0.30.0.',
     );
+  });
+
+  it('keeps the installed version when an update times out', async () => {
+    t.env['ANTHROPIC_API_KEY'] = 'sk-ant-api-example';
+    await setup([], t.context());
+    t.claude.latest = '0.31.0';
+    t.reply('claude plugin update', () => {
+      t.clock += 60_000;
+      return { failure: 'timed out after 60 seconds' };
+    });
+    const result = await setup([], t.context());
+    expect(t.out).toContain(
+      'Could not update the skills for Claude Code: timed out after 60 seconds; keeping 0.30.0.',
+    );
+    expect('plan' in result && result.plan.slice(1)).toEqual([
+      '--agent',
+      'claude-code',
+    ]);
+  });
+
+  it('keeps the installed version when the marketplace refresh times out', async () => {
+    t.env['ANTHROPIC_API_KEY'] = 'sk-ant-api-example';
+    await setup([], t.context());
+    t.reply('claude plugin marketplace update', () => {
+      t.clock += 60_000;
+      return { failure: 'timed out after 60 seconds' };
+    });
+    const result = await setup([], t.context());
+    expect(t.out).toContain(
+      'Could not update the skills for Claude Code: timed out after 60 seconds; keeping 0.30.0.',
+    );
+    expect('plan' in result && result.plan.slice(1)).toEqual([
+      '--agent',
+      'claude-code',
+    ]);
   });
 
   it('shows one version per agent when they differ', async () => {
