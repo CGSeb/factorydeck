@@ -78,7 +78,7 @@ describe('runnerTokenCreator', () => {
       name: 'fleet',
       token: STORY_TOKEN,
     });
-    expect(await runnerTokenCreator(fetchImpl)('fleet')).toEqual({
+    expect(await runnerTokenCreator(fetchImpl)('fleet', 'all')).toEqual({
       status: 'created',
       token: { id: 9, name: 'fleet', token: STORY_TOKEN },
     });
@@ -86,14 +86,14 @@ describe('runnerTokenCreator', () => {
       {
         path: '/api/runner-tokens',
         method: 'POST',
-        body: JSON.stringify({ name: 'fleet' }),
+        body: JSON.stringify({ name: 'fleet', projects: 'all' }),
       },
     ]);
   });
 
   it('marks an unreadable 201 as stored', async () => {
     const { fetchImpl } = answering(201, { id: 9 });
-    expect(await runnerTokenCreator(fetchImpl)('fleet')).toEqual({
+    expect(await runnerTokenCreator(fetchImpl)('fleet', 'all')).toEqual({
       status: 'failed',
       message: SERVER_UNREACHABLE,
       stored: true,
@@ -106,25 +106,53 @@ describe('runnerTokenCreator', () => {
       [409, 'A token named fleet already exists'],
     ] as const) {
       const { fetchImpl } = answering(status, { error, field: 'name' });
-      expect(await runnerTokenCreator(fetchImpl)('fleet')).toEqual({
+      expect(await runnerTokenCreator(fetchImpl)('fleet', 'all')).toEqual({
         status: 'invalid',
         message: error,
       });
     }
   });
 
+  it('puts a 400 on projects under the choice', async () => {
+    const { fetchImpl } = answering(400, {
+      error: 'Unknown project 7',
+      field: 'projects',
+    });
+    expect(await runnerTokenCreator(fetchImpl)('fleet', [7])).toEqual({
+      status: 'invalid',
+      message: 'Unknown project 7',
+      field: 'projects',
+    });
+  });
+
+  it('sends a selection', async () => {
+    const { fetchImpl, calls } = answering(201, {
+      id: 9,
+      name: 'fleet',
+      token: STORY_TOKEN,
+    });
+    await runnerTokenCreator(fetchImpl)('fleet', [1, 2]);
+    expect(calls[0]?.body).toBe(
+      JSON.stringify({ name: 'fleet', projects: [1, 2] }),
+    );
+  });
+
   it('puts the other refusals under the buttons', async () => {
     const refused = answering(403, { error: 'Managers only' });
-    expect(await runnerTokenCreator(refused.fetchImpl)('fleet')).toEqual({
-      status: 'failed',
-      message: 'Managers only',
-    });
+    expect(await runnerTokenCreator(refused.fetchImpl)('fleet', 'all')).toEqual(
+      {
+        status: 'failed',
+        message: 'Managers only',
+      },
+    );
     const unreachable = answering(503, { status: 'unreachable' });
-    expect(await runnerTokenCreator(unreachable.fetchImpl)('fleet')).toEqual({
+    expect(
+      await runnerTokenCreator(unreachable.fetchImpl)('fleet', 'all'),
+    ).toEqual({
       status: 'failed',
       message: DATABASE_UNREACHABLE,
     });
-    expect(await runnerTokenCreator(failing())('fleet')).toEqual({
+    expect(await runnerTokenCreator(failing())('fleet', 'all')).toEqual({
       status: 'failed',
       message: SERVER_UNREACHABLE,
     });

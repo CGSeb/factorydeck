@@ -1,34 +1,22 @@
-import {
-  type ReactElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from 'react';
-import { CopyBlock, COPY } from './CliInstallGuide.tsx';
-import { Icon } from './components/Icon.tsx';
+import { type ReactElement, useId, useLayoutEffect, useRef } from 'react';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import type { WriteClipboard } from './frictions-api.ts';
+import { errorProps } from './invite-dialog-state.ts';
+import { ProjectsField } from './ProjectsChoice.tsx';
 import {
-  COPY_LABELS,
-  type CopyState,
-  errorProps,
-  useCopyState,
-} from './invite-dialog-state.ts';
-import type {
-  CreateRunnerToken,
-  CreatedRunnerToken,
-} from './runner-tokens-api.ts';
+  type ProjectsChoice,
+  type ProjectsMode,
+  useProjectsChoice,
+} from './projects-choice-state.ts';
+import type { LoadTeamProjects } from './runner-projects-api.ts';
+import type { CreateRunnerToken } from './runner-tokens-api.ts';
 import {
   CANCEL,
   CREATE,
   CREATING,
-  DONE,
-  ENV_LINES_TITLE,
   NEW_TOKEN_TITLE,
-  TOKEN_SHOWN_ONCE,
-  envLines,
 } from './runner-tokens-view.ts';
+import { TokenShown } from './NewTokenShown.tsx';
 import { type NewTokenForm, useNewToken } from './runner-tokens-state.ts';
 import './components/controls.css';
 import './components/layout.css';
@@ -39,16 +27,14 @@ import './runners.css';
 
 export interface NewTokenDialogProps {
   create: CreateRunnerToken;
+  loadProjects: LoadTeamProjects;
   onCreated: () => void;
   onClose: () => void;
   origin: string;
   copy: WriteClipboard;
 }
 
-const COPY_TEXT: Readonly<Record<CopyState, string>> = {
-  ...COPY_LABELS,
-  idle: COPY,
-};
+const NEW_MODES: readonly ProjectsMode[] = ['all', 'selected'];
 
 function ignore(): void {
   return undefined;
@@ -63,7 +49,7 @@ function NameField({
 }): ReactElement {
   const id = useId();
   return (
-    <div className="fd-invite-fields">
+    <>
       <div className="fd-setup-field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
@@ -82,7 +68,7 @@ function NameField({
           {form.error}
         </p>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -90,11 +76,13 @@ function NameForm({
   form,
   titleId,
   field,
+  choice,
   onClose,
 }: {
   form: NewTokenForm;
   titleId: string;
   field: (element: HTMLInputElement | null) => void;
+  choice: ProjectsChoice;
   onClose: () => void;
 }): ReactElement {
   return (
@@ -106,7 +94,15 @@ function NameForm({
       <h2 id={titleId} className="fd-dialog-title">
         {NEW_TOKEN_TITLE}
       </h2>
-      <NameField form={form} field={field} />
+      <div className="fd-invite-fields">
+        <NameField form={form} field={field} />
+        <ProjectsField
+          choice={choice}
+          modes={NEW_MODES}
+          sending={form.sending}
+          triggerRef={choice.trigger}
+        />
+      </div>
       <div className="fd-dialog-actions">
         <button
           type="button"
@@ -120,7 +116,7 @@ function NameForm({
           type="submit"
           className="fd-control fd-dialog-button"
           data-primary="true"
-          disabled={form.sending}
+          disabled={form.sending || choice.blocked}
         >
           {form.sending ? CREATING : CREATE}
         </button>
@@ -129,104 +125,6 @@ function NameForm({
         {form.formError}
       </p>
     </form>
-  );
-}
-
-function TokenField({
-  token,
-  copy,
-}: {
-  token: string;
-  copy: WriteClipboard;
-}): ReactElement {
-  const id = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const [state, setState] = useCopyState();
-  useEffect(() => {
-    button.current?.focus();
-  }, [token]);
-  async function copyToken(): Promise<void> {
-    try {
-      await copy(token);
-      setState('copied');
-    } catch {
-      setState('failed');
-      input.current?.focus();
-      input.current?.select();
-    }
-  }
-  return (
-    <div className="fd-setup-field fd-invite-link">
-      <label htmlFor={`${id}-token`}>Token</label>
-      <div className="fd-runner-token-field">
-        <input
-          ref={input}
-          id={`${id}-token`}
-          type="text"
-          readOnly
-          value={token}
-          onFocus={(event) => {
-            event.currentTarget.select();
-          }}
-        />
-        <button
-          ref={button}
-          type="button"
-          className="fd-control fd-cli-guide-button fd-cli-guide-copy"
-          aria-describedby={`${id}-token`}
-          onClick={() => void copyToken()}
-        >
-          <Icon name="copy" size={16} />
-          {COPY_TEXT[state]}
-        </button>
-      </div>
-      <span className="fd-visually-hidden" role="status">
-        {state === 'idle' ? '' : COPY_TEXT[state]}
-      </span>
-    </div>
-  );
-}
-
-function TokenShown({
-  created,
-  titleId,
-  textId,
-  origin,
-  copy,
-  onClose,
-}: {
-  created: CreatedRunnerToken;
-  titleId: string;
-  textId: string;
-  origin: string;
-  copy: WriteClipboard;
-  onClose: () => void;
-}): ReactElement {
-  return (
-    <>
-      <h2 id={titleId} className="fd-dialog-title">
-        {NEW_TOKEN_TITLE}
-      </h2>
-      <p id={textId} className="fd-dialog-text">
-        {TOKEN_SHOWN_ONCE}
-      </p>
-      <TokenField token={created.token} copy={copy} />
-      <div className="fd-runner-token-env">
-        <p>{ENV_LINES_TITLE}</p>
-        <CopyBlock text={envLines(origin, created.token)} copy={copy} />
-      </div>
-      <div className="fd-dialog-actions">
-        <button
-          type="button"
-          className="fd-control fd-dialog-button"
-          data-primary="true"
-          onClick={onClose}
-        >
-          {DONE}
-        </button>
-      </div>
-    </>
   );
 }
 
@@ -244,6 +142,7 @@ function useOpenerFocus(): void {
 
 export function NewTokenDialog({
   create,
+  loadProjects,
   onCreated,
   onClose,
   origin,
@@ -253,7 +152,8 @@ export function NewTokenDialog({
   const textId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement | null>(null);
-  const form = useNewToken(create, onCreated, field);
+  const choice = useProjectsChoice(loadProjects, { mode: 'all', ids: [] });
+  const form = useNewToken(create, onCreated, field, choice);
   const closable = !form.sending && form.created === undefined;
   const cancel = closable ? onClose : ignore;
   useOpenerFocus();
@@ -282,6 +182,7 @@ export function NewTokenDialog({
             form={form}
             titleId={titleId}
             field={setField}
+            choice={choice}
             onClose={onClose}
           />
         ) : (

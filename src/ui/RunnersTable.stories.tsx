@@ -3,6 +3,9 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   RUNNERS_NOW,
   agentlessRunner,
+  closedRunner,
+  inheritingRunner,
+  limitedRunner,
   restartedRunner,
   tokenRunner,
 } from './runners-fixtures.ts';
@@ -40,7 +43,7 @@ export const ForADev: Story = {
   args: { manager: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole('columnheader')).toHaveLength(7);
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(8);
     await expect(canvas.queryByRole('button')).toBeNull();
   },
 };
@@ -57,5 +60,57 @@ export const RunnerOfAToken: Story = {
     await expect(
       within(connectionRow ?? canvasElement).getByText('Grace'),
     ).toBeVisible();
+  },
+};
+
+function projectsCells(canvasElement: HTMLElement): (string | null)[] {
+  return [...canvasElement.querySelectorAll('tbody tr')].map(
+    (row) => row.querySelectorAll('td')[4]?.textContent ?? null,
+  );
+}
+
+export const ProjectsColumn: Story = {
+  name: 'Projects of each runner',
+  args: {
+    runners: [restartedRunner, limitedRunner, inheritingRunner, closedRunner],
+    manager: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole('columnheader').map((cell) => cell.textContent),
+    ).toContain('Projects');
+    await expect(projectsCells(canvasElement)).toEqual([
+      'All projects',
+      'alpha, gammaOwn choice',
+      'Beta',
+      'NoneOwn choice',
+    ]);
+  },
+};
+
+export const EditProjects: Story = {
+  name: 'Edit projects of a runner',
+  args: {
+    runners: [limitedRunner, closedRunner],
+    manager: true,
+    onEditProjects: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const buttons = canvas.getAllByRole('button');
+    await expect(buttons.map((button) => button.textContent)).toEqual([
+      'Edit projects',
+      'Edit projects',
+      'Remove',
+    ]);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Edit projects of closed-vm' }),
+    );
+    await expect(args.onEditProjects).toHaveBeenCalledWith(
+      closedRunner,
+      1,
+      expect.any(HTMLElement),
+    );
   },
 };

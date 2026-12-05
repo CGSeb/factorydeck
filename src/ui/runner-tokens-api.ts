@@ -1,5 +1,6 @@
 import type { RunnerTokenItem } from '../runners/runner-token-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { isProjectList } from './runner-projects-api.ts';
 import type { RemoveOutcome } from './runners-api.ts';
 
 export type { RunnerTokenItem };
@@ -21,10 +22,13 @@ export interface CreatedRunnerToken {
 
 export type CreateTokenOutcome =
   | { status: 'created'; token: CreatedRunnerToken }
-  | { status: 'invalid'; message: string }
+  | { status: 'invalid'; message: string; field?: 'projects' }
   | { status: 'failed'; message: string; stored?: true };
 
-export type CreateRunnerToken = (name: string) => Promise<CreateTokenOutcome>;
+export type CreateRunnerToken = (
+  name: string,
+  projects: 'all' | number[],
+) => Promise<CreateTokenOutcome>;
 
 export type RevokeRunnerToken = (id: number) => Promise<RemoveOutcome>;
 
@@ -48,7 +52,8 @@ function isToken(value: unknown): value is RunnerTokenItem {
     isAccount(value['createdBy']) &&
     typeof value['createdAt'] === 'string' &&
     (value['lastUsedAt'] === null || typeof value['lastUsedAt'] === 'string') &&
-    typeof value['runners'] === 'number'
+    typeof value['runners'] === 'number' &&
+    isProjectList(value['projects'])
   );
 }
 
@@ -82,6 +87,14 @@ async function errorOf(response: Response): Promise<string | undefined> {
   return typeof error === 'string' && error !== '' ? error : undefined;
 }
 
+async function projectsFieldOf(response: Response): Promise<boolean> {
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  return isRecord(body) && body['field'] === 'projects';
+}
+
 function createdOf(body: unknown): CreatedRunnerToken | undefined {
   if (
     isRecord(body) &&
@@ -104,9 +117,12 @@ async function createOutcome(response: Response): Promise<CreateTokenOutcome> {
   if (response.status === 503) {
     return { status: 'failed', message: DATABASE_UNREACHABLE };
   }
+  const projects = await projectsFieldOf(response);
   const message = (await errorOf(response)) ?? SERVER_UNREACHABLE;
   if (response.status === 400 || response.status === 409) {
-    return { status: 'invalid', message };
+    return projects
+      ? { status: 'invalid', message, field: 'projects' }
+      : { status: 'invalid', message };
   }
   return { status: 'failed', message };
 }
@@ -114,13 +130,13 @@ async function createOutcome(response: Response): Promise<CreateTokenOutcome> {
 export function runnerTokenCreator(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): CreateRunnerToken {
-  return async (name) => {
+  return async (name, projects) => {
     let response: Response;
     try {
       response = await fetchImpl(RUNNER_TOKENS_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, projects }),
       });
     } catch {
       return { status: 'failed', message: SERVER_UNREACHABLE };

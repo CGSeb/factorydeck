@@ -1,5 +1,6 @@
 import type { RunnerItem, RunnersResponse } from '../runners/types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { isProjectList } from './runner-projects-api.ts';
 
 export type { RunnerItem };
 
@@ -39,6 +40,13 @@ function isOwned(value: Record<string, unknown>): boolean {
   );
 }
 
+function hasProjects(value: Record<string, unknown>): boolean {
+  return (
+    (value['ownProjects'] === null || isProjectList(value['ownProjects'])) &&
+    isProjectList(value['allowedProjects'])
+  );
+}
+
 function isRunner(value: unknown): value is RunnerItem {
   return (
     isRecord(value) &&
@@ -51,7 +59,8 @@ function isRunner(value: unknown): value is RunnerItem {
     isTextList(value['labels']) &&
     typeof value['slots'] === 'number' &&
     typeof value['busy'] === 'number' &&
-    typeof value['version'] === 'string'
+    typeof value['version'] === 'string' &&
+    hasProjects(value)
   );
 }
 

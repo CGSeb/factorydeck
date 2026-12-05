@@ -67,6 +67,7 @@ export const TokenList: Story = {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Name',
+      'Projects',
       'Created by',
       'Created',
       'Last used',

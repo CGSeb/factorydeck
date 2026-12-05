@@ -14,6 +14,12 @@ import {
   slotsText,
 } from './runners-view.ts';
 import { tokenAccount } from './runner-tokens-view.ts';
+import {
+  OWN_CHOICE,
+  PROJECTS_LABEL,
+  projectsText,
+} from './runner-projects-view.ts';
+import { EditProjectsButton } from './EditProjectsButton.tsx';
 import './invitations.css';
 import './runners.css';
 
@@ -58,16 +64,79 @@ function StateCell({
   );
 }
 
+export type EditRunnerProjects = (
+  runner: RunnerItem,
+  index: number,
+  opener: HTMLElement,
+) => void;
+
+function ProjectsCell({ runner }: { runner: RunnerItem }): ReactElement {
+  return (
+    <td className="fd-runner-projects">
+      <div className="fd-runner-state">
+        <span>{projectsText(runner.allowedProjects)}</span>
+        {runner.ownProjects !== null && (
+          <span className="fd-runner-seen">{OWN_CHOICE}</span>
+        )}
+      </div>
+    </td>
+  );
+}
+
+function RunnerActions({
+  runner,
+  index,
+  onRemove,
+  onEditProjects,
+}: {
+  runner: RunnerItem;
+  index: number;
+  onRemove: (runner: RunnerItem) => void;
+  onEditProjects: EditRunnerProjects | undefined;
+}): ReactElement {
+  return (
+    <td className="fd-invitation-actions">
+      <span className="fd-invitation-buttons">
+        {onEditProjects !== undefined && (
+          <EditProjectsButton
+            name={runner.name}
+            onEdit={(opener) => {
+              onEditProjects(runner, index, opener);
+            }}
+          />
+        )}
+        {removable(runner) && (
+          <button
+            type="button"
+            className="fd-control fd-invitation-button"
+            data-removal="true"
+            aria-label={`${REMOVE} ${runner.name}`}
+            onClick={() => {
+              onRemove(runner);
+            }}
+          >
+            {REMOVE}
+          </button>
+        )}
+      </span>
+    </td>
+  );
+}
+
 function RunnerRow({
   runner,
+  index,
   now,
   manager,
   onRemove,
+  onEditProjects,
 }: {
   runner: RunnerItem;
+  index: number;
   now: Date;
   manager: boolean;
   onRemove: (runner: RunnerItem) => void;
+  onEditProjects: EditRunnerProjects | undefined;
 }): ReactElement {
   return (
     <tr>
@@ -92,23 +161,16 @@ function RunnerRow({
           ))}
         </span>
       </td>
+      <ProjectsCell runner={runner} />
       <td className="fd-num">{slotsText(runner)}</td>
       <td>{runner.version}</td>
       {manager && (
-        <td className="fd-invitation-actions">
-          {removable(runner) && (
-            <button
-              type="button"
-              className="fd-control fd-invitation-button"
-              aria-label={`${REMOVE} ${runner.name}`}
-              onClick={() => {
-                onRemove(runner);
-              }}
-            >
-              {REMOVE}
-            </button>
-          )}
-        </td>
+        <RunnerActions
+          runner={runner}
+          index={index}
+          onRemove={onRemove}
+          onEditProjects={onEditProjects}
+        />
       )}
     </tr>
   );
@@ -119,11 +181,13 @@ export function RunnersTable({
   now,
   manager,
   onRemove,
+  onEditProjects,
 }: {
   runners: readonly RunnerItem[];
   now: Date;
   manager: boolean;
   onRemove: (runner: RunnerItem) => void;
+  onEditProjects?: EditRunnerProjects | undefined;
 }): ReactElement {
   return (
     <DataTable label={RUNNERS_TITLE}>
@@ -135,6 +199,7 @@ export function RunnersTable({
             <th scope="col">State</th>
             <th scope="col">Agents</th>
             <th scope="col">Labels</th>
+            <th scope="col">{PROJECTS_LABEL}</th>
             <th scope="col" className="fd-num">
               Slots
             </th>
@@ -147,13 +212,15 @@ export function RunnersTable({
           </tr>
         </thead>
         <tbody>
-          {runners.map((runner) => (
+          {runners.map((runner, index) => (
             <RunnerRow
               key={runner.id}
               runner={runner}
+              index={index}
               now={now}
               manager={manager}
               onRemove={onRemove}
+              onEditProjects={manager ? onEditProjects : undefined}
             />
           ))}
         </tbody>

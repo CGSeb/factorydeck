@@ -81,8 +81,34 @@ export function useRowButtonFocus(
       ...(rows.current ?? root).querySelectorAll<HTMLElement>('tbody tr'),
     ];
     const row = table[Math.min(target, table.length - 1)];
-    (row?.querySelector<HTMLElement>('button') ?? root).focus();
+    (row?.querySelector<HTMLElement>('button[data-removal]') ?? root).focus();
     setTarget(undefined);
   }, [target, page, rows]);
   return setTarget;
+}
+
+export interface Editing<T> {
+  item: T;
+  index: number;
+  opener: HTMLElement;
+}
+
+export function useEditing<T>(focusRow: (index: number) => void): {
+  editing: Editing<T> | undefined;
+  edit: (item: T, index: number, opener: HTMLElement) => void;
+  close: () => void;
+} {
+  const [editing, setEditing] = useState<Editing<T>>();
+  return {
+    editing,
+    edit: (item, index, opener) => {
+      setEditing({ item, index, opener });
+    },
+    close: () => {
+      if (editing !== undefined && !editing.opener.isConnected) {
+        focusRow(editing.index);
+      }
+      setEditing(undefined);
+    },
+  };
 }
