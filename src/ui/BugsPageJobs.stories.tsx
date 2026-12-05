@@ -1,23 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, within } from 'storybook/test';
 import { BUGS_NOW, bugList, bugRow, bugsLoaderOf } from './bug-fixtures.ts';
 import { BugsPage } from './BugsPage.tsx';
+import { bugsAt } from './bugs-story.ts';
 import { CANCELLING_JOB, FIXING_JOB, QUEUED_JOB } from './build-fixtures.ts';
 
 const meta = {
   title: 'BugsPage/Jobs',
   component: BugsPage,
   args: { loadBugs: bugsLoaderOf(), now: BUGS_NOW },
-  decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/bugs?period=7d']}>
-        <Routes>
-          <Route path="/bugs" element={<Story />} />
-        </Routes>
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [bugsAt('/bugs?period=7d')],
 } satisfies Meta<typeof BugsPage>;
 
 export default meta;

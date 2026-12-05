@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bugRow, fixRequest } from './bug-fixtures.ts';
+import { bugList, bugRow, fixRequest } from './bug-fixtures.ts';
 import { bugsLoader } from './bugs-api.ts';
-import { ageText, bugSummary, reproducedOf } from './bugs-view.ts';
+import {
+  ageText,
+  bugStageItems,
+  bugStageOf,
+  bugSummary,
+  reproducedOf,
+  withBugStage,
+} from './bugs-view.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
 
@@ -112,5 +119,123 @@ describe('bugsLoader', () => {
     expect(urls).toEqual([
       '/api/bugs?period=30d&tz=Europe%2FParis&project=%2Fwork%2Fapp',
     ]);
+  });
+});
+
+describe('bugStageOf', () => {
+  it('reads open, fixing and fixed', () => {
+    for (const stage of ['open', 'fixing', 'fixed'] as const) {
+      expect(bugStageOf(new URLSearchParams({ stage }))).toBe(stage);
+    }
+  });
+
+  it('ignores a missing, empty, unknown or differently spelled value', () => {
+    for (const search of [
+      '',
+      'stage=',
+      'stage=closed',
+      'stage=Fixed',
+      'stage= open',
+    ]) {
+      expect(bugStageOf(new URLSearchParams(search))).toBeNull();
+    }
+  });
+
+  it('takes the first of repeated values', () => {
+    expect(bugStageOf(new URLSearchParams('stage=fixing&stage=open'))).toBe(
+      'fixing',
+    );
+    expect(
+      bugStageOf(new URLSearchParams('stage=other&stage=open')),
+    ).toBeNull();
+  });
+});
+
+describe('withBugStage', () => {
+  it('sets the stage once and keeps the other parameters', () => {
+    const current = new URLSearchParams('period=7d&stage=open&stage=fixed');
+    expect(withBugStage(current, 'fixing').toString()).toBe(
+      'period=7d&stage=fixing',
+    );
+    expect(current.toString()).toBe('period=7d&stage=open&stage=fixed');
+  });
+
+  it('removes the stage when none is selected', () => {
+    expect(
+      withBugStage(
+        new URLSearchParams('stage=open&period=30d'),
+        null,
+      ).toString(),
+    ).toBe('period=30d');
+  });
+});
+
+describe('bugStageItems', () => {
+  const priced = (number: number, tokens: number, costUsd: number | null) => ({
+    ...bugRow(number, 'A', { tokens }),
+    costUsd,
+  });
+
+  it('counts each group with its marker and sums its tokens and cost', () => {
+    const items = bugStageItems(
+      bugList({
+        open: [priced(1, 1_000, 0.5), priced(2, 3_000, null)],
+        fixed: [priced(3, 2_000, null), priced(4, 4_000, null)],
+      }).groups,
+    );
+    expect(
+      items.map(({ group, label, marker, count, tone }) => ({
+        group,
+        label,
+        marker,
+        count,
+        tone,
+      })),
+    ).toEqual([
+      {
+        group: 'open',
+        label: 'Open',
+        marker: { stage: 'ready' },
+        count: 2,
+        tone: undefined,
+      },
+      {
+        group: 'fixing',
+        label: 'Fixing',
+        marker: { stage: 'working' },
+        count: 0,
+        tone: undefined,
+      },
+      {
+        group: 'fixed',
+        label: 'Fixed',
+        marker: { stage: 'merged' },
+        count: 2,
+        tone: 'success',
+      },
+    ]);
+    const [open, fixing, fixed] = items.map((item) => item.tokens);
+    const total = (
+      counts:
+        | {
+            input: number;
+            output: number;
+            cacheRead: number;
+            cacheWrite: number;
+          }
+        | undefined,
+    ) =>
+      counts === undefined
+        ? 0
+        : counts.input + counts.output + counts.cacheRead + counts.cacheWrite;
+    expect(total(open?.counts)).toBe(4_000);
+    expect(open?.costUsd).toBe(0.5);
+    expect(total(fixing?.counts)).toBe(0);
+    expect(fixing?.costUsd).toBe(0);
+    expect(total(fixed?.counts)).toBe(6_000);
+    expect(fixed?.costUsd).toBeNull();
+    expect(
+      items.every((item) => item.tokens?.unknownPriceCalls === undefined),
+    ).toBe(true);
   });
 });

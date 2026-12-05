@@ -1,6 +1,5 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
-import { createElement } from 'react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Link } from 'react-router';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   BUGS_NOW,
@@ -11,42 +10,21 @@ import {
   fixingBugs,
   openBugs,
 } from './bug-fixtures.ts';
+import { bugsAt, groupHeaders, stripTexts } from './bugs-story.ts';
 import { NO_BUG_TEXT, NO_BUG_TICKETS_TEXT } from './bugs-view.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { APP } from './feature-fixtures.ts';
 import { rowHeaders } from './features-story.ts';
 
-function at(fallback: string): Decorator {
-  return (Story, { parameters }) => {
-    const entry: unknown = parameters['entry'];
-    return createElement(
-      MemoryRouter,
-      { initialEntries: [typeof entry === 'string' ? entry : fallback] },
-      createElement(
-        Routes,
-        null,
-        createElement(Route, { path: '/bugs', element: createElement(Story) }),
-      ),
-    );
-  };
-}
-
 const meta = {
   component: BugsPage,
   args: { loadBugs: bugsLoaderOf(), now: BUGS_NOW },
-  decorators: [at('/bugs?period=7d')],
+  decorators: [bugsAt('/bugs?period=7d')],
 } satisfies Meta<typeof BugsPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
-}
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
   const header = within(canvasElement).getByRole('rowheader', { name });
@@ -56,6 +34,7 @@ function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
 }
 
 export const ThreeGroups: Story = {
+  parameters: { fixedOpen: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', {
@@ -117,6 +96,7 @@ export const ThreeGroups: Story = {
 };
 
 export const ReproducedValues: Story = {
+  parameters: { fixedOpen: true },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('rowheader', {
       name: 'Empty state shows twice (#70)',
@@ -226,6 +206,11 @@ export const NoBug: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(NO_BUG_TEXT);
     await expect(canvas.getByText('0 open · 0 fixed')).toBeVisible();
+    await expect(stripTexts(canvasElement)).toEqual([
+      'Open0',
+      'Fixing0',
+      'Fixed0',
+    ]);
     await expect(canvas.queryByRole('table')).toBeNull();
   },
 };
@@ -236,6 +221,7 @@ export const NoBugTickets: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(NO_BUG_TICKETS_TEXT);
     await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(canvas.queryByRole('group', { name: 'Stages' })).toBeNull();
     await expect(
       canvasElement.querySelector('.fd-page-summary'),
     ).toHaveTextContent(/^\s*$/);

@@ -16,7 +16,15 @@ The bugs of the selection in three groups, in this order, each under a header ro
 - `Fixing`: every open bug at stage `Working` or `In review`, whatever the period, by latest activity in the period first (as the `Last activity` sort of the features list); bugs without activity in the period come last.
 - `Fixed`: the bugs at a merged [stage](outcomes.md#stages) whose [merge time](outcomes.md#help-from-a-person) falls in the period, and the bugs `Closed without merge` whose close time falls in it, latest merge or close first.
 
-Ties go to the highest number. Each group shows 20 rows, then `Show more` adds 20 more. A change of the period or of the project shows each group from its first 20 rows again.
+Ties go to the highest number. Each open group shows 20 rows, then `Show more` adds 20 more. A group keeps the rows `Show more` revealed when it is folded and opened again, and when a stage is selected and cleared; after a change of the period or of the project, each group shows its first 20 rows again once the new list arrives; until then the list on screen keeps its rows.
+
+Groups fold as every [grouped list](navigation.md#grouped-lists) does. `Fixed` starts folded: its header row shows with its full count, without its rows; `Open` and `Fixing` start open. Pressing a group's header row (a button with a chevron) opens or folds it, and the browser remembers that choice for this page under `factorydeck.bugs.groups`, through a reload and a change of period or project. The group of the selected stage always shows its rows, and its header row is a plain label while it is selected; its remembered choice comes back when the stage is cleared.
+
+### Stage filter
+
+Above the table, a strip of the three groups, `Open`, `Fixing` and `Fixed`, each with the marker of its header row (`Open` as `Ready`, `Fixing` as `Working`, `Fixed` as `Merged` on the [features list](features.md#stage-filter)), its number of bugs and its tokens: the sum of the `Tokens` of its bugs, with their cost, unknown only when every bug of the group has an unknown cost. The counts and tokens are those of the groups for the period and the project, whatever stage is selected, and a group with no bug shows `0`. Selecting a group shows only that group, open, and sets `stage` to `open`, `fixing` or `fixed`; selecting it again removes it. Values match exactly: another spelling, an empty or unknown value means none; repeated, the first counts. Choosing a stage filters the list already loaded: nothing reloads.
+
+The stage is kept when the period or the project changes; the sidebar links, the row links and the back link of the page of a bug do not carry it. The strip shows with the table and with the empty states below, except the one about bug tickets. While the list reloads, the strip keeps its last counts and the groups their rows.
 
 Open bugs show whatever the period, because the question is how long they have been waiting; fixed and closed bugs show by the time they ended, in the period.
 
@@ -38,8 +46,9 @@ A bug in version 2 or more shows a muted `v<k>` tag right after `<title> (#<n>)`
 
 ## Empty states
 
-- With no bug in any group: `No open bug, and no bug fixed in this period.`
-- With no project of the selection using bug tickets: `No project here uses bug tickets. Run /setup-factory in a project to add them.`, and no table.
+- With no stage selected and no bug in any group: `No open bug, and no bug fixed in this period.`, under the strip, which shows `0` for each group.
+- With a stage selected and no bug in it: `No bug in this stage.`, under the strip.
+- With no project of the selection using bug tickets: `No project here uses bug tickets. Run /setup-factory in a project to add them.`, and no strip or table.
 
 ## Page of a bug
 
