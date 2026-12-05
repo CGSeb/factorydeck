@@ -210,6 +210,7 @@ describe('a compact JSON that is unusual', () => {
     const json = JSON.stringify(input);
     const started = performance.now();
     maskCompactJsonSecrets(json);
+    // real-time-ok: a regression to quadratic time is only visible as elapsed time; the limit sits far above the linear run
     expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 });
@@ -229,6 +230,7 @@ describe('the plain rules that a compact JSON now reaches', () => {
   ])('mask about 5 MB of %s in linear time', (_case, text) => {
     const started = performance.now();
     maskSecrets(text);
+    // real-time-ok: a regression to quadratic time is only visible as elapsed time; the limit sits far above the linear run
     expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 

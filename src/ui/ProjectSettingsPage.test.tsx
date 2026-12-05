@@ -107,6 +107,7 @@ describe('ProjectSettingsPage', () => {
     await screen.findByText(SAVED);
     const reads = [shown()];
     for (let frame = 0; frame < 10; frame += 1) {
+      // real-time-ok: samples the page over real frames to prove it never flickers; no event marks a frame without a change
       await act(() => new Promise((done) => setTimeout(done, 5)));
       reads.push(shown());
     }

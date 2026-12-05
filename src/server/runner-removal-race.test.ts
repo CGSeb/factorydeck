@@ -9,6 +9,7 @@ const { t } = r;
 
 describe('a removal at the same time as the runner', () => {
   function pause(ms: number): Promise<void> {
+    // real-time-ok: each caller asserts that nothing happens over a real interval, and no event marks an absence
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 

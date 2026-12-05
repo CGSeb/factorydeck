@@ -204,6 +204,7 @@ describe('the runner entry point with a docker info that never answers', () => {
         child.kill('SIGTERM');
       },
     });
+    // real-time-ok: the entrypoint must stop its children at once on a signal; only elapsed time shows it did not wait out its pause
     expect(Date.now() - signalled).toBeLessThan(10_000);
     expect(run.code).toBe(143);
     expect(run.stderr).toBe('');

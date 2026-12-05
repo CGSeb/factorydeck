@@ -176,6 +176,7 @@ export async function sweepStaleDatabases(
     const candidates = await unowned(admin, listed);
     if (candidates.length === 0) return { dropped: [], remaining: 0 };
     // A live run loses its lease for a moment when the server ends every connection, as crash recovery does.
+    // real-time-ok: a live run loses its lease for a moment; only elapsed time shows it came back
     await new Promise((resolve) => setTimeout(resolve, confirmMs));
     const stale = await unowned(admin, candidates);
     const dropped: string[] = [];

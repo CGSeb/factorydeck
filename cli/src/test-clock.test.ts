@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestClock } from './test/test-clock.ts';
 
+// real-time-ok: proves the test clock does not move with real time; only elapsed real time shows it
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 

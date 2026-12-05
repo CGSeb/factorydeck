@@ -76,6 +76,7 @@ export async function terms(t: JobTest): Promise<string[]> {
 }
 
 export async function waitReal(ms: number): Promise<void> {
+  // real-time-ok: each caller asserts that nothing happens over a real interval, and no event marks an absence
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 

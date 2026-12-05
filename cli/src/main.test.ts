@@ -170,6 +170,7 @@ describe('the factorydeck command', () => {
       'pipe',
     );
     child.stdin?.end('{"hook_event_name":"Stop"}\n');
+    // real-time-ok: a guard that fails the test when the hook hangs instead of exiting; it never delays a passing run
     const outcome = await Promise.race([
       exited(child),
       new Promise<'waited'>((resolve) =>
@@ -226,6 +227,7 @@ describe('the factorydeck command', () => {
           sent = true;
           child.kill(signal);
         });
+        // real-time-ok: the runner must stop at once while it waits for the next heartbeat; only elapsed time shows it did not wait for it
         expect(performance.now() - began).toBeLessThan(10_000);
         expect(result).toEqual({
           code: 0,

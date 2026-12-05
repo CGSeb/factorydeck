@@ -71,6 +71,7 @@ async function holdBackDrop(
   await blocker.connect();
   await blocker.query('begin');
   await blocker.query(`comment on database ${name} is 'busy'`);
+  // real-time-ok: holds the database busy for a real interval, so a drop must wait for it
   return { over: delay(ms).then(() => blocker.end()) };
 }
 
