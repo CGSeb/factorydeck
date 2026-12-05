@@ -1,0 +1,187 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d7578bf4-e71e-4651-972c-a5e3abdf4783",
+  "prevIds": [
+    "fb1be29c-db1f-48c2-8615-0e9919dda471"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "default_git_host_token"
+      ],
+      "writes": [
+        "s|tbl|public.default_git_host_token",
+        "n|tbl|public.default_git_host_token",
+        "e|tbl|public.default_git_host_token",
+        "n|rel|public.default_git_host_token",
+        "n|type|public.default_git_host_token",
+        "n|rel|public.default_git_host_token_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "default_git_host_token"
+      ],
+      "writes": [
+        "s|fk|public.default_git_host_token.default_git_host_token_set_by_account_id_fkey",
+        "n|fk|public.default_git_host_token.default_git_host_token_set_by_account_id_fkey",
+        "e|fk|public.default_git_host_token.default_git_host_token_set_by_account_id_fkey",
+        "n|con|public.default_git_host_token.default_git_host_token_set_by_account_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.default_git_host_token",
+        "n|sch|public",
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.default_git_host_token.set_by",
+        "n|col|public.account.id",
+        "e|uniqueness|public.account.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "default_git_host_token",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "host",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "token_ciphertext",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "set_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "set_by",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "removals",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "default_git_host_token_set_by_account_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "set_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "account",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "default_git_host_token_pkey",
+        "columns": [
+          "host"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "default_git_host_token",
+        "name": "default_git_host_token_host",
+        "value": "\"host\" in ('github.com', 'gitlab.com')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

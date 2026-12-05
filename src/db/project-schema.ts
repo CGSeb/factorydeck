@@ -62,6 +62,25 @@ export const project = pgTable(
   ],
 );
 
+export const defaultGitHostToken = pgTable(
+  'default_git_host_token',
+  {
+    host: text().primaryKey(),
+    tokenCiphertext: text('token_ciphertext'),
+    setAt: timestamp('set_at', { withTimezone: true }),
+    setBy: bigint('set_by', { mode: 'number' }).references(() => account.id, {
+      onDelete: 'set null',
+    }),
+    removals: integer().notNull().default(0),
+  },
+  (table) => [
+    check(
+      'default_git_host_token_host',
+      sql`${table.host} in ('github.com', 'gitlab.com')`,
+    ),
+  ],
+);
+
 export const projectRule = pgTable(
   'project_rule',
   {

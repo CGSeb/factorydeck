@@ -49,16 +49,26 @@ export type TokenFields =
     }
   | ({ ok: false } & FieldError);
 
-export function tokenFields(
-  body: Record<string, unknown>,
-  remote: string,
-): TokenFields {
+export type TokenField =
+  { ok: true; token: string } | ({ ok: false } & FieldError);
+
+export function tokenField(body: Record<string, unknown>): TokenField {
   const value = body['token'];
   const token = typeof value === 'string' ? value.trim() : '';
   if (token === '') return { ok: false, error: TOKEN_REQUIRED, field: 'token' };
   if (token.length > MAX_TOKEN_LENGTH) {
     return { ok: false, error: TOKEN_LENGTH_ERROR, field: 'token' };
   }
+  return { ok: true, token };
+}
+
+export function tokenFields(
+  body: Record<string, unknown>,
+  remote: string,
+): TokenFields {
+  const field = tokenField(body);
+  if (!field.ok) return field;
+  const { token } = field;
   const chosen = body['gitHost'];
   const known = knownGitHost(remote);
   if (known !== undefined) {

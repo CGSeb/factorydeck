@@ -33,6 +33,7 @@ import { changeStatus } from '../team/account-status.ts';
 import { changeRole } from '../team/change-role.ts';
 import { invitations } from '../team/invitations.ts';
 import { roleRuleStore, workItemRuleStore } from '../roles/project-rules.ts';
+import { defaultTokenStore } from '../team/default-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
 import type { HostCliOptions, RunHostCli } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
@@ -162,6 +163,7 @@ function accountSources(
         secretKey: secretKey(harness.secretKey),
         store: gitHostTokenStore(db, () => harness.clock),
         run: (call) => harness.hostCli(call),
+        defaults: defaultTokenStore(db, () => harness.clock),
       },
     },
     cli: {

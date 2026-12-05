@@ -188,6 +188,9 @@ export function fakeFactoryAnswer(
   if (path === repository) {
     return { status: 200, text: JSON.stringify({ default_branch: branch }) };
   }
+  if (path === '/user') {
+    return { status: 200, text: JSON.stringify({ login: 'demo' }) };
+  }
   const kind = fileKind(data.host, repository, path, args);
   if (kind === undefined) return undefined;
   if (endpoint.searchParams.get('ref') !== branch) return { status: 404 };

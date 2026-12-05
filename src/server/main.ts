@@ -43,6 +43,7 @@ import { teamCliConnections } from '../team/cli-connections.ts';
 import { changeStatus } from '../team/account-status.ts';
 import { changeRole } from '../team/change-role.ts';
 import { invitations } from '../team/invitations.ts';
+import { defaultTokenStore } from '../team/default-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
@@ -145,6 +146,7 @@ function accountSources(
         secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
         store: gitHostTokenStore(db),
         run: hostCliRunner(),
+        defaults: defaultTokenStore(db),
       },
     },
     cli: {
