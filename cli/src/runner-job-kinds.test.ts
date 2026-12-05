@@ -104,17 +104,22 @@ describe('factorydeck runner start: the prompt of each kind of job', () => {
     expect(await promptOf(t, { ...RUN, ...fields } as KindRun)).toBe(prompt);
   });
 
-  it('accepts a comment URL whose host differs only in letter case', async () => {
-    const commentUrl = 'https://GIT.Example.test/acme/widgets/pull/34#r1';
-    expect(
-      await promptOf(t, {
-        ...RUN,
-        ...ANSWER,
-        commentUrl,
-        issueKind: 'feature',
-      }),
-    ).toBe(ANSWER_FEATURE.replace(URL_12, commentUrl));
-  });
+  it.each([
+    ['host', 'https://GIT.Example.test/acme/widgets/pull/34#r1'],
+    ['path', 'https://git.example.test/Acme/Widgets/pull/34#r1'],
+  ])(
+    'accepts a comment URL whose %s differs only in letter case',
+    async (_, commentUrl) => {
+      expect(
+        await promptOf(t, {
+          ...RUN,
+          ...ANSWER,
+          commentUrl,
+          issueKind: 'feature',
+        }),
+      ).toBe(ANSWER_FEATURE.replace(URL_12, commentUrl));
+    },
+  );
 });
 
 describe('factorydeck runner start: the lines of a job', () => {
