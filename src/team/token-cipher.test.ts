@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decryptToken, encryptToken, secretKey } from './token-cipher.ts';
+import {
+  decryptDefaultToken,
+  decryptToken,
+  encryptDefaultToken,
+  encryptToken,
+  secretKey,
+} from './token-cipher.ts';
 
 const KEY_TEXT = Buffer.alloc(32, 7).toString('base64');
 const KEY = Buffer.alloc(32, 7);
@@ -56,6 +62,28 @@ describe('encryptToken', () => {
     ).toBeUndefined();
     for (const bad of ['', 'v2:a:b:c', 'v1:a:b', 'v1:***:b:c']) {
       expect(decryptToken(KEY, 4, bad)).toBeUndefined();
+    }
+  });
+});
+
+describe('encryptDefaultToken', () => {
+  it('reads back a default token bound to its host only', () => {
+    const stored = encryptDefaultToken(KEY, 'github.com', 'ghp_default');
+    expect(stored).toMatch(
+      /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]+$/,
+    );
+    expect(stored).not.toContain('ghp_default');
+    expect(decryptDefaultToken(KEY, 'github.com', stored)).toBe('ghp_default');
+    expect(decryptDefaultToken(KEY, 'gitlab.com', stored)).toBeUndefined();
+  });
+
+  it('refuses a project ciphertext as a default token, and the other way round', () => {
+    const ofProject = encryptToken(KEY, 1, 'ghp_project');
+    expect(decryptDefaultToken(KEY, 'github.com', ofProject)).toBeUndefined();
+    expect(decryptDefaultToken(KEY, 'gitlab.com', ofProject)).toBeUndefined();
+    const byDefault = encryptDefaultToken(KEY, 'github.com', 'ghp_default');
+    for (const id of [1, 2, 42]) {
+      expect(decryptToken(KEY, id, byDefault)).toBeUndefined();
     }
   });
 });

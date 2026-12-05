@@ -27,10 +27,12 @@ import {
   repositoryPathOf,
   tokenFields,
 } from '../team/git-host-token.ts';
+import type { DefaultTokenStore } from '../team/default-git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
 import { checkToken } from '../team/token-check.ts';
 import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
+import { defaultTokenRoutes } from './admin-default-token-routes.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
@@ -39,6 +41,7 @@ export interface GitHostTokenSource {
   secretKey: SecretKey;
   store: GitHostTokenStore;
   run: RunHostCli;
+  defaults?: DefaultTokenStore | undefined;
 }
 
 export interface AdminSource {
@@ -278,6 +281,13 @@ export function adminRoutes(
   }
   if (admin?.gitHostTokens !== undefined) {
     routes.route('/projects', gitHostTokenRoutes(admin.gitHostTokens, context));
+    const { secretKey, run, defaults } = admin.gitHostTokens;
+    if (defaults !== undefined) {
+      routes.route(
+        '/git-host-tokens',
+        defaultTokenRoutes({ secretKey, run, store: defaults }, context),
+      );
+    }
   }
   if (admin?.projects !== undefined) {
     const secretKey = admin.gitHostTokens?.secretKey.status === 'ok';

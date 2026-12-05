@@ -160,6 +160,33 @@ A failed check answers a fixed message, never the git host's output:
 | `404` on the file, or a folder at its path                                                                                                                   | `No docs/agents/factory.yml on <branch>`              |
 | A timeout, a DNS or connection failure, a `5xx`, any other HTTP status (`400`, `410`, `451`…), or a server that cannot make its temporary folder for the CLI | `Could not reach <host>`                              |
 
+### Default tokens
+
+A manager can also store one default token for `github.com` and one for `gitlab.com`, for the whole instance rather than one project. They belong to the instance, not to an account: deleting the manager who saved one keeps it. Projects do not use them yet: each project is still read only with its own token. There is no screen for them yet, only the routes below.
+
+The table `default_git_host_token` holds at most one row per host: `host` (`github.com` or `gitlab.com`, the primary key), `token_ciphertext`, `set_at` and `set_by` (the account that saved it, emptied if that account is ever deleted), and `removals`, how many times its token was removed (0 by default, like a project's `token_removals`). A row whose `token_ciphertext` is empty has no token.
+
+A default token is encrypted like a project's (see [The secret key](#the-secret-key)), bound to `default:<host>` instead of the project's id: a project's ciphertext copied into this table, or a default token's into a project, does not decrypt.
+
+Before storing it, the server reads the token's own account, and no repository: `gh api --hostname github.com user`, or `glab api --hostname gitlab.com user`, with the environment and the 30 seconds of [the check](#the-check). It only proves the token is valid; whether it can read a given project is not checked. A failed check answers a fixed message: `Bad token` for a `401`, `Token cannot read its account` for a `403` or `429`, and `Could not reach <host>` for a timeout, a network failure, a `5xx`, any other status or an answer that is not an account.
+
+The routes take the exact lower-case host in the path: `GitHub.com` or any other host answers `404` with `{ "error": "Not found" }`. They follow the shared checks of the [admin routes](#admin-routes).
+
+`GET /api/admin/git-host-tokens` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "secretKey": <boolean>, "tokens": [<github.com>, <gitlab.com>] }`, always both hosts in that order, each `{ "host", "gitHost": "github" | "gitlab", "tokenSet", "tokenSetAt", "tokenSetBy": { "name" } | null, "projects": <n> }`. `tokenSetAt` (ISO 8601) and `tokenSetBy` are `null` without a token, and `tokenSetBy` is `null` once the account that saved it is deleted. `projects` counts the projects whose normalised remote is on that host and that have no token of their own, the ones that will use it, whether a default token is stored or not. The token, its ciphertext and its length are never returned. While the database is unreachable, it answers `503` with `{ "status": "unreachable", "refreshSeconds": <n> }`.
+
+`PUT /api/admin/git-host-tokens/<host>` with `{ "token": "<token>" }` checks the trimmed token, then stores it encrypted, replacing the one stored before, and answers `200` with that host's entry, as in the list. Unknown fields (`gitHost` included) are ignored, and a body that is not a JSON object is read as empty. Saving clears no collection failure. When two managers save at once, the last save wins. Nothing is stored on a refusal; after the shared checks and `403`, in this order:
+
+| Answer | When                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `404`  | `{ "error": "Not found" }`: a host other than `github.com` and `gitlab.com`.                                                                            |
+| `503`  | `{ "status": "unreachable", "refreshSeconds": <n> }`: the database is unreachable.                                                                      |
+| `400`  | `{ "error": "Token is required", "field": "token" }` for a token missing, empty, blank or not text, or `At most 1000 characters` on `"token"`.          |
+| `503`  | `{ "error": "No secret key: set FACTORYDECK_SECRET_KEY" }`: the key is missing or invalid.                                                              |
+| `503`  | `{ "error": "gh not found on the server" }` (or `glab`): the git host's CLI is not installed on the server.                                             |
+| `422`  | `{ "error": "<message>", "field": "token" }`: the check failed, with `Bad token`, `Token cannot read its account` or `Could not reach <host>` as above. |
+
+`DELETE /api/admin/git-host-tokens/<host>` empties the token of that host, its `set_at` and `set_by` (adding the row when there is none), adds one to its `removals`, clears the last [collection failure](data.md#collection) of every project its `projects` count holds, and answers `204`, also when no token was set. It works without the secret key. After the shared checks and `403`, it answers `404` with `{ "error": "Not found" }` for another host, then `503` while the database is unreachable.
+
 ## Admin routes
 
 Every route under `/api/admin/` checks, in order: a session (`401`, or `503` while the database is unreachable), the role (`403` with `{ "error": "Managers only" }` for a dev, on any path under `/api/admin/`, unknown ones included), the body (`400`), then conflicts (`409`). A manager gets `404` with `{ "error": "Not found" }` on an unknown path. The role is read from the session's account at each request.

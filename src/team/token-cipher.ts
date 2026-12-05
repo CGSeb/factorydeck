@@ -22,8 +22,12 @@ export function secretKey(value: string | undefined): SecretKey {
     : { status: 'invalid' };
 }
 
-function additionalData(projectId: number): Buffer {
-  return Buffer.from(`project:${String(projectId)}`, 'utf8');
+function projectData(projectId: number): string {
+  return `project:${String(projectId)}`;
+}
+
+function defaultData(host: string): string {
+  return `default:${host}`;
 }
 
 export function encryptToken(
@@ -31,9 +35,37 @@ export function encryptToken(
   projectId: number,
   token: string,
 ): string {
+  return encrypt(key, projectData(projectId), token);
+}
+
+export function encryptDefaultToken(
+  key: Buffer,
+  host: string,
+  token: string,
+): string {
+  return encrypt(key, defaultData(host), token);
+}
+
+export function decryptToken(
+  key: Buffer,
+  projectId: number,
+  stored: string,
+): string | undefined {
+  return decrypt(key, projectData(projectId), stored);
+}
+
+export function decryptDefaultToken(
+  key: Buffer,
+  host: string,
+  stored: string,
+): string | undefined {
+  return decrypt(key, defaultData(host), stored);
+}
+
+function encrypt(key: Buffer, data: string, token: string): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, iv);
-  cipher.setAAD(additionalData(projectId));
+  cipher.setAAD(Buffer.from(data, 'utf8'));
   const ciphertext = Buffer.concat([
     cipher.update(token, 'utf8'),
     cipher.final(),
@@ -48,9 +80,9 @@ export function encryptToken(
 
 const BASE64URL = /^[A-Za-z0-9_-]*$/;
 
-export function decryptToken(
+function decrypt(
   key: Buffer,
-  projectId: number,
+  data: string,
   stored: string,
 ): string | undefined {
   const parts = stored.split(':');
@@ -66,7 +98,7 @@ export function decryptToken(
   if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) return undefined;
   try {
     const decipher = createDecipheriv(ALGORITHM, key, iv);
-    decipher.setAAD(additionalData(projectId));
+    decipher.setAAD(Buffer.from(data, 'utf8'));
     decipher.setAuthTag(tag);
     return Buffer.concat([
       decipher.update(Buffer.from(ciphertextText, 'base64url')),

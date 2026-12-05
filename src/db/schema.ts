@@ -295,6 +295,7 @@ export {
   projectRequest,
 } from './git-host-schema.ts';
 export {
+  defaultGitHostToken,
   project,
   projectRoot,
   projectRule,
