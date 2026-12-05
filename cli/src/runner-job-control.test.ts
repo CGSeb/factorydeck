@@ -14,6 +14,8 @@ import {
   makeRemote,
   messages,
   open,
+  pass,
+  passUntil,
   routesOf,
   start,
   stop,
@@ -77,7 +79,9 @@ describe('factorydeck runner start: an idle agent', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     t.clock.advance(29 * MINUTE);
     await waitReal(100);
     expect(routesOf(t, completeKey())).toEqual([]);
@@ -101,12 +105,14 @@ describe('factorydeck runner start: an idle agent', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['action: Run pnpm check']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['action: Run pnpm check']),
+    );
     t.clock.advance(45 * MINUTE);
     await waitReal(100);
     expect(routesOf(t, completeKey())).toEqual([]);
     await open(t, 'result');
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(messages(t)).toEqual([
         'action: Run pnpm check',
         'failure: failed: boom',
@@ -127,8 +133,11 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     t.cancel = [41, 999];
+    await pass(t, 30_000);
     expect(await completed(t)).toEqual({
       outcome: 'cancelled',
       exitCode: null,
@@ -155,6 +164,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
       expect(await exists(path.join(t.fake, 'fetching'))).toBe(true),
     );
     t.cancel = [41];
+    await pass(t, 30_000);
     expect(((await completed(t)) as { outcome: string }).outcome).toBe(
       'cancelled',
     );
@@ -170,19 +180,21 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     t.server.route('POST /api/cli/runner/runs/41/events', () => ({
       status: 503,
     }));
     await open(t, 'more');
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(
         routesOf(t, 'POST /api/cli/runner/runs/41/events').length,
       ).toBeGreaterThan(1),
     );
     const beatsBefore = routesOf(t, BEAT).length;
     t.drop = [41];
-    await until(() =>
+    await passUntil(t, 30_000, () =>
       expect(
         routesOf(t, BEAT)
           .slice(beatsBefore)
@@ -190,6 +202,7 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
       ).toBe(true),
     );
     const sends = routesOf(t, 'POST /api/cli/runner/runs/41/events').length;
+    t.clock.advance(60_000);
     await waitReal(300);
     expect(routesOf(t, 'POST /api/cli/runner/runs/41/events')).toHaveLength(
       sends,
@@ -210,12 +223,14 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     t.server.route('POST /api/cli/runner/runs/41/events', () => ({
       status: 503,
     }));
     await open(t, 'more');
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(
         routesOf(t, 'POST /api/cli/runner/runs/41/events').length,
       ).toBeGreaterThan(1),
@@ -247,7 +262,9 @@ describe('factorydeck runner start: cancel, drop and stop', () => {
     acceptRuns(t);
     t.server.route(completeKey(), () => ({ status: 503 }));
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     const ran = await stop(t);
     expect(ran.stdout.at(-1)).toBe('Runner stopped.');
     expect(routesOf(t, completeKey())).toHaveLength(1);

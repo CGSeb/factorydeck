@@ -10,12 +10,12 @@ import {
   jobTest,
   makeRemote,
   messages,
+  passUntil,
   repoOf,
   routesOf,
   start,
   stop,
   stream,
-  until,
 } from './test/job-fixtures.ts';
 import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
 
@@ -97,14 +97,16 @@ describe('factorydeck runner start: a job', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t, ['--slots', '2']);
-    await until(() =>
+    await passUntil(t, 30_000, () =>
       expect(
         routesOf(t, BEAT).some((beat) =>
           (beat.body as { runs: number[] }).runs.includes(41),
         ),
       ).toBe(true),
     );
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(1));
+    await passUntil(t, 5000, () =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(1),
+    );
     for (const claim of routesOf(t, CLAIM)) {
       expect(Object.keys(claim.body as object)).toEqual(['instance']);
     }

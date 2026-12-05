@@ -12,11 +12,11 @@ import {
   jobTest,
   makeRemote,
   open,
+  passUntil,
   routesOf,
   start,
   stop,
   text,
-  until,
 } from './test/job-fixtures.ts';
 import { BEAT, WARNING } from './test/runner-fixtures.ts';
 
@@ -42,7 +42,7 @@ function batches(): SentEvent[][] {
 
 async function laterBeatLists(runs: number[]): Promise<void> {
   const before = routesOf(t, BEAT).length;
-  await until(() =>
+  await passUntil(t, 30_000, () =>
     expect(
       routesOf(t, BEAT)
         .slice(before)
@@ -63,7 +63,9 @@ describe('factorydeck runner start: sending events', () => {
     await job(`${text('One')}\nexit 0`);
     replies(eventsKey(), [{ status: 503 }, { status: 500 }]);
     void start(t);
-    await completed(t);
+    await passUntil(t, [1000, 5000, 10_000], () =>
+      expect(routesOf(t, completeKey()).length).toBeGreaterThan(0),
+    );
     const sent = batches();
     expect(sent).toHaveLength(3);
     expect(sent[1]).toEqual(sent[0]);
@@ -81,11 +83,13 @@ describe('factorydeck runner start: sending events', () => {
       { status: 409, body: { error: 'Events after 0 are missing' } },
     ]);
     void start(t);
-    await until(() => expect(batches()).toHaveLength(1));
+    await passUntil(t, 1000, () => expect(batches()).toHaveLength(1));
     await open(t, 'two');
-    await until(() => expect(batches()).toHaveLength(2));
+    await passUntil(t, 1000, () => expect(batches()).toHaveLength(2));
     await open(t, 'three');
-    await completed(t);
+    await passUntil(t, 1000, () =>
+      expect(routesOf(t, completeKey()).length).toBeGreaterThan(0),
+    );
     expect(
       batches().map((batch) =>
         batch.map((event) => `${String(event.sequence)} ${event.message}`),
@@ -107,7 +111,7 @@ describe('factorydeck runner start: sending events', () => {
       await job(`${text('One')}\nwait_for never`);
       replies(eventsKey(), [reply]);
       void start(t);
-      await until(() => expect(batches()).toHaveLength(1));
+      await passUntil(t, 1000, () => expect(batches()).toHaveLength(1));
       await laterBeatLists([]);
       const ran = await stop(t);
       expect(routesOf(t, completeKey())).toEqual([]);
@@ -126,7 +130,7 @@ describe('factorydeck runner start: completing a run', () => {
       down ? { status: 503 } : { status: 200, body: {} },
     );
     void start(t);
-    await until(() =>
+    await passUntil(t, [1000, 5000, 10_000], () =>
       expect(routesOf(t, completeKey()).length).toBeGreaterThan(2),
     );
     await laterBeatLists([41]);
@@ -144,7 +148,9 @@ describe('factorydeck runner start: completing a run', () => {
         body: { error: 'This run has ended' },
       }));
       void start(t);
-      await completed(t);
+      await passUntil(t, 1000, () =>
+        expect(routesOf(t, completeKey()).length).toBeGreaterThan(0),
+      );
       await laterBeatLists([]);
       await laterBeatLists([]);
       expect(routesOf(t, completeKey())).toHaveLength(1);

@@ -57,6 +57,7 @@ export class JobTest {
   cancel: number[] = [];
   drop: number[] = [];
   beat: Reply | undefined;
+  heartbeatSeconds = 30;
   ran: Promise<Ran> | undefined;
 }
 
@@ -216,6 +217,24 @@ export async function until(
   await vi.waitFor(check, { timeout, interval: 10 });
 }
 
+export async function pass(t: JobTest, ms: number): Promise<void> {
+  await until(() => expect(t.clock.waiting(ms)).toBeGreaterThan(0));
+  t.clock.advance(ms);
+}
+
+export async function passUntil(
+  t: JobTest,
+  waits: number | number[],
+  check: () => void | Promise<void>,
+): Promise<void> {
+  await until(async () => {
+    for (const ms of [waits].flat()) {
+      if (t.clock.waiting(ms) > 0) t.clock.advance(ms);
+    }
+    await check();
+  });
+}
+
 export async function completed(t: JobTest, runId = RUN.id): Promise<unknown> {
   await until(() =>
     expect(routesOf(t, completeKey(runId)).length).toBeGreaterThan(0),
@@ -257,9 +276,7 @@ export function jobTest(): JobTest {
       gitConfig,
       `[url "file://${t.root}/remotes/"]\n\tinsteadOf = https://git.example.test/\n`,
     );
-    t.cancel = [];
-    t.drop = [];
-    t.beat = undefined;
+    [t.cancel, t.drop, t.beat, t.heartbeatSeconds] = [[], [], undefined, 30];
     t.context.now = t.clock.now;
     t.context.sleep = t.clock.sleep;
     t.context.env = {
@@ -275,7 +292,7 @@ export function jobTest(): JobTest {
           status: 200,
           body: {
             runnerId: 1,
-            heartbeatSeconds: 30,
+            heartbeatSeconds: t.heartbeatSeconds,
             cancel: t.cancel,
             drop: t.drop,
           },

@@ -10,6 +10,8 @@ import {
   makeRemote,
   messages,
   open,
+  pass,
+  passUntil,
   routesOf,
   start,
   stop,
@@ -18,7 +20,6 @@ import {
 } from './test/job-fixtures.ts';
 import { FAKE_DOCKER, fakeDocker } from './test/docker-fixtures.ts';
 import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
-import { TestClock } from './test/test-clock.ts';
 
 const t = jobTest();
 
@@ -31,6 +32,8 @@ function keys(): string[] {
 describe('factorydeck runner start: claiming jobs', () => {
   it('claims after its first heartbeat, then every 5 seconds', async () => {
     void start(t);
+    await pass(t, 5000);
+    await pass(t, 5000);
     await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(2));
     expect(keys()[0]).toBe(BEAT);
     expect(t.clock.sleeps.filter((ms) => ms === 5000).length).toBeGreaterThan(
@@ -58,6 +61,8 @@ describe('factorydeck runner start: claiming jobs', () => {
     void start(t);
     await until(() => expect(t.context.stdout).toContain('Waiting for jobs.'));
     await open(t, 'listed');
+    await pass(t, 5000);
+    await pass(t, 5000);
     await until(() => expect(waitsBeforeClaim.length).toBeGreaterThan(2));
     expect(waitsBeforeClaim.slice(0, 3)).toEqual([0, 1, 2]);
   });
@@ -65,6 +70,8 @@ describe('factorydeck runner start: claiming jobs', () => {
   it('claims nothing without an agent', async () => {
     t.context.env = { ...t.context.env, PATH: '' };
     void start(t);
+    await pass(t, 30_000);
+    await pass(t, 30_000);
     await until(() => expect(routesOf(t, BEAT).length).toBeGreaterThan(2));
     expect(routesOf(t, CLAIM)).toEqual([]);
   });
@@ -75,8 +82,11 @@ describe('factorydeck runner start: claiming jobs', () => {
     claims(t, [RUN]);
     acceptRuns(t);
     void start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     const claimed = routesOf(t, CLAIM).length;
+    for (let beat = 0; beat < 3; beat += 1) await pass(t, 30_000);
     await until(() => expect(routesOf(t, BEAT).length).toBeGreaterThan(3));
     expect(routesOf(t, CLAIM)).toHaveLength(claimed);
   });
@@ -84,6 +94,8 @@ describe('factorydeck runner start: claiming jobs', () => {
   it('claims again only after the next heartbeat succeeds once told to send one first', async () => {
     claims(t, [{ status: 409, body: { error: 'Send a heartbeat first' } }]);
     void start(t);
+    await pass(t, 5000);
+    await pass(t, 30_000);
     await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(1));
     const order = keys();
     const refused = order.indexOf(CLAIM);
@@ -108,6 +120,10 @@ describe('factorydeck runner start: claiming jobs', () => {
       claims(t, [RUN, reply]);
       acceptRuns(t);
       const ran = start(t, ['--slots', '2']);
+      await passUntil(t, 1000, () =>
+        expect(messages(t)).toEqual(['text: Working']),
+      );
+      await pass(t, 5000);
       const { code, stderr, stdout } = await ran;
       expect(code).toBe(1);
       expect(stderr).toEqual([WARNING, message.replace('%o', t.server.origin)]);
@@ -119,7 +135,9 @@ describe('factorydeck runner start: claiming jobs', () => {
   it('skips a claim that gets no answer, with one message per outage', async () => {
     claims(t, [{ status: 503 }, { status: 500 }, { status: 502 }]);
     void start(t);
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(4));
+    await passUntil(t, 5000, () =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(4),
+    );
     const ran = await stop(t);
     expect(ran.stderr).toEqual([
       WARNING,
@@ -137,7 +155,9 @@ describe('factorydeck runner start: claiming jobs', () => {
       { status: 200, body: { run: { ...RUN, kind: null } } },
     ]);
     void start(t);
-    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(6));
+    await passUntil(t, 5000, () =>
+      expect(routesOf(t, CLAIM).length).toBeGreaterThan(6),
+    );
     const ran = await stop(t);
     expect(ran.stderr).toEqual([
       WARNING,
@@ -147,27 +167,24 @@ describe('factorydeck runner start: claiming jobs', () => {
   });
 
   it('claims at once after a run ends', async () => {
-    t.clock = new TestClock(1);
-    t.context.now = t.clock.now;
-    t.context.sleep = t.clock.sleep;
     await makeRemote(t);
     acceptRuns(t);
-    const claimedAt: number[] = [];
+    const order: string[] = [];
     t.server.route(CLAIM, () => {
-      claimedAt.push(Date.now());
-      return claimedAt.length === 1
+      order.push('claim');
+      return order.length === 1
         ? { status: 200, body: { run: RUN } }
         : { status: 204 };
     });
-    let completedAt = 0;
     t.server.route(completeKey(), () => {
-      completedAt = Date.now();
+      order.push('complete');
       return { status: 200, body: {} };
     });
+    const before = t.clock.time;
     void start(t);
     await completed(t);
-    await until(() => expect(claimedAt.length).toBeGreaterThan(1), 3000);
-    expect((claimedAt[1] ?? 0) - completedAt).toBeLessThan(1000);
+    await until(() => expect(order).toEqual(['claim', 'complete', 'claim']));
+    expect(t.clock.time).toBe(before);
   });
 });
 
@@ -178,11 +195,14 @@ describe('factorydeck runner start: a refused heartbeat while a job runs', () =>
     claims(t, [RUN]);
     acceptRuns(t);
     const ran = start(t);
-    await until(() => expect(messages(t)).toEqual(['text: Working']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Working']),
+    );
     t.beat = {
       status: 409,
       body: { error: 'This runner was restarted elsewhere' },
     };
+    await pass(t, 30_000);
     const { code, stderr } = await ran;
     expect(code).toBe(1);
     expect(stderr).toEqual([WARNING, 'This runner was restarted elsewhere']);

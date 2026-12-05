@@ -24,6 +24,7 @@ import {
   jobTest,
   makeRemote,
   open,
+  pass,
   repoOf,
   start,
   stop,
@@ -146,6 +147,7 @@ describe('factorydeck runner start: parallel jobs of one project', () => {
     claims(t, [RUN, { ...RUN, id: 42, jobId: 8, issue: 13 }]);
     acceptRuns(t, 41, 42);
     void start(t, ['--slots', '2']);
+    await pass(t, 5000);
     const cwds = path.join(t.fake, 'cwds.txt');
     await until(async () => {
       expect(
