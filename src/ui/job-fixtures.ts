@@ -21,6 +21,9 @@ export function run(id: number, extra: Partial<JobRunItem> = {}): JobRunItem {
     outcome: null,
     exitCode: null,
     recordingStopped: false,
+    queuedAt: null,
+    sessionId: null,
+    failure: null,
     ...extra,
   };
 }

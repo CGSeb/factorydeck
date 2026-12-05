@@ -15,6 +15,7 @@ export interface Completion {
   exitCode: number | null;
   result: string | null;
   failure: string | null;
+  sessionId?: string;
 }
 
 export type Sent =

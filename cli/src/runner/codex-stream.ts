@@ -81,6 +81,7 @@ export class CodexStream implements AgentStream {
   #lastText: string | undefined;
   #turns = 0;
   #failedItself = false;
+  #sessionId: string | null = null;
 
   constructor(places: PathPlaces) {
     this.#places = places;
@@ -98,6 +99,10 @@ export class CodexStream implements AgentStream {
     return this.#failedItself;
   }
 
+  get sessionId(): string | null {
+    return this.#sessionId;
+  }
+
   endEvents(exit: AgentExit): AgentEvent[] {
     const verb = exit.succeeded ? 'Finished' : 'Stopped';
     return [
@@ -113,6 +118,12 @@ export class CodexStream implements AgentStream {
     if (record === undefined) return [];
     switch (record['type']) {
       case 'thread.started':
+        if (
+          this.#sessionId === null &&
+          typeof record['thread_id'] === 'string'
+        ) {
+          this.#sessionId = record['thread_id'];
+        }
         return [{ kind: 'text', message: 'Codex started' }];
       case 'turn.completed':
         this.#turns += 1;

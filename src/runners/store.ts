@@ -40,7 +40,11 @@ async function endOpenRuns(
     .update(jobRun)
     .set({ endedAt: at, outcome: 'lost' })
     .where(and(eq(jobRun.runnerId, runnerId), isNull(jobRun.endedAt)))
-    .returning({ jobId: jobRun.jobId, runnerName: jobRun.runnerName });
+    .returning({
+      id: jobRun.id,
+      jobId: jobRun.jobId,
+      runnerName: jobRun.runnerName,
+    });
   await endJobsOfLostRuns(
     tx,
     ended,
