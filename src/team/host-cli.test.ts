@@ -145,10 +145,18 @@ describe('hostCliRunner', () => {
       ok: false,
       failure: 'unreachable',
     });
-    await expect(call('slow')).resolves.toEqual({
-      ok: false,
-      failure: 'unreachable',
+    const impatient = hostCliRunner({
+      ...fake.options(SERVER_ENV),
+      timeoutMs: 200,
     });
+    await expect(
+      impatient({
+        gitHost: 'github',
+        host: 'h.test',
+        token: 't',
+        args: ['api', 'slow'],
+      }),
+    ).resolves.toEqual({ ok: false, failure: 'unreachable' });
     const { tmpdir } = await import('node:os');
     const calls = await fake.calls();
     const left = await readdir(tmpdir());

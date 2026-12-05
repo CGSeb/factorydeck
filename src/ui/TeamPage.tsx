@@ -50,6 +50,7 @@ export interface TeamPageProps {
   invitationActions?: InvitationActions | undefined;
   origin?: string | undefined;
   copy?: WriteClipboard | undefined;
+  copiedMs?: number | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -221,12 +222,14 @@ export function TeamPage({
   invitationActions,
   origin = window.location.origin,
   copy = writeClipboard,
+  copiedMs,
 }: TeamPageProps): ReactElement {
   const { view, busy, message, run, reload } = useTeamChanges(loadTeam);
   const resets = useTeamResetRows({
     createResetLink,
     origin,
     copy,
+    copiedMs,
     run,
     accounts: view?.status === 'ok' ? view.accounts : undefined,
   });

@@ -32,6 +32,7 @@ export interface ResetLinkPanelProps {
   link: CreatedResetLink;
   origin: string;
   copy: WriteClipboard;
+  copiedMs?: number | undefined;
   onDone: () => void;
 }
 
@@ -46,13 +47,14 @@ function focusRowActions(event: MouseEvent<HTMLElement>): void {
 function useCopyLink(
   url: string,
   copy: WriteClipboard,
+  copiedMs: number | undefined,
 ): {
   state: CopyState;
   input: RefObject<HTMLInputElement | null>;
   copyLink: () => Promise<void>;
 } {
   const input = useRef<HTMLInputElement>(null);
-  const [state, setState] = useCopyState();
+  const [state, setState] = useCopyState(copiedMs);
   async function copyLink(): Promise<void> {
     try {
       await copy(url);
@@ -97,10 +99,11 @@ export function ResetLinkPanel({
   link,
   origin,
   copy,
+  copiedMs,
   onDone,
 }: ResetLinkPanelProps): ReactElement {
   const url = resetLink(origin, link.token);
-  const { state, input, copyLink } = useCopyLink(url, copy);
+  const { state, input, copyLink } = useCopyLink(url, copy, copiedMs);
   return (
     <div
       className="fd-reset-link"
@@ -148,12 +151,14 @@ export function useTeamResetRows({
   createResetLink,
   origin,
   copy,
+  copiedMs,
   run,
   accounts,
 }: {
   createResetLink: CreateResetLink | undefined;
   origin: string;
   copy: WriteClipboard;
+  copiedMs?: number | undefined;
   run: TeamChanges['run'];
   accounts: readonly TeamAccountRow[] | undefined;
 }): TeamResetRows {
@@ -176,6 +181,7 @@ export function useTeamResetRows({
           link={link}
           origin={origin}
           copy={copy}
+          copiedMs={copiedMs}
           onDone={() => {
             close(account.id);
           }}

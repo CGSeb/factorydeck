@@ -15,6 +15,7 @@ export function useRunEvents(
   load: LoadRunEvents,
   jobId: number,
   runId: number | undefined,
+  pollMs: number = EVENTS_POLL_MS,
 ): RunOutput {
   const key = `${String(jobId)}:${String(runId)}`;
   const [output, setOutput] = useState<{ key: string; output: RunOutput }>();
@@ -44,14 +45,14 @@ export function useRunEvents(
         }
         if (page.ended) return;
       }
-      timer = setTimeout(() => void step(), EVENTS_POLL_MS);
+      timer = setTimeout(() => void step(), pollMs);
     }
     void step();
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [load, jobId, runId, key]);
+  }, [load, jobId, runId, key, pollMs]);
 
   return output?.key === key ? output.output : EMPTY;
 }

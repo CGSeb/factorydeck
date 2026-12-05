@@ -138,7 +138,7 @@ export const WaitingForLabels: Story = {
 };
 
 export const RunningLive: Story = {
-  args: { loadRunEvents: arrivingEvents(endingEvents, 3) },
+  args: { loadRunEvents: arrivingEvents(endingEvents, 3), eventsPollMs: 100 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Running')).toBeVisible();
@@ -152,7 +152,7 @@ export const RunningLive: Story = {
         expect(log(canvasElement)).toHaveTextContent(
           'pnpm vitest run src/ui/sessions-api.test.ts',
         ),
-      { timeout: 3000 },
+      { timeout: 1000 },
     );
     await expect(facts(canvasElement)).toContain('Duration29 min');
   },

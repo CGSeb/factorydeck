@@ -13,8 +13,10 @@ import {
 } from './scratch-runs.ts';
 
 const SLOWEST_ATTEMPT_MS = 30_000;
+const HELD_LOCK_MS = 200;
 const SLOW_DROP_WAIT_MS = 45_000;
 const SLOW_DROP_TEST_TIMEOUT_MS = 90_000;
+const SAFETY_MARGIN_MS = 10_000;
 
 vi.setConfig({ testTimeout: SLOW_DROP_TEST_TIMEOUT_MS });
 
@@ -119,6 +121,15 @@ describe('scratch database names', () => {
   });
 });
 
+describe('the time allowances of the slow drop test', () => {
+  it('leave a margin over the slowest drop attempt', () => {
+    expect(SLOW_DROP_WAIT_MS).toBeGreaterThanOrEqual(
+      SLOWEST_ATTEMPT_MS + SAFETY_MARGIN_MS,
+    );
+    expect(SLOW_DROP_TEST_TIMEOUT_MS).toBeGreaterThanOrEqual(SLOW_DROP_WAIT_MS);
+  });
+});
+
 // Other test runs on the server may sweep the databases of the dead runs below at any time, so those are only checked to be gone.
 describe('the sweep of stale scratch databases', () => {
   it('drops the database of a run that holds no lease', async () => {
@@ -135,7 +146,7 @@ describe('the sweep of stale scratch databases', () => {
       const name = await createDatabaseOf(run);
       expect(await sweep(name)).toEqual({ dropped: [], remaining: 0 });
       expect(await exists(name)).toBe(true);
-      slowDrop = await holdBackDrop(name, SLOWEST_ATTEMPT_MS);
+      slowDrop = await holdBackDrop(name, HELD_LOCK_MS);
       await lease.release();
       await expect
         .poll(

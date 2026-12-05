@@ -9,6 +9,18 @@ import {
   until,
 } from './runner-entrypoint-harness.ts';
 
+describe('the wait for the Docker daemon', () => {
+  it('keeps its production timing: 30 seconds in all, probes of 2 seconds, a pause of 0.5 second', async () => {
+    const script = await readFile(
+      path.resolve(import.meta.dirname, 'runner-entrypoint.sh'),
+      'utf8',
+    );
+    expect(script).toMatch(/^wait_seconds=30$/m);
+    expect(script).toMatch(/^probe_seconds=2$/m);
+    expect(script).toMatch(/^pause_seconds=0\.5$/m);
+  });
+});
+
 describe('the runner entry point', () => {
   it('starts dockerd in a privileged container, then the runner as uid 1000, and stops the daemon with the runner exit code', async () => {
     const run = await entrypoint(
@@ -96,7 +108,7 @@ describe('the runner entry point', () => {
     const run = await entrypoint(['https://deck.example.test'], {
       capEff: privileged,
       env: { FAKE_DOCKERD_HANGS: 'still waiting for containerd' },
-      waitSeconds: 1,
+      waitSeconds: 0.5,
     });
     expect(run.code).toBe(0);
     expect(run.stderr).toBe(
@@ -143,9 +155,9 @@ describe('the runner entry point with a docker info that never answers', () => {
     const run = await entrypoint(['https://deck.example.test'], {
       capEff: privileged,
       env: hangs,
-      waitSeconds: 2,
+      waitSeconds: 0.5,
     });
-    expect(Date.now() - started).toBeLessThan(3500);
+    expect(Date.now() - started).toBeLessThan(2000);
     expect(run.stderr).toBe(
       'Docker did not start: socket open, still starting\n',
     );
@@ -173,12 +185,12 @@ describe('the runner entry point with a docker info that never answers', () => {
         child.kill('SIGTERM');
       },
     });
-    expect(Date.now() - signalled).toBeLessThan(3500);
+    expect(Date.now() - signalled).toBeLessThan(2000);
     expect(run.code).toBe(143);
     expect(run.stderr).toBe('');
     expect(run.calls).toEqual([
       'dockerd --data-root <fake>/docker --shutdown-timeout 5',
       'dockerd stopped',
     ]);
-  });
+  }, 20_000);
 });

@@ -31,8 +31,9 @@ describe('demo spec questions', () => {
     const added = (data.labelEvents?.[number] ?? []).find(
       (event) => event['__typename'] === 'LabeledEvent',
     );
-    expect(String(comment?.['created_at'])).toBeTruthy();
-    expect(new Date(String(comment?.['created_at'])).getTime()).toBeLessThan(
+    const createdAt = new Date(String(comment?.['created_at'])).getTime();
+    expect(Number.isNaN(createdAt)).toBe(false);
+    expect(createdAt).toBeLessThan(
       new Date(String(added?.['createdAt'])).getTime(),
     );
   });

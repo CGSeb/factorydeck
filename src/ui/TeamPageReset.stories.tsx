@@ -101,6 +101,7 @@ export const MenuOrder: Story = {
 
 export const LinkCreated: Story = {
   name: 'Link just created',
+  args: { copiedMs: 100 },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await chooseReset(canvasElement);
@@ -122,7 +123,7 @@ export const LinkCreated: Story = {
     await within(panel).findByRole(
       'button',
       { name: COPY_LINK },
-      { timeout: 3000 },
+      { timeout: 1000 },
     );
   },
 };

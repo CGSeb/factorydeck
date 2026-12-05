@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { type IssueComment, questionsComment } from './issue-host.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { IssueCli } from './issue-cli.ts';
+import {
+  type IssueComment,
+  type IssueTarget,
+  issueHost,
+  questionsComment,
+} from './issue-host.ts';
 
 function comment(createdAt: string, body = createdAt): IssueComment {
   return {
@@ -76,5 +82,58 @@ describe('questionsComment', () => {
       questionsComment(comments, [removed('2026-03-12T09:10:00.000Z')])?.body,
     ).toBe('latest');
     expect(questionsComment([], [])).toBeUndefined();
+  });
+});
+
+const TARGET: IssueTarget = {
+  gitHost: 'github',
+  host: 'github.com',
+  path: 'owner/shop',
+  issue: 12,
+  issueUrl: 'https://github.com/owner/shop/issues/12',
+};
+
+const FULL_PAGE = Array.from({ length: 100 }, (_, index) => ({
+  html_url: `https://example.test/${String(index)}`,
+  user: { login: 'bot' },
+  created_at: '2026-03-12T08:00:00Z',
+  body: 'old',
+}));
+
+describe('issueHost comments', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('gives each page what is left of one time budget, and fails once it is spent', async () => {
+    vi.useFakeTimers();
+    const budgets: (number | undefined)[] = [];
+    const cli: IssueCli = (_args, timeoutMs) => {
+      budgets.push(timeoutMs);
+      vi.advanceTimersByTime(800);
+      return Promise.resolve({ ok: true, value: FULL_PAGE });
+    };
+    const outcome = await issueHost(cli, TARGET, 1500).comments();
+    expect(budgets).toEqual([1500, 700]);
+    expect(outcome).toEqual({
+      ok: false,
+      error: 'Could not reach github.com',
+    });
+  });
+
+  it('reads every page within the budget', async () => {
+    vi.useFakeTimers();
+    const budgets: (number | undefined)[] = [];
+    const cli: IssueCli = (_args, timeoutMs) => {
+      budgets.push(timeoutMs);
+      vi.advanceTimersByTime(800);
+      return Promise.resolve({
+        ok: true,
+        value: budgets.length < 2 ? FULL_PAGE : [],
+      });
+    };
+    const outcome = await issueHost(cli, TARGET, 4000).comments();
+    expect(budgets).toEqual([4000, 3200]);
+    expect(outcome.ok && outcome.value).toHaveLength(100);
   });
 });

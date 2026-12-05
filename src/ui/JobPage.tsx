@@ -42,6 +42,7 @@ export interface JobPageProps {
   cancelJob: JobAction;
   rerunJob: JobAction;
   now?: Date | undefined;
+  eventsPollMs?: number | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -82,17 +83,19 @@ function OutputBlock({
   job,
   runs,
   loadRunEvents,
+  eventsPollMs,
 }: {
   job: Job;
   runs: readonly JobRunItem[];
   loadRunEvents: LoadRunEvents;
+  eventsPollMs: number | undefined;
 }): ReactElement {
   const headingId = useId();
   const panelId = useId();
   const tabs = runTabs(job, runs);
   const [tab, choose] = useRunChoice(tabs);
   const run = tab?.run;
-  const output = useRunEvents(loadRunEvents, job.id, run?.id);
+  const output = useRunEvents(loadRunEvents, job.id, run?.id, eventsPollMs);
   const idOf = (attempt: number) => `${panelId}-tab-${String(attempt)}`;
   const withTabs = tabs.length >= 2 && tab !== undefined;
   return (
@@ -173,7 +176,12 @@ function JobContent({
       />
       <JobDetails job={job} runs={runs} now={props.now} />
       <JobResult job={job} />
-      <OutputBlock job={job} runs={runs} loadRunEvents={props.loadRunEvents} />
+      <OutputBlock
+        job={job}
+        runs={runs}
+        loadRunEvents={props.loadRunEvents}
+        eventsPollMs={props.eventsPollMs}
+      />
       {actions.confirming && (
         <CancelJobDialog
           busy={actions.busy === 'cancel'}
