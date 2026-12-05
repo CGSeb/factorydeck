@@ -29,7 +29,7 @@ services:
       timeout: 3s
       retries: 10
   browser:
-    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
     init: true
     user: pwuser
     working_dir: /home/pwuser
