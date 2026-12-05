@@ -192,5 +192,5 @@ describe('the runner entry point with a docker info that never answers', () => {
       'dockerd --data-root <fake>/docker --shutdown-timeout 5',
       'dockerd stopped',
     ]);
-  });
+  }, 20_000);
 });

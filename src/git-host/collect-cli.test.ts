@@ -33,7 +33,7 @@ async function collectSpawned(options: Partial<CollectOptions> = {}) {
 
 describe('collect through the git host CLI', () => {
   it(
-    'reports a missing CLI and a CLI that does not answer',
+    'reports a missing CLI',
     async () => {
       await addProject(db, work, 'app', github());
       const commands = { github: join(work, 'no-such-gh') };
@@ -44,6 +44,13 @@ describe('collect through the git host CLI', () => {
       expect(collectSummary(missing).slice(1)).toEqual([
         'Could not read GitHub for app: gh not found on the server.',
       ]);
+    },
+    SPAWNED_CLI_TIMEOUT_MS,
+  );
+
+  it(
+    'reports a CLI that does not answer',
+    async () => {
       await addProject(db, work, 'slow', { ...github(), hang: true });
       const result = await collectSpawned({ timeoutMs: 200 });
       expect(collectSummary(result).slice(1)).toEqual([
