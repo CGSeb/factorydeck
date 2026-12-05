@@ -131,13 +131,6 @@ describe('factorydeck runner start: refusing a claimed job', () => {
       },
     ],
     [
-      'a commentUrl with another letter case in the path',
-      {
-        ...ANSWER,
-        commentUrl: 'https://git.example.test/Acme/widgets/issues/1',
-      },
-    ],
-    [
       'a commentUrl that is the remote itself',
       { ...ANSWER, commentUrl: REMOTE_URL },
     ],

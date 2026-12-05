@@ -42,26 +42,21 @@ function isId(value: unknown): value is number {
   );
 }
 
+// GitHub and GitLab ignore letter case in repository paths, and the instance
+// sends the remote in lower case while their comment URLs keep the real one.
 function underRemote(url: string, remote: string): boolean {
-  const slash = remote.indexOf('/');
-  const host = slash === -1 ? remote : remote.slice(0, slash);
-  const rest = slash === -1 ? '/' : `${remote.slice(slash)}/`;
-  const prefix = `https://${host}`;
-  const start = url.slice(0, prefix.length);
-  if (
-    !start.startsWith('https://') ||
-    start.toLowerCase() !== prefix.toLowerCase()
-  ) {
+  const root = `https://${remote}/`;
+  if (!url.startsWith('https://')) return false;
+  if (url.slice(0, root.length).toLowerCase() !== root.toLowerCase()) {
     return false;
   }
-  if (!url.slice(prefix.length).startsWith(rest)) return false;
-  const base = URL.parse(`${prefix}${rest}`);
+  const base = URL.parse(root);
   const parsed = URL.parse(url);
   return (
     base !== null &&
     parsed !== null &&
     parsed.origin === base.origin &&
-    parsed.pathname.startsWith(base.pathname)
+    parsed.pathname.toLowerCase().startsWith(base.pathname.toLowerCase())
   );
 }
 
