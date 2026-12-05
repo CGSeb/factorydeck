@@ -1,8 +1,7 @@
 import { type ReactElement, useId } from 'react';
 import { IssueCard, type IssueCardProps } from './IssueCard.tsx';
 import { type RenderLink, renderAnchor } from './link.ts';
-import { type StageGroup, StageDot } from './StageDot.tsx';
-import { STAGE_GROUP_LABELS } from './StageStrip.tsx';
+import { STAGE_GROUP_LABELS, type StageGroup, StageDot } from './StageDot.tsx';
 import './work.css';
 
 export interface StageColumnMore {

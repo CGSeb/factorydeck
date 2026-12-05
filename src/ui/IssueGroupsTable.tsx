@@ -29,7 +29,8 @@ import {
   rowRoleColors,
 } from './features-list.ts';
 import { MISSING, formatCount } from './format.ts';
-import { useCollapsedGroups } from './issue-groups-state.ts';
+import { useGroupFolds } from './group-folds.ts';
+import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { IssueRowBadges } from './IssueRowBadges.tsx';
 import type { SkillFilters } from './skills-api.ts';
 import './features-page.css';
@@ -264,39 +265,39 @@ export function IssueGroupsTable({
   const projects = projectColors(list.projects.map(({ project }) => project));
   const roleColors = rowRoleColors(list.rows);
   const columns = showProject ? 7 : 6;
-  const [collapsed, toggleGroup] = useCollapsedGroups();
+  const foldOf = useGroupFolds(ISSUE_GROUP_FOLDS, stage);
   return (
     <DataTable label="Issues">
       <table className="fd-features-table">
         <IssueTableHead showProject={showProject} />
-        {groupRows(list.rows, sort, stage).map(({ group, rows }) => (
-          <tbody key={group}>
-            <GroupHeaderRow
-              name={LIST_GROUP_LABELS[group]}
-              count={rows.length}
-              colSpan={columns}
-              marker={markerOf(group)}
-              expanded={!collapsed.has(group)}
-              onToggle={() => {
-                toggleGroup(group);
-              }}
-            />
-            {!collapsed.has(group) &&
-              rows.map((row) => (
-                <IssueRow
-                  key={`${row.project} ${String(row.number)}`}
-                  row={row}
-                  filters={filters}
-                  roleColors={roleColors}
-                  projectColor={
-                    showProject
-                      ? (projects.get(row.project) ?? 'var(--fd-muted)')
-                      : undefined
-                  }
-                />
-              ))}
-          </tbody>
-        ))}
+        {groupRows(list.rows, sort, stage).map(({ group, rows }) => {
+          const fold = foldOf(group);
+          return (
+            <tbody key={group}>
+              <GroupHeaderRow
+                name={LIST_GROUP_LABELS[group]}
+                count={rows.length}
+                colSpan={columns}
+                marker={markerOf(group)}
+                {...fold}
+              />
+              {fold.expanded &&
+                rows.map((row) => (
+                  <IssueRow
+                    key={`${row.project} ${String(row.number)}`}
+                    row={row}
+                    filters={filters}
+                    roleColors={roleColors}
+                    projectColor={
+                      showProject
+                        ? (projects.get(row.project) ?? 'var(--fd-muted)')
+                        : undefined
+                    }
+                  />
+                ))}
+            </tbody>
+          );
+        })}
         {stage === null && kind === null && milestone === null && (
           <OtherRows list={list} blanks={showProject ? 2 : 1} />
         )}

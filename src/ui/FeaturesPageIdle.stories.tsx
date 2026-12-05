@@ -18,7 +18,12 @@ import {
 } from './feature-idle-fixtures.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
-import { routed, rowHeaders } from './features-story.ts';
+import {
+  ENDED_GROUPS_OPEN,
+  routed,
+  rowHeaders,
+  withGroupFolds,
+} from './features-story.ts';
 
 const meta = {
   component: FeaturesPage,
@@ -62,6 +67,7 @@ function listOf(rows: Parameters<typeof featureList>[0]): LoadFeatures {
 }
 
 export const WithAndWithoutSessions: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', { name: /^Legacy export/ });

@@ -10,6 +10,13 @@ export const STAGE_GROUPS = [
 
 export type StageGroup = (typeof STAGE_GROUPS)[number];
 
+export const STAGE_GROUP_LABELS: Record<StageGroup, string> = {
+  ready: 'Ready',
+  working: 'Working',
+  'in-review': 'In review',
+  merged: 'Merged',
+};
+
 export const STAGE_GROUP_COLORS: Record<StageGroup, string> = {
   ready: 'var(--fd-stage-ready)',
   working: 'var(--fd-stage-working)',

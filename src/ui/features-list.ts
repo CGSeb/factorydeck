@@ -2,8 +2,12 @@ import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import { roleColors } from './design/palette.ts';
 import type { SortOption } from './components/SortSelect.tsx';
-import { STAGE_GROUPS, type StageGroup } from './components/StageDot.tsx';
-import type { StageStripItem } from './components/StageStrip.tsx';
+import type { GroupStripItem } from './components/GroupStrip.tsx';
+import {
+  STAGE_GROUPS,
+  STAGE_GROUP_LABELS,
+  type StageGroup,
+} from './components/StageDot.tsx';
 import { formatTokens } from './format.ts';
 
 export const STAGE_PARAM = 'stage';
@@ -175,32 +179,39 @@ export function groupRows(
     .filter(({ rows: grouped }) => grouped.length > 0);
 }
 
-export function stageItems(rows: readonly FeatureRow[]): StageStripItem[] {
+export function stageItems(
+  rows: readonly FeatureRow[],
+): GroupStripItem<StageGroup>[] {
   return STAGE_GROUPS.map((group) => {
     const members = rows.filter((row) => groupOf(row) === group);
     const priced = members.filter((row) => row.costUsd !== null);
     return {
       group,
+      label: STAGE_GROUP_LABELS[group],
+      marker: { stage: group },
       count: members.length,
-      counts: {
-        input: members.reduce((sum, row) => sum + row.tokenCounts.input, 0),
-        output: members.reduce((sum, row) => sum + row.tokenCounts.output, 0),
-        cacheRead: members.reduce(
-          (sum, row) => sum + row.tokenCounts.cacheRead,
-          0,
-        ),
-        cacheWrite: members.reduce(
-          (sum, row) => sum + row.tokenCounts.cacheWrite,
-          0,
-        ),
+      ...(group === 'merged' ? { tone: 'success' as const } : {}),
+      tokens: {
+        counts: {
+          input: members.reduce((sum, row) => sum + row.tokenCounts.input, 0),
+          output: members.reduce((sum, row) => sum + row.tokenCounts.output, 0),
+          cacheRead: members.reduce(
+            (sum, row) => sum + row.tokenCounts.cacheRead,
+            0,
+          ),
+          cacheWrite: members.reduce(
+            (sum, row) => sum + row.tokenCounts.cacheWrite,
+            0,
+          ),
+        },
+        costUsd:
+          members.length > 0 && priced.length === 0
+            ? null
+            : priced.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
+        unknownPriceCalls: members
+          .filter((row) => row.costUsd === null)
+          .reduce((sum, row) => sum + row.apiCalls, 0),
       },
-      costUsd:
-        members.length > 0 && priced.length === 0
-          ? null
-          : priced.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
-      unknownPriceCalls: members
-        .filter((row) => row.costUsd === null)
-        .reduce((sum, row) => sum + row.apiCalls, 0),
     };
   });
 }

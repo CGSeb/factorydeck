@@ -9,7 +9,7 @@ import { ProjectPill } from './ProjectPill.tsx';
 import { RefreshControl } from './RefreshControl.tsx';
 import { ShowMore } from './ShowMore.tsx';
 import { SortSelect } from './SortSelect.tsx';
-import { StageStrip } from './StageStrip.tsx';
+import { GroupStrip } from './GroupStrip.tsx';
 
 const css = readFileSync(join(import.meta.dirname, 'controls.css'), 'utf8');
 const ignore = (): void => undefined;
@@ -46,14 +46,19 @@ function controls(): HTMLElement[] {
         onRefresh={ignore}
       />
       <ProjectPill value={undefined} projects={[]} onChange={ignore} />
-      <StageStrip
+      <GroupStrip
+        label="Stages"
         value="merged"
-        stages={(['ready', 'working', 'in-review', 'merged'] as const).map(
+        items={(['ready', 'working', 'in-review', 'merged'] as const).map(
           (group) => ({
             group,
+            label: group,
+            marker: { stage: group },
             count: 1,
-            counts: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 },
-            costUsd: 0.01,
+            tokens: {
+              counts: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1 },
+              costUsd: 0.01,
+            },
           }),
         )}
         onChange={ignore}

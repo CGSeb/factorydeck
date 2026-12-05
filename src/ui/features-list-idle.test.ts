@@ -75,8 +75,8 @@ describe('stageItems', () => {
     );
     const before = stageItems(worked).find((item) => item.group === 'working');
     expect(working?.count).toBe(4);
-    expect(working?.counts).toEqual(before?.counts);
-    expect(working?.costUsd).toBe(before?.costUsd);
+    expect(working?.tokens?.counts).toEqual(before?.tokens?.counts);
+    expect(working?.tokens?.costUsd).toBe(before?.tokens?.costUsd);
   });
 });
 

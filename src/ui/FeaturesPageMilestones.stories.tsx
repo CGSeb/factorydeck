@@ -8,7 +8,14 @@ import {
 } from './feature-fixtures.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
-import { address, ready, routed, rowHeaders } from './features-story.ts';
+import {
+  ENDED_GROUPS_OPEN,
+  address,
+  ready,
+  routed,
+  rowHeaders,
+  withGroupFolds,
+} from './features-story.ts';
 import { milestoneLoaderOf } from './milestone-fixtures.ts';
 import { bugBoardFeatures } from './overview-fixtures.ts';
 
@@ -89,6 +96,7 @@ async function changeOtherFilters(canvasElement: HTMLElement): Promise<void> {
 }
 
 export const FilteredList: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     await chooseMilestone(canvasElement);

@@ -216,25 +216,38 @@ describe('stageItems', () => {
   it('counts the issues and tokens of the four groups', () => {
     const items = stageItems(boardFeatures);
     expect(
-      items.map(({ group, count, counts }) => [
+      items.map(({ group, label, count, tokens }) => [
         group,
+        label,
         count,
-        counts.input + counts.output + counts.cacheRead + counts.cacheWrite,
+        (tokens?.counts.input ?? 0) +
+          (tokens?.counts.output ?? 0) +
+          (tokens?.counts.cacheRead ?? 0) +
+          (tokens?.counts.cacheWrite ?? 0),
       ]),
     ).toEqual([
-      ['ready', 2, 460_000],
-      ['working', 2, 3_100_000],
-      ['in-review', 2, 8_300_000],
-      ['merged', 3, 14_200_000],
+      ['ready', 'Ready', 2, 460_000],
+      ['working', 'Working', 2, 3_100_000],
+      ['in-review', 'In review', 2, 8_300_000],
+      ['merged', 'Merged', 3, 14_200_000],
+    ]);
+    expect(items.map((item) => item.tone)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      'success',
     ]);
   });
 
   it('keeps known costs and counts the calls without price', () => {
-    const merged = stageItems(boardFeatures)[3];
+    const merged = stageItems(boardFeatures)[3]?.tokens;
     expect(merged?.costUsd).toBeCloseTo((4_200_000 + 7_100_000) / 500_000);
     expect(merged?.unknownPriceCalls).toBe(290);
-    expect(stageItems([at(45)])[3]?.costUsd).toBeNull();
-    expect(stageItems([])[0]).toMatchObject({ count: 0, costUsd: 0 });
+    expect(stageItems([at(45)])[3]?.tokens?.costUsd).toBeNull();
+    expect(stageItems([])[0]).toMatchObject({
+      count: 0,
+      tokens: { costUsd: 0 },
+    });
   });
 });
 

@@ -61,7 +61,9 @@ A sort select offers `Last activity` (the default, latest call of the issue in t
 
 An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `—` in `Rounds` and `Serenity` when it has no report.
 
-After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage, a kind or a milestone is selected.
+Groups fold as every [grouped list](navigation.md#grouped-lists) does. `Merged` and `Closed` start folded: their header row shows with its full count, without their rows; `In review`, `Working`, `Ready` and `Unknown` start open. Pressing a group's header row (a button with a chevron) opens or folds it, and the browser remembers that choice for this page under `factorydeck.features.groups`, through a reload and a change of period, project, kind, milestone or sort; a group never toggled follows its default. The group selected in the [stage filter](#stage-filter) always shows its rows, and its header row is a plain label while it is selected; its remembered choice comes back when the stage is cleared. A choice kept by an earlier version (the list of folded groups under `factorydeck.features.collapsed`) is carried over once and the old entry removed.
+
+After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage, a kind or a milestone is selected, and folding never hides them.
 
 ## Issue page
 

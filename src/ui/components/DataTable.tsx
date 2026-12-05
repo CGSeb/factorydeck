@@ -35,7 +35,11 @@ export interface GroupHeaderRowProps {
   onToggle?: () => void;
 }
 
-function Marker({ marker }: { marker: GroupMarker }): ReactElement {
+export function GroupMarkerDot({
+  marker,
+}: {
+  marker: GroupMarker;
+}): ReactElement {
   return 'stage' in marker ? (
     <StageDot group={marker.stage} />
   ) : (
@@ -57,7 +61,7 @@ export function GroupHeaderRow({
 }: GroupHeaderRowProps): ReactElement {
   const label = (
     <span className="fd-table-group-label">
-      <Marker marker={marker} />
+      <GroupMarkerDot marker={marker} />
       {name}
       <span className="fd-table-group-count">{count}</span>
     </span>
