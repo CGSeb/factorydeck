@@ -14,6 +14,7 @@ import type {
   ReadInvitation,
 } from './invitations-api.ts';
 import { AuthBrand } from './SignInPage.tsx';
+import { APP_TITLE, screenTitle, useDocumentTitle } from './tab-title.ts';
 import { UnreachableScreen } from './UnreachableScreen.tsx';
 import './components/controls.css';
 import './components/layout.css';
@@ -223,6 +224,11 @@ export function InvitePage({
   const [read, retrying, retry, markDead] = useInvitationRead(
     token,
     readInvitation,
+  );
+  useDocumentTitle(
+    read === undefined || read.status === 'unreachable'
+      ? APP_TITLE
+      : screenTitle(JOIN_TITLE),
   );
   if (read === undefined) {
     return (

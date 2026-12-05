@@ -38,6 +38,7 @@ import type {
   LoadWorkItemRules,
   SaveWorkItemRules,
 } from './work-item-rules-api.ts';
+import { useTabItem } from './tab-title.ts';
 import { WorkItemRulesSection } from './WorkItemRulesSection.tsx';
 import './invitations.css';
 import './projects.css';
@@ -233,6 +234,7 @@ export function ProjectSettingsPage({
   const { slug = '' } = useParams();
   const selected = useProject();
   const { view, project, onSaved } = useSettings(loadProjects, slug);
+  useTabItem(project?.name);
   const secretKey = view?.status === 'ok' && view.secretKey;
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (

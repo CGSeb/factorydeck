@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { Account, SignIn, SignInInput } from './auth-api.ts';
 import { Logo } from './components/Logo.tsx';
+import { screenTitle, useDocumentTitle } from './tab-title.ts';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -112,6 +113,7 @@ function useSignInForm({ signIn, onSignedIn }: SignInPageProps): {
 export function SignInPage(props: SignInPageProps): ReactElement {
   const { values, error, sending, inputs, button, change, submit } =
     useSignInForm(props);
+  useDocumentTitle(screenTitle(SIGN_IN_TITLE));
   return (
     <main className="fd-setup">
       <form

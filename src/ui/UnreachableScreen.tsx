@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { AuthBrand } from './SignInPage.tsx';
+import { APP_TITLE, useDocumentTitle } from './tab-title.ts';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -20,6 +21,7 @@ export function UnreachableScreen({
   onRetry,
 }: UnreachableScreenProps): ReactElement {
   const button = useRef<HTMLButtonElement | null>(null);
+  useDocumentTitle(APP_TITLE);
   useEffect(() => {
     button.current?.focus();
   }, []);

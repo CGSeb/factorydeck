@@ -3,6 +3,7 @@ import { Route, useSearchParams } from 'react-router';
 import type { CliLogin, DecideCliLogin, ReadCliLogin } from './cli-api.ts';
 import { type CliScreen, useCliPage } from './cli-page-state.ts';
 import { AuthBrand } from './SignInPage.tsx';
+import { APP_TITLE, screenTitle, useDocumentTitle } from './tab-title.ts';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -169,6 +170,9 @@ export function CliPage({
   decideCliLogin,
 }: CliPageProps): ReactElement | null {
   const state = useCliPage(code, readCliLogin, decideCliLogin);
+  useDocumentTitle(
+    state.screen.name === 'loading' ? APP_TITLE : screenTitle(CLI_TITLE),
+  );
   if (state.screen.name === 'loading') return null;
   return (
     <main className="fd-setup">

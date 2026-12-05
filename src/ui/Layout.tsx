@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
 import {
   Link,
   Outlet,
@@ -32,6 +32,7 @@ import { FactoryBanner } from './FactoryBanner.tsx';
 import { RETRY_SECONDS, useFactoryStatus } from './use-factory-status.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
+import { useCollection } from './use-collection.ts';
 import { projectOf, projectTarget, withProject } from './project-param.ts';
 import type { LayoutOutletContext } from './layout-outlet.ts';
 import { hasBugTickets, managerLinks, sectionLinks } from './section-links.ts';
@@ -42,6 +43,7 @@ import {
   useStaleProjectDropped,
 } from './selection-store.ts';
 import { type LoadSidebar, useSidebarCounts } from './sidebar-api.ts';
+import { TabItemContext, useLayoutTabTitle } from './tab-title.ts';
 import { WelcomePanel, type WelcomePanelProps } from './WelcomePanel.tsx';
 import './styles.css';
 import './shell.css';
@@ -56,57 +58,6 @@ export interface LayoutProps {
   account?: SidebarAccount | undefined;
   team?: boolean | undefined;
   viewer?: AccountView | undefined;
-}
-
-function useCollection(
-  loadCollection: LoadCollection,
-  refreshCollection: RefreshCollection,
-  onRefreshed: () => void,
-): {
-  status: CollectionResponse | undefined;
-  refreshing: boolean;
-  refresh: () => void;
-  reread: () => void;
-} {
-  const [status, setStatus] = useState<CollectionResponse>();
-  const [rereads, setRereads] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function poll(): Promise<void> {
-      const next = await loadCollection();
-      if (!active) return;
-      if (next !== undefined) setStatus(next);
-      timer = setTimeout(
-        () => void poll(),
-        (next?.refreshSeconds ?? RETRY_SECONDS) * 1000,
-      );
-    }
-    void poll();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [loadCollection, rereads]);
-
-  async function run(): Promise<void> {
-    setRefreshing(true);
-    const next = await refreshCollection();
-    if (next !== undefined) setStatus(next);
-    setRefreshing(false);
-    onRefreshed();
-  }
-
-  return {
-    status,
-    refreshing,
-    refresh: () => void run(),
-    reread: () => {
-      setRereads((count) => count + 1);
-    },
-  };
 }
 
 function okOrUndefined(
@@ -249,9 +200,15 @@ function LayoutMain({
   page: ReactElement;
 }): ReactElement {
   const shown = welcome === undefined ? '' : ' fd-main-welcome';
+  const { pathname } = useLocation();
+  const reportTabItem = useLayoutTabTitle(pathname, welcome !== undefined);
   return (
     <main className={`fd-column fd-main${shown}`}>
-      {welcome === undefined ? page : <WelcomePanel {...welcome} />}
+      {welcome === undefined ? (
+        <TabItemContext value={reportTabItem}>{page}</TabItemContext>
+      ) : (
+        <WelcomePanel {...welcome} />
+      )}
     </main>
   );
 }

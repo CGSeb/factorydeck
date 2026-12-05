@@ -11,6 +11,7 @@ import {
 import { LINK_GONE, type ReadReset, type SaveReset } from './reset-api.ts';
 import { PASSWORD_HINT } from './SetupPage.tsx';
 import { AuthBrand } from './SignInPage.tsx';
+import { APP_TITLE, screenTitle, useDocumentTitle } from './tab-title.ts';
 import { UnreachableScreen } from './UnreachableScreen.tsx';
 import './components/controls.css';
 import './components/layout.css';
@@ -18,6 +19,7 @@ import './shell.css';
 import './setup-page.css';
 
 export const RESET_TITLE = 'Choose a new password';
+export const RESET_GONE_TITLE = 'Password reset';
 export const NEW_PASSWORD = 'New password';
 export const SAVE_PASSWORD = 'Save password';
 export const SAVING = 'Saving…';
@@ -29,7 +31,7 @@ export function signedInLine(name: string): string {
 export function LinkGone(): ReactElement {
   return (
     <main className="fd-setup">
-      <section className="fd-setup-card" aria-label="Password reset">
+      <section className="fd-setup-card" aria-label={RESET_GONE_TITLE}>
         <AuthBrand />
         <p className="fd-reset-gone" role="alert">
           {LINK_GONE}
@@ -112,6 +114,12 @@ function ResetForm(props: ResetFormProps): ReactElement {
   );
 }
 
+function resetTabTitle(screen: string): string {
+  if (screen === 'form') return screenTitle(RESET_TITLE);
+  if (screen === 'gone') return screenTitle(RESET_GONE_TITLE);
+  return APP_TITLE;
+}
+
 export function ResetPage({
   token,
   readReset,
@@ -120,6 +128,7 @@ export function ResetPage({
   onSaved,
 }: ResetPageProps): ReactElement | null {
   const [screen, retry, gone] = useResetScreen(token, readReset, loadMe);
+  useDocumentTitle(resetTabTitle(screen.name));
   switch (screen.name) {
     case 'loading':
       return null;

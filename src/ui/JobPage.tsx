@@ -30,9 +30,15 @@ import { CancelJobDialog, JobActions } from './JobActions.tsx';
 import { EarlierRunLine, JobDetails, JobResult } from './JobDetails.tsx';
 import { JobOutput } from './JobOutput.tsx';
 import { JobRunTabs } from './JobRunTabs.tsx';
-import { jobAction, jobIssueText, stateBadge } from './jobs-view.ts';
+import {
+  jobAction,
+  jobIssueText,
+  jobSubject,
+  stateBadge,
+} from './jobs-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject } from './project-param.ts';
+import { useTabItem } from './tab-title.ts';
 import { useNow } from './use-now.ts';
 import './jobs.css';
 import './job-page.css';
@@ -155,6 +161,7 @@ function JobContent({
   project: string | undefined;
 }): ReactElement {
   const now = useNow(props.now);
+  useTabItem(jobSubject(job));
   const actions = useJobActions(
     job,
     { cancel: props.cancelJob, rerun: props.rerunJob },

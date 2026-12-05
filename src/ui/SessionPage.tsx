@@ -32,6 +32,7 @@ import {
 } from './session-links.ts';
 import type { LoadSession } from './sessions-api.ts';
 import { IssueNumberLink } from './SessionsPage.tsx';
+import { useTabItem } from './tab-title.ts';
 import './sessions.css';
 
 export interface SessionPageProps {
@@ -232,6 +233,9 @@ export function SessionPage({ loadSession }: SessionPageProps): ReactElement {
   const [searchParams] = useSearchParams();
   const scope = scopeOf(searchParams);
   const response = useSession(loadSession, id);
+  useTabItem(
+    response?.status === 'ok' ? sessionTitle(response.session) : undefined,
+  );
   const back = { label: 'Sessions', href: sessionsHref(scope) };
 
   if (response?.status !== 'ok') {

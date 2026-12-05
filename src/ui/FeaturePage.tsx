@@ -42,6 +42,7 @@ import {
   workingJob,
 } from './use-issue-page.ts';
 import { useNow } from './use-now.ts';
+import { useIssueTabItem } from './tab-title.ts';
 import { VersionBar } from './VersionBar.tsx';
 import {
   NO_STEP,
@@ -155,6 +156,7 @@ function FeatureContent({
   actions: IssueActions;
 }): ReactElement {
   const { kind, period, step } = page;
+  useIssueTabItem(feature.number, feature.issue);
   const colors = issueColors(feature);
   const { bar, busy } = versionView(feature, kind, step);
   return (
