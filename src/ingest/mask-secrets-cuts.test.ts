@@ -126,6 +126,7 @@ describe('the search for a quote that may not end its value', () => {
     const json = JSON.stringify({ command: 'curl', content });
     const started = performance.now();
     maskCompactJsonSecrets(json);
+    // real-time-ok: a regression to quadratic time is only visible as elapsed time; the limit sits far above the linear run
     expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
   });
 });

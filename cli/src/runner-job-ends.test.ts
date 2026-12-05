@@ -97,6 +97,7 @@ describe('factorydeck runner start: how a run ends', () => {
 
   it('completes a run when its agent exits, stopping what it left running', async () => {
     await makeRemote(t);
+    // real-time-ok: a program left running in the background that writes late proves the run stopped it; only a real delay can show it did not write
     await fakeClaude(
       t,
       `(sleep 30; echo late > "$FAKE_DIR/late") &\n${text('Bye')}\nexit 0`,

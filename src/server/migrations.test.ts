@@ -180,6 +180,7 @@ describe('migrateUntilApplied', () => {
       apply: async () => {
         starts.push(performance.now());
         if (starts.length === 1) {
+          // real-time-ok: a failed attempt ends after a real delay, and the retry must start after it; the order of the two times is the proof
           await new Promise((resolve) => setTimeout(resolve, 100));
           ended = performance.now();
           throw new Error('down');

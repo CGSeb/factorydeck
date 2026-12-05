@@ -47,6 +47,7 @@ function renderApp(
 async function settle(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => {
+      // real-time-ok: lets the fetches and renders the test started settle; no event marks the end of that work
       setTimeout(resolve, 20);
     });
   });

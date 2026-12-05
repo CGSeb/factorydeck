@@ -31,6 +31,7 @@ async function whileLocked<T>(
   return h.db.transaction(async (tx) => {
     await lockActiveManagers(tx);
     meanwhile();
+    // real-time-ok: lets the concurrent query reach its lock and block; no event marks a query waiting on a lock
     await new Promise((resolve) => setTimeout(resolve, RACE_MS));
     return change(tx);
   });

@@ -225,6 +225,7 @@ describe('pnpm start', () => {
       expect(signIn.status).toBe(200);
       const cookie =
         (signIn.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+      // real-time-ok: lets the server collect and answer a second time after sign-in; no event marks the end of that work
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const overview: unknown = await (
         await fetch(`http://127.0.0.1:${port}/api/overview?period=all&tz=UTC`, {
