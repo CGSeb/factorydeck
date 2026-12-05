@@ -1,7 +1,8 @@
 import { cp, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { PoolClient } from 'pg';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../db/client.ts';
 import { createScratchDatabase } from '../test/postgres.ts';
 import {
@@ -39,6 +40,18 @@ async function query<T>(url: string, text: string): Promise<T[]> {
   } finally {
     await close();
   }
+}
+
+async function waitForLockWaiter(client: PoolClient): Promise<void> {
+  await vi.waitFor(
+    async () => {
+      const { rows } = await client.query(
+        "select count(*)::int as waiting from pg_stat_activity where wait_event_type = 'Lock' and wait_event = 'advisory' and datname = current_database()",
+      );
+      expect(rows).toEqual([{ waiting: 1 }]);
+    },
+    { timeout: 10_000, interval: 10 },
+  );
 }
 
 describe('applyMigrations', () => {
@@ -95,7 +108,7 @@ describe('applyMigrations', () => {
         const run = applyMigrations(url, MIGRATIONS_DIR).finally(() => {
           finished = true;
         });
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await waitForLockWaiter(holder);
         expect(finished).toBe(false);
         await holder.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK]);
         expect(await run).toBe(await migrationCount());

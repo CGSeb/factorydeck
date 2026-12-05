@@ -26,6 +26,9 @@ concurrency:
 jobs:
   check:
     name: Check
+    # On a pull request the CI workflow already runs pnpm check on the same
+    # commit; running it again here only doubles the chances of a flaky fail.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -59,6 +62,7 @@ jobs:
   image:
     name: Image
     needs: check
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

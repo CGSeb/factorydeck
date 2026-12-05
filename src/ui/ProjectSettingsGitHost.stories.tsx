@@ -19,6 +19,7 @@ import {
   rulesView,
 } from './role-rules-fixtures.ts';
 import { memoryDataRouter } from './story-router.ts';
+import { afterRefreshes } from './story-gate.ts';
 
 function refreshing(
   project: ListedProject,
@@ -64,27 +65,28 @@ type Story = StoryObj<typeof meta>;
 
 export const AfterGeneral: Story = {
   name: 'Git host: after General, and the refresh keeps a typed token',
-  play: async ({ canvasElement }) => {
+  args: { loadProjects: fn(refreshing(githubWithToken)) },
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { level: 2, name: 'Git host' });
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
     ).toEqual(['General', 'Git host']);
     await userEvent.type(canvas.getByLabelText('Token'), 'ghp_example');
-    await new Promise((done) => setTimeout(done, 200));
+    await afterRefreshes([args.loadProjects]);
     await expect(canvas.getByLabelText('Token')).toHaveValue('ghp_example');
   },
 };
 
 export const RefreshKeepsHost: Story = {
   name: 'Git host: the refresh keeps a changed select',
-  args: { loadProjects: refreshing(selfHostedUnknown) },
+  args: { loadProjects: fn(refreshing(selfHostedUnknown)) },
   parameters: { entry: '/projects/atlas' },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const select = await canvas.findByLabelText('Host');
     await chooseOption(select, 'gitlab');
-    await new Promise((done) => setTimeout(done, 200));
+    await afterRefreshes([args.loadProjects]);
     await expect(canvas.getByLabelText('Host')).toHaveAttribute(
       'data-value',
       'gitlab',

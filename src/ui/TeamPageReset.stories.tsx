@@ -14,6 +14,7 @@ import {
 } from './team-fixtures.ts';
 import { TeamPage } from './TeamPage.tsx';
 import { REFUSED_MESSAGE } from './team-view.ts';
+import { afterRefreshes } from './story-gate.ts';
 
 const ORIGIN = 'https://deck.example.test';
 const FIRST = 'f'.repeat(43);
@@ -167,17 +168,15 @@ export const NewLinkReplaces: Story = {
 export const StaysThroughRefreshes: Story = {
   name: 'The link stays through the refreshes until Done',
   args: {
-    loadTeam: teamSequence([
-      { ...teamResponse(someTeam), refreshSeconds: 0.05 },
-    ]),
+    loadTeam: fn(
+      teamSequence([{ ...teamResponse(someTeam), refreshSeconds: 0.05 }]),
+    ),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await chooseReset(canvasElement);
     await canvas.findByRole('group', { name: PANEL });
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
+    await afterRefreshes([args.loadTeam], 3);
     await expect(canvas.getByRole('group', { name: PANEL })).toBeVisible();
   },
 };

@@ -25,6 +25,7 @@ import { saveFailure } from '../git-host/store.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { seedGitHostRows, seedSessionRows } from '../test/project-rows.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 import { projectStore } from './projects.ts';
 import { PROJECT_LOCK, removeProject } from './remove-project.ts';
 
@@ -250,29 +251,17 @@ describe('removing a project', () => {
   );
 
   it('waits for a running ingestion, then removes', async () => {
-    let release = (): void => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let locked = (): void => undefined;
-    const taken = new Promise<void>((resolve) => {
-      locked = resolve;
-    });
-    const ingestion = db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
-      locked();
-      await held;
-    });
-    await taken;
     let finished = false;
-    const removal = removeProject(db, shopId, REMOVED_AT).then((result) => {
-      finished = true;
-      return result;
+    let removal: Promise<unknown> = Promise.resolve();
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
+      removal = removeProject(db, shopId, REMOVED_AT).then((result) => {
+        finished = true;
+        return result;
+      });
+      await waitForLockWaiter(tx);
+      expect(finished).toBe(false);
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(finished).toBe(false);
-    release();
-    await ingestion;
     expect(await removal).toBe('removed');
   });
 

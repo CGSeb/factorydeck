@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { chooseOption } from './components/select-test.ts';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
   githubWithToken,
   savedToken,
@@ -18,6 +18,7 @@ import {
 } from './role-rules-fixtures.ts';
 import { LEAVE_QUESTION, SAVE_RULES } from './rules-rows.ts';
 import { memoryDataRouter } from './story-router.ts';
+import { afterRefreshes } from './story-gate.ts';
 import {
   customWorkItemRules,
   workItemRulesServer,
@@ -138,16 +139,17 @@ export const OnePromptForBoth: Story = {
 export const RefreshSkipsUnsaved: Story = {
   name: 'The page refresh keeps the unsaved work item rules',
   args: {
-    loadWorkItemRules: () =>
+    loadWorkItemRules: fn(() =>
       Promise.resolve(workItemRulesView(customWorkItemRules, 0.05)),
+    ),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const { workItems } = await sections(canvasElement);
     await retype(
       workItems.getAllByLabelText(/^Pattern of rule \d+$/)[0],
       '^feat/(\\d+)',
     );
-    await new Promise((done) => setTimeout(done, 200));
+    await afterRefreshes([args.loadWorkItemRules]);
     await waitFor(() =>
       expect(
         workItems.getAllByLabelText(/^Pattern of rule \d+$/)[0],

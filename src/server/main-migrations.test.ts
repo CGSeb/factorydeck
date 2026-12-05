@@ -1,6 +1,7 @@
 import { type Server, type Socket, connect, createServer } from 'node:net';
 import { readdir } from 'node:fs/promises';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { PoolClient } from 'pg';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from '../db/client.ts';
 import { createScratchDatabase, postgresUrl } from '../test/postgres.ts';
 import {
@@ -87,6 +88,18 @@ function proxyTo(target: URL, port: number): Promise<Server> {
   );
 }
 
+async function waitForLockWaiter(client: PoolClient): Promise<void> {
+  await vi.waitFor(
+    async () => {
+      const { rows: waiting } = await client.query(
+        "select count(*)::int as waiting from pg_stat_activity where wait_event_type = 'Lock' and wait_event = 'advisory' and datname = current_database()",
+      );
+      expect(waiting).toEqual([{ waiting: 1 }]);
+    },
+    { timeout: 20_000, interval: 20 },
+  );
+}
+
 const unreachable = { status: 'unreachable', refreshSeconds: 10 };
 
 describe('pnpm start migrations', () => {
@@ -133,7 +146,7 @@ describe('pnpm start migrations', () => {
       const run = launch(env);
 
       await waitFor(() => run.output().includes('FactoryDeck on'));
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await waitForLockWaiter(holder);
 
       expect(await get(env, '/api/health')).toEqual({
         status: 503,
@@ -285,15 +298,25 @@ describe('pnpm start migrations', () => {
   it(
     'keeps retrying a missing database instead of exiting',
     async () => {
-      const missing = new URL(postgresUrl());
-      missing.pathname = '/factorydeck_missing_288';
-      const run = launch(await serverEnv(missing.toString()));
+      const scratch = await createScratchDatabase({ migrate: false });
+      cleanups.push(scratch.drop);
+      await rows(postgresUrl(), `drop database ${scratch.name}`);
+      const run = launch(await serverEnv(scratch.url));
       await waitFor(() => run.output().includes('migrations pending'));
-      await new Promise((resolve) => setTimeout(resolve, 500));
       expect(run.output()).toMatch(
-        /Database unreachable, migrations pending: .*factorydeck_missing_288.*\n$/,
+        new RegExp(
+          `Database unreachable, migrations pending: .*${scratch.name}.*\\n$`,
+        ),
       );
+
+      await rows(postgresUrl(), `create database ${scratch.name}`);
+      await waitFor(() => run.output().includes('Setup code'), 600);
+
       expect(run.output()).not.toContain('Migration failed');
+      expect(run.output().match(/migrations pending/g)).toHaveLength(1);
+      expect(run.output()).toContain(
+        `Database schema up to date (${await migrationCount()} migrations applied).`,
+      );
       expect(run.child.exitCode).toBeNull();
     },
     SERVER_TEST_TIMEOUT_MS,

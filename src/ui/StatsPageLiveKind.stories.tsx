@@ -18,6 +18,7 @@ import {
   qualityLoaderOf,
 } from './stats-fixtures.ts';
 import { statsRouter } from './stats-story.ts';
+import { heldAfterFirst, storyGate, type StoryGate } from './story-gate.ts';
 import { StatsPage } from './StatsPage.tsx';
 
 const QUICK_REFRESH = 0.2;
@@ -43,15 +44,18 @@ function recordingAutonomy(
   };
 }
 
-function bugAnswers(first: BugResponse, then: BugResponse): LoadBugStats {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    return Promise.resolve(
-      calls === 1 ? { ...first, refreshSeconds: QUICK_REFRESH } : then,
-    );
-  };
+function bugAnswers(
+  gate: StoryGate,
+  first: BugResponse,
+  then: BugResponse,
+): LoadBugStats {
+  return heldAfterFirst(gate, (call) =>
+    call === 1 ? { ...first, refreshSeconds: QUICK_REFRESH } : then,
+  );
 }
+
+const unreachableThenBugs = storyGate();
+const labelRemoved = storyGate();
 
 function Recorded({ bugs }: { bugs: () => LoadBugStats }): ReactElement {
   const [asked, setAsked] = useState<string[]>([]);
@@ -107,6 +111,7 @@ export const UnreachableThenBugTickets: Story = {
     <Recorded
       bugs={() =>
         bugAnswers(
+          unreachableThenBugs,
           { status: 'unreachable', refreshSeconds: QUICK_REFRESH },
           bugStatsResponse(bugStatsOf()),
         )
@@ -118,6 +123,7 @@ export const UnreachableThenBugTickets: Story = {
     await expect(await canvas.findByText(ALL_SUMMARY)).toBeVisible();
     await expect(kindGroup(canvasElement)).toBeNull();
     await expect(askedOf(canvasElement)).toEqual(['all']);
+    unreachableThenBugs.open();
     await expect(await canvas.findByText(BUG_SUMMARY, {}, WAIT)).toBeVisible();
     await expect(
       within(canvas.getByRole('group', { name: 'Kind' })).getByRole('button', {
@@ -134,6 +140,7 @@ export const BugLabelRemoved: Story = {
     <Recorded
       bugs={() =>
         bugAnswers(
+          labelRemoved,
           bugStatsResponse(bugStatsOf()),
           bugStatsResponse(noBugTickets),
         )
@@ -144,6 +151,7 @@ export const BugLabelRemoved: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(BUG_SUMMARY)).toBeVisible();
     await expect(askedOf(canvasElement)).toEqual(['bug']);
+    labelRemoved.open();
     await expect(await canvas.findByText(ALL_SUMMARY, {}, WAIT)).toBeVisible();
     await waitFor(async () => {
       await expect(kindGroup(canvasElement)).toBeNull();

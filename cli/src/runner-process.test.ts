@@ -15,18 +15,23 @@ describe('stopping an agent', () => {
       'sh',
       [
         '-c',
-        'trap "" TERM; echo ready; sleep 30 & while true; do sleep 0.05; done',
+        'trap "" TERM; echo ready; sleep 30 & while true; do sleep 0.05; echo tick; done',
       ],
       { cwd: tmpdir(), env: process.env, stdout: 'pipe' },
     );
     expect(await group.started).toBeUndefined();
-    await new Promise<void>((resolve) => {
-      let output = '';
-      group.child.stdout?.on('data', (chunk: Buffer) => {
-        output += chunk.toString();
-        if (output.includes('ready\n')) resolve();
-      });
+    let output = '';
+    let reads = 0;
+    group.child.stdout?.on('data', (chunk: Buffer) => {
+      output += chunk.toString();
+      reads += 1;
     });
+    await vi.waitFor(
+      () => {
+        expect(output).toContain('ready\n');
+      },
+      { timeout: 10_000 },
+    );
     let wake: () => void = () => undefined;
     const waits: number[] = [];
     const stopped = stopGroup(group, (ms) => {
@@ -35,7 +40,14 @@ describe('stopping an agent', () => {
         wake = resolve;
       });
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    const readsAtStop = reads;
+    // The first read after the SIGTERM may hold output written before it; the second cannot.
+    await vi.waitFor(
+      () => {
+        expect(reads).toBeGreaterThanOrEqual(readsAtStop + 2);
+      },
+      { timeout: 10_000 },
+    );
     expect(waits).toEqual([KILL_AFTER_MS]);
     expect(group.child.exitCode).toBeNull();
     expect(group.child.signalCode).toBeNull();
@@ -45,7 +57,7 @@ describe('stopping an agent', () => {
     await vi.waitFor(() => {
       expect(() => process.kill(-(group.child.pid ?? 0), 0)).toThrow('ESRCH');
     });
-  });
+  }, 30_000);
 });
 
 describe('a runner that exits at once', () => {

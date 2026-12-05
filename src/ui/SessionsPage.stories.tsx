@@ -12,6 +12,7 @@ import {
 } from './session-fixtures.ts';
 import type { LoadSessions } from './sessions-api.ts';
 import { SessionsPage } from './SessionsPage.tsx';
+import { heldAfterFirst, storyGate } from './story-gate.ts';
 
 function Location(): ReactElement {
   const { search } = useLocation();
@@ -104,14 +105,15 @@ export const AllStates: Story = {
   },
 };
 
+const stateAnswer = storyGate();
+
 function slowStateLoader(): LoadSessions {
+  stateAnswer.close();
   const load = listLoader(someSessions);
-  return (filters, limit) =>
-    filters.state === undefined
-      ? load(filters, limit)
-      : new Promise((resolve) => {
-          setTimeout(() => resolve(load(filters, limit)), 300);
-        });
+  return async (filters, limit) => {
+    if (filters.state !== undefined) await stateAnswer.passed();
+    return load(filters, limit);
+  };
 }
 
 export const OneStateSelected: Story = {
@@ -129,6 +131,7 @@ export const OneStateSelected: Story = {
       pressed: true,
     });
     await expect(pressed).toHaveFocus();
+    stateAnswer.open();
     await canvas.findByText('1 session');
     await expect(pressed).toHaveFocus();
     await expect(pressed).toBeVisible();
@@ -240,19 +243,19 @@ export const DatabaseUnreachable: Story = {
   },
 };
 
+const refreshed = storyGate();
+
 function refreshingLoader(): LoadSessions {
-  let calls = 0;
-  return (filters, limit) => {
-    calls += 1;
+  return heldAfterFirst(refreshed, (call, filters, limit) => {
     const session =
-      calls === 1
+      call === 1
         ? workingSession
         : { ...workingSession, state: 'waiting' as const };
-    return Promise.resolve({
+    return {
       ...listResponse(sessionList([session], filters, limit)),
       refreshSeconds: 0.2,
-    });
-  };
+    };
+  });
 }
 
 function Refreshing(): ReactElement {
@@ -266,6 +269,7 @@ export const RefreshesWithoutReload: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('button', { name: 'Working 1' });
+    refreshed.open();
     await canvas.findByRole('button', { name: 'Waiting for you 1' });
     await waitFor(() =>
       expect(

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { LoadRoleRules } from './role-rules-api.ts';
 import {
   customRules,
@@ -21,6 +21,7 @@ import {
   storyProject,
 } from './role-rules-story.ts';
 import { RoleRulesSection } from './RoleRulesSection.tsx';
+import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 
 const meta = {
   component: RoleRulesSection,
@@ -179,23 +180,25 @@ export const NoChangesLeaveFreely: Story = {
   },
 };
 
+const refreshed = storyGate();
+
 function changingRules(): LoadRoleRules {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    const rules =
-      calls === 1
+  return heldAfterFirst(refreshed, (call) =>
+    rulesView(
+      call === 1
         ? customRules
-        : [{ name: 'refreshed', description: 'x', agentType: null }];
-    return Promise.resolve(rulesView(rules, 0.05));
-  };
+        : [{ name: 'refreshed', description: 'x', agentType: null }],
+      0.05,
+    ),
+  );
 }
 
 export const RefreshKeepsUnsavedChanges: Story = {
-  args: { loadRoleRules: changingRules() },
-  play: async ({ canvasElement }) => {
+  args: { loadRoleRules: fn(changingRules()) },
+  play: async ({ canvasElement, args }) => {
     await renameFirst(canvasElement, 'maker');
-    await new Promise((done) => setTimeout(done, 200));
+    refreshed.open();
+    await afterRefreshes([args.loadRoleRules]);
     await expect(ruleNames(canvasElement)).toEqual([
       'maker',
       'auditor',

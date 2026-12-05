@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, mocked, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
 import {
   fleetToken,
@@ -12,6 +12,7 @@ import {
 import {
   FAST,
   answers,
+  heldAnswers,
   hasSection,
   section,
   tokenSources,
@@ -25,6 +26,7 @@ import {
   someRunners,
 } from './runners-fixtures.ts';
 import { RunnersPage } from './RunnersPage.tsx';
+import { storyGate } from './story-gate.ts';
 
 const meta = {
   component: RunnersPage,
@@ -61,12 +63,15 @@ async function askToRevoke(canvasElement: HTMLElement): Promise<HTMLElement> {
   return canvas.getByRole('dialog', { name: 'Revoke build-fleet?' });
 }
 
+const countKept = storyGate();
+
 export const CountKeptOnUnreachable: Story = {
   name: 'Revoke dialog keeps the last loaded count on a 503',
   args: {
     loadRunners: runnersLoaderOf({ ...FAST, refreshSeconds: 0.3 }),
     tokens: tokenSources(
-      answers(
+      heldAnswers(
+        countKept,
         tokensResponse(someTokens),
         tokensResponse([{ ...fleetToken, runners: 5 }]),
         { status: 'unreachable' },
@@ -76,6 +81,7 @@ export const CountKeptOnUnreachable: Story = {
   play: async ({ canvasElement, args }) => {
     const dialog = await askToRevoke(canvasElement);
     await expect(dialog).toHaveTextContent(ASKED);
+    countKept.open();
     await waitFor(() => expect(dialog).toHaveTextContent(RELOADED), {
       timeout: 3000,
     });
@@ -95,7 +101,7 @@ export const CountKeptOnUnreachable: Story = {
 export const StopsAfterRefusal: Story = {
   name: 'No more requests after a 403',
   args: {
-    loadRunners: runnersLoaderOf(FAST),
+    loadRunners: fn(runnersLoaderOf(FAST)),
     tokens: tokenSources(
       answers(tokensResponse(someTokens), { status: 'forbidden' }),
     ),
@@ -105,10 +111,19 @@ export const StopsAfterRefusal: Story = {
       timeout: 3000,
     });
     await expect(args.tokens?.loadTokens).toHaveBeenCalledTimes(2);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    const runnerLoads = mocked(args.loadRunners).mock.calls.length;
+    await waitFor(
+      () =>
+        expect(mocked(args.loadRunners).mock.calls.length).toBeGreaterThan(
+          runnerLoads + 3,
+        ),
+      { timeout: 3000 },
+    );
     await expect(args.tokens?.loadTokens).toHaveBeenCalledTimes(2);
   },
 };
+
+const revokeKept = storyGate();
 
 export const RevokeKeptOnRefusal: Story = {
   name: 'Revoke dialog stays open when a reload is refused (403)',
@@ -116,7 +131,9 @@ export const RevokeKeptOnRefusal: Story = {
     loadRunners: runnersLoaderOf({ ...FAST, refreshSeconds: 0.6 }),
     tokens: {
       ...tokenSources(
-        answers(tokensResponse(someTokens), { status: 'forbidden' }),
+        heldAnswers(revokeKept, tokensResponse(someTokens), {
+          status: 'forbidden',
+        }),
       ),
       revokeToken: fn(
         revokeAnswer({ status: 'failed', message: 'Managers only' }),
@@ -126,6 +143,7 @@ export const RevokeKeptOnRefusal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const dialog = await askToRevoke(canvasElement);
+    revokeKept.open();
     await waitFor(() => expect(hasSection(canvasElement)).toBe(false), {
       timeout: 3000,
     });
@@ -143,13 +161,17 @@ export const RevokeKeptOnRefusal: Story = {
   },
 };
 
+const revokeInFlight = storyGate();
+
 export const RevokeInFlightOnRefusal: Story = {
   name: 'Revoke in flight when a reload is refused (403)',
   args: {
     loadRunners: runnersLoaderOf({ ...FAST, refreshSeconds: 0.6 }),
     tokens: {
       ...tokenSources(
-        answers(tokensResponse(someTokens), { status: 'forbidden' }),
+        heldAnswers(revokeInFlight, tokensResponse(someTokens), {
+          status: 'forbidden',
+        }),
       ),
       revokeToken: fn(pendingRevoke()),
     },
@@ -159,6 +181,7 @@ export const RevokeInFlightOnRefusal: Story = {
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Revoke' }),
     );
+    revokeInFlight.open();
     await waitFor(() => expect(hasSection(canvasElement)).toBe(false), {
       timeout: 3000,
     });

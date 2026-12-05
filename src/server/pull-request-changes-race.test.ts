@@ -47,9 +47,18 @@ describe('POST /api/features/<n>/changes races', () => {
     await shopReady();
     const slow = join(t.fake.folder, 'slow-gh');
     const started = join(t.fake.folder, 'started');
+    const go = join(t.fake.folder, 'go');
     await writeFile(
       slow,
-      `#!/bin/sh\ntouch '${started}'\nsleep 1\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
+      [
+        '#!/bin/sh',
+        `if [ ! -e '${started}' ]; then`,
+        `  touch '${started}'`,
+        `  while [ ! -e '${go}' ]; do sleep 0.01; done`,
+        'fi',
+        `exec '${join(t.fake.folder, 'gh')}' "$@"`,
+        '',
+      ].join('\n'),
     );
     await chmod(slow, 0o755);
     t.h.hostCliOptions = {
@@ -62,6 +71,7 @@ describe('POST /api/features/<n>/changes races', () => {
     const build = await t.post('/api/jobs', { project: 'shop', issue: 12 });
     expect(build.status).toBe(201);
     const buildId = (build.body as { id: number }).id;
+    await writeFile(go, '');
     expect(await pending).toEqual({
       status: 409,
       body: {

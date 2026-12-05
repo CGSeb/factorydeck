@@ -14,6 +14,7 @@ import {
 import { projectsLoaderOf, saveAnswer } from './runner-projects-fixtures.ts';
 import type { RunnerTokensSources } from './RunnerTokensSection.tsx';
 import { someRunners } from './runners-fixtures.ts';
+import { heldAfterFirst, type StoryGate } from './story-gate.ts';
 
 export function tokenSources(
   loadTokens: LoadRunnerTokens = tokensLoaderOf(tokensResponse(someTokens)),
@@ -37,6 +38,20 @@ export function answers(
     call += 1;
     return Promise.resolve(view);
   };
+}
+
+/**
+ * Like `answers`, but each answer after the first waits for `gate`, so a
+ * play function checks the first answer before any reload lands.
+ */
+export function heldAnswers(
+  gate: StoryGate,
+  ...views: (RunnerTokensView | undefined)[]
+): LoadRunnerTokens {
+  return heldAfterFirst(
+    gate,
+    (call) => views[Math.min(call - 1, views.length - 1)],
+  );
 }
 
 export const FAST = {

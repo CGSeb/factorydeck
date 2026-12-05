@@ -1,9 +1,10 @@
 import { createElement } from 'react';
 import { chooseOption } from './components/select-test.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { rulesFrame, storyProject } from './role-rules-story.ts';
 import { LEAVE_QUESTION, SAVE_RULES } from './rules-rows.ts';
+import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 import type { LoadWorkItemRules } from './work-item-rules-api.ts';
 import {
   customWorkItemRules,
@@ -156,23 +157,25 @@ export const UnsavedChanges: Story = {
   },
 };
 
+const refreshed = storyGate();
+
 function changingRules(): LoadWorkItemRules {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    const rules =
-      calls === 1
+  return heldAfterFirst(refreshed, (call) =>
+    workItemRulesView(
+      call === 1
         ? customWorkItemRules
-        : [{ from: 'marker' as const, pattern: '^Item #(\\d+)$' }];
-    return Promise.resolve(workItemRulesView(rules, 0.05));
-  };
+        : [{ from: 'marker' as const, pattern: '^Item #(\\d+)$' }],
+      0.05,
+    ),
+  );
 }
 
 export const RefreshKeepsUnsavedChanges: Story = {
-  args: { loadWorkItemRules: changingRules() },
-  play: async ({ canvasElement }) => {
+  args: { loadWorkItemRules: fn(changingRules()) },
+  play: async ({ canvasElement, args }) => {
     await retypeFirstPattern(canvasElement, 'issue (\\d+)');
-    await new Promise((done) => setTimeout(done, 200));
+    refreshed.open();
+    await afterRefreshes([args.loadWorkItemRules]);
     await expect(workItemCells(canvasElement)).toEqual([
       ['branch', 'issue (\\d+)'],
       ['title', '#(\\d+)'],
