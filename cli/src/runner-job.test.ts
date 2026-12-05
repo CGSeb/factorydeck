@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,7 +16,9 @@ import {
   start,
   stop,
   stream,
+  until,
 } from './test/job-fixtures.ts';
+import { shutDown } from './test/job-shutdown.ts';
 import { BEAT, CLAIM, WARNING } from './test/runner-fixtures.ts';
 
 const t = jobTest();
@@ -110,5 +112,16 @@ describe('factorydeck runner start: a job', () => {
     for (const claim of routesOf(t, CLAIM)) {
       expect(Object.keys(claim.body as object)).toEqual(['instance']);
     }
+  });
+
+  it('shuts down a runner whose agent survives SIGTERM', async () => {
+    await makeRemote(t);
+    await fakeClaude(t, `trap '' TERM\ntouch "$FAKE_DIR/deaf"\nwait_for gate`);
+    claims(t, [RUN]);
+    acceptRuns(t);
+    void start(t);
+    await until(() => access(path.join(t.fake, 'deaf')));
+    await shutDown(t, 100);
+    expect((await t.ran)?.stdout.at(-1)).toBe('Runner stopped.');
   });
 });

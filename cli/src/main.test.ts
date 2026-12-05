@@ -9,11 +9,15 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type FakeServer, startFakeServer } from './test/fake-server.ts';
 import { assistantLine } from './test/push-fixtures.ts';
 
 const MAIN = path.join(import.meta.dirname, 'main.ts');
+const WSL_PRELOAD = pathToFileURL(
+  path.join(import.meta.dirname, 'test', 'wsl-preload.ts'),
+).href;
 
 let root: string;
 let server: FakeServer;
@@ -26,15 +30,18 @@ interface Exited {
 
 const NO_DOCKER = 'unix:///nonexistent/docker.sock';
 
+const NO_WINDOWS_PROFILE = '#!/bin/sh\necho %USERPROFILE%\n';
+
 function start(
   argv: string[],
   home: string,
   input: 'ignore' | 'pipe' = 'ignore',
+  nodeArgs: string[] = [],
 ): ChildProcess {
-  return spawn(process.execPath, [MAIN, ...argv], {
+  return spawn(process.execPath, [...nodeArgs, MAIN, ...argv], {
     cwd: root,
     env: {
-      PATH: path.join(root, 'empty-path'),
+      PATH: path.join(root, 'bin'),
       HOME: root,
       FACTORYDECK_CLI_HOME: home,
       DOCKER_HOST: NO_DOCKER,
@@ -63,7 +70,10 @@ function exited(
 
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'factorydeck-main-'));
-  await mkdir(path.join(root, 'empty-path'));
+  await mkdir(path.join(root, 'bin'));
+  await writeFile(path.join(root, 'bin', 'cmd.exe'), NO_WINDOWS_PROFILE, {
+    mode: 0o755,
+  });
   server = await startFakeServer();
 });
 
@@ -90,6 +100,17 @@ describe('the factorydeck command', () => {
       code: 1,
       stdout: '',
       stderr: `Could not read ${path.join(root, 'relative-home', 'credentials.json')}.\n`,
+    });
+  });
+
+  it('reads no session log outside its folder under WSL', async () => {
+    const result = await exited(
+      start(['push'], 'home', 'ignore', ['--import', WSL_PRELOAD]),
+    );
+    expect(result).toEqual({
+      code: 0,
+      stdout: 'No factory project has a dashboard.url.\n',
+      stderr: '',
     });
   });
 

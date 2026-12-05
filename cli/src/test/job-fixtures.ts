@@ -17,6 +17,7 @@ import {
 } from './fake-server.ts';
 import { BEAT, CLAIM, entry, saveServers } from './runner-fixtures.ts';
 import { WAIT_FOR, fakeDocker } from './docker-fixtures.ts';
+import { shutDown } from './job-shutdown.ts';
 import { TestClock } from './test-clock.ts';
 
 export const REMOTE = 'git.example.test/acme/widgets';
@@ -303,8 +304,7 @@ export function jobTest(): JobTest {
     await Promise.all([fakeClaude(t, 'exit 0'), fakeDocker(t.bin)]);
   });
   afterEach(async () => {
-    t.context.stopRunner?.();
-    await t.ran;
+    await shutDown(t);
     t.ran = undefined;
     await t.server.close();
     await removeContext(t.context);
