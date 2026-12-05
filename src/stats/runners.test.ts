@@ -13,13 +13,17 @@ function run(
 ) {
   const { outcome = 'succeeded', cancelRequested = false } = extra;
   const row: RunRow = {
+    id: 1,
     kind: 'build',
     runnerName,
     outcome,
     failure: null,
+    queuedAt: null,
     startedAt: new Date(START + from * MINUTE),
     endedAt: new Date(START + to * MINUTE),
     cancelRequested,
+    sessionId: null,
+    sessionTokens: null,
   };
   return runFacts(row);
 }

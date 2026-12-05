@@ -47,4 +47,8 @@ export const JOB_HELP = {
   'Delivered jobs':
     'Share of the build and fix jobs ended in the period whose issue was merged after they started.',
   'Done in one run': 'Share of the finished jobs that needed a single run.',
+  'Time in queue':
+    'Median time a run waited from its job being queued to a runner starting it, with the p90.',
+  'Tokens per run':
+    "Median tokens of a run's agent session, sub-agents included, with the period's total.",
 } as const;

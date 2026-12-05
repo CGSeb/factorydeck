@@ -16,6 +16,7 @@ import {
   jobFacts,
   jobIdOf,
   keepLast,
+  runFigures,
   runTabs,
   selectedTab,
 } from './job-view.ts';
@@ -35,6 +36,24 @@ function factsOf(...args: Parameters<typeof jobFacts>): Record<string, string> {
     jobFacts(...args).map(({ label, value }) => [label, value]),
   );
 }
+
+describe('runFigures', () => {
+  it('links the tokens to the session of the run', () => {
+    expect(
+      runFigures(run(1, { waitedMs: 0, tokens: 0, sessionId: 'a b' })),
+    ).toEqual({ waited: '0 s', tokens: '0', href: '/sessions/a%20b' });
+  });
+
+  it('reads a dash, and links nothing, for a value the run does not have', () => {
+    expect(runFigures(run(1))).toEqual({
+      waited: '—',
+      tokens: '—',
+      href: undefined,
+    });
+    expect(runFigures(run(1, { sessionId: 'gone' })).href).toBeUndefined();
+    expect(runFigures(undefined).tokens).toBe('—');
+  });
+});
 
 describe('jobFacts', () => {
   it('reads the latest run, its duration growing while it runs', () => {
@@ -65,7 +84,22 @@ describe('jobFacts', () => {
       Started: '—',
       Ended: '—',
       Duration: '—',
+      Waited: '—',
+      Tokens: '—',
     });
+  });
+
+  it('shows what the latest run waited and its tokens', () => {
+    const facts = factsOf(
+      runningJob,
+      [
+        run(3, { attempt: 1, waitedMs: 5000, tokens: 10 }),
+        run(4, { attempt: 2, waitedMs: 125_000, tokens: 1_450_000 }),
+      ],
+      JOB_NOW,
+    );
+    expect(facts['Waited']).toBe('2 min');
+    expect(facts['Tokens']).toBe('1.5M');
   });
 
   it('reads a dash for a reason that is missing', () => {

@@ -87,6 +87,8 @@ export interface JobRunItem {
   queuedAt: string | null;
   sessionId: string | null;
   failure: string | null;
+  waitedMs: number | null;
+  tokens: number | null;
 }
 
 export interface JobQuery {

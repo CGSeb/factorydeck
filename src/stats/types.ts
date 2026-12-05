@@ -218,6 +218,10 @@ export interface RunCauseCount {
 export interface RunKindCounts {
   kind: JobKind;
   counts: RunCounts;
+  medianWaitMs: number | null;
+  waitRuns: number;
+  medianTokens: number | null;
+  tokenRuns: number;
 }
 
 export interface RunBucket {
@@ -245,12 +249,26 @@ export interface RunnerRow {
   peak: number;
 }
 
+export interface QueueTime {
+  value: number | null;
+  p90: number | null;
+  n: number;
+}
+
+export interface TokensPerRun {
+  value: number | null;
+  total: number;
+  n: number;
+}
+
 export interface JobStats {
   current: RunCounts;
   previous?: RunCounts;
   delivered: { current: DeliveredCounts; previous?: DeliveredCounts };
   oneRun: { current: OneRunCounts; previous?: OneRunCounts };
   runners: RunnerRow[];
+  queueTime: QueueTime & { previous?: QueueTime };
+  tokensPerRun: TokensPerRun & { previous?: TokensPerRun };
   causes: RunCauseCount[];
   kinds: RunKindCounts[];
   unit: TrendUnit;

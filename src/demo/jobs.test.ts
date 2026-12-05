@@ -57,4 +57,15 @@ describe('addDemoJobs', () => {
     ]);
     expect(stats.oneRun.current.single).toBeLessThan(stats.oneRun.current.jobs);
   });
+
+  it('gives most runs a queue time, some of 0, and every kind enough of them', async () => {
+    const stats = await jobStats(db, {
+      period: '30d',
+      timeZone: 'UTC',
+      now: NOW,
+    });
+    expect(stats.queueTime.n).toBeGreaterThan(10);
+    expect(stats.queueTime.value).toBeGreaterThan(0);
+    expect(stats.kinds.every((item) => item.waitRuns >= 5)).toBe(true);
+  });
 });

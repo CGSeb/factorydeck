@@ -1,16 +1,19 @@
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
-import { EXAMPLE_APP } from './sessions.ts';
+import { DEMO_SESSIONS, EXAMPLE_APP } from './sessions.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+const SECOND = 1000;
 
 interface DemoRun {
   kind: 'build' | 'fix' | 'answer' | 'changes';
   outcome: 'succeeded' | 'failed' | 'cancelled' | 'idle' | 'lost';
   daysAgo: number;
   minutes: number;
+  waitSeconds: number;
+  sessionId: string | null;
   failure?: string;
   cancelRequested?: boolean;
 }
@@ -26,6 +29,22 @@ const FAILURES = [
   'Tests failed',
 ];
 
+const SESSION_IDS = DEMO_SESSIONS.filter(
+  (session) => session.project === EXAMPLE_APP,
+).map((session) => session.id);
+
+type Timing = Pick<DemoRun, 'waitSeconds' | 'sessionId'>;
+
+function timingOf(index: number): Timing {
+  return {
+    waitSeconds: index % 7 === 6 ? 0 : 5 + ((index * 41) % 170),
+    sessionId:
+      index % 4 === 3
+        ? null
+        : (SESSION_IDS[index % SESSION_IDS.length] ?? null),
+  };
+}
+
 function demoRuns(): DemoRun[] {
   const runs: DemoRun[] = [];
   const kinds = ['build', 'fix', 'answer', 'changes'] as const;
@@ -33,30 +52,33 @@ function demoRuns(): DemoRun[] {
     const kind = kinds[index % kinds.length] ?? 'build';
     const daysAgo = (index * 7) % 56;
     const minutes = 6 + ((index * 13) % 70);
+    const timing = timingOf(index);
     if (index % 6 === 5) {
       runs.push({
         kind,
         outcome: 'failed',
         daysAgo,
         minutes,
+        ...timing,
         failure: FAILURES[Math.floor(index / 6) % FAILURES.length] ?? '',
       });
     } else if (index % 11 === 10) {
-      runs.push({ kind, outcome: 'idle', daysAgo, minutes: 30 });
+      runs.push({ kind, outcome: 'idle', daysAgo, minutes: 30, ...timing });
     } else if (index % 13 === 12) {
-      runs.push({ kind, outcome: 'lost', daysAgo, minutes: 12 });
+      runs.push({ kind, outcome: 'lost', daysAgo, minutes: 12, ...timing });
     } else if (index % 9 === 8) {
-      runs.push({ kind, outcome: 'cancelled', daysAgo, minutes: 3 });
+      runs.push({ kind, outcome: 'cancelled', daysAgo, minutes: 3, ...timing });
     } else if (index % 17 === 16) {
       runs.push({
         kind,
         outcome: 'lost',
         daysAgo,
         minutes: 9,
+        ...timing,
         cancelRequested: true,
       });
     } else {
-      runs.push({ kind, outcome: 'succeeded', daysAgo, minutes });
+      runs.push({ kind, outcome: 'succeeded', daysAgo, minutes, ...timing });
     }
   }
   return runs;
@@ -100,6 +122,7 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
     const rerun = isRerun(run, index);
     const ended = new Date(now.getTime() - run.daysAgo * DAY - MINUTE);
     const started = new Date(ended.getTime() - run.minutes * MINUTE);
+    const queued = new Date(started.getTime() - run.waitSeconds * SECOND);
     const [created] = await db
       .insert(job)
       .values({
@@ -108,8 +131,8 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
         agent: 'claude-code',
         kind: run.kind,
         state: run.outcome === 'succeeded' ? 'succeeded' : 'failed',
-        createdAt: started,
-        queuedAt: started,
+        createdAt: queued,
+        queuedAt: queued,
         finishedAt: ended,
         cancelRequestedAt: run.cancelRequested === true ? ended : null,
         ...(run.kind === 'answer' || run.kind === 'changes'
@@ -124,8 +147,10 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
       jobId: created.id,
       attempt: rerun ? 2 : 1,
       runnerName: runner,
+      queuedAt: queued,
       startedAt: started,
       leaseExpiresAt: ended,
+      sessionId: run.sessionId,
       endedAt: ended,
       outcome: run.outcome,
       failure: run.failure ?? null,

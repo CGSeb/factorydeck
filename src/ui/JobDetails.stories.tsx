@@ -12,7 +12,7 @@ import {
   waitingJobView,
 } from './job-fixtures.ts';
 import type { Job } from './job-api.ts';
-import { JobDetails, JobResult } from './JobDetails.tsx';
+import { EarlierRunLine, JobDetails, JobResult } from './JobDetails.tsx';
 
 const REPORT = [
   '## Build report',
@@ -82,6 +82,70 @@ export const Running: Story = {
     await expect(text(canvasElement)).toContain('Runnerbuild-box');
     await expect(text(canvasElement)).toContain('Ended—');
     await expect(text(canvasElement)).toContain('Duration29 min');
+    await expect(text(canvasElement)).toContain('Waited—Tokens—');
+    await expect(within(canvasElement).queryByRole('link')).toBeNull();
+  },
+};
+
+export const WaitedWithTokens: Story = {
+  args: {
+    job: finishedJob,
+    runs: [
+      finishedRun,
+      {
+        ...finishedRun,
+        id: 14,
+        attempt: 2,
+        waitedMs: 95_000,
+        tokens: 1_450_000,
+        sessionId: 'a1b2',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(text(canvasElement)).toContain('Waited1 min');
+    await expect(text(canvasElement)).toContain('Tokens1.5M');
+    await expect(
+      within(canvasElement).getByRole('link', { name: '1.5M' }),
+    ).toHaveAttribute('href', '/sessions/a1b2');
+  },
+};
+
+export const EarlierRun: Story = {
+  render: () => (
+    <EarlierRunLine
+      run={run(5, { waitedMs: 125_000, tokens: 1_200_000, sessionId: 'x1' })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('p')?.textContent).toBe(
+      'Waited 2 min · Tokens 1.2M',
+    );
+    await expect(
+      within(canvasElement).getByRole('link', { name: '1.2M' }),
+    ).toHaveAttribute('href', '/sessions/x1');
+  },
+};
+
+export const EarlierRunWithoutData: Story = {
+  render: () => <EarlierRunLine run={run(6)} />,
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('p')?.textContent).toBe(
+      'Waited — · Tokens —',
+    );
+    await expect(within(canvasElement).queryByRole('link')).toBeNull();
+  },
+};
+
+export const WaitedWithoutSession: Story = {
+  args: {
+    job: finishedJob,
+    runs: [{ ...finishedRun, waitedMs: 0, sessionId: 'gone', tokens: null }],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(text(canvasElement)).toContain('Waited0 s');
+    await expect(text(canvasElement)).toContain('Tokens—');
+    await expect(within(canvasElement).queryByRole('link')).toBeNull();
   },
 };
 

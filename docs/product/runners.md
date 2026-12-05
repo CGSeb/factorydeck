@@ -498,7 +498,7 @@ Answers `{ "status": "ok", "refreshSeconds": <n>, "jobs": [...], "queue": { "que
 
 #### `GET /api/jobs/<id>`
 
-Answers `{ "status": "ok", "refreshSeconds": <n>, "job": <job>, "runs": [...] }`, with every run of the job by attempt, latest last: `{ "id", "attempt", "runner", "startedAt", "endedAt", "outcome", "exitCode", "recordingStopped", "queuedAt", "sessionId", "failure" }`, where `runner` is the run's runner name and `queuedAt`, `sessionId` and `failure` are each a value or `null`. It ignores the project select. An unknown job, or an `<id>` that is not a positive whole number, answers `404` `{ "error": "Job not found" }`.
+Answers `{ "status": "ok", "refreshSeconds": <n>, "job": <job>, "runs": [...] }`, with every run of the job by attempt, latest last: `{ "id", "attempt", "runner", "startedAt", "endedAt", "outcome", "exitCode", "recordingStopped", "queuedAt", "sessionId", "failure", "waitedMs", "tokens" }`, where `runner` is the run's runner name and `queuedAt`, `sessionId` and `failure` are each a value or `null`. `waitedMs` is the time from `queuedAt` to `startedAt` in milliseconds, 0 when negative, `null` without a `queuedAt`; `tokens` is the total tokens of the stored session `sessionId` names, sub-agents included, read when asked (`0` for a stored session with none), `null` without a `sessionId` or when no such session is stored. It ignores the project select. An unknown job, or an `<id>` that is not a positive whole number, answers `404` `{ "error": "Job not found" }`.
 
 #### `POST /api/jobs/<id>/cancel`
 

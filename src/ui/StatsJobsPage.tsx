@@ -7,7 +7,7 @@ import { StackBars } from './components/StackBars.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { isEnough } from './components/stats-math.ts';
-import { formatElapsed } from './format.ts';
+import { formatElapsed, formatTokens } from './format.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
 import { useStatsHeader } from './stats-header.ts';
@@ -16,6 +16,7 @@ import type { LoadJobStats } from './stats-api.ts';
 import {
   FAILED_RUN_NOUN,
   JOB_NOUN,
+  NOT_ENOUGH,
   RUN_NOUN,
   causeRows,
   deliveryFigures,
@@ -25,7 +26,7 @@ import {
   runsEnded,
 } from './stats-jobs-view.ts';
 import { comparer, wholePercent } from './stats-view.ts';
-import { KindsTable, NOT_ENOUGH, RunnersTable } from './StatsJobsTables.tsx';
+import { KindsTable, RunnersTable } from './StatsJobsTables.tsx';
 import { StatsSection } from './StatsSection.tsx';
 
 const NO_RUN = 'No run ended in this period.';
@@ -35,61 +36,100 @@ const SERIES = [
   { label: 'Cancelled', color: 'var(--fd-muted)' },
 ] as const;
 
-function RunFigures({
-  jobs,
-  period,
-}: {
+type Compare = ReturnType<typeof comparer>;
+
+interface FigureProps {
   jobs: JobStats;
-  period: Period;
-}): ReactElement {
+  compare: Compare;
+}
+
+function FinishedFigure({ jobs, compare }: FigureProps): ReactElement {
   const now = jobFigures(jobs.current);
   const before =
     jobs.previous === undefined ? undefined : jobFigures(jobs.previous);
-  const compare = comparer(period);
   return (
-    <>
-      <StatFigure
-        label="Finished runs"
-        help={JOB_HELP['Finished runs']}
-        value={now.finished}
-        format={wholePercent}
-        kind="share"
-        n={now.settled}
-        noun={RUN_NOUN}
-        better="higher"
-        {...compare(before?.finished, before?.settled)}
-      />
-      <StatFigure
-        label="Run duration"
-        help={JOB_HELP['Run duration']}
-        value={now.median}
-        format={formatElapsed}
-        kind="amount"
-        n={now.timed}
-        noun={RUN_NOUN}
-        better="lower"
-        {...(now.p90 !== null && isEnough(now.timed)
-          ? { note: `p90 ${formatElapsed(now.p90)}` }
-          : {})}
-        {...compare(before?.median, before?.timed)}
-      />
-    </>
+    <StatFigure
+      label="Finished runs"
+      help={JOB_HELP['Finished runs']}
+      value={now.finished}
+      format={wholePercent}
+      kind="share"
+      n={now.settled}
+      noun={RUN_NOUN}
+      better="higher"
+      {...compare(before?.finished, before?.settled)}
+    />
   );
 }
 
-function DeliveryFigures({
-  jobs,
-  period,
-}: {
-  jobs: JobStats;
-  period: Period;
-}): ReactElement {
+function DurationFigure({ jobs, compare }: FigureProps): ReactElement {
+  const now = jobFigures(jobs.current);
+  const before =
+    jobs.previous === undefined ? undefined : jobFigures(jobs.previous);
+  return (
+    <StatFigure
+      label="Run duration"
+      help={JOB_HELP['Run duration']}
+      value={now.median}
+      format={formatElapsed}
+      kind="amount"
+      n={now.timed}
+      noun={RUN_NOUN}
+      better="lower"
+      {...(now.p90 !== null && isEnough(now.timed)
+        ? { note: `p90 ${formatElapsed(now.p90)}` }
+        : {})}
+      {...compare(before?.median, before?.timed)}
+    />
+  );
+}
+
+function QueueFigure({ jobs, compare }: FigureProps): ReactElement {
+  const { value, p90, n, previous } = jobs.queueTime;
+  return (
+    <StatFigure
+      label="Time in queue"
+      help={JOB_HELP['Time in queue']}
+      value={value}
+      format={formatElapsed}
+      kind="amount"
+      n={n}
+      noun={RUN_NOUN}
+      better="lower"
+      {...(p90 !== null && isEnough(n)
+        ? { note: `p90 ${formatElapsed(p90)}` }
+        : {})}
+      {...compare(previous?.value, previous?.n)}
+    />
+  );
+}
+
+function TokensFigure({ jobs, compare }: FigureProps): ReactElement {
+  const { value, total, n, previous } = jobs.tokensPerRun;
+  return (
+    <StatFigure
+      label="Tokens per run"
+      help={JOB_HELP['Tokens per run']}
+      value={value}
+      format={formatTokens}
+      kind="amount"
+      n={n}
+      noun={RUN_NOUN}
+      better="lower"
+      {...(isEnough(n)
+        ? { note: `${formatTokens(total)} tokens in total` }
+        : {})}
+      {...compare(previous?.value, previous?.n)}
+    />
+  );
+}
+
+function DeliveryFigures({ jobs, compare }: FigureProps): ReactElement {
   const delivery = deliveryFigures(jobs.delivered.current, jobs.oneRun.current);
   const earlier =
     jobs.delivered.previous === undefined || jobs.oneRun.previous === undefined
       ? undefined
       : deliveryFigures(jobs.delivered.previous, jobs.oneRun.previous);
-  const compare = comparer(period);
   return (
     <>
       <StatFigure
@@ -125,10 +165,14 @@ function FiguresRow({
   jobs: JobStats;
   period: Period;
 }): ReactElement {
+  const compare = comparer(period);
   return (
     <div className="fd-stats-figures">
-      <RunFigures jobs={jobs} period={period} />
-      <DeliveryFigures jobs={jobs} period={period} />
+      <FinishedFigure jobs={jobs} compare={compare} />
+      <DurationFigure jobs={jobs} compare={compare} />
+      <QueueFigure jobs={jobs} compare={compare} />
+      <TokensFigure jobs={jobs} compare={compare} />
+      <DeliveryFigures jobs={jobs} compare={compare} />
     </div>
   );
 }
