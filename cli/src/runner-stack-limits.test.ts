@@ -21,6 +21,7 @@ import {
   project,
   script,
   terms,
+  trapped,
   waitReal,
 } from './test/stack-fixtures.ts';
 
@@ -43,6 +44,12 @@ async function nothingCompleted(): Promise<void> {
   expect(routesOf(t, COMPLETE)).toEqual([]);
 }
 
+async function hanging(calls: string[]): Promise<void> {
+  await until(async () =>
+    expect(await trapped(t)).toEqual(expect.arrayContaining(calls)),
+  );
+}
+
 async function killed(calls: string[]): Promise<void> {
   await until(async () =>
     expect((await terms(t)).sort()).toEqual([...calls].sort()),
@@ -51,9 +58,7 @@ async function killed(calls: string[]): Promise<void> {
 }
 
 async function lateAt(...calls: string[]): Promise<void> {
-  await until(async () =>
-    expect(await dockerCalls(t)).toEqual(expect.arrayContaining(calls)),
-  );
+  await hanging(calls);
   t.clock.advance(29_999);
   await nothingCompleted();
   t.clock.advance(1);
@@ -155,6 +160,7 @@ describe('factorydeck runner start: a Docker command of the test stack that does
       t.heartbeatSeconds = 7;
       await startRun();
       await until(async () => expect(await dockerCalls(t)).toContain(call));
+      await hanging([call]);
       t.cancel = [41];
       await pass(t, 7000);
       await killed([call]);

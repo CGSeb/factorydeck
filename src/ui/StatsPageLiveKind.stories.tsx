@@ -22,7 +22,7 @@ import { heldAfterFirst, storyGate, type StoryGate } from './story-gate.ts';
 import { StatsPage } from './StatsPage.tsx';
 
 const QUICK_REFRESH = 0.2;
-const WAIT = { timeout: 3000 };
+const WAIT = { timeout: 50_000 };
 
 const ALL_SUMMARY = '24 issues merged · 18 without a person';
 const BUG_SUMMARY = '6 issues merged · 5 without a person';

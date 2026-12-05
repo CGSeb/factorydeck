@@ -71,7 +71,27 @@ export async function waitFor(
   }
 }
 
+const handedOut = new Set<number>();
+const PORT_FLOOR = 20_000;
+const PORT_SPAN = 12_000;
+
+/** A free port below the range the system hands out to outgoing connections, which could otherwise take it, as their own port, before the caller listens on it. */
 export async function freePort(): Promise<number> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const port = PORT_FLOOR + Math.floor(Math.random() * PORT_SPAN);
+    if (handedOut.has(port)) continue;
+    const taken = await new Promise<boolean>((resolve) => {
+      const probe = createServer();
+      probe.once('error', () => resolve(true));
+      probe.listen(port, '127.0.0.1', () => {
+        probe.close(() => resolve(false));
+      });
+    });
+    if (!taken) {
+      handedOut.add(port);
+      return port;
+    }
+  }
   const free = await occupy();
   const port = portOf(free);
   await new Promise((resolve) => free.close(resolve));

@@ -9,6 +9,7 @@ export const HANG = 'while [ -d "$FAKE_DIR" ]; do sleep 0.02; done; exit 1';
 export const FAKE_DOCKER = [
   'if [ -f "$FAKE_DIR/hang" ] && grep -qxF -- "$*" "$FAKE_DIR/hang"; then',
   `  trap 'printf "%s\\n" "$*" >> "$FAKE_DIR/terms"' TERM`,
+  '  printf "%s\\n" "$*" >> "$FAKE_DIR/trapped"',
   `  ${HANG}`,
   'fi',
   'case "$*" in',

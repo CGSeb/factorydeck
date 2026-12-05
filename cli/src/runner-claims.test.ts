@@ -207,7 +207,11 @@ describe('factorydeck runner start: a refused heartbeat while a job runs', () =>
       status: 409,
       body: { error: 'This runner was restarted elsewhere' },
     };
-    await pass(t, 30_000);
+    let ended = false;
+    void ran.then(() => {
+      ended = true;
+    });
+    await passUntil(t, 30_000, () => expect(ended).toBe(true));
     const { code, stderr } = await ran;
     expect(code).toBe(1);
     expect(stderr).toEqual([WARNING, 'This runner was restarted elsewhere']);
