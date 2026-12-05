@@ -10,6 +10,12 @@ export const JOB_STATES = [
 
 export type JobState = (typeof JOB_STATES)[number];
 
+export function jobStateOf(value: string): JobState {
+  const state = JOB_STATES.find((known) => known === value);
+  if (state === undefined) throw new Error(`Unknown job state ${value}`);
+  return state;
+}
+
 export const JOB_KINDS = ['build', 'fix', 'answer', 'changes'] as const;
 
 export type JobKind = (typeof JOB_KINDS)[number];
@@ -45,6 +51,16 @@ export interface IssueJob {
   state: 'queued' | 'running';
   cancelRequested: boolean;
   kind: JobKind;
+}
+
+export interface IssueJobLine {
+  id: number;
+  kind: JobKind;
+  state: JobState;
+  cancelRequested: boolean;
+  pullRequest: number | null;
+  queuedAt: string;
+  endedAt: string | null;
 }
 
 export const REMOTE_CHANGED = "The project's remote changed";

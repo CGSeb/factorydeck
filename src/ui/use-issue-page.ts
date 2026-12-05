@@ -4,6 +4,7 @@ import { shownJob } from './BuildControl.tsx';
 import type { Period } from '../overview/types.ts';
 import type { BuildIssue } from './build-api.ts';
 import type { LoadFeature } from './features-api.ts';
+import { issueRefresh } from './issue-jobs.ts';
 import type { PullRequestSources } from './pull-request-api.ts';
 import type { QuestionsSources } from './questions-api.ts';
 import { useRefreshing } from './skills-api.ts';
@@ -73,7 +74,10 @@ export function useIssuePage({
       version: requested ?? null,
       reloads,
     }),
-    () => loadFeature({ project, number }, { period, project }, requested),
+    async () =>
+      issueRefresh(
+        await loadFeature({ project, number }, { period, project }, requested),
+      ),
     JSON.stringify({ project, number }),
   );
   const builds = useBuilds(

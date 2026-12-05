@@ -80,7 +80,7 @@ export interface Badge {
   tone: Tone;
 }
 
-export function stateBadge(job: Job): Badge {
+export function stateBadge(job: Pick<Job, 'state' | 'cancelRequested'>): Badge {
   switch (job.state) {
     case 'queued':
       return { label: 'Queued', tone: 'neutral' };

@@ -61,6 +61,7 @@ const feature: FeatureDetail = {
   number: 7,
   issue: { status: 'not-collected' },
   job: null,
+  jobs: [],
   kind: null,
   milestone: null,
   assignees: [],

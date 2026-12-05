@@ -3,7 +3,8 @@ import type { Database } from '../db/client.ts';
 import { gitHostProject } from '../db/schema.ts';
 import { jobStats } from '../stats/jobs.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
-import { addDemoJobs } from './jobs.ts';
+import { issueJobLines } from '../runners/issue-jobs.ts';
+import { MISSING_ISSUE, VERSIONED_BUG, addDemoJobs } from './jobs.ts';
 import { EXAMPLE_APP } from './sessions.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
@@ -67,5 +68,28 @@ describe('addDemoJobs', () => {
     expect(stats.queueTime.n).toBeGreaterThan(10);
     expect(stats.queueTime.value).toBeGreaterThan(0);
     expect(stats.kinds.every((item) => item.waitRuns >= 5)).toBe(true);
+  });
+});
+
+describe('jobs of the demo issue pages', () => {
+  it('gives a bug a running fix and ended ones, and an issue not found a job', async () => {
+    const bug = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      number: VERSIONED_BUG,
+    });
+    expect(bug.map((line) => line.state)).toEqual([
+      'running',
+      'failed',
+      'cancelled',
+      'failed',
+    ]);
+    expect(bug.every((line) => line.kind === 'fix')).toBe(true);
+    const missing = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      number: MISSING_ISSUE,
+    });
+    expect(missing.map((line) => [line.kind, line.state])).toEqual([
+      ['build', 'cancelled'],
+    ]);
   });
 });

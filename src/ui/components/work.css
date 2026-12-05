@@ -351,13 +351,26 @@
   color: var(--fd-link);
 }
 
-.fd-summary-blockers {
+.fd-summary-blockers,
+.fd-summary-jobs {
   display: flex;
   flex-direction: column;
   gap: var(--fd-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.fd-summary-jobs a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.3em;
+  overflow-wrap: normal;
+}
+
+.fd-summary-jobs time {
+  white-space: nowrap;
 }
 
 .fd-summary-blockers li[data-muted],

@@ -147,6 +147,7 @@ export const BugAsideWithVersions: Story = {
         colors={issueColors(firstVersion)}
         period="all"
         bug={{ now: NOW }}
+        now={NOW}
       />
     ),
   play: async ({ canvasElement }) => {
@@ -166,6 +167,7 @@ export const BugAsideWithOneVersion: Story = {
       colors={issueColors(fixedBug)}
       period="all"
       bug={{ now: NOW }}
+      now={NOW}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -182,6 +184,7 @@ export const FeatureAside: Story = {
       colors={issueColors(exportFeature)}
       period="all"
       bug={null}
+      now={NOW}
     />
   ),
   play: async ({ canvasElement }) => {

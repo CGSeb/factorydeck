@@ -165,6 +165,7 @@ function FeatureContent({
           colors={colors}
           period={period}
           bug={kind === 'bug' ? { now: page.now } : null}
+          now={page.now}
         />
       }
     >
