@@ -210,7 +210,6 @@ function variantOf({ linkRoots = true }: ScratchOptions): string {
   return linkRoots ? 'linked' : 'plain';
 }
 
-/** Whether a copy of the template has no row in any `public` table, so emptying a database gives back the same state; known once per variant. */
 export function templateIsEmpty(
   variant: string,
   url: string,
@@ -241,7 +240,6 @@ async function leaseFreeDatabase(
   }
 }
 
-/** A connection to a scratch database: a free one of the test file, emptied, or a new one. `close` disconnects and frees it for the file's next test, or drops it when it is `fresh` or unmigrated; it may be called more than once. */
 export async function createTestDatabase(
   options: ScratchOptions = {},
 ): Promise<{

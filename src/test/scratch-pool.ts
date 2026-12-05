@@ -14,7 +14,6 @@ export function putFreeDatabase(variant: string, database: FreeDatabase): void {
   free.set(variant, [...(free.get(variant) ?? []), database]);
 }
 
-/** Starts dropping every free database of the test file, without waiting for the drops. */
 export async function dropFreeDatabases(): Promise<void> {
   const databases = [...free.values()].flat();
   free.clear();
