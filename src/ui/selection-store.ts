@@ -148,7 +148,9 @@ export function useStaleProjectDropped(
     if (stale === undefined) return;
     forgetStoredProject(stale);
     if (project === stale && restoredProjectOf(location.state) === stale) {
-      void navigate(projectTarget(location, undefined), { replace: true });
+      void navigate(`${projectTarget(location, undefined)}${location.hash}`, {
+        replace: true,
+      });
     }
   }, [status]);
 }

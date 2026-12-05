@@ -170,11 +170,11 @@ describe('the remembered project and milestone', () => {
 
   it('drops a stale restored slug once the projects arrive', async () => {
     window.localStorage.setItem(PROJECT_KEY, 'gone');
-    renderApp('/features?period=7d');
+    renderApp('/features?period=7d#top');
     await waitFor(() => {
       expect(window.localStorage.getItem(PROJECT_KEY)).toBeNull();
     });
-    await replacedWith('/features?period=7d');
+    await replacedWith('/features?period=7d#top');
   });
 
   it('keeps a stale slug the URL names, but drops it from the store', async () => {

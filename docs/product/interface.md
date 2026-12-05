@@ -38,4 +38,4 @@ Charts are plain HTML and CSS, with no chart library and no canvas. They size to
 
 ## Browser storage
 
-Only per-browser comfort settings, never sent to the server: the sidebar fold (`factorydeck.sidebar`) and the theme (`factorydeck.theme`). Every read and write survives a `localStorage` that throws. Everything else that a page shows is in its URL.
+Only per-browser comfort settings, never sent to the server: the sidebar fold (`factorydeck.sidebar`), the theme (`factorydeck.theme`), and the last project and milestone chosen (`factorydeck.project`, `factorydeck.milestone`), which a list page whose URL names none puts back into its URL (see [Project select](navigation.md#project-select)). Every read and write survives a `localStorage` that throws. Everything else that a page shows is in its URL.

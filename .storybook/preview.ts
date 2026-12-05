@@ -9,6 +9,7 @@ import {
   applyTheme,
   writeTheme,
 } from '../src/ui/design/theme.ts';
+import { MILESTONE_KEY, PROJECT_KEY } from '../src/ui/selection-store.ts';
 
 function isTheme(value: unknown): value is Theme {
   return THEMES.some((theme) => theme === value);
@@ -31,6 +32,10 @@ const preview: Preview = {
     },
   },
   initialGlobals: { theme: 'system' },
+  beforeEach: () => {
+    window.localStorage.removeItem(PROJECT_KEY);
+    window.localStorage.removeItem(MILESTONE_KEY);
+  },
   decorators: [
     (Story, { globals }) => {
       const theme: unknown = globals['theme'];
