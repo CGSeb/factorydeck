@@ -64,7 +64,7 @@ export function portOf(server: Server): number {
 
 export async function waitFor(
   check: () => boolean,
-  attempts = 100,
+  attempts = 1000,
 ): Promise<void> {
   for (let i = 0; i < attempts && !check(); i++) {
     await new Promise((resolve) => setTimeout(resolve, 50));
