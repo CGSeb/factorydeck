@@ -18,12 +18,16 @@ import {
   MILESTONE_HINT,
   MILESTONE_LABEL,
   NO_RUNNER,
+  PRIORITY_HINT,
+  PRIORITY_LABEL,
   SAVE_AUTOMATION,
+  useAutomationForm,
+} from './automation-form.ts';
+import {
   jobsHint,
   milestoneOptions,
   showsNoRunner,
-  useAutomationForm,
-} from './automation-form.ts';
+} from './automation-options.ts';
 import {
   CheckField,
   FieldText,
@@ -194,6 +198,7 @@ interface Refs {
   milestone: RefObject<HTMLButtonElement | null>;
   maxRunning: RefObject<HTMLInputElement | null>;
   runnerLabels: RefObject<HTMLInputElement | null>;
+  priorityLabels: RefObject<HTMLInputElement | null>;
 }
 
 export function AutomationSection({
@@ -209,6 +214,7 @@ export function AutomationSection({
     milestone: useRef<HTMLButtonElement | null>(null),
     maxRunning: useRef<HTMLInputElement | null>(null),
     runnerLabels: useRef<HTMLInputElement | null>(null),
+    priorityLabels: useRef<HTMLInputElement | null>(null),
   };
   const form = useAutomationForm(project, saveAutomation, onSaved, inputs);
   useReportChanged(form.changed, onChanged);
@@ -226,6 +232,19 @@ export function AutomationSection({
           project={project}
           form={form}
           select={inputs.milestone}
+        />
+        <TextField
+          id={`${id}-priorityLabels`}
+          name="priorityLabels"
+          label={PRIORITY_LABEL}
+          hint={PRIORITY_HINT}
+          value={form.values.priorityLabels}
+          error={form.errors.priorityLabels}
+          numeric={false}
+          input={inputs.priorityLabels}
+          onChange={(value) => {
+            form.change('priorityLabels', value);
+          }}
         />
         <JobFields id={id} project={project} form={form} inputs={inputs} />
         <AutomationActions form={form} />

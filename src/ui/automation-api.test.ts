@@ -19,6 +19,7 @@ const settings = {
   milestone: '2.1',
   maxRunning: null,
   runnerLabels: ['GPU'],
+  priorityLabels: ['P0', 'P1'],
 };
 
 describe('automationSaver', () => {

@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dba0ef32-cdbb-40ad-9ba9-aeb10cc52a5c",
+  "prevIds": [
+    "fb1be29c-db1f-48c2-8615-0e9919dda471"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "priority_labels"
+      ],
+      "writes": [
+        "s|col|public.project.priority_labels",
+        "n|col|public.project.priority_labels",
+        "e|col|public.project.priority_labels"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_priority_labels_check",
+        "n|ck|public.project.project_priority_labels_check",
+        "e|ck|public.project.project_priority_labels_check",
+        "n|con|public.project.project_priority_labels_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.priority_labels"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "priority_labels",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_priority_labels_check",
+        "value": "coalesce(array_length(\"priority_labels\", 1), 0) <= 10",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

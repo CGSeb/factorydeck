@@ -1,0 +1,2 @@
+ALTER TABLE "project" ADD COLUMN "priority_labels" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "project" ADD CONSTRAINT "project_priority_labels_check" CHECK (coalesce(array_length("priority_labels", 1), 0) <= 10);

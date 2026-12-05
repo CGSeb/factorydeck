@@ -1,5 +1,6 @@
 import type { IssueKind } from '../git-host/kind.ts';
 import type { LabelChange } from '../git-host/types.ts';
+import { priorityOf } from '../team/priority-labels.ts';
 import type { JobKind } from './job-types.ts';
 
 export const DEFAULT_MAX_RUNNING = 3;
@@ -8,11 +9,13 @@ export interface DispatchSettings {
   autoBuild: boolean;
   autoFix: boolean;
   milestoneIds: ReadonlySet<number> | null;
+  priorityLabels: readonly string[];
 }
 
 export interface DispatchIssue {
   number: number;
   title: string;
+  labels: readonly string[];
   kind: IssueKind;
   ready: boolean;
   waiting: boolean;
@@ -80,8 +83,12 @@ export function dispatchCandidates(
         !endedSinceReady(issue) &&
         wanted(issue, settings),
     )
-    .sort(byTitle)
     .map((issue) => ({
+      issue,
+      priority: priorityOf(issue.labels, settings.priorityLabels),
+    }))
+    .sort((a, b) => a.priority - b.priority || byTitle(a.issue, b.issue))
+    .map(({ issue }) => ({
       number: issue.number,
       kind: issue.kind === 'bug' ? 'fix' : 'build',
     }));

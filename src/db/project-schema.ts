@@ -41,6 +41,10 @@ export const project = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    priorityLabels: text('priority_labels')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
   },
   (table) => [
     check(
@@ -54,6 +58,10 @@ export const project = pgTable(
     check(
       'project_runner_labels_check',
       sql`coalesce(array_length(${table.runnerLabels}, 1), 0) <= 20`,
+    ),
+    check(
+      'project_priority_labels_check',
+      sql`coalesce(array_length(${table.priorityLabels}, 1), 0) <= 10`,
     ),
     check(
       'project_git_host',

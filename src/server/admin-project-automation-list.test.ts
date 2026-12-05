@@ -99,6 +99,7 @@ const SETTINGS = {
   milestone: '2.1',
   maxRunning: 2,
   runnerLabels: ['gpu', 'linux'],
+  priorityLabels: ['P0', 'needs fix'],
 };
 
 describe('GET /api/admin/projects automation', () => {
@@ -112,6 +113,7 @@ describe('GET /api/admin/projects automation', () => {
         milestone: null,
         maxRunning: null,
         runnerLabels: [],
+        priorityLabels: [],
         parallelWorkers: null,
         waitingFor: { agent: 'claude-code', labels: [], project: false },
       },

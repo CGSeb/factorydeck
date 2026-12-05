@@ -11,6 +11,7 @@ const OFF = {
   milestone: null,
   maxRunning: null,
   runnerLabels: [],
+  priorityLabels: [],
 };
 
 describe('PUT /api/admin/projects/:id/automation with the database down', () => {

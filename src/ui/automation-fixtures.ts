@@ -6,6 +6,7 @@ export const automationOff: ProjectAutomation = {
   milestone: null,
   maxRunning: null,
   runnerLabels: [],
+  priorityLabels: [],
   parallelWorkers: null,
   waitingFor: null,
 };

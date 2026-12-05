@@ -79,6 +79,49 @@ export const Off: Story = {
   },
 };
 
+const PRIORITY_HINT =
+  'Highest priority first, separated by commas. Ready issues with one of these labels are queued first, the others after them by title.';
+
+function fieldLabels(canvasElement: HTMLElement): string[] {
+  return [...canvasElement.querySelectorAll('form label')].map(
+    (label) => label.textContent,
+  );
+}
+
+export const PriorityLabelsEmpty: Story = {
+  name: 'Automation: Priority labels empty, after Only this milestone',
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    const labels = fieldLabels(canvasElement);
+    await expect(labels.indexOf('Priority labels')).toBe(
+      labels.indexOf('Only this milestone') + 1,
+    );
+    const priority = canvas.getByLabelText('Priority labels');
+    await expect(priority).toHaveValue('');
+    await expect(priority).toHaveAttribute('type', 'text');
+    await expect(priority).toBeEnabled();
+    await expect(priority).toHaveAccessibleDescription(PRIORITY_HINT);
+  },
+};
+
+export const PriorityLabelsFilled: Story = {
+  name: 'Automation: Priority labels filled, joined by a comma',
+  args: {
+    loadProjects: listOf(() =>
+      withAutomation({ priorityLabels: ['P0', 'P1', 'P2'] }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    await expect(canvas.getByLabelText('Priority labels')).toHaveValue(
+      'P0, P1, P2',
+    );
+    await expect(
+      canvas.getByRole('button', { name: 'Save automation' }),
+    ).toBeDisabled();
+  },
+};
+
 export const OnWithMilestone: Story = {
   name: 'Automation: on with a milestone',
   args: {
