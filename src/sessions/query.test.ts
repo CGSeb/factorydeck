@@ -138,12 +138,43 @@ describe('listSessions', () => {
     }
   });
 
-  it('pages by the limit', async () => {
-    const first = await listSessions(db, { ...all, limit: 2 }, options);
+  it('pages the inactive sessions only, keeping every working and waiting one', async () => {
+    const first = await listSessions(db, { ...all, limit: 1 }, options);
     expect(first.sessions.map((row) => row.id)).toEqual([
       'waiting-1',
       'agent-busy',
+      'working-1',
+      'edge-inactive',
     ]);
     expect(first.total).toBe(5);
+    expect(first.counts).toEqual({ working: 2, waiting: 1, inactive: 2 });
+    const second = await listSessions(db, { ...all, limit: 2 }, options);
+    expect(second.sessions.map((row) => row.id)).toEqual([
+      'waiting-1',
+      'agent-busy',
+      'working-1',
+      'edge-inactive',
+      'old-ended',
+    ]);
+  });
+
+  it('ignores the limit for a working or waiting state', async () => {
+    const working = await listSessions(
+      db,
+      { ...all, state: 'working', limit: 1 },
+      options,
+    );
+    expect(working.sessions.map((row) => row.id)).toEqual([
+      'agent-busy',
+      'working-1',
+    ]);
+    expect(working.total).toBe(2);
+    const inactive = await listSessions(
+      db,
+      { ...all, state: 'inactive', limit: 1 },
+      options,
+    );
+    expect(inactive.sessions.map((row) => row.id)).toEqual(['edge-inactive']);
+    expect(inactive.total).toBe(2);
   });
 });

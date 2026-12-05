@@ -113,8 +113,11 @@ export function sessionList(
     inactive: 0,
   };
   for (const row of inScope) counts[row.state] += 1;
+  let inactive = 0;
   return {
-    sessions: matching.slice(0, limit),
+    sessions: matching.filter(
+      (row) => row.state !== 'inactive' || (inactive += 1) <= limit,
+    ),
     total: matching.length,
     counts,
     agents: [...new Set(inScope.map((row) => row.agent))].sort(),
@@ -275,3 +278,7 @@ export const notFoundResponse: SessionResponse = {
   status: 'not-found',
   refreshSeconds: 3600,
 };
+
+export const inactiveSessions = Array.from({ length: 12 }, (_, index) =>
+  generated(index + 1),
+);

@@ -392,6 +392,7 @@
 }
 
 .fd-group-strip-count {
+  min-height: 1em;
   font-family: var(--fd-font-display);
   font-size: var(--fd-title-lg);
   font-weight: 600;

@@ -51,11 +51,10 @@ export const BothAgents: Story = {
       canvas.getByRole('region', { name: 'Sessions' }),
     ).getAllByRole('row');
     await expect(rows[0]).toHaveTextContent(
-      'StateTitleAgentProjectWork itemLast activityDurationTokens',
+      'TitleAgentProjectWork itemLast activityDurationTokens',
     );
-    await expect(rows[1]).toHaveTextContent(
-      'WorkingAdd the export buttonClaude Code',
-    );
+    await expect(rows[1]).toHaveTextContent('Working1');
+    await expect(rows[2]).toHaveTextContent('Add the export buttonClaude Code');
     const codex = canvas.getByRole('link', { name: 'Codex session d0d0cafe' });
     await expect(codex.closest('tr')).toHaveTextContent(
       'Codex session d0d0cafeCodex',

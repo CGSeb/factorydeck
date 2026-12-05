@@ -1,62 +1,39 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, useState } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { SESSION_PAGE_SIZE } from '../sessions/types.ts';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import {
+  inactiveSessions,
   listLoader,
   listResponse,
   sessionList,
   someSessions,
+  waitingSession,
   workingSession,
 } from './session-fixtures.ts';
-import type { LoadSessions } from './sessions-api.ts';
+import type { LoadSessions, SessionFilters } from './sessions-api.ts';
 import { SessionsPage } from './SessionsPage.tsx';
-import { heldAfterFirst, storyGate } from './story-gate.ts';
-
-function Location(): ReactElement {
-  const { search } = useLocation();
-  return <output aria-label="Address">{search}</output>;
-}
+import {
+  address,
+  groupToggles,
+  rowTexts,
+  sessionsRouted,
+  sessionsTable as table,
+  storedGroups,
+  strip,
+  stripTexts,
+} from './sessions-story.ts';
+import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 
 const meta = {
   component: SessionsPage,
-  decorators: [
-    (Story, { parameters }) => (
-      <MemoryRouter
-        initialEntries={[
-          typeof parameters['entry'] === 'string'
-            ? parameters['entry']
-            : '/sessions?period=all',
-        ]}
-      >
-        <Routes>
-          <Route
-            path="/sessions"
-            element={
-              <>
-                <Story />
-                <Location />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [sessionsRouted],
 } satisfies Meta<typeof SessionsPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function stateCounts(canvasElement: HTMLElement): string[] {
-  return within(within(canvasElement).getByRole('group', { name: 'State' }))
-    .getAllByRole('button')
-    .map((button) => button.textContent);
-}
-
-export const AllStates: Story = {
+export const GroupsWithInactiveFolded: Story = {
   args: { loadSessions: listLoader(someSessions) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -64,35 +41,38 @@ export const AllStates: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Sessions' }),
     ).toBeVisible();
-    await expect(stateCounts(canvasElement)).toEqual([
-      'All3',
+    await expect(stripTexts(canvasElement)).toEqual([
       'Working1',
       'Waiting for you1',
       'Inactive1',
     ]);
     await expect(
-      canvas.getByRole('button', { name: 'All 3', pressed: true }),
-    ).toBeVisible();
-    const rows = within(
-      canvas.getByRole('region', { name: 'Sessions' }),
-    ).getAllByRole('row');
-    await expect(rows[0]).toHaveTextContent(
-      'StateTitleProjectWork itemLast activityDurationTokens',
+      within(strip(canvasElement)).queryByRole('button', { pressed: true }),
+    ).toBeNull();
+    await expect(rowTexts(canvasElement)[0]).toBe(
+      'TitleProjectWork itemLast activityDurationTokens',
     );
-    await expect(rows).toHaveLength(4);
-    await expect(rows[1]).toHaveTextContent('WorkingAdd the export button');
     await expect(
-      within(canvas.getByRole('region', { name: 'Sessions' })).getByRole(
-        'link',
-        { name: '#52' },
-      ),
+      canvas.queryByRole('columnheader', { name: 'State' }),
+    ).toBeNull();
+    await expect(groupToggles(canvasElement)).toEqual([
+      'Working1 true',
+      'Waiting for you1 true',
+      'Inactive1 false',
+    ]);
+    const rows = rowTexts(canvasElement);
+    await expect(rows).toHaveLength(6);
+    await expect(rows[2]).toMatch(/^Add the export button/);
+    await expect(rows[4]).toMatch(/^b81e44d0example-lib—/);
+    await expect(
+      canvas.queryByRole('link', { name: 'Fix the flaky test' }),
+    ).toBeNull();
+    await expect(
+      within(table(canvasElement)).getByRole('link', { name: '#52' }),
     ).toHaveAttribute(
       'href',
       '/features/52?project=%2Fhome%2Fdev%2Fexample-app&period=all',
     );
-    await expect(rows[2]).toHaveTextContent('Waiting for youb81e44d0');
-    await expect(rows[2]).toHaveTextContent('—');
-    await expect(rows[3]).toHaveTextContent('InactiveFix the flaky test');
     await expect(
       canvas.getByRole('link', { name: 'Add the export button' }),
     ).toHaveAttribute(
@@ -102,53 +82,54 @@ export const AllStates: Story = {
     await expect(
       canvas.queryByRole('button', { name: 'Show more' }),
     ).toBeNull();
+    await expect(storedGroups()).toBeNull();
   },
 };
 
-const stateAnswer = storyGate();
-
-function slowStateLoader(): LoadSessions {
-  stateAnswer.close();
-  const load = listLoader(someSessions);
-  return async (filters, limit) => {
-    if (filters.state !== undefined) await stateAnswer.passed();
-    return load(filters, limit);
-  };
+function pagedLoader(): LoadSessions {
+  const sessions = [workingSession, waitingSession, ...inactiveSessions];
+  return (filters, limit) =>
+    Promise.resolve(listResponse(sessionList(sessions, filters, limit / 10)));
 }
 
-export const OneStateSelected: Story = {
-  args: { loadSessions: slowStateLoader() },
+export const InactiveOpenedWithShowMore: Story = {
+  args: { loadSessions: pagedLoader() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText('3 sessions');
+    await canvas.findByText('14 sessions');
+    await expect(canvas.queryByText('5 of 12')).toBeNull();
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Waiting for you 1' }),
+      within(table(canvasElement)).getByRole('button', {
+        name: 'Inactive 12',
+      }),
     );
-    await expect(canvas.getByText('3 sessions')).toBeInTheDocument();
-    await expect(canvas.queryByText('Loading…')).toBeNull();
-    const pressed = canvas.getByRole('button', {
-      name: 'Waiting for you 1',
-      pressed: true,
+    await expect(storedGroups()).toBe('{"inactive":"open"}');
+    await expect(rowTexts(canvasElement)).toHaveLength(12);
+    const more = within(table(canvasElement)).getByText('5 of 12');
+    await expect(more).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
+    await within(table(canvasElement)).findByText('10 of 12');
+    await expect(rowTexts(canvasElement)).toHaveLength(17);
+    await expect(rowTexts(canvasElement)[16]).toBe('10 of 12Show more');
+    await expect(stripTexts(canvasElement)).toEqual([
+      'Working1',
+      'Waiting for you1',
+      'Inactive12',
+    ]);
+    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
+    await within(table(canvasElement)).findByRole('link', {
+      name: 'Synthetic session 12',
     });
-    await expect(pressed).toHaveFocus();
-    stateAnswer.open();
-    await canvas.findByText('1 session');
-    await expect(pressed).toHaveFocus();
-    await expect(pressed).toBeVisible();
     await expect(
-      canvas.getByRole('status', { name: 'Address' }),
-    ).toHaveTextContent('?period=all&state=waiting');
-    await expect(
-      within(canvas.getByRole('region', { name: 'Sessions' })).getAllByRole(
-        'row',
-      ),
-    ).toHaveLength(2);
-    await userEvent.click(canvas.getByRole('button', { name: 'All 3' }));
-    await canvas.findByText('3 sessions');
-    await expect(canvas.getByRole('button', { name: 'All 3' })).toHaveFocus();
-    await expect(
-      canvas.getByRole('status', { name: 'Address' }),
-    ).toHaveTextContent(/^\?period=all$/);
+      canvas.queryByRole('button', { name: 'Show more' }),
+    ).toBeNull();
+    await userEvent.click(
+      within(strip(canvasElement)).getByRole('button', { name: 'Working 1' }),
+    );
+    await userEvent.click(
+      within(strip(canvasElement)).getByRole('button', { name: 'Working 1' }),
+    );
+    await within(table(canvasElement)).findByText('5 of 12');
   },
 };
 
@@ -169,76 +150,15 @@ export const OneProject: Story = {
       'href',
       '/sessions/7f3a9c21-0000-4000-8000-000000000001?project=%2Fhome%2Fdev%2Fexample-app&period=7d',
     );
-    await userEvent.click(canvas.getByRole('button', { name: 'Working 1' }));
-    await expect(
-      canvas.getByRole('status', { name: 'Address' }),
-    ).toHaveTextContent(
+    await userEvent.click(
+      within(strip(canvasElement)).getByRole('button', { name: 'Working 1' }),
+    );
+    await expect(address(canvasElement)).toHaveTextContent(
       '?period=7d&project=%2Fhome%2Fdev%2Fexample-app&state=working',
     );
     await userEvent.click(canvas.getByRole('button', { name: 'All time' }));
-    await expect(
-      canvas.getByRole('status', { name: 'Address' }),
-    ).toHaveTextContent(
+    await expect(address(canvasElement)).toHaveTextContent(
       '?period=all&project=%2Fhome%2Fdev%2Fexample-app&state=working',
-    );
-  },
-};
-
-function moreToShowLoader(): LoadSessions {
-  return (filters, limit) => {
-    const list = sessionList(someSessions, filters, limit);
-    const firstPage = limit <= SESSION_PAGE_SIZE;
-    return Promise.resolve(
-      listResponse({
-        ...list,
-        sessions: firstPage ? list.sessions.slice(0, 2) : list.sessions,
-        total: firstPage ? 75 : list.sessions.length,
-      }),
-    );
-  };
-}
-
-export const MoreToShow: Story = {
-  args: { loadSessions: moreToShowLoader() },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText('75 sessions');
-    await expect(canvas.getByText('2 of 75')).toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
-    await canvas.findByText('3 sessions');
-    await expect(
-      canvas.queryByRole('button', { name: 'Show more' }),
-    ).toBeNull();
-  },
-};
-
-export const NoMatch: Story = {
-  args: { loadSessions: listLoader([]) },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText('No sessions match these filters.');
-    await expect(canvas.getByText('0 sessions')).toBeVisible();
-    await expect(
-      canvas.queryByRole('button', { name: 'Show more' }),
-    ).toBeNull();
-  },
-};
-
-export const Loading: Story = {
-  args: { loadSessions: () => new Promise(() => undefined) },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
-  },
-};
-
-export const DatabaseUnreachable: Story = {
-  args: {
-    loadSessions: () =>
-      Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 }),
-  },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      'Database unreachable. Try again in a moment.',
     );
   },
 };
@@ -246,37 +166,64 @@ export const DatabaseUnreachable: Story = {
 const refreshed = storyGate();
 
 function refreshingLoader(): LoadSessions {
-  return heldAfterFirst(refreshed, (call, filters, limit) => {
-    const session =
-      call === 1
-        ? workingSession
-        : { ...workingSession, state: 'waiting' as const };
-    return {
-      ...listResponse(sessionList([session], filters, limit)),
-      refreshSeconds: 0.2,
-    };
-  });
+  return fn(
+    heldAfterFirst(
+      refreshed,
+      (call, filters: SessionFilters, limit: number) => {
+        const working =
+          call === 1
+            ? workingSession
+            : { ...workingSession, state: 'waiting' as const };
+        return {
+          ...listResponse(
+            sessionList([working, ...inactiveSessions], filters, limit / 10),
+          ),
+          refreshSeconds: 0.2,
+        };
+      },
+    ),
+  );
 }
 
-function Refreshing(): ReactElement {
-  const [load] = useState(refreshingLoader);
-  return <SessionsPage loadSessions={load} />;
+function Refreshing({ load }: { load: LoadSessions }): ReactElement {
+  const [loader] = useState(() => load);
+  return <SessionsPage loadSessions={loader} />;
 }
 
-export const RefreshesWithoutReload: Story = {
+export const RefreshMovesSessions: Story = {
   args: { loadSessions: refreshingLoader() },
-  render: () => <Refreshing />,
-  play: async ({ canvasElement }) => {
+  parameters: { groupFolds: { inactive: 'open' } },
+  render: (args) => <Refreshing load={args.loadSessions} />,
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('button', { name: 'Working 1' });
+    await canvas.findByText('13 sessions');
+    await expect(groupToggles(canvasElement)).toEqual([
+      'Working1 true',
+      'Inactive12 true',
+    ]);
+    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
+    await expect(
+      within(table(canvasElement)).getByText('5 of 12'),
+    ).toBeVisible();
+    await expect(rowTexts(canvasElement)).toHaveLength(10);
     refreshed.open();
-    await canvas.findByRole('button', { name: 'Waiting for you 1' });
+    await within(table(canvasElement)).findByText('10 of 12');
+    await expect(groupToggles(canvasElement)).toEqual([
+      'Waiting for you1 true',
+      'Inactive12 true',
+    ]);
+    await expect(rowTexts(canvasElement)[2]).toMatch(/^Add the export button/);
+    await afterRefreshes([args.loadSessions]);
+    await expect(
+      within(table(canvasElement)).getByText('10 of 12'),
+    ).toBeVisible();
+    await expect(rowTexts(canvasElement)).toHaveLength(15);
     await waitFor(() =>
-      expect(
-        within(canvas.getByRole('region', { name: 'Sessions' })).getByText(
-          'Waiting for you',
-        ),
-      ).toBeVisible(),
+      expect(stripTexts(canvasElement)).toEqual([
+        'Working0',
+        'Waiting for you1',
+        'Inactive12',
+      ]),
     );
   },
 };

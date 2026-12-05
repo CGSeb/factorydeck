@@ -212,3 +212,24 @@ export const ThreeGroupsAt360px: Story = {
     ).toHaveTextContent('Finished9');
   },
 };
+
+export const WithoutCounts: Story = {
+  args: {
+    label: 'States',
+    items: JOB_GROUPS.map(({ group, label, marker }) => ({
+      group,
+      label,
+      marker,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(buttonTexts(canvasElement)).toEqual([
+      'Running',
+      'Failed',
+      'Finished',
+    ]);
+    await expect(
+      canvasElement.querySelectorAll('.fd-group-strip-count'),
+    ).toHaveLength(3);
+  },
+};

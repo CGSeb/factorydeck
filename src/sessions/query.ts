@@ -189,10 +189,16 @@ export async function listSessions(
     ),
     select(
       db,
-      sql`select * from (${filtered}) f
-        where ${state}::text is null or f.state = ${state}::text
-        order by f.last_at desc nulls last, f.id
-        limit ${query.limit}`,
+      sql`select * from (
+          select f.*, row_number() over (
+            partition by f.state = 'inactive'
+            order by f.last_at desc nulls last, f.id
+          ) as inactive_rank
+          from (${filtered}) f
+          where ${state}::text is null or f.state = ${state}::text
+        ) r
+        where r.state <> 'inactive' or r.inactive_rank <= ${query.limit}
+        order by r.last_at desc nulls last, r.id`,
     ),
     select(
       db,

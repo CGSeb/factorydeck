@@ -26,6 +26,7 @@ import {
 import { flowSessions, reworkSessions } from './flow-sessions.ts';
 import { helpSession } from './help-sessions.ts';
 import { markerSessions } from './marker-sessions.ts';
+import { stateSessions } from './state-sessions.ts';
 import { bugSessions } from './bug-sessions.ts';
 import { demoGitHub } from './git-host.ts';
 import { demoGitLab } from './git-host-gitlab.ts';
@@ -121,6 +122,7 @@ export const DEMO_SESSIONS: readonly DemoSession[] = [
   ...bugSessions(EXAMPLE_APP, DAY),
   ...flowSessions(EXAMPLE_APP),
   ...reworkSessions(EXAMPLE_APP),
+  ...stateSessions(EXAMPLE_API),
   ...[7, 2].map((days, index) => ({
     id: `demo-api-${String(index + 1)}`,
     folder: '-demo-example-api',
