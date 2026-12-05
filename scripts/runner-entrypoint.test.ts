@@ -104,6 +104,27 @@ describe('the runner entry point', () => {
     expect(run.stderr).toBe('Docker did not start: \n');
   });
 
+  it.each([
+    ['docker.pid', 'dockerd'],
+    ['docker/containerd/containerd.pid', 'containerd'],
+  ])(
+    'removes the %s that %s left in an earlier run of the container, and starts the daemon',
+    async (file) => {
+      const run = await entrypoint(['https://deck.example.test'], {
+        capEff: privileged,
+        stalePidFiles: [file],
+        waitSeconds: 0.5,
+      });
+      expect(run.stderr).toBe('');
+      expect(run.calls).toEqual([
+        'dockerd --data-root <fake>/docker --shutdown-timeout 5',
+        `${asRunner} https://deck.example.test`,
+        'factorydeck runner start https://deck.example.test HOME=/home/runner',
+        'dockerd stopped',
+      ]);
+    },
+  );
+
   it('stops a daemon that does not answer in time, then starts the runner', async () => {
     const run = await entrypoint(['https://deck.example.test'], {
       capEff: privileged,
