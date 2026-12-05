@@ -25,7 +25,9 @@ concurrency:
 
 jobs:
   check:
-    name: Check
+    # Not "Check": GitHub counts this job, skipped on pull requests, as a pass
+    # of the required Check of ci.yml while its tests still run.
+    name: Release check
     # On a pull request the CI workflow already runs pnpm check on the same
     # commit; running it again here only doubles the chances of a flaky fail.
     if: github.event_name != 'pull_request'
