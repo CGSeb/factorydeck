@@ -37,6 +37,17 @@ describe('a fixed real wait', () => {
     ).toEqual([{ line: 2, start: 'fixed real wait' }]);
   });
 
+  it('is reported for setTimeout of a namespace import of node:timers/promises', () => {
+    expect(
+      reported(
+        lines(
+          "import * as timers from 'node:timers/promises';",
+          'await timers.setTimeout(50);',
+        ),
+      ),
+    ).toEqual([{ line: 2, start: 'fixed real wait' }]);
+  });
+
   it('is reported for a shell sleep in a fake program', () => {
     expect(
       reported(lines('`#!/bin/sh', 'touch "$1"', `${SLEEP} 1`, 'exec true`;')),

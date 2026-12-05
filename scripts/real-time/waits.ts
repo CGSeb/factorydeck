@@ -25,6 +25,12 @@ export function promiseTimers(program: AstNode): Set<string> {
       const local = nameOf(nodeOf(specifier, 'local'));
       const imported = nameOf(nodeOf(specifier, 'imported'));
       if (imported === 'setTimeout' && local !== undefined) names.add(local);
+      if (
+        specifier.type === 'ImportNamespaceSpecifier' &&
+        local !== undefined
+      ) {
+        names.add(`${local}.`);
+      }
     }
   }
   return names;
@@ -68,6 +74,18 @@ function resolvesLater(callback: AstNode, ancestors: AstNode[]): boolean {
   );
 }
 
+function isNamespaceTimer(
+  callee: AstNode | undefined,
+  name: string,
+  imported: Set<string>,
+): boolean {
+  if (name !== 'setTimeout' || callee?.type !== 'MemberExpression') {
+    return false;
+  }
+  const owner = nameOf(nodeOf(callee, 'object'));
+  return owner !== undefined && imported.has(`${owner}.`);
+}
+
 export function isFixedWait(
   call: AstNode,
   ancestors: AstNode[],
@@ -80,6 +98,7 @@ export function isFixedWait(
   if (callee?.type === 'Identifier' && imported.has(name)) {
     return !isZero(callback);
   }
+  if (isNamespaceTimer(callee, name, imported)) return !isZero(callback);
   if (name !== 'setTimeout' || callback === undefined || isZero(delay)) {
     return false;
   }
