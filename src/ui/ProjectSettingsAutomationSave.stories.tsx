@@ -12,6 +12,7 @@ import {
 import { pendingSave } from './projects-list-fixtures.ts';
 import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
 import { memoryDataRouter } from './story-router.ts';
+import { afterRefreshes } from './story-gate.ts';
 
 const NO_RUNNER =
   "No online runner can take this project's jobs now: they wait in the queue.";
@@ -196,21 +197,23 @@ export const Unreachable: Story = {
 export const RefreshKeepsEdits: Story = {
   name: 'Automation: the refresh keeps unsaved edits, and the warning follows the saved settings',
   args: {
-    loadProjects: listOf(
-      () =>
-        withAutomation({
-          waitingFor: { agent: 'codex', labels: [], project: false },
-        }),
-      0.05,
+    loadProjects: fn(
+      listOf(
+        () =>
+          withAutomation({
+            waitingFor: { agent: 'codex', labels: [], project: false },
+          }),
+        0.05,
+      ),
     ),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = await section(canvasElement);
     await userEvent.click(
       canvas.getByLabelText('Build ready features automatically'),
     );
     await userEvent.type(canvas.getByLabelText('Runner labels'), 'gpu');
-    await new Promise((done) => setTimeout(done, 200));
+    await afterRefreshes([args.loadProjects]);
     await expect(
       canvas.getByLabelText('Build ready features automatically'),
     ).toBeChecked();

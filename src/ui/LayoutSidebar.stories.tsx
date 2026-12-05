@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactNode, useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { storeBugTickets } from './bug-tickets-state.ts';
-import { expect, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { withStoredFold } from './components/sidebar-stories.ts';
 import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import {
@@ -12,6 +12,7 @@ import {
 } from './git-host-fixtures.ts';
 import { Layout } from './Layout.tsx';
 import { optionsOf } from './project-fixtures.ts';
+import { nextTask } from './story-gate.ts';
 
 function at(path: string): Decorator {
   return (Story) => (
@@ -216,15 +217,15 @@ export const BugsLinkIgnoresStoredRoots: Story = {
 
 export const BugsLinkKeptWhenUnreachable: Story = {
   args: {
-    loadFactory: () =>
-      Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 }),
+    loadFactory: fn(() =>
+      Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 } as const),
+    ),
   },
   decorators: [sectionAt('/'), withStoredBugTickets([APP])],
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
+    await waitFor(() => expect(args.loadFactory).toHaveBeenCalled());
+    await nextTask();
     await expect(canvas.getByRole('link', { name: 'Bugs' })).toBeVisible();
   },
 };

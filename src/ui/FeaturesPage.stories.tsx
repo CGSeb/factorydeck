@@ -11,6 +11,7 @@ import {
 import type { LoadFeatures } from './features-api.ts';
 import { FEATURE_SORT_OPTIONS } from './features-list.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
+import { heldAfterFirst, storyGate } from './story-gate.ts';
 import { address, ready, routed, rowHeaders } from './features-story.ts';
 
 const meta = {
@@ -259,18 +260,18 @@ export const DatabaseUnreachable: Story = {
   },
 };
 
+const refreshed = storyGate();
+
 function refreshingLoader(): LoadFeatures {
-  let calls = 0;
-  return () => {
-    calls += 1;
+  return heldAfterFirst(refreshed, (call) => {
     const [first] = boardFeatures;
     const rows =
-      first === undefined ? [] : [{ ...first, sessions: calls === 1 ? 4 : 9 }];
-    return Promise.resolve({
+      first === undefined ? [] : [{ ...first, sessions: call === 1 ? 4 : 9 }];
+    return {
       ...featuresResponse(featureList(rows, null)),
       refreshSeconds: 0.2,
-    });
-  };
+    };
+  });
 }
 
 export const RefreshesWithoutReload: Story = {
@@ -278,6 +279,7 @@ export const RefreshesWithoutReload: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findAllByRole('cell', { name: '4' });
+    refreshed.open();
     await waitFor(() => canvas.getAllByRole('cell', { name: '9' }));
   },
 };

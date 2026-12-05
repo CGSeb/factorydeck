@@ -8,6 +8,7 @@ import {
   jobsTest,
   removeProjectOnNextJobWrite,
 } from '../test/jobs.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 
 const t = jobsTest({ fresh: true });
 
@@ -100,7 +101,7 @@ describe('POST /api/jobs/<id>/cancel', () => {
     await t.h.db.transaction(async (tx) => {
       await tx.update(job).set({ state: 'running' }).where(eq(job.id, id));
       answered = cancel(id);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await waitForLockWaiter(tx);
     });
     expect(await answered).toMatchObject({
       status: 200,

@@ -11,6 +11,7 @@ import {
   tokenSaverOf,
 } from './git-host-token-fixtures.ts';
 import { GitHostHarness, saveTyped } from './git-host-story.ts';
+import { nextTask, storyGate } from './story-gate.ts';
 
 const meta = {
   component: GitHostSection,
@@ -263,23 +264,27 @@ export const RemoveWithoutKey: Story = {
   },
 };
 
+const removalAnswer = storyGate();
+let removalAnswered = false;
+
 export const ClosedWhileRemoving: Story = {
   name: 'Remove dialog: closed while it runs, a failure does not reopen it',
   args: {
-    removeToken: fn<RemoveToken>(
-      () =>
-        new Promise<RemoveTokenOutcome>((resolve) =>
-          setTimeout(() => {
-            resolve({ status: 'failed', message: DATABASE_UNREACHABLE });
-          }, 50),
-        ),
-    ),
+    removeToken: fn<RemoveToken>(async (): Promise<RemoveTokenOutcome> => {
+      await removalAnswer.passed();
+      removalAnswered = true;
+      return { status: 'failed', message: DATABASE_UNREACHABLE };
+    }),
   },
   play: async ({ canvasElement }) => {
+    removalAnswer.close();
+    removalAnswered = false;
     const dialog = await openRemoval(canvasElement);
     await userEvent.click(dialog.getByRole('button', { name: 'Remove token' }));
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
-    await new Promise((done) => setTimeout(done, 150));
+    removalAnswer.open();
+    await waitFor(() => expect(removalAnswered).toBe(true));
+    await nextTask();
     await expect(within(canvasElement).queryByRole('dialog')).toBeNull();
   },
 };

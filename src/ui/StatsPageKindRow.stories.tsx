@@ -11,16 +11,19 @@ import {
 import { autonomyLoaderOf, qualityLoaderOf } from './stats-fixtures.ts';
 import { flowLoaded, loaded, panelOf, statsRouter } from './stats-story.ts';
 import { StatsPage } from './StatsPage.tsx';
+import { storyGate, type StoryGate } from './story-gate.ts';
 
-const SLOW_MS = 300;
+const WAIT = { timeout: 3000 };
 
-function slowBugs(bugs: BugStats): LoadBugStats {
-  return () =>
-    new Promise((resolve) => {
-      setTimeout(() => {
-        resolve(bugStatsResponse(bugs));
-      }, SLOW_MS);
-    });
+const slowBugAnswer = storyGate();
+const slowNoBugTickets = storyGate();
+
+function slowBugs(gate: StoryGate, bugs: BugStats): LoadBugStats {
+  gate.close();
+  return async () => {
+    await gate.passed();
+    return bugStatsResponse(bugs);
+  };
 }
 
 const meta = {
@@ -30,7 +33,7 @@ const meta = {
     loadAutonomy: autonomyLoaderOf(),
     loadQuality: qualityLoaderOf(),
     loadFlow: flowLoaderOf(),
-    loadBugStats: slowBugs(bugStatsOf()),
+    loadBugStats: slowBugs(slowBugAnswer, bugStatsOf()),
   },
   decorators: [statsRouter],
 } satisfies Meta<typeof StatsPage>;
@@ -54,11 +57,8 @@ export const SlowBugAnswer: Story = {
     await expect(
       within(canvasElement).queryByRole('group', { name: 'Kind' }),
     ).toBeNull();
-    await within(canvasElement).findByRole(
-      'group',
-      { name: 'Kind' },
-      { timeout: SLOW_MS * 5 },
-    );
+    slowBugAnswer.open();
+    await within(canvasElement).findByRole('group', { name: 'Kind' }, WAIT);
     await expect(controlsOf(canvasElement)).toBe(controls);
     await expect(controls?.querySelector('[data-pending]')).toBeNull();
     await expect(panelOf(canvasElement, 'Autonomy')).toBe(autonomy);
@@ -67,20 +67,18 @@ export const SlowBugAnswer: Story = {
 
 export const SlowNoBugTickets: Story = {
   name: 'Bug answer without bug tickets: the held row collapses',
-  args: { loadBugStats: slowBugs(noBugTickets) },
+  args: { loadBugStats: slowBugs(slowNoBugTickets, noBugTickets) },
   play: async ({ canvasElement }) => {
     await loaded(canvasElement);
     await expect(
       controlsOf(canvasElement)?.querySelector('[data-pending]'),
     ).not.toBeNull();
-    await waitFor(
-      async () => {
-        await expect(
-          controlsOf(canvasElement)?.querySelector('[data-pending]'),
-        ).toBeNull();
-      },
-      { timeout: SLOW_MS * 5 },
-    );
+    slowNoBugTickets.open();
+    await waitFor(async () => {
+      await expect(
+        controlsOf(canvasElement)?.querySelector('[data-pending]'),
+      ).toBeNull();
+    }, WAIT);
     await expect(
       within(canvasElement).queryByRole('group', { name: 'Kind' }),
     ).toBeNull();

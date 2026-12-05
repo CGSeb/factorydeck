@@ -5,6 +5,7 @@ import { cancelForRemoteChange } from '../runners/jobs.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { START } from '../test/auth-app.ts';
 import { SHOP, at, jobsTest } from '../test/jobs.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 
 const t = jobsTest();
 
@@ -87,7 +88,7 @@ describe('changing a project remote', () => {
         t.send('POST', '/api/jobs', { body: { project: 'shop', issue: 5 } }),
         rerun(ended),
       ]);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await waitForLockWaiter(tx);
       await tx
         .update(project)
         .set({ remote: 'github.com/owner/new-shop' })

@@ -1,6 +1,13 @@
-import { setTimeout as delay } from 'node:timers/promises';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startCollectLoop } from './collect-loop.ts';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('startCollectLoop', () => {
   it('runs at start-up, then again after each interval', async () => {
@@ -14,10 +21,15 @@ describe('startCollectLoop', () => {
       onError: () => undefined,
     });
     expect(runs).toBe(1);
-    await delay(150);
+    await vi.advanceTimersByTimeAsync(39);
+    expect(runs).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(runs).toBe(2);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(runs).toBe(3);
     await loop.stop();
-    expect(runs).toBeGreaterThanOrEqual(3);
-    expect(runs).toBeLessThanOrEqual(5);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(runs).toBe(3);
   });
 
   it('joins the running collection instead of starting another', async () => {
@@ -37,7 +49,7 @@ describe('startCollectLoop', () => {
     const refresh = loop.refresh().then(() => {
       joined = true;
     });
-    await delay(10);
+    await vi.advanceTimersByTimeAsync(10);
     expect(runs).toBe(1);
     expect(joined).toBe(false);
     finish();
@@ -61,9 +73,9 @@ describe('startCollectLoop', () => {
       intervalMs: 20,
       onError: (error) => errors.push(error),
     });
-    await delay(70);
+    await vi.advanceTimersByTimeAsync(20);
     await loop.stop();
-    expect(runs).toBeGreaterThanOrEqual(2);
-    expect(errors.length).toBe(runs);
+    expect(runs).toBe(2);
+    expect(errors).toEqual([new Error('boom'), new Error('boom')]);
   });
 });

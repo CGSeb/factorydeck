@@ -11,6 +11,7 @@ import {
   answer,
   heartbeatTest,
 } from '../test/runner-heartbeat.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 
 const t = heartbeatTest();
 
@@ -141,7 +142,7 @@ describe('runners and their connection', () => {
     await t.h.db.transaction(async (tx) => {
       await tx.delete(cliConnection);
       pending = t.beat(token, BEAT);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await waitForLockWaiter(tx);
     });
     const response = await pending;
     if (response === undefined) throw new Error('No heartbeat sent');

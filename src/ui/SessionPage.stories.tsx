@@ -11,24 +11,25 @@ import {
 } from './session-fixtures.ts';
 import { codexSessionDetail } from './codex-session-fixtures.ts';
 import type { LoadSession } from './sessions-api.ts';
+import { heldAfterFirst, storyGate } from './story-gate.ts';
 import { SessionPage } from './SessionPage.tsx';
 
 const SCOPE = 'period=7d&project=%2Fhome%2Fdev%2Fexample-app';
 
+const refreshed = storyGate();
+
 function refreshingLoader(): LoadSession {
-  let calls = 0;
-  return () => {
-    calls += 1;
+  return heldAfterFirst(refreshed, (call) => {
     const session =
-      calls === 1
+      call === 1
         ? sessionWithSubAgents
         : {
             ...sessionWithSubAgents,
             state: 'waiting' as const,
             tokens: { ...sessionWithSubAgents.tokens, cacheRead: 5_610_000 },
           };
-    return Promise.resolve({ ...detailResponse(session), refreshSeconds: 0.2 });
-  };
+    return { ...detailResponse(session), refreshSeconds: 0.2 };
+  });
 }
 
 function Refreshing(): ReactElement {
@@ -264,6 +265,7 @@ export const RefreshesWithoutReload: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText('4.2M');
     await expect(canvas.getByText('Working')).toBeVisible();
+    refreshed.open();
     await canvas.findByText('6.2M');
     await expect(canvas.getByText('Waiting for you')).toBeVisible();
   },

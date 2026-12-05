@@ -4,6 +4,7 @@ import { job } from '../db/schema.ts';
 import type { AuthHarness } from '../test/auth-app.ts';
 import { BUG, dispatchTest, minutes } from '../test/dispatch.ts';
 import { removeProjectOnNextJobWrite } from '../test/jobs.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 import { dispatchProject } from './dispatch.ts';
 import { jobStore } from './jobs.ts';
 
@@ -142,15 +143,8 @@ describe('concurrent automatic dispatches', () => {
     await t.setProject({ maxRunning: 1 });
     await t.issue(1);
     await t.issue(2);
-    let release = (): void => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let inserted = (): void => undefined;
-    const written = new Promise<void>((resolve) => {
-      inserted = resolve;
-    });
-    const person = t.db.transaction(async (tx) => {
+    let dispatching: Promise<unknown> = Promise.resolve();
+    await t.db.transaction(async (tx) => {
       await tx.insert(job).values({
         projectId: t.projectId,
         issueNumber: 1,
@@ -160,14 +154,9 @@ describe('concurrent automatic dispatches', () => {
         createdAt: minutes(99),
         queuedAt: minutes(99),
       });
-      inserted();
-      await held;
+      dispatching = dispatchProject(t.db, t.projectId, minutes(100));
+      await waitForLockWaiter(tx);
     });
-    await written;
-    const dispatching = dispatchProject(t.db, t.projectId, minutes(100));
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    release();
-    await person;
     expect(await dispatching).toBe(1);
     expect(await autoIssues()).toEqual([2]);
     expect((await t.jobs()).filter((row) => row.issueNumber === 1)).toEqual([

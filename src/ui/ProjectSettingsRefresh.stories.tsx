@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { SAVE, SAVED } from './project-settings-form.ts';
 import type {
   ListedProject,
   LoadProjects,
+  ProjectsView,
   SaveProject,
 } from './projects-api.ts';
 import {
@@ -17,6 +18,7 @@ import {
   pendingRulesSave,
   rulesView,
 } from './role-rules-fixtures.ts';
+import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 import { memoryDataRouter } from './story-router.ts';
 
 function projectAt(index: number): ListedProject {
@@ -53,75 +55,94 @@ async function rename(canvasElement: HTMLElement, name: string) {
   return canvas;
 }
 
-function slowServer(): {
-  loadProjects: LoadProjects;
+const staleRefresh = storyGate();
+
+function staleServer(): {
+  loadProjects: LoadProjects & { calls: () => number };
   saveProject: SaveProject;
 } {
+  staleRefresh.close();
   let stored = atlas;
-  const later = <T,>(value: T, ms: number): Promise<T> =>
-    new Promise((resolve) => setTimeout(() => resolve(value), ms));
+  let calls = 0;
+  const view = (project: ListedProject): ProjectsView => ({
+    status: 'ok',
+    refreshSeconds: 0.02,
+    secretKey: true,
+    projects: [project],
+    pendingRemotes: [],
+    noRemote: null,
+  });
+  const loadProjects = async (): Promise<ProjectsView> => {
+    calls += 1;
+    const sent = stored;
+    if (calls === 2) await staleRefresh.passed();
+    return view(sent);
+  };
   return {
-    loadProjects: () =>
-      later(
-        {
-          status: 'ok',
-          refreshSeconds: 0.02,
-          secretKey: true,
-          projects: [stored],
-          pendingRemotes: [],
-          noRemote: null,
-        } as const,
-        150,
-      ),
+    loadProjects: Object.assign(loadProjects, { calls: () => calls }),
     saveProject: (_id, changes) => {
       stored = { ...stored, ...changes };
-      return later({ status: 'saved', project: stored } as const, 20);
+      return Promise.resolve({ status: 'saved', project: stored } as const);
     },
   };
 }
 
+const stale = staleServer();
+
 export const SavedOverStaleRefresh: Story = {
   name: 'Saved: a refresh sent before the save does not bring the old name back',
-  args: slowServer(),
+  args: stale,
   play: async ({ canvasElement }) => {
     const canvas = await rename(canvasElement, 'Atlas tools');
+    await waitFor(() => expect(stale.loadProjects.calls()).toBe(2));
     await userEvent.click(canvas.getByRole('button', { name: SAVE }));
     await expect(await canvas.findByText(SAVED)).toBeVisible();
     const titles = new Set<string>();
     const names = new Set<string>();
-    for (let frame = 0; frame < 40; frame += 1) {
+    const look = (): void => {
       titles.add(canvas.getByRole('heading', { level: 1 }).textContent);
       names.add(canvas.getByLabelText<HTMLInputElement>('Name').value);
-      await new Promise((done) => setTimeout(done, 10));
-    }
+    };
+    const observer = new MutationObserver(look);
+    observer.observe(canvasElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    staleRefresh.open();
+    await waitFor(() =>
+      expect(stale.loadProjects.calls()).toBeGreaterThanOrEqual(4),
+    );
+    look();
+    observer.disconnect();
     await expect([...titles]).toEqual(['Atlas tools']);
     await expect([...names]).toEqual(['Atlas tools']);
   },
 };
 
+const changed = storyGate();
+
 function changingLoader(): LoadProjects {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    const project =
-      calls === 1
+  return heldAfterFirst(changed, (call) => ({
+    status: 'ok',
+    refreshSeconds: 0.05,
+    secretKey: true,
+    projects: [
+      call === 1
         ? atlas
-        : { ...atlas, name: 'Atlas core', remote: 'github.com/example/atlas' };
-    return Promise.resolve({
-      status: 'ok',
-      refreshSeconds: 0.05,
-      secretKey: true,
-      projects: [project],
-      pendingRemotes: [],
-      noRemote: null,
-    });
-  };
+        : { ...atlas, name: 'Atlas core', remote: 'github.com/example/atlas' },
+    ],
+    pendingRemotes: [],
+    noRemote: null,
+  }));
 }
 
 export const RefreshKeepsEdits: Story = {
   args: { loadProjects: changingLoader() },
   play: async ({ canvasElement }) => {
     const canvas = await rename(canvasElement, 'Atlas tools');
+    changed.open();
     await expect(
       await canvas.findByRole('heading', { level: 1, name: 'Atlas core' }),
     ).toBeVisible();
@@ -147,11 +168,11 @@ function refreshingProjects(): LoadProjects {
 export const RoleRulesAfterGeneral: Story = {
   name: 'Role rules: after General, kept with unsaved changes while the page refreshes',
   args: {
-    loadProjects: refreshingProjects(),
-    loadRoleRules: () => Promise.resolve(rulesView(customRules, 0.05)),
+    loadProjects: fn(refreshingProjects()),
+    loadRoleRules: fn(() => Promise.resolve(rulesView(customRules, 0.05))),
     saveRoleRules: pendingRulesSave(),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const rules = await canvas.findByRole('table');
     await expect(
@@ -161,7 +182,7 @@ export const RoleRulesAfterGeneral: Story = {
     if (field === undefined) throw new Error('No rule');
     await userEvent.clear(field);
     await userEvent.type(field, 'maker');
-    await new Promise((done) => setTimeout(done, 200));
+    await afterRefreshes([args.loadProjects, args.loadRoleRules]);
     await expect(
       within(rules).getAllByLabelText(/^Name of rule \d+$/)[0],
     ).toHaveValue('maker');

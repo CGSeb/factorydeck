@@ -11,6 +11,7 @@ import {
 import {
   FAST,
   answers,
+  heldAnswers,
   hasSection,
   section,
   tokenNames,
@@ -26,6 +27,7 @@ import {
   tokenRunner,
 } from './runners-fixtures.ts';
 import { RunnersPage } from './RunnersPage.tsx';
+import { storyGate } from './story-gate.ts';
 
 const meta = {
   component: RunnersPage,
@@ -175,17 +177,22 @@ export const ForADev: Story = {
   },
 };
 
+const noLongerAManager = storyGate();
+
 export const NoLongerAManager: Story = {
   name: 'Reload refused (403) hides the section',
   args: {
     loadRunners: runnersLoaderOf({ ...FAST, refreshSeconds: 0.6 }),
     tokens: tokenSources(
-      answers(tokensResponse(someTokens), { status: 'forbidden' }),
+      heldAnswers(noLongerAManager, tokensResponse(someTokens), {
+        status: 'forbidden',
+      }),
     ),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('nightly')).toBeVisible();
+    noLongerAManager.open();
     await waitFor(() => expect(hasSection(canvasElement)).toBe(false), {
       timeout: 3000,
     });

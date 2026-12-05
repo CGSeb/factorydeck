@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import {
   TEAM_NOW,
@@ -12,6 +12,7 @@ import {
   teamSequence,
 } from './team-fixtures.ts';
 import { REFUSED_MESSAGE } from './team-view.ts';
+import { nextTask } from './story-gate.ts';
 import { TeamPage } from './TeamPage.tsx';
 
 const meta = {
@@ -133,22 +134,25 @@ export const RefusedAfterTheTable: Story = {
 export const KeepsTheTableOnAFailedRefresh: Story = {
   name: 'A failed refresh keeps the last table',
   args: {
-    loadTeam: (() => {
-      let call = 0;
-      return () => {
-        call += 1;
-        return Promise.resolve(
-          call === 1
-            ? { ...teamResponse(aloneManager), refreshSeconds: 0 }
-            : undefined,
-        );
-      };
-    })(),
+    loadTeam: fn(
+      (() => {
+        let call = 0;
+        return () => {
+          call += 1;
+          return Promise.resolve(
+            call === 1
+              ? { ...teamResponse(aloneManager), refreshSeconds: 0 }
+              : undefined,
+          );
+        };
+      })(),
+    ),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('table', { name: 'Team' });
-    await new Promise((done) => setTimeout(done, 20));
+    await waitFor(() => expect(args.loadTeam).toHaveBeenCalledTimes(2));
+    await nextTask();
     await expect(canvas.getByRole('table', { name: 'Team' })).toBeVisible();
     await expect(canvas.getByText('1 account · 1 manager')).toBeVisible();
   },
