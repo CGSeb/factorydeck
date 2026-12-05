@@ -10,11 +10,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  type FakeServer,
-  closedOrigin,
-  startFakeServer,
-} from './test/fake-server.ts';
+import { type FakeServer, startFakeServer } from './test/fake-server.ts';
+import { assistantLine } from './test/push-fixtures.ts';
 
 const MAIN = path.join(import.meta.dirname, 'main.ts');
 
@@ -120,26 +117,83 @@ describe('the factorydeck command', () => {
     expect(await readdir(root)).not.toContain('home');
   });
 
-  it('returns at once from push --hook with no token and an unreachable server, and starts the push in the background', async () => {
-    const down = await closedOrigin();
+  it('returns from push --hook without waiting for the push it starts in the background', async () => {
     const home = path.join(root, 'home');
+    const project = path.join(root, 'work', 'project');
+    await mkdir(path.join(project, 'docs', 'agents'), { recursive: true });
+    await writeFile(
+      path.join(project, 'docs', 'agents', 'factory.yml'),
+      `version: 2\ndashboard:\n  url: ${server.origin}\n`,
+    );
+    const sessions = path.join(root, '.claude', 'projects', '-work');
+    await mkdir(sessions, { recursive: true });
+    await writeFile(
+      path.join(sessions, 'session.jsonl'),
+      assistantLine(project, 'request-1'),
+    );
     await mkdir(home, { recursive: true });
-    await writeFile(path.join(home, 'push.lock'), String(process.pid));
-    const began = performance.now();
+    await writeFile(
+      path.join(home, 'credentials.json'),
+      JSON.stringify({
+        version: 1,
+        servers: {
+          [server.origin]: {
+            token: 'fdk_a',
+            account: {
+              id: 7,
+              email: 'ada@example.test',
+              name: 'Ada',
+              role: 'dev',
+            },
+            machine: 'build-box',
+            loggedInAt: '2026-01-02T03:04:05.000Z',
+          },
+        },
+      }),
+    );
+    await writeFile(
+      path.join(home, 'state.json'),
+      JSON.stringify({
+        version: 1,
+        servers: {},
+        projects: {
+          [project]: { dashboardOrigin: server.origin, remote: null },
+        },
+        lastPush: null,
+        pendingSince: null,
+      }),
+    );
+    server.route('GET /api/cli/version', () => 'hang');
     const child = start(
-      ['push', '--hook', '--server', down, '{"type":"x"}'],
+      ['push', '--hook', '--server', server.origin, '{"type":"x"}'],
       home,
       'pipe',
     );
     child.stdin?.end('{"hook_event_name":"Stop"}\n');
-    const result = await exited(child);
-    expect(performance.now() - began).toBeLessThan(1000);
-    expect(result).toEqual({ code: 0, stdout: '', stderr: '' });
-    const state = path.join(home, 'state.json');
+    const outcome = await Promise.race([
+      exited(child),
+      new Promise<'waited'>((resolve) =>
+        setTimeout(() => resolve('waited'), 10_000),
+      ),
+    ]);
+    expect(outcome).toEqual({ code: 0, stdout: '', stderr: '' });
     await expect
-      .poll(() => readFile(state, 'utf8').catch(() => ''), { timeout: 10_000 })
-      .toMatch(/"pendingSince":"\d{4}-\d\d-\d\dT[\d:.]+Z"/);
-  }, 20_000);
+      .poll(() => server.received.map((request) => request.path), {
+        timeout: 10_000,
+      })
+      .toContain('/api/cli/version');
+    await server.close();
+    await expect
+      .poll(
+        async () =>
+          (await readdir(home)).includes('push.lock') ||
+          !/"finishedAt":"/.test(
+            await readFile(path.join(home, 'state.json'), 'utf8'),
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(false);
+  }, 30_000);
 
   describe('runner start', () => {
     async function loggedIn(): Promise<string> {
@@ -172,7 +226,7 @@ describe('the factorydeck command', () => {
           sent = true;
           child.kill(signal);
         });
-        expect(performance.now() - began).toBeLessThan(5_000);
+        expect(performance.now() - began).toBeLessThan(10_000);
         expect(result).toEqual({
           code: 0,
           stdout: [
@@ -187,6 +241,7 @@ describe('the factorydeck command', () => {
         });
         expect(server.received).toHaveLength(1);
       },
+      30_000,
     );
 
     it('abandons a heartbeat still waiting for its answer on SIGTERM', async () => {

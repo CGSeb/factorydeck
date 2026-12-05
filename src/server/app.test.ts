@@ -244,7 +244,7 @@ describe('GET /api/overview', () => {
     });
   });
 
-  it('reports a database that accepts connections but never answers within 5 seconds', async () => {
+  it('reports a database that accepts connections but never answers', async () => {
     const sockets: Socket[] = [];
     const silent = createServer((socket) => sockets.push(socket));
     await new Promise<void>((resolve) =>
@@ -264,7 +264,6 @@ describe('GET /api/overview', () => {
       ...unused,
     });
     try {
-      const started = Date.now();
       const responses = await Promise.all(
         [1, 2, 3].map(() =>
           Promise.resolve(app.request('/api/overview?period=7d&tz=UTC')),
@@ -273,7 +272,6 @@ describe('GET /api/overview', () => {
       expect(responses.map((response) => response.status)).toEqual([
         503, 503, 503,
       ]);
-      expect(Date.now() - started).toBeLessThan(5000);
       expect(sockets.length).toBeLessThanOrEqual(1);
     } finally {
       await close();

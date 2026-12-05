@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   INPUT_LIMIT_BYTES,
   INPUT_TIMEOUT_MS,
@@ -25,24 +25,32 @@ describe('draining the standard input of a hook', () => {
   });
 
   it('stops after 1 second on a pipe that never ends', async () => {
-    const input = new PassThrough();
-    input.write('{"partial":');
-    const began = performance.now();
-    await drainInput(input);
-    const elapsed = performance.now() - began;
-    expect(elapsed).toBeGreaterThanOrEqual(INPUT_TIMEOUT_MS - 50);
-    expect(elapsed).toBeLessThan(INPUT_TIMEOUT_MS + 500);
-    expect(input.destroyed).toBe(true);
+    vi.useFakeTimers();
+    try {
+      const input = new PassThrough();
+      input.write('{"partial":');
+      const drained = drainInput(input);
+      await vi.advanceTimersByTimeAsync(INPUT_TIMEOUT_MS - 1);
+      expect(input.destroyed).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await drained;
+      expect(input.destroyed).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('stops once 1 MB is read, before the pipe ends', async () => {
-    const input = new PassThrough();
-    const began = performance.now();
-    const drained = drainInput(input);
-    input.write(Buffer.alloc(INPUT_LIMIT_BYTES - 1));
-    input.write(Buffer.alloc(1));
-    await drained;
-    expect(performance.now() - began).toBeLessThan(INPUT_TIMEOUT_MS / 2);
-    expect(input.destroyed).toBe(true);
-  });
+  it('stops once 1 MB is read, before the pipe ends or the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const input = new PassThrough();
+      const drained = drainInput(input);
+      input.write(Buffer.alloc(INPUT_LIMIT_BYTES - 1));
+      input.write(Buffer.alloc(1));
+      await drained;
+      expect(input.destroyed).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 10_000);
 });
