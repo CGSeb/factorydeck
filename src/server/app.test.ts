@@ -244,7 +244,7 @@ describe('GET /api/overview', () => {
     });
   });
 
-  it('reports a database that accepts connections but never answers within 5 seconds', async () => {
+  it('reports a database that accepts connections but never answers', async () => {
     const sockets: Socket[] = [];
     const silent = createServer((socket) => sockets.push(socket));
     await new Promise<void>((resolve) =>

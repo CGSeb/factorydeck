@@ -46,7 +46,7 @@ describe('databaseCheck', () => {
     await new Promise((resolve) => silent.close(resolve));
   }, 20_000);
 
-  it('resolves false within its timeout when a query never answers', async () => {
+  it('resolves false when a query never answers', async () => {
     const hanging = {
       execute: () => new Promise(() => undefined),
     } as unknown as NodePgDatabase;
