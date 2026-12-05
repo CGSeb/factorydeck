@@ -13,10 +13,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Check
+  static:
+    name: Static checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build-storybook
+      - name: Migrations match the Drizzle schema
+        run: pnpm db:generate
+      - name: Nothing above changed or created a file
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+  tests:
+    name: Tests ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:18
@@ -42,14 +71,42 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: PostgreSQL without durability
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER SYSTEM SET fsync = off;
+          ALTER SYSTEM SET full_page_writes = off;
+          ALTER SYSTEM SET synchronous_commit = off;
+          SELECT pg_reload_conf();
+          SQL
+          sleep 2
+          for setting in fsync full_page_writes synchronous_commit; do
+            value="$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SHOW $setting")"
+            echo "$setting=$value"
+            test "$value" = off
+          done
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - name: Migrations match the Drizzle schema
-        run: pnpm db:generate
+      - run: pnpm vitest run --shard=${{ matrix.shard }}/3
       - name: Nothing above changed or created a file
         run: |
           git status --porcelain
           test -z "$(git status --porcelain)"
+
+  check:
+    name: Check
+    if: always()
+    needs: [static, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success
+          done
 
   audit:
     name: Audit
