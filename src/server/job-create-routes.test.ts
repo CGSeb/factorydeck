@@ -9,7 +9,7 @@ import {
   removeProjectOnNextJobWrite,
 } from '../test/jobs.ts';
 
-const t = jobsTest();
+const t = jobsTest({ fresh: true });
 
 async function jobCount(): Promise<number> {
   return (await t.h.db.select({ id: job.id }).from(job)).length;

@@ -10,7 +10,7 @@ import {
   stored,
 } from '../test/pull-requests.ts';
 
-const t = answersTest();
+const t = answersTest({ fresh: true });
 const { changes } = pullRequestCalls(t);
 
 const GITHUB_COMMENTS = `${SHOP_REPO}/issues/40/comments`;

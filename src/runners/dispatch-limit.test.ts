@@ -7,7 +7,7 @@ import { removeProjectOnNextJobWrite } from '../test/jobs.ts';
 import { dispatchProject } from './dispatch.ts';
 import { jobStore } from './jobs.ts';
 
-const t = dispatchTest();
+const t = dispatchTest({ fresh: true });
 
 async function autoIssues(): Promise<number[]> {
   return (await t.jobs())

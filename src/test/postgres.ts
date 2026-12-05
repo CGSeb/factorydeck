@@ -10,7 +10,13 @@ import {
   createDatabase,
 } from '../db/client.ts';
 import { postgresUrl } from './postgres-url.ts';
+import { assertNoRows, emptyDatabase } from './scratch-reset.ts';
 import { dropLater, waitForDropSlot } from './scratch-drops.ts';
+import {
+  type FreeDatabase,
+  putFreeDatabase,
+  takeFreeDatabase,
+} from './scratch-pool.ts';
 import { scratchName } from './scratch-runs.ts';
 
 export { postgresUrl };
@@ -63,6 +69,7 @@ export function testRemote(root: string): string {
 export interface ScratchOptions {
   linkRoots?: boolean;
   migrate?: boolean;
+  fresh?: boolean;
 }
 
 /** A key of the migrations and test triggers a template holds, so a template is rebuilt only when one of them changes. */
@@ -171,6 +178,7 @@ export async function createScratchDatabase({
   linkRoots = true,
   migrate: migrated = true,
 }: ScratchOptions = {}): Promise<{
+  name: string;
   url: string;
   drop: () => Promise<void>;
 }> {
@@ -184,6 +192,7 @@ export async function createScratchDatabase({
     await admin.query(`create database ${name}${template}`);
   });
   return {
+    name,
     url: databaseUrl(server, name),
     drop: once(async () => {
       dropLater(() =>
@@ -195,26 +204,76 @@ export async function createScratchDatabase({
   };
 }
 
-/** A connection to a new scratch database; `close` disconnects and drops it before the test file ends, and may be called more than once. */
+const emptyTemplates = new Map<string, Promise<boolean>>();
+
+function variantOf({ linkRoots = true }: ScratchOptions): string {
+  return linkRoots ? 'linked' : 'plain';
+}
+
+/** Whether a copy of the template has no row in any `public` table, so emptying a database gives back the same state; known once per variant. */
+export function templateIsEmpty(
+  variant: string,
+  url: string,
+): Promise<boolean> {
+  let empty = emptyTemplates.get(variant);
+  if (empty === undefined) {
+    empty = assertNoRows(url).then(
+      () => true,
+      () => false,
+    );
+    emptyTemplates.set(variant, empty);
+  }
+  return empty;
+}
+
+async function leaseFreeDatabase(
+  variant: string,
+): Promise<FreeDatabase | undefined> {
+  for (;;) {
+    const database = takeFreeDatabase(variant);
+    if (database === undefined) return undefined;
+    try {
+      await emptyDatabase(postgresUrl(), database.url, database.name);
+      return database;
+    } catch {
+      await database.drop();
+    }
+  }
+}
+
+/** A connection to a scratch database: a free one of the test file, emptied, or a new one. `close` disconnects and frees it for the file's next test, or drops it when it is `fresh` or unmigrated; it may be called more than once. */
 export async function createTestDatabase(
   options: ScratchOptions = {},
 ): Promise<{
   db: Database;
   close: () => Promise<void>;
 }> {
-  const scratch = await createScratchDatabase(options);
+  const variant = variantOf(options);
+  let reusable =
+    options.migrate !== false &&
+    options.fresh !== true &&
+    (await emptyTemplates.get(variant)) !== false;
+  let scratch = reusable ? await leaseFreeDatabase(variant) : undefined;
+  if (scratch === undefined) {
+    scratch = await createScratchDatabase(options);
+    if (reusable) reusable = await templateIsEmpty(variant, scratch.url);
+  }
+  const leased = scratch;
   const { db, close } = createDatabase(
-    scratch.url,
+    leased.url,
     CONNECTION_TIMEOUT_MS,
     SCRATCH_POOL_SIZE,
   );
   return {
     db,
     close: once(async () => {
+      let closed = false;
       try {
         await close();
+        closed = true;
       } finally {
-        await scratch.drop();
+        if (reusable && closed) putFreeDatabase(variant, leased);
+        else await leased.drop();
       }
     }),
   };
