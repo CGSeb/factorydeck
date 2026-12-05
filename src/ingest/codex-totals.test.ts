@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { listFeatures } from '../features/query.ts';
 import type { FeatureQuery } from '../features/types.ts';
@@ -43,7 +43,7 @@ async function run(): Promise<void> {
   });
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
   claude = await sessionsFolder();
   codex = await sessionsFolder();
@@ -77,7 +77,7 @@ beforeAll(async () => {
   await run();
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await close();
 });
 

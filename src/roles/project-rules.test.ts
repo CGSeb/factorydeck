@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { eq } from 'drizzle-orm';
 import {
@@ -55,7 +55,7 @@ async function rolesOf(slug: string): Promise<string[]> {
   return list.roles.map((row) => row.role).sort();
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
   await db.insert(session).values([
     { id: 'app-1', project: '/work/app', firstAt: AT, lastAt: AT },
@@ -86,7 +86,7 @@ beforeAll(async () => {
     ]);
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await close();
 });
 

@@ -12,6 +12,7 @@ import {
   resolveTheme,
   writeTheme,
 } from './theme.ts';
+import { blockStorage } from '../../test/blocked-storage.ts';
 import { colorTokens, parseTokens, tokenValues } from './tokens.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -117,9 +118,7 @@ describe('theme choice', () => {
   it('reads system from an unknown value or a throwing localStorage', () => {
     window.localStorage.setItem(THEME_KEY, 'sepia');
     expect(readTheme()).toBe('system');
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+    blockStorage('getItem');
     expect(readTheme()).toBe('system');
   });
 

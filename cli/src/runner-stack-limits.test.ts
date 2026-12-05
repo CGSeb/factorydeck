@@ -116,6 +116,11 @@ describe('factorydeck runner start: a Docker command of the test stack that does
       await startRun();
       await until(async () => expect(await dockerCalls(t)).toContain(UP));
       t.clock.advance(300_000);
+      await until(async () =>
+        expect(await dockerCalls(t)).toEqual(
+          expect.arrayContaining([CONFIG, PS]),
+        ),
+      );
       await lateAt(...late);
       expect(await completed(t)).toEqual(
         failure(

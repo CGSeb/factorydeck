@@ -5,6 +5,7 @@ import { type ReactRenderer, composeStories } from '@storybook/react';
 import { act, cleanup, render } from '@testing-library/react';
 import axe from 'axe-core';
 import type { ComposedStoryFn } from 'storybook/internal/types';
+import { clearAllMocks } from 'storybook/test';
 import { afterEach, describe, expect, it } from 'vitest';
 
 export const SLICE_COUNT = 6;
@@ -45,7 +46,12 @@ export async function testStorySlice(
   ).flat();
 
   describe('component library', () => {
-    afterEach(cleanup);
+    afterEach(() => {
+      cleanup();
+      clearAllMocks();
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
 
     it.each(stories)(
       '%s renders, plays and has no accessibility issue',

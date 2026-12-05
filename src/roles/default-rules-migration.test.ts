@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '../db/client.ts';
 import { createScratchDatabase } from '../test/postgres.ts';
 import { DEFAULT_ROLE_RULES } from './default-roles.ts';
@@ -51,11 +51,11 @@ async function query<T>(text: string): Promise<T[]> {
   }
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   ({ url, drop } = await createScratchDatabase({ migrate: false }));
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await drop();
 });
 

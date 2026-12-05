@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { blockStorage } from '../test/blocked-storage.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COLLAPSED_GROUPS_KEY,
@@ -43,9 +44,7 @@ describe('collapsed issue groups', () => {
   );
 
   it('starts expanded when localStorage throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+    blockStorage('getItem');
     expect([...readCollapsedGroups()]).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import {
   apiCall,
@@ -68,7 +68,7 @@ async function featureNumbers(slug: string): Promise<number[]> {
   return list.rows.map((row) => row.number).sort((a, b) => a - b);
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   ({ db, close } = await createTestDatabase());
   await db.insert(session).values([
     {
@@ -121,7 +121,7 @@ beforeAll(async () => {
     ]);
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await close();
 });
 

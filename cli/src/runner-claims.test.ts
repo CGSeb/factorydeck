@@ -117,13 +117,18 @@ describe('factorydeck runner start: claiming jobs', () => {
     async (reply, message) => {
       await makeRemote(t);
       await fakeClaude(t, `${text('Working')}\nwait_for never`);
-      claims(t, [RUN, reply]);
+      claims(t, [RUN]);
       acceptRuns(t);
       const ran = start(t, ['--slots', '2']);
       await passUntil(t, 1000, () =>
         expect(messages(t)).toEqual(['text: Working']),
       );
-      await pass(t, 5000);
+      t.server.route(CLAIM, () => reply);
+      let ended = false;
+      void ran.then(() => {
+        ended = true;
+      });
+      await passUntil(t, 5000, () => expect(ended).toBe(true));
       const { code, stderr, stdout } = await ran;
       expect(code).toBe(1);
       expect(stderr).toEqual([WARNING, message.replace('%o', t.server.origin)]);

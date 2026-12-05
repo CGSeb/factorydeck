@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { blockStorage } from '../test/blocked-storage.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BUG_TICKETS_KEY,
@@ -37,13 +38,9 @@ describe('stored bug tickets', () => {
   });
 
   it('reads nothing when localStorage throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+    blockStorage('getItem');
     expect(storedBugTickets()).toEqual([]);
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
+    blockStorage('setItem');
     expect(() => {
       storeBugTickets(['/work/app']);
     }).not.toThrow();
