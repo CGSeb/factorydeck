@@ -1,8 +1,9 @@
 import { type ReactElement, useEffect, useState } from 'react';
+import { type RenderLink, renderAnchor } from './components/link.ts';
 import { Markdown } from './components/Markdown.tsx';
 import { Panel } from './components/Panel.tsx';
 import type { Job, JobRunItem } from './job-api.ts';
-import { isEnded, jobFacts, waitingLine } from './job-view.ts';
+import { isEnded, jobFacts, runFigures, waitingLine } from './job-view.ts';
 import './job-page.css';
 
 const TICK_MS = 1000;
@@ -27,12 +28,14 @@ export interface JobDetailsProps {
   job: Job;
   runs: readonly JobRunItem[];
   now?: Date | undefined;
+  renderLink?: RenderLink | undefined;
 }
 
 export function JobDetails({
   job,
   runs,
   now: fixed,
+  renderLink = renderAnchor,
 }: JobDetailsProps): ReactElement {
   const live = job.state === 'running' && runs.at(-1)?.endedAt === null;
   const now = useTicking(fixed, live);
@@ -47,16 +50,40 @@ export function JobDetails({
           <div key={fact.label}>
             <dt>{fact.label}</dt>
             <dd>
-              {fact.time === undefined ? (
-                fact.value
-              ) : (
+              {fact.time !== undefined ? (
                 <time dateTime={fact.time}>{fact.value}</time>
+              ) : fact.href !== undefined ? (
+                renderLink({
+                  href: fact.href,
+                  className: 'fd-job-link',
+                  children: fact.value,
+                })
+              ) : (
+                fact.value
               )}
             </dd>
           </div>
         ))}
       </dl>
     </Panel>
+  );
+}
+
+export function EarlierRunLine({
+  run,
+  renderLink = renderAnchor,
+}: {
+  run: JobRunItem;
+  renderLink?: RenderLink | undefined;
+}): ReactElement {
+  const { waited, tokens, href } = runFigures(run);
+  return (
+    <p className="fd-job-run-line">
+      Waited {waited} · Tokens{' '}
+      {href === undefined
+        ? tokens
+        : renderLink({ href, className: 'fd-job-link', children: tokens })}
+    </p>
   );
 }
 

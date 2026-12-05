@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatDay,
   formatElapsed,
+  formatTokens,
 } from './format.ts';
 import type { Job, JobRunItem, RunEventItem } from './job-api.ts';
 import { waitingSubject } from './job-shape.ts';
@@ -77,6 +78,32 @@ export interface Fact {
   label: string;
   value: string;
   time?: string | undefined;
+  href?: string | undefined;
+}
+
+export interface RunFigures {
+  waited: string;
+  tokens: string;
+  href: string | undefined;
+}
+
+export function runFigures(run: JobRunItem | undefined): RunFigures {
+  const tokens = run?.tokens ?? null;
+  const linked = tokens !== null && run?.sessionId != null;
+  return {
+    waited: run?.waitedMs == null ? MISSING : formatElapsed(run.waitedMs),
+    tokens: tokens === null ? MISSING : formatTokens(tokens),
+    href: linked
+      ? `/sessions/${encodeURIComponent(run.sessionId ?? '')}`
+      : undefined,
+  };
+}
+
+export function summaryRun(
+  job: Job,
+  runs: readonly JobRunItem[],
+): JobRunItem | undefined {
+  return job.state === 'queued' ? undefined : runs.at(-1);
 }
 
 function timeFact(label: string, at: string | null): Fact {
@@ -96,7 +123,7 @@ export function jobFacts(
   runs: readonly JobRunItem[],
   now: Date,
 ): Fact[] {
-  const run = job.state === 'queued' ? undefined : runs.at(-1);
+  const run = summaryRun(job, runs);
   return [
     ...runFacts(job, run, now),
     ...(run?.exitCode == null
@@ -109,12 +136,15 @@ export function jobFacts(
 }
 
 function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
+  const figures = runFigures(run);
   return [
     { label: 'Runner', value: run?.runner ?? MISSING },
     timeFact('Queued', job.queuedAt),
     timeFact('Started', run?.startedAt ?? null),
     timeFact('Ended', run?.endedAt ?? null),
     { label: 'Duration', value: durationOf(run, now) },
+    { label: 'Waited', value: figures.waited },
+    { label: 'Tokens', value: figures.tokens, href: figures.href },
   ];
 }
 

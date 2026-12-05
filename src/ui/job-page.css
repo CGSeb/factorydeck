@@ -14,6 +14,21 @@
   color: var(--fd-link-hover);
 }
 
+.fd-job-link {
+  color: var(--fd-link);
+}
+
+.fd-job-link:hover {
+  color: var(--fd-link-hover);
+}
+
+.fd-job-run-line {
+  margin: 0 0 var(--fd-space-3);
+  font-size: var(--fd-text-md);
+  color: var(--fd-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
 .fd-job-line-summary {
   display: inline-flex;
   flex-wrap: wrap;

@@ -1,14 +1,58 @@
 import type { ReactElement } from 'react';
-import type { JobStats } from '../stats/types.ts';
+import type { JobStats, RunKindCounts } from '../stats/types.ts';
 import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { isEnough } from './components/stats-math.ts';
-import { MISSING, formatElapsed } from './format.ts';
-import { jobFigures, runsEnded } from './stats-jobs-view.ts';
+import { MISSING, formatElapsed, formatTokens } from './format.ts';
+import {
+  NOT_ENOUGH,
+  jobFigures,
+  kindCell,
+  runsEnded,
+} from './stats-jobs-view.ts';
 import { wholePercent } from './stats-view.ts';
 
-export const NOT_ENOUGH = 'Not enough data';
 const PEAK_HELP =
   'Peak at once is the most runs of a runner under way at the same moment. Runners sharing a name count together.';
+
+const KIND_COLUMNS = [
+  'Runs',
+  'Finished',
+  'Median duration',
+  'Median wait',
+  'Median tokens',
+] as const;
+
+function KindRow({ row }: { row: RunKindCounts }): ReactElement {
+  const ended = runsEnded(row.counts);
+  const figures = jobFigures(row.counts);
+  const enough = isEnough(ended);
+  return (
+    <tr>
+      <th scope="row">{row.kind}</th>
+      <td className={NUMERIC_CELL}>{ended}</td>
+      <td className={NUMERIC_CELL}>
+        {!enough
+          ? NOT_ENOUGH
+          : figures.finished === null
+            ? MISSING
+            : wholePercent(figures.finished)}
+      </td>
+      <td className={NUMERIC_CELL}>
+        {!enough
+          ? NOT_ENOUGH
+          : figures.median === null
+            ? MISSING
+            : formatElapsed(figures.median)}
+      </td>
+      <td className={NUMERIC_CELL}>
+        {kindCell(row.medianWaitMs, row.waitRuns, formatElapsed)}
+      </td>
+      <td className={NUMERIC_CELL}>
+        {kindCell(row.medianTokens, row.tokenRuns, formatTokens)}
+      </td>
+    </tr>
+  );
+}
 
 export function KindsTable({ jobs }: { jobs: JobStats }): ReactElement {
   return (
@@ -17,43 +61,17 @@ export function KindsTable({ jobs }: { jobs: JobStats }): ReactElement {
         <thead>
           <tr>
             <th scope="col">Kind</th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Runs
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Finished
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Median duration
-            </th>
+            {KIND_COLUMNS.map((column) => (
+              <th key={column} scope="col" className={NUMERIC_CELL}>
+                {column}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {jobs.kinds.map(({ kind, counts }) => {
-            const ended = runsEnded(counts);
-            const figures = jobFigures(counts);
-            const enough = isEnough(ended);
-            return (
-              <tr key={kind}>
-                <th scope="row">{kind}</th>
-                <td className={NUMERIC_CELL}>{ended}</td>
-                <td className={NUMERIC_CELL}>
-                  {!enough
-                    ? NOT_ENOUGH
-                    : figures.finished === null
-                      ? MISSING
-                      : wholePercent(figures.finished)}
-                </td>
-                <td className={NUMERIC_CELL}>
-                  {!enough
-                    ? NOT_ENOUGH
-                    : figures.median === null
-                      ? MISSING
-                      : formatElapsed(figures.median)}
-                </td>
-              </tr>
-            );
-          })}
+          {jobs.kinds.map((row) => (
+            <KindRow key={row.kind} row={row} />
+          ))}
         </tbody>
       </table>
     </DataTable>

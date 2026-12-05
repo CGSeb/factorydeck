@@ -15,10 +15,21 @@ type Story = StoryObj<typeof meta>;
 export const Runners: Story = {
   args: { jobs: jobStatsOf() },
   play: async ({ canvasElement }) => {
-    const table = within(canvasElement).getByRole('table', { name: 'Runners' });
-    await expect(within(table).getAllByRole('row')).toHaveLength(4);
-    await expect(within(table).getByText('Box-1')).toBeVisible();
-    await expect(within(table).getByText('24%')).toBeVisible();
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole('table', { name: 'Runners' });
+    await expect(
+      within(table)
+        .getAllByRole('row')
+        .map((row) => [...row.children].map((cell) => cell.textContent)),
+    ).toEqual([
+      ['Runner', 'Runs', 'Busy time', 'Failed', 'Peak at once'],
+      ['Box-1', '17', '5 h 10 min', '24%', '2'],
+      ['laptop', '9', '2 h 22 min', '44%', '1'],
+      ['spare', '3', '20 min', 'Not enough data', '1'],
+    ]);
+    await expect(
+      canvas.getByText(/Runners sharing a name count together/),
+    ).toBeVisible();
   },
 };
 

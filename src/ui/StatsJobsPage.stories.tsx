@@ -7,6 +7,7 @@ import {
   jobStatsResponse,
   quietJobStats,
   smallSampleJobStats,
+  undatedJobStats,
 } from './stats-job-fixtures.ts';
 import { jobsRouter } from './stats-story.ts';
 import { StatsJobsPage } from './StatsJobsPage.tsx';
@@ -56,24 +57,6 @@ async function deliveryFiguresShow(canvasElement: HTMLElement): Promise<void> {
   ).toBeVisible();
 }
 
-async function runnersTableShows(canvasElement: HTMLElement): Promise<void> {
-  const canvas = within(canvasElement);
-  const runners = canvas.getByRole('table', { name: 'Runners' });
-  await expect(
-    within(runners)
-      .getAllByRole('row')
-      .map((row) => [...row.children].map((cell) => cell.textContent)),
-  ).toEqual([
-    ['Runner', 'Runs', 'Busy time', 'Failed', 'Peak at once'],
-    ['Box-1', '17', '5 h 10 min', '24%', '2'],
-    ['laptop', '9', '2 h 22 min', '44%', '1'],
-    ['spare', '3', '20 min', 'Not enough data', '1'],
-  ]);
-  await expect(
-    canvas.getByText(/Runners sharing a name count together/),
-  ).toBeVisible();
-}
-
 export const WithRuns: Story = {
   name: 'Figures, chart, causes and kinds',
   args: { loadJobStats: jobStatsLoaderOf() },
@@ -96,9 +79,6 @@ export const WithRuns: Story = {
     );
     await deliveryFiguresShow(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: 'About Finished runs' }),
-    ).toBeVisible();
-    await expect(
       canvas.getByRole('img', { name: 'Runs by week' }),
     ).toBeVisible();
     await expect(
@@ -117,18 +97,66 @@ export const WithRuns: Story = {
       'Runner lost2 · 25%',
       'No output1 · 13%',
     ]);
+  },
+};
+
+export const QueueTimeAndTokens: Story = {
+  name: 'Time in queue and tokens per run',
+  args: { loadJobStats: jobStatsLoaderOf() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { name: 'Runs by week' });
+    const queue = figure(canvasElement, 'Time in queue');
+    await expect(text(queue.querySelector('[data-value]'))).toBe('2 min');
+    await expect(text(queue.querySelector('[data-sample]'))).toBe(
+      'n = 24 runs',
+    );
+    await expect(text(queue.querySelector('[data-note]'))).toBe('p90 9 min');
+    await expect(text(queue.querySelector('[data-change]'))).toContain('33%');
+    const tokens = figure(canvasElement, 'Tokens per run');
+    await expect(text(tokens.querySelector('[data-value]'))).toBe('1.5M');
+    await expect(text(tokens.querySelector('[data-sample]'))).toBe(
+      'n = 18 runs',
+    );
+    await expect(text(tokens.querySelector('[data-note]'))).toBe(
+      '26.4M tokens in total',
+    );
+    await expect(
+      canvas.getByRole('button', { name: 'About Finished runs' }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: 'About Time in queue' }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: 'About Tokens per run' }),
+    ).toBeVisible();
+  },
+};
+
+export const ByKind: Story = {
+  name: 'By kind with wait and tokens',
+  args: { loadJobStats: jobStatsLoaderOf() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { name: 'Runs by week' });
     const table = canvas.getByRole('table', { name: 'By kind' });
     await expect(
       within(table)
         .getAllByRole('row')
         .map((row) => [...row.children].map((cell) => cell.textContent)),
     ).toEqual([
-      ['Kind', 'Runs', 'Finished', 'Median duration'],
-      ['build', '19', '71%', '30 min'],
-      ['fix', '8', '63%', '15 min'],
-      ['changes', '2', 'Not enough data', 'Not enough data'],
+      [
+        'Kind',
+        'Runs',
+        'Finished',
+        'Median duration',
+        'Median wait',
+        'Median tokens',
+      ],
+      ['build', '19', '71%', '30 min', '2 min', '1.5M'],
+      ['fix', '8', '63%', '15 min', 'Not enough data', '—'],
+      ['changes', '2', 'Not enough data', 'Not enough data', '—', '—'],
     ]);
-    await runnersTableShows(canvasElement);
   },
 };
 
@@ -174,7 +202,52 @@ export const SmallSample: Story = {
       within(table)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['4', 'Not enough data', 'Not enough data']);
+    ).toEqual([
+      '4',
+      'Not enough data',
+      'Not enough data',
+      'Not enough data',
+      'Not enough data',
+    ]);
+    await expect(
+      text(
+        figure(canvasElement, 'Time in queue').querySelector('[data-sample]'),
+      ),
+    ).toBe('Not enough data');
+    await expect(
+      text(
+        figure(canvasElement, 'Tokens per run').querySelector('[data-note]'),
+      ),
+    ).toBe('');
+  },
+};
+
+export const WithoutQueueTimeOrSession: Story = {
+  name: 'Runs without queue time or session',
+  args: { loadJobStats: jobStatsLoaderOf(undatedJobStats) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('29 runs ended · 8 failed');
+    for (const label of ['Time in queue', 'Tokens per run']) {
+      const shown = figure(canvasElement, label);
+      await expect(text(shown.querySelector('[data-value]'))).toBe('—');
+      await expect(text(shown.querySelector('[data-sample]'))).toBe(
+        'Not enough data',
+      );
+    }
+    const table = canvas.getByRole('table', { name: 'By kind' });
+    await expect(
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) =>
+          [...row.children].slice(4).map((cell) => cell.textContent),
+        ),
+    ).toEqual([
+      ['—', '—'],
+      ['—', '—'],
+      ['—', '—'],
+    ]);
   },
 };
 

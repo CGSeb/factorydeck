@@ -54,6 +54,10 @@ function isWhole(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
+function isWholeOrNull(value: unknown): value is number | null {
+  return value === null || isWhole(value);
+}
+
 function isState(value: unknown): value is JobState {
   return (JOB_STATES as readonly unknown[]).includes(value);
 }
@@ -110,7 +114,9 @@ function isRun(value: unknown): value is JobRunItem {
     isTextOrNull(value['endedAt']) &&
     isTextOrNull(value['outcome']) &&
     (value['exitCode'] === null || isWhole(value['exitCode'])) &&
-    typeof value['recordingStopped'] === 'boolean'
+    typeof value['recordingStopped'] === 'boolean' &&
+    isWholeOrNull(value['waitedMs']) &&
+    isWholeOrNull(value['tokens'])
   );
 }
 

@@ -24,9 +24,10 @@ import {
   jobIdOf,
   runTabs,
   startedBy,
+  summaryRun,
 } from './job-view.ts';
 import { CancelJobDialog, JobActions } from './JobActions.tsx';
-import { JobDetails, JobResult } from './JobDetails.tsx';
+import { EarlierRunLine, JobDetails, JobResult } from './JobDetails.tsx';
 import { JobOutput } from './JobOutput.tsx';
 import { JobRunTabs } from './JobRunTabs.tsx';
 import { jobAction, jobIssueText, stateBadge } from './jobs-view.ts';
@@ -95,6 +96,7 @@ function OutputBlock({
   const tabs = runTabs(job, runs);
   const [tab, choose] = useRunChoice(tabs);
   const run = tab?.run;
+  const earlier = run !== undefined && run !== summaryRun(job, runs);
   const output = useRunEvents(loadRunEvents, job.id, run?.id, eventsPollMs);
   const idOf = (attempt: number) => `${panelId}-tab-${String(attempt)}`;
   const withTabs = tabs.length >= 2 && tab !== undefined;
@@ -121,6 +123,7 @@ function OutputBlock({
           ? { role: 'tabpanel', 'aria-labelledby': idOf(tab.attempt) }
           : {})}
       >
+        {earlier && <EarlierRunLine run={run} renderLink={routerLink} />}
         <JobOutput
           key={`${String(job.id)}:${String(tab?.attempt)}`}
           lines={output.lines}
@@ -174,7 +177,12 @@ function JobContent({
         }
         renderLink={routerLink}
       />
-      <JobDetails job={job} runs={runs} now={props.now} />
+      <JobDetails
+        job={job}
+        runs={runs}
+        now={props.now}
+        renderLink={routerLink}
+      />
       <JobResult job={job} />
       <OutputBlock
         job={job}

@@ -10,6 +10,7 @@ import {
   issueFacts,
   loadIssues,
 } from './autonomy.ts';
+import { median, percentile } from './quantiles.ts';
 import { type StatsBounds, statsBounds } from './bounds.ts';
 import { RUN_CAUSES, causeOf } from './job-causes.ts';
 import {
@@ -19,36 +20,49 @@ import {
   oneRunCounts,
 } from './job-delivery.ts';
 import { runnerRows } from './runners.ts';
+import { loadRuns, ownSessions } from './job-runs.ts';
+import { waitOf } from './run-wait.ts';
 import type {
   JobStats,
+  QueueTime,
   RunBucket,
   RunCauseCount,
   RunCounts,
   RunKindCounts,
+  TokensPerRun,
 } from './types.ts';
 
 export type JobQuery = Omit<AutonomyQuery, 'kind'>;
 
 type Group = 'finished' | 'failed' | 'cancelled';
 
-export interface RunFacts {
+export interface RunStart {
+  startedAt: number;
+  waitMs: number | null;
+}
+
+export interface RunFacts extends RunStart {
   kind: JobKind | null;
   group: Group;
   cause: string | null;
   endedAt: number;
-  startedAt: number;
   durationMs: number | null;
   runnerName: string;
+  tokens: number | null;
 }
 
 export interface RunRow {
+  id: number;
   kind: string;
   runnerName: string;
   outcome: string;
   failure: string | null;
+  queuedAt: Date | null;
   startedAt: Date;
   endedAt: Date;
   cancelRequested: boolean;
+  sessionId: string | null;
+  sessionTokens: number | null;
 }
 
 function groupOf(outcome: string, cancelRequested: boolean): Group {
@@ -64,8 +78,10 @@ export function runFacts(row: RunRow): RunFacts {
     kind: JOB_KINDS.find((known) => known === row.kind) ?? null,
     group,
     cause: group === 'failed' ? causeOf(row.outcome, row.failure) : null,
-    endedAt: row.endedAt.getTime(),
     startedAt: row.startedAt.getTime(),
+    waitMs: waitOf(row.queuedAt, row.startedAt),
+    tokens: row.sessionTokens,
+    endedAt: row.endedAt.getTime(),
     runnerName: row.runnerName,
     durationMs: lost
       ? null
@@ -98,10 +114,47 @@ export function causeCounts(runs: readonly RunFacts[]): RunCauseCount[] {
     .sort((a, b) => b.count - a.count);
 }
 
+function waitsOf(runs: readonly RunStart[]): number[] {
+  return runs.flatMap((run) => (run.waitMs === null ? [] : [run.waitMs]));
+}
+
+function tokensOf(runs: readonly RunFacts[]): number[] {
+  return runs.flatMap((run) => (run.tokens === null ? [] : [run.tokens]));
+}
+
+export function queueTime(
+  starts: readonly RunStart[],
+  window: Window,
+): QueueTime {
+  const waits = waitsOf(starts.filter((run) => inside(run.startedAt, window)));
+  return { value: median(waits), p90: percentile(waits, 90), n: waits.length };
+}
+
+export function tokensPerRun(runs: readonly RunFacts[]): TokensPerRun {
+  const tokens = tokensOf(runs);
+  return {
+    value: median(tokens),
+    total: tokens.reduce((sum, count) => sum + count, 0),
+    n: tokens.length,
+  };
+}
+
 function kindCounts(runs: readonly RunFacts[]): RunKindCounts[] {
   return JOB_KINDS.flatMap((kind) => {
     const ofKind = runs.filter((run) => run.kind === kind);
-    return ofKind.length === 0 ? [] : [{ kind, counts: runCounts(ofKind) }];
+    if (ofKind.length === 0) return [];
+    const waits = waitsOf(ofKind);
+    const tokens = tokensOf(ofKind);
+    return [
+      {
+        kind,
+        counts: runCounts(ofKind),
+        medianWaitMs: median(waits),
+        waitRuns: waits.length,
+        medianTokens: median(tokens),
+        tokenRuns: tokens.length,
+      },
+    ];
   });
 }
 
@@ -128,13 +181,16 @@ export function summarizeJobs(
   runs: readonly RunFacts[],
   bounds: StatsBounds,
   jobs: readonly JobFacts[] = [],
+  running: readonly RunStart[] = [],
 ): JobStats {
   const current = within(runs, { from: bounds.start, to: null });
-  const now = { from: bounds.start, to: null };
-  const before =
+  const starts = [...runs, ...running];
+  const now: Window = { from: bounds.start, to: null };
+  const before: Window | undefined =
     bounds.start === null || bounds.previousStart === null
       ? undefined
       : { from: bounds.previousStart, to: bounds.start };
+  const previous = before === undefined ? undefined : within(runs, before);
   return {
     delivered: {
       current: deliveredCounts(jobs, now),
@@ -148,13 +204,15 @@ export function summarizeJobs(
     },
     runners: runnerRows(current),
     current: runCounts(current),
-    ...(bounds.start === null || bounds.previousStart === null
-      ? {}
-      : {
-          previous: runCounts(
-            within(runs, { from: bounds.previousStart, to: bounds.start }),
-          ),
-        }),
+    ...(previous === undefined ? {} : { previous: runCounts(previous) }),
+    queueTime: {
+      ...queueTime(starts, now),
+      ...(before === undefined ? {} : { previous: queueTime(starts, before) }),
+    },
+    tokensPerRun: {
+      ...tokensPerRun(current),
+      ...(previous === undefined ? {} : { previous: tokensPerRun(previous) }),
+    },
     causes: causeCounts(current),
     kinds: kindCounts(current),
     unit: bounds.unit,
@@ -224,53 +282,9 @@ export async function jobStats(
     earliestMerge: earliest?.at?.getTime() ?? null,
   });
   if (slugs.length === 0) return summarizeJobs([], bounds);
-  const jobs = await loadJobFacts(db, query, slugs, bounds);
-  const rows = await loadRunRows(db, where, bounds);
-  return summarizeJobs(runFactsOf(rows), bounds, jobs);
-}
-
-async function loadRunRows(
-  db: Database,
-  where: ReturnType<typeof and>,
-  bounds: StatsBounds,
-) {
-  return db
-    .select({
-      kind: job.kind,
-      runnerName: jobRun.runnerName,
-      outcome: jobRun.outcome,
-      failure: jobRun.failure,
-      startedAt: jobRun.startedAt,
-      endedAt: jobRun.endedAt,
-      cancelRequestedAt: job.cancelRequestedAt,
-    })
-    .from(jobRun)
-    .innerJoin(job, eq(job.id, jobRun.jobId))
-    .innerJoin(project, eq(project.id, job.projectId))
-    .where(
-      and(
-        where,
-        bounds.previousStart === null
-          ? undefined
-          : gte(jobRun.endedAt, new Date(bounds.previousStart)),
-      ),
-    );
-}
-
-function runFactsOf(rows: Awaited<ReturnType<typeof loadRunRows>>): RunFacts[] {
-  return rows.flatMap((row) =>
-    row.outcome === null || row.endedAt === null
-      ? []
-      : [
-          runFacts({
-            kind: row.kind,
-            runnerName: row.runnerName,
-            outcome: row.outcome,
-            failure: row.failure,
-            startedAt: row.startedAt,
-            endedAt: row.endedAt,
-            cancelRequested: row.cancelRequestedAt !== null,
-          }),
-        ],
-  );
+  const [jobs, { ended, running }] = await Promise.all([
+    loadJobFacts(db, query, slugs, bounds),
+    loadRuns(db, slugs, bounds),
+  ]);
+  return summarizeJobs(ownSessions(ended).map(runFacts), bounds, jobs, running);
 }

@@ -101,11 +101,13 @@ The dialog closes on any answer, and stays open if the job ends meanwhile (confi
 
 ### Details
 
-- `Runner`, `Started`, `Ended` and `Duration` are those of the job's latest run, `—` when there is none. The duration of a running run grows live, every second.
+- `Runner`, `Started`, `Ended`, `Duration`, `Waited` and `Tokens` are those of the job's latest run, `—` when there is none. The duration of a running run grows live, every second.
+- `Waited`: how long the job's latest run waited from its job being queued to a runner starting it (`2 min`; a negative time reads `0 s`), `—` while the job is queued, for a run from before the wait was recorded and when there is no run.
+- `Tokens`: the tokens of the agent session of the latest run, sub-agents included and counted as on the [sessions pages](sessions.md) (`1.5M`), a link to that session's page `/sessions/<id>`; `—` while queued, without a run, for a run with no session and when its session is not stored in FactoryDeck. A stored session with no tokens reads `0`. Both sit after `Duration`.
 - `Queued`: when the job was last queued.
 - `Exit code`: the agent's exit code, when its latest run has one.
 - `Reason`: for a failed or cancelled job, why it failed or who cancelled it (`Cancelled by Grace`), `—` when nothing says why.
-- While the job is queued, Run again included, `Runner`, `Started`, `Ended` and `Duration` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.`, `Waiting for a runner with the labels <a>, <b>.`, or `Waiting for a runner that takes <project name>.`, above them, as on the Jobs page.
+- While the job is queued, Run again included, `Runner`, `Started`, `Ended`, `Duration`, `Waited` and `Tokens` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.`, `Waiting for a runner with the labels <a>, <b>.`, or `Waiting for a runner that takes <project name>.`, above them, as on the Jobs page.
 - Times read `12 Mar, 14:05`.
 
 `Result`, under the details, shows the agent's last message of an ended job whose message is not empty once trimmed (a message of only spaces and line breaks shows no block). It is rendered as Markdown with the rules of the [questions block](features.md#answer-spec-questions) of the issue page: GitHub-flavoured Markdown, single line breaks kept, raw HTML shown as text (`feat/<NNN>-name` reads as typed), only absolute `http:`, `https:` and `mailto:` links kept (opening in a new tab), images as links, task-list items as `☐` and `☑`, each table in a focusable region named `Table` that scrolls sideways while the page does not. The message's highest heading level becomes an `h3`, under the block's `h2`, each lower level one step further with no gap, up to `h6`. Long lines and long unbroken strings wrap, in paragraphs, table cells and code blocks; code blocks never scroll sideways. A message cut mid-table or mid-fence renders what parses. The block has no height limit of its own. The `Output` block stays plain text.
@@ -120,7 +122,7 @@ The `Output` block shows the events of the latest run, in order, one per line wi
 - With no line yet: `No output yet.` while the job is queued or running, `No output.` once the job or the shown run has ended (a job cancelled before any run included).
 - Screen readers find it as a log named `Output`, reachable with the keyboard, that does not announce each new line.
 
-When the job has more than one run, tabs `Run 1`, `Run 2`… above the output show each run's lines; a queued job that already ran adds the tab of its next run, with `No output yet.` The arrow keys move between tabs, and the tabs wrap on a narrow screen. The latest tab is shown, and the page moves to a new run when a runner takes the job again. `?run=<n>` shows run `<n>` and stays on it; a value that is not a whole number or names no run of the job is removed from the address.
+When the job has more than one run, tabs `Run 1`, `Run 2`… above the output show each run's lines; a queued job that already ran adds the tab of its next run, with `No output yet.` Under the tab of a run that is not the one the details show (an earlier run, or every run while the job is queued again), a line above its output reads `Waited <duration> · Tokens <n>`, each `—` when the run lacks it, with `<n>` linking to the session's page like `Tokens` above. A session shared by several runs shows its tokens on each of them here, whereas [the stats](stats.md#jobs) count it once. The arrow keys move between tabs, and the tabs wrap on a narrow screen. The latest tab is shown, and the page moves to a new run when a runner takes the job again. `?run=<n>` shows run `<n>` and stays on it; a value that is not a whole number or names no run of the job is removed from the address.
 
 ### Refresh
 

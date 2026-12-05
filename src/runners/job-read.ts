@@ -12,6 +12,8 @@ import {
 import { kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { projectNames } from '../projects/names.ts';
+import { waitOf } from '../stats/run-wait.ts';
+import { sessionTokens } from '../stats/run-tokens.ts';
 import {
   ENDED_STATES,
   JOB_LIST_LIMIT,
@@ -287,6 +289,10 @@ export async function jobDetail(
     .from(jobRun)
     .where(eq(jobRun.jobId, id))
     .orderBy(jobRun.attempt);
+  const tokens = await sessionTokens(
+    db,
+    runs.flatMap((run) => (run.sessionId === null ? [] : [run.sessionId])),
+  );
   return {
     job: found,
     runs: runs.map((run) => ({
@@ -294,6 +300,9 @@ export async function jobDetail(
       startedAt: run.startedAt.toISOString(),
       endedAt: run.endedAt?.toISOString() ?? null,
       queuedAt: run.queuedAt?.toISOString() ?? null,
+      waitedMs: waitOf(run.queuedAt, run.startedAt),
+      tokens:
+        run.sessionId === null ? null : (tokens.get(run.sessionId) ?? null),
     })),
   };
 }

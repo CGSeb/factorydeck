@@ -4,9 +4,10 @@ import type {
   RunBucket,
   RunCounts,
 } from '../stats/types.ts';
+import { MISSING } from './format.ts';
 import type { CountRow } from './components/CountBars.tsx';
 import type { StackBucket } from './components/StackBars.tsx';
-import { median, percentile } from './components/stats-math.ts';
+import { isEnough, median, percentile } from './components/stats-math.ts';
 import { shareOf, trendLabels, type Trend } from './stats-view.ts';
 
 export const JOB_NOUN = { one: 'job', other: 'jobs' };
@@ -59,6 +60,17 @@ export function deliveryFigures(
     oneRun: shareOf(oneRun.single, oneRun.jobs),
     oneRunJobs: oneRun.jobs,
   };
+}
+
+export const NOT_ENOUGH = 'Not enough data';
+
+export function kindCell(
+  value: number | null,
+  runs: number,
+  format: (value: number) => string,
+): string {
+  if (runs === 0 || value === null) return MISSING;
+  return isEnough(runs) ? format(value) : NOT_ENOUGH;
 }
 
 export function causeRows(

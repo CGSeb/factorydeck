@@ -4,6 +4,7 @@ import {
   deliveryFigures,
   jobFigures,
   jobsSummary,
+  kindCell,
   runBuckets,
   runsEnded,
 } from './stats-jobs-view.ts';
@@ -20,6 +21,17 @@ describe('jobsSummary', () => {
     expect(jobsSummary({ ...counts, succeeded: 3, failed: 2 })).toBe(
       '5 runs ended · 2 failed',
     );
+  });
+});
+
+describe('kindCell', () => {
+  it('reads a dash without a run, not enough data below 5 runs and the value from 5', () => {
+    const format = (value: number) => `${String(value)} units`;
+    expect(kindCell(null, 0, format)).toBe('—');
+    expect(kindCell(12, 0, format)).toBe('—');
+    expect(kindCell(12, 4, format)).toBe('Not enough data');
+    expect(kindCell(12, 5, format)).toBe('12 units');
+    expect(kindCell(null, 7, format)).toBe('—');
   });
 });
 

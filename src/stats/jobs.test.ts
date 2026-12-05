@@ -7,15 +7,20 @@ import {
   summarizeJobs,
 } from './jobs.ts';
 import type { StatsBounds } from './bounds.ts';
+import { ownSessions } from './job-runs.ts';
 
 const START = Date.parse('2026-03-18T10:00:00Z');
 
 function row(overrides: Partial<RunRow> = {}, minutes = 10): RunRow {
   return {
+    id: 1,
     kind: 'build',
     runnerName: 'box',
     outcome: 'succeeded',
     failure: null,
+    queuedAt: null,
+    sessionId: null,
+    sessionTokens: null,
     startedAt: new Date(START),
     endedAt: new Date(START + minutes * 60_000),
     cancelRequested: false,
@@ -50,6 +55,52 @@ describe('runFacts', () => {
   it('gives only the failed runs a cause', () => {
     expect(runFacts(row()).cause).toBeNull();
     expect(runFacts(row({ outcome: 'failed' })).cause).toBe('Not recorded');
+  });
+});
+
+describe('waiting time and tokens of a run', () => {
+  it('waits from the queue to the start, counts a negative wait as 0 and has none without a queue time', () => {
+    const at = (offset: number) => new Date(START + offset);
+    expect(runFacts(row({ queuedAt: at(-90_000) })).waitMs).toBe(90_000);
+    expect(runFacts(row({ queuedAt: at(5_000) })).waitMs).toBe(0);
+    expect(runFacts(row()).waitMs).toBeNull();
+  });
+
+  it('keeps the tokens of a stored session, 0 included, and none without one', () => {
+    expect(runFacts(row({ sessionId: 's', sessionTokens: 0 })).tokens).toBe(0);
+    expect(runFacts(row({ sessionId: 's', sessionTokens: 12 })).tokens).toBe(
+      12,
+    );
+    expect(runFacts(row()).tokens).toBeNull();
+  });
+});
+
+describe('ownSessions', () => {
+  const shared = (id: number, endedOffset: number) =>
+    row(
+      {
+        id,
+        sessionId: 'shared',
+        sessionTokens: 100,
+        endedAt: new Date(START + endedOffset),
+      },
+      0,
+    );
+
+  it('gives a shared session to the run that ended last, the highest id on a tie', () => {
+    const tokens = (rows: RunRow[]) =>
+      ownSessions(rows).map((item) => item.sessionTokens);
+    expect(tokens([shared(1, 5), shared(2, 9), shared(3, 7)])).toEqual([
+      null,
+      100,
+      null,
+    ]);
+    expect(tokens([shared(4, 9), shared(2, 9)])).toEqual([100, null]);
+  });
+
+  it('leaves runs without a session as they are', () => {
+    const plain = row({ id: 7 });
+    expect(ownSessions([plain])).toEqual([plain]);
   });
 });
 
@@ -154,6 +205,62 @@ describe('summarizeJobs', () => {
     expect(stats.kinds.map((item) => item.kind)).toEqual(['build']);
   });
 
+  it('measures the queue time of the runs started in each period, running ones included', () => {
+    const queued = (start: number, wait: number, outcome = 'succeeded') =>
+      ended(start + 60_000, {
+        outcome,
+        startedAt: new Date(start),
+        queuedAt: new Date(start - wait),
+      });
+    const stats = summarizeJobs(
+      [
+        queued(day(16) + 1000, 4000),
+        queued(day(17) + 1000, 10_000),
+        queued(day(18) + 1000, 30_000, 'failed'),
+        ended(day(18) + 2000),
+      ],
+      bounds,
+      [],
+      [{ startedAt: day(18) + 5000, waitMs: 20_000 }],
+    );
+    expect(stats.queueTime).toEqual({
+      value: 20_000,
+      p90: 30_000,
+      n: 3,
+      previous: { value: 4000, p90: 4000, n: 1 },
+    });
+  });
+
+  it('sums the tokens of the runs ended in each period and keeps the kinds apart', () => {
+    const withTokens = (at: number, tokens: number | null, kind = 'build') =>
+      ended(at, {
+        kind,
+        sessionId: tokens === null ? null : `s${String(at)}`,
+        sessionTokens: tokens,
+        queuedAt: new Date(at - 120_000),
+      });
+    const stats = summarizeJobs(
+      [
+        withTokens(day(16) + 1000, 50),
+        withTokens(day(17) + 1000, 0),
+        withTokens(day(17) + 2000, 300),
+        withTokens(day(18) + 1000, 100),
+        withTokens(day(18) + 2000, null, 'fix'),
+      ],
+      bounds,
+    );
+    expect(stats.tokensPerRun).toEqual({
+      value: 100,
+      total: 400,
+      n: 3,
+      previous: { value: 50, total: 50, n: 1 },
+    });
+    expect(stats.kinds).toMatchObject([
+      { kind: 'build', medianTokens: 100, tokenRuns: 3, waitRuns: 3 },
+      { kind: 'fix', medianTokens: null, tokenRuns: 0, waitRuns: 1 },
+    ]);
+  });
+
   it('has no previous period for all time and answers an empty selection', () => {
     const stats = summarizeJobs([], {
       ...bounds,
@@ -161,6 +268,8 @@ describe('summarizeJobs', () => {
       previousStart: null,
     });
     expect(stats).not.toHaveProperty('previous');
+    expect(stats.queueTime).toEqual({ value: null, p90: null, n: 0 });
+    expect(stats.tokensPerRun).toEqual({ value: null, total: 0, n: 0 });
     expect(stats.causes).toEqual([]);
     expect(stats.kinds).toEqual([]);
   });

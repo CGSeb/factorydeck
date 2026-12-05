@@ -3,6 +3,7 @@ import type {
   JobStatsResponse,
   RunBucket,
   RunCounts,
+  RunKindCounts,
 } from '../stats/types.ts';
 import type { LoadJobStats } from './stats-api.ts';
 import { risingWeeks } from './stats-fixtures.ts';
@@ -43,6 +44,48 @@ export const runWeeks: RunBucket[] = risingWeeks.map(({ start }, index) => ({
   cancelled: CANCELLED_PER_WEEK[index] ?? 0,
 }));
 
+export const monthKinds: RunKindCounts[] = [
+  {
+    kind: 'build',
+    counts: {
+      succeeded: 12,
+      failed: 5,
+      cancelled: 2,
+      durationsMs: minutes([10, 15, 20, 30, 45, 60, 90]),
+    },
+    medianWaitMs: 2 * MINUTE,
+    waitRuns: 17,
+    medianTokens: 1_450_000,
+    tokenRuns: 12,
+  },
+  {
+    kind: 'fix',
+    counts: {
+      succeeded: 5,
+      failed: 3,
+      cancelled: 0,
+      durationsMs: minutes([6, 9, 12, 18, 25, 40]),
+    },
+    medianWaitMs: 90_000,
+    waitRuns: 3,
+    medianTokens: null,
+    tokenRuns: 0,
+  },
+  {
+    kind: 'changes',
+    counts: {
+      succeeded: 1,
+      failed: 0,
+      cancelled: 1,
+      durationsMs: minutes([4, 7]),
+    },
+    medianWaitMs: null,
+    waitRuns: 0,
+    medianTokens: null,
+    tokenRuns: 0,
+  },
+];
+
 export function jobStatsOf(overrides: Partial<JobStats> = {}): JobStats {
   return {
     current: monthRuns,
@@ -66,35 +109,19 @@ export function jobStatsOf(overrides: Partial<JobStats> = {}): JobStats {
       { cause: 'Runner lost', count: 2 },
       { cause: 'No output', count: 1 },
     ],
-    kinds: [
-      {
-        kind: 'build',
-        counts: {
-          succeeded: 12,
-          failed: 5,
-          cancelled: 2,
-          durationsMs: minutes([10, 15, 20, 30, 45, 60, 90]),
-        },
-      },
-      {
-        kind: 'fix',
-        counts: {
-          succeeded: 5,
-          failed: 3,
-          cancelled: 0,
-          durationsMs: minutes([6, 9, 12, 18, 25, 40]),
-        },
-      },
-      {
-        kind: 'changes',
-        counts: {
-          succeeded: 1,
-          failed: 0,
-          cancelled: 1,
-          durationsMs: minutes([4, 7]),
-        },
-      },
-    ],
+    kinds: monthKinds,
+    queueTime: {
+      value: 2 * MINUTE,
+      p90: 9 * MINUTE,
+      n: 24,
+      previous: { value: 3 * MINUTE, p90: 12 * MINUTE, n: 20 },
+    },
+    tokensPerRun: {
+      value: 1_450_000,
+      total: 26_400_000,
+      n: 18,
+      previous: { value: 1_200_000, total: 19_000_000, n: 15 },
+    },
     unit: 'week',
     buckets: runWeeks,
     ...overrides,
@@ -136,8 +163,24 @@ export const smallSampleJobStats: JobStats = jobStatsOf({
         cancelled: 0,
         durationsMs: minutes([5, 9, 12]),
       },
+      medianWaitMs: 45_000,
+      waitRuns: 3,
+      medianTokens: 900_000,
+      tokenRuns: 2,
     },
   ],
+  queueTime: {
+    value: 45_000,
+    p90: 80_000,
+    n: 3,
+    previous: { value: null, p90: null, n: 0 },
+  },
+  tokensPerRun: {
+    value: 900_000,
+    total: 1_800_000,
+    n: 2,
+    previous: { value: null, total: 0, n: 0 },
+  },
 });
 
 export const quietJobStats: JobStats = jobStatsOf({
@@ -146,6 +189,8 @@ export const quietJobStats: JobStats = jobStatsOf({
   delivered: { current: { jobs: 0, merged: 0 } },
   oneRun: { current: { jobs: 0, single: 0 } },
   runners: [],
+  queueTime: { value: null, p90: null, n: 0 },
+  tokensPerRun: { value: null, total: 0, n: 0 },
   causes: [],
   kinds: [],
   buckets: runWeeks.map((bucket) => ({
@@ -153,6 +198,18 @@ export const quietJobStats: JobStats = jobStatsOf({
     finished: 0,
     failed: 0,
     cancelled: 0,
+  })),
+});
+
+export const undatedJobStats: JobStats = jobStatsOf({
+  queueTime: { value: null, p90: null, n: 0 },
+  tokensPerRun: { value: null, total: 0, n: 0 },
+  kinds: monthKinds.map((row) => ({
+    ...row,
+    medianWaitMs: null,
+    waitRuns: 0,
+    medianTokens: null,
+    tokenRuns: 0,
   })),
 });
 
