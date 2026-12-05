@@ -5,6 +5,7 @@ shopt -s extglob
 status_file=/proc/self/status
 cgroup_root=/sys/fs/cgroup
 data_root=/var/lib/docker
+run_root=/var/run
 dockerd_log=/var/log/dockerd.log
 wait_seconds=30
 probe_seconds=2
@@ -76,6 +77,7 @@ now_microseconds() {
 
 start_daemon() {
   nest_cgroups
+  rm -f "$run_root/docker.pid" "$run_root/docker/containerd/containerd.pid"
   mkdir -p "$data_root" "$(dirname "$dockerd_log")"
   setsid dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
   dockerd_pid=$!

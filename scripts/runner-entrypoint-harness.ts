@@ -50,6 +50,16 @@ const stubs: Record<string, string> = {
     'trap \'echo "dockerd stopped" >> "$FAKE/calls"; exit 0\' TERM',
     'echo "dockerd $*" >> "$FAKE/calls"',
     'ps -o sid= -p $$ | tr -d " " > "$FAKE/dockerd-sid"',
+    'pid_file="$FAKE/run/docker.pid"',
+    'if [ -f "$pid_file" ] && kill -0 "$(cat "$pid_file")" 2>/dev/null; then',
+    '  echo "failed to start daemon, ensure docker is not running or delete $pid_file: process with PID $(cat "$pid_file") is still running"',
+    '  exit 1',
+    'fi',
+    'containerd_pid_file="$FAKE/run/docker/containerd/containerd.pid"',
+    'if [ -f "$containerd_pid_file" ] && kill -0 "$(cat "$containerd_pid_file")" 2>/dev/null; then',
+    '  echo "libcontainerd: containerd is still running"',
+    '  while :; do sleep 0.05; done',
+    'fi',
     'if [ -n "${FAKE_DOCKERD_FAILS:-}" ]; then',
     '  printf "%s\\n\\n  \\n" "$FAKE_DOCKERD_FAILS"',
     '  exit 1',
@@ -81,6 +91,7 @@ interface Options {
   probeSeconds?: number;
   pauseSeconds?: number;
   oldLog?: string;
+  stalePidFiles?: string[];
   ownGroup?: boolean;
   onStart?: (child: ChildProcess, fake: string) => Promise<void>;
 }
@@ -106,10 +117,16 @@ async function writeEntrypoint(fake: string, options: Options): Promise<void> {
     await mkdir(path.join(fake, 'log'));
     await writeFile(path.join(fake, 'log', 'dockerd.log'), options.oldLog);
   }
+  for (const file of options.stalePidFiles ?? []) {
+    const stale = path.join(fake, 'run', file);
+    await mkdir(path.dirname(stale), { recursive: true });
+    await writeFile(stale, `${process.pid}\n`);
+  }
   const copy = (await script)
     .replace(/^status_file=.*$/m, `status_file=${fake}/status`)
     .replace(/^cgroup_root=.*$/m, `cgroup_root=${fake}/cgroup`)
     .replace(/^data_root=.*$/m, `data_root=${fake}/docker`)
+    .replace(/^run_root=.*$/m, `run_root=${fake}/run`)
     .replace(/^dockerd_log=.*$/m, `dockerd_log=${fake}/log/dockerd.log`)
     .replace(/^wait_seconds=.*$/m, `wait_seconds=${options.waitSeconds ?? 5}`)
     .replace(
