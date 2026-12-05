@@ -1,6 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { createElement } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, within } from 'storybook/test';
 import {
   BUGS_NOW,
@@ -12,38 +10,18 @@ import {
   thirdVersionBug,
 } from './bug-fixtures.ts';
 import { BugsPage } from './BugsPage.tsx';
+import { bugsAt, groupHeaders } from './bugs-story.ts';
 
 const meta = {
   title: 'BugsPage/Versions',
   component: BugsPage,
   args: { loadBugs: bugsLoaderOf(), now: BUGS_NOW },
-  decorators: [
-    (Story) =>
-      createElement(
-        MemoryRouter,
-        { initialEntries: ['/bugs?period=7d'] },
-        createElement(
-          Routes,
-          null,
-          createElement(Route, {
-            path: '/bugs',
-            element: createElement(Story),
-          }),
-        ),
-      ),
-  ],
+  decorators: [bugsAt('/bugs?period=7d')],
 } satisfies Meta<typeof BugsPage>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
-}
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
   const header = within(canvasElement).getByRole('rowheader', { name });
@@ -71,6 +49,7 @@ export const ReopenedOpen: Story = {
 };
 
 export const ReopenedFixed: Story = {
+  parameters: { fixedOpen: true },
   args: {
     loadBugs: bugsLoaderOf(bugList({ fixed: [reopenedFixedBug] })),
   },

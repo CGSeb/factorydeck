@@ -123,10 +123,10 @@ While no session belongs to a [project](projects.md) ([Data](data.md#project-of-
 
 ## Grouped lists
 
-A list whose rows are grouped under header rows (the [issues table](features.md#issues-table), the [session list](sessions.md#session-list) and the [jobs table](jobs.md#the-table)) follows one rule:
+A list whose rows are grouped under header rows (the [issues table](features.md#issues-table), the [bugs list](bugs.md#groups), the [session list](sessions.md#session-list) and the [jobs table](jobs.md#the-table)) follows one rule:
 
 - The groups of ended work start folded: their header row shows with its full count, without their rows. Every other group starts open.
-- Pressing a group's header row opens or folds it. The choice is remembered per browser and per page, in `localStorage` under `factorydeck.<page>.groups` (`factorydeck.features.groups` for `/features`, `factorydeck.sessions.groups` for `/sessions`, `factorydeck.jobs.groups` for `/jobs`), as an object from group to `open` or `folded` holding only the groups the person toggled; a group toggled back to its default keeps its entry. It is read when the page opens: a choice made in another tab applies at the next load. A stored value that is not an object counts as no choice; inside it, an unknown group or another value is ignored and dropped at the next save.
+- Pressing a group's header row opens or folds it. The choice is remembered per browser and per page, in `localStorage` under `factorydeck.<page>.groups` (`factorydeck.features.groups` for `/features`, `factorydeck.bugs.groups` for `/bugs`, `factorydeck.sessions.groups` for `/sessions`, `factorydeck.jobs.groups` for `/jobs`), as an object from group to `open` or `folded` holding only the groups the person toggled; a group toggled back to its default keeps its entry. It is read when the page opens: a choice made in another tab applies at the next load. A stored value that is not an object counts as no choice; inside it, an unknown group or another value is ignored and dropped at the next save.
 - A group never toggled follows its default.
 - The group selected by the page's filter always shows its rows; its header row is then a plain label, and its remembered choice comes back when the filter is cleared.
 - Folding never hides the rows after the groups (such as `Total`), and never moves what sits above the group.

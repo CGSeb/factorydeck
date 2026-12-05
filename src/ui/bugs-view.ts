@@ -1,9 +1,21 @@
-import type { BugCounts, BugFix, BugGroup, BugRow } from '../bugs/types.ts';
+import {
+  BUG_GROUPS,
+  type BugCounts,
+  type BugFix,
+  type BugGroup,
+  type BugList,
+  type BugRow,
+} from '../bugs/types.ts';
 import type { Reproduced } from '../git-host/types.ts';
+import type { GroupMarker } from './components/DataTable.tsx';
+import type { GroupStripItem } from './components/GroupStrip.tsx';
 import type { Tone } from './components/label-styles.ts';
 import { MISSING, formatElapsed } from './format.ts';
+import type { GroupFoldsConfig } from './group-folds.ts';
 
 export const BUG_PAGE_ROWS = 20;
+
+export const BUG_STAGE_PARAM = 'stage';
 
 export const BUG_GROUP_LABELS: Record<BugGroup, string> = {
   open: 'Open',
@@ -11,7 +23,79 @@ export const BUG_GROUP_LABELS: Record<BugGroup, string> = {
   fixed: 'Fixed',
 };
 
+export const BUG_GROUP_MARKERS: Record<BugGroup, GroupMarker> = {
+  open: { stage: 'ready' },
+  fixing: { stage: 'working' },
+  fixed: { stage: 'merged' },
+};
+
+export const BUG_GROUP_FOLDS: GroupFoldsConfig<BugGroup> = {
+  page: 'bugs',
+  groups: BUG_GROUPS,
+  folded: ['fixed'],
+};
+
 export const NO_BUG_TEXT = 'No open bug, and no bug fixed in this period.';
+
+export const NO_BUG_IN_STAGE_TEXT = 'No bug in this stage.';
+
+export function bugStageOf(params: URLSearchParams): BugGroup | null {
+  const value = params.get(BUG_STAGE_PARAM);
+  return BUG_GROUPS.find((group) => group === value) ?? null;
+}
+
+export function withBugStage(
+  current: URLSearchParams,
+  stage: BugGroup | null,
+): URLSearchParams {
+  const next = new URLSearchParams(current);
+  if (stage === null) next.delete(BUG_STAGE_PARAM);
+  else next.set(BUG_STAGE_PARAM, stage);
+  return next;
+}
+
+function sumOf(
+  rows: readonly BugRow[],
+  value: (row: BugRow) => number,
+): number {
+  return rows.reduce((sum, row) => sum + value(row), 0);
+}
+
+export function bugStageItems(
+  groups: BugList['groups'],
+): GroupStripItem<BugGroup>[] {
+  return BUG_GROUPS.map((group) => {
+    const rows = groups[group];
+    const priced = rows.filter((row) => row.costUsd !== null);
+    return {
+      group,
+      label: BUG_GROUP_LABELS[group],
+      marker: BUG_GROUP_MARKERS[group],
+      count: rows.length,
+      ...(group === 'fixed' ? { tone: 'success' as const } : {}),
+      tokens: {
+        counts: {
+          input: sumOf(rows, (row) => row.tokenCounts.input),
+          output: sumOf(rows, (row) => row.tokenCounts.output),
+          cacheRead: sumOf(rows, (row) => row.tokenCounts.cacheRead),
+          cacheWrite: sumOf(rows, (row) => row.tokenCounts.cacheWrite),
+        },
+        costUsd:
+          rows.length > 0 && priced.length === 0
+            ? null
+            : sumOf(priced, (row) => row.costUsd ?? 0),
+      },
+    };
+  });
+}
+
+export type ShownRows = Record<BugGroup, number>;
+
+export const FIRST_SHOWN_ROWS: ShownRows = {
+  open: BUG_PAGE_ROWS,
+  fixing: BUG_PAGE_ROWS,
+  fixed: BUG_PAGE_ROWS,
+};
 
 export const NO_BUG_TICKETS_TEXT =
   'No project here uses bug tickets. Run /setup-factory in a project to add them.';
