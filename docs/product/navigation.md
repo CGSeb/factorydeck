@@ -1,6 +1,6 @@
 # Navigation and conventions
 
-What every page shares: the first-manager screen, the sign-in screen, the reset screen, the unreachable screen, the sidebar, the project select, the period, the refresh, the theme, the banners, and how figures, empty states and errors read.
+What every page shares: the first-manager screen, the sign-in screen, the reset screen, the unreachable screen, the sidebar, the project select, the period, the refresh, the theme, the tab title, the banners, and how figures, empty states and errors read.
 
 FactoryDeck serves its pages and its JSON API from one Node process, on the IP address `FACTORYDECK_HOST` (default `127.0.0.1`) and the port `FACTORYDECK_PORT` (default 4317). When `FACTORYDECK_PUBLIC_URL` is set, absolute links point to it, but a request on another address is served all the same (see [Hosting for a team](../getting-started.md#hosting-for-a-team)). Any path that is not `/api/…` serves the app, so a reload or a shared link works on every page.
 
@@ -51,6 +51,21 @@ Every figure refreshes without a reload: each page reloads its figures every `FA
 ## Theme
 
 `System` (the default), `Light` or `Dark`. The theme button cycles through them; its accessible name is `Theme: <choice>`. `System` follows the device and switches live. The choice is kept in `localStorage` (`factorydeck.theme`, removed for `System`); a missing, unknown or unreadable value means `System`. The theme is applied before the first paint, so a dark page never flashes light.
+
+## Tab title
+
+The browser tab reads `<name> · FactoryDeck` (a space, a middle dot and a space), so several FactoryDeck tabs tell apart from the tab strip. The name comes first because browsers cut a long tab text at its end. Nothing else is added: no project, period, filter or count, and the app never cuts a long name itself. The client app sets the title; the served HTML reads `FactoryDeck`.
+
+- **List pages.** The page's name: `Overview` (`/`), `Features`, `Bugs`, `Frictions`, `Sessions`, `Jobs`, `Runners`, `Team`, `Projects` and `CLI connections` (`/account/cli`). The Stats views read `Stats` (`/stats`, the sidebar name rather than its `Delivery` pill), `Stats: Skills` and `Stats: Jobs`.
+- **Issue page** (`/features/<n>`, `/bugs/<n>`). `#<n> <title>`, with the issue's title as collected, trimmed of surrounding spaces; the number comes first, unlike the header's `<title> (#<n>)`, so it stays visible in a narrow tab. `#<n>` alone while the issue loads, when its title was not collected, is empty or was not found on the git host, and when the page shows `Issue not found.`
+- **Job page** (`/jobs/<id>`). The text of its [header title](jobs.md#header) (`Build <title> (#<n>)`, `Fix #<n>` …), and `Job` while it loads or when it is not found.
+- **Session page** (`/sessions/<id>`). The session's title as its header shows it, its fallback included, and `Session` while it loads or when the page shows `Session not found.`
+- **Skill page** (`/stats/skills/<name>`). The skill's name as its header shows it, with or without data.
+- **Project settings** (`/projects/<slug>`). The project's display name as its header shows it, or the slug while it loads or when the project is not found. A rename saved on the page changes the tab at once.
+- **Outside the dashboard.** The screen's heading: `Sign in to FactoryDeck`, `Set up FactoryDeck`, `Join FactoryDeck` and `Connect the FactoryDeck CLI` are the whole title, as they already name FactoryDeck; the reset screen reads `Choose a new password · FactoryDeck`, and `Password reset · FactoryDeck` once its link is gone. The unreachable screen, a screen still loading, an unknown path and any moment before a screen is chosen read `FactoryDeck` alone.
+- **Welcome screen.** It keeps the title of the page it stands in for (`Features · FactoryDeck` on `/features`), and on a detail page that page's loading form (`#12 · FactoryDeck`, `Session · FactoryDeck`).
+- **Errors.** When the database does not answer or access is refused on a detail page that has no item on screen, the title is that page's loading form.
+- **Following the page.** The title changes on every client navigation (sidebar links, back and forward, the Stats view pills) and when the refresh brings a new item title. It never shows the previous page's item: while a detail page loads, it shows that page's loading form.
 
 ## Banners
 

@@ -42,6 +42,7 @@ import {
   useStaleProjectDropped,
 } from './selection-store.ts';
 import { type LoadSidebar, useSidebarCounts } from './sidebar-api.ts';
+import { TabItemContext, useLayoutTabTitle } from './tab-title.ts';
 import { WelcomePanel, type WelcomePanelProps } from './WelcomePanel.tsx';
 import './styles.css';
 import './shell.css';
@@ -249,9 +250,15 @@ function LayoutMain({
   page: ReactElement;
 }): ReactElement {
   const shown = welcome === undefined ? '' : ' fd-main-welcome';
+  const { pathname } = useLocation();
+  const reportTabItem = useLayoutTabTitle(pathname, welcome !== undefined);
   return (
     <main className={`fd-column fd-main${shown}`}>
-      {welcome === undefined ? page : <WelcomePanel {...welcome} />}
+      {welcome === undefined ? (
+        <TabItemContext value={reportTabItem}>{page}</TabItemContext>
+      ) : (
+        <WelcomePanel {...welcome} />
+      )}
     </main>
   );
 }

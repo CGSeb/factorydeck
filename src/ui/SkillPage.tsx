@@ -27,6 +27,7 @@ import {
   useSkillFilters,
 } from './skills-api.ts';
 import { STATS_SKILLS_PATH } from './StatsViews.tsx';
+import { useTabItem } from './tab-title.ts';
 import './skills.css';
 
 export interface SkillPageProps {
@@ -200,6 +201,7 @@ function SkillContent({
 export function SkillPage({ loadSkill }: SkillPageProps): ReactElement {
   const { name = '' } = useParams();
   const [filters, setFilters, search] = useSkillFilters();
+  useTabItem(name);
   const response = useRefreshing(
     JSON.stringify({ name, ...filters }),
     () => loadSkill(name, filters),

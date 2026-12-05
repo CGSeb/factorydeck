@@ -1,0 +1,123 @@
+import {
+  type Dispatch,
+  type SetStateAction,
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import { matchPath, useLocation } from 'react-router';
+import type { WorkItemIssue } from '../git-host/types.ts';
+import { CLI_CONNECTIONS_TITLE } from './cli-connections-view.ts';
+import { JOBS_TITLE } from './jobs-view.ts';
+import { RUNNERS_TITLE } from './runners-view.ts';
+
+export const APP_TITLE = 'FactoryDeck';
+
+const SEPARATOR = ' · ';
+
+export interface TabItem {
+  path: string;
+  name: string;
+}
+
+type Params = Record<string, string | undefined>;
+
+function decoded(value: string | undefined): string {
+  try {
+    return decodeURIComponent(value ?? '');
+  } catch {
+    return value ?? '';
+  }
+}
+
+const PAGE_NAMES: readonly (readonly [string, (params: Params) => string])[] = [
+  ['/', () => 'Overview'],
+  ['/features', () => 'Features'],
+  ['/features/:number', (params) => `#${params['number'] ?? ''}`],
+  ['/bugs', () => 'Bugs'],
+  ['/bugs/:number', (params) => `#${params['number'] ?? ''}`],
+  ['/stats', () => 'Stats'],
+  ['/stats/skills', () => 'Stats: Skills'],
+  ['/stats/jobs', () => 'Stats: Jobs'],
+  ['/stats/skills/:name', (params) => decoded(params['name'])],
+  ['/frictions', () => 'Frictions'],
+  ['/sessions', () => 'Sessions'],
+  ['/sessions/:id', () => 'Session'],
+  ['/jobs', () => JOBS_TITLE],
+  ['/jobs/:id', () => 'Job'],
+  ['/runners', () => RUNNERS_TITLE],
+  ['/team', () => 'Team'],
+  ['/projects', () => 'Projects'],
+  ['/projects/:slug', (params) => decoded(params['slug'])],
+  ['/account/cli', () => CLI_CONNECTIONS_TITLE],
+];
+
+export function pathTitle(pathname: string): string | undefined {
+  for (const [pattern, name] of PAGE_NAMES) {
+    const match = matchPath(pattern, pathname);
+    if (match !== null) return name(match.params);
+  }
+  return undefined;
+}
+
+export function tabTitle(name: string | undefined): string {
+  return name === undefined || name === ''
+    ? APP_TITLE
+    : `${name}${SEPARATOR}${APP_TITLE}`;
+}
+
+export function screenTitle(heading: string): string {
+  return heading.includes(APP_TITLE) ? heading : tabTitle(heading);
+}
+
+export function issueTabName(
+  number: number,
+  title: string | null | undefined,
+): string | undefined {
+  const trimmed = title?.trim() ?? '';
+  return trimmed === '' ? undefined : `#${String(number)} ${trimmed}`;
+}
+
+export function useDocumentTitle(title: string): void {
+  useEffect(() => {
+    document.title = title;
+    return () => {
+      document.title = APP_TITLE;
+    };
+  }, [title]);
+}
+
+export const TabItemContext = createContext<
+  Dispatch<SetStateAction<TabItem | undefined>> | undefined
+>(undefined);
+
+export function useTabItem(name: string | undefined): void {
+  const report = useContext(TabItemContext);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (report === undefined || name === undefined) return undefined;
+    const item: TabItem = { path: pathname, name };
+    report(item);
+    return () => {
+      report((current) => (current === item ? undefined : current));
+    };
+  }, [report, pathname, name]);
+}
+
+export function useLayoutTabTitle(
+  pathname: string,
+  welcomed: boolean,
+): Dispatch<SetStateAction<TabItem | undefined>> {
+  const [item, setItem] = useState<TabItem>();
+  const name =
+    !welcomed && item?.path === pathname ? item.name : pathTitle(pathname);
+  useDocumentTitle(tabTitle(name));
+  return setItem;
+}
+
+export function useIssueTabItem(number: number, issue: WorkItemIssue): void {
+  useTabItem(
+    issueTabName(number, issue.status === 'found' ? issue.title : null),
+  );
+}

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { SetupField, SetupInput, SetupManager } from './auth-api.ts';
 import { Logo } from './components/Logo.tsx';
+import { screenTitle, useDocumentTitle } from './tab-title.ts';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -175,6 +176,7 @@ export function SetupPage({
 }: SetupPageProps): ReactElement {
   const { values, errors, sending, inputs, button, change, submit } =
     useSetupForm(setupManager, onCreated);
+  useDocumentTitle(screenTitle(SETUP_TITLE));
   return (
     <main className="fd-setup">
       <form
