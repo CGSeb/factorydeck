@@ -132,6 +132,10 @@ export function formatDateTime(at: string | null): string {
   return `${formatDay(at)}, ${formatTime(at)}`;
 }
 
+export function formatDateTimeWithYear(at: string): string {
+  return `${formatDay(at)} ${String(new Date(at).getFullYear())}, ${formatTime(at)}`;
+}
+
 export function formatWorkItem(value: number | null): string {
   return value === null ? MISSING : `#${String(value)}`;
 }

@@ -52,7 +52,7 @@ async function rowsOf(table: Parameters<typeof db.$count>[0]): Promise<number> {
 
 describe('the demo sessions sent as factorydeck push sends them', () => {
   it('stores the figures the demo showed before', async () => {
-    expect(sent).toEqual({ sessions: 56, apiCalls: 233 });
+    expect(sent).toEqual({ sessions: 57, apiCalls: 234 });
     expect({
       sessions: await rowsOf(session),
       subAgents: await rowsOf(subAgent),
@@ -60,9 +60,9 @@ describe('the demo sessions sent as factorydeck push sends them', () => {
       skillLaunches: await rowsOf(skillLaunch),
       frictions: await rowsOf(friction),
     }).toEqual({
-      sessions: 56,
+      sessions: 57,
       subAgents: 82,
-      apiCalls: 233,
+      apiCalls: 234,
       skillLaunches: 15,
       frictions: 25,
     });
@@ -84,7 +84,7 @@ describe('the demo sessions sent as factorydeck push sends them', () => {
         email: 'demo@example.com',
         machine: DEMO_MACHINE,
         project: 'unassigned',
-        sessions: 56,
+        sessions: 57,
       },
     ]);
     const remotes = await db
@@ -94,7 +94,7 @@ describe('the demo sessions sent as factorydeck push sends them', () => {
     expect(remotes.map((row) => row.remote)).toEqual(
       DEMO_PROJECTS.map((row) => row.remote).sort(),
     );
-    expect(await rowsOf(ingestFile)).toBeGreaterThan(56);
+    expect(await rowsOf(ingestFile)).toBeGreaterThan(57);
   });
 
   it('leaves out the session outside every demo project', async () => {

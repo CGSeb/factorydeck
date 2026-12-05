@@ -87,9 +87,17 @@ export const WithAndWithoutSessions: Story = {
     await expect(
       stages(canvasElement).getByRole('button', { name: /^Merged/ }),
     ).toHaveTextContent(/^Merged4/);
-    for (const title of [/^Legacy export/, /^Old API client/]) {
+    for (const [title, lastAt] of [
+      [/^Legacy export/, closedWithoutCall.allTime.lastAt],
+      [/^Old API client/, mergedWithoutCall.allTime.lastAt],
+    ] as const) {
       const row = rowOf(canvasElement, title);
-      const [, split, sessions, rounds, serenity, tokens] = cellsOf(row);
+      const [, split, sessions, rounds, serenity, tokens, last] = cellsOf(row);
+      await expect(last).toMatch(/^\d{1,2} Nov, \d{2}:\d{2}$/);
+      await expect(within(row).getByText(last ?? '')).toHaveAttribute(
+        'datetime',
+        lastAt,
+      );
       await expect([split, sessions, rounds, serenity]).toEqual([
         '—',
         '0',
@@ -123,6 +131,9 @@ export const NoSessionYet: Story = {
     await expect(within(header).getByText('Bug')).toBeVisible();
     await expect(header.lastElementChild).toBe(note);
     await expect(note).toHaveClass('fd-issue-no-session');
+    await expect(cellsOf(rowOf(canvasElement, /^Crash on save/)).at(-1)).toBe(
+      '—',
+    );
   },
 };
 

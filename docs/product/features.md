@@ -57,7 +57,8 @@ Rows are grouped under header rows, in this order: `In review`, `Working`, `Read
 - `Split by role`: a thin bar of the issue's tokens by role, orchestration last; `—` when the issue has no role in the period;
 - `Sessions`, `Rounds`;
 - `Serenity`: the score of the report that counts, in the success tone at or above its threshold, in the warning tone with `below threshold` under it, `—` without a report;
-- `Tokens`.
+- `Tokens`;
+- `Last activity`: the time of the issue's latest call of all time, orchestration left out, whatever the period (its `allTime.lastAt` in [the API](#api)), as a [board card](overview.md#board) shows it: `just now` under 1 minute, `<m> min ago` under 1 hour, `Today, 14:05` the same local day, `22 Nov, 17:33` before, in the browser's time zone. A relative time updates without a reload, at least once a minute. Its tooltip gives the exact date and time with the year (`22 Nov 2026, 17:33`). It stays on one line, in a plain left-aligned cell; `—` for an issue that never had a session, in every group. Unlike the `Last activity` sort, it does not follow the period: an issue with no call in the period still shows its time here. Its header is plain text, not a sort control.
 
 A sort select offers `Last activity` (the default, latest call of the issue in the period, orchestration left out), `Tokens`, `Sessions`, `Review rounds`, `Serenity` (lowest first), `Issue number`; every other option sorts the highest first. Rows sort inside their group; issues without a value come last (with `Last activity`, the issues with no call in the period, highest number first); ties go to the latest activity, then the highest number. The sort is kept in the URL; the default leaves no parameter.
 
@@ -65,7 +66,7 @@ An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `�
 
 Groups fold as every [grouped list](navigation.md#grouped-lists) does. `Merged` and `Closed` start folded: their header row shows with its full count, without their rows; `In review`, `Working`, `Ready` and `Unknown` start open. Pressing a group's header row (a button with a chevron) opens or folds it, and the browser remembers that choice for this page under `factorydeck.features.groups`, through a reload and a change of period, project, kind, milestone or sort; a group never toggled follows its default. The group selected in the [stage filter](#stage-filter) always shows its rows, and its header row is a plain label while it is selected; its remembered choice comes back when the stage is cleared. A choice kept by an earlier version (the list of folded groups under `factorydeck.features.collapsed`) is carried over once and the old entry removed.
 
-After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens. Both are left out while a stage, a kind or a milestone is selected, and folding never hides them.
+After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens; both leave `Last activity` empty. Both are left out while a stage, a kind or a milestone is selected, and folding never hides them.
 
 ## Issue page
 

@@ -14,6 +14,8 @@ import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { ENDED_GROUPS_OPEN as ENDED_OPEN } from './features-story.ts';
 
+const EARLIER_DAY = /^\d{1,2} Jan, \d{2}:\d{2}$/;
+
 function groupHeaders(canvasElement: HTMLElement): HTMLElement[] {
   return within(canvasElement)
     .getAllByRole('columnheader')
@@ -81,6 +83,7 @@ export const GroupedWithTotal: Story = {
       '1',
       '86',
       expect.stringMatching(/^4\.2MCost ~\$8\.40/),
+      expect.stringMatching(EARLIER_DAY),
     ]);
     await expect(canvas.getByRole('cell', { name: '86' })).toHaveAttribute(
       'data-tone',
@@ -90,19 +93,26 @@ export const GroupedWithTotal: Story = {
       canvas.getByRole('cell', { name: '70 below threshold' }),
     ).toHaveAttribute('data-tone', 'warning');
     await expect(cellsOf(canvasElement, 'Retry policy (#60)').slice(3)).toEqual(
-      ['—', '—', expect.stringMatching(/^1\.9M/)],
+      [
+        '—',
+        '—',
+        expect.stringMatching(/^1\.9M/),
+        expect.stringMatching(EARLIER_DAY),
+      ],
     );
     await expect(cellsOf(canvasElement, 'No work item')).toEqual([
       '',
       '2',
       '',
       expect.stringMatching(/^900\.0K/),
+      '',
     ]);
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
       '',
       '26',
       '',
       expect.stringMatching(/^27\.6M/),
+      '',
     ]);
   },
 };
@@ -124,6 +134,7 @@ export const OneProject: Story = {
       '1',
       '86',
       expect.stringMatching(/^4\.2M/),
+      expect.stringMatching(EARLIER_DAY),
     ]);
   },
 };

@@ -169,6 +169,15 @@ export const DEMO_SESSIONS: readonly DemoSession[] = [
       launching(opus, REVIEW_SKILL),
     ],
   },
+  {
+    id: 'demo-recent',
+    folder: '-demo-example-app',
+    project: EXAMPLE_APP,
+    gitBranch: 'main',
+    startsAgo: 2 * 60_000,
+    prompt: 'Build issue #13',
+    calls: [haiku],
+  },
 ];
 
 export function demoProjectRoot(projects: string, name: string): string {
