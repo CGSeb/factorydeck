@@ -28,18 +28,26 @@ export function IssueSummaryJobs({
             href: job.href,
             children: (
               <>
-                <span>{job.action}</span>
-                <span>{' · '}</span>
+                <span className="fd-summary-job-part">
+                  <span className="fd-summary-job-text">{job.action}</span>
+                  {' ·'}
+                </span>{' '}
                 <span
                   data-tone={job.badge.tone}
                   style={pillStyle(job.badge.tone)}
                 >
                   {job.badge.label}
+                </span>{' '}
+                <span className="fd-summary-job-part">
+                  {'· '}
+                  <time
+                    className="fd-summary-job-text"
+                    dateTime={job.time.at}
+                    title={job.time.title}
+                  >
+                    {job.time.text}
+                  </time>
                 </span>
-                <span>{' · '}</span>
-                <time dateTime={job.time.at} title={job.time.title}>
-                  {job.time.text}
-                </time>
               </>
             ),
           })}

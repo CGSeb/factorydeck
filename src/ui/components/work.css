@@ -362,15 +362,16 @@
 }
 
 .fd-summary-jobs a {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.3em;
   overflow-wrap: normal;
+  text-decoration: none;
 }
 
-.fd-summary-jobs time {
+.fd-summary-job-part {
   white-space: nowrap;
+}
+
+.fd-summary-job-text {
+  text-decoration: underline;
 }
 
 .fd-summary-blockers li[data-muted],
