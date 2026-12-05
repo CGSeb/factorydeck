@@ -66,6 +66,7 @@ export const EditAndSave: Story = {
       milestone: '2.1',
       maxRunning: 2,
       runnerLabels: ['Linux', 'gpu'],
+      priorityLabels: [],
     });
     await expect(canvas.getByLabelText('Runner labels')).toHaveValue(
       'gpu, linux',

@@ -5,6 +5,7 @@ export const DEFAULT_AUTOMATION = {
     milestone: null,
     maxRunning: null,
     runnerLabels: [],
+    priorityLabels: [],
     parallelWorkers: null,
     waitingFor: { agent: 'claude-code', labels: [], project: false },
   },

@@ -1,5 +1,6 @@
 import { type FormEvent, type RefObject, useRef, useState } from 'react';
 import { MAX_RUNNING_ERROR } from '../team/project-types.ts';
+import { priorityLabels } from '../team/priority-labels.ts';
 import { useSavedFlag } from './project-settings-form.ts';
 import type {
   AutomationField,
@@ -7,20 +8,18 @@ import type {
   SaveAutomation,
   SaveAutomationOutcome,
 } from './automation-api.ts';
-import type {
-  ListedProject,
-  ProjectAutomation,
-  ProjectMilestone,
-} from './projects-api.ts';
+import type { ListedProject, ProjectAutomation } from './projects-api.ts';
 import { noLongerThere } from './projects-view.ts';
 
 export const AUTOMATION = 'Automation';
 export const SAVE_AUTOMATION = 'Save automation';
-export const ANY_MILESTONE = 'Any milestone';
 export const BUILD_FEATURES = 'Build ready features automatically';
 export const FIX_BUGS = 'Fix ready bugs automatically';
 export const MILESTONE_LABEL = 'Only this milestone';
 export const MILESTONE_HINT = 'Bugs are fixed whatever their milestone.';
+export const PRIORITY_LABEL = 'Priority labels';
+export const PRIORITY_HINT =
+  'Highest priority first, separated by commas. Ready issues with one of these labels are queued first, the others after them by title.';
 export const JOBS_LABEL = 'Jobs at once';
 export const LABELS_LABEL = 'Runner labels';
 export const LABELS_HINT =
@@ -30,7 +29,6 @@ export const NO_RUNNER =
 export const LEAVE_AUTOMATION = 'Leave without saving the automation?';
 export const AUTOMATION_LOST = 'Your changes to the automation are lost.';
 
-const DEFAULT_JOBS = 3;
 const MAX_JOBS = 32;
 
 export interface AutomationValues {
@@ -39,6 +37,7 @@ export interface AutomationValues {
   milestone: string;
   maxRunning: string;
   runnerLabels: string;
+  priorityLabels: string;
 }
 
 export type AutomationEdits = Partial<AutomationValues>;
@@ -47,17 +46,13 @@ export type AutomationErrors = Partial<
   Record<AutomationField | 'form', string>
 >;
 
-export interface MilestoneOption {
-  value: string;
-  label: string;
-}
-
 const FIELDS: readonly (keyof AutomationValues)[] = [
   'autoBuild',
   'autoFix',
   'milestone',
   'maxRunning',
   'runnerLabels',
+  'priorityLabels',
 ];
 
 export function valuesOf(automation: ProjectAutomation): AutomationValues {
@@ -68,6 +63,7 @@ export function valuesOf(automation: ProjectAutomation): AutomationValues {
     maxRunning:
       automation.maxRunning === null ? '' : String(automation.maxRunning),
     runnerLabels: automation.runnerLabels.join(', '),
+    priorityLabels: automation.priorityLabels.join(', '),
   };
 }
 
@@ -118,6 +114,12 @@ function fieldChanged(
       automation.runnerLabels,
     );
   }
+  if (field === 'priorityLabels') {
+    return !sameLabels(
+      priorityLabels([values.priorityLabels]),
+      automation.priorityLabels,
+    );
+  }
   return values[field] !== automation[field];
 }
 
@@ -141,40 +143,8 @@ export function settingsOf(
     milestone: values.milestone === '' ? null : values.milestone,
     maxRunning: jobs,
     runnerLabels: labelPieces(values.runnerLabels),
+    priorityLabels: priorityLabels([values.priorityLabels]),
   };
-}
-
-export function milestoneOptions(
-  saved: string | null,
-  milestones: readonly ProjectMilestone[],
-  selected = '',
-): MilestoneOption[] {
-  const missing = [
-    ...new Set([saved ?? '', selected].filter((title) => title !== '')),
-  ]
-    .filter((title) => !milestones.some((m) => m.title === title))
-    .map((title) => ({ value: title, label: `${title} (not found)` }));
-  return [
-    { value: '', label: ANY_MILESTONE },
-    ...missing,
-    ...milestones.map(({ title, state }) => ({
-      value: title,
-      label: state === 'closed' ? `${title} · closed` : title,
-    })),
-  ];
-}
-
-export function jobsHint(parallelWorkers: number | null): string {
-  return parallelWorkers === null
-    ? `Default: ${String(DEFAULT_JOBS)}`
-    : `Default: ${String(parallelWorkers)}, from build.parallel_workers`;
-}
-
-export function showsNoRunner(automation: ProjectAutomation): boolean {
-  return (
-    (automation.autoBuild || automation.autoFix) &&
-    automation.waitingFor !== null
-  );
 }
 
 export function keptAutomationEdits(

@@ -30,7 +30,8 @@ function isAutomationField(value: unknown): value is AutomationField {
     value === 'autoFix' ||
     value === 'milestone' ||
     value === 'maxRunning' ||
-    value === 'runnerLabels'
+    value === 'runnerLabels' ||
+    value === 'priorityLabels'
   );
 }
 

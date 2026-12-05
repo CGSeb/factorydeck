@@ -185,6 +185,7 @@ describe('project automation', () => {
       autoMilestone: null,
       maxRunning: null,
       runnerLabels: [],
+      priorityLabels: [],
     });
   });
 
@@ -202,6 +203,10 @@ describe('project automation', () => {
     expect(await refusal(change({ maxRunning: 1 }))).toBe('accepted');
     expect(await refusal(change({ runnerLabels: labels(21) }))).toBe(CHECK);
     expect(await refusal(change({ runnerLabels: labels(20) }))).toBe(
+      'accepted',
+    );
+    expect(await refusal(change({ priorityLabels: labels(11) }))).toBe(CHECK);
+    expect(await refusal(change({ priorityLabels: labels(10) }))).toBe(
       'accepted',
     );
     expect(await refusal(change({ autoBuild: true, autoFix: true }))).toBe(

@@ -2,6 +2,7 @@ import type {
   SaveAutomation,
   SaveAutomationOutcome,
 } from './automation-api.ts';
+import { priorityLabels } from '../team/priority-labels.ts';
 import { someMilestones } from './automation-fixtures.ts';
 import { githubWithToken } from './git-host-token-fixtures.ts';
 import type {
@@ -61,6 +62,7 @@ export function automationServer(start: ListedProject): {
         runnerLabels: [
           ...new Set(settings.runnerLabels.map((label) => label.toLowerCase())),
         ].toSorted(),
+        priorityLabels: priorityLabels(settings.priorityLabels),
       };
       current = { ...current, automation };
       return Promise.resolve({ status: 'saved', automation });

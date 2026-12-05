@@ -17,6 +17,7 @@ export interface AutomationSettings {
   milestone: string | null;
   maxRunning: number | null;
   runnerLabels: string[];
+  priorityLabels: string[];
 }
 
 export type AutomationField = keyof AutomationSettings;
@@ -104,6 +105,8 @@ export const BOOLEAN_ERROR = 'Must be true or false';
 export const MILESTONE_ERROR = 'Milestone must be text of 1 to 200 characters';
 export const MAX_RUNNING_ERROR =
   'Jobs at once must be a whole number from 1 to 32';
+export const PRIORITY_LABELS_ERROR =
+  'Priority labels must be at most 10 labels of 1 to 50 characters';
 
 export const NOT_A_REMOTE = 'Not a git remote';
 export const NAME_TYPE_ERROR = 'Name must be text';
