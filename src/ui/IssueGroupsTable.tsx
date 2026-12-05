@@ -1,10 +1,6 @@
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import type {
-  FeatureList,
-  FeatureRow,
-  FeatureUsage,
-} from '../features/types.ts';
+import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { AssigneeList } from './components/AssigneeList.tsx';
 import {
@@ -12,7 +8,6 @@ import {
   type GroupMarker,
   GroupHeaderRow,
   NUMERIC_CELL,
-  TotalRow,
 } from './components/DataTable.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { SplitBar } from './components/SplitBar.tsx';
@@ -28,11 +23,18 @@ import {
   neverWorkedOn,
   rowRoleColors,
 } from './features-list.ts';
-import { MISSING, formatCount } from './format.ts';
+import {
+  MISSING,
+  formatActivity,
+  formatCount,
+  formatDateTimeWithYear,
+} from './format.ts';
 import { useGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { IssueRowBadges } from './IssueRowBadges.tsx';
+import { IssueTableOtherRows } from './IssueTableOtherRows.tsx';
 import type { SkillFilters } from './skills-api.ts';
+import { useNow } from './use-now.ts';
 import './features-page.css';
 
 const OTHER_MARKERS: Record<'closed' | 'unknown', string> = {
@@ -124,8 +126,29 @@ function IssueTableHead({
         <th scope="col" className={NUMERIC_CELL}>
           Tokens
         </th>
+        <th scope="col">Last activity</th>
       </tr>
     </thead>
+  );
+}
+
+function LastActivityCell({
+  at,
+  now,
+}: {
+  at: string | null;
+  now: Date;
+}): ReactElement {
+  return (
+    <td className="fd-last-activity">
+      {at === null ? (
+        MISSING
+      ) : (
+        <time dateTime={at} title={formatDateTimeWithYear(at)}>
+          {formatActivity(at, now)}
+        </time>
+      )}
+    </td>
   );
 }
 
@@ -134,11 +157,13 @@ function IssueRow({
   filters,
   roleColors,
   projectColor,
+  now,
 }: {
   row: FeatureRow;
   filters: SkillFilters;
   roleColors: Map<string, string>;
   projectColor: string | undefined;
+  now: Date;
 }): ReactElement {
   const rounds = row.outcome?.report?.rounds ?? null;
   return (
@@ -178,69 +203,8 @@ function IssueRow({
       <td className={NUMERIC_CELL}>
         <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
       </td>
+      <LastActivityCell at={row.allTime.lastAt} now={now} />
     </tr>
-  );
-}
-
-function UsageCells({
-  usage,
-  unknownPriceCalls,
-  blanks,
-  strong,
-}: {
-  usage: Pick<FeatureUsage, 'sessions' | 'tokenCounts' | 'costUsd'>;
-  unknownPriceCalls: number;
-  blanks: number;
-  strong: boolean;
-}): ReactElement {
-  return (
-    <>
-      <td colSpan={blanks} />
-      <td className={NUMERIC_CELL}>{formatCount(usage.sessions)}</td>
-      <td colSpan={2} />
-      <td className={NUMERIC_CELL}>
-        <TokenAmount
-          counts={usage.tokenCounts}
-          costUsd={usage.costUsd}
-          unknownPriceCalls={unknownPriceCalls}
-          size={strong ? 'strong' : 'inline'}
-        />
-      </td>
-    </>
-  );
-}
-
-function OtherRows({
-  list,
-  blanks,
-}: {
-  list: FeatureList;
-  blanks: number;
-}): ReactElement {
-  const { noWorkItem, totals } = list;
-  return (
-    <tbody>
-      {noWorkItem !== null && (
-        <tr>
-          <th scope="row">No work item</th>
-          <UsageCells
-            usage={noWorkItem}
-            unknownPriceCalls={0}
-            blanks={blanks}
-            strong={false}
-          />
-        </tr>
-      )}
-      <TotalRow>
-        <th scope="row">Total</th>
-        <UsageCells
-          usage={totals}
-          unknownPriceCalls={totals.unknownPriceCalls}
-          blanks={blanks}
-          strong
-        />
-      </TotalRow>
-    </tbody>
   );
 }
 
@@ -251,6 +215,7 @@ export interface IssueGroupsTableProps {
   stage: StageGroup | null;
   kind?: IssueKind | null;
   milestone?: string | null;
+  now?: Date;
 }
 
 export function IssueGroupsTable({
@@ -260,11 +225,13 @@ export function IssueGroupsTable({
   stage,
   kind = null,
   milestone = null,
+  now: fixedNow,
 }: IssueGroupsTableProps): ReactElement {
+  const now = useNow(fixedNow);
   const showProject = filters.project === undefined;
   const projects = projectColors(list.projects.map(({ project }) => project));
   const roleColors = rowRoleColors(list.rows);
-  const columns = showProject ? 7 : 6;
+  const columns = showProject ? 8 : 7;
   const foldOf = useGroupFolds(ISSUE_GROUP_FOLDS, stage);
   return (
     <DataTable label="Issues">
@@ -288,6 +255,7 @@ export function IssueGroupsTable({
                     row={row}
                     filters={filters}
                     roleColors={roleColors}
+                    now={now}
                     projectColor={
                       showProject
                         ? (projects.get(row.project) ?? 'var(--fd-muted)')
@@ -299,7 +267,7 @@ export function IssueGroupsTable({
           );
         })}
         {stage === null && kind === null && milestone === null && (
-          <OtherRows list={list} blanks={showProject ? 2 : 1} />
+          <IssueTableOtherRows list={list} blanks={showProject ? 2 : 1} />
         )}
       </table>
     </DataTable>

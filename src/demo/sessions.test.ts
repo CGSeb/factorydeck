@@ -111,7 +111,7 @@ describe('demo sessions read from the logs', () => {
         timeZone: 'UTC',
         now: NOW,
       });
-      expect(today.totals.apiCalls).toBe(3 + CODEX_BUILD_CALLS);
+      expect(today.totals.apiCalls).toBe(4 + CODEX_BUILD_CALLS);
     });
 
     it('cover roles, work items, a project override and a branch rule with the demo project rules', async () => {
@@ -305,6 +305,8 @@ describe('demo sessions with the git host collected', () => {
       query,
       { config, state: { inactiveAfterMinutes: 30, now: NOW } },
     );
+    const recent = list.rows.find((row) => row.number === 13);
+    expect(recent?.allTime.lastAt).toBe(NOW.toISOString());
     expect(detail?.orchestration?.threads).toBe(1);
     expect(detail?.sessions.map((row) => row.id)).toContain('demo-app-queue');
   });

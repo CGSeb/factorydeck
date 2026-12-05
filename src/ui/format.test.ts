@@ -7,6 +7,7 @@ import {
   formatCost,
   formatCount,
   formatDateTime,
+  formatDateTimeWithYear,
   formatDuration,
   formatTokens,
   formatWorkItem,
@@ -98,6 +99,17 @@ describe('formatDateTime', () => {
       '7 Jan, 09:05',
     );
     expect(formatDateTime(null)).toBe('—');
+  });
+});
+
+describe('formatDateTimeWithYear', () => {
+  it('shows the local day, month, year and time', () => {
+    expect(
+      formatDateTimeWithYear(new Date(2026, 10, 22, 17, 33).toISOString()),
+    ).toBe('22 Nov 2026, 17:33');
+    expect(
+      formatDateTimeWithYear(new Date(2025, 0, 3, 8, 5).toISOString()),
+    ).toBe('3 Jan 2025, 08:05');
   });
 });
 

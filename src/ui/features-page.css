@@ -27,7 +27,11 @@
 }
 
 .fd-features-table {
-  min-width: 820px;
+  min-width: 920px;
+}
+
+.fd-features-table .fd-last-activity {
+  white-space: nowrap;
 }
 
 .fd-features-table tbody th[scope='row'] {
