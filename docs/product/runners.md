@@ -491,7 +491,7 @@ The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and
 
 Answers `{ "status": "ok", "refreshSeconds": <n>, "jobs": [...], "queue": { "queued": <n>, "oldestQueuedAt": <time or null> }, "counts": { "all", "queued", "running", "ended" } }`.
 
-- `jobs`: the 200 most recently queued jobs that match `project` and `state`, by `queued_at` then id, latest first.
+- `jobs`: every queued and running job and the 200 most recently ended ones (finished, failed or cancelled) that match `project` and `state`: the running jobs first, by the start of their latest run, latest first; then the queued ones, by `queued_at`, oldest first; then the ended ones, by `finished_at`, latest first. Ties go to the highest id. With `state`, only the jobs of that state, the 200 limit applying to `ended` only.
 - `project` follows the project select: missing or empty means every project; an unknown slug lists none, with every count at 0.
 - `state` is `queued`, `running` or `ended`, in lower case; missing or empty means all; another value answers `400` `{ "error": "Unknown state" }`. When it is repeated, its first value counts.
 - `queue` counts the queued jobs of the selected projects and gives the oldest `queued_at`, whatever `state`. `counts` counts every job of the selected projects by state, whatever `state` and beyond the 200 listed.

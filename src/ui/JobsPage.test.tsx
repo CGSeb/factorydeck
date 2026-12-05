@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobsView, LoadJobs } from './jobs-api.ts';
@@ -62,7 +62,7 @@ describe('JobsPage refresh', () => {
     expect(calls()).toBe(2);
   });
 
-  it('reloads every 5 seconds while a job is running, whatever the pill', async () => {
+  it('reloads every 5 seconds while a job is running, whatever the state', async () => {
     const view = { ...countsOf([runningJob]), jobs: [] };
     const { load, calls } = sequence([view]);
     show(load);
@@ -103,7 +103,7 @@ describe('JobsPage refresh', () => {
     expect(screen.queryByText(/Database unreachable/)).toBeNull();
   });
 
-  it('says the database is unreachable when another pill loads while it is down', async () => {
+  it('says the database is unreachable when another state loads while it is down', async () => {
     const { load } = sequence([
       countsOf([queuedJob]),
       { status: 'unreachable', refreshSeconds: 10 },
@@ -114,7 +114,9 @@ describe('JobsPage refresh', () => {
       screen.getByRole('link', { name: 'Build Export the board as CSV (#41)' }),
     ).toBeTruthy();
     await act(async () => {
-      screen.getByRole('button', { name: /^Ended/ }).click();
+      within(screen.getByRole('group', { name: 'States' }))
+        .getByRole('button', { name: /^Ended/ })
+        .click();
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByText(/Database unreachable/)).toBeTruthy();

@@ -1,13 +1,20 @@
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
+import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import { AgentTag } from './components/AgentTag.tsx';
-import { DataTable } from './components/DataTable.tsx';
+import { DataTable, GroupHeaderRow } from './components/DataTable.tsx';
 import { pillStyle } from './components/label-styles.ts';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { MISSING } from './format.ts';
-import type { Job } from './jobs-api.ts';
+import { useGroupFolds } from './group-folds.ts';
+import type { Job, JobCounts, JobFilter } from './jobs-api.ts';
 import {
   JOBS_TITLE,
+  JOB_GROUP_FOLDS,
+  JOB_GROUP_LABELS,
+  JOB_GROUP_MARKERS,
+  LIMIT_LINE,
+  jobGroups,
   jobPath,
   noteOf,
   stateBadge,
@@ -110,46 +117,87 @@ function JobRow({
   );
 }
 
-export function JobsTable({
-  jobs,
-  project,
-  projectColor,
-  now,
+function JobsTableHead({
+  showProject,
 }: {
+  showProject: boolean;
+}): ReactElement {
+  return (
+    <thead>
+      <tr>
+        <th scope="col">Issue</th>
+        {showProject && <th scope="col">Project</th>}
+        <th scope="col">State</th>
+        <th scope="col">Agent</th>
+        <th scope="col">Runner</th>
+        <th scope="col">Started by</th>
+        <th scope="col">When</th>
+      </tr>
+    </thead>
+  );
+}
+
+export interface JobsTableProps {
   jobs: readonly Job[];
+  counts: JobCounts;
+  selected: JobFilter | null;
   project: string | undefined;
   projectColor?: ((project: string) => string) | undefined;
   now: Date;
-}): ReactElement {
+}
+
+export function JobsTable({
+  jobs,
+  counts,
+  selected,
+  project,
+  projectColor,
+  now,
+}: JobsTableProps): ReactElement {
+  const foldOf = useGroupFolds(JOB_GROUP_FOLDS, selected);
+  const groups = jobGroups(jobs, selected);
+  const columns = projectColor === undefined ? 6 : 7;
+  const capped = groups.some(
+    ({ group, jobs: rows }) =>
+      group === 'ended' &&
+      rows.length >= JOB_LIST_LIMIT &&
+      foldOf(group).expanded,
+  );
   return (
-    <DataTable label={JOBS_TITLE}>
-      <table
-        className="fd-features-table fd-jobs-table"
-        aria-label={JOBS_TITLE}
-      >
-        <thead>
-          <tr>
-            <th scope="col">Issue</th>
-            {projectColor !== undefined && <th scope="col">Project</th>}
-            <th scope="col">State</th>
-            <th scope="col">Agent</th>
-            <th scope="col">Runner</th>
-            <th scope="col">Started by</th>
-            <th scope="col">When</th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.map((job) => (
-            <JobRow
-              key={job.id}
-              job={job}
-              project={project}
-              projectColor={projectColor}
-              now={now}
-            />
-          ))}
-        </tbody>
-      </table>
-    </DataTable>
+    <>
+      <DataTable label={JOBS_TITLE}>
+        <table
+          className="fd-features-table fd-jobs-table"
+          aria-label={JOBS_TITLE}
+        >
+          <JobsTableHead showProject={projectColor !== undefined} />
+          {groups.map(({ group, jobs: rows }) => {
+            const fold = foldOf(group);
+            return (
+              <tbody key={group}>
+                <GroupHeaderRow
+                  name={JOB_GROUP_LABELS[group]}
+                  count={counts[group]}
+                  colSpan={columns}
+                  marker={JOB_GROUP_MARKERS[group]}
+                  {...fold}
+                />
+                {fold.expanded &&
+                  rows.map((job) => (
+                    <JobRow
+                      key={job.id}
+                      job={job}
+                      project={project}
+                      projectColor={projectColor}
+                      now={now}
+                    />
+                  ))}
+              </tbody>
+            );
+          })}
+        </table>
+      </DataTable>
+      {capped && <p className="fd-jobs-limit">{LIMIT_LINE}</p>}
+    </>
   );
 }

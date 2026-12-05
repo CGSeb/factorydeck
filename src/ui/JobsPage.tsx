@@ -1,7 +1,6 @@
 import { type ReactElement, useRef } from 'react';
 import { Route, useSearchParams } from 'react-router';
-import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
-import { FilterPills } from './components/FilterPills.tsx';
+import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { projectColors } from './design/palette.ts';
@@ -14,17 +13,14 @@ import {
   stateOf,
 } from './jobs-api.ts';
 import {
-  ALL_STATES,
   JOBS_TITLE,
-  LIMIT_LINE,
   NO_JOB,
   NO_JOB_HINT,
   NO_JOB_IN_STATE,
-  type StateChoice,
   jobsRefreshSeconds,
   jobsSummary,
   queueLine,
-  stateOptions,
+  stripItems,
 } from './jobs-view.ts';
 import { JobsTable } from './JobsTable.tsx';
 import { useProjectOptions } from './layout-outlet.ts';
@@ -56,7 +52,9 @@ function useJobsQuery(): [JobsQuery, (state: JobFilter | undefined) => void] {
   ];
 }
 
-function useJobs(query: JobsQuery, load: LoadJobs): JobsView | undefined {
+type ShownJobs = JobsView & { query: JobsQuery };
+
+function useJobs(query: JobsQuery, load: LoadJobs): ShownJobs | undefined {
   const shown = useRef<string>(undefined);
   const key = JSON.stringify(query);
   const view = useRefreshing(
@@ -68,7 +66,7 @@ function useJobs(query: JobsQuery, load: LoadJobs): JobsView | undefined {
         return undefined;
       }
       shown.current = next.status === 'ok' ? key : undefined;
-      return { ...next, refreshSeconds: jobsRefreshSeconds(next) };
+      return { ...next, refreshSeconds: jobsRefreshSeconds(next), query };
     },
     'jobs',
   );
@@ -92,12 +90,10 @@ function QueueLine({
 
 function JobsContent({
   view,
-  project,
   now,
   colorOf,
 }: {
-  view: JobsView | undefined;
-  project: string | undefined;
+  view: ShownJobs | undefined;
   now: Date;
   colorOf: (jobs: JobsView & { status: 'ok' }) => (slug: string) => string;
 }): ReactElement {
@@ -114,18 +110,16 @@ function JobsContent({
     );
   }
   if (view.jobs.length === 0) return <StatusLine>{NO_JOB_IN_STATE}</StatusLine>;
+  const { project, state } = view.query;
   return (
-    <>
-      <JobsTable
-        jobs={view.jobs}
-        project={project}
-        projectColor={project === undefined ? colorOf(view) : undefined}
-        now={now}
-      />
-      {view.jobs.length >= JOB_LIST_LIMIT && (
-        <p className="fd-jobs-limit">{LIMIT_LINE}</p>
-      )}
-    </>
+    <JobsTable
+      jobs={view.jobs}
+      counts={view.counts}
+      selected={state ?? null}
+      project={project}
+      projectColor={project === undefined ? colorOf(view) : undefined}
+      now={now}
+    />
   );
 }
 
@@ -151,24 +145,17 @@ export function JobsPage({
         title={JOBS_TITLE}
         {...(counts === undefined ? {} : { summary: jobsSummary(counts) })}
         pending={counts === undefined}
-        controls={
-          <FilterPills<StateChoice>
-            label="State"
-            options={stateOptions(counts)}
-            value={query.state ?? ALL_STATES}
-            onChange={(choice) => {
-              setState(choice === ALL_STATES ? undefined : choice);
-            }}
-          />
-        }
+      />
+      <GroupStrip
+        label="States"
+        items={stripItems(counts)}
+        value={query.state ?? null}
+        onChange={(group) => {
+          setState(group ?? undefined);
+        }}
       />
       <QueueLine view={view} now={now} />
-      <JobsContent
-        view={view}
-        project={query.project}
-        now={now}
-        colorOf={colorOf}
-      />
+      <JobsContent view={view} now={now} colorOf={colorOf} />
     </div>
   );
 }

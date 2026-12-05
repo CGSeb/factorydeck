@@ -31,20 +31,30 @@ Each project's dispatch runs in one transaction that first locks the project, so
 
 The header reads `Jobs` with the summary `<q> queued · <r> running`, where `<q>` and `<r>` count every queued and running job of the selected projects. The page has no period pills: it shows every job, whatever its age. It follows the [project select](navigation.md#project-select): `All projects` lists the jobs of every project, one project its own, and an unknown project none.
 
-## State pills
+## State strip
 
-Under the header, the pills `All`, `Queued`, `Running` and `Ended` each show how many jobs of the selected projects are in that state (`Ended` counts the finished, failed and cancelled ones). They count every job, beyond the 200 the table lists, and do not depend on the chosen pill.
+Under the header, the [group strip](navigation.md#grouped-lists) shows `Queued`, `Running` and `Ended`, in three equal columns at every width, each with the marker of its [group](#the-table) and how many jobs of the selected projects are in that state (`Ended` counts the finished, failed and cancelled ones). It has no token line. The counts are every job, beyond the 200 ended ones the table lists, and do not depend on the selected state. The strip shows from the first paint, without counts until the first answer (and while the database does not answer at first), and with zeros when there is no job yet.
 
-- The choice is the `state` URL parameter: `queued`, `running` or `ended`; `All` removes it. A link or a reload keeps it, and choosing a project keeps it too.
-- An empty `state`, an unknown value or another letter case (`?state=Running`) reads as `All`: `All` is pressed and the page lists every job, and the address is left as it is.
+- Selecting a state shows only its group, open, and sets the `state` URL parameter: `queued`, `running` or `ended`. Selecting it again removes it, and every group shows again. A link or a reload keeps it, and choosing a project keeps it too.
+- An empty `state`, an unknown value or another letter case (`?state=Running`) selects none: the page lists every group, and the address is left as it is. When `state` is repeated, its first value counts.
 
 ## Queue line
 
-Between the pills and the table, while at least one job of the selected projects is queued, a line reads `<q> queued · oldest waiting <duration>` (`3 queued · oldest waiting 12 min`): how long the oldest queued job has waited, whatever the chosen pill. The line keeps its height when nothing is queued, so the table never moves when it appears or goes.
+Between the strip and the table, while at least one job of the selected projects is queued, a line reads `<q> queued · oldest waiting <duration>` (`3 queued · oldest waiting 12 min`): how long the oldest queued job has waited, whatever the selected state. The line keeps its height when nothing is queued, so the table never moves when it appears or goes.
 
 ## The table
 
-The table lists the 200 most recently queued jobs of the selected projects and state, latest first; it scrolls inside its box on a narrow screen. Its columns:
+The table lists every queued and running job of the selected projects and the 200 most recently ended ones, under group header rows in this order, each with its marker and count; a group with no job is left out:
+
+- `Running` (the blue marker of the `Working` stage): the running jobs, `Cancelling…` ones included, by the start of their latest run, latest first.
+- `Queued` (the grey marker of the `Ready` stage): the queued jobs, by queue time, oldest first.
+- `Ended` (a muted dot): the finished, failed and cancelled jobs, by end time, latest first.
+
+Ties go to the highest job id. Each header's count is every job of the selected projects in that state, as on the strip: the `Ended` header counts every ended job, beyond the 200 listed.
+
+The groups fold and open under the [shared rule](navigation.md#grouped-lists): `Ended` starts folded, even when it is the only group, and `Running` and `Queued` start open. Pressing a header row folds or opens its group, and the choice is remembered in the browser under `factorydeck.jobs.groups`. With a state selected, only its group shows, open, with a plain header.
+
+The table scrolls inside its box on a narrow screen. Its columns:
 
 - `Issue`: what the job does, then `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected: `Build <title> (#<n>)` for a `build` job, `Fix <title> (#<n>)` for `fix`, `Answer and fix <title> (#<n>)` for `answer` when the job's [`issueKind`](runners.md#the-routes) is `bug` and `Answer and build <title> (#<n>)` otherwise, `Changes on #<p> for <title> (#<n>)` for `changes`, where `<p>` is the job's `pullRequest` (`Build #<n>`, `Changes on #<p> for #<n>`… without a title). The whole text is one link to `/jobs/<id>`, [the job's page](#the-job-page), and wraps when long. Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
   - for a running job, the last action its agent reported, nothing before its first one;
@@ -67,17 +77,17 @@ The table lists the 200 most recently queued jobs of the selected projects and s
 
 Durations read `12 s`, `4 min`, `1 h 20 min` (`1 h 05 min`), `2 d 3 h`; relative times `just now`, `12 min ago`, `3 h ago`, `2 d ago`.
 
-When the table holds 200 jobs, a muted line under it reads `Showing the 200 most recently queued jobs.`
+When the `Ended` group holds 200 jobs and is open, a muted line under the table reads `Showing the 200 most recently ended jobs.`
 
 ## Empty, loading and errors
 
 - With no job in the selected projects (an unknown project included): `No job yet.` and `Open an issue and choose Build, or press Build on a Ready card of the overview.`
 - With jobs, but none in the chosen state: `No job in this state.`
-- Before the first answer: `Loading…`, with the header's summary line kept at its height and the pills without counts. `Database unreachable. Try again in a moment.` when the database does not answer at first (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
+- Before the first answer: `Loading…`, with the header's summary line kept at its height and the strip without counts. `Database unreachable. Try again in a moment.` when the database does not answer at first (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
 
 ## Refresh
 
-The list reloads every 5 seconds while a job of the selected projects is queued or running, whatever pill is chosen, else every `refreshSeconds` (see [Refresh](navigation.md#refresh)). While it reloads, after a pill or a project change too, the rows, the pills and their counts stay on screen until the new answer arrives. A failed reload, or a database that stops answering once rows are shown, keeps the last rows on screen.
+The list reloads every 5 seconds while a job of the selected projects is queued or running, whatever state is selected, else every `refreshSeconds` (see [Refresh](navigation.md#refresh)). While it reloads, after a state or a project change too, the groups, their rows and the strip's counts stay on screen until the new answer arrives; folding a group moves nothing above it. A failed reload, or a database that stops answering once rows are shown, keeps the last rows on screen.
 
 ## The job page
 

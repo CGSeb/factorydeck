@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test';
 import {
   JOBS_NOW,
   cancelledJob,
+  countsOf,
   cancellingJob,
   failedJob,
   finishedJob,
@@ -17,17 +18,29 @@ import {
   waitingForProjectJob,
   waitingJob,
 } from './jobs-fixtures.ts';
+import { writeGroupFolds } from './group-folds.ts';
+import { JOB_GROUP_FOLDS } from './jobs-view.ts';
 import { JobsTable } from './JobsTable.tsx';
 
 const meta = {
   component: JobsTable,
-  args: { jobs: someJobs, project: 'example-app', now: JOBS_NOW },
+  args: {
+    jobs: someJobs,
+    counts: countsOf(someJobs).counts,
+    selected: null,
+    project: 'example-app',
+    now: JOBS_NOW,
+  },
+  render: (args) => <JobsTable {...args} counts={countsOf(args.jobs).counts} />,
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/jobs?project=example-app']}>
-        <Story />
-      </MemoryRouter>
-    ),
+    (Story) => {
+      writeGroupFolds(JOB_GROUP_FOLDS, { ended: 'open' });
+      return (
+        <MemoryRouter initialEntries={['/jobs?project=example-app']}>
+          <Story />
+        </MemoryRouter>
+      );
+    },
   ],
 } satisfies Meta<typeof JobsTable>;
 
@@ -35,8 +48,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const JOB_ROWS = 'tbody tr:not(.fd-table-group)';
+
 function cells(canvasElement: HTMLElement): string[] {
-  const row = canvasElement.querySelectorAll('tbody tr')[0];
+  const row = canvasElement.querySelectorAll(JOB_ROWS)[0];
   return [...(row?.children ?? [])].map((cell) => cell.textContent);
 }
 
@@ -46,15 +61,15 @@ function when(canvasElement: HTMLElement): HTMLElement | null {
 
 export const EveryState: Story = {
   play: async ({ canvasElement }) => {
-    const states = [...canvasElement.querySelectorAll('tbody tr')].map(
+    const states = [...canvasElement.querySelectorAll(JOB_ROWS)].map(
       (row) => row.querySelector('[data-tone]')?.textContent,
     );
     await expect(states).toEqual([
-      'Queued',
-      'Queued',
       'Running',
       'Cancelling…',
       'Running',
+      'Queued',
+      'Queued',
       'Finished',
       'Cancelled',
       'Failed',

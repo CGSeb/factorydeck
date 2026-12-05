@@ -6,7 +6,8 @@ import type { Transaction } from '../ingest/store.ts';
 import { kindOf } from '../git-host/kind.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
-import { jobDetail, listJobs, oneJob } from './job-read.ts';
+import { listJobs } from './job-list.ts';
+import { jobDetail, oneJob } from './job-read.ts';
 import { runEvents } from './run-events-read.ts';
 import {
   ENDED_STATES,

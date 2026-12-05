@@ -22,7 +22,8 @@ import {
   noteOf,
   queueLine,
   stateBadge,
-  stateOptions,
+  jobGroups,
+  stripItems,
   waitingText,
   whenText,
   whenTooltip,
@@ -36,23 +37,74 @@ describe('jobsSummary', () => {
   });
 });
 
-describe('stateOptions', () => {
-  it('gives each pill its count', () => {
-    expect(stateOptions({ all: 9, queued: 3, running: 1, ended: 5 })).toEqual([
-      { value: 'all', label: 'All', count: 9 },
-      { value: 'queued', label: 'Queued', count: 3 },
-      { value: 'running', label: 'Running', count: 1 },
-      { value: 'ended', label: 'Ended', count: 5 },
+describe('stripItems', () => {
+  it('gives Queued, Running and Ended their markers and counts', () => {
+    expect(stripItems({ all: 9, queued: 3, running: 1, ended: 5 })).toEqual([
+      {
+        group: 'queued',
+        label: 'Queued',
+        marker: { stage: 'ready' },
+        count: 3,
+      },
+      {
+        group: 'running',
+        label: 'Running',
+        marker: { stage: 'working' },
+        count: 1,
+      },
+      {
+        group: 'ended',
+        label: 'Ended',
+        marker: { color: 'var(--fd-muted)' },
+        count: 5,
+      },
     ]);
   });
 
   it('has no counts before the first answer', () => {
-    expect(stateOptions(undefined).map(({ label }) => label)).toEqual([
-      'All',
-      'Queued',
-      'Running',
-      'Ended',
+    expect(stripItems(undefined).map((item) => 'count' in item)).toEqual([
+      false,
+      false,
+      false,
     ]);
+  });
+});
+
+describe('jobGroups', () => {
+  const jobs = [
+    runningJob,
+    cancellingJob,
+    queuedJob,
+    finishedJob,
+    failedJob,
+    cancelledJob,
+  ];
+
+  it('puts Running, then Queued, then Ended, keeping the order inside each', () => {
+    expect(
+      jobGroups(jobs, null).map(({ group, jobs: rows }) => [
+        group,
+        rows.map(({ id }) => id),
+      ]),
+    ).toEqual([
+      ['running', [runningJob.id, cancellingJob.id]],
+      ['queued', [queuedJob.id]],
+      ['ended', [finishedJob.id, failedJob.id, cancelledJob.id]],
+    ]);
+  });
+
+  it('leaves out an empty group', () => {
+    expect(jobGroups([finishedJob], null).map(({ group }) => group)).toEqual([
+      'ended',
+    ]);
+    expect(jobGroups([], null)).toEqual([]);
+  });
+
+  it('keeps only the selected group', () => {
+    expect(jobGroups(jobs, 'queued')).toEqual([
+      { group: 'queued', jobs: [queuedJob] },
+    ]);
+    expect(jobGroups([finishedJob], 'running')).toEqual([]);
   });
 });
 

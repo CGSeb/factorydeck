@@ -112,6 +112,7 @@ async function addFailedAttempt(
 
 export const VERSIONED_BUG = 49;
 export const MISSING_ISSUE = 77;
+export const QUEUED_ISSUE = 78;
 
 interface IssuePageJob {
   issue: number;
@@ -200,6 +201,23 @@ async function addIssuePageJobs(
   }
 }
 
+async function addQueuedJob(
+  db: Database,
+  projectId: number,
+  now: Date,
+): Promise<void> {
+  const queued = new Date(now.getTime() - 8 * MINUTE);
+  await db.insert(job).values({
+    projectId,
+    issueNumber: QUEUED_ISSUE,
+    agent: 'claude-code',
+    kind: 'build',
+    state: 'queued',
+    createdAt: queued,
+    queuedAt: queued,
+  });
+}
+
 export async function addDemoJobs(db: Database, now: Date): Promise<void> {
   const [found] = await db
     .select({ id: project.id })
@@ -207,6 +225,7 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
     .where(eq(project.slug, EXAMPLE_APP));
   if (found === undefined) return;
   await addIssuePageJobs(db, found.id, now);
+  await addQueuedJob(db, found.id, now);
   let number = 100;
   for (const [index, run] of demoRuns().entries()) {
     const runner = runnerOf(index);

@@ -84,6 +84,8 @@ describe('stateOf', () => {
     ['state=queued', 'queued'],
     ['state=running', 'running'],
     ['state=ended', 'ended'],
+    ['state=ended&state=queued', 'ended'],
+    ['state=&state=queued', undefined],
     ['state=', undefined],
     ['state=Running', undefined],
     ['state=succeeded', undefined],
