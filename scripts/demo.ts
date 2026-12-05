@@ -12,6 +12,7 @@ import {
   FAKE_SECRET_KEY,
   fakeCollection as fakeGitHostCollection,
 } from '../src/demo/fake-git-host-token.ts';
+import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
 import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
 import { writeDemoCodexSessions } from '../src/demo/codex-sessions.ts';
@@ -75,7 +76,10 @@ try {
   const manager = await createDemoManager(db, now);
   console.log(demoSignInLine());
   await recordDemoRemotes(db, projects);
-  if (!values['no-projects']) await addDemoProjects(db, now, projects);
+  if (!values['no-projects']) {
+    await addDemoProjects(db, now, projects);
+    await addDemoJobs(db, now);
+  }
   if (!values['no-factory']) {
     const sent = await pushDemoSessions(
       db,

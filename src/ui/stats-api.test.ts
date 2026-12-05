@@ -3,6 +3,7 @@ import {
   autonomyLoader,
   bugStatsLoader,
   flowLoader,
+  jobStatsLoader,
   qualityLoader,
   waitingLoader,
 } from './stats-api.ts';
@@ -50,12 +51,14 @@ describe('stats loaders', () => {
     await flowLoader(fetchImpl, utc)(filters, null);
     await flowLoader(fetchImpl, utc)(filters);
     await bugStatsLoader(fetchImpl, utc)(filters);
+    await jobStatsLoader(fetchImpl, utc)(filters);
     expect(urls).toEqual([
       '/api/stats/autonomy?period=7d&tz=UTC&project=%2Fwork%2Fapp&kind=bug',
       '/api/stats/quality?period=7d&tz=UTC&project=%2Fwork%2Fapp&kind=feature',
       '/api/stats/flow?period=7d&tz=UTC&project=%2Fwork%2Fapp',
       '/api/stats/flow?period=7d&tz=UTC&project=%2Fwork%2Fapp',
       '/api/stats/bugs?period=7d&tz=UTC&project=%2Fwork%2Fapp',
+      '/api/stats/jobs?period=7d&tz=UTC&project=%2Fwork%2Fapp',
     ]);
   });
 });

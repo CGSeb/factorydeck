@@ -64,3 +64,22 @@ export const SkillsCurrent: Story = {
     );
   },
 };
+
+export const JobsCurrent: Story = {
+  name: 'Jobs current, with a period',
+  parameters: { entry: '/stats/jobs?period=30d&kind=bug' },
+  play: async ({ canvasElement }) => {
+    const nav = within(
+      within(canvasElement).getByRole('navigation', { name: 'Stats views' }),
+    );
+    await expect(
+      nav.getAllByRole('link').map((link) => link.textContent),
+    ).toEqual(['Delivery', 'Skills', 'Jobs']);
+    const jobs = nav.getByRole('link', { name: 'Jobs' });
+    await expect(jobs).toHaveAttribute('aria-current', 'page');
+    await expect(jobs).toHaveAttribute('href', '/stats/jobs?period=30d');
+    await expect(nav.getByRole('link', { name: 'Skills' })).not.toHaveAttribute(
+      'aria-current',
+    );
+  },
+};

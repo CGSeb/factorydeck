@@ -64,6 +64,7 @@ import {
   autonomyLoader,
   bugStatsLoader,
   flowLoader,
+  jobStatsLoader,
   qualityLoader,
   waitingLoader,
 } from './stats-api.ts';
@@ -111,6 +112,7 @@ const loadOccurrences = occurrencesLoader(gate.fetch);
 const loadOutput = outputLoader(gate.fetch);
 const loadFlow = flowLoader(gate.fetch);
 const loadBugStats = bugStatsLoader(gate.fetch);
+const loadJobStats = jobStatsLoader(gate.fetch);
 const loadWaiting = waitingLoader(gate.fetch);
 const loadSidebar = sidebarLoader(gate.fetch);
 const loadAuthState = authStateLoader();
@@ -200,6 +202,7 @@ if (root) {
       loadOutput={loadOutput}
       loadFlow={loadFlow}
       loadBugStats={loadBugStats}
+      loadJobStats={loadJobStats}
       loadWaiting={loadWaiting}
       loadSidebar={loadSidebar}
       loadAuthState={loadAuthState}

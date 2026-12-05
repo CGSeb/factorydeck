@@ -61,17 +61,17 @@ import { SessionsPage } from './SessionsPage.tsx';
 import type { LoadSidebar } from './sidebar-api.ts';
 import type { LoadSkill, LoadSkills } from './skills-api.ts';
 import { SkillPage } from './SkillPage.tsx';
-import { SkillsPage } from './SkillsPage.tsx';
 import type {
   LoadAutonomy,
   LoadBugStats,
   LoadFlow,
+  LoadJobStats,
   LoadQuality,
   LoadWaiting,
 } from './stats-api.ts';
-import { StatsLayout } from './StatsLayout.tsx';
+import { statsRoute } from './StatsLayout.tsx';
 import { MOVED_PAGES } from './moved-pages.ts';
-import { StatsPage } from './StatsPage.tsx';
+
 import { type TeamSources, teamRoute } from './TeamPage.tsx';
 import { type ProjectsSources, projectsRoute } from './ProjectsPage.tsx';
 
@@ -99,6 +99,7 @@ export interface AppProps
   loadOutput: LoadOutput;
   loadFlow: LoadFlow;
   loadBugStats: LoadBugStats;
+  loadJobStats?: LoadJobStats;
   loadWaiting: LoadWaiting;
   loadJobs?: JobsSources['loadJobs'];
   loadJob?: JobSources['loadJob'];
@@ -260,8 +261,7 @@ function issuePageRoute(
 }
 
 function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
-  const { loadSessions, loadSession, loadSkills, loadSkill, loadFeatures } =
-    props;
+  const { loadSessions, loadSession, loadSkill, loadFeatures } = props;
   return (
     <Routes>
       <Route element={<Layout {...props} />}>
@@ -273,13 +273,7 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         {issuePageRoute('feature', props)}
         <Route path="bugs" element={<BugsPage {...props} />} />
         {issuePageRoute('bug', props)}
-        <Route path="stats" element={<StatsLayout />}>
-          <Route index element={<StatsPage {...props} />} />
-          <Route
-            path="skills"
-            element={<SkillsPage loadSkills={loadSkills} />}
-          />
-        </Route>
+        {statsRoute(props)}
         <Route
           path="stats/skills/:name"
           element={<SkillPage loadSkill={loadSkill} />}

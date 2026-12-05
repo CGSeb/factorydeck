@@ -1,0 +1,55 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '../db/client.ts';
+import { gitHostProject } from '../db/schema.ts';
+import { jobStats } from '../stats/jobs.ts';
+import { createTestDatabase, testRemote } from '../test/postgres.ts';
+import { addDemoJobs } from './jobs.ts';
+import { EXAMPLE_APP } from './sessions.ts';
+
+const NOW = new Date('2026-03-12T15:30:00Z');
+
+let db: Database;
+let close: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ db, close } = await createTestDatabase());
+  await db.insert(gitHostProject).values({
+    remote: testRemote(EXAMPLE_APP),
+    gitHost: 'github',
+    syncedFrom: NOW,
+    stageLabels: {
+      ready: 'agent:ready',
+      working: 'agent:working',
+      needs_spec: 'agent:needs-spec',
+      review: 'agent:review',
+      blocked: 'agent:blocked',
+    },
+    autoMerge: true,
+  });
+  await addDemoJobs(db, NOW);
+});
+
+afterAll(async () => {
+  await close();
+});
+
+describe('addDemoJobs', () => {
+  it('gives the last 30 days runs of every outcome, kind and many causes', async () => {
+    const stats = await jobStats(db, {
+      period: '30d',
+      timeZone: 'UTC',
+      now: NOW,
+    });
+    expect(stats.current.succeeded).toBeGreaterThan(5);
+    expect(stats.current.failed).toBeGreaterThan(4);
+    expect(stats.current.cancelled).toBeGreaterThan(0);
+    expect(stats.kinds.map((item) => item.kind)).toEqual([
+      'build',
+      'fix',
+      'answer',
+      'changes',
+    ]);
+    expect(stats.previous).toBeDefined();
+    expect(stats.causes.length).toBeGreaterThanOrEqual(4);
+  });
+});

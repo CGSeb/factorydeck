@@ -3,6 +3,7 @@ import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
 import type { AutonomyQuery } from '../stats/autonomy.ts';
 import type { BugQuery } from '../stats/bugs.ts';
 import type { FlowQuery } from '../stats/flow.ts';
+import type { JobQuery } from '../stats/jobs.ts';
 import type { QualityQuery } from '../stats/quality.ts';
 import type {
   AutonomyResponse,
@@ -11,6 +12,7 @@ import type {
   BugStats,
   FlowResponse,
   FlowStats,
+  JobStats,
   QualityResponse,
   QualityStats,
   WaitingList,
@@ -19,12 +21,14 @@ import type {
 import type { ApiContext } from './api-context.ts';
 import type { FrictionSource } from './friction-routes.ts';
 import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
+import { statsJobsRoutes } from './stats-jobs-routes.ts';
 
 export interface StatsSource extends FrictionSource {
   autonomy: (query: AutonomyQuery) => Promise<AutonomyStats>;
   quality: (query: QualityQuery) => Promise<QualityStats>;
   flow: (query: FlowQuery) => Promise<FlowStats>;
   bugs: (query: BugQuery) => Promise<BugStats>;
+  jobs: (query: JobQuery) => Promise<JobStats>;
   waiting: (
     project: string | undefined,
     kind?: IssueKind,
@@ -49,10 +53,8 @@ function statsQuery(read: Read): AutonomyQuery | undefined | null {
   return kind === undefined ? query : { ...query, kind };
 }
 
-export function statsRoutes(
-  stats: StatsSource,
-  { refreshSeconds, fromDatabase }: ApiContext,
-): Hono {
+export function statsRoutes(stats: StatsSource, context: ApiContext): Hono {
+  const { refreshSeconds, fromDatabase } = context;
   const routes = new Hono();
   routes.get('/autonomy', async (c) => {
     const query = statsQuery((name) => c.req.query(name));
@@ -93,6 +95,7 @@ export function statsRoutes(
     });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
+  routes.route('/', statsJobsRoutes(stats, context));
   routes.get('/waiting', async (c) => {
     const project = c.req.query('project') || undefined;
     const kind = kindQuery((name) => c.req.query(name));

@@ -16,7 +16,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | [Overview](overview.md)                             | The home page: factory health, issues waiting for a person, the board by stage.                              |
 | [Features and issues](features.md)                  | The list of issues and the story of one issue.                                                               |
 | [Bugs](bugs.md)                                     | The bugs still open, being fixed and fixed in the period, with how each fix was reproduced.                  |
-| [Stats](stats.md)                                   | Autonomy, quality, flow and cost figures, their trends and their definitions.                                |
+| [Stats](stats.md)                                   | Autonomy, quality, flow and cost figures, their trends and their definitions, and the Jobs view.             |
 | [Frictions](frictions.md)                           | Tool errors and blocked stops, by category, tool, command, role and issue, with occurrences.                 |
 | [Sessions](sessions.md)                             | Session states, the session list and the session page.                                                       |
 | [Skills](skills.md)                                 | Skill launches and attribution, the Skills view of Stats and the skill page.                                 |

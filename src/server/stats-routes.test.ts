@@ -141,6 +141,7 @@ function app(up = true) {
         return Promise.resolve(flow);
       },
       bugs: () => Promise.reject(new Error('Not used')),
+      jobs: () => Promise.reject(new Error('Not used')),
       waiting: (project) => {
         waitingProjects.push(project);
         return Promise.resolve(waiting);

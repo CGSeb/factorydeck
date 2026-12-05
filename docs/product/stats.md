@@ -6,7 +6,7 @@ The header `Stats` says `<n> issues merged · <m> without a person` (`No issue m
 
 ## Views
 
-Under the title, a navigation named `Stats views` holds two pills: `Delivery`, this page at `/stats`, then `Skills`, the [skills list](skills.md#skills-view) at `/stats/skills`. The pill of the view on screen is dark and has `aria-current="page"`. Both keep the `period` and `project` of the URL, cleaned as session links clean them (an invalid period and an empty `project` are dropped, `period` first), and drop every other parameter, `kind` included. Changing view keeps the title, the summary line, the period pills and the pills themselves in place, and the focus on the pill just activated: until the new view has loaded, the summary line keeps the text of the previous one. Below 768 px the pills wrap like the period pills. In the sidebar, `Stats` is the current link on both views and on a skill page.
+Under the title, a navigation named `Stats views` holds three pills: `Delivery`, this page at `/stats`, then `Skills`, the [skills list](skills.md#skills-view) at `/stats/skills`, then `Jobs`, the [job runs](#jobs) at `/stats/jobs`. The pill of the view on screen is dark and has `aria-current="page"`. Each keeps the `period` and `project` of the URL, cleaned as session links clean them (an invalid period and an empty `project` are dropped, `period` first), and drops every other parameter, `kind` included. Changing view keeps the title, the summary line, the period pills and the pills themselves in place, and the focus on the pill just activated: until the new view has loaded, the summary line keeps the text of the previous one. Below 768 px the pills wrap like the period pills. In the sidebar, `Stats` is the current link on every view and on a skill page.
 
 ## Kind filter
 
@@ -98,10 +98,45 @@ Shown when at least one factory project of the selection has a bug label and the
 - The four figures of the panel sit on one row when the panel is at least 960 px wide, two by two from 680 px to 960 px, and in one column below; the other panels keep their rows of three.
 - `Bugs reported and fixed, by <unit>`: in each bucket, two bars side by side on one count scale shared by every bucket, `Reported` (the openings in the bucket) then `Fixed` (the bugs merged in the bucket, as the merged bugs above), under a legend naming both. Tooltip `3 reported · 2 fixed`; a series at 0 draws a stub, and there is no small-sample opacity. Its hidden table has one row per bucket: the label, `Reported`, `Fixed`. With `All time`, the openings before the first bucket count in that first bucket, so the `Reported` bars add up to the figure.
 
+## Jobs
+
+`/stats/jobs` tells whether the jobs run well: how their runs end, how long they take, why they fail, and whether that improves. It has the header of `/stats` (the title, the `Stats views` pills with `Jobs` current and the period pills at the same place), follows the period and the project select, and has no kind filter: a `kind` in its URL is ignored. Only factory projects count, also under `All projects`. The header says `<n> runs ended · <f> failed` (`1 run ended`, `· 0 failed` with none failed, `No run ended` with no run), where `<f>` counts the failed, idle and lost runs.
+
+A **run** is one attempt of a [job](jobs.md) by a runner. It counts in the period, or in a bucket, when it **ended** there, in the browser's time zone. Its outcome is `succeeded`, `failed`, `cancelled`, `idle` or `lost`; a `lost` run whose job had a cancel requested counts as `cancelled` everywhere on this page. A run still running has no end and counts nowhere. Under `Finished`, a run is `succeeded`; it never reads `Succeeded`. A run is **failed** when its outcome is `failed`, `idle` or `lost`.
+
+| Figure          | Definition                                                                  | n                            | Better |
+| --------------- | --------------------------------------------------------------------------- | ---------------------------- | ------ |
+| `Finished runs` | Share of the runs ended in the period whose agent finished its work.        | runs that were not cancelled | higher |
+| `Run duration`  | Median time from a run's start to its end, with the p90 (`p90 1 h 02 min`). | runs that were not lost      | lower  |
+
+- `Finished runs` is the share of `succeeded` runs among the runs that were not cancelled. `Run duration` counts every run that was not `lost`, cancelled ones included; a negative duration counts as 0. Both follow the [common rules](#common-rules): below 5 runs they say `Not enough data`, and their change line compares with the previous period.
+- `Runs by <unit>`: for each bucket of the [trend cut](#trend-cut), by the end of the runs, the runs `Finished`, `Failed` (idle and lost included) and `Cancelled`, stacked in that order from the bottom on one count scale shared by every bucket, under a legend naming the three. Tooltip `3 finished · 1 failed · 0 cancelled`; an empty bucket draws a stub, and there is no small-sample opacity. Its hidden table has one row per bucket: the label, then the three counts. With `All time`, the first bucket is the week of the earliest ended run of the selection.
+- `Why runs fail`: the cause of each failed run of the period, with its count and its share of the failed runs, largest first; equal counts follow the order below; a cause with no run is not listed. Below 5 failed runs it reads `Not enough data`. The cause of a run is the first that applies:
+
+| Cause            | A run is of this cause when                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Repository`     | its failure text starts with `Could not update`                                                                                    |
+| `Test stack`     | its failure text starts with `Could not start the test stack` or `This runner has no Docker`                                       |
+| `Agent`          | its failure text starts with `Could not start <name>: `, or with `<name> exited with code <n>` or `<name> was stopped by <signal>` |
+| `Runner version` | its failure text starts with `This runner cannot run` or `No adapter for`                                                          |
+| `No output`      | its outcome is `idle`                                                                                                              |
+| `Runner stopped` | its failure text is exactly `The runner was stopped`                                                                               |
+| `Runner lost`    | its outcome is `lost`                                                                                                              |
+| `Not recorded`   | its failure has no text, or an empty one                                                                                           |
+| `Other`          | none of the above                                                                                                                  |
+
+The outcome decides first (`idle`, `lost`); a `failed` run is read from its own failure text, kept when its job is run again, in the order `Not recorded`, `Repository`, `Test stack`, `Runner stopped`, `Runner version`, `Agent`, `Other`. No agent is named in the code. Equal counts are listed in the order of the table above. A failure text of blanks only counts as empty.
+
+- `By kind`: a table of the job kinds (`build`, `fix`, `answer`, `changes`, in that order) that have a run in the period, with the columns `Kind`, `Runs` (every run ended), `Finished` (as `Finished runs`) and `Median duration` (as `Run duration`). A row with fewer than 5 runs shows its count and `Not enough data` in its two other cells.
+- With no run ended in the period, the page says `No run ended in this period.`
+- Changing the period or the project keeps the last figures on screen until the new ones have loaded.
+
 ## API
 
 `GET /api/stats/autonomy`, `/api/stats/quality` and `/api/stats/flow`, each with `period`, `tz` and `project`, return the counts behind each figure for the period and its previous one (none for `all`), and the trend as `unit` and `buckets`. A missing or unknown `period` or `tz` answers 400. With `kind=feature` or `kind=bug`, they count only the issues of that kind, as the kind filter does; another value answers 400, and without it their answers are unchanged.
 
 `GET /api/stats/bugs`, with `period`, `tz` and `project`, returns the counts behind the four `Bugs` figures for the period and its previous one (none for `all`): `merged`, `bugs`, `reopened`, the sorted `fixMs` and `openings` (`{ "created": <n>, "reopened": <n> }`); the strip's bugs (`project`, `number`, `title`, `fixMs`); the trends as `unit` and `buckets` (`merged`, `bugs`, and `opened`, the openings in that bucket); `bugTickets`, `true` when a factory project of the selection has a bug label; and `kinds` (`{ "feature": <n>, "bug": <n> }`), the issues of each kind merged in the period, for the filter.
+
+`GET /api/stats/jobs`, with `period`, `tz` and `project`, checked as the other routes (a missing or unknown `period` or `tz` answers 400), returns the runs ended in the period and in the previous one (none for `all`) as `current` and `previous`, each `{ succeeded, failed, cancelled, durationsMs }` (`failed` includes idle and lost runs; `durationsMs` is sorted and leaves out the lost runs); `causes`, each `{ cause, count }` of the failed runs of the period, largest first; `kinds`, each `{ kind, counts }` with `counts` shaped as `current`, for the kinds that have a run; and the trend as `unit` and `buckets` (`finished`, `failed`, `cancelled`).
 
 `GET /api/stats/waiting`, with an optional `project` and an optional `kind` (`feature` or `bug`, another value answers 400), returns the open issues waiting for a person now, whatever the period, as the [overview](overview.md#needs-a-person) lists them: each with its `kind` (`feature` or `bug`, see [Kinds](outcomes.md#kinds)), its reasons, the start of its oldest open stop and, only when its reasons hold `below-threshold`, the `score` (an integer) of the report that makes that reason.

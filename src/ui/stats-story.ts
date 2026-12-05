@@ -13,7 +13,10 @@ function Location(): ReactElement {
   );
 }
 
-function statsFrame(view: 'delivery' | 'skills', entry: string): Decorator {
+function statsFrame(
+  view: 'delivery' | 'skills' | 'jobs',
+  entry: string,
+): Decorator {
   return (Story, { parameters }) =>
     createElement(
       MemoryRouter,
@@ -43,6 +46,10 @@ function statsFrame(view: 'delivery' | 'skills', entry: string): Decorator {
           createElement(Route, {
             path: 'skills',
             element: view === 'skills' ? createElement(Story) : null,
+          }),
+          createElement(Route, {
+            path: 'jobs',
+            element: view === 'jobs' ? createElement(Story) : null,
           }),
         ),
         createElement(Route, {
@@ -111,3 +118,8 @@ export async function bugsLoaded(canvasElement: HTMLElement): Promise<void> {
     name: 'Bugs in delivered work, by week',
   });
 }
+
+export const jobsRouter: Decorator = statsFrame(
+  'jobs',
+  '/stats/jobs?period=30d',
+);

@@ -40,6 +40,7 @@ export const unusedStats: StatsSource = {
   markReport: () => Promise.reject(new Error('Not used')),
   flow: () => Promise.reject(new Error('Not used')),
   bugs: () => Promise.reject(new Error('Not used')),
+  jobs: () => Promise.reject(new Error('Not used')),
   waiting: () => Promise.reject(new Error('Not used')),
 };
 

@@ -103,7 +103,7 @@ export const Delivery: Story = {
     const nav = within(views(canvasElement));
     await expect(
       nav.getAllByRole('link').map((link) => link.textContent),
-    ).toEqual(['Delivery', 'Skills']);
+    ).toEqual(['Delivery', 'Skills', 'Jobs']);
     await expect(nav.getByRole('link', { name: 'Delivery' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -118,6 +118,10 @@ export const Delivery: Story = {
     await expect(nav.getByRole('link', { name: 'Skills' })).toHaveAttribute(
       'href',
       '/stats/skills?period=7d&project=%2Fhome%2Fdev%2Fexample-app',
+    );
+    await expect(nav.getByRole('link', { name: 'Jobs' })).toHaveAttribute(
+      'href',
+      '/stats/jobs?period=7d&project=%2Fhome%2Fdev%2Fexample-app',
     );
   },
 };

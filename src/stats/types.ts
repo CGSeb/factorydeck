@@ -2,6 +2,7 @@ import type { Unreachable } from '../server/api-context.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { KindCounts } from '../features/types.ts';
 import type { ProjectOption } from '../projects/label.ts';
+import type { JobKind } from '../runners/job-types.ts';
 
 export type TrendUnit = 'hour' | 'day' | 'week' | 'month' | 'year';
 
@@ -199,5 +200,46 @@ export type BugResponse =
       status: 'ok';
       refreshSeconds: number;
       bugs: BugStats;
+    }
+  | Unreachable;
+
+export interface RunCounts {
+  succeeded: number;
+  failed: number;
+  cancelled: number;
+  durationsMs: number[];
+}
+
+export interface RunCauseCount {
+  cause: string;
+  count: number;
+}
+
+export interface RunKindCounts {
+  kind: JobKind;
+  counts: RunCounts;
+}
+
+export interface RunBucket {
+  start: string;
+  finished: number;
+  failed: number;
+  cancelled: number;
+}
+
+export interface JobStats {
+  current: RunCounts;
+  previous?: RunCounts;
+  causes: RunCauseCount[];
+  kinds: RunKindCounts[];
+  unit: TrendUnit;
+  buckets: RunBucket[];
+}
+
+export type JobStatsResponse =
+  | {
+      status: 'ok';
+      refreshSeconds: number;
+      jobs: JobStats;
     }
   | Unreachable;

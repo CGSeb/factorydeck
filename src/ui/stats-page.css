@@ -84,3 +84,29 @@
   background: var(--fd-ink);
   border-color: var(--fd-ink);
 }
+
+.fd-stats-jobs {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-6);
+  min-width: 0;
+}
+
+.fd-stats-jobs .fd-stats-figures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (max-width: 479.98px) {
+  .fd-stats-jobs .fd-stats-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fd-stats-kinds {
+  min-width: 480px;
+}
+
+.fd-stats-kinds tbody th {
+  font-weight: 600;
+}
