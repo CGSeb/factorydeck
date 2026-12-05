@@ -139,6 +139,20 @@ describe('summarizeJobs', () => {
     ]);
   });
 
+  it('counts a run of an unknown kind everywhere but in the kinds', () => {
+    const stats = summarizeJobs(
+      [
+        ended(day(18) + 1000),
+        ended(day(18) + 2000, { kind: 'review', outcome: 'failed' }),
+      ],
+      bounds,
+    );
+    expect(stats.current).toMatchObject({ succeeded: 1, failed: 1 });
+    expect(stats.causes).toHaveLength(1);
+    expect(stats.buckets[1]).toMatchObject({ finished: 1, failed: 1 });
+    expect(stats.kinds.map((item) => item.kind)).toEqual(['build']);
+  });
+
   it('has no previous period for all time and answers an empty selection', () => {
     const stats = summarizeJobs([], {
       ...bounds,

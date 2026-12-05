@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNotNull, min } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
-import { type JobKind, JOB_KINDS, jobKindOf } from '../runners/job-types.ts';
+import { type JobKind, JOB_KINDS } from '../runners/job-types.ts';
 import {
   type AutonomyQuery,
   type Window,
@@ -23,7 +23,7 @@ export type JobQuery = Omit<AutonomyQuery, 'kind'>;
 type Group = 'finished' | 'failed' | 'cancelled';
 
 export interface RunFacts {
-  kind: JobKind;
+  kind: JobKind | null;
   group: Group;
   cause: string | null;
   endedAt: number;
@@ -49,7 +49,7 @@ export function runFacts(row: RunRow): RunFacts {
   const group = groupOf(row.outcome, row.cancelRequested);
   const lost = row.outcome === 'lost' && group === 'failed';
   return {
-    kind: jobKindOf(row.kind),
+    kind: JOB_KINDS.find((known) => known === row.kind) ?? null,
     group,
     cause: group === 'failed' ? causeOf(row.outcome, row.failure) : null,
     endedAt: row.endedAt.getTime(),
