@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { byStart, hasSkill, kindSegments } from './session-detail.ts';
-import { sessionCountText, stateOptions } from './session-list.ts';
-import { sessionWithSubAgents } from './session-fixtures.ts';
+import {
+  sessionCountText,
+  sessionGroups,
+  sessionStateOf,
+  stateItems,
+} from './session-list.ts';
+import {
+  inactiveSession,
+  sessionWithSubAgents,
+  waitingSession,
+  workingSession,
+} from './session-fixtures.ts';
 
 describe('sessionCountText', () => {
   it('says session for one and sessions otherwise', () => {
@@ -11,19 +21,62 @@ describe('sessionCountText', () => {
   });
 });
 
-describe('stateOptions', () => {
-  it('gives All with the sum, then each state with its count and dot', () => {
-    const options = stateOptions({ working: 2, waiting: 1, inactive: 4 });
+describe('stateItems', () => {
+  it('gives each state with its label, dot and count', () => {
+    const items = stateItems({ working: 2, waiting: 1, inactive: 4 });
     expect(
-      options.map(({ value, label, count }) => [value, label, count]),
+      items.map(({ group, label, count }) => [group, label, count]),
     ).toEqual([
-      ['all', 'All', 7],
       ['working', 'Working', 2],
       ['waiting', 'Waiting for you', 1],
       ['inactive', 'Inactive', 4],
     ]);
-    expect(options[0]?.dot).toBeUndefined();
-    expect(options.slice(1).every(({ dot }) => dot !== undefined)).toBe(true);
+    expect(items.every(({ marker }) => 'color' in marker)).toBe(true);
+  });
+
+  it('gives no count before the counts arrive', () => {
+    expect(stateItems(undefined).map((item) => 'count' in item)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+});
+
+describe('sessionGroups', () => {
+  it('groups rows by state in order, keeping their order and leaving empty groups out', () => {
+    const older = { ...workingSession, id: 'older' };
+    const groups = sessionGroups([
+      waitingSession,
+      inactiveSession,
+      workingSession,
+      older,
+    ]);
+    expect(
+      groups.map(({ state, rows }) => [state, rows.map(({ id }) => id)]),
+    ).toEqual([
+      ['working', [workingSession.id, 'older']],
+      ['waiting', [waitingSession.id]],
+      ['inactive', [inactiveSession.id]],
+    ]);
+    expect(sessionGroups([inactiveSession]).map(({ state }) => state)).toEqual([
+      'inactive',
+    ]);
+    expect(sessionGroups([])).toEqual([]);
+  });
+});
+
+describe('sessionStateOf', () => {
+  it.each([
+    ['state=waiting', 'waiting'],
+    ['state=working&state=inactive', 'working'],
+    ['state=', undefined],
+    ['state=Waiting', undefined],
+    ['state=all', undefined],
+    ['state=unknown&state=waiting', undefined],
+    ['period=7d', undefined],
+  ])('reads %s as %s', (search, state) => {
+    expect(sessionStateOf(new URLSearchParams(search))).toBe(state);
   });
 });
 

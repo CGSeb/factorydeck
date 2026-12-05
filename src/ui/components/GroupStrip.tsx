@@ -14,7 +14,7 @@ export interface GroupStripItem<G extends string> {
   group: G;
   label: string;
   marker: GroupMarker;
-  count: number;
+  count?: number;
   tone?: 'success';
   tokens?: GroupStripTokens;
 }
