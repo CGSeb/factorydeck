@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   automationChanged,
-  jobsHint,
   jobsValue,
   keptAutomationEdits,
   labelPieces,
-  milestoneOptions,
   normalLabels,
   settingsOf,
   shownEdits,
-  showsNoRunner,
   valuesOf,
 } from './automation-form.ts';
+import {
+  jobsHint,
+  milestoneOptions,
+  showsNoRunner,
+} from './automation-options.ts';
 import { automationOff, someMilestones } from './automation-fixtures.ts';
 
 const saved = {
@@ -20,6 +22,7 @@ const saved = {
   milestone: '2.1',
   maxRunning: 4,
   runnerLabels: ['gpu', 'linux'],
+  priorityLabels: ['P0', 'needs fix'],
 };
 
 describe('valuesOf', () => {
@@ -30,11 +33,13 @@ describe('valuesOf', () => {
       milestone: '2.1',
       maxRunning: '4',
       runnerLabels: 'gpu, linux',
+      priorityLabels: 'P0, needs fix',
     });
     expect(valuesOf(automationOff)).toMatchObject({
       milestone: '',
       maxRunning: '',
       runnerLabels: '',
+      priorityLabels: '',
     });
   });
 });
@@ -92,6 +97,7 @@ describe('settingsOf', () => {
         milestone: '',
         maxRunning: '',
         runnerLabels: 'GPU, linux',
+        priorityLabels: ' P0 ,, p0, needs fix,',
       }),
     ).toEqual({
       autoBuild: true,
@@ -99,6 +105,7 @@ describe('settingsOf', () => {
       milestone: null,
       maxRunning: null,
       runnerLabels: ['GPU', 'linux'],
+      priorityLabels: ['P0', 'needs fix'],
     });
     expect(settingsOf({ ...valuesOf(saved), maxRunning: '32' })).toMatchObject({
       maxRunning: 32,
@@ -217,5 +224,29 @@ describe('milestoneOptions with an edited title', () => {
       '2.0 (not found)',
     ]);
     expect(milestoneOptions(null, someMilestones, '2.1')).toHaveLength(4);
+  });
+});
+
+describe('priority labels', () => {
+  it('sees no change for the same list with other spaces, empty pieces or a later duplicate', () => {
+    expect(
+      automationChanged(saved, {
+        ...valuesOf(saved),
+        priorityLabels: ' P0,needs fix ,, p0 ',
+      }),
+    ).toBe(false);
+  });
+
+  it('sees a change in the order or the letter case', () => {
+    const values = valuesOf(saved);
+    expect(
+      automationChanged(saved, { ...values, priorityLabels: 'needs fix, P0' }),
+    ).toBe(true);
+    expect(
+      automationChanged(saved, { ...values, priorityLabels: 'p0, needs fix' }),
+    ).toBe(true);
+    expect(automationChanged(saved, { ...values, priorityLabels: '' })).toBe(
+      true,
+    );
   });
 });

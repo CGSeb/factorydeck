@@ -16,7 +16,13 @@ import {
   BOOLEAN_ERROR,
   MAX_RUNNING_ERROR,
   MILESTONE_ERROR,
+  PRIORITY_LABELS_ERROR,
 } from './project-types.ts';
+import {
+  MAX_PRIORITY_LABELS,
+  MAX_PRIORITY_LABEL_LENGTH,
+  priorityLabels,
+} from './priority-labels.ts';
 
 const MAX_MILESTONE_LENGTH = 200;
 const MAX_RUNNING = 32;
@@ -55,6 +61,17 @@ function labelsOf(value: unknown): string[] | undefined {
   return [...labels].toSorted();
 }
 
+function priorityLabelsOf(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const entries = value as unknown[];
+  if (!entries.every((entry) => typeof entry === 'string')) return undefined;
+  const labels = priorityLabels(entries);
+  return labels.length <= MAX_PRIORITY_LABELS &&
+    labels.every((label) => label.length <= MAX_PRIORITY_LABEL_LENGTH)
+    ? labels
+    : undefined;
+}
+
 export function automationFields(
   body: Record<string, unknown>,
 ): AutomationFields {
@@ -69,9 +86,20 @@ export function automationFields(
   }
   const runnerLabels = labelsOf(body['runnerLabels']);
   if (runnerLabels === undefined) return refused('runnerLabels', LABELS_ERROR);
+  const priority = priorityLabelsOf(body['priorityLabels']);
+  if (priority === undefined) {
+    return refused('priorityLabels', PRIORITY_LABELS_ERROR);
+  }
   return {
     ok: true,
-    value: { autoBuild, autoFix, milestone, maxRunning, runnerLabels },
+    value: {
+      autoBuild,
+      autoFix,
+      milestone,
+      maxRunning,
+      runnerLabels,
+      priorityLabels: priority,
+    },
   };
 }
 
@@ -83,6 +111,7 @@ export interface AutomationRow {
   autoMilestone: string | null;
   maxRunning: number | null;
   runnerLabels: string[];
+  priorityLabels: string[];
 }
 
 export interface RemoteSettings {
@@ -153,6 +182,7 @@ export function automationOf(
     milestone: row.autoMilestone,
     maxRunning: row.maxRunning,
     runnerLabels: row.runnerLabels,
+    priorityLabels: row.priorityLabels,
     parallelWorkers: settings?.parallelWorkers ?? null,
     waitingFor: waitingFor(
       { agent, runsOn: row.runnerLabels, projectId: row.id },
@@ -182,6 +212,7 @@ export async function saveAutomation(
       autoMilestone: settings.milestone,
       maxRunning: settings.maxRunning,
       runnerLabels: settings.runnerLabels,
+      priorityLabels: settings.priorityLabels,
     })
     .where(eq(project.id, id))
     .returning();

@@ -40,6 +40,7 @@ type ProjectRow = Pick<
   | 'autoMilestone'
   | 'maxRunning'
   | 'runnerLabels'
+  | 'priorityLabels'
   | 'tokenCiphertext'
 >;
 
@@ -60,6 +61,7 @@ async function lockedProject(
       autoMilestone: project.autoMilestone,
       maxRunning: project.maxRunning,
       runnerLabels: project.runnerLabels,
+      priorityLabels: project.priorityLabels,
       tokenCiphertext: project.tokenCiphertext,
     })
     .from(project)
@@ -186,6 +188,7 @@ async function dispatchIssues(
   return issues.map((issue) => ({
     number: issue.number,
     title: issue.title,
+    labels: issue.labels.map((label) => label.name),
     kind: kindOf(issue, host.bugLabel),
     ready: stages.get(issue.number) === 'ready',
     waiting: issue.blockedBy.some(waitsOn),
@@ -208,6 +211,7 @@ async function queue(
       autoBuild: target.autoBuild,
       autoFix: target.autoFix,
       milestoneIds: await milestoneIds(tx, target.remote, target.autoMilestone),
+      priorityLabels: target.priorityLabels,
     },
   );
   let queued = 0;

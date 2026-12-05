@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { enteredReady, maxRunningOf } from './dispatch-candidates.ts';
+import {
+  type DispatchIssue,
+  dispatchCandidates,
+  enteredReady,
+  maxRunningOf,
+} from './dispatch-candidates.ts';
 
 const CREATED = new Date('2026-03-12T10:00:00.000Z');
 
@@ -31,5 +36,92 @@ describe('the limit', () => {
     expect(maxRunningOf(5, 2)).toBe(5);
     expect(maxRunningOf(null, 2)).toBe(2);
     expect(maxRunningOf(null, null)).toBe(3);
+  });
+});
+
+function ready(
+  number: number,
+  title: string,
+  labels: string[],
+  kind: DispatchIssue['kind'] = 'bug',
+): DispatchIssue {
+  return {
+    number,
+    title,
+    labels,
+    kind,
+    ready: true,
+    waiting: false,
+    milestone: null,
+    enteredReady: CREATED,
+    hasOpenJob: false,
+    lastEnded: null,
+  };
+}
+
+function order(
+  issues: DispatchIssue[],
+  priorityLabels: readonly string[],
+): number[] {
+  return dispatchCandidates(issues, {
+    autoBuild: true,
+    autoFix: true,
+    milestoneIds: null,
+    priorityLabels,
+  }).map((candidate) => candidate.number);
+}
+
+describe('the order by priority', () => {
+  const issues = [
+    ready(1, 'Alpha', []),
+    ready(2, 'Beta', ['P2']),
+    ready(3, 'Gamma', ['p0']),
+  ];
+
+  it('takes the highest priority first, the issues without one last', () => {
+    expect(order(issues, ['P0', 'P1', 'P2'])).toEqual([3, 2, 1]);
+  });
+
+  it('gives an issue with two priority labels the highest', () => {
+    expect(
+      order(
+        [ready(4, 'Able', ['P1']), ready(5, 'Zed', ['P2', 'P0'])],
+        ['P0', 'P1', 'P2'],
+      ),
+    ).toEqual([5, 4]);
+  });
+
+  it('matches labels without letter case', () => {
+    expect(
+      order(
+        [ready(6, 'Able', []), ready(7, 'Zed', ['NEEDS Fix'])],
+        ['needs fix'],
+      ),
+    ).toEqual([7, 6]);
+  });
+
+  it('sorts features and bugs together, and by title then number within a priority', () => {
+    expect(
+      order(
+        [
+          ready(8, 'beta', []),
+          ready(9, 'Beta', [], 'feature'),
+          ready(10, 'Alpha', ['P1'], 'feature'),
+          ready(11, 'Alpha', ['P1']),
+          ready(12, 'Alpha', []),
+        ],
+        ['P1'],
+      ),
+    ).toEqual([10, 11, 12, 9, 8]);
+  });
+
+  it('keeps the order by title and number with no priority labels', () => {
+    expect(order(issues, [])).toEqual([1, 2, 3]);
+    expect(
+      order(
+        [ready(13, 'b', ['P0']), ready(14, 'B', []), ready(15, 'B', [])],
+        [],
+      ),
+    ).toEqual([14, 15, 13]);
   });
 });

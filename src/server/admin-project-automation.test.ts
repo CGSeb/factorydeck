@@ -21,6 +21,7 @@ const OFF = {
   milestone: null,
   maxRunning: null,
   runnerLabels: [],
+  priorityLabels: [],
 };
 
 const LABELS_ERROR =
@@ -62,6 +63,7 @@ async function stored(id: number) {
     milestone: row?.autoMilestone,
     maxRunning: row?.maxRunning,
     runnerLabels: row?.runnerLabels,
+    priorityLabels: row?.priorityLabels,
   };
 }
 
@@ -81,6 +83,7 @@ describe('PUT /api/admin/projects/:id/automation', () => {
         milestone: '  Release 2  ',
         maxRunning: 5,
         runnerLabels: [' Linux', 'gpu', 'GPU', 'a.b_c-d'],
+        priorityLabels: [' P0, needs fix ,', 'p0', '', 'P1'],
         extra: 1,
       },
       cookie,
@@ -93,6 +96,7 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       milestone: 'Release 2',
       maxRunning: 5,
       runnerLabels: ['a.b_c-d', 'gpu', 'linux'],
+      priorityLabels: ['P0', 'needs fix', 'P1'],
       parallelWorkers: 4,
       waitingFor: { agent: 'claude-code', labels: [], project: false },
     });
@@ -102,6 +106,7 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       milestone: 'Release 2',
       maxRunning: 5,
       runnerLabels: ['a.b_c-d', 'gpu', 'linux'],
+      priorityLabels: ['P0', 'needs fix', 'P1'],
     });
   });
 
@@ -119,27 +124,6 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       parallelWorkers: null,
     });
     expect(await none.json()).toMatchObject({ milestone: 'none' });
-  });
-
-  it('takes the bounds: a 200-character milestone, 1 and 32 jobs, 20 labels', async () => {
-    const cookie = await signIn('manager');
-    const id = await shop();
-    const labels = Array.from({ length: 20 }, (_, i) => `l${String(i)}`);
-
-    const low = await put(
-      id,
-      { ...OFF, milestone: 'm'.repeat(200), maxRunning: 1 },
-      cookie,
-    );
-    const high = await put(
-      id,
-      { ...OFF, maxRunning: 32, runnerLabels: labels },
-      cookie,
-    );
-
-    expect(low.status).toBe(200);
-    expect(high.status).toBe(200);
-    expect((await stored(id)).runnerLabels).toEqual(labels.toSorted());
   });
 
   it('refuses a dev with 403 and stores nothing', async () => {

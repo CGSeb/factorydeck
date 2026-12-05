@@ -14,7 +14,7 @@ function isNumberOrNull(value: unknown): value is number | null {
 
 export function isAutomation(value: unknown): value is ProjectAutomation {
   if (!isRecord(value)) return false;
-  const { milestone, runnerLabels } = value;
+  const { milestone, runnerLabels, priorityLabels } = value;
   return (
     typeof value['autoBuild'] === 'boolean' &&
     typeof value['autoFix'] === 'boolean' &&
@@ -22,6 +22,8 @@ export function isAutomation(value: unknown): value is ProjectAutomation {
     isNumberOrNull(value['maxRunning']) &&
     Array.isArray(runnerLabels) &&
     runnerLabels.every((label) => typeof label === 'string') &&
+    Array.isArray(priorityLabels) &&
+    priorityLabels.every((label) => typeof label === 'string') &&
     isNumberOrNull(value['parallelWorkers']) &&
     isWaitingFor(value['waitingFor'])
   );
