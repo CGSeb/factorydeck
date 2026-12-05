@@ -7,6 +7,8 @@ export const MILESTONE_PARAM = 'milestone';
 
 export const NO_MILESTONE = 'none';
 
+export const MILESTONE_PAGES: readonly string[] = ['/', '/features'];
+
 export const ALL_MILESTONES_VALUE = '*all';
 
 export const NO_MILESTONE_VALUE = '*none';

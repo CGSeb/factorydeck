@@ -17,6 +17,7 @@ import {
 import type { SessionGate } from './auth-gate.ts';
 import type { BuildIssue } from './build-api.ts';
 import { signInThenRead, useAccountView, useAuthPhase } from './auth-phase.ts';
+import { useRestoredLocation } from './selection-store.ts';
 import type { LoadBugs } from './bugs-api.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { type CliRouteSources, cliRoute } from './CliPage.tsx';
@@ -263,7 +264,7 @@ function issuePageRoute(
 function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
   const { loadSessions, loadSession, loadSkill, loadFeatures } = props;
   return (
-    <Routes>
+    <Routes location={useRestoredLocation()}>
       <Route element={<Layout {...props} />}>
         <Route index element={<OverviewPage {...props} />} />
         <Route

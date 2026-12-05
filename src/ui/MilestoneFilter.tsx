@@ -6,6 +6,7 @@ import {
   milestoneOptions,
   milestoneValue,
 } from './milestone-filter.ts';
+import { storeMilestone } from './selection-store.ts';
 
 export interface MilestoneFilterProps {
   milestones: readonly MilestoneCount[];
@@ -31,7 +32,9 @@ export function MilestoneFilter({
         options={milestoneOptions(milestones, value)}
         value={milestoneValue(value)}
         onChange={(choice) => {
-          onChange(milestoneOfValue(choice));
+          const milestone = milestoneOfValue(choice);
+          storeMilestone(milestone);
+          onChange(milestone);
         }}
       />
     </div>

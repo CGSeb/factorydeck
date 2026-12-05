@@ -66,7 +66,7 @@ At the top of the board, the [kind filter of `/features`](features.md#kind-filte
 
 ### Milestone filter
 
-After the kind pills (first when the kind filter is absent), the [milestone filter of `/features`](features.md#milestone-filter), with the same select, options, counts, `milestone` parameter and rules. With a milestone selected, the four columns, their counts, their cards and their `+ <k> more` links hold only the issues of that milestone, and the kind pills count only them; when none of the four columns holds one, `No issue in this milestone.` replaces the columns, in place of the kind message. The header, the health panel and `Needs a person` are not filtered. The milestone is kept when the period, the project or the kind changes; the sidebar links do not carry it, only `+ <k> more` does.
+After the kind pills (first when the kind filter is absent), the [milestone filter of `/features`](features.md#milestone-filter), with the same select, options, counts, `milestone` parameter and rules. With a milestone selected, the four columns, their counts, their cards and their `+ <k> more` links hold only the issues of that milestone, and the kind pills count only them; when none of the four columns holds one, `No issue in this milestone.` replaces the columns, in place of the kind message. The header, the health panel and `Needs a person` are not filtered. The milestone is kept when the period, the project or the kind changes; the sidebar links do not carry it, only `+ <k> more` does. The milestone chosen here or on `/features` is remembered in the browser and restored on arrival when the URL has no `milestone` parameter, by the [rules of `/features`](features.md#milestone-filter).
 
 ## Empty and loading
 

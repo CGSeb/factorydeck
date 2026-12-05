@@ -18,6 +18,7 @@ import {
 } from './features-story.ts';
 import { milestoneLoaderOf } from './milestone-fixtures.ts';
 import { bugBoardFeatures } from './overview-fixtures.ts';
+import { MILESTONE_KEY } from './selection-store.ts';
 
 const meta = {
   title: 'FeaturesPage/Milestones',
@@ -231,5 +232,42 @@ export const FilterWhileReloading: Story = {
     await expect(
       canvas.getByRole('rowheader', { name: 'Retry policy (#60)' }),
     ).toBeVisible();
+  },
+};
+
+export const MilestoneRestoredFromTheStore: Story = {
+  parameters: { stored: { [MILESTONE_KEY]: '2.1' } },
+  play: async ({ canvasElement }) => {
+    await waitFor(async () =>
+      expect([...rowHeaders(canvasElement)].sort()).toEqual(MILESTONE_ROWS),
+    );
+    await expect(address(canvasElement)).toHaveTextContent(
+      /^\/features\?period=all&milestone=2\.1$/,
+    );
+    await expect(milestoneSelect(canvasElement)).toHaveTextContent('2.1 (4)');
+    await chooseOption(milestoneSelect(canvasElement), 'All milestones');
+    await expect(address(canvasElement)).toHaveTextContent(
+      /^\/features\?period=all$/,
+    );
+    await expect(window.localStorage.getItem(MILESTONE_KEY)).toBeNull();
+  },
+};
+
+export const UnknownMilestoneRestoredFromTheStore: Story = {
+  parameters: { stored: { [MILESTONE_KEY]: '4.0' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('No issue in this milestone.');
+    await expect(address(canvasElement)).toHaveTextContent(
+      /^\/features\?period=all&milestone=4\.0$/,
+    );
+    await expect(await optionTexts(milestoneSelect(canvasElement))).toEqual([
+      '4.0 (0)',
+      'All milestones',
+      '2.1 (4)',
+      '3.0 (0)',
+      '2.0 (4) · closed',
+      'No milestone',
+    ]);
   },
 };
