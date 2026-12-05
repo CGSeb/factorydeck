@@ -6,6 +6,7 @@ import {
   claims,
   completed,
   jobTest,
+  pass,
   routesOf,
   start,
   until,
@@ -42,6 +43,13 @@ async function nothingCompleted(): Promise<void> {
   expect(routesOf(t, COMPLETE)).toEqual([]);
 }
 
+async function killed(calls: string[]): Promise<void> {
+  await until(async () =>
+    expect((await terms(t)).sort()).toEqual([...calls].sort()),
+  );
+  await pass(t, KILL_AFTER_MS);
+}
+
 async function lateAt(...calls: string[]): Promise<void> {
   await until(async () =>
     expect(await dockerCalls(t)).toEqual(expect.arrayContaining(calls)),
@@ -49,6 +57,7 @@ async function lateAt(...calls: string[]): Promise<void> {
   t.clock.advance(29_999);
   await nothingCompleted();
   t.clock.advance(1);
+  await killed(calls);
 }
 
 describe('factorydeck runner start: a Docker command of the test stack that does not end', () => {
@@ -138,9 +147,12 @@ describe('factorydeck runner start: a Docker command of the test stack that does
     'stops a running %s on a cancel and completes the run cancelled',
     async (call) => {
       await hang(t, call);
+      t.heartbeatSeconds = 5;
       await startRun();
       await until(async () => expect(await dockerCalls(t)).toContain(call));
       t.cancel = [41];
+      await pass(t, 5000);
+      await killed([call]);
       expect(await completed(t)).toEqual({
         outcome: 'cancelled',
         exitCode: null,

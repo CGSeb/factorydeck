@@ -18,6 +18,7 @@ import {
   makeRemote,
   messages,
   open,
+  passUntil,
   routesOf,
   start,
   until,
@@ -61,7 +62,9 @@ describe('factorydeck runner start: an idle Codex', () => {
         'wait_for never',
       ].join('\n'),
     );
-    await until(() => expect(messages(t)).toEqual(['text: Codex started']));
+    await passUntil(t, 1000, () =>
+      expect(messages(t)).toEqual(['text: Codex started']),
+    );
     t.clock.advance(20 * MINUTE);
     await open(t, 'long');
     await until(async () =>
@@ -85,7 +88,7 @@ describe('factorydeck runner start: an idle Codex', () => {
         'wait_for never',
       ].join('\n'),
     );
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(messages(t)).toEqual([
         'text: Codex started',
         'action: Run pnpm build-feature',
@@ -112,7 +115,7 @@ describe('factorydeck runner start: an idle Codex', () => {
         'wait_for never',
       ].join('\n'),
     );
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(messages(t)).toEqual([
         'text: Codex started',
         'action: Update the plan',

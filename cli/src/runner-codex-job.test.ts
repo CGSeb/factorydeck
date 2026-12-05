@@ -19,6 +19,8 @@ import {
   makeRemote,
   messages,
   open,
+  pass,
+  passUntil,
   repoOf,
   routesOf,
   start,
@@ -229,10 +231,11 @@ describe('factorydeck runner start: a Codex job', () => {
         'wait_for never',
       ].join('\n'),
     );
-    await until(() =>
+    await passUntil(t, 1000, () =>
       expect(messages(t)).toEqual(['text: Codex started', 'text: Working']),
     );
     t.cancel = [CODEX_RUN.id];
+    await pass(t, 30_000);
     expect(await completed(t)).toEqual({
       outcome: 'cancelled',
       exitCode: null,

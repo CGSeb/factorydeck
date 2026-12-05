@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 import {
   jobTest,
   open,
+  pass,
   routesOf,
   start,
   stop,
   until,
 } from './test/job-fixtures.ts';
+import { KILL_AFTER_MS } from './runner/process-group.ts';
 import { CLAIM } from './test/runner-fixtures.ts';
 import { dockerCalls, hang, script, waitReal } from './test/stack-fixtures.ts';
 
@@ -170,6 +172,12 @@ describe('factorydeck runner start: test stacks it could not list', () => {
     await waitReal(100);
     expect(routesOf(t, CLAIM)).toEqual([]);
     t.clock.advance(1);
+    await until(async () =>
+      expect(
+        await readFile(path.join(t.fake, 'terms'), 'utf8').catch(() => ''),
+      ).toBe(`${LS}\n`),
+    );
+    await pass(t, KILL_AFTER_MS);
     expect(await listLines()).toEqual([
       'Could not list the test stacks left behind: docker compose ls did not end within 30 s',
     ]);
