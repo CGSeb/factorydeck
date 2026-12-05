@@ -236,6 +236,7 @@ export const FilterWhileReloading: Story = {
 };
 
 export const MilestoneRestoredFromTheStore: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   parameters: { stored: { [MILESTONE_KEY]: '2.1' } },
   play: async ({ canvasElement }) => {
     await waitFor(async () =>
