@@ -52,9 +52,23 @@ export function exitCompletion(
   };
 }
 
-export function sendableCompletion(completion: Completion): Completion {
+const MAX_SESSION_ID = 200;
+
+function sendableSession(id: string | null | undefined): {
+  sessionId?: string;
+} {
+  if (id === undefined || id === null || id.includes('\0')) return {};
+  const length = Array.from(id).length;
+  return length >= 1 && length <= MAX_SESSION_ID ? { sessionId: id } : {};
+}
+
+export function sendableCompletion(
+  completion: Completion,
+  stream: { sessionId: string | null } | undefined,
+): Completion {
   return {
     ...completion,
+    ...sendableSession(stream?.sessionId),
     result:
       completion.result === null
         ? null

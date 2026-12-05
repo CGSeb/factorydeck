@@ -280,6 +280,9 @@ export async function jobDetail(
       outcome: jobRun.outcome,
       exitCode: jobRun.exitCode,
       recordingStopped: jobRun.recordingStopped,
+      queuedAt: jobRun.queuedAt,
+      sessionId: jobRun.sessionId,
+      failure: jobRun.failure,
     })
     .from(jobRun)
     .where(eq(jobRun.jobId, id))
@@ -290,6 +293,7 @@ export async function jobDetail(
       ...run,
       startedAt: run.startedAt.toISOString(),
       endedAt: run.endedAt?.toISOString() ?? null,
+      queuedAt: run.queuedAt?.toISOString() ?? null,
     })),
   };
 }

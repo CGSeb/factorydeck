@@ -1,5 +1,5 @@
 import { type SQL, and, inArray, sql } from 'drizzle-orm';
-import { account, job } from '../db/schema.ts';
+import { account, job, jobRun } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 
 export const LEASE_MS = 10 * 60 * 1000;
@@ -30,12 +30,14 @@ export function cancelText(): SQL {
 
 export async function endJobsOfLostRuns(
   tx: Transaction,
-  ended: { jobId: number; runnerName: string }[],
+  ended: { id: number; jobId: number; runnerName: string }[],
   failureOf: (runnerName: string) => string,
   at: Date,
 ): Promise<void> {
   const byRunner = new Map<string, number[]>();
+  const runIds: number[] = [];
   for (const run of ended) {
+    runIds.push(run.id);
     byRunner.set(run.runnerName, [
       ...(byRunner.get(run.runnerName) ?? []),
       run.jobId,
@@ -53,4 +55,11 @@ export async function endJobsOfLostRuns(
         and(inArray(job.id, jobIds), inArray(job.state, ['queued', 'running'])),
       );
   }
+  if (runIds.length === 0) return;
+  await tx
+    .update(jobRun)
+    .set({
+      failure: sql`(select ${job.failure} from ${job} where ${job.id} = ${jobRun.jobId})`,
+    })
+    .where(inArray(jobRun.id, runIds));
 }

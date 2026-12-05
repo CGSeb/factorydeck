@@ -207,6 +207,9 @@ export const jobRun = pgTable(
     exitCode: integer('exit_code'),
     recordedBytes: integer('recorded_bytes').notNull().default(0),
     recordingStopped: boolean('recording_stopped').notNull().default(false),
+    queuedAt: timestamp('queued_at', { withTimezone: true }),
+    sessionId: text('session_id'),
+    failure: text(),
   },
   (table) => [
     unique('job_run_job_attempt_unique').on(table.jobId, table.attempt),
@@ -219,6 +222,11 @@ export const jobRun = pgTable(
       'job_run_ended_check',
       sql`(${table.endedAt} is null) = (${table.outcome} is null)`,
     ),
+    check(
+      'job_run_session_id_check',
+      sql`char_length(${table.sessionId}) between 1 and 200`,
+    ),
+    check('job_run_failure_check', sql`char_length(${table.failure}) <= 500`),
     index().on(table.runnerId),
   ],
 );

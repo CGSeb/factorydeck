@@ -107,6 +107,7 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
     .select({
       id: job.id,
       issue: job.issueNumber,
+      queuedAt: job.queuedAt,
       agent: job.agent,
       kind: job.kind,
       commentUrl: job.commentUrl,
@@ -207,6 +208,7 @@ export async function claimJob(
       attempt: (previous?.attempt ?? 0) + 1,
       runnerId: stored.id,
       runnerName: stored.name,
+      queuedAt: found.queuedAt,
       startedAt: at,
       leaseExpiresAt: leaseEnd(at),
     })

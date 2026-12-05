@@ -1,0 +1,173 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "716d6159-db4d-435a-851a-1b817d5a767e",
+  "prevIds": [
+    "b0169340-be0a-4f84-a008-8345ae30e685"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_run",
+        "queued_at"
+      ],
+      "writes": [
+        "s|col|public.job_run.queued_at",
+        "n|col|public.job_run.queued_at",
+        "e|col|public.job_run.queued_at"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_run",
+        "session_id"
+      ],
+      "writes": [
+        "s|col|public.job_run.session_id",
+        "n|col|public.job_run.session_id",
+        "e|col|public.job_run.session_id"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_run",
+        "failure"
+      ],
+      "writes": [
+        "s|col|public.job_run.failure",
+        "n|col|public.job_run.failure",
+        "e|col|public.job_run.failure"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job_run"
+      ],
+      "writes": [
+        "s|ck|public.job_run.job_run_session_id_check",
+        "n|ck|public.job_run.job_run_session_id_check",
+        "e|ck|public.job_run.job_run_session_id_check",
+        "n|con|public.job_run.job_run_session_id_check"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public",
+        "n|col|public.job_run.session_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job_run"
+      ],
+      "writes": [
+        "s|ck|public.job_run.job_run_failure_check",
+        "n|ck|public.job_run.job_run_failure_check",
+        "e|ck|public.job_run.job_run_failure_check",
+        "n|con|public.job_run.job_run_failure_check"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public",
+        "n|col|public.job_run.failure"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "queued_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "failure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "job_run_session_id_check",
+        "value": "char_length(\"session_id\") between 1 and 200",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "job_run_failure_check",
+        "value": "char_length(\"failure\") <= 500",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -84,6 +84,9 @@ export interface JobRunItem {
   outcome: string | null;
   exitCode: number | null;
   recordingStopped: boolean;
+  queuedAt: string | null;
+  sessionId: string | null;
+  failure: string | null;
 }
 
 export interface JobQuery {

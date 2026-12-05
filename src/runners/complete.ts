@@ -19,12 +19,14 @@ export const CANCELLED_ON_RUNNER = 'Cancelled on the runner';
 const MAX_RESULT = 4000;
 const MAX_FAILURE = 500;
 const MAX_EXIT_CODE = 2_147_483_647;
+const MAX_SESSION_ID = 200;
 
 export interface Completion {
   outcome: CompletionOutcome;
   exitCode: number | null;
   result: string | null;
   failure: string | null;
+  sessionId: string | null;
 }
 
 export type CompleteResult =
@@ -50,19 +52,36 @@ function isText(value: unknown): value is string | null {
   return value === null || (typeof value === 'string' && !value.includes('\0'));
 }
 
+function isSessionId(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === 'string' &&
+      !value.includes('\0') &&
+      Array.from(value).length >= 1 &&
+      Array.from(value).length <= MAX_SESSION_ID)
+  );
+}
+
 export function checkCompletion(
   body: Record<string, unknown>,
 ): Completion | undefined {
-  const { outcome, exitCode = null, result = null, failure = null } = body;
+  const {
+    outcome,
+    exitCode = null,
+    result = null,
+    failure = null,
+    sessionId = null,
+  } = body;
   if (
     !isOutcome(outcome) ||
     !isExitCode(exitCode) ||
     !isText(result) ||
-    !isText(failure)
+    !isText(failure) ||
+    !isSessionId(sessionId)
   ) {
     return undefined;
   }
-  return { outcome, exitCode, result, failure };
+  return { outcome, exitCode, result, failure, sessionId };
 }
 
 const JOB_STATE: Record<CompletionOutcome, string> = {
@@ -106,11 +125,12 @@ export async function completeRun(
       endedAt: at,
       outcome: completion.outcome,
       exitCode: completion.exitCode,
+      sessionId: completion.sessionId,
     })
     .where(eq(jobRun.id, owned.id))
     .returning({ jobId: jobRun.jobId });
   if (ended === undefined) throw new Error('No run ended');
-  await tx
+  const [updated] = await tx
     .update(job)
     .set({
       state: JOB_STATE[completion.outcome],
@@ -121,6 +141,11 @@ export async function completeRun(
           : cutText(completion.result, MAX_RESULT),
       failure: failureOf(completion),
     })
-    .where(eq(job.id, ended.jobId));
+    .where(eq(job.id, ended.jobId))
+    .returning({ failure: job.failure });
+  await tx
+    .update(jobRun)
+    .set({ failure: updated?.failure ?? null })
+    .where(eq(jobRun.id, owned.id));
   return { status: 'completed' };
 }

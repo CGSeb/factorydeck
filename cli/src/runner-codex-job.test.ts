@@ -89,6 +89,7 @@ describe('factorydeck runner start: a Codex job', () => {
       exitCode: 0,
       result: 'Issue #12 is reviewable.',
       failure: null,
+      sessionId: 'thread-1',
     });
     expect(messages(t)).toEqual([
       'text: Codex started',
@@ -196,6 +197,7 @@ describe('factorydeck runner start: a Codex job', () => {
       exitCode: null,
       result: 'Half way',
       failure: 'Codex was stopped by SIGKILL',
+      sessionId: 'thread-1',
     });
     expect(messages(t).at(-1)).toBe('summary: Stopped after 0 turns in 0 s');
   });
@@ -241,6 +243,7 @@ describe('factorydeck runner start: a Codex job', () => {
       exitCode: null,
       result: 'Working',
       failure: null,
+      sessionId: 'thread-1',
     });
     expect(messages(t)).toEqual(['text: Codex started', 'text: Working']);
   });
