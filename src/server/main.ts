@@ -23,13 +23,6 @@ import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
 import { listBugs } from '../bugs/query.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
-import {
-  frictionOccurrences,
-  frictionOutput,
-} from '../frictions/occurrences.ts';
-import { frictionStats } from '../frictions/query.ts';
-import { markFrictionReport } from '../frictions/mark-report.ts';
-import { frictionReport } from '../frictions/report.ts';
 import { collect } from '../git-host/collect.ts';
 import { collectionStatus } from '../git-host/query.ts';
 import { overviewData } from '../overview/kinds.ts';
@@ -45,11 +38,6 @@ import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
-import { autonomyStats } from '../stats/autonomy.ts';
-import { bugStats } from '../stats/bugs.ts';
-import { waitingIssues } from '../stats/waiting.ts';
-import { flowStats } from '../stats/flow.ts';
-import { qualityStats } from '../stats/quality.ts';
 import { teamAccounts } from '../team/accounts.ts';
 import { teamCliConnections } from '../team/cli-connections.ts';
 import { changeStatus } from '../team/account-status.ts';
@@ -61,6 +49,7 @@ import { projectStore } from '../team/projects.ts';
 import { type SecretKey, secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
 import { type AppOptions, createApp } from './app.ts';
+import { statsSource } from './stats-source.ts';
 import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
 import {
@@ -72,7 +61,6 @@ import {
 import { type DatabaseCheck, databaseCheck } from './health.ts';
 import { instanceAddress, startLine } from './instance-address.ts';
 import { listen } from './listen.ts';
-import type { StatsSource } from './stats-routes.ts';
 import { applyMigrations, migrateUntilApplied } from './migrations.ts';
 import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 
@@ -168,24 +156,6 @@ function accountSources(
       runnerRuns: runnerRuns(db),
       runnerTokens: runnerTokens(db),
     },
-  };
-}
-
-function statsSource(
-  db: Database,
-  rules: () => Promise<WorkflowConfig>,
-): StatsSource {
-  return {
-    autonomy: (query) => autonomyStats(db, query),
-    quality: (query) => qualityStats(db, query),
-    frictions: async (query) => frictionStats(db, query, await rules()),
-    occurrences: async (query) => frictionOccurrences(db, query, await rules()),
-    output: (id) => frictionOutput(db, id),
-    report: async (query) => frictionReport(db, query, await rules()),
-    markReport: async (query) => markFrictionReport(db, query, await rules()),
-    flow: async (query) => flowStats(db, query, await rules()),
-    bugs: (query) => bugStats(db, query),
-    waiting: (project, kind) => waitingIssues(db, project, kind),
   };
 }
 

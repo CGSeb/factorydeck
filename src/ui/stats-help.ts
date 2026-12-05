@@ -39,3 +39,9 @@ export const REPORTED_NOUN = {
   one: 'merged issue with a report',
   other: 'merged issues with a report',
 };
+
+export const JOB_HELP = {
+  'Finished runs':
+    'Share of the runs ended in the period whose agent finished its work.',
+  'Run duration': "Median time from a run's start to its end, with the p90.",
+} as const;

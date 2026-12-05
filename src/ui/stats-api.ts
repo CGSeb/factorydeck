@@ -3,6 +3,7 @@ import type {
   AutonomyResponse,
   BugResponse,
   FlowResponse,
+  JobStatsResponse,
   QualityResponse,
   WaitingResponse,
 } from '../stats/types.ts';
@@ -88,4 +89,16 @@ export function waitingLoader(
     const body = await fetchJson(fetchImpl, `/api/stats/waiting${suffix}`);
     return isResponse<WaitingResponse>(body) ? body : undefined;
   };
+}
+
+export type LoadJobStats = (
+  filters: SkillFilters,
+) => Promise<JobStatsResponse | undefined>;
+
+export function jobStatsLoader(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  timeZone: () => string = browserTimeZone,
+): LoadJobStats {
+  const load = statsLoader<JobStatsResponse>('jobs', fetchImpl, timeZone);
+  return (filters) => load(filters);
 }

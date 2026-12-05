@@ -5,10 +5,12 @@ import './stats-page.css';
 
 export const STATS_PATH = '/stats';
 export const STATS_SKILLS_PATH = '/stats/skills';
+export const STATS_JOBS_PATH = '/stats/jobs';
 
 const VIEWS = [
   { label: 'Delivery', path: STATS_PATH },
   { label: 'Skills', path: STATS_SKILLS_PATH },
+  { label: 'Jobs', path: STATS_JOBS_PATH },
 ] as const;
 
 export function StatsViews(): ReactElement {

@@ -88,6 +88,7 @@ function app(up = true) {
       quality: () => Promise.reject(new Error('Not used')),
       flow: () => Promise.reject(new Error('Not used')),
       bugs: () => Promise.reject(new Error('Not used')),
+      jobs: () => Promise.reject(new Error('Not used')),
       waiting: () => Promise.reject(new Error('Not used')),
       frictions: (query) => {
         queries.push(query);
