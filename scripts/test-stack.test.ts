@@ -51,8 +51,18 @@ describe("FactoryDeck's test stack", () => {
     const { db } = services;
     expect(db.image).toBe('postgres:18');
     expect(db.init).toBe(true);
-    expect(db.command).toEqual(development.command);
+    expect(db.command).toEqual([
+      ...development.command,
+      '-c',
+      'fsync=off',
+      '-c',
+      'full_page_writes=off',
+      '-c',
+      'synchronous_commit=off',
+    ]);
     expect(db.command).toContain('max_connections=300');
+    const durability = /fsync|full_page_writes|synchronous_commit/;
+    expect(development.command.join(' ')).not.toMatch(durability);
     expect(db.healthcheck).toEqual({
       ...development.healthcheck,
       test: ['CMD-SHELL', 'pg_isready -U checks -d checks'],

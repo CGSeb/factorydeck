@@ -11,6 +11,7 @@ import {
   runner,
 } from '../db/schema.ts';
 import { type AuthHarness, START, authHarness, signedIn } from './auth-app.ts';
+import type { ScratchOptions } from './postgres.ts';
 
 export const SHOP = 'github.com/owner/shop';
 export const STORE = 'github.com/owner/store';
@@ -231,7 +232,7 @@ async function setUp(test: JobsTest, h: AuthHarness): Promise<void> {
   await h.db.insert(gitHostProject).values({ remote: SHOP, agent: 'codex' });
 }
 
-export function jobsTest(): JobsTest {
+export function jobsTest(options: ScratchOptions = {}): JobsTest {
   let harness: AuthHarness | undefined;
   const current = (): AuthHarness => {
     if (harness === undefined) throw new Error('No harness yet');
@@ -260,7 +261,7 @@ export function jobsTest(): JobsTest {
     ...jobData(current, ids),
   };
   beforeEach(async () => {
-    harness = await authHarness({ linkRoots: false });
+    harness = await authHarness({ linkRoots: false, ...options });
     await setUp(test, harness);
   });
   afterEach(async () => {

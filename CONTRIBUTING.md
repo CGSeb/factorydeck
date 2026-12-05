@@ -42,7 +42,7 @@ Neither `pnpm dev` nor `pnpm start` reads a session log. Two ways to get data:
 
 Run `pnpm check` before you open a pull request: format, lint, typecheck, tests and the Storybook build must all pass. `pnpm fix` formats and applies lint fixes.
 
-Database tests create `factorydeck_test_<run>_<id>` databases and drop them. Those a killed or interrupted run leaves behind are dropped when a later run starts, at most 20 each time, and never while the process of the run that created them exists on this machine or its connection to the server is open (`src/test/scratch-runs.ts`). Several worktrees can run their tests on one server at once. Names without a run id are never dropped automatically.
+Database tests create `factorydeck_test_<run>_<id>` databases and drop them. Those a killed or interrupted run leaves behind are dropped when a later run starts, at most 20 each time, and never while the process of the run that created them exists on this machine or its connection to the server is open (`src/test/scratch-runs.ts`). Several worktrees can run their tests on one server at once. Names without a run id are never dropped automatically. A test file reuses its scratch databases between its tests: `createTestDatabase()` hands out one the file already created, once its previous test has closed it, after emptying every table of the `public` schema and restarting the sequences. A test that changes the schema of its database (a function, a trigger, a column) passes `fresh: true`, to `createTestDatabase`, `authHarness` or `useHarness`, and gets a new database that is dropped when it closes.
 
 ## Database
 

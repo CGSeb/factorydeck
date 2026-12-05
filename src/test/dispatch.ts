@@ -12,7 +12,7 @@ import {
 } from '../db/schema.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import type { LabelChange } from '../git-host/types.ts';
-import { createTestDatabase } from './postgres.ts';
+import { type ScratchOptions, createTestDatabase } from './postgres.ts';
 
 export const SHOP = 'github.com/example-org/shop';
 export const T0 = new Date('2026-03-12T10:00:00.000Z');
@@ -188,7 +188,7 @@ async function seed(
   return { projectId: row?.id ?? 0, personId: person?.id ?? 0 };
 }
 
-export function dispatchTest(): DispatchTest {
+export function dispatchTest(options: ScratchOptions = {}): DispatchTest {
   let current: { db: Database; close: () => Promise<void> } | undefined;
   const db = (): Database => {
     if (current === undefined) throw new Error('No database yet');
@@ -209,7 +209,7 @@ export function dispatchTest(): DispatchTest {
     ...jobData(db, ids),
   };
   beforeEach(async () => {
-    current = await createTestDatabase();
+    current = await createTestDatabase(options);
     Object.assign(ids, await seed(db()));
   });
   afterEach(async () => {
