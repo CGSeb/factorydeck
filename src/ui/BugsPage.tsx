@@ -77,16 +77,28 @@ function BugsBody({
   );
 }
 
-function useShownRows(scope: string): [ShownRows, (group: BugGroup) => void] {
-  const [shown, setShown] = useState({ scope, rows: FIRST_SHOWN_ROWS });
-  if (shown.scope !== scope) setShown({ scope, rows: FIRST_SHOWN_ROWS });
-  const rows = shown.scope === scope ? shown.rows : FIRST_SHOWN_ROWS;
+function useShownRows(
+  scope: string,
+  response: unknown,
+): [ShownRows, (group: BugGroup) => void] {
+  const [shown, setShown] = useState({
+    scope,
+    response,
+    rows: FIRST_SHOWN_ROWS,
+  });
+  if (shown.response !== response) {
+    setShown({
+      scope,
+      response,
+      rows: shown.scope === scope ? shown.rows : FIRST_SHOWN_ROWS,
+    });
+  }
   return [
-    rows,
+    shown.rows,
     (group) => {
       setShown({
-        scope,
-        rows: { ...rows, [group]: rows[group] + BUG_PAGE_ROWS },
+        ...shown,
+        rows: { ...shown.rows, [group]: shown.rows[group] + BUG_PAGE_ROWS },
       });
     },
   ];
@@ -102,7 +114,7 @@ export function BugsPage({
   const now = useNow(fixedNow);
   const scope = JSON.stringify(filters);
   const response = useRefreshing(scope, () => loadBugs(filters), 'bugs');
-  const [shown, onMore] = useShownRows(scope);
+  const [shown, onMore] = useShownRows(scope, response);
   const foldOf = useGroupFolds(BUG_GROUP_FOLDS, stage);
   const list = response?.status === 'ok' ? response.list : undefined;
   return (

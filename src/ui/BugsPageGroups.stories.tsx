@@ -257,3 +257,24 @@ export const ReloadKeepsStrip: Story = {
     );
   },
 };
+
+const moreReload = storyGate();
+
+export const ShowMoreKeptWhileReloading: Story = {
+  args: {
+    loadBugs: heldAfterFirst(moreReload, () =>
+      bugsResponse(bugList({ open: manyOpen })),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
+    await expect(rowHeaders(canvasElement)).toHaveLength(25);
+    await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
+    await expect(address(canvasElement)).toHaveTextContent(/period=30d/);
+    await expect(rowHeaders(canvasElement)).toHaveLength(25);
+    moreReload.open();
+    await waitFor(() => expect(rowHeaders(canvasElement)).toHaveLength(20));
+  },
+};
