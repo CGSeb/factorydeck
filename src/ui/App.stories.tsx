@@ -6,6 +6,7 @@ import { App } from './App.tsx';
 import { loaders } from './app-fixtures.ts';
 import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import { optionsOf } from './project-fixtures.ts';
+import { ENDED_GROUPS_OPEN, withGroupFolds } from './features-story.ts';
 
 const meta = {
   component: App,
@@ -165,6 +166,7 @@ export const OldRolesAddress: Story = {
 };
 
 export const Features: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   args: loaders,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -209,6 +211,7 @@ export const NoSessionYet: Story = {
 };
 
 export const OneProjectAcrossPages: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   args: {
     ...loaders,
     loadFactory: factoryLoaderOf(

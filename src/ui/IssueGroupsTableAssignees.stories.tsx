@@ -5,7 +5,8 @@ import { assignees } from './components/work-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
 import { bugWithoutSession } from './feature-idle-fixtures.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
-import { writeCollapsedGroups } from './issue-groups-state.ts';
+import { writeGroupFolds } from './group-folds.ts';
+import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 
 const meta = {
   title: 'IssueGroupsTable/Assignees',
@@ -18,7 +19,7 @@ const meta = {
   },
   decorators: [
     (Story) => {
-      writeCollapsedGroups(new Set());
+      writeGroupFolds(ISSUE_GROUP_FOLDS, {});
       return (
         <MemoryRouter>
           <div style={{ maxWidth: 480 }}>

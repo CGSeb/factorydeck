@@ -104,6 +104,18 @@ While no session belongs to a [project](projects.md) ([Data](data.md#project-of-
 - **Durations**: `3 h 05 min`, `1 d 4 h`. **Relative times**: `3 min ago`. **Dates**: `18 Nov`, `22 Nov, 17:33`.
 - **Totals agree**: for the same period and project, the token totals of the overview, features, skills and sessions are equal, and every list's rows add up to its total.
 
+## Grouped lists
+
+A list whose rows are grouped under header rows (the [issues table](features.md#issues-table) for now) follows one rule:
+
+- The groups of ended work start folded: their header row shows with its full count, without their rows. Every other group starts open.
+- Pressing a group's header row opens or folds it. The choice is remembered per browser and per page, in `localStorage` under `factorydeck.<page>.groups` (`factorydeck.features.groups` for `/features`), as an object from group to `open` or `folded` holding only the groups the person toggled; a group toggled back to its default keeps its entry. It is read when the page opens: a choice made in another tab applies at the next load. A stored value that is not an object counts as no choice; inside it, an unknown group or another value is ignored and dropped at the next save.
+- A group never toggled follows its default.
+- The group selected by the page's filter always shows its rows; its header row is then a plain label, and its remembered choice comes back when the filter is cleared.
+- Folding never hides the rows after the groups (such as `Total`), and never moves what sits above the group.
+- When the browser's storage cannot be read or written, folding still works while the page stays open; nothing is saved and no message shows.
+- The filter strip above such a list shows each group with its marker and count, and its tokens when the page has them; with four groups or more it wraps to two columns on a narrow screen, with three or fewer it stays on one row.
+
 ## Loading, empty and errors
 
 - Each block of a page loads and fails on its own: one slow or failing API never hides another block. A block shows `Loading…`, or the unreachable message, by itself.

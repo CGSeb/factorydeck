@@ -4,7 +4,14 @@ import { boardFeatures } from './feature-board-fixtures.ts';
 import { featuresLoaderOf } from './feature-fixtures.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
-import { address, ready, routed, rowHeaders } from './features-story.ts';
+import {
+  ENDED_GROUPS_OPEN,
+  address,
+  ready,
+  routed,
+  rowHeaders,
+  withGroupFolds,
+} from './features-story.ts';
 import { bugBoardFeatures } from './overview-fixtures.ts';
 
 const meta = {
@@ -74,6 +81,7 @@ export const BugsAndFeatures: Story = {
 };
 
 export const BugsSelected: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   args: { loadFeatures: featuresLoaderOf(bugBoardFeatures, true) },
   parameters: { entry: '/features?period=all&kind=bug' },
   play: async ({ canvasElement }) => {

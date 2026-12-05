@@ -12,7 +12,14 @@ import type { LoadFeatures } from './features-api.ts';
 import { FEATURE_SORT_OPTIONS } from './features-list.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
 import { heldAfterFirst, storyGate } from './story-gate.ts';
-import { address, ready, routed, rowHeaders } from './features-story.ts';
+import {
+  ENDED_GROUPS_OPEN,
+  address,
+  ready,
+  routed,
+  rowHeaders,
+  withGroupFolds,
+} from './features-story.ts';
 
 const meta = {
   component: FeaturesPage,
@@ -32,6 +39,7 @@ function groupHeaders(canvasElement: HTMLElement): string[] {
 }
 
 export const AllProjects: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await ready(canvasElement);
@@ -192,6 +200,7 @@ export const SortedByIssueNumber = sorted('Issue number', [
 ]);
 
 export const SortedByLastActivity: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await ready(canvasElement);
@@ -214,6 +223,7 @@ export const SortedByLastActivity: Story = {
 };
 
 export const ClosedAndUnknown: Story = {
+  decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   args: {
     loadFeatures: featuresLoaderOf(
       boardFeatures.filter((row) => [44, 70, 12].includes(row.number)),

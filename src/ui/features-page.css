@@ -85,7 +85,7 @@
   gap: var(--fd-space-3) var(--fd-space-4);
 }
 
-.fd-features-filters > .fd-stage-strip {
+.fd-features-filters > .fd-group-strip {
   flex: 1 1 520px;
   min-width: 0;
 }

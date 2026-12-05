@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import { APP, featureList, found } from './feature-fixtures.ts';
 import {
@@ -10,17 +10,14 @@ import {
 } from './feature-idle-fixtures.ts';
 import type { ListGroup } from './features-list.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
-import {
-  COLLAPSED_GROUPS_KEY,
-  writeCollapsedGroups,
-} from './issue-groups-state.ts';
+import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
+import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
+import { ENDED_GROUPS_OPEN as ENDED_OPEN } from './features-story.ts';
 
-function storedGroups(): string | null {
-  try {
-    return window.localStorage.getItem(COLLAPSED_GROUPS_KEY);
-  } catch {
-    return null;
-  }
+function groupHeaders(canvasElement: HTMLElement): HTMLElement[] {
+  return within(canvasElement)
+    .getAllByRole('columnheader')
+    .filter((cell) => cell.getAttribute('scope') === 'colgroup');
 }
 
 const meta = {
@@ -33,10 +30,9 @@ const meta = {
   },
   decorators: [
     (Story, { parameters }) => {
-      writeCollapsedGroups(
-        new Set(
-          (parameters as { collapsedGroups?: ListGroup[] }).collapsedGroups,
-        ),
+      writeGroupFolds(
+        ISSUE_GROUP_FOLDS,
+        (parameters as { groupFolds?: GroupFolds<ListGroup> }).groupFolds ?? {},
       );
       return (
         <MemoryRouter>
@@ -65,6 +61,7 @@ function cellsOf(
 }
 
 export const GroupedWithTotal: Story = {
+  parameters: { groupFolds: ENDED_OPEN },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('region', { name: 'Issues' })).toBeVisible();
@@ -111,6 +108,7 @@ export const GroupedWithTotal: Story = {
 };
 
 export const OneProject: Story = {
+  parameters: { groupFolds: ENDED_OPEN },
   args: {
     list: featureList(boardFeatures.filter((row) => row.project === APP)),
     filters: { period: 'all', project: APP },
@@ -151,50 +149,12 @@ export const ClosedAndUnknown: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas
-        .getAllByRole('columnheader')
-        .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-        .map((cell) => cell.textContent),
+      groupHeaders(canvasElement).map((cell) => cell.textContent),
     ).toEqual(['Closed1', 'Unknown2']);
     await expect(
       canvas.queryByRole('rowheader', { name: 'No work item' }),
     ).toBeNull();
     await expect(canvas.getByRole('rowheader', { name: '#12' })).toBeVisible();
-  },
-};
-
-export const FoldGroup: Story = {
-  args: { stage: 'working', sort: 'tokens' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const toggle = canvas.getByRole('button', { name: 'Working 2' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(canvas.queryAllByRole('rowheader')).toEqual([]);
-    await expect(storedGroups()).toBe('["working"]');
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(canvas.getAllByRole('rowheader')).toHaveLength(2);
-    await expect(storedGroups()).toBeNull();
-  },
-};
-
-export const KeptFolded: Story = {
-  parameters: { collapsedGroups: ['merged', 'ready'] },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas
-        .getAllByRole('button', { expanded: false })
-        .map((button) => button.textContent),
-    ).toEqual(['Ready2', 'Merged3']);
-    await expect(
-      canvas.queryByRole('rowheader', { name: 'Export button (#52)' }),
-    ).toBeNull();
-    await expect(
-      canvas.getByRole('rowheader', { name: 'Total' }),
-    ).toBeVisible();
   },
 };
 
@@ -217,6 +177,7 @@ export const IssueTitleFirst: Story = {
       null,
     ),
   },
+  parameters: { groupFolds: ENDED_OPEN },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 360 }}>
@@ -266,6 +227,7 @@ export const RowsWithoutCall: Story = {
       null,
     ),
   },
+  parameters: { groupFolds: ENDED_OPEN },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(cellsOf(canvasElement, /^Legacy export/).slice(1, 5)).toEqual([

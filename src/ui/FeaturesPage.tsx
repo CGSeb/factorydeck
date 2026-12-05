@@ -7,7 +7,7 @@ import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { SortSelect } from './components/SortSelect.tsx';
 import type { StageGroup } from './components/StageDot.tsx';
-import { StageStrip } from './components/StageStrip.tsx';
+import { GroupStrip } from './components/GroupStrip.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { type LoadFeatures, loadKindList } from './features-api.ts';
 import {
@@ -151,8 +151,9 @@ function FeaturesContent({
             onChange={setMilestone}
           />
         )}
-        <StageStrip
-          stages={stageItems(list.rows)}
+        <GroupStrip
+          label="Stages"
+          items={stageItems(list.rows)}
           value={view.stage}
           onChange={setStage}
         />

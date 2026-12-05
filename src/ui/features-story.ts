@@ -2,6 +2,21 @@ import type { Decorator } from '@storybook/react-vite';
 import { type ReactElement, Fragment, createElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { within } from 'storybook/test';
+import type { ListGroup } from './features-list.ts';
+import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
+import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
+
+export const ENDED_GROUPS_OPEN: GroupFolds<ListGroup> = {
+  merged: 'open',
+  closed: 'open',
+};
+
+export function withGroupFolds(folds: GroupFolds<ListGroup>): Decorator {
+  return (Story) => {
+    writeGroupFolds(ISSUE_GROUP_FOLDS, folds);
+    return createElement(Story);
+  };
+}
 
 function Location(): ReactElement {
   const { pathname, search } = useLocation();
@@ -14,6 +29,7 @@ function Location(): ReactElement {
 
 export function routed(fallback: string): Decorator {
   return (Story, { parameters }) => {
+    writeGroupFolds(ISSUE_GROUP_FOLDS, {});
     const entry: unknown = parameters['entry'];
     return createElement(
       MemoryRouter,
