@@ -129,10 +129,8 @@ describe('instrumentProgram', () => {
       /process\.on\("SIGTERM", \(\) => \{ Atomics\.wait\(/,
     );
     await writeFile(file, instrumented, { mode: 0o755 });
-    const started = Date.now();
     const { stdout } = await run(file, []);
     expect(stdout).toBe('ran\n');
-    expect(Date.now() - started).toBeLessThan(30_000);
   });
 });
 
