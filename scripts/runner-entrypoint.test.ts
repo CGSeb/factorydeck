@@ -113,7 +113,6 @@ describe('the runner entry point', () => {
       const run = await entrypoint(['https://deck.example.test'], {
         capEff: privileged,
         stalePidFiles: [file],
-        waitSeconds: 0.5,
       });
       expect(run.stderr).toBe('');
       expect(run.calls).toEqual([
@@ -129,7 +128,7 @@ describe('the runner entry point', () => {
     const run = await entrypoint(['https://deck.example.test'], {
       capEff: privileged,
       env: { FAKE_DOCKERD_HANGS: 'still waiting for containerd' },
-      waitSeconds: 0.5,
+      waitSeconds: 3,
     });
     expect(run.code).toBe(0);
     expect(run.stderr).toBe(
@@ -175,7 +174,7 @@ describe('the runner entry point with a docker info that never answers', () => {
     const run = await entrypoint(['https://deck.example.test'], {
       capEff: privileged,
       env: hangs,
-      waitSeconds: 0.5,
+      waitSeconds: 3,
     });
     expect(run.stderr).toBe(
       'Docker did not start: socket open, still starting\n',

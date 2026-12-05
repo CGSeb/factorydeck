@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { run } from './runner-setup/run.ts';
 
 describe('the runner setup: running a command', () => {
@@ -29,6 +29,8 @@ describe('the runner setup: running a command', () => {
     expect(result).toEqual({ failure: 'timed out after 0 seconds' });
     const pid = Number(await readFile(pidFile, 'utf8'));
     await rm(folder, { recursive: true });
-    expect(() => process.kill(pid, 0)).toThrow('ESRCH');
+    await vi.waitFor(() => {
+      expect(() => process.kill(pid, 0)).toThrow('ESRCH');
+    });
   }, 30_000);
 });

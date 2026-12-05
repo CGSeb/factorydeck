@@ -44,6 +44,17 @@ Run `pnpm check` before you open a pull request: format, lint, typecheck, tests 
 
 Database tests create `factorydeck_test_<run>_<id>` databases and drop them. Those a killed or interrupted run leaves behind are dropped when a later run starts, at most 20 each time, and never while the process of the run that created them exists on this machine or its connection to the server is open (`src/test/scratch-runs.ts`). Several worktrees can run their tests on one server at once. Names without a run id are never dropped automatically. A test file reuses its scratch databases between its tests: `createTestDatabase()` hands out one the file already created, once its previous test has closed it, after emptying every table of the `public` schema and restarting the sequences. A test that changes the schema of its database (a function, a trigger, a column) passes `fresh: true`, to `createTestDatabase`, `authHarness` or `useHarness`, and gets a new database that is dropped when it closes.
 
+## Stress tests
+
+`pnpm stress` finds the tests that depend on the speed of the machine. It runs the whole suite 10 times in a row, each time in a shuffled order, with every executable a test writes and starts (a fake `docker`, `dockerd`, coding agent or git host CLI, shell or Node, inline ones included) waiting a random 0 to 500 ms before it acts, and each of its signal traps too. The vitest test timeout is 60 s. It needs the same PostgreSQL server as `pnpm check`.
+
+- `pnpm stress --runs <n>` sets the number of runs, a whole number of at least 1.
+- Each run prints its seed. The delay of a call comes from the seed, the test's full name, the program's name and the call's index in that test, so `pnpm stress --runs 1 --seed <seed>` replays a run with the same delays and order, whatever the order of the workers. `--seed <seed>` (a whole number of at least 0) is the seed of the first run.
+- Every run happens even after a failure. The command then prints each failed test with the number of runs it failed in and their seeds, and exits with 1 (0 when nothing failed). A bad option prints a usage error and exits with 2.
+- Without `pnpm stress`, no delay is added: `pnpm test` and `pnpm check` are unchanged.
+
+Fix a test it finds in its cause (wait for the event, not for the time); never skip it, retry it or lengthen a real wait. The `Stress` workflow (`.github/workflows/stress.yml`) runs `pnpm stress` on the main branch every night, and on demand from the Actions tab with the number of runs as an input. A failure turns the run red and its job summary lists the failed tests; it opens no issue.
+
 ## Database
 
 Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>` writes the migration to `drizzle/`. Never edit a generated migration.

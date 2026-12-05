@@ -149,7 +149,7 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     const ran = await stopped(stop(t));
     expect(await completed(t)).toEqual(failure('The runner was stopped'));
-    expect(await dockerCalls(t)).toContain(DOWN);
+    await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
     await open(t, 'down-gate');
     expect(ran.stdout.slice(-2)).toEqual([
       '#12 widgets (build): failed: The runner was stopped',

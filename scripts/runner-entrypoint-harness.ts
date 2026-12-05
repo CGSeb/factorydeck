@@ -131,7 +131,7 @@ async function writeEntrypoint(fake: string, options: Options): Promise<void> {
     .replace(/^wait_seconds=.*$/m, `wait_seconds=${options.waitSeconds ?? 5}`)
     .replace(
       /^probe_seconds=.*$/m,
-      `probe_seconds=${options.probeSeconds ?? 0.2}`,
+      `probe_seconds=${options.probeSeconds ?? 5}`,
     )
     .replace(
       /^pause_seconds=.*$/m,

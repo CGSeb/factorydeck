@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { Window as HappyWindow } from 'happy-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { blockStorage } from '../../test/blocked-storage.ts';
 import { Sidebar } from './Sidebar.tsx';
 import { SIDEBAR_KEY, readFold } from './sidebar-state.ts';
 
@@ -45,9 +46,7 @@ describe('readFold', () => {
   );
 
   it('starts expanded when localStorage throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+    blockStorage('getItem');
     expect(readFold()).toBe('expanded');
   });
 });
@@ -98,9 +97,7 @@ describe('Sidebar across the 768 px breakpoint', () => {
   });
 
   it('keeps folding when localStorage cannot be written', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied');
-    });
+    blockStorage('setItem');
     render(<Sidebar links={links} />);
     act(() => {
       screen.getByRole('button', { name: 'Collapse sidebar' }).click();

@@ -29,7 +29,8 @@
     "account:reset-link": "node src/team/reset-link-cli.ts",
     "cli": "node cli/src/main.ts",
     "shot": "node scripts/shot.ts",
-    "shift": "node scripts/shift.ts"
+    "shift": "node scripts/shift.ts",
+    "stress": "node scripts/stress.ts"
   },
   "engines": {
     "node": ">=24"
