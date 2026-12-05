@@ -17,15 +17,14 @@ import { sessionTokens } from '../stats/run-tokens.ts';
 import {
   ENDED_STATES,
   JOB_LIST_LIMIT,
-  JOB_STATES,
   type Job,
   type JobCounts,
   type JobDetail,
   type JobFilter,
   type JobList,
   type JobQuery,
-  type JobState,
   jobKindOf,
+  jobStateOf,
 } from './job-types.ts';
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 import { onlineRunners } from './online-runners.ts';
@@ -122,12 +121,6 @@ async function lastActions(
 }
 
 type JobRow = Awaited<ReturnType<typeof jobRows>>[number];
-
-function jobStateOf(value: string): JobState {
-  const state = JOB_STATES.find((known) => known === value);
-  if (state === undefined) throw new Error(`Unknown job state ${value}`);
-  return state;
-}
 
 interface JobContext {
   projectName: string;

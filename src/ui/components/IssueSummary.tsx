@@ -2,19 +2,24 @@ import { Fragment, type ReactElement, type ReactNode } from 'react';
 import type {
   ChecksSummary,
   IssueAssignee,
-  IssueStage,
   RequestState,
 } from '../../git-host/types.ts';
 import { MISSING, formatCount } from '../format.ts';
 import { assigneesFullText } from './assignees.ts';
 import { Aside } from './Aside.tsx';
 import { type ChartSegment, wholePercent } from './chart-math.ts';
+import {
+  NO_BLOCKER,
+  type Row,
+  type SummaryBlocker,
+  workRows,
+} from './IssueSummaryBlockers.tsx';
+import type { SummaryJob } from './IssueSummaryJobs.tsx';
 import { type RenderLink, renderAnchor } from './link.ts';
 import { CHECKS_TEXT, requestStateText } from './request-text.ts';
 import type { SerenityScore } from './SerenityBadge.tsx';
 import { SplitBar } from './SplitBar.tsx';
 import { SplitLegend } from './SplitLegend.tsx';
-import { STAGE_BADGES } from './StageBadge.tsx';
 import {
   TokenAmount,
   type TokenAmountPlacement,
@@ -43,17 +48,7 @@ export interface SummaryFrictions {
 
 export const NO_FRICTION = 'None';
 
-export const NO_BLOCKER = 'None';
-
-export type SummaryBlocker =
-  | {
-      number: number;
-      title: string;
-      stage: IssueStage;
-      href: string;
-      done: boolean;
-    }
-  | { number: number; title: null };
+export { NO_BLOCKER, type SummaryBlocker };
 
 export interface IssueSummaryProps {
   total: SummaryAmount;
@@ -68,6 +63,7 @@ export interface IssueSummaryProps {
   frictions?: SummaryFrictions | undefined;
   assignees?: readonly IssueAssignee[] | null | undefined;
   blockedBy?: readonly SummaryBlocker[] | null | undefined;
+  jobs?: readonly SummaryJob[] | null | undefined;
   lead?: ReactNode;
   renderLink?: RenderLink;
 }
@@ -135,48 +131,20 @@ function PullRequestValue({
   );
 }
 
-function BlockersValue({
-  blockedBy,
-  renderLink,
-}: {
-  blockedBy: readonly SummaryBlocker[];
-  renderLink: RenderLink;
-}): ReactElement | string {
-  if (blockedBy.length === 0) return NO_BLOCKER;
-  return (
-    <ul className="fd-summary-blockers">
-      {blockedBy.map((blocker) =>
-        blocker.title === null ? (
-          <li key={blocker.number}>#{blocker.number}</li>
-        ) : (
-          <li
-            key={blocker.number}
-            {...(blocker.done ? { 'data-muted': '' } : {})}
-          >
-            {renderLink({
-              href: blocker.href,
-              children: `#${String(blocker.number)} ${blocker.title}`,
-            })}
-            {` · ${STAGE_BADGES[blocker.stage].text}`}
-          </li>
-        ),
-      )}
-    </ul>
-  );
-}
-
 type DetailsProps = Pick<
   IssueSummaryProps,
   'pullRequest' | 'checks' | 'labels' | 'reworked' | 'frictions'
 > & {
   assignees: readonly IssueAssignee[] | null;
   blockedBy: readonly SummaryBlocker[] | null;
+  jobs: readonly SummaryJob[] | null;
   renderLink: RenderLink;
 };
 
 function Details({
   assignees,
   blockedBy,
+  jobs,
   pullRequest,
   checks,
   labels,
@@ -184,7 +152,7 @@ function Details({
   frictions,
   renderLink,
 }: DetailsProps): ReactElement | null {
-  const rows: { term: string; value: ReactElement | string }[] =
+  const rows: Row[] =
     assignees === null
       ? []
       : [{ term: 'Assignees', value: assigneesFullText(assignees) }];
@@ -200,12 +168,7 @@ function Details({
   if (labels !== null && labels.length > 0) {
     rows.push({ term: 'Labels', value: labels.join(', ') });
   }
-  if (blockedBy !== null) {
-    rows.push({
-      term: 'Blocked by',
-      value: <BlockersValue blockedBy={blockedBy} renderLink={renderLink} />,
-    });
-  }
+  rows.push(...workRows({ blockedBy, jobs, renderLink }));
   if (reworked !== null) {
     rows.push({ term: 'Reworked', value: reworked ? 'Yes' : 'No' });
   }
@@ -250,6 +213,26 @@ function RoleSplit({ roles }: { roles: ChartSegment[] }): ReactElement {
   );
 }
 
+function Figures({
+  serenity,
+  rounds,
+}: Pick<IssueSummaryProps, 'serenity' | 'rounds'>): ReactElement {
+  return (
+    <div className="fd-summary-figures">
+      <div>
+        <p className="fd-summary-label">Serenity</p>
+        <SerenityFigure serenity={serenity} />
+      </div>
+      <div>
+        <p className="fd-summary-label">Review rounds</p>
+        <span className="fd-summary-figure">
+          {rounds === null ? MISSING : rounds}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function IssueSummary({
   total,
   orchestration,
@@ -263,6 +246,7 @@ export function IssueSummary({
   frictions,
   assignees = null,
   blockedBy = null,
+  jobs = null,
   lead,
   renderLink = renderAnchor,
 }: IssueSummaryProps): ReactElement {
@@ -284,21 +268,11 @@ export function IssueSummary({
         )}
       </div>
       <RoleSplit roles={roles} />
-      <div className="fd-summary-figures">
-        <div>
-          <p className="fd-summary-label">Serenity</p>
-          <SerenityFigure serenity={serenity} />
-        </div>
-        <div>
-          <p className="fd-summary-label">Review rounds</p>
-          <span className="fd-summary-figure">
-            {rounds === null ? MISSING : rounds}
-          </span>
-        </div>
-      </div>
+      <Figures serenity={serenity} rounds={rounds} />
       <Details
         assignees={assignees}
         blockedBy={blockedBy}
+        jobs={jobs}
         pullRequest={pullRequest}
         checks={checks}
         labels={labels}

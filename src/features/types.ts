@@ -1,5 +1,5 @@
 import type { BugFix, BugVersionSpan } from '../bugs/types.ts';
-import type { IssueJob } from '../runners/job-types.ts';
+import type { IssueJob, IssueJobLine } from '../runners/job-types.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type {
   GitHostMilestone,
@@ -78,7 +78,7 @@ export interface MergedSummary {
   unknownPriceCalls: number;
 }
 
-export type { IssueJob };
+export type { IssueJob, IssueJobLine };
 
 export type KindCounts = Record<IssueKind, number>;
 
@@ -154,6 +154,7 @@ export interface FeatureDetail {
   frictions: number;
   allTime: FeatureAllTime;
   job: IssueJob | null;
+  jobs: IssueJobLine[];
 }
 
 interface Refresh {

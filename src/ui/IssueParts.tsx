@@ -24,6 +24,7 @@ import {
   summaryPullRequest,
 } from './issue-page.ts';
 import { summaryBlockers } from './issue-blockers.ts';
+import { summaryJobs } from './issue-jobs.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { VersionBlock } from './VersionBlock.tsx';
 import './feature-page.css';
@@ -100,11 +101,13 @@ export function IssueAside({
   colors,
   period,
   bug,
+  now,
 }: {
   feature: FeatureDetail;
   colors: Map<string, string>;
   period: Period;
   bug: { now: Date } | null;
+  now: Date;
 }): ReactElement {
   const { detail, orchestration } = feature;
   const report = detail?.outcome.report ?? null;
@@ -133,6 +136,7 @@ export function IssueAside({
       }}
       assignees={summaryAssignees(feature)}
       blockedBy={summaryBlockers(feature, period)}
+      jobs={summaryJobs(feature, now)}
       lead={bugLead(feature, bug)}
       renderLink={renderRouterLink}
     />

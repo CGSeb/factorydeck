@@ -110,12 +110,103 @@ async function addFailedAttempt(
   });
 }
 
+export const VERSIONED_BUG = 49;
+export const MISSING_ISSUE = 77;
+
+interface IssuePageJob {
+  issue: number;
+  kind: 'build' | 'fix';
+  state: 'running' | 'succeeded' | 'failed' | 'cancelled';
+  queuedMinutesAgo: number;
+  minutes: number;
+}
+
+const ISSUE_PAGE_JOBS: readonly IssuePageJob[] = [
+  {
+    issue: VERSIONED_BUG,
+    kind: 'fix',
+    state: 'failed',
+    queuedMinutesAgo: 6 * 24 * 60,
+    minutes: 25,
+  },
+  {
+    issue: VERSIONED_BUG,
+    kind: 'fix',
+    state: 'cancelled',
+    queuedMinutesAgo: 15 * 60,
+    minutes: 2,
+  },
+  {
+    issue: VERSIONED_BUG,
+    kind: 'fix',
+    state: 'failed',
+    queuedMinutesAgo: 10 * 60,
+    minutes: 40,
+  },
+  {
+    issue: VERSIONED_BUG,
+    kind: 'fix',
+    state: 'running',
+    queuedMinutesAgo: 12,
+    minutes: 0,
+  },
+  {
+    issue: MISSING_ISSUE,
+    kind: 'build',
+    state: 'cancelled',
+    queuedMinutesAgo: 2 * 60,
+    minutes: 1,
+  },
+];
+
+async function addIssuePageJobs(
+  db: Database,
+  projectId: number,
+  now: Date,
+): Promise<void> {
+  for (const item of ISSUE_PAGE_JOBS) {
+    const queued = new Date(now.getTime() - item.queuedMinutesAgo * MINUTE);
+    const started = new Date(queued.getTime() + 20 * SECOND);
+    const running = item.state === 'running';
+    const ended = running
+      ? null
+      : new Date(started.getTime() + item.minutes * MINUTE);
+    const [created] = await db
+      .insert(job)
+      .values({
+        projectId,
+        issueNumber: item.issue,
+        agent: 'claude-code',
+        kind: item.kind,
+        state: item.state,
+        createdAt: queued,
+        queuedAt: queued,
+        finishedAt: ended,
+        failure: item.state === 'failed' ? 'Tests failed' : null,
+      })
+      .returning({ id: job.id });
+    if (created === undefined) continue;
+    await db.insert(jobRun).values({
+      jobId: created.id,
+      attempt: 1,
+      runnerName: 'demo-runner',
+      queuedAt: queued,
+      startedAt: started,
+      leaseExpiresAt: ended ?? new Date(now.getTime() + DAY),
+      endedAt: ended,
+      outcome: running ? null : item.state,
+      failure: item.state === 'failed' ? 'Tests failed' : null,
+    });
+  }
+}
+
 export async function addDemoJobs(db: Database, now: Date): Promise<void> {
   const [found] = await db
     .select({ id: project.id })
     .from(project)
     .where(eq(project.slug, EXAMPLE_APP));
   if (found === undefined) return;
+  await addIssuePageJobs(db, found.id, now);
   let number = 100;
   for (const [index, run] of demoRuns().entries()) {
     const runner = runnerOf(index);

@@ -18,12 +18,17 @@ import {
   lookupMilestones,
 } from '../git-host/issue-milestones.ts';
 import { issueDetail, lookupOutcomes } from '../git-host/query.ts';
+import type { WorkItemIssue } from '../git-host/types.ts';
 import { byCostDescending, periodStart, select } from '../overview/query.ts';
 import { emptyCounts, withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
-import { foundJob, lookupIssueJobs } from '../runners/issue-jobs.ts';
+import {
+  foundJob,
+  issueJobLines,
+  lookupIssueJobs,
+} from '../runners/issue-jobs.ts';
 import { type StateOptions, statedSessions } from '../sessions/query.ts';
 import { isSessionState } from '../sessions/types.ts';
 import {
@@ -36,6 +41,7 @@ import { allTimeOf } from './all-time.ts';
 import type { RoleAccumulator, ThreadAccumulator } from './shares.ts';
 import {
   type FeatureDetail,
+  type IssueJobLine,
   type FeatureQuery,
   type FeatureRole,
   type FeatureSession,
@@ -180,6 +186,26 @@ function issueLookups(db: Database, key: IssueKey) {
   ]);
 }
 
+function versionJobs(
+  db: Database,
+  key: IssueKey,
+  bug: BugVersionScope | undefined,
+): Promise<IssueJobLine[]> {
+  return issueJobLines(
+    db,
+    key,
+    bug === undefined ? undefined : versionWindow(bug.version),
+  );
+}
+
+function unknownIssue(
+  status: WorkItemIssue,
+  known: boolean,
+  jobs: readonly IssueJobLine[],
+): boolean {
+  return status.status !== 'found' && !known && jobs.length === 0;
+}
+
 export async function versionDetailOf(
   db: Database,
   key: IssueKey,
@@ -198,7 +224,7 @@ export async function versionDetailOf(
   const [outcomeOf, milestoneOf, assigneesOf, blockersOf, jobOf] = lookups;
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
-  const [{ issue, whole, known }, frictions] = await Promise.all([
+  const [{ issue, whole, known }, frictions, jobs] = await Promise.all([
     issueUsage(db, key, { query: scoped, bug }, { config, markers }),
     issueFrictionCount(
       db,
@@ -206,8 +232,9 @@ export async function versionDetailOf(
       key,
       bug === undefined ? { startAt } : versionWindow(bug.version),
     ),
+    versionJobs(db, key, bug),
   ]);
-  if (status.status !== 'found' && !known) return undefined;
+  if (unknownIssue(status, known, jobs)) return undefined;
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
   return {
     ...key,
@@ -227,6 +254,7 @@ export async function versionDetailOf(
     frictions,
     allTime: allTimeOf(whole),
     job: foundJob(jobOf, key, status),
+    jobs,
   };
 }
 
