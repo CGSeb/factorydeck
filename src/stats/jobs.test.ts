@@ -13,6 +13,7 @@ const START = Date.parse('2026-03-18T10:00:00Z');
 function row(overrides: Partial<RunRow> = {}, minutes = 10): RunRow {
   return {
     kind: 'build',
+    runnerName: 'box',
     outcome: 'succeeded',
     failure: null,
     startedAt: new Date(START),

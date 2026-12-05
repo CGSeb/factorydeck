@@ -47,6 +47,19 @@ export function jobStatsOf(overrides: Partial<JobStats> = {}): JobStats {
   return {
     current: monthRuns,
     previous: previousMonthRuns,
+    delivered: {
+      current: { jobs: 20, merged: 15 },
+      previous: { jobs: 16, merged: 8 },
+    },
+    oneRun: {
+      current: { jobs: 22, single: 15 },
+      previous: { jobs: 14, single: 7 },
+    },
+    runners: [
+      { name: 'Box-1', runs: 17, busyMs: 310 * MINUTE, failed: 4, peak: 2 },
+      { name: 'laptop', runs: 9, busyMs: 142 * MINUTE, failed: 4, peak: 1 },
+      { name: 'spare', runs: 3, busyMs: 20 * MINUTE, failed: 0, peak: 1 },
+    ],
     causes: [
       { cause: 'Agent', count: 3 },
       { cause: 'Repository', count: 2 },
@@ -101,6 +114,15 @@ export const smallSampleJobStats: JobStats = jobStatsOf({
     cancelled: 0,
     durationsMs: minutes([7]),
   },
+  delivered: {
+    current: { jobs: 3, merged: 2 },
+    previous: { jobs: 1, merged: 1 },
+  },
+  oneRun: {
+    current: { jobs: 2, single: 1 },
+    previous: { jobs: 1, single: 1 },
+  },
+  runners: [{ name: 'box', runs: 4, busyMs: 26 * MINUTE, failed: 2, peak: 1 }],
   causes: [
     { cause: 'Agent', count: 1 },
     { cause: 'Not recorded', count: 1 },
@@ -121,6 +143,9 @@ export const smallSampleJobStats: JobStats = jobStatsOf({
 export const quietJobStats: JobStats = jobStatsOf({
   current: { succeeded: 0, failed: 0, cancelled: 0, durationsMs: [] },
   previous: { succeeded: 0, failed: 0, cancelled: 0, durationsMs: [] },
+  delivered: { current: { jobs: 0, merged: 0 } },
+  oneRun: { current: { jobs: 0, single: 0 } },
+  runners: [],
   causes: [],
   kinds: [],
   buckets: runWeeks.map((bucket) => ({

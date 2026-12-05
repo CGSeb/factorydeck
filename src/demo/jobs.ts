@@ -15,6 +15,8 @@ interface DemoRun {
   cancelRequested?: boolean;
 }
 
+const RUNNERS = ['demo-runner', 'Demo-Box', 'demo-runner', 'DEMO-RUNNER'];
+
 const FAILURES = [
   'Could not update the repository: remote unreachable',
   'Could not start the test stack: no Docker daemon',
@@ -60,6 +62,32 @@ function demoRuns(): DemoRun[] {
   return runs;
 }
 
+function runnerOf(index: number): string {
+  return RUNNERS[index % RUNNERS.length] ?? 'demo-runner';
+}
+
+function isRerun(run: DemoRun, index: number): boolean {
+  return run.outcome === 'succeeded' && index % 4 === 2;
+}
+
+async function addFailedAttempt(
+  db: Database,
+  jobId: number,
+  runnerName: string,
+  before: Date,
+): Promise<void> {
+  await db.insert(jobRun).values({
+    jobId,
+    attempt: 1,
+    runnerName,
+    startedAt: new Date(before.getTime() - 40 * MINUTE),
+    leaseExpiresAt: before,
+    endedAt: new Date(before.getTime() - 5 * MINUTE),
+    outcome: 'failed',
+    failure: 'Tests failed',
+  });
+}
+
 export async function addDemoJobs(db: Database, now: Date): Promise<void> {
   const [found] = await db
     .select({ id: project.id })
@@ -67,7 +95,9 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
     .where(eq(project.slug, EXAMPLE_APP));
   if (found === undefined) return;
   let number = 100;
-  for (const run of demoRuns()) {
+  for (const [index, run] of demoRuns().entries()) {
+    const runner = runnerOf(index);
+    const rerun = isRerun(run, index);
     const ended = new Date(now.getTime() - run.daysAgo * DAY - MINUTE);
     const started = new Date(ended.getTime() - run.minutes * MINUTE);
     const [created] = await db
@@ -89,10 +119,11 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
       })
       .returning({ id: job.id });
     if (created === undefined) continue;
+    if (rerun) await addFailedAttempt(db, created.id, runner, started);
     await db.insert(jobRun).values({
       jobId: created.id,
-      attempt: 1,
-      runnerName: 'demo-runner',
+      attempt: rerun ? 2 : 1,
+      runnerName: runner,
       startedAt: started,
       leaseExpiresAt: ended,
       endedAt: ended,

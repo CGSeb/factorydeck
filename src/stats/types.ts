@@ -227,9 +227,30 @@ export interface RunBucket {
   cancelled: number;
 }
 
+export interface DeliveredCounts {
+  jobs: number;
+  merged: number;
+}
+
+export interface OneRunCounts {
+  jobs: number;
+  single: number;
+}
+
+export interface RunnerRow {
+  name: string;
+  runs: number;
+  busyMs: number;
+  failed: number;
+  peak: number;
+}
+
 export interface JobStats {
   current: RunCounts;
   previous?: RunCounts;
+  delivered: { current: DeliveredCounts; previous?: DeliveredCounts };
+  oneRun: { current: OneRunCounts; previous?: OneRunCounts };
+  runners: RunnerRow[];
   causes: RunCauseCount[];
   kinds: RunKindCounts[];
   unit: TrendUnit;

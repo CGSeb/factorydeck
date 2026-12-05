@@ -7,9 +7,18 @@ import {
   type Window,
   factoryProjects,
   inside,
+  issueFacts,
+  loadIssues,
 } from './autonomy.ts';
 import { type StatsBounds, statsBounds } from './bounds.ts';
 import { RUN_CAUSES, causeOf } from './job-causes.ts';
+import {
+  type JobFacts,
+  deliveredCounts,
+  jobFacts,
+  oneRunCounts,
+} from './job-delivery.ts';
+import { runnerRows } from './runners.ts';
 import type {
   JobStats,
   RunBucket,
@@ -27,11 +36,14 @@ export interface RunFacts {
   group: Group;
   cause: string | null;
   endedAt: number;
+  startedAt: number;
   durationMs: number | null;
+  runnerName: string;
 }
 
 export interface RunRow {
   kind: string;
+  runnerName: string;
   outcome: string;
   failure: string | null;
   startedAt: Date;
@@ -53,6 +65,8 @@ export function runFacts(row: RunRow): RunFacts {
     group,
     cause: group === 'failed' ? causeOf(row.outcome, row.failure) : null,
     endedAt: row.endedAt.getTime(),
+    startedAt: row.startedAt.getTime(),
+    runnerName: row.runnerName,
     durationMs: lost
       ? null
       : Math.max(0, row.endedAt.getTime() - row.startedAt.getTime()),
@@ -113,9 +127,26 @@ export function runBuckets(
 export function summarizeJobs(
   runs: readonly RunFacts[],
   bounds: StatsBounds,
+  jobs: readonly JobFacts[] = [],
 ): JobStats {
   const current = within(runs, { from: bounds.start, to: null });
+  const now = { from: bounds.start, to: null };
+  const before =
+    bounds.start === null || bounds.previousStart === null
+      ? undefined
+      : { from: bounds.previousStart, to: bounds.start };
   return {
+    delivered: {
+      current: deliveredCounts(jobs, now),
+      ...(before === undefined
+        ? {}
+        : { previous: deliveredCounts(jobs, before) }),
+    },
+    oneRun: {
+      current: oneRunCounts(jobs, now),
+      ...(before === undefined ? {} : { previous: oneRunCounts(jobs, before) }),
+    },
+    runners: runnerRows(current),
     current: runCounts(current),
     ...(bounds.start === null || bounds.previousStart === null
       ? {}
@@ -129,6 +160,47 @@ export function summarizeJobs(
     unit: bounds.unit,
     buckets: runBuckets(runs, bounds.buckets),
   };
+}
+
+async function loadJobFacts(
+  db: Database,
+  query: JobQuery,
+  slugs: string[],
+  bounds: StatsBounds,
+): Promise<JobFacts[]> {
+  const [merges, rows] = await Promise.all([
+    loadIssues(db, query.project, (issue, requests, state) => ({
+      key: `${issue.project} ${String(issue.number)}`,
+      mergedAt: issueFacts(issue, requests, state).mergedAt,
+    })),
+    db
+      .select({
+        id: job.id,
+        slug: project.slug,
+        issue: job.issueNumber,
+        kind: job.kind,
+        finishedAt: job.finishedAt,
+        attempt: jobRun.attempt,
+        startedAt: jobRun.startedAt,
+        outcome: jobRun.outcome,
+      })
+      .from(job)
+      .innerJoin(jobRun, eq(jobRun.jobId, job.id))
+      .innerJoin(project, eq(project.id, job.projectId))
+      .where(
+        and(
+          inArray(project.slug, slugs),
+          isNotNull(job.finishedAt),
+          bounds.previousStart === null
+            ? undefined
+            : gte(job.finishedAt, new Date(bounds.previousStart)),
+        ),
+      ),
+  ]);
+  return jobFacts(
+    rows,
+    new Map(merges.map(({ key, mergedAt }) => [key, mergedAt])),
+  );
 }
 
 export async function jobStats(
@@ -152,9 +224,20 @@ export async function jobStats(
     earliestMerge: earliest?.at?.getTime() ?? null,
   });
   if (slugs.length === 0) return summarizeJobs([], bounds);
-  const rows = await db
+  const jobs = await loadJobFacts(db, query, slugs, bounds);
+  const rows = await loadRunRows(db, where, bounds);
+  return summarizeJobs(runFactsOf(rows), bounds, jobs);
+}
+
+async function loadRunRows(
+  db: Database,
+  where: ReturnType<typeof and>,
+  bounds: StatsBounds,
+) {
+  return db
     .select({
       kind: job.kind,
+      runnerName: jobRun.runnerName,
       outcome: jobRun.outcome,
       failure: jobRun.failure,
       startedAt: jobRun.startedAt,
@@ -172,21 +255,22 @@ export async function jobStats(
           : gte(jobRun.endedAt, new Date(bounds.previousStart)),
       ),
     );
-  return summarizeJobs(
-    rows.flatMap((row) =>
-      row.outcome === null || row.endedAt === null
-        ? []
-        : [
-            runFacts({
-              kind: row.kind,
-              outcome: row.outcome,
-              failure: row.failure,
-              startedAt: row.startedAt,
-              endedAt: row.endedAt,
-              cancelRequested: row.cancelRequestedAt !== null,
-            }),
-          ],
-    ),
-    bounds,
+}
+
+function runFactsOf(rows: Awaited<ReturnType<typeof loadRunRows>>): RunFacts[] {
+  return rows.flatMap((row) =>
+    row.outcome === null || row.endedAt === null
+      ? []
+      : [
+          runFacts({
+            kind: row.kind,
+            runnerName: row.runnerName,
+            outcome: row.outcome,
+            failure: row.failure,
+            startedAt: row.startedAt,
+            endedAt: row.endedAt,
+            cancelRequested: row.cancelRequestedAt !== null,
+          }),
+        ],
   );
 }
