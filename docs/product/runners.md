@@ -172,6 +172,8 @@ Before it is sent, each event message, the run's `result` and its `failure` have
 
 `<agent>` reads `Claude Code` or `Codex`. The `<stderr line>` is the last non-empty line the agent wrote on its standard error, masked and cut to 200 characters; it is left out when the standard error is empty, and when the stream already said why the agent stopped: a Claude Code result marked as an error, a Codex `turn.failed` or `error` line. On idle, cancel, drop or stop the runner adds no summary.
 
+**Session id.** The runner reads the id of the agent's main session from its output and keeps the first one printed: for Claude Code, the `session_id` of the first record that has one; for Codex, the `thread_id` of the first `thread.started`. It sends it as `sessionId` with every completion once the agent printed one, whatever the outcome (a failed, cancelled, idle or stopped run included), and sends none when the agent printed none, or when the id is empty, longer than 200 characters or holds the NUL character.
+
 `result` is, for Claude Code, the result of the agent's last result line, else its last text, else none; for Codex, its last `agent_message` text that is not empty once trimmed, else none. The completion is tried again on no answer, a network error, a `408`, a `429` or a `5xx`, with the same waits, until it is accepted; any other answer (a `404` or a `409` included) counts as done. Until then the run stays in the heartbeat's `runs` and keeps its slot.
 
 `succeeded` (shown `Finished`) means the agent exited with code 0, not that the issue was built: build-feature also exits 0 when it posted spec questions, found the issue blocked or handed the pull request to a person. The job's `result`, build-feature's final report, says what happened, and the issue's stage on the board stays the truth.
@@ -422,7 +424,7 @@ A project's `runner_labels` (see [Projects](projects.md#how-a-project-is-stored)
 
 ### Runs and events
 
-Each attempt at a job is a **run**: its attempt number (from 1), the runner and the runner's name (kept when the runner goes), when it started, when its lease expires, when it ended with its outcome (`succeeded`, `failed`, `cancelled`, `idle` or `lost`; a run has an outcome exactly when it has ended), the agent's exit code, the bytes of output recorded and whether the recording stopped.
+Each attempt at a job is a **run**: its attempt number (from 1), the runner and the runner's name (kept when the runner goes), when its job was queued for it (`queued_at`: the job's `queued_at` at the moment the run was claimed, so running the job again changes nothing on its earlier runs), when it started, when its lease expires, when it ended with its outcome (`succeeded`, `failed`, `cancelled`, `idle` or `lost`; a run has an outcome exactly when it has ended), the agent's exit code, the bytes of output recorded and whether the recording stopped. It also keeps its own `failure` (the text its end gave the job, cut to 500 characters, kept when the job is run again; none for a run that succeeded) and its `session_id`: the id of the main session of the agent the runner started for it, as that session is stored once [pushed](cli.md#factorydeck-push), set when the run is completed and empty until then. `session_id` is not unique, has no foreign key and is stored as sent, untrimmed; a session id whose session was never pushed is kept as sent, and removing a session or a project changes nothing more than for any other run. A run the lease ended as `lost` keeps no session id. A run of an older instance that ended before these fields existed has none of them, except that the latest run of a job takes the job's `queued_at` when it started at or after it, and, when the job is `failed`, the job's `failure`.
 
 Each run keeps its **events** in order (sequence from 1): when the runner saw it, its kind (`text`, `action`, `failure`, `notice` or `summary`) and its message (at most 4000 characters).
 
@@ -496,7 +498,7 @@ Answers `{ "status": "ok", "refreshSeconds": <n>, "jobs": [...], "queue": { "que
 
 #### `GET /api/jobs/<id>`
 
-Answers `{ "status": "ok", "refreshSeconds": <n>, "job": <job>, "runs": [...] }`, with every run of the job by attempt, latest last: `{ "id", "attempt", "runner", "startedAt", "endedAt", "outcome", "exitCode", "recordingStopped" }`, where `runner` is the run's runner name. It ignores the project select. An unknown job, or an `<id>` that is not a positive whole number, answers `404` `{ "error": "Job not found" }`.
+Answers `{ "status": "ok", "refreshSeconds": <n>, "job": <job>, "runs": [...] }`, with every run of the job by attempt, latest last: `{ "id", "attempt", "runner", "startedAt", "endedAt", "outcome", "exitCode", "recordingStopped", "queuedAt", "sessionId", "failure" }`, where `runner` is the run's runner name and `queuedAt`, `sessionId` and `failure` are each a value or `null`. It ignores the project select. An unknown job, or an `<id>` that is not a positive whole number, answers `404` `{ "error": "Job not found" }`.
 
 #### `POST /api/jobs/<id>/cancel`
 
@@ -531,7 +533,7 @@ Every route below takes the token of a CLI connection or a [runner token](#runne
 2. `409` `{ "error": "Send a heartbeat first" }` when the connection has no runner.
 3. `409` `{ "error": "This runner was restarted elsewhere" }` when `instance` is not the runner's stored instance.
 
-Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose project is among the runner's [allowed projects](#allowed-projects), whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
+Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose project is among the runner's [allowed projects](#allowed-projects), whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `queued_at` the job's, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
 
 ```
 { "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent",
@@ -555,13 +557,13 @@ A batch is stored whole or not at all. An empty `events` answers `200` with the 
 
 ### Completing a run
 
-`POST /api/cli/runner/runs/<id>/complete` with `{ "outcome": "succeeded" | "failed" | "cancelled" | "idle", "exitCode": <n> | null, "result": <text> | null, "failure": <text> | null }`. A missing `exitCode`, `result` or `failure` means `null`. After the shared answers, the first failing check answers:
+`POST /api/cli/runner/runs/<id>/complete` with `{ "outcome": "succeeded" | "failed" | "cancelled" | "idle", "exitCode": <n> | null, "result": <text> | null, "failure": <text> | null, "sessionId": <text> | null }`. A missing `exitCode`, `result`, `failure` or `sessionId` means `null` (an older runner sends no `sessionId`). After the shared answers, the first failing check answers:
 
 1. `404` `{ "error": "Run not found" }` for a run that is not this runner's.
-2. `400` `{ "error": "Invalid completion" }` for an unknown outcome, an `exitCode` that is not a whole number from -2,147,483,647 to 2,147,483,647, or a `result` or `failure` that is not text or holds the NUL character.
+2. `400` `{ "error": "Invalid completion" }` for an unknown outcome, an `exitCode` that is not a whole number from -2,147,483,647 to 2,147,483,647, or a `result` or `failure` that is not text or holds the NUL character, or a `sessionId` that is not `null` or a text of 1 to 200 characters without the NUL character.
 3. For a run that has already ended: `200` changing nothing when its outcome and exit code are the ones sent, else `409` `{ "error": "This run has ended" }` (a run the lease ended as `lost` included).
 
-Otherwise it ends the run (`ended_at` now, its outcome and exit code) and its job, with `finished_at` now, and answers `200` `{}`:
+Otherwise it ends the run (`ended_at` now, its outcome, exit code and `sessionId`) and its job, with `finished_at` now, and answers `200` `{}`:
 
 | Outcome     | Job state   | Job `failure`                                                                        |
 | ----------- | ----------- | ------------------------------------------------------------------------------------ |
@@ -570,11 +572,11 @@ Otherwise it ends the run (`ended_at` now, its outcome and exit code) and its jo
 | `idle`      | `failed`    | `No output for 30 minutes`                                                           |
 | `cancelled` | `cancelled` | its [cancel text](#jobs) when a cancel was requested, else `Cancelled on the runner` |
 
-The job's `result` is the `result` sent, cut to 4000 characters, whatever the outcome. The runner's outcome wins over a cancel requested meanwhile: a run that succeeded makes its job `succeeded`.
+The run keeps the same `failure` as its job (the job's `failure` of the table, none for `succeeded`). The job's `result` is the `result` sent, cut to 4000 characters, whatever the outcome. The runner's outcome wins over a cancel requested meanwhile: a run that succeeded makes its job `succeeded`.
 
 ### The lease
 
-Every run has a lease, set to 10 minutes after the claim and renewed to now + 10 minutes by each heartbeat that lists it. Every minute, the instance ends each run that has not ended and whose lease has passed: outcome `lost`, and its job `failed` with `Runner <runner name> stopped responding`, or `cancelled` with its [cancel text](#jobs) when a cancel was requested on it (the run stays `lost`). No job is run again automatically. A run whose runner was deleted with its CLI connection or its runner token ends this way too, under the name it kept; a claim whose answer was lost on the network leaves a run the runner never lists, which ends `lost` after 10 minutes.
+Every run has a lease, set to 10 minutes after the claim and renewed to now + 10 minutes by each heartbeat that lists it. Every minute, the instance ends each run that has not ended and whose lease has passed: outcome `lost`, and its job `failed` with `Runner <runner name> stopped responding`, or `cancelled` with its [cancel text](#jobs) when a cancel was requested on it (the run stays `lost`, with no session id, and takes the same `failure` as its job). No job is run again automatically. A run whose runner was deleted with its CLI connection or its runner token ends this way too, under the name it kept; a claim whose answer was lost on the network leaves a run the runner never lists, which ends `lost` after 10 minutes.
 
 While the database is unreachable the sweep skips that minute. At the start of the instance, and at the first sweep after the database answers again, every lease of a run that has not ended is pushed to at least now + 10 minutes before the sweep, so an outage of the instance does not end the runs of runners that kept working.
 

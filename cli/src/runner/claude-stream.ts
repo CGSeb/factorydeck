@@ -64,6 +64,7 @@ export class ClaudeStream implements AgentStream {
   #result: string | undefined;
   #lastText: string | undefined;
   #failedItself = false;
+  #sessionId: string | null = null;
 
   constructor(places: PathPlaces) {
     this.#places = places;
@@ -81,6 +82,10 @@ export class ClaudeStream implements AgentStream {
     return this.#failedItself;
   }
 
+  get sessionId(): string | null {
+    return this.#sessionId;
+  }
+
   endEvents(): AgentEvent[] {
     return [];
   }
@@ -88,6 +93,10 @@ export class ClaudeStream implements AgentStream {
   eventsOf(line: string): AgentEvent[] {
     const record = parsedLine(line);
     if (record === undefined) return [];
+    const session = record['session_id'];
+    if (this.#sessionId === null && typeof session === 'string') {
+      this.#sessionId = session;
+    }
     switch (record['type']) {
       case 'system':
         return this.#system(record);

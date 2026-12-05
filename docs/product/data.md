@@ -136,6 +136,8 @@ The [occurrences](frictions.md#occurrences) of a friction row and the friction r
 
 The [allowed projects](runners.md#allowed-projects) of the runner tokens and of the runners are stored as project ids, never as names.
 
+Each [run of a job](runners.md#jobs) stores when its job was queued for it, the id of the agent session it was and its own failure text, so waiting times and token use can later be shown; the session id is a reference only, kept as sent even when that session was never pushed.
+
 Accounts are stored with a hash of their password, sign-in sessions with a hash of their token; never a password nor a token ([Accounts](accounts.md)).
 
 Costs are not stored: they are computed when shown, with the API list prices of `src/pricing.ts`.

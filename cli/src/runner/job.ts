@@ -71,6 +71,7 @@ export class Job {
   #deadline: AbortController | undefined;
   #stack: Removal | undefined;
   #clone: Clone | undefined;
+  #stream: AgentStream | undefined;
 
   constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
@@ -140,7 +141,7 @@ export class Job {
 
   async #serve(): Promise<void> {
     this.#deps.out(`${this.label}: started`);
-    const completion = sendableCompletion(await this.#execute());
+    const completion = sendableCompletion(await this.#execute(), this.#stream);
     await this.#deps.startPush();
     if (this.#reason === 'drop') {
       await this.#removeStack();
@@ -170,10 +171,8 @@ export class Job {
 
   #stopped(result: string | null): Completion | undefined {
     const reason = this.#reason;
-    if (reason === undefined || reason === 'drop') {
-      return reason === 'drop' ? failed('') : undefined;
-    }
-    return stoppedCompletion(reason, result);
+    if (reason === undefined) return undefined;
+    return reason === 'drop' ? failed('') : stoppedCompletion(reason, result);
   }
 
   async #execute(): Promise<Completion> {
@@ -237,6 +236,7 @@ export class Job {
     stackEnv: Record<string, string>,
   ): Promise<Completion> {
     const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
+    this.#stream = stream;
     const startedAt = this.#deps.now();
     this.#lastLine = startedAt;
     const started = await startAgent(adapter, {

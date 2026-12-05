@@ -338,7 +338,7 @@ A job whose project has a [test stack](runners.md#how-a-runner-runs-a-job) print
 
 **Stopping.** Ctrl-C, `SIGTERM` or `SIGHUP` (its terminal closed) stops it, also before the first heartbeat (even while `credentials.json` is still being read): a heartbeat or a claim still waiting for its answer is abandoned. It stops its agents, prints `#<n> <slug> (<kind>): failed: The runner was stopped` for each, sends their pending events and completes their runs `failed` (each request tried once, within 10 seconds), then prints `Runner stopped.` on stdout and exits 0. Without a job, nothing is sent to the server. A second signal exits at once with code 130: it sends `SIGTERM` to the process group of each agent still running, without sending their events or completing their runs, which the instance ends as `lost` when their lease passes (10 minutes). The instance shows the runner as not responding 90 seconds after its last heartbeat.
 
-Its lines carry no timestamp (Docker and the system journal add their own). Apart from its own clones under the CLI home, it reads and writes nothing in a project folder.
+Each completion carries the id of the agent's main session (`sessionId`) once the agent printed one, as [runners](runners.md#how-a-runner-runs-a-job) describes: it is what ties a run to the session the [push](#factorydeck-push) stores. Its lines carry no timestamp (Docker and the system journal add their own). Apart from its own clones under the CLI home, it reads and writes nothing in a project folder.
 
 `factorydeck runner` without an action prints `Missing runner action: start.`, and another word prints `Unknown runner action: <word>.`; both are usage errors (exit 2).
 

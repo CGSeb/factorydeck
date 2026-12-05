@@ -12,6 +12,7 @@ export interface AgentStream {
   readonly busy: boolean;
   readonly result: string | null;
   readonly failedItself: boolean;
+  readonly sessionId: string | null;
   eventsOf: (line: string) => AgentEvent[];
   endEvents: (exit: AgentExit) => AgentEvent[];
 }

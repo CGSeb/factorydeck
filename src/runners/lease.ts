@@ -21,7 +21,11 @@ export async function endExpiredRuns(db: Database, at: Date): Promise<void> {
       .update(jobRun)
       .set({ endedAt: at, outcome: 'lost' })
       .where(and(isNull(jobRun.endedAt), lt(jobRun.leaseExpiresAt, at)))
-      .returning({ jobId: jobRun.jobId, runnerName: jobRun.runnerName });
+      .returning({
+        id: jobRun.id,
+        jobId: jobRun.jobId,
+        runnerName: jobRun.runnerName,
+      });
     await endJobsOfLostRuns(
       tx,
       ended,
