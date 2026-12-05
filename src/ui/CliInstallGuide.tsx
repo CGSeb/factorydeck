@@ -22,13 +22,15 @@ const LABELS: Readonly<Record<CopyState, string>> = {
 export function CopyBlock({
   text,
   copy,
+  copiedMs,
 }: {
   text: string;
   copy: WriteClipboard;
+  copiedMs?: number | undefined;
 }): ReactElement {
   const id = useId();
   const code = useRef<HTMLElement>(null);
-  const [state, setState] = useCopyState();
+  const [state, setState] = useCopyState(copiedMs);
   async function copyText(): Promise<void> {
     try {
       await copy(text);
@@ -84,12 +86,17 @@ export function CliInstallGuide({
   origin,
   copy,
   id,
+  copiedMs,
 }: {
   origin: string;
   copy: WriteClipboard;
   id?: string | undefined;
+  copiedMs?: number | undefined;
 }): ReactElement {
   const title = useId();
+  const copyBlock = (text: string): ReactElement => (
+    <CopyBlock text={text} copy={copy} copiedMs={copiedMs} />
+  );
   return (
     <section id={id} className="fd-panel fd-cli-guide" aria-labelledby={title}>
       <h2 id={title} className="fd-cli-guide-title">
@@ -97,7 +104,7 @@ export function CliInstallGuide({
       </h2>
       <ol className="fd-empty-steps">
         <Step text={<p>Install the CLI (Node 22 or later):</p>}>
-          <CopyBlock text="npm install -g factorydeck" copy={copy} />
+          {copyBlock('npm install -g factorydeck')}
         </Step>
         <Step
           text={
@@ -106,7 +113,7 @@ export function CliInstallGuide({
             </p>
           }
         >
-          <CopyBlock text={loginCommand(origin)} copy={copy} />
+          {copyBlock(loginCommand(origin))}
         </Step>
         <Step
           text={
@@ -116,7 +123,7 @@ export function CliInstallGuide({
             </p>
           }
         >
-          <CopyBlock text={`dashboard:\n  url: ${origin}`} copy={copy} />
+          {copyBlock(`dashboard:\n  url: ${origin}`)}
           <p className="fd-cli-guide-hint">
             The file is committed in the repository: one person adds the block
             with <code>/setup-factory</code> (dashboard option) and commits it;
@@ -124,7 +131,7 @@ export function CliInstallGuide({
           </p>
         </Step>
         <Step text={<p>Install the agents&apos; hooks:</p>}>
-          <CopyBlock text="factorydeck hooks install" copy={copy} />
+          {copyBlock('factorydeck hooks install')}
         </Step>
       </ol>
       <p className="fd-cli-guide-after">

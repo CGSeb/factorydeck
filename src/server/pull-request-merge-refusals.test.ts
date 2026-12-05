@@ -158,9 +158,14 @@ describe('POST /api/features/<n>/merge refusals', () => {
   it('answers 502 with the timeout message when the merge does not answer', async () => {
     await githubMergeReady(t);
     await t.fake.answer(GITHUB_MERGE, { hang: true });
+    t.h.hostCliOptions = { ...t.h.hostCliOptions, timeoutMs: 300 };
     expect(await merge(12, { headSha: SHA })).toEqual({
       status: 502,
-      body: { error: 'gh did not answer within 2 seconds' },
+      body: {
+        error: expect.stringMatching(
+          /^gh did not answer within \d+ seconds$/,
+        ) as unknown,
+      },
     });
   });
 

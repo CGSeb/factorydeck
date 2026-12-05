@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DEMO_ORIGIN } from './cli-connections-fixtures.ts';
 import { CliInstallGuide } from './CliInstallGuide.tsx';
-import { COPIED, COPY_FAILED, COPIED_MS } from './invite-dialog-state.ts';
+import { COPIED, COPY_FAILED } from './invite-dialog-state.ts';
 
 const TEXTS = [
   'npm install -g factorydeck',
@@ -10,6 +10,8 @@ const TEXTS = [
   `dashboard:\n  url: ${DEMO_ORIGIN}`,
   'factorydeck hooks install',
 ];
+
+const SHORT_COPIED_MS = 100;
 
 const meta = {
   component: CliInstallGuide,
@@ -76,13 +78,14 @@ export const Copied: Story = {
 
 export const CopyReset: Story = {
   name: 'Copy label back after a copy',
+  args: { copiedMs: SHORT_COPIED_MS },
   play: async ({ canvasElement }) => {
     const [button] = copyButtons(canvasElement);
     if (button === undefined) throw new Error('No Copy button');
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveTextContent(COPIED));
     await waitFor(() => expect(button).toHaveTextContent('Copy'), {
-      timeout: COPIED_MS + 500,
+      timeout: SHORT_COPIED_MS + 500,
     });
     await expect(button).toHaveAccessibleName('Copy');
   },

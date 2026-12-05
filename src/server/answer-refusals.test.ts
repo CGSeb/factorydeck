@@ -202,9 +202,10 @@ describe('POST /api/features/<n>/answer refusals', () => {
     await githubAccepts();
     const slow = join(t.fake.folder, 'slow-gh');
     const started = join(t.fake.folder, 'started');
+    const go = join(t.fake.folder, 'go');
     await writeFile(
       slow,
-      `#!/bin/sh\ntouch '${started}'\nsleep 1\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
+      `#!/bin/sh\ntouch '${started}'\nuntil [ -e '${go}' ]; do sleep 0.02; done\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
     );
     await chmod(slow, 0o755);
     t.h.hostCliOptions = {
@@ -216,6 +217,7 @@ describe('POST /api/features/<n>/answer refusals', () => {
     await t.whenExists(started);
     const build = await t.post('/api/jobs', { project: 'shop', issue: 12 });
     expect(build.status).toBe(201);
+    await writeFile(go, '');
     const buildId = (build.body as { id: number }).id;
     expect(await pending).toEqual({
       status: 409,

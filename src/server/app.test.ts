@@ -254,9 +254,10 @@ describe('GET /api/overview', () => {
     const port = typeof address === 'object' && address ? address.port : 0;
     const { db, close } = createDatabase(
       `postgres://user:secret@127.0.0.1:${port}/factorydeck`,
+      200,
     );
     const app = createApp({
-      checkDatabase: databaseCheck(db),
+      checkDatabase: databaseCheck(db, 200),
       uiDir: builtUi,
       overview: { ...source, load: (query) => overviewData(db, query) },
       sessions: sessionSource,

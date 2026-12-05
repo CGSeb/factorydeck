@@ -232,9 +232,14 @@ describe('POST /api/features/<n>/changes', () => {
       body: { error: 'gh: Resource not accessible by integration (HTTP 403)' },
     });
     await t.fake.answer(GITHUB_COMMENTS, { hang: true });
+    t.h.hostCliOptions = { ...t.h.hostCliOptions, timeoutMs: 300 };
     expect(await changes(12, { comment: 'Fix' })).toEqual({
       status: 502,
-      body: { error: 'gh did not answer within 2 seconds' },
+      body: {
+        error: expect.stringMatching(
+          /^gh did not answer within \d+ seconds$/,
+        ) as unknown,
+      },
     });
     expect(await t.jobs()).toEqual([]);
   });

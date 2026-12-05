@@ -7,6 +7,8 @@ cgroup_root=/sys/fs/cgroup
 data_root=/var/lib/docker
 dockerd_log=/var/log/dockerd.log
 wait_seconds=30
+probe_seconds=2
+pause_seconds=0.5
 runner_uid=1000
 no_daemon_message='No Docker daemon in this runner: projects whose checks need their own services cannot run here.'
 
@@ -56,24 +58,42 @@ last_error_line() {
   printf '%s' "${line:0:200}"
 }
 
+microseconds() {
+  local whole="${1%%.*}" fraction=
+  [[ "$1" != *.* ]] || fraction="${1#*.}"
+  fraction="${fraction}000000"
+  echo $((10#${whole:-0} * 1000000 + 10#${fraction:0:6}))
+}
+
+seconds_of() {
+  printf '%d.%06d' $(($1 / 1000000)) $(($1 % 1000000))
+}
+
+now_microseconds() {
+  local now="${EPOCHREALTIME/[.,]/}"
+  echo $((10#$now))
+}
+
 start_daemon() {
   nest_cgroups
   mkdir -p "$data_root" "$(dirname "$dockerd_log")"
   setsid dockerd --data-root "$data_root" --shutdown-timeout 5 >"$dockerd_log" 2>&1 &
   dockerd_pid=$!
-  local deadline=$((SECONDS + wait_seconds)) remaining
+  local probe_us
+  probe_us="$(microseconds "$probe_seconds")"
+  local deadline=$(($(now_microseconds) + $(microseconds "$wait_seconds"))) remaining
   while :; do
     stop_if_signalled
-    remaining=$((deadline - SECONDS))
+    remaining=$((deadline - $(now_microseconds)))
     ((remaining > 0)) || break
-    if timeout "$((remaining < 2 ? remaining : 2))" docker info >/dev/null 2>&1; then
+    if timeout "$(seconds_of $((remaining < probe_us ? remaining : probe_us)))" docker info >/dev/null 2>&1; then
       return 0
     fi
     stop_if_signalled
-    if ((SECONDS >= deadline)) || ! kill -0 "$dockerd_pid" 2>/dev/null; then
+    if (($(now_microseconds) >= deadline)) || ! kill -0 "$dockerd_pid" 2>/dev/null; then
       break
     fi
-    sleep 0.5
+    sleep "$pause_seconds"
   done
   stop_if_signalled
   echo "Docker did not start: $(last_error_line)" >&2

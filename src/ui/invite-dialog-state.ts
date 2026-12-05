@@ -85,7 +85,9 @@ export const COPY_LABELS: Readonly<Record<CopyState, string>> = {
   failed: COPY_FAILED,
 };
 
-export function useCopyState(): [CopyState, (state: CopyState) => void] {
+export function useCopyState(
+  copiedMs: number = COPIED_MS,
+): [CopyState, (state: CopyState) => void] {
   const [state, setState] = useState<CopyState>('idle');
   useEffect(() => {
     if (state === 'idle') return undefined;
@@ -93,12 +95,12 @@ export function useCopyState(): [CopyState, (state: CopyState) => void] {
       () => {
         setState('idle');
       },
-      state === 'copied' ? COPIED_MS : FAILED_MS,
+      state === 'copied' ? copiedMs : FAILED_MS,
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [state]);
+  }, [state, copiedMs]);
   return [state, setState];
 }
 

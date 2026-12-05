@@ -78,6 +78,8 @@ interface Options {
   capEff: string;
   env?: Record<string, string>;
   waitSeconds?: number;
+  probeSeconds?: number;
+  pauseSeconds?: number;
   oldLog?: string;
   ownGroup?: boolean;
   onStart?: (child: ChildProcess, fake: string) => Promise<void>;
@@ -109,7 +111,15 @@ async function writeEntrypoint(fake: string, options: Options): Promise<void> {
     .replace(/^cgroup_root=.*$/m, `cgroup_root=${fake}/cgroup`)
     .replace(/^data_root=.*$/m, `data_root=${fake}/docker`)
     .replace(/^dockerd_log=.*$/m, `dockerd_log=${fake}/log/dockerd.log`)
-    .replace(/^wait_seconds=.*$/m, `wait_seconds=${options.waitSeconds ?? 5}`);
+    .replace(/^wait_seconds=.*$/m, `wait_seconds=${options.waitSeconds ?? 5}`)
+    .replace(
+      /^probe_seconds=.*$/m,
+      `probe_seconds=${options.probeSeconds ?? 0.2}`,
+    )
+    .replace(
+      /^pause_seconds=.*$/m,
+      `pause_seconds=${options.pauseSeconds ?? 0.02}`,
+    );
   await writeFile(path.join(fake, 'entrypoint'), copy, { mode: 0o755 });
 }
 

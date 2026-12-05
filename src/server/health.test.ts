@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../db/client.ts';
 import { HEALTH_TIMEOUT_MS, databaseCheck } from './health.ts';
 
+const SHORT_TIMEOUT_MS = 200;
+
 function closedPort(): Promise<number> {
   return new Promise((resolve) => {
     const server = createServer().listen(0, '127.0.0.1', () => {
@@ -63,17 +65,20 @@ describe('databaseCheck', () => {
         return new Promise(() => undefined);
       },
     } as unknown as NodePgDatabase;
-    const check = databaseCheck(silent);
+    const check = databaseCheck(silent, SHORT_TIMEOUT_MS);
     const started = performance.now();
     const first = await Promise.all([check(), check(), check()]);
     expect(first).toEqual([false, false, false]);
     expect(await check()).toBe(false);
     expect(queries).toBe(1);
-    expect(HEALTH_TIMEOUT_MS).toBeLessThan(5000);
     expect(performance.now() - started).toBeLessThan(
-      2 * HEALTH_TIMEOUT_MS + 1000,
+      2 * SHORT_TIMEOUT_MS + 500,
     );
-  }, 10_000);
+  });
+
+  it('waits 3 seconds by default, within the 5 seconds the overview allows', () => {
+    expect(HEALTH_TIMEOUT_MS).toBe(3000);
+  });
 
   it('sends a new query once the previous one has answered', async () => {
     let queries = 0;

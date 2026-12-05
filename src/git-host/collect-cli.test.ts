@@ -45,10 +45,10 @@ describe('collect through the git host CLI', () => {
         'Could not read GitHub for app: gh not found on the server.',
       ]);
       await addProject(db, work, 'slow', { ...github(), hang: true });
-      const result = await collectSpawned({ timeoutMs: 1500 });
+      const result = await collectSpawned({ timeoutMs: 200 });
       expect(collectSummary(result).slice(1)).toEqual([
         expect.stringMatching(
-          /^Could not read GitHub for slow: .*gh did not answer within 2 seconds\.$/,
+          /^Could not read GitHub for slow: .*gh did not answer within \d+ seconds\.$/,
         ),
       ]);
     },

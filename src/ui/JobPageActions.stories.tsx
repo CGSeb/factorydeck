@@ -120,7 +120,7 @@ const manyEvents = Array.from({ length: 42 }, (_, index) =>
 );
 
 export const ScrolledUp: Story = {
-  args: { loadRunEvents: arrivingEvents(manyEvents, 40) },
+  args: { loadRunEvents: arrivingEvents(manyEvents, 40), eventsPollMs: 100 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const log = await canvas.findByRole('log', { name: 'Output' });
@@ -138,7 +138,7 @@ export const ScrolledUp: Story = {
     const button = await canvas.findByRole(
       'button',
       { name: 'New output ↓' },
-      { timeout: 3000 },
+      { timeout: 1000 },
     );
     await expect(log).toHaveTextContent('Line 41');
     await expect(log.scrollTop).toBe(0);

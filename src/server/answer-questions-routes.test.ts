@@ -1,5 +1,3 @@
-import { chmod, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { gitHostProject, project } from '../db/schema.ts';
@@ -14,6 +12,8 @@ import {
 } from '../test/answers.ts';
 
 const t = answersTest();
+
+const HANGING_HOST_MS = 200;
 
 const SHOP_PAGE = (page: number) =>
   `${SHOP_ISSUE}/12/comments?per_page=100&page=${String(page)}`;
@@ -214,6 +214,12 @@ describe('GET /api/features/<n>/questions', () => {
     'answers 502 when the git host answers %j',
     async (reply, error) => {
       await t.waiting(SHOP, 12);
+      if ('hang' in reply) {
+        t.h.hostCliOptions = {
+          ...t.h.hostCliOptions,
+          timeoutMs: HANGING_HOST_MS,
+        };
+      }
       await t.fake.answer(SHOP_PAGE(1), reply);
       expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
         status: 502,
@@ -229,28 +235,19 @@ describe('GET /api/features/<n>/questions', () => {
     );
     await t.fake.answer(SHOP_PAGE(1), { status: 200, body: full });
     await t.fake.answer(SHOP_PAGE(2), { status: 200, body: [] });
-    const slow = join(t.fake.folder, 'slow-gh');
-    await writeFile(
-      slow,
-      `#!/bin/sh\nsleep 0.8\nexec '${join(t.fake.folder, 'gh')}' "$@"\n`,
-    );
-    await chmod(slow, 0o755);
-    t.h.hostCliOptions = {
-      ...t.h.hostCliOptions,
-      commands: { github: slow },
-      timeoutMs: 1500,
-    };
-    expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
-      status: 502,
-      body: { error: 'Could not reach github.com' },
-    });
-    t.h.hostCliOptions = { ...t.h.hostCliOptions, timeoutMs: 4000 };
     expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
       status: 200,
       body: {
         questions: expect.objectContaining({ body: 'old' }) as unknown,
         gitHost: 'github',
       },
+    });
+    const pages = (await t.hostCalls()).map((args) => args.at(-1));
+    expect(pages).toEqual([SHOP_PAGE(1), SHOP_PAGE(2)]);
+    t.h.hostCliOptions = { ...t.h.hostCliOptions, timeoutMs: 1 };
+    expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
+      status: 502,
+      body: { error: 'Could not reach github.com' },
     });
   });
 
