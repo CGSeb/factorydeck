@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   causeRows,
+  deliveryFigures,
   jobFigures,
   jobsSummary,
   runBuckets,
@@ -83,5 +84,24 @@ describe('causeRows and runBuckets', () => {
         text: '0 finished · 0 failed · 0 cancelled',
       },
     ]);
+  });
+});
+
+describe('deliveryFigures', () => {
+  it('gives the shares of the delivered jobs and of the jobs done in one run', () => {
+    expect(
+      deliveryFigures({ jobs: 4, merged: 3 }, { jobs: 5, single: 2 }),
+    ).toEqual({
+      delivered: 0.75,
+      deliveredJobs: 4,
+      oneRun: 0.4,
+      oneRunJobs: 5,
+    });
+  });
+
+  it('has no share without a job', () => {
+    expect(
+      deliveryFigures({ jobs: 0, merged: 0 }, { jobs: 0, single: 0 }),
+    ).toMatchObject({ delivered: null, oneRun: null });
   });
 });

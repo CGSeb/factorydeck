@@ -44,4 +44,7 @@ export const JOB_HELP = {
   'Finished runs':
     'Share of the runs ended in the period whose agent finished its work.',
   'Run duration': "Median time from a run's start to its end, with the p90.",
+  'Delivered jobs':
+    'Share of the build and fix jobs ended in the period whose issue was merged after they started.',
+  'Done in one run': 'Share of the finished jobs that needed a single run.',
 } as const;

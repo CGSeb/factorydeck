@@ -1,9 +1,15 @@
-import type { RunBucket, RunCounts } from '../stats/types.ts';
+import type {
+  DeliveredCounts,
+  OneRunCounts,
+  RunBucket,
+  RunCounts,
+} from '../stats/types.ts';
 import type { CountRow } from './components/CountBars.tsx';
 import type { StackBucket } from './components/StackBars.tsx';
 import { median, percentile } from './components/stats-math.ts';
 import { shareOf, trendLabels, type Trend } from './stats-view.ts';
 
+export const JOB_NOUN = { one: 'job', other: 'jobs' };
 export const RUN_NOUN = { one: 'run', other: 'runs' };
 export const FAILED_RUN_NOUN = { one: 'failed run', other: 'failed runs' };
 
@@ -33,6 +39,25 @@ export function jobFigures(counts: RunCounts): JobFigures {
     median: median(counts.durationsMs),
     p90: percentile(counts.durationsMs, 90),
     timed: counts.durationsMs.length,
+  };
+}
+
+export interface DeliveryFigures {
+  delivered: number | null;
+  deliveredJobs: number;
+  oneRun: number | null;
+  oneRunJobs: number;
+}
+
+export function deliveryFigures(
+  delivered: DeliveredCounts,
+  oneRun: OneRunCounts,
+): DeliveryFigures {
+  return {
+    delivered: shareOf(delivered.merged, delivered.jobs),
+    deliveredJobs: delivered.jobs,
+    oneRun: shareOf(oneRun.single, oneRun.jobs),
+    oneRunJobs: oneRun.jobs,
   };
 }
 

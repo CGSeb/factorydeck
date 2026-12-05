@@ -14,6 +14,9 @@ import { createApp } from './app.ts';
 
 const jobs: JobStats = {
   current: { succeeded: 3, failed: 1, cancelled: 0, durationsMs: [60_000] },
+  delivered: { current: { jobs: 2, merged: 1 } },
+  oneRun: { current: { jobs: 3, single: 2 } },
+  runners: [{ name: 'box', runs: 4, busyMs: 60_000, failed: 1, peak: 1 }],
   causes: [{ cause: 'Agent', count: 1 }],
   kinds: [
     {

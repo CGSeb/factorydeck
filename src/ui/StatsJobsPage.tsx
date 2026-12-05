@@ -2,13 +2,12 @@ import type { ReactElement } from 'react';
 import type { Period } from '../overview/types.ts';
 import type { JobStats, JobStatsResponse } from '../stats/types.ts';
 import { CountBars } from './components/CountBars.tsx';
-import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StackBars } from './components/StackBars.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { isEnough } from './components/stats-math.ts';
-import { MISSING, formatElapsed } from './format.ts';
+import { formatElapsed } from './format.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
 import { useStatsHeader } from './stats-header.ts';
@@ -16,25 +15,27 @@ import { JOB_HELP } from './stats-help.ts';
 import type { LoadJobStats } from './stats-api.ts';
 import {
   FAILED_RUN_NOUN,
+  JOB_NOUN,
   RUN_NOUN,
   causeRows,
+  deliveryFigures,
   jobFigures,
   jobsSummary,
   runBuckets,
   runsEnded,
 } from './stats-jobs-view.ts';
 import { comparer, wholePercent } from './stats-view.ts';
+import { KindsTable, NOT_ENOUGH, RunnersTable } from './StatsJobsTables.tsx';
 import { StatsSection } from './StatsSection.tsx';
 
 const NO_RUN = 'No run ended in this period.';
-const NOT_ENOUGH = 'Not enough data';
 const SERIES = [
   { label: 'Finished', color: 'var(--fd-stage-merged)' },
   { label: 'Failed', color: 'var(--fd-danger)' },
   { label: 'Cancelled', color: 'var(--fd-muted)' },
 ] as const;
 
-function FiguresRow({
+function RunFigures({
   jobs,
   period,
 }: {
@@ -46,7 +47,7 @@ function FiguresRow({
     jobs.previous === undefined ? undefined : jobFigures(jobs.previous);
   const compare = comparer(period);
   return (
-    <div className="fd-stats-figures">
+    <>
       <StatFigure
         label="Finished runs"
         help={JOB_HELP['Finished runs']}
@@ -72,6 +73,62 @@ function FiguresRow({
           : {})}
         {...compare(before?.median, before?.timed)}
       />
+    </>
+  );
+}
+
+function DeliveryFigures({
+  jobs,
+  period,
+}: {
+  jobs: JobStats;
+  period: Period;
+}): ReactElement {
+  const delivery = deliveryFigures(jobs.delivered.current, jobs.oneRun.current);
+  const earlier =
+    jobs.delivered.previous === undefined || jobs.oneRun.previous === undefined
+      ? undefined
+      : deliveryFigures(jobs.delivered.previous, jobs.oneRun.previous);
+  const compare = comparer(period);
+  return (
+    <>
+      <StatFigure
+        label="Delivered jobs"
+        help={JOB_HELP['Delivered jobs']}
+        value={delivery.delivered}
+        format={wholePercent}
+        kind="share"
+        n={delivery.deliveredJobs}
+        noun={JOB_NOUN}
+        better="higher"
+        {...compare(earlier?.delivered, earlier?.deliveredJobs)}
+      />
+      <StatFigure
+        label="Done in one run"
+        help={JOB_HELP['Done in one run']}
+        value={delivery.oneRun}
+        format={wholePercent}
+        kind="share"
+        n={delivery.oneRunJobs}
+        noun={JOB_NOUN}
+        better="higher"
+        {...compare(earlier?.oneRun, earlier?.oneRunJobs)}
+      />
+    </>
+  );
+}
+
+function FiguresRow({
+  jobs,
+  period,
+}: {
+  jobs: JobStats;
+  period: Period;
+}): ReactElement {
+  return (
+    <div className="fd-stats-figures">
+      <RunFigures jobs={jobs} period={period} />
+      <DeliveryFigures jobs={jobs} period={period} />
     </div>
   );
 }
@@ -85,56 +142,6 @@ function Causes({ jobs }: { jobs: JobStats }): ReactElement {
       total={failed}
       noun={FAILED_RUN_NOUN}
     />
-  );
-}
-
-function KindsTable({ jobs }: { jobs: JobStats }): ReactElement {
-  return (
-    <DataTable label="Runs by kind">
-      <table className="fd-stats-kinds" aria-label="By kind">
-        <thead>
-          <tr>
-            <th scope="col">Kind</th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Runs
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Finished
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Median duration
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {jobs.kinds.map(({ kind, counts }) => {
-            const ended = runsEnded(counts);
-            const figures = jobFigures(counts);
-            const enough = isEnough(ended);
-            return (
-              <tr key={kind}>
-                <th scope="row">{kind}</th>
-                <td className={NUMERIC_CELL}>{ended}</td>
-                <td className={NUMERIC_CELL}>
-                  {!enough
-                    ? NOT_ENOUGH
-                    : figures.finished === null
-                      ? MISSING
-                      : wholePercent(figures.finished)}
-                </td>
-                <td className={NUMERIC_CELL}>
-                  {!enough
-                    ? NOT_ENOUGH
-                    : figures.median === null
-                      ? MISSING
-                      : formatElapsed(figures.median)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </DataTable>
   );
 }
 
@@ -165,6 +172,9 @@ function JobsBody({
       </StatsSection>
       <StatsSection title="By kind">
         <KindsTable jobs={jobs} />
+      </StatsSection>
+      <StatsSection title="Runners">
+        <RunnersTable jobs={jobs} />
       </StatsSection>
     </div>
   );

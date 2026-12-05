@@ -51,5 +51,10 @@ describe('addDemoJobs', () => {
     ]);
     expect(stats.previous).toBeDefined();
     expect(stats.causes.length).toBeGreaterThanOrEqual(4);
+    expect(stats.runners.map((runner) => runner.name)).toEqual([
+      expect.stringMatching(/^demo-runner$/i),
+      'Demo-Box',
+    ]);
+    expect(stats.oneRun.current.single).toBeLessThan(stats.oneRun.current.jobs);
   });
 });
