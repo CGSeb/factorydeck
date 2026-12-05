@@ -144,4 +144,11 @@ protected_paths:
   - scripts/check-tsconfig.ts
   - scripts/check-tsconfig.test.ts
   - src/ui/stories.test.tsx
+  - src/ui/stories-slice.tsx
+  - src/ui/stories-1-of-6.test.tsx
+  - src/ui/stories-2-of-6.test.tsx
+  - src/ui/stories-3-of-6.test.tsx
+  - src/ui/stories-4-of-6.test.tsx
+  - src/ui/stories-5-of-6.test.tsx
+  - src/ui/stories-6-of-6.test.tsx
   - the check, lint, typecheck and test scripts of package.json
