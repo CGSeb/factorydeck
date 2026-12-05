@@ -9,12 +9,14 @@ import {
   makeRemote,
   open,
   pass,
+  passUntil,
   routesOf,
   start,
   stop,
   text,
   until,
 } from './test/job-fixtures.ts';
+import type { Ran } from './test/fake-context.ts';
 import { CLAIM } from './test/runner-fixtures.ts';
 import {
   DOWN,
@@ -32,17 +34,26 @@ import { commitFiles } from './test/remote-fixtures.ts';
 
 const t = jobTest();
 
+async function stopped(stopping: Promise<Ran>): Promise<Ran> {
+  let ran: Ran | undefined;
+  void stopping.then((done) => {
+    ran = done;
+  });
+  await passUntil(t, 10_000, () => expect(ran).toBeDefined());
+  return stopping;
+}
+
 describe('factorydeck runner start: a test stack and its run end', () => {
   it('stops up on a cancel, completes the run cancelled, then removes the stack', async () => {
     await project(t);
     await script(t, 'up.sh', 'wait_for never');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.cancel = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     expect(await completed(t)).toEqual({
       outcome: 'cancelled',
       exitCode: null,
@@ -58,11 +69,11 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await script(t, 'up.sh', 'wait_for never');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.drop = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     await until(async () => expect((await dockerCalls(t)).at(-1)).toBe(DOWN));
     await waitReal(100);
     expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
@@ -74,11 +85,11 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await script(t, 'down.sh', 'wait_for down-gate');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.drop = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
     const claimed = routesOf(t, CLAIM).length;
     await waitReal(300);
@@ -96,15 +107,13 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await script(t, 'down.sh', 'wait_for down-gate');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.drop = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
-    const stopping = stop(t);
-    await pass(t, 10_000);
-    const ran = await stopping;
+    const ran = await stopped(stop(t));
     await open(t, 'down-gate');
     expect(ran.stdout.at(-1)).toBe('Runner stopped.');
     expect(routesOf(t, 'POST /api/cli/runner/runs/41/complete')).toEqual([]);
@@ -116,11 +125,11 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     await script(t, 'down.sh', 'wait_for down-gate');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.drop = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
     const claimed = routesOf(t, CLAIM).length;
     t.clock.advance(120_000);
@@ -138,9 +147,7 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     acceptRuns(t);
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
-    const stopping = stop(t);
-    await pass(t, 10_000);
-    const ran = await stopping;
+    const ran = await stopped(stop(t));
     expect(await completed(t)).toEqual(failure('The runner was stopped'));
     expect(await dockerCalls(t)).toContain(DOWN);
     await open(t, 'down-gate');
@@ -261,9 +268,7 @@ describe('factorydeck runner start: a test stack a run could not remove', () => 
     acceptRuns(t);
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
-    const stopping = stop(t);
-    await pass(t, 10_000);
-    const ran = await stopping;
+    const ran = await stopped(stop(t));
     await open(t, 'down-gate');
     expect(ran.stderr).toContain(
       '#12 widgets (build): could not remove the test stack: the runner stopped before down ended',
@@ -277,15 +282,13 @@ describe('factorydeck runner start: a test stack a run could not remove', () => 
     await script(t, 'down.sh', 'wait_for down-gate');
     claims(t, [RUN]);
     acceptRuns(t);
-    t.heartbeatSeconds = 5;
+    t.heartbeatSeconds = 7;
     void start(t);
     await until(async () => expect(await dockerCalls(t)).toContain(UP));
     t.drop = [41];
-    await pass(t, 5000);
+    await pass(t, 7000);
     await until(async () => expect(await dockerCalls(t)).toContain(DOWN));
-    const stopping = stop(t);
-    await pass(t, 10_000);
-    const ran = await stopping;
+    const ran = await stopped(stop(t));
     await open(t, 'down-gate');
     expect(ran.stderr).toContain(
       '#12 widgets (build): could not remove the test stack: the runner stopped before down ended',

@@ -147,11 +147,11 @@ describe('factorydeck runner start: a Docker command of the test stack that does
     'stops a running %s on a cancel and completes the run cancelled',
     async (call) => {
       await hang(t, call);
-      t.heartbeatSeconds = 5;
+      t.heartbeatSeconds = 7;
       await startRun();
       await until(async () => expect(await dockerCalls(t)).toContain(call));
       t.cancel = [41];
-      await pass(t, 5000);
+      await pass(t, 7000);
       await killed([call]);
       expect(await completed(t)).toEqual({
         outcome: 'cancelled',
