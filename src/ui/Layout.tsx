@@ -36,6 +36,11 @@ import { projectOf, projectTarget, withProject } from './project-param.ts';
 import type { LayoutOutletContext } from './layout-outlet.ts';
 import { hasBugTickets, managerLinks, sectionLinks } from './section-links.ts';
 import { projectLabel } from './ProjectSelect.tsx';
+import {
+  forgetStoredProject,
+  storeProject,
+  useStaleProjectDropped,
+} from './selection-store.ts';
 import { type LoadSidebar, useSidebarCounts } from './sidebar-api.ts';
 import { WelcomePanel, type WelcomePanelProps } from './WelcomePanel.tsx';
 import './styles.css';
@@ -168,7 +173,10 @@ function useProjectChoice(
   const project = projectOf(searchParams);
   return {
     project,
-    choose: (next) => void navigate(projectTarget(location, next)),
+    choose: (next) => {
+      storeProject(next);
+      void navigate(projectTarget(location, next));
+    },
     outlet: {
       projectAdded: refetch,
       tokenRemoved,
@@ -176,6 +184,7 @@ function useProjectChoice(
         if (project === slug) {
           void navigate(projectTarget(location, undefined), { replace: true });
         }
+        forgetStoredProject(slug);
         forget(slug);
       },
     },
@@ -264,6 +273,7 @@ export function Layout({
     refetch,
     collection.reread,
   );
+  useStaleProjectDropped(status, project);
   const counts = useSidebarCounts(
     loadSidebar,
     project,
