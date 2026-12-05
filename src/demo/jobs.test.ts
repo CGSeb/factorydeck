@@ -4,7 +4,12 @@ import { gitHostProject } from '../db/schema.ts';
 import { jobStats } from '../stats/jobs.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import { issueJobLines } from '../runners/issue-jobs.ts';
-import { MISSING_ISSUE, VERSIONED_BUG, addDemoJobs } from './jobs.ts';
+import {
+  MISSING_ISSUE,
+  QUEUED_ISSUE,
+  VERSIONED_BUG,
+  addDemoJobs,
+} from './jobs.ts';
 import { EXAMPLE_APP } from './sessions.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
@@ -90,6 +95,18 @@ describe('jobs of the demo issue pages', () => {
     });
     expect(missing.map((line) => [line.kind, line.state])).toEqual([
       ['build', 'cancelled'],
+    ]);
+  });
+});
+
+describe('the demo Jobs page', () => {
+  it('has a queued job beside the running and ended ones', async () => {
+    const queued = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      number: QUEUED_ISSUE,
+    });
+    expect(queued.map((line) => [line.kind, line.state])).toEqual([
+      ['build', 'queued'],
     ]);
   });
 });

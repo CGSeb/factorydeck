@@ -1,4 +1,4 @@
-import { type SQL, and, count, desc, eq, inArray, min } from 'drizzle-orm';
+import { type SQL, and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
   account,
@@ -18,11 +18,10 @@ import {
   ENDED_STATES,
   JOB_LIST_LIMIT,
   type Job,
-  type JobCounts,
   type JobDetail,
   type JobFilter,
-  type JobList,
   type JobQuery,
+  OPEN_STATES,
   jobKindOf,
   jobStateOf,
 } from './job-types.ts';
@@ -75,14 +74,7 @@ function jobRows(db: Reader) {
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
 }
 
-function stateFilter(state: JobFilter | undefined): SQL | undefined {
-  if (state === undefined) return undefined;
-  return state === 'ended'
-    ? inArray(job.state, [...ENDED_STATES])
-    : eq(job.state, state);
-}
-
-function projectFilter(slug: string | undefined): SQL | undefined {
+export function projectFilter(slug: string | undefined): SQL | undefined {
   return slug === undefined ? undefined : eq(project.slug, slug);
 }
 
@@ -120,7 +112,7 @@ async function lastActions(
   return new Map(rows.map((row) => [row.runId, row.message]));
 }
 
-type JobRow = Awaited<ReturnType<typeof jobRows>>[number];
+export type JobRow = Awaited<ReturnType<typeof jobRows>>[number];
 
 interface JobContext {
   projectName: string;
@@ -177,7 +169,11 @@ function jobOf(row: JobRow, context: JobContext): Job {
   };
 }
 
-async function jobsOf(db: Reader, rows: JobRow[], at: Date): Promise<Job[]> {
+export async function jobsOf(
+  db: Reader,
+  rows: JobRow[],
+  at: Date,
+): Promise<Job[]> {
   if (rows.length === 0) return [];
   const [names, runs, online] = await Promise.all([
     projectNames(db),
@@ -213,48 +209,30 @@ export async function oneJob(
   return found;
 }
 
-async function counts(
-  db: Reader,
-  slug: string | undefined,
-): Promise<{ counts: JobCounts; oldestQueuedAt: Date | null }> {
-  const rows = await db
-    .select({ state: job.state, jobs: count(), oldest: min(job.queuedAt) })
-    .from(job)
-    .innerJoin(project, eq(project.id, job.projectId))
-    .where(projectFilter(slug))
-    .groupBy(job.state);
-  const of = (state: string): number =>
-    rows.find((row) => row.state === state)?.jobs ?? 0;
-  const ended = ENDED_STATES.reduce((sum, state) => sum + of(state), 0);
-  const queued = of('queued');
-  const running = of('running');
-  return {
-    counts: { all: queued + running + ended, queued, running, ended },
-    oldestQueuedAt: rows.find((row) => row.state === 'queued')?.oldest ?? null,
-  };
+function openStates(state: JobFilter | undefined): string[] {
+  if (state === undefined) return [...OPEN_STATES];
+  return state === 'ended' ? [] : [state];
 }
 
-export async function listJobs(
-  db: Database,
+export async function openRows(db: Reader, query: JobQuery): Promise<JobRow[]> {
+  const states = openStates(query.state);
+  if (states.length === 0) return [];
+  return jobRows(db).where(
+    and(projectFilter(query.project), inArray(job.state, states)),
+  );
+}
+
+export async function endedRows(
+  db: Reader,
   query: JobQuery,
-  at: Date,
-): Promise<JobList> {
-  const rows = await jobRows(db)
-    .where(and(projectFilter(query.project), stateFilter(query.state)))
-    .orderBy(desc(job.queuedAt), desc(job.id))
+): Promise<JobRow[]> {
+  if (query.state !== undefined && query.state !== 'ended') return [];
+  return jobRows(db)
+    .where(
+      and(projectFilter(query.project), inArray(job.state, [...ENDED_STATES])),
+    )
+    .orderBy(sql`${job.finishedAt} desc nulls last`, desc(job.id))
     .limit(JOB_LIST_LIMIT);
-  const [jobs, totals] = await Promise.all([
-    jobsOf(db, rows, at),
-    counts(db, query.project),
-  ]);
-  return {
-    jobs,
-    queue: {
-      queued: totals.counts.queued,
-      oldestQueuedAt: totals.oldestQueuedAt?.toISOString() ?? null,
-    },
-    counts: totals.counts,
-  };
 }
 
 export async function jobDetail(

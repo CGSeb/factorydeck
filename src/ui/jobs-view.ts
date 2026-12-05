@@ -1,4 +1,6 @@
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
+import type { GroupMarker } from './components/DataTable.tsx';
+import type { GroupStripItem } from './components/GroupStrip.tsx';
 import type { Tone } from './components/label-styles.ts';
 import {
   MISSING,
@@ -7,17 +9,17 @@ import {
   formatDateTime,
   formatElapsed,
 } from './format.ts';
+import type { GroupFoldsConfig } from './group-folds.ts';
 import { waitingSubject } from './job-shape.ts';
 import type { Job, JobCounts, JobFilter, JobsView } from './jobs-api.ts';
 
 export const JOBS_TITLE = 'Jobs';
 export const JOBS_PATH = '/jobs';
-export const ALL_STATES = 'all';
 export const NO_JOB = 'No job yet.';
 export const NO_JOB_HINT =
   'Open an issue and choose Build, or press Build on a Ready card of the overview.';
 export const NO_JOB_IN_STATE = 'No job in this state.';
-export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently queued jobs.`;
+export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently ended jobs.`;
 export const ACTIVE_REFRESH_SECONDS = 5;
 export const AUTOMATIC = 'Automatic';
 
@@ -26,29 +28,57 @@ export function starterName(job: Pick<Job, 'auto' | 'createdBy'>): string {
   return job.createdBy?.name ?? MISSING;
 }
 
-export type StateChoice = JobFilter | typeof ALL_STATES;
+export const JOB_GROUPS = ['running', 'queued', 'ended'] as const;
 
-const STATE_LABELS: Record<StateChoice, string> = {
-  all: 'All',
+const STRIP_GROUPS: readonly JobFilter[] = ['queued', 'running', 'ended'];
+
+export const JOB_GROUP_LABELS: Record<JobFilter, string> = {
   queued: 'Queued',
   running: 'Running',
   ended: 'Ended',
 };
 
-const STATE_CHOICES: readonly StateChoice[] = [
-  ALL_STATES,
-  'queued',
-  'running',
-  'ended',
-];
+export const JOB_GROUP_MARKERS: Record<JobFilter, GroupMarker> = {
+  queued: { stage: 'ready' },
+  running: { stage: 'working' },
+  ended: { color: 'var(--fd-muted)' },
+};
 
-export function stateOptions(
+export const JOB_GROUP_FOLDS: GroupFoldsConfig<JobFilter> = {
+  page: 'jobs',
+  groups: JOB_GROUPS,
+  folded: ['ended'],
+};
+
+export function jobGroupOf({ state }: Pick<Job, 'state'>): JobFilter {
+  return state === 'queued' || state === 'running' ? state : 'ended';
+}
+
+export interface JobGroup {
+  group: JobFilter;
+  jobs: Job[];
+}
+
+export function jobGroups(
+  jobs: readonly Job[],
+  selected: JobFilter | null,
+): JobGroup[] {
+  return JOB_GROUPS.filter((group) => selected === null || group === selected)
+    .map((group) => ({
+      group,
+      jobs: jobs.filter((item) => jobGroupOf(item) === group),
+    }))
+    .filter((entry) => entry.jobs.length > 0);
+}
+
+export function stripItems(
   counts: JobCounts | undefined,
-): { value: StateChoice; label: string; count?: number }[] {
-  return STATE_CHOICES.map((value) => ({
-    value,
-    label: STATE_LABELS[value],
-    ...(counts === undefined ? {} : { count: counts[value] }),
+): GroupStripItem<JobFilter>[] {
+  return STRIP_GROUPS.map((group) => ({
+    group,
+    label: JOB_GROUP_LABELS[group],
+    marker: JOB_GROUP_MARKERS[group],
+    ...(counts === undefined ? {} : { count: counts[group] }),
   }));
 }
 

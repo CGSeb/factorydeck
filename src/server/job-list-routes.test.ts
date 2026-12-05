@@ -24,7 +24,7 @@ async function oneJob(id: number): Promise<Record<string, unknown>> {
 }
 
 describe('GET /api/jobs', () => {
-  it('lists the latest queued first with the queue and the counts', async () => {
+  it('lists running, then queued, then ended jobs with the queue and the counts', async () => {
     await t.issue(SHOP, 1, { title: 'First' });
     const older = await t.addJob({ issueNumber: 1, queuedAt: at(1000) });
     const newer = await t.addJob({
@@ -54,7 +54,7 @@ describe('GET /api/jobs', () => {
       },
     });
     const { jobs } = answer.body as { jobs: Record<string, unknown>[] };
-    expect(jobs.map((row) => row['id'])).toEqual([tie, newer, older]);
+    expect(jobs.map((row) => row['id'])).toEqual([tie, older, newer]);
     expect(jobs[0]).toMatchObject({
       project: 'store',
       projectName: 'store',
@@ -62,7 +62,7 @@ describe('GET /api/jobs', () => {
       cancelRequested: true,
       waitingFor: null,
     });
-    expect(jobs[1]).toMatchObject({
+    expect(jobs[2]).toMatchObject({
       state: 'failed',
       finishedAt: at(6000).toISOString(),
       failure: 'Exit code 1',
@@ -70,7 +70,7 @@ describe('GET /api/jobs', () => {
       cancelRequested: false,
       waitingFor: null,
     });
-    expect(jobs[2]).toMatchObject({
+    expect(jobs[1]).toMatchObject({
       issue: { number: 1, title: 'First' },
       waitingFor: { agent: 'claude-code' },
     });
@@ -93,7 +93,7 @@ describe('GET /api/jobs', () => {
     });
     expect(ended.counts).toEqual({ all: 4, queued: 1, running: 1, ended: 2 });
     const queued = await listed('?state=queued&state=running');
-    expect(queued.jobs.map((row) => row.project)).toEqual(['store', 'shop']);
+    expect(queued.jobs.map((row) => row.project)).toEqual(['shop', 'store']);
     expect(queued.counts).toEqual({ all: 5, queued: 2, running: 1, ended: 2 });
     expect((await listed('?project=&state=')).jobs).toHaveLength(5);
   });
@@ -116,34 +116,40 @@ describe('GET /api/jobs', () => {
     });
   });
 
-  it('lists the 200 latest after the filter and counts beyond them', async () => {
+  it('lists every open job and the 200 most recently ended, counting beyond them', async () => {
     await t.h.db.insert(job).values(
-      Array.from({ length: 230 }, (_, index) => ({
+      Array.from({ length: 260 }, (_, index) => ({
         projectId: t.shopId,
         issueNumber: index + 1,
         agent: 'codex',
-        state: index % 10 === 0 ? 'queued' : 'failed',
+        state:
+          index % 10 === 0 ? 'queued' : index % 10 === 1 ? 'running' : 'failed',
         createdAt: START,
         queuedAt: at(index * 1000),
+        finishedAt: index % 10 > 1 ? at(500_000 - index * 1000) : null,
       })),
     );
     const all = await listed();
-    expect(all.jobs).toHaveLength(200);
-    expect(all.jobs[0]?.state).toBe('failed');
+    expect(all.jobs).toHaveLength(252);
+    expect(all.jobs.slice(0, 26).every((row) => row.state === 'running')).toBe(
+      true,
+    );
+    expect(all.jobs.slice(26, 52).every((row) => row.state === 'queued')).toBe(
+      true,
+    );
     expect(all.counts).toEqual({
-      all: 230,
-      queued: 23,
-      running: 0,
-      ended: 207,
+      all: 260,
+      queued: 26,
+      running: 26,
+      ended: 208,
     });
     expect(all.queue).toEqual({
-      queued: 23,
+      queued: 26,
       oldestQueuedAt: START.toISOString(),
     });
-    const queued = await listed('?state=queued');
-    expect(queued.jobs).toHaveLength(23);
-    const ended = await listed('?state=ended');
-    expect(ended.jobs).toHaveLength(200);
+    expect((await listed('?state=queued')).jobs).toHaveLength(26);
+    expect((await listed('?state=running')).jobs).toHaveLength(26);
+    expect((await listed('?state=ended')).jobs).toHaveLength(200);
   });
 
   it('says a queued job waits for its agent until an online runner reports it', async () => {
