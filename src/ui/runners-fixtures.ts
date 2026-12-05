@@ -95,3 +95,26 @@ export function removeAnswer(outcome: RemoveOutcome): RemoveRunner {
 export function pendingRemove(): RemoveRunner {
   return () => new Promise<RemoveOutcome>(() => undefined);
 }
+
+export const limitedRunner = runner(8, 'fleet-2', {
+  runnerToken: { id: 3, name: 'build-fleet' },
+  ownProjects: [
+    { id: 1, name: 'alpha' },
+    { id: 3, name: 'gamma' },
+  ],
+  allowedProjects: [
+    { id: 1, name: 'alpha' },
+    { id: 3, name: 'gamma' },
+  ],
+});
+
+export const inheritingRunner = runner(9, 'fleet-3', {
+  runnerToken: { id: 3, name: 'build-fleet' },
+  allowedProjects: [{ id: 2, name: 'Beta' }],
+});
+
+export const closedRunner = runner(10, 'closed-vm', {
+  online: false,
+  ownProjects: [],
+  allowedProjects: [],
+});

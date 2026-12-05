@@ -80,3 +80,13 @@ export function revokeAnswer(outcome: RemoveOutcome): RevokeRunnerToken {
 export function pendingRevoke(): RevokeRunnerToken {
   return () => new Promise<RemoveOutcome>(() => undefined);
 }
+
+export const limitedToken = token(6, 'limited', {
+  runners: 1,
+  projects: [
+    { id: 1, name: 'alpha' },
+    { id: 2, name: 'Beta' },
+  ],
+});
+
+export const closedToken = token(7, 'closed', { runners: 0, projects: [] });

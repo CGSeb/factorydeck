@@ -46,6 +46,11 @@ import {
   jobRerunner,
   runEventsLoader,
 } from './job-api.ts';
+import {
+  runnerProjectsSaver,
+  runnerTokenProjectsSaver,
+  teamProjectsLoader,
+} from './runner-projects-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
 import {
   runnerTokenCreator,
@@ -165,6 +170,9 @@ const runnerTokens = {
   loadTokens: runnerTokensLoader(gate.fetch),
   createToken: runnerTokenCreator(gate.fetch),
   revokeToken: runnerTokenRevoker(gate.fetch),
+  loadProjects: teamProjectsLoader(gate.fetch),
+  saveTokenProjects: runnerTokenProjectsSaver(gate.fetch),
+  saveRunnerProjects: runnerProjectsSaver(gate.fetch),
 };
 const root = document.querySelector('#root');
 if (root) {

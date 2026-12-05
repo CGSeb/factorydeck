@@ -71,6 +71,7 @@ export const CreateToken: Story = {
     );
     await expect(args.tokens?.createToken).toHaveBeenCalledWith(
       'build-fleet-2',
+      'all',
     );
     await waitFor(() => expect(args.loadRunners).toHaveBeenCalledTimes(2));
     await waitFor(() =>

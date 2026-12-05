@@ -8,12 +8,14 @@ import {
   createdToken,
   pendingCreate,
 } from './runner-tokens-fixtures.ts';
+import { projectsLoaderOf } from './runner-projects-fixtures.ts';
 import { RUNNERS_ORIGIN } from './runners-fixtures.ts';
 
 const meta = {
   component: NewTokenDialog,
   args: {
     create: fn(createAnswer(createdToken())),
+    loadProjects: fn(projectsLoaderOf()),
     onCreated: fn(),
     onClose: fn(),
     origin: RUNNERS_ORIGIN,
@@ -77,7 +79,7 @@ export const SixtyEmoji: Story = {
   args: { create: fn(createAnswer(createdToken())) },
   play: async ({ canvasElement, args }) => {
     await createNamed(canvasElement, `  ${'🚀'.repeat(60)}  `);
-    await expect(args.create).toHaveBeenCalledWith('🚀'.repeat(60));
+    await expect(args.create).toHaveBeenCalledWith('🚀'.repeat(60), 'all');
   },
 };
 
@@ -86,7 +88,7 @@ export const Creating: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await createNamed(canvasElement, '  build-fleet  ');
-    await expect(args.create).toHaveBeenCalledWith('build-fleet');
+    await expect(args.create).toHaveBeenCalledWith('build-fleet', 'all');
     await expect(
       canvas.getByRole('button', { name: 'Creating…' }),
     ).toBeDisabled();

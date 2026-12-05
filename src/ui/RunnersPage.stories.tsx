@@ -51,6 +51,7 @@ const ROWS = [
     'OnlineLast seen just now',
     'Claude CodeCodex',
     'gpulinux',
+    'All projects',
     '2 / 4',
     '2.2.0',
     '',
@@ -61,6 +62,7 @@ const ROWS = [
     'OnlineLast seen just now',
     'Claude Code',
     '',
+    'All projects',
     '2 / 1',
     '2.3.0',
     '',
@@ -71,6 +73,7 @@ const ROWS = [
     'Not respondingLast seen 3 h ago',
     'Claude Code',
     '',
+    'All projects',
     '0 / 2',
     '2.2.0',
     'Remove',
@@ -81,6 +84,7 @@ const ROWS = [
     'Not respondingLast seen 2 d ago',
     'None',
     '',
+    'All projects',
     '0 / 2',
     '2.2.0',
     'Remove',
@@ -91,6 +95,7 @@ const ROWS = [
     'Not respondingLast seen 5 min ago',
     'Claude Code',
     '',
+    'All projects',
     '1 / 2',
     '2.2.0',
     '',
@@ -161,6 +166,7 @@ export const OnlineAndNotResponding: Story = {
       'State',
       'Agents',
       'Labels',
+      'Projects',
       'Slots',
       'Version',
       'Actions',
@@ -190,7 +196,7 @@ export const BusyRunner: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('table', { name: 'Runners' });
-    await expect(rowTexts(canvasElement)[0]?.[5]).toBe('2 / 4');
+    await expect(rowTexts(canvasElement)[0]?.[6]).toBe('2 / 4');
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
   },
 };
@@ -212,7 +218,7 @@ export const DevView: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const table = await canvas.findByRole('table', { name: 'Runners' });
-    await expect(table.querySelectorAll('thead th')).toHaveLength(7);
+    await expect(table.querySelectorAll('thead th')).toHaveLength(8);
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
   },
 };

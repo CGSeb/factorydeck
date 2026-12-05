@@ -1,5 +1,9 @@
 import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { Route } from 'react-router';
+import {
+  RunnerProjectsEditor,
+  useRunnerProjectsEdit,
+} from './RunnerProjectsDialog.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -27,7 +31,7 @@ import {
   runnerStartCommand,
   runnersSummary,
 } from './runners-view.ts';
-import { RunnersTable } from './RunnersTable.tsx';
+import { type EditRunnerProjects, RunnersTable } from './RunnersTable.tsx';
 import {
   RunnerTokensSection,
   type RunnerTokensSources,
@@ -130,6 +134,7 @@ function RunnersContent({
   now,
   manager,
   onRemove,
+  onEditProjects,
 }: {
   view: RunnersView | undefined;
   origin: string;
@@ -137,6 +142,7 @@ function RunnersContent({
   now: Date;
   manager: boolean;
   onRemove: (runner: RunnerItem) => void;
+  onEditProjects: EditRunnerProjects | undefined;
 }): ReactElement {
   if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'unreachable') {
@@ -150,6 +156,7 @@ function RunnersContent({
       now={now}
       manager={manager}
       onRemove={onRemove}
+      onEditProjects={onEditProjects}
     />
   );
 }
@@ -176,6 +183,22 @@ function useRunnerRemoval(
   });
 }
 
+function RunnersHeading({
+  view,
+}: {
+  view: RunnersView | undefined;
+}): ReactElement {
+  return (
+    <PageHeader
+      title={RUNNERS_TITLE}
+      {...(view?.status === 'ok'
+        ? { summary: runnersSummary(view.runners) }
+        : {})}
+      pending={view === undefined}
+    />
+  );
+}
+
 export function RunnersPage({
   loadRunners,
   removeRunner,
@@ -189,6 +212,7 @@ export function RunnersPage({
   const page = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLDivElement>(null);
   const { view, removed, reload } = useRunners(loadRunners);
+  const projects = useRunnerProjectsEdit(page, table, reload);
   const { confirming, ask, cancel, confirm } = useRunnerRemoval(
     removeRunner,
     view,
@@ -197,13 +221,7 @@ export function RunnersPage({
   );
   return (
     <div ref={page} className="fd-runners-page" tabIndex={-1}>
-      <PageHeader
-        title={RUNNERS_TITLE}
-        {...(view?.status === 'ok'
-          ? { summary: runnersSummary(view.runners) }
-          : {})}
-        pending={view === undefined}
-      />
+      <RunnersHeading view={view} />
       <div ref={table}>
         <RunnersContent
           view={view}
@@ -212,6 +230,9 @@ export function RunnersPage({
           now={now}
           manager={manager}
           onRemove={ask}
+          onEditProjects={
+            manager && tokens !== undefined ? projects.edit : undefined
+          }
         />
       </div>
       {manager && tokens !== undefined && view !== undefined && (
@@ -223,8 +244,10 @@ export function RunnersPage({
           now={now}
           page={page}
           onChanged={reload}
+          outside={projects.tokensVersion}
         />
       )}
+      <RunnerProjectsEditor edit={projects} sources={tokens} />
       <RemoveDialog
         confirming={confirming}
         onCancel={cancel}

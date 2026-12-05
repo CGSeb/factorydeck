@@ -13,7 +13,9 @@ A [runner](product/runners.md) is a machine whose CLI takes jobs from your insta
 
 ## Create a runner token
 
-A manager creates runner tokens: on the instance's `Runners` page, in the `Runner tokens` section, press `New token`, name it and copy it. One [runner token](product/runners.md#runner-tokens) can connect any number of runners, and revoking it disconnects them all.
+A manager creates runner tokens: on the instance's `Runners` page, in the `Runner tokens` section, press `New token`, name it, choose its `Projects` (`All projects`, or `Selected projects` to limit its runners to some projects) and copy it. One [runner token](product/runners.md#runner-tokens) can connect any number of runners, and revoking it disconnects them all.
+
+A manager changes the projects of a token with `Edit projects` in the same section, and the projects of one runner with `Edit projects` in the runners table: a runner takes jobs only from its [allowed projects](product/runners.md#choosing-projects), its own choice when it has one, else its token's. A change applies from the next claim.
 
 ## Fill in `.env`
 

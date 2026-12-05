@@ -9,6 +9,7 @@ import {
   RUNNER_TOKEN_NAME_ERROR,
   runnerTokenName,
 } from '../runners/runner-token-types.ts';
+import type { ProjectsChoice } from './projects-choice-state.ts';
 import type {
   CreateRunnerToken,
   CreateTokenOutcome,
@@ -22,6 +23,7 @@ import { useRefreshing } from './skills-api.ts';
 export function useRunnerTokens(
   load: LoadRunnerTokens,
   refreshSeconds: number,
+  outside = 0,
 ): {
   view: RunnerTokensView | undefined;
   tokens: readonly RunnerTokenItem[];
@@ -35,7 +37,7 @@ export function useRunnerTokens(
   const every = useRef(refreshSeconds);
   every.current = refreshSeconds;
   const loaded = useRefreshing(
-    `runner-tokens:${String(version)}`,
+    `runner-tokens:${String(version)}:${String(outside)}`,
     async () => {
       const next = await load();
       return next === undefined
@@ -70,63 +72,87 @@ export interface NewTokenForm {
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
+type Checked =
+  | { ok: true; name: string; projects: 'all' | number[] }
+  | { ok: false; nameInvalid: boolean };
+
+function check(name: string, choice: ProjectsChoice): Checked {
+  const valid = runnerTokenName(name);
+  const projects = choice.value();
+  if (valid !== undefined && projects !== undefined) {
+    return {
+      ok: true,
+      name: valid,
+      projects: projects === 'same' ? 'all' : projects,
+    };
+  }
+  choice.refuseEmpty();
+  return { ok: false, nameInvalid: valid === undefined };
+}
+
+function useSending(): {
+  sending: boolean;
+  busy: RefObject<boolean>;
+  run: <T>(work: () => Promise<T>) => Promise<T>;
+} {
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false);
+  async function run<T>(work: () => Promise<T>): Promise<T> {
+    busy.current = true;
+    setSending(true);
+    const result = await work();
+    busy.current = false;
+    setSending(false);
+    return result;
+  }
+  return { sending, busy, run };
+}
+
 export function useNewToken(
   create: CreateRunnerToken,
   onCreated: () => void,
   field: RefObject<HTMLInputElement | null>,
+  choice: ProjectsChoice,
 ): NewTokenForm {
   const [name, setName] = useState('');
   const [error, setError] = useState<string>();
   const [formError, setFormError] = useState<string>();
-  const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedRunnerToken>();
-  const busy = useRef(false);
+  const { sending, busy, run } = useSending();
 
   function refuse(message: string): void {
     setError(message);
     field.current?.focus();
   }
 
-  async function send(valid: string): Promise<CreateTokenOutcome> {
-    busy.current = true;
-    setSending(true);
-    const outcome = await create(valid);
-    busy.current = false;
-    setSending(false);
-    return outcome;
+  function settle(outcome: CreateTokenOutcome): void {
+    if (outcome.status === 'created') {
+      setCreated(outcome.token);
+      onCreated();
+    } else if (outcome.status === 'invalid') {
+      if (outcome.field !== 'projects') return refuse(outcome.message);
+      choice.setError(outcome.message);
+      choice.trigger.current?.focus();
+    } else {
+      if (outcome.stored === true) onCreated();
+      setFormError(outcome.message);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (busy.current) return;
+    if (busy.current || choice.blocked) return;
     setError(undefined);
     setFormError(undefined);
-    const valid = runnerTokenName(name);
-    if (valid === undefined) {
-      refuse(RUNNER_TOKEN_NAME_ERROR);
+    choice.setError(undefined);
+    const checked = check(name, choice);
+    if (!checked.ok) {
+      if (checked.nameInvalid) refuse(RUNNER_TOKEN_NAME_ERROR);
+      else choice.trigger.current?.focus();
       return;
     }
-    const outcome = await send(valid);
-    if (outcome.status === 'created') {
-      setCreated(outcome.token);
-      onCreated();
-      return;
-    }
-    if (outcome.status === 'invalid') {
-      refuse(outcome.message);
-      return;
-    }
-    if (outcome.stored === true) onCreated();
-    setFormError(outcome.message);
+    settle(await run(() => create(checked.name, checked.projects)));
   }
 
-  return {
-    name,
-    change: setName,
-    error,
-    formError,
-    sending,
-    created,
-    submit,
-  };
+  return { name, change: setName, error, formError, sending, created, submit };
 }

@@ -11,6 +11,7 @@ import {
   tokensLoaderOf,
   tokensResponse,
 } from './runner-tokens-fixtures.ts';
+import { projectsLoaderOf, saveAnswer } from './runner-projects-fixtures.ts';
 import type { RunnerTokensSources } from './RunnerTokensSection.tsx';
 import { someRunners } from './runners-fixtures.ts';
 
@@ -21,6 +22,9 @@ export function tokenSources(
     loadTokens: fn(loadTokens),
     createToken: fn(createAnswer(createdToken())),
     revokeToken: fn(revokeAnswer({ status: 'removed' })),
+    loadProjects: fn(projectsLoaderOf()),
+    saveTokenProjects: fn(saveAnswer()),
+    saveRunnerProjects: fn(saveAnswer()),
   };
 }
 

@@ -1,10 +1,11 @@
 import { type ReactElement, type RefObject, useRef, useState } from 'react';
-import { DataTable } from './components/DataTable.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { formatAgo, formatDateTime } from './format.ts';
 import type { WriteClipboard } from './frictions-api.ts';
 import { NewTokenDialog } from './NewTokenDialog.tsx';
+import type { LoadTeamProjects, SaveProjects } from './runner-projects-api.ts';
+import { type EditToken, TokensTable } from './RunnerTokensTable.tsx';
+import { TokenProjectsDialog } from './TokenProjectsDialog.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import type {
   CreateRunnerToken,
@@ -16,7 +17,6 @@ import type {
 import { useRunnerTokens } from './runner-tokens-state.ts';
 import {
   CANCEL,
-  NEVER,
   NEW_TOKEN,
   NO_TOKEN,
   REVOKE,
@@ -27,6 +27,7 @@ import {
 } from './runner-tokens-view.ts';
 import {
   type Confirming,
+  useEditing,
   useRemove,
   useRowButtonFocus,
 } from './runners-state.ts';
@@ -39,6 +40,9 @@ export interface RunnerTokensSources {
   loadTokens: LoadRunnerTokens;
   createToken: CreateRunnerToken;
   revokeToken: RevokeRunnerToken;
+  loadProjects: LoadTeamProjects;
+  saveTokenProjects: SaveProjects;
+  saveRunnerProjects: SaveProjects;
 }
 
 export interface RunnerTokensSectionProps extends RunnerTokensSources {
@@ -48,71 +52,7 @@ export interface RunnerTokensSectionProps extends RunnerTokensSources {
   now: Date;
   page: RefObject<HTMLElement | null>;
   onChanged: () => void;
-}
-
-function TimeCell({ at, now }: { at: string | null; now: Date }): ReactElement {
-  if (at === null) return <td>{NEVER}</td>;
-  return (
-    <td>
-      <time dateTime={at} title={formatDateTime(at)}>
-        {formatAgo(at, now)}
-      </time>
-    </td>
-  );
-}
-
-function TokensTable({
-  tokens,
-  now,
-  onRevoke,
-}: {
-  tokens: readonly RunnerTokenItem[];
-  now: Date;
-  onRevoke: (token: RunnerTokenItem) => void;
-}): ReactElement {
-  return (
-    <DataTable label={TOKENS_TITLE}>
-      <table className="fd-runners-table" aria-label={TOKENS_TITLE}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Created by</th>
-            <th scope="col">Created</th>
-            <th scope="col">Last used</th>
-            <th scope="col" className="fd-num">
-              Runners online
-            </th>
-            <th scope="col">
-              <span className="fd-visually-hidden">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {tokens.map((token) => (
-            <tr key={token.id}>
-              <th scope="row">{token.name}</th>
-              <td>{token.createdBy.name}</td>
-              <TimeCell at={token.createdAt} now={now} />
-              <TimeCell at={token.lastUsedAt} now={now} />
-              <td className="fd-num">{String(token.runners)}</td>
-              <td className="fd-invitation-actions">
-                <button
-                  type="button"
-                  className="fd-control fd-invitation-button"
-                  aria-label={`${REVOKE} ${token.name}`}
-                  onClick={() => {
-                    onRevoke(token);
-                  }}
-                >
-                  {REVOKE}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </DataTable>
-  );
+  outside?: number;
 }
 
 function stayOpen(): void {}
@@ -155,10 +95,12 @@ function TokensContent({
   view,
   now,
   onRevoke,
+  onEdit,
 }: {
   view: RunnerTokensView | undefined;
   now: Date;
   onRevoke: (token: RunnerTokenItem) => void;
+  onEdit: EditToken;
 }): ReactElement {
   if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'unreachable') {
@@ -167,7 +109,14 @@ function TokensContent({
   if (view.status === 'forbidden' || view.tokens.length === 0) {
     return <StatusLine>{NO_TOKEN}</StatusLine>;
   }
-  return <TokensTable tokens={view.tokens} now={now} onRevoke={onRevoke} />;
+  return (
+    <TokensTable
+      tokens={view.tokens}
+      now={now}
+      onRevoke={onRevoke}
+      onEdit={onEdit}
+    />
+  );
 }
 
 function TokensHead({ onNew }: { onNew: () => void }): ReactElement {
@@ -216,54 +165,120 @@ function useTokenRevoke(
   return { ...revoke, shown };
 }
 
-export function RunnerTokensSection({
+function TokensBlock({
+  view,
+  now,
+  section,
+  onNew,
+  onRevoke,
+  onEdit,
+}: {
+  view: RunnerTokensView | undefined;
+  now: Date;
+  section: RefObject<HTMLDivElement | null>;
+  onNew: () => void;
+  onRevoke: (token: RunnerTokenItem) => void;
+  onEdit: EditToken;
+}): ReactElement | null {
+  if (view?.status === 'forbidden') return null;
+  return (
+    <div ref={section} className="fd-runner-tokens">
+      <TokensHead onNew={onNew} />
+      <TokensContent
+        view={view}
+        now={now}
+        onRevoke={onRevoke}
+        onEdit={onEdit}
+      />
+    </div>
+  );
+}
+
+function useTokensSection({
   loadTokens,
-  createToken,
   revokeToken,
   refreshSeconds,
-  origin,
-  copy,
-  now,
   page,
   onChanged,
-}: RunnerTokensSectionProps): ReactElement {
+  outside = 0,
+}: Pick<
+  RunnerTokensSectionProps,
+  | 'loadTokens'
+  | 'revokeToken'
+  | 'refreshSeconds'
+  | 'page'
+  | 'onChanged'
+  | 'outside'
+>): {
+  section: RefObject<HTMLDivElement | null>;
+  view: RunnerTokensView | undefined;
+  revoke: ReturnType<typeof useTokenRevoke>;
+  editing: ReturnType<typeof useEditing<RunnerTokenItem>>;
+  refresh: () => void;
+} {
   const section = useRef<HTMLDivElement>(null);
-  const [creating, setCreating] = useState(false);
   const { view, tokens, removed, reload } = useRunnerTokens(
     loadTokens,
     refreshSeconds,
+    outside,
   );
-  const { confirming, shown, ask, cancel, confirm } = useTokenRevoke(
-    revokeToken,
-    tokens,
-    removed,
-    { page, section, onChanged },
-  );
+  const editing = useEditing<RunnerTokenItem>(useRowButtonFocus(page, section));
+  const revoke = useTokenRevoke(revokeToken, tokens, removed, {
+    page,
+    section,
+    onChanged,
+  });
+  const refresh = (): void => {
+    reload();
+    onChanged();
+  };
+  return { section, view, revoke, editing, refresh };
+}
+
+export function RunnerTokensSection(
+  props: RunnerTokensSectionProps,
+): ReactElement {
+  const { createToken, loadProjects, saveTokenProjects, origin, copy, now } =
+    props;
+  const [creating, setCreating] = useState(false);
+  const { section, view, revoke, editing, refresh } = useTokensSection(props);
+  const { confirming, shown, ask, cancel, confirm } = revoke;
   return (
     <>
-      {view?.status !== 'forbidden' && (
-        <div ref={section} className="fd-runner-tokens">
-          <TokensHead
-            onNew={() => {
-              setCreating(true);
-            }}
-          />
-          <TokensContent view={view} now={now} onRevoke={ask} />
-        </div>
-      )}
+      <TokensBlock
+        view={view}
+        now={now}
+        section={section}
+        onNew={() => {
+          setCreating(true);
+        }}
+        onRevoke={ask}
+        onEdit={editing.edit}
+      />
       <RevokeDialog
         token={shown}
         confirming={confirming}
         onCancel={cancel}
         onConfirm={confirm}
       />
+      {editing.editing !== undefined && (
+        <TokenProjectsDialog
+          token={editing.editing.item}
+          load={loadProjects}
+          save={saveTokenProjects}
+          onSaved={() => {
+            refresh();
+            editing.close();
+          }}
+          onGone={refresh}
+          onClose={editing.close}
+        />
+      )}
       {creating && (
         <NewTokenDialog
           create={createToken}
-          onCreated={() => {
-            reload();
-            onChanged();
-          }}
+          loadProjects={loadProjects}
+          onCreated={refresh}
           onClose={() => {
             setCreating(false);
           }}
