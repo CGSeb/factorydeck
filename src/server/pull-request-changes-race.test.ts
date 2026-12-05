@@ -60,7 +60,6 @@ describe('POST /api/features/<n>/changes races', () => {
         '',
       ].join('\n'),
     );
-    // real-time-ok: a slow host command keeps the race window open; the other request must arrive during it
     await chmod(slow, 0o755);
     t.h.hostCliOptions = {
       ...t.h.hostCliOptions,
