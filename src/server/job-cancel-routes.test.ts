@@ -9,7 +9,7 @@ import {
   removeProjectOnNextJobWrite,
 } from '../test/jobs.ts';
 
-const t = jobsTest();
+const t = jobsTest({ fresh: true });
 
 function cancel(id: number, cookie?: string) {
   return t.send('POST', `/api/jobs/${String(id)}/cancel`, {

@@ -9,6 +9,7 @@ import {
   authHarness,
   signedIn,
 } from './auth-app.ts';
+import type { ScratchOptions } from './postgres.ts';
 
 let current: AuthHarness | undefined;
 
@@ -86,9 +87,9 @@ function hasWaiter(result: unknown): boolean {
   );
 }
 
-export function useHarness(): void {
+export function useHarness(options: ScratchOptions = {}): void {
   beforeEach(async () => {
-    current = await authHarness();
+    current = await authHarness(options);
   });
   afterEach(async () => {
     await current?.close();

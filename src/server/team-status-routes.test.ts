@@ -14,9 +14,9 @@ import {
   useHarness,
 } from '../test/team-status.ts';
 
-useHarness();
-
 describe('PATCH /api/team/accounts/<id> with active', () => {
+  useHarness();
+
   it('deactivates an account, answers its row and signs it out at once', async () => {
     const { dev, cookie, devCookie } = await team();
     await signedIn(h.app(), 'dev@example.test');
@@ -144,6 +144,10 @@ describe('PATCH /api/team/accounts/<id> with active', () => {
       .where(eq(accountToken.tokenHash, 'invite'));
     expect(row).toEqual({ usedAt: null, createdBy: dev });
   });
+});
+
+describe('PATCH /api/team/accounts/<id> with active, on its own database', () => {
+  useHarness({ fresh: true });
 
   it('changes nothing when the deactivation fails midway', async () => {
     const { dev, cookie, devCookie } = await team();

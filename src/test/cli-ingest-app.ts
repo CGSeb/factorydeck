@@ -3,6 +3,7 @@ import { apiCall, ingestFile, session, subAgent } from '../db/schema.ts';
 import { type AuthHarness, authHarness, signedIn } from './auth-app.ts';
 import { ingestRequest } from './cli-batch.ts';
 import { cliClient } from './cli-client.ts';
+import type { ScratchOptions } from './postgres.ts';
 
 export interface IngestApp {
   h: () => AuthHarness;
@@ -21,7 +22,7 @@ export interface IngestApp {
   }>;
 }
 
-export function useIngestApp(): IngestApp {
+export function useIngestApp(options: ScratchOptions = {}): IngestApp {
   let h: AuthHarness | undefined;
   let token = '';
   const harness = (): AuthHarness => {
@@ -54,7 +55,7 @@ export function useIngestApp(): IngestApp {
     },
   };
   beforeEach(async () => {
-    h = await authHarness();
+    h = await authHarness(options);
     token = await app.connect('ada@example.test', 'Ada', 'laptop');
   });
   afterEach(async () => {

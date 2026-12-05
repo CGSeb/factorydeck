@@ -20,7 +20,7 @@ import {
   storedDetails,
 } from '../test/friction-details.ts';
 
-const app = useIngestApp();
+const app = useIngestApp({ fresh: true });
 const { send } = app;
 const printed = capturePrinted();
 

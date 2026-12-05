@@ -6,6 +6,7 @@ import type { StageLabels } from '../git-host/outcome.ts';
 import type { LabelChange } from '../git-host/types.ts';
 import { encryptToken } from '../team/token-cipher.ts';
 import { type AuthHarness, START, authHarness, signedIn } from './auth-app.ts';
+import type { ScratchOptions } from './postgres.ts';
 import { type FakeHostCli, fakeHostCli } from './fake-host-cli.ts';
 import { KEY } from './git-host-token.ts';
 
@@ -192,8 +193,10 @@ function rows(
   };
 }
 
-async function started(): Promise<{ h: AuthHarness; fake: FakeHostCli }> {
-  const h = await authHarness();
+async function started(
+  options: ScratchOptions,
+): Promise<{ h: AuthHarness; fake: FakeHostCli }> {
+  const h = await authHarness(options);
   const fake = await fakeHostCli();
   h.secretKey = KEY;
   h.hostCliOptions = fake.options({
@@ -204,7 +207,7 @@ async function started(): Promise<{ h: AuthHarness; fake: FakeHostCli }> {
   return { h, fake };
 }
 
-export function answersTest(): AnswersTest {
+export function answersTest(options: ScratchOptions = {}): AnswersTest {
   let harness: AuthHarness | undefined;
   let cli: FakeHostCli | undefined;
   const current = (): AuthHarness => {
@@ -236,7 +239,7 @@ export function answersTest(): AnswersTest {
     hostCalls: async () => (await test.fake.calls()).map((call) => call.args),
   };
   beforeEach(async () => {
-    ({ h: harness, fake: cli } = await started());
+    ({ h: harness, fake: cli } = await started(options));
     await setUp(test, harness);
   });
   afterEach(async () => {

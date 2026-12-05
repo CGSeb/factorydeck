@@ -16,7 +16,7 @@ import {
 } from '../test/answers.ts';
 import { START } from '../test/auth-app.ts';
 
-const t = answersTest();
+const t = answersTest({ fresh: true });
 const answer = answerOf(t);
 const githubAccepts = () => accepts(t.fake);
 
