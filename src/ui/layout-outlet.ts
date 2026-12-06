@@ -52,6 +52,10 @@ export function useAnnouncedTokenRemoval(
   );
 }
 
+export function useBannerReread(): (() => void) | undefined {
+  return useLayoutContext()?.tokenRemoved;
+}
+
 export function useProjectRemoved(): ((slug: string) => void) | undefined {
   return useLayoutContext()?.projectRemoved;
 }

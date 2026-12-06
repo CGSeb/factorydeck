@@ -1,0 +1,269 @@
+import { type ReactElement, useId } from 'react';
+import { Dialog } from './components/Dialog.tsx';
+import { Panel } from './components/Panel.tsx';
+import { StatusLine } from './components/StatusLine.tsx';
+import type { DefaultToken, DefaultTokenHost } from './default-tokens-api.ts';
+import {
+  type BlockForm,
+  type BlockProps,
+  type BlockRemovalControl,
+  useBlockForm,
+  useScrolledTo,
+  useTyped,
+} from './default-token-block.ts';
+import {
+  type DefaultTokensSources,
+  type MaybeDefaultTokensSources,
+  useDefaultTokens,
+} from './default-tokens-state.ts';
+import { formatDateTime } from './format.ts';
+import {
+  CHECKING,
+  DEFAULT_TOKENS,
+  DEFAULT_TOKENS_HINT,
+  DEFAULT_TOKENS_ID,
+  LEAVE_TOKEN,
+  NO_KEY_MESSAGE,
+  NO_TOKEN,
+  REMOVE_TOKEN,
+  REMOVING,
+  SAVE_TOKEN,
+  TOKEN_CHECKED,
+  TOKEN_LOST,
+  defaultTokenTitle,
+  removeDefaultQuestion,
+  stopUpdatingProjects,
+  tokenSetBy,
+  usedBy,
+} from './git-host-view.ts';
+import { errorProps } from './invite-dialog-state.ts';
+import { useLeaveGuard } from './leave-guard.ts';
+import { UNREACHABLE_MESSAGE } from './overview-api.ts';
+import { formatAddedDate } from './projects-view.ts';
+import './invitations.css';
+import './projects.css';
+import './setup-page.css';
+
+export type { DefaultTokensSources, MaybeDefaultTokensSources };
+
+export interface DefaultTokensSectionProps extends DefaultTokensSources {
+  onChanged?: (() => void) | undefined;
+}
+
+const LOADING = 'Loading…';
+
+function StateLine({
+  entry,
+}: {
+  entry: DefaultToken | undefined;
+}): ReactElement {
+  if (entry === undefined) {
+    return <p className="fd-git-host-state">{LOADING}</p>;
+  }
+  const at = entry.tokenSetAt;
+  if (!entry.tokenSet || at === null) {
+    return <p className="fd-git-host-state">{NO_TOKEN}</p>;
+  }
+  return (
+    <p className="fd-git-host-state">
+      Token set on{' '}
+      <time dateTime={at} title={formatDateTime(at)}>
+        {formatAddedDate(at)}
+      </time>
+      {tokenSetBy(entry)}
+      {usedBy(entry.projects)}
+    </p>
+  );
+}
+
+function RemoveDialog({
+  host,
+  control,
+}: {
+  host: DefaultTokenHost;
+  control: BlockRemovalControl;
+}): ReactElement | undefined {
+  const { removal } = control;
+  if (removal === undefined) return undefined;
+  const removing = removal.state === 'removing';
+  return (
+    <Dialog
+      title={removeDefaultQuestion(host)}
+      text={stopUpdatingProjects(removal.projects)}
+      cancelLabel="Cancel"
+      onCancel={control.close}
+      danger={{
+        label: removing ? REMOVING : REMOVE_TOKEN,
+        onClick: () => void control.confirm(),
+        disabled: removing,
+      }}
+    >
+      {removal.state === 'failed' ? (
+        <p className="fd-dialog-message" role="alert">
+          {removal.message}
+        </p>
+      ) : undefined}
+    </Dialog>
+  );
+}
+
+function TokenField({ form }: { form: BlockForm }): ReactElement {
+  const fieldId = `${useId()}-token`;
+  return (
+    <div className="fd-setup-field">
+      <label htmlFor={fieldId}>Token</label>
+      <input
+        ref={form.field}
+        id={fieldId}
+        name="token"
+        type="password"
+        autoComplete="new-password"
+        spellCheck={false}
+        disabled={!form.loaded}
+        value={form.token}
+        {...errorProps(fieldId, form.errors.token)}
+        onChange={(event) => {
+          form.change(event.currentTarget.value);
+        }}
+      />
+      <p id={`${fieldId}-error`} className="fd-setup-error" role="alert">
+        {form.errors.token}
+      </p>
+    </div>
+  );
+}
+
+function BlockActions({ form }: { form: BlockForm }): ReactElement {
+  return (
+    <>
+      <div className="fd-project-settings-actions fd-git-host-actions">
+        <button
+          type="submit"
+          className="fd-control fd-dialog-button"
+          data-primary="true"
+          disabled={!form.canSave}
+        >
+          {form.checking ? CHECKING : SAVE_TOKEN}
+        </button>
+        <button
+          type="button"
+          className="fd-control fd-dialog-button fd-git-host-remove"
+          disabled={!form.canRemove}
+          onClick={form.removal.open}
+        >
+          {REMOVE_TOKEN}
+        </button>
+        <span className="fd-project-settings-saved" role="status">
+          {form.checked ? TOKEN_CHECKED : ''}
+        </span>
+      </div>
+      <p className="fd-setup-error fd-project-settings-missing" role="alert">
+        {form.errors.form}
+      </p>
+    </>
+  );
+}
+
+function DefaultTokenBlock(props: BlockProps): ReactElement {
+  const { block } = props;
+  const form = useBlockForm(props);
+  return (
+    <Panel heading={defaultTokenTitle(block.gitHost, block.host)}>
+      <form
+        className="fd-project-settings-form"
+        noValidate
+        aria-busy={form.checking}
+        onSubmit={(event) => void form.save(event)}
+      >
+        <StateLine entry={block.entry} />
+        <TokenField form={form} />
+        <BlockActions form={form} />
+      </form>
+      <RemoveDialog host={block.host} control={form.removal} />
+    </Panel>
+  );
+}
+
+function TokenLeavePrompt({ typed }: { typed: boolean }): ReactElement | null {
+  const blocker = useLeaveGuard(typed);
+  if (blocker.state !== 'blocked') return null;
+  return (
+    <Dialog
+      title={LEAVE_TOKEN}
+      text={TOKEN_LOST}
+      cancelLabel="Stay"
+      onCancel={() => {
+        blocker.reset();
+      }}
+      danger={{
+        label: 'Leave',
+        onClick: () => {
+          blocker.proceed();
+        },
+      }}
+    />
+  );
+}
+
+export function DefaultTokensSection({
+  loadDefaultTokens,
+  saveDefaultToken,
+  removeDefaultToken,
+  onChanged,
+}: DefaultTokensSectionProps): ReactElement {
+  const section = useScrolledTo();
+  const tokens = useDefaultTokens(loadDefaultTokens, onChanged);
+  const { typed, onTyped } = useTyped();
+  return (
+    <div className="fd-invitations" id={DEFAULT_TOKENS_ID} ref={section}>
+      <h2 className="fd-invitations-title">{DEFAULT_TOKENS}</h2>
+      <p className="fd-setup-hint">{DEFAULT_TOKENS_HINT}</p>
+      {tokens.keyMissing && (
+        <p className="fd-setup-hint fd-git-host-no-key">{NO_KEY_MESSAGE}</p>
+      )}
+      {tokens.unreachable ? (
+        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+      ) : (
+        tokens.blocks.map((block) => (
+          <DefaultTokenBlock
+            key={block.host}
+            block={block}
+            keyMissing={tokens.keyMissing}
+            saveDefaultToken={saveDefaultToken}
+            removeDefaultToken={removeDefaultToken}
+            countProjects={tokens.countProjects}
+            onSaved={tokens.saved}
+            onRemoved={tokens.removed}
+            onNoKey={tokens.noKey}
+            onTyped={onTyped}
+          />
+        ))
+      )}
+      <TokenLeavePrompt typed={typed} />
+    </div>
+  );
+}
+
+export function DefaultTokensSlot({
+  sources: { loadDefaultTokens, saveDefaultToken, removeDefaultToken },
+  onChanged,
+}: {
+  sources: MaybeDefaultTokensSources;
+  onChanged: () => void;
+}): ReactElement | undefined {
+  if (
+    loadDefaultTokens === undefined ||
+    saveDefaultToken === undefined ||
+    removeDefaultToken === undefined
+  ) {
+    return undefined;
+  }
+  return (
+    <DefaultTokensSection
+      loadDefaultTokens={loadDefaultTokens}
+      saveDefaultToken={saveDefaultToken}
+      removeDefaultToken={removeDefaultToken}
+      onChanged={onChanged}
+    />
+  );
+}

@@ -74,7 +74,7 @@ import { statsRoute } from './StatsLayout.tsx';
 import { MOVED_PAGES } from './moved-pages.ts';
 
 import { type TeamSources, teamRoute } from './TeamPage.tsx';
-import { type ProjectsSources, projectsRoute } from './ProjectsPage.tsx';
+import { type ProjectsSources, projectsRoute } from './projects-route.ts';
 
 export interface AppProps
   extends CliRouteSources, CliConnectionsSources, TeamSources, ProjectsSources {

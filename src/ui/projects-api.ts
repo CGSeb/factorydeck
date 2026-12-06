@@ -1,5 +1,8 @@
+import type { DefaultTokenHost } from '../team/default-git-host-token.ts';
+import type { TokenSource } from '../team/effective-token.ts';
 import type {
-  ListedProject,
+  DefaultTokensSet,
+  ListedProject as StoredProject,
   NoRemote,
   PendingRemote,
   ProjectAutomation,
@@ -12,18 +15,29 @@ import { isAutomation, isMilestone } from './automation-shape.ts';
 import { REFUSED_RETRY_SECONDS } from './team-api.ts';
 
 export type {
-  ListedProject,
+  DefaultTokenHost,
+  DefaultTokensSet,
   NoRemote,
   PendingRemote,
   ProjectAutomation,
   ProjectMilestone,
   TeamProject,
+  TokenSource,
+};
+
+export type ListedProject = StoredProject & {
+  tokenSource?: TokenSource | null;
 };
 
 export const PROJECTS_URL = '/api/admin/projects';
 
 export type ProjectsView =
-  ProjectsResponse | { status: 'refused'; refreshSeconds: number };
+  | (Omit<Extract<ProjectsResponse, { status: 'ok' }>, 'projects'> & {
+      projects: ListedProject[];
+      defaultTokens?: DefaultTokensSet;
+    })
+  | Extract<ProjectsResponse, { status: 'unreachable' }>
+  | { status: 'refused'; refreshSeconds: number };
 
 export type LoadProjects = () => Promise<ProjectsView | undefined>;
 
@@ -84,6 +98,28 @@ function isListed(value: unknown): value is ListedProject {
   );
 }
 
+function withSource(project: StoredProject): ListedProject {
+  if (!isRecord(project) || !('tokenSource' in project)) return project;
+  const tokenSource = project['tokenSource'];
+  return {
+    ...project,
+    tokenSource:
+      tokenSource === 'project' || tokenSource === 'default'
+        ? tokenSource
+        : null,
+  };
+}
+
+function defaultTokensOf(value: unknown): DefaultTokensSet | undefined {
+  if (!isRecord(value)) return undefined;
+  const github = value['github.com'];
+  const gitlab = value['gitlab.com'];
+  if (typeof github !== 'boolean' || typeof gitlab !== 'boolean') {
+    return undefined;
+  }
+  return { 'github.com': github, 'gitlab.com': gitlab };
+}
+
 function isTime(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
@@ -124,13 +160,15 @@ function okView(
   ) {
     return undefined;
   }
+  const defaultTokens = defaultTokensOf(body['defaultTokens']);
   return {
     status: 'ok',
     refreshSeconds,
     secretKey: body['secretKey'] === true,
-    projects,
+    projects: projects.map(withSource),
     pendingRemotes,
     noRemote,
+    ...(defaultTokens === undefined ? {} : { defaultTokens }),
   };
 }
 

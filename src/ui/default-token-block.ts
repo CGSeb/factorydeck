@@ -1,0 +1,234 @@
+import {
+  type FormEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  DefaultToken,
+  DefaultTokenHost,
+  RemoveDefaultToken,
+  SaveDefaultToken,
+  SaveDefaultTokenOutcome,
+} from './default-tokens-api.ts';
+import type { TokenBlock } from './default-tokens-state.ts';
+import { DEFAULT_TOKENS_ID } from './git-host-view.ts';
+import { useHashScroll } from './use-questions-block.ts';
+
+export type BlockRemoval =
+  | { state: 'idle' | 'removing'; projects: number }
+  | { state: 'failed'; projects: number; message: string };
+
+export interface BlockErrors {
+  token?: string | undefined;
+  form?: string | undefined;
+}
+
+export interface BlockProps {
+  block: TokenBlock;
+  keyMissing: boolean;
+  saveDefaultToken: SaveDefaultToken;
+  removeDefaultToken: RemoveDefaultToken;
+  countProjects: (host: DefaultTokenHost) => Promise<number | undefined>;
+  onSaved: (token: DefaultToken) => void;
+  onRemoved: (host: DefaultTokenHost) => void;
+  onNoKey: () => void;
+  onTyped: (host: DefaultTokenHost, typed: boolean) => void;
+}
+
+export interface BlockRemovalControl {
+  removal: BlockRemoval | undefined;
+  open: () => void;
+  close: () => void;
+  confirm: () => Promise<void>;
+}
+
+export interface BlockForm {
+  field: RefObject<HTMLInputElement | null>;
+  token: string;
+  checking: boolean;
+  checked: boolean;
+  errors: BlockErrors;
+  loaded: boolean;
+  canSave: boolean;
+  canRemove: boolean;
+  removal: BlockRemovalControl;
+  save: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  change: (value: string) => void;
+}
+
+function useFocusRequest(
+  field: RefObject<HTMLInputElement | null>,
+): () => void {
+  const [request, setRequest] = useState(0);
+  useEffect(() => {
+    if (request > 0) field.current?.focus();
+  }, [request, field]);
+  return () => {
+    setRequest((previous) => previous + 1);
+  };
+}
+
+function useBlockRemoval(
+  {
+    block,
+    removeDefaultToken,
+    countProjects,
+    onRemoved,
+  }: Pick<
+    BlockProps,
+    'block' | 'removeDefaultToken' | 'countProjects' | 'onRemoved'
+  >,
+  afterRemoval: () => void,
+): BlockRemovalControl {
+  const [removal, setRemoval] = useState<BlockRemoval>();
+  const { host } = block;
+  async function confirm(): Promise<void> {
+    if (removal === undefined || removal.state === 'removing') return;
+    setRemoval({ state: 'removing', projects: removal.projects });
+    const outcome = await removeDefaultToken(host);
+    if (outcome.status === 'removed') {
+      setRemoval(undefined);
+      onRemoved(host);
+      afterRemoval();
+      return;
+    }
+    const { message } = outcome;
+    setRemoval(
+      (current) =>
+        current && { state: 'failed', projects: current.projects, message },
+    );
+  }
+  return {
+    removal,
+    open: () => {
+      setRemoval({ state: 'idle', projects: block.entry?.projects ?? 0 });
+      void countProjects(host).then((projects) => {
+        if (projects === undefined) return;
+        setRemoval((current) => current && { ...current, projects });
+      });
+    },
+    close: () => {
+      setRemoval(undefined);
+    },
+    confirm,
+  };
+}
+
+function useReportTyped(
+  host: DefaultTokenHost,
+  typed: boolean,
+  onTyped: BlockProps['onTyped'],
+): void {
+  useEffect(() => {
+    onTyped(host, typed);
+  }, [onTyped, host, typed]);
+  useEffect(() => () => onTyped(host, false), [onTyped, host]);
+}
+
+interface Settle {
+  sent: string;
+  setToken: (change: (current: string) => string) => void;
+  setChecked: (checked: boolean) => void;
+  setErrors: (errors: BlockErrors) => void;
+  field: RefObject<HTMLInputElement | null>;
+}
+
+function settle(
+  outcome: SaveDefaultTokenOutcome,
+  props: BlockProps,
+  { sent, setToken, setChecked, setErrors, field }: Settle,
+): void {
+  if (outcome.status === 'saved') {
+    setToken((current) => (current === sent ? '' : current));
+    props.onSaved(outcome.token);
+    setChecked(true);
+    return;
+  }
+  if (outcome.status === 'invalid') {
+    setErrors({ token: outcome.message });
+    field.current?.focus();
+    return;
+  }
+  if (outcome.status === 'no-key') props.onNoKey();
+  setErrors({ form: outcome.message });
+}
+
+export function useBlockForm(props: BlockProps): BlockForm {
+  const { block, keyMissing, saveDefaultToken } = props;
+  const field = useRef<HTMLInputElement | null>(null);
+  const [token, setToken] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [errors, setErrors] = useState<BlockErrors>({});
+  const busy = useRef(false);
+  const focusField = useFocusRequest(field);
+  const removal = useBlockRemoval(props, () => {
+    setChecked(false);
+    setErrors({});
+    focusField();
+  });
+  useReportTyped(block.host, token !== '', props.onTyped);
+  const loaded = block.entry !== undefined;
+  const canSave = loaded && token.trim() !== '' && !checking && !keyMissing;
+  async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (busy.current || !canSave) return;
+    busy.current = true;
+    setChecking(true);
+    setErrors({});
+    setChecked(false);
+    const sent = token;
+    const outcome = await saveDefaultToken(block.host, sent.trim());
+    busy.current = false;
+    setChecking(false);
+    settle(outcome, props, { sent, setToken, setChecked, setErrors, field });
+  }
+  return {
+    field,
+    token,
+    checking,
+    checked,
+    errors,
+    loaded,
+    canSave,
+    canRemove: block.entry?.tokenSet === true && !checking,
+    removal,
+    save,
+    change: (value) => {
+      setToken(value);
+      setChecked(false);
+    },
+  };
+}
+
+export function useTyped(): {
+  typed: boolean;
+  onTyped: (host: DefaultTokenHost, typed: boolean) => void;
+} {
+  const [hosts, setHosts] = useState<ReadonlySet<DefaultTokenHost>>(new Set());
+  const onTyped = useCallback((host: DefaultTokenHost, typed: boolean) => {
+    setHosts((previous) => {
+      if (previous.has(host) === typed) return previous;
+      const next = new Set(previous);
+      if (typed) next.add(host);
+      else next.delete(host);
+      return next;
+    });
+  }, []);
+  return { typed: hosts.size > 0, onTyped };
+}
+
+export function useScrolledTo(): RefObject<HTMLDivElement | null> {
+  const section = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+  const scrollOnce = useCallback(() => {
+    if (scrolled.current) return false;
+    scrolled.current = true;
+    return true;
+  }, []);
+  useHashScroll(section, scrollOnce, true, DEFAULT_TOKENS_ID);
+  return section;
+}

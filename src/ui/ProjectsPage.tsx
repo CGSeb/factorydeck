@@ -1,18 +1,20 @@
 import { type ReactElement, useCallback, useState } from 'react';
-import { Link, Route } from 'react-router';
+import { Link } from 'react-router';
 import { AddProjectDialog, ADD_PROJECT_TITLE } from './AddProjectDialog.tsx';
 import { DataTable } from './components/DataTable.tsx';
+import {
+  DefaultTokensSlot,
+  type MaybeDefaultTokensSources,
+} from './DefaultTokensSection.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { formatDateTime } from './format.ts';
 import { GIT_HOST, gitHostCell } from './git-host-view.ts';
 import { useProject, withProject } from './project-param.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { useProjectChanges } from './layout-outlet.ts';
 import type {
   AddProject,
   LoadProjects,
-  SaveProject,
   RemoveProject,
 } from './projects-api.ts';
 import {
@@ -23,10 +25,6 @@ import {
   addRemoteValue,
   projectsSummary,
 } from './projects-view.ts';
-import {
-  ProjectSettingsPage,
-  type ProjectSettingsSections,
-} from './ProjectSettingsPage.tsx';
 import { type ProjectRow, useRemoval } from './project-removal.ts';
 import { RemoveProjectDialog } from './RemoveProjectDialog.tsx';
 import { RemotesNotAdded } from './RemotesNotAdded.tsx';
@@ -35,11 +33,12 @@ import { useNow } from './use-now.ts';
 import './invitations.css';
 import './projects.css';
 
-export interface ProjectsPageProps {
+export interface ProjectsPageProps extends MaybeDefaultTokensSources {
   loadProjects: LoadProjects;
   addProject?: AddProject | undefined;
   removeProject?: RemoveProject | undefined;
   onRemoved?: ((slug: string) => void) | undefined;
+  onTokensChanged?: (() => void) | undefined;
   now?: Date | undefined;
 }
 
@@ -164,6 +163,37 @@ function RemovalDialog({
   );
 }
 
+function ListSections({
+  view,
+  tokenSources,
+  onTokensChanged,
+  now,
+  onAdd,
+}: {
+  view: Extract<ListView, { status: 'ok' }>;
+  tokenSources: MaybeDefaultTokensSources;
+  onTokensChanged: () => void;
+  now: Date;
+  onAdd: ((initialRemote: string) => void) | undefined;
+}): ReactElement {
+  return (
+    <>
+      <DefaultTokensSlot sources={tokenSources} onChanged={onTokensChanged} />
+      <RemotesNotAdded
+        pendingRemotes={view.pendingRemotes}
+        noRemote={view.noRemote}
+        now={now}
+        onAdd={
+          onAdd &&
+          ((remote) => {
+            onAdd(addRemoteValue(remote));
+          })
+        }
+      />
+    </>
+  );
+}
+
 function ProjectsHeader({
   view,
   onAdd,
@@ -202,9 +232,11 @@ export function ProjectsPage({
   addProject,
   removeProject,
   onRemoved,
+  onTokensChanged,
   now: fixedNow,
+  ...tokenSources
 }: ProjectsPageProps): ReactElement {
-  const { view, added, removed } = useProjects(loadProjects);
+  const { view, added, removed, reload } = useProjects(loadProjects);
   const removal = useRemoval(loadProjects, removeProject, (project) => {
     removed(project);
     onRemoved?.(project.slug);
@@ -214,31 +246,29 @@ export function ProjectsPage({
   const close = useCallback(() => {
     setAdding(undefined);
   }, []);
+  const onAdd = addProject && setAdding;
   return (
     <div className="fd-projects-page">
       <ProjectsHeader
         view={view}
         onAdd={
-          addProject === undefined
-            ? undefined
-            : () => {
-                setAdding('');
-              }
+          onAdd &&
+          (() => {
+            onAdd('');
+          })
         }
       />
       <ProjectsContent view={view} onRemove={removal.open} />
       {view?.status === 'ok' && (
-        <RemotesNotAdded
-          pendingRemotes={view.pendingRemotes}
-          noRemote={view.noRemote}
+        <ListSections
+          view={view}
+          tokenSources={tokenSources}
+          onTokensChanged={() => {
+            reload();
+            onTokensChanged?.();
+          }}
           now={now}
-          onAdd={
-            addProject === undefined
-              ? undefined
-              : (remote) => {
-                  setAdding(addRemoteValue(remote));
-                }
-          }
+          onAdd={onAdd}
         />
       )}
       <RemovalDialog removal={removal} />
@@ -254,55 +284,5 @@ export function ProjectsPage({
         />
       )}
     </div>
-  );
-}
-
-function ProjectsRoutePage({
-  addProject,
-  ...props
-}: ProjectsPageProps): ReactElement {
-  return <ProjectsPage {...props} {...useProjectChanges(addProject)} />;
-}
-
-export interface ProjectsSources extends ProjectSettingsSections {
-  loadProjects?: LoadProjects | undefined;
-  addProject?: AddProject | undefined;
-  saveProject?: SaveProject | undefined;
-  removeProject?: RemoveProject | undefined;
-}
-
-export function projectsRoute({
-  loadProjects,
-  addProject,
-  saveProject,
-  removeProject,
-  ...sections
-}: ProjectsSources): ReactElement | undefined {
-  if (loadProjects === undefined) return undefined;
-  return (
-    <>
-      <Route
-        path="projects"
-        element={
-          <ProjectsRoutePage
-            loadProjects={loadProjects}
-            addProject={addProject}
-            removeProject={removeProject}
-          />
-        }
-      />
-      {saveProject !== undefined && (
-        <Route
-          path="projects/:slug"
-          element={
-            <ProjectSettingsPage
-              loadProjects={loadProjects}
-              saveProject={saveProject}
-              {...sections}
-            />
-          }
-        />
-      )}
-    </>
   );
 }
