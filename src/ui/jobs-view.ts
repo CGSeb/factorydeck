@@ -1,6 +1,11 @@
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
+import {
+  waitingOfNumbers,
+  waitingShortText,
+  waitingSpokenText,
+} from './components/waiting-on.ts';
 import type { Tone } from './components/label-styles.ts';
 import {
   MISSING,
@@ -127,8 +132,26 @@ export function stateBadge(job: Pick<Job, 'state' | 'cancelRequested'>): Badge {
   }
 }
 
+export interface HeldText {
+  shown: string;
+  spoken: string;
+}
+
+export function heldText(
+  job: Pick<Job, 'state' | 'waitingOn'>,
+): HeldText | undefined {
+  if (job.state !== 'queued') return undefined;
+  const waiting = waitingOfNumbers(job.waitingOn);
+  if (waiting === null) return undefined;
+  return {
+    shown: waitingShortText(waiting),
+    spoken: waitingSpokenText(waiting),
+  };
+}
+
 export function waitingText(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
+  if (heldText(job) !== undefined) return undefined;
   return waitingSubject(job.waitingFor, job.projectName);
 }
 

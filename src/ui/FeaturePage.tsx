@@ -27,7 +27,7 @@ import {
 } from './features-api.ts';
 import { IssueAside, IssueTitle, TimelinePanel } from './IssueParts.tsx';
 import { issueActivity } from './issue-activity.ts';
-import { issueAction } from './issue-build.ts';
+import { actionWaiting, issueAction } from './issue-build.ts';
 import { issueColors, issueSteps } from './issue-page.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
@@ -105,6 +105,7 @@ function BuildSlot({
         issue={issue}
         job={headerJob(feature, actions)}
         action={issueAction(feature, feature.detail?.outcome.stage)}
+        waiting={actionWaiting(feature, feature.detail?.outcome.stage)}
         builds={builds}
         variant="page"
       />

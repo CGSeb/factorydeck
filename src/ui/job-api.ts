@@ -6,7 +6,7 @@ import {
   type RunEventItem,
 } from '../runners/job-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
-import { hasKindFields, isWaitingFor } from './job-shape.ts';
+import { hasKindFields, isWaitingFor, isWaitingOn } from './job-shape.ts';
 import { JOBS_URL } from './jobs-api.ts';
 
 export type { Job, JobRunItem, RunEventItem };
@@ -99,6 +99,7 @@ export function isJob(value: unknown): value is Job {
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
     isWaitingFor(value['waitingFor']) &&
+    isWaitingOn(value['waitingOn']) &&
     hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );

@@ -3,7 +3,14 @@ import { type RenderLink, renderAnchor } from './components/link.ts';
 import { Markdown } from './components/Markdown.tsx';
 import { Panel } from './components/Panel.tsx';
 import type { Job, JobRunItem } from './job-api.ts';
-import { isEnded, jobFacts, runFigures, waitingLine } from './job-view.ts';
+import {
+  heldLine,
+  isEnded,
+  jobFacts,
+  runFigures,
+  waitingLine,
+} from './job-view.ts';
+import './components/controls.css';
 import './job-page.css';
 
 const TICK_MS = 1000;
@@ -40,10 +47,17 @@ export function JobDetails({
   const live = job.state === 'running' && runs.at(-1)?.endedAt === null;
   const now = useTicking(fixed, live);
   const waiting = waitingLine(job);
+  const held = heldLine(job);
   return (
     <Panel heading="Details">
       {waiting !== undefined && (
         <p className="fd-job-waiting-line">{waiting}</p>
+      )}
+      {held !== undefined && (
+        <p className="fd-job-waiting-line">
+          <span aria-hidden="true">{held.shown}</span>
+          <span className="fd-visually-hidden">{held.spoken}</span>
+        </p>
       )}
       <dl className="fd-job-facts">
         {jobFacts(job, runs, now).map((fact) => (

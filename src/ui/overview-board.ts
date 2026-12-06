@@ -18,12 +18,12 @@ import {
 } from './components/SerenityBadge.tsx';
 import { STAGE_GROUPS, type StageGroup } from './components/StageDot.tsx';
 import { totalTokens } from './components/token-amount.ts';
-import { waitingOn } from './components/waiting-on.ts';
+import { type WaitingOn, waitingOn } from './components/waiting-on.ts';
 import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
-import { type IssueAction, issueAction } from './issue-build.ts';
+import { type IssueAction, actionWaiting, issueAction } from './issue-build.ts';
 import { KIND_PARAM } from './kind-filter.ts';
 import { MILESTONE_PARAM } from './milestone-filter.ts';
 import { isEnough } from './components/stats-math.ts';
@@ -39,6 +39,7 @@ export interface CardBuild {
   issue: BuildKey;
   job: IssueJob | null;
   action: IssueAction | null;
+  waiting: WaitingOn | null;
 }
 
 export type BoardCard = StageColumnCard & { build: CardBuild };
@@ -253,6 +254,7 @@ function cardOf(
       issue: { project: row.project, number: row.number },
       job: row.job,
       action: issueAction(row, row.outcome?.stage),
+      waiting: actionWaiting(row, row.outcome?.stage),
     },
   };
 }

@@ -91,6 +91,7 @@ export interface Job {
   failure: string | null;
   cancelRequested: boolean;
   waitingFor: WaitingFor | null;
+  waitingOn: number[];
   lastAction: string | null;
 }
 

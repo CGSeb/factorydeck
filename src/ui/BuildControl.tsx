@@ -2,6 +2,7 @@ import { type ReactElement, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { BuildKey } from './build-api.ts';
+import { type WaitingOn, startsOnceText } from './components/waiting-on.ts';
 import {
   type IssueAction,
   actionLabel,
@@ -20,6 +21,7 @@ export interface BuildControlProps {
   issue: BuildKey;
   job: IssueJob | null;
   action: IssueAction | null;
+  waiting?: WaitingOn | null | undefined;
   builds: Builds;
   variant: BuildVariant;
 }
@@ -62,6 +64,7 @@ export function BuildControl({
   issue,
   job,
   action,
+  waiting = null,
   builds,
   variant,
 }: BuildControlProps): ReactElement | null {
@@ -94,6 +97,7 @@ export function BuildControl({
       className="fd-build fd-control"
       data-variant={variant}
       disabled={queuing}
+      title={queuing || waiting === null ? undefined : startsOnceText(waiting)}
       aria-label={
         variant === 'card' ? actionLabel(action, issue.number) : undefined
       }

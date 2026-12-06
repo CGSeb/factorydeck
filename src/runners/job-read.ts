@@ -28,6 +28,7 @@ import {
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 import { onlineRunners } from './online-runners.ts';
 import { storedEffort } from '../team/project-model.ts';
+import { type HeldLookup, holdable, lookupHeld } from './held.ts';
 
 export const ONLINE_MS = 90_000;
 
@@ -122,6 +123,7 @@ interface JobContext {
   run: { runner: string; startedAt: Date } | undefined;
   online: readonly OnlineRunner[];
   lastAction: string | undefined;
+  held: HeldLookup;
 }
 
 function createdByOf(row: JobRow): Job['createdBy'] {
@@ -130,14 +132,26 @@ function createdByOf(row: JobRow): Job['createdBy'] {
     : { id: row.createdById, name: row.createdByName };
 }
 
+function heldKeys(rows: readonly JobRow[]) {
+  return rows
+    .filter((row) => row.state === 'queued' && holdable(row.kind))
+    .map((row) => ({ project: row.project, number: row.issueNumber }));
+}
+
+function waitingOnOf(row: JobRow, held: HeldLookup): number[] {
+  if (row.state !== 'queued' || !holdable(row.kind)) return [];
+  return held({ project: row.project, number: row.issueNumber });
+}
+
 function liveFields(
   row: JobRow,
   context: JobContext,
-): Pick<Job, 'cancelRequested' | 'waitingFor' | 'lastAction'> {
+): Pick<Job, 'cancelRequested' | 'waitingFor' | 'waitingOn' | 'lastAction'> {
   const running = row.state === 'running';
   return {
     cancelRequested: running && row.cancelRequestedAt !== null,
     waitingFor: row.state === 'queued' ? waitingFor(row, context.online) : null,
+    waitingOn: waitingOnOf(row, context.held),
     lastAction: running ? (context.lastAction ?? null) : null,
   };
 }
@@ -180,13 +194,14 @@ export async function jobsOf(
   at: Date,
 ): Promise<Job[]> {
   if (rows.length === 0) return [];
-  const [names, runs, online] = await Promise.all([
+  const [names, runs, online, held] = await Promise.all([
     projectNames(db),
     latestRuns(
       db,
       rows.filter((row) => row.state !== 'queued').map((row) => row.id),
     ),
     rows.some((row) => row.state === 'queued') ? onlineRunners(db, at) : [],
+    lookupHeld(db, heldKeys(rows)),
   ]);
   const runningRuns = rows.flatMap((row) => {
     const run = runs.get(row.id);
@@ -199,6 +214,7 @@ export async function jobsOf(
       projectName: names.label(row.project),
       run,
       online,
+      held,
       lastAction: run === undefined ? undefined : actions.get(run.id),
     });
   });

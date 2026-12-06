@@ -26,6 +26,7 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
     failure: null,
     cancelRequested: false,
     waitingFor: null,
+    waitingOn: [],
     lastAction: null,
     model: null,
     effort: null,

@@ -6,7 +6,7 @@ import type {
 } from '../git-host/types.ts';
 import type { IssueJob, JobKind } from '../runners/job-types.ts';
 import type { Tone } from './components/label-styles.ts';
-import { waitingOn } from './components/waiting-on.ts';
+import { type WaitingOn, waitingOn } from './components/waiting-on.ts';
 
 export const BUILD = 'Build';
 
@@ -22,16 +22,19 @@ export interface BuildableIssue {
 }
 
 export function issueAction(
-  { issue, kind, blockedBy, job }: BuildableIssue,
+  { issue, kind, job }: BuildableIssue,
   stage: IssueStage | null | undefined,
 ): IssueAction | null {
-  const ready =
-    issue.status === 'found' &&
-    stage === 'ready' &&
-    waitingOn(stage, blockedBy) === null &&
-    job === null;
+  const ready = issue.status === 'found' && stage === 'ready' && job === null;
   if (!ready) return null;
   return kind === 'bug' ? 'fix' : 'build';
+}
+
+export function actionWaiting(
+  { blockedBy }: Pick<BuildableIssue, 'blockedBy'>,
+  stage: IssueStage | null | undefined,
+): WaitingOn | null {
+  return waitingOn(stage, blockedBy);
 }
 
 export function actionText(action: IssueAction): string {

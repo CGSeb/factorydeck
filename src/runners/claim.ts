@@ -22,6 +22,7 @@ import {
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
+import { HOLDABLE_KINDS, lookupHeld } from './held.ts';
 import type { Projects } from './projects.ts';
 import { runnerSelections } from './projects-store.ts';
 import { leaseEnd } from './run-end.ts';
@@ -104,7 +105,45 @@ async function takerOf(
   return { ...stored, projects: selection.get(stored.id)?.allowed ?? 'all' };
 }
 
+function takerFilter(taker: Taker, exclude: string[]): SQL | undefined {
+  return and(
+    eq(job.state, 'queued'),
+    inArray(job.agent, taker.agents),
+    sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
+    exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
+    projectsFilter(taker.projects),
+  );
+}
+
+async function heldJobs(
+  tx: Transaction,
+  taker: Taker,
+  exclude: string[],
+): Promise<number[]> {
+  const rows = await tx
+    .select({ id: job.id, project: project.slug, number: job.issueNumber })
+    .from(job)
+    .innerJoin(project, eq(project.id, job.projectId))
+    .innerJoin(
+      gitHostIssue,
+      and(
+        eq(gitHostIssue.remote, project.remote),
+        eq(gitHostIssue.number, job.issueNumber),
+      ),
+    )
+    .where(
+      and(
+        takerFilter(taker, exclude),
+        inArray(job.kind, [...HOLDABLE_KINDS]),
+        sql`jsonb_array_length(${gitHostIssue.blockedBy}) > 0`,
+      ),
+    );
+  const held = await lookupHeld(tx, rows);
+  return rows.filter((row) => held(row).length > 0).map((row) => row.id);
+}
+
 async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
+  const held = await heldJobs(tx, taker, exclude);
   const [found] = await tx
     .select({
       id: job.id,
@@ -133,11 +172,8 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
     .where(
       and(
-        eq(job.state, 'queued'),
-        inArray(job.agent, taker.agents),
-        sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
-        exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
-        projectsFilter(taker.projects),
+        takerFilter(taker, exclude),
+        held.length === 0 ? undefined : notInArray(job.id, held),
       ),
     )
     .orderBy(asc(job.queuedAt), asc(job.id))
