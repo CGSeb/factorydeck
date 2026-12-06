@@ -1,6 +1,6 @@
 # Running a runner in Docker
 
-A [runner](product/runners.md) is a machine whose CLI takes jobs from your instance and builds each issue with a coding agent. The official runner image, `ghcr.io/cgseb/factorydeck-runner`, holds everything a runner needs: Node 24 with pnpm and yarn, `git`, `gh`, `glab`, the `docker` CLI with Compose, Claude Code, Codex and the `factorydeck` CLI. You copy two files, [`compose.yml`](../deploy/runner/compose.yml) and a `.env`, fill in the tokens and run `docker compose up -d`.
+A [runner](product/runners.md) is a machine whose CLI takes jobs from your instance and builds each issue with a coding agent. The official runner image, `ghcr.io/cgseb/factorydeck-runner`, holds everything a runner needs: Node 24 with pnpm and yarn, `git`, `gh`, `glab`, the `docker` CLI with Compose, Claude Code, Codex, OpenCode and the `factorydeck` CLI. You copy two files, [`compose.yml`](../deploy/runner/compose.yml) and a `.env`, fill in the tokens and run `docker compose up -d`.
 
 > [!WARNING]
 > A runner lets coding agents run every command without asking for permission. Run it only in a container or a virtual machine, never on a workstation that holds your personal files.
@@ -68,7 +68,7 @@ docker compose up -d
 docker compose logs -f runner
 ```
 
-At each start, the runner sets up git for the git host's token, its commit author, the agents that have a login, the factorydeck-skills for each of them (installed, or updated to their latest version) and the hooks that send the agents' sessions, then prints one line such as `Runner build-1: Claude Code · git host github.com · skills 0.30.0`, and `Runner <name> connected to <url>`. An agent without a login is left out (`Codex: no login, left out.`), and without a git host token it says `No git host token: jobs cannot clone or push.` and still connects. A required variable missing stops the container with `Set <NAME> in the runner's .env.`, and Compose restarts it again and again until it is set.
+At each start, the runner sets up git for the git host's token, its commit author, the agents it can run — Claude Code and Codex when the `.env` holds their login, OpenCode whenever its program is on the `PATH`, which the image always provides — the factorydeck-skills for each of them but OpenCode (installed, or updated to their latest version) and the hooks that send the agents' sessions, then prints one line such as `Runner build-1: Claude Code, OpenCode · git host github.com · skills 0.30.0`, and `Runner <name> connected to <url>`. An agent left out prints its reason (`Codex: no login, left out.`; OpenCode needs no login, so it is left out only when its program is not on the `PATH`), and without a git host token it says `No git host token: jobs cannot clone or push.` and still connects. A required variable missing stops the container with `Set <NAME> in the runner's .env.`, and Compose restarts it again and again until it is set.
 
 `compose.yml` keeps two volumes. `docker-data`, on `/var/lib/docker`, holds the images the checks pull. `runner-home`, on `/home/runner`, holds the clones the runner builds in, the caches and a stored login; the runner works without it too, since each start rebuilds the setup from the `.env`, and its line may be removed from `compose.yml`. A variable removed from the `.env` removes its effect at the next start.
 
