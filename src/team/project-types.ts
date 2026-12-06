@@ -1,6 +1,8 @@
 import type { FieldError } from '../auth/types.ts';
 import type { MilestoneState } from '../git-host/types.ts';
 import type { WaitingFor } from '../runners/job-types.ts';
+import type { DefaultTokenHost } from './default-git-host-token.ts';
+import type { TokenSource } from './effective-token.ts';
 import type { GitHostKind } from './host-cli.ts';
 
 export interface TeamProject {
@@ -75,6 +77,19 @@ export type ProjectsResponse =
       projects: ListedProject[];
     } & RemotesNotAdded)
   | { status: 'unreachable'; refreshSeconds: number };
+
+export interface SourcedProject extends ListedProject {
+  tokenSource: TokenSource | null;
+}
+
+export type DefaultTokensSet = Record<DefaultTokenHost, boolean>;
+
+export type AdminProjectsResponse =
+  | (Extract<ProjectsResponse, { status: 'ok' }> & {
+      projects: SourcedProject[];
+      defaultTokens: DefaultTokensSet;
+    })
+  | Extract<ProjectsResponse, { status: 'unreachable' }>;
 
 export interface NewProject {
   name: string;

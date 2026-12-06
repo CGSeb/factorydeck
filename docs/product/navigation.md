@@ -72,7 +72,7 @@ The browser tab reads `<name> · FactoryDeck` (a space, a middle dot and a space
 A warning banner above the content of every page lists, one line per project in name order:
 
 - `Could not read <GitHub|GitLab> for <project name>: <reason>.` for a failed collection (`the git host` in place of the host name when it is unknown), without a button.
-- to a manager only, after the failure lines, `No git host token for <project name>: set one in its settings.` for each project of `/projects` without a [git host token](projects.md#git-host-token) and without a failure line, the project name linking to its settings page `/projects/<slug>`, without a button.
+- to a manager only, after the failure lines, `No git host token for <project name>: set one in its settings.` for each project of `/projects` with no [effective token](projects.md#default-tokens) (neither a [git host token](projects.md#git-host-token) of its own nor a default token of its host) and without a failure line, the project name linking to its settings page `/projects/<slug>`, without a button.
 
 ## First-manager screen
 

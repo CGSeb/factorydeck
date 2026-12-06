@@ -82,7 +82,7 @@ export async function pendingRequests(
   return rows.map((row) => row.number).sort((a, b) => a - b);
 }
 
-async function lockedRemote(
+export async function lockedRemote(
   tx: Transaction,
   remote: string,
   tokenRemovals?: number,
@@ -276,29 +276,6 @@ export async function forgetFailure(
     .update(gitHostProject)
     .set({ error: null, errorGitHost: null })
     .where(eq(gitHostProject.remote, remote));
-}
-
-export interface Failure {
-  gitHost: GitHostName | null;
-  error: string;
-  tokenRemovals: number;
-}
-
-export async function saveFailure(
-  db: Database,
-  remote: string,
-  { gitHost, error, tokenRemovals }: Failure,
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    if (!(await lockedRemote(tx, remote, tokenRemovals))) return;
-    await tx
-      .insert(gitHostProject)
-      .values({ remote, errorGitHost: gitHost, error })
-      .onConflictDoUpdate({
-        target: gitHostProject.remote,
-        set: { error, errorGitHost: gitHost },
-      });
-  });
 }
 
 export async function saveRunFinished(db: Database, at: Date): Promise<void> {

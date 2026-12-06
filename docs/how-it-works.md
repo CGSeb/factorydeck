@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 1. **Push**: the [CLI](product/cli.md#factorydeck-push) reads the Claude Code and Codex session logs on each developer's machine, sub-agents included, and sends their figures to the instance, which stores them in PostgreSQL. A second push only sends what is new. The server itself reads no session log.
-2. **Collect** reads the factory settings, issues, pull or merge requests, labels and checks from the git host of each project that has a token, through the `gh` or `glab` CLI. The collection only reads the git host. FactoryDeck writes to it only what people ask for from the site: the [answers to spec questions](product/features.md#spec-questions-and-answers), the labels they move and the merges.
+2. **Collect** reads the factory settings, issues, pull or merge requests, labels and checks from the git host of each project that has a token (its own, or the default token of `github.com` or `gitlab.com`), through the `gh` or `glab` CLI. The collection only reads the git host. FactoryDeck writes to it only what people ask for from the site: the [answers to spec questions](product/features.md#spec-questions-and-answers), the labels they move and the merges.
 3. **Link** matches each session to a role and a work item, then each work item to its outcome, so every run, error and intervention lands on the issue it belongs to:
 
 ```mermaid

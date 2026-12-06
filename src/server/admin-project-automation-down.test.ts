@@ -22,6 +22,7 @@ describe('PUT /api/admin/projects/:id/automation with the database down', () => 
     const projects: ProjectStore = {
       list: unused,
       remotesNotAdded: unused,
+      defaultTokens: unused,
       add: unused,
       update: unused,
       remove: unused,

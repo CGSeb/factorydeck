@@ -72,7 +72,7 @@ async function okUser(): Promise<void> {
 }
 
 describe('GET /api/admin/git-host-tokens', () => {
-  it('answers both hosts in order with no row, counting projects without their own token', async () => {
+  it('answers both hosts in order with no row, counting no project while no default token is stored', async () => {
     const cookie = await manager(t);
     expect(await listed(cookie)).toEqual([
       200,
@@ -95,8 +95,8 @@ describe('GET /api/admin/git-host-tokens', () => {
         refreshSeconds: 10,
         secretKey: false,
         tokens: [
-          unset('github.com', 'github', 1),
-          unset('gitlab.com', 'gitlab', 1),
+          unset('github.com', 'github', 0),
+          unset('gitlab.com', 'gitlab', 0),
         ],
       },
     ]);
@@ -119,15 +119,15 @@ describe('GET /api/admin/git-host-tokens', () => {
           tokenSetBy: { name: 'Ada' },
           projects: 1,
         },
-        unset('gitlab.com', 'gitlab', 1),
+        unset('gitlab.com', 'gitlab', 0),
       ],
     });
     expect((await deleteDefault(cookie, 'github.com')).status).toBe(204);
     const [, removed] = await listed(cookie);
     expect(removed).toMatchObject({
       tokens: [
-        unset('github.com', 'github', 1),
-        unset('gitlab.com', 'gitlab', 1),
+        unset('github.com', 'github', 0),
+        unset('gitlab.com', 'gitlab', 0),
       ],
     });
   });

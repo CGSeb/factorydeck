@@ -118,6 +118,7 @@ describe('PATCH /api/admin/projects/:id', () => {
       tokenSet: false,
       tokenSetAt: null,
       tokenSetBy: null,
+      tokenSource: null,
       ...DEFAULT_AUTOMATION,
     });
     expect((await listed(cookie))[0]?.name).toBe('Shop front');
@@ -201,6 +202,7 @@ describe('PATCH /api/admin/projects/:id', () => {
         tokenSet: false,
         tokenSetAt: null,
         tokenSetBy: null,
+        tokenSource: null,
         ...DEFAULT_AUTOMATION,
       });
     },

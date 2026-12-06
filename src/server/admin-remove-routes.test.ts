@@ -43,6 +43,7 @@ function fakeApp(result: RemoveProjectResult): {
   const projects: ProjectStore = {
     list: () => Promise.reject(new Error('Not used')),
     remotesNotAdded: () => Promise.reject(new Error('Not used')),
+    defaultTokens: () => Promise.reject(new Error('Not used')),
     add: () => Promise.reject(new Error('Not used')),
     update: () => Promise.reject(new Error('Not used')),
     automation: () => Promise.reject(new Error('Not used')),

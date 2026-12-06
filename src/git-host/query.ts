@@ -6,6 +6,7 @@ import {
   projectIssue,
   projectRequest,
 } from '../db/schema.ts';
+import { hasEffectiveToken } from '../team/effective-token.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { issueMilestones } from './milestones.ts';
@@ -216,11 +217,11 @@ async function missingTokens(
   failed: ReadonlySet<string>,
 ): Promise<MissingToken[]> {
   const rows = await db
-    .select({ slug: project.slug, ciphertext: project.tokenCiphertext })
+    .select({ slug: project.slug, hasToken: hasEffectiveToken })
     .from(project);
   const missing = new Set(
     rows
-      .filter((row) => row.ciphertext === null && !failed.has(row.slug))
+      .filter((row) => !row.hasToken && !failed.has(row.slug))
       .map((row) => row.slug),
   );
   return names

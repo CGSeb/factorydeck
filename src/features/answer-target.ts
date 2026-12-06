@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
+  defaultGitHostToken,
   gitHostProject,
   job,
   project,
@@ -8,7 +9,6 @@ import {
   projectIssue,
   projectRequest,
 } from '../db/schema.ts';
-import { TOKEN_UNREADABLE } from '../git-host/collect.ts';
 import type { IssueTarget } from '../git-host/issue-host.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import { outcomeOf } from '../git-host/query.ts';
@@ -19,13 +19,15 @@ import { projectNames } from '../projects/names.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
 import { OPEN_STATES } from '../runners/job-types.ts';
 import {
-  NO_SECRET_KEY,
-  gitHostOf,
-  hostOf,
-  repositoryPathOf,
-} from '../team/git-host-token.ts';
+  type StoredToken,
+  defaultTokenColumns,
+  defaultTokenOfProject,
+  effectiveToken,
+  openToken,
+} from '../team/effective-token.ts';
+import { gitHostOf, hostOf, repositoryPathOf } from '../team/git-host-token.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
-import { type SecretKey, decryptToken } from '../team/token-cipher.ts';
+import type { SecretKey } from '../team/token-cipher.ts';
 
 export const ISSUE_LOCK = 1_990_003;
 
@@ -41,7 +43,7 @@ export interface AnswerProject {
   model: string | null;
   effort: string | null;
   gitHost: GitHostKind | null;
-  ciphertext: string | null;
+  token: StoredToken | undefined;
 }
 
 export interface AnswerIssue {
@@ -67,16 +69,24 @@ export async function answerProject(
       effort: project.effort,
       storedGitHost: project.gitHost,
       ciphertext: project.tokenCiphertext,
+      ...defaultTokenColumns,
     })
     .from(project)
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+    .leftJoin(defaultGitHostToken, defaultTokenOfProject)
     .where(eq(project.slug, slug));
   if (row === undefined) return undefined;
-  const { storedGitHost, agent, ...rest } = row;
   return {
-    ...rest,
-    agent: agent ?? DEFAULT_AGENT,
-    gitHost: gitHostOf(row.remote, storedGitHost),
+    id: row.id,
+    slug: row.slug,
+    remote: row.remote,
+    agent: row.agent ?? DEFAULT_AGENT,
+    mergeMethod: row.mergeMethod,
+    runnerLabels: row.runnerLabels,
+    model: row.model,
+    effort: row.effort,
+    gitHost: gitHostOf(row.remote, row.storedGitHost),
+    token: effectiveToken(row),
   };
 }
 
@@ -164,20 +174,19 @@ export async function hostAccess(
   found: AnswerProject,
   key: SecretKey,
 ): Promise<HostAccess> {
-  const { gitHost, ciphertext } = found;
-  if (gitHost === null || ciphertext === null) {
+  const { gitHost, token: stored } = found;
+  if (gitHost === null || stored === undefined) {
     const names = await projectNames(db);
     return {
       ok: false,
       error: missingTokenMessage({ name: names.label(found.slug) }),
     };
   }
-  if (key.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
-  const token = decryptToken(key.key, found.id, ciphertext);
-  if (token === undefined) return { ok: false, error: TOKEN_UNREADABLE };
+  const opened = openToken(key, stored);
+  if (!opened.ok) return opened;
   return {
     ok: true,
-    token,
+    token: opened.token,
     target: {
       gitHost,
       host: hostOf(found.remote),

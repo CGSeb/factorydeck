@@ -12,6 +12,7 @@ import { kindOf } from '../git-host/kind.ts';
 import { type RequestRow, outcomeOf } from '../git-host/query.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { hasEffectiveToken } from '../team/effective-token.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
 import { jobFacts } from './dispatch-jobs.ts';
@@ -30,7 +31,7 @@ const NOT_WAITING_STAGES: ReadonlySet<IssueStage> = new Set<IssueStage>([
   'closed',
 ]);
 
-type ProjectRow = Pick<
+type ProjectRow = { hasToken: boolean } & Pick<
   typeof project.$inferSelect,
   | 'id'
   | 'slug'
@@ -43,7 +44,6 @@ type ProjectRow = Pick<
   | 'priorityLabels'
   | 'model'
   | 'effort'
-  | 'tokenCiphertext'
 >;
 
 type HostRow = typeof gitHostProject.$inferSelect;
@@ -66,7 +66,7 @@ async function lockedProject(
       priorityLabels: project.priorityLabels,
       model: project.model,
       effort: project.effort,
-      tokenCiphertext: project.tokenCiphertext,
+      hasToken: hasEffectiveToken,
     })
     .from(project)
     .where(eq(project.id, id))
@@ -245,9 +245,7 @@ async function queue(
 }
 
 function dispatched(target: ProjectRow): boolean {
-  return (
-    (target.autoBuild || target.autoFix) && target.tokenCiphertext !== null
-  );
+  return (target.autoBuild || target.autoFix) && target.hasToken;
 }
 
 export async function dispatchProject(
