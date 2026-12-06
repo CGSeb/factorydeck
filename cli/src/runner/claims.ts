@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { type Answer, errorOf, request } from '../http.ts';
 import type { ClaimedRun } from './job.ts';
 import { isOutage } from './run-api.ts';
+import { cliHome } from '../home.ts';
 import { removeLeftStacks } from './left-stacks.ts';
+import { stackRecords } from './stack-records.ts';
 import {
   type Runner,
   cannotReach,
@@ -115,6 +117,7 @@ export async function claims(runner: Runner): Promise<void> {
   const { context } = runner;
   await removeLeftStacks(
     (id) => runner.jobs.has(id),
+    stackRecords(cliHome(context), runner.origin),
     {
       cwd: context.cwd,
       env: context.env,

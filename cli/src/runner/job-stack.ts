@@ -11,11 +11,14 @@ import {
   startStack,
 } from './stack.ts';
 import { readStackConfig } from './stack-config.ts';
+import { recordStack, stackRecords } from './stack-records.ts';
 import type { Workspace } from './workspace.ts';
 
 export interface StackHooks {
   runId: number;
   deps: {
+    cliHome: string;
+    origin: string;
     env: Record<string, string | undefined>;
     sleep: Sleep;
     now: () => number;
@@ -41,7 +44,15 @@ export async function prepareStack(
   const message = `Start the test stack (${stack.file})`;
   hooks.queue.add({ kind: 'action', message }, new Date(now()).toISOString());
   const name = stackName(hooks.runId);
-  hooks.started({ name, cwd: workspace.project, env, sleep });
+  const records = stackRecords(hooks.deps.cliHome, hooks.deps.origin);
+  await recordStack(records, name);
+  hooks.started({
+    name,
+    cwd: workspace.project,
+    env,
+    sleep,
+    records,
+  });
   const watching = new AbortController();
   const pumping = hooks.pump(watching.signal);
   const started = await startStack(stack, name, place);

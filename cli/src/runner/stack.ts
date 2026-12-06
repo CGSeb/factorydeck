@@ -8,6 +8,7 @@ import {
 } from './docker.ts';
 import { type Sleep, stopGroup } from './process-group.ts';
 import { STACK_FAILURE, type StackConfig } from './stack-config.ts';
+import { forgetStack } from './stack-records.ts';
 
 export const STACK_START_MS = 300_000;
 export const DOWN_WAIT_MS = 120_000;
@@ -247,6 +248,7 @@ export interface Removal {
   cwd: string;
   env: Record<string, string | undefined>;
   sleep: Sleep;
+  records: string;
 }
 
 export type Removed =
@@ -268,8 +270,11 @@ export async function removeWithin(
   cut: AbortSignal,
 ): Promise<Removed> {
   const removed = removeStack(removal.name, removal.cwd, removal.env).then(
-    (error): Removed =>
-      error === undefined ? { status: 'removed' } : { status: 'failed', error },
+    async (error): Promise<Removed> => {
+      if (error !== undefined) return { status: 'failed', error };
+      await forgetStack(removal.records, removal.name);
+      return { status: 'removed' };
+    },
   );
   const waiting = new AbortController();
   const signal = AbortSignal.any([waiting.signal, cut]);
