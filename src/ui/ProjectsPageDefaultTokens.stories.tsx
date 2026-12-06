@@ -1,9 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, mocked, userEvent, waitFor, within } from 'storybook/test';
-import type {
-  DefaultTokensView,
-  RemoveDefaultToken,
-} from './default-tokens-api.ts';
 import {
   defaultRemoverOf,
   defaultSaverOf,
@@ -15,6 +11,7 @@ import {
   gitlabNone,
   gitlabSetAccountGone,
   pendingDefaultTokens,
+  removingStore,
   tokenBlock,
 } from './default-tokens-fixtures.ts';
 import { NO_KEY_MESSAGE } from './git-host-view.ts';
@@ -233,27 +230,6 @@ export const BadToken: Story = {
   },
 };
 
-function removingStore(): {
-  loadDefaultTokens: () => Promise<DefaultTokensView>;
-  removeDefaultToken: RemoveDefaultToken;
-} {
-  let reads = 0;
-  let removed = false;
-  return {
-    loadDefaultTokens: () => {
-      reads += 1;
-      const github = removed
-        ? githubNone
-        : { ...githubSet, projects: reads === 1 ? 2 : 3 };
-      return Promise.resolve(defaultTokensView([github, gitlabNone]));
-    },
-    removeDefaultToken: () => {
-      removed = true;
-      return Promise.resolve({ status: 'removed' });
-    },
-  };
-}
-
 const removing = removingStore();
 
 async function openRemoval(canvasElement: HTMLElement): Promise<{
@@ -275,6 +251,9 @@ async function openRemoval(canvasElement: HTMLElement): Promise<{
 
 export const RemoveDialog: Story = {
   name: 'Default tokens: the remove dialog counts the projects again',
+  beforeEach: () => {
+    removing.reset();
+  },
   args: {
     loadDefaultTokens: removing.loadDefaultTokens,
     removeDefaultToken: fn(removing.removeDefaultToken),

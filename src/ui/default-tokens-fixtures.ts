@@ -99,3 +99,29 @@ export async function tokenBlock(
     name: defaultTokenTitle(host === 'github.com' ? 'github' : 'gitlab', host),
   });
 }
+
+export function removingStore(): {
+  loadDefaultTokens: () => Promise<DefaultTokensView>;
+  removeDefaultToken: RemoveDefaultToken;
+  reset: () => void;
+} {
+  let reads = 0;
+  let removed = false;
+  return {
+    loadDefaultTokens: () => {
+      reads += 1;
+      const github = removed
+        ? githubNone
+        : { ...githubSet, projects: reads === 1 ? 2 : 3 };
+      return Promise.resolve(defaultTokensView([github, gitlabNone]));
+    },
+    removeDefaultToken: () => {
+      removed = true;
+      return Promise.resolve({ status: 'removed' });
+    },
+    reset: () => {
+      reads = 0;
+      removed = false;
+    },
+  };
+}
