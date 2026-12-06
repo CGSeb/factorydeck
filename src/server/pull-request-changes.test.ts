@@ -31,7 +31,7 @@ describe('POST /api/features/<n>/changes', () => {
   it('posts the signed comment on the GitHub pull request and queues a changes job', async () => {
     await t.h.db
       .update(project)
-      .set({ runnerLabels: ['gpu'] })
+      .set({ runnerLabels: ['gpu'], model: 'opus', effort: 'medium' })
       .where(eq(project.slug, 'shop'));
     await shopReady();
     const sent = await changes(12, {
@@ -64,6 +64,8 @@ describe('POST /api/features/<n>/changes', () => {
         cancelRequested: false,
         waitingFor: { agent: 'codex', labels: [], project: false },
         lastAction: null,
+        model: 'opus',
+        effort: 'medium',
       },
     });
     const calls = await t.fake.calls();

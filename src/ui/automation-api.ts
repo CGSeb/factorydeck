@@ -31,7 +31,9 @@ function isAutomationField(value: unknown): value is AutomationField {
     value === 'milestone' ||
     value === 'maxRunning' ||
     value === 'runnerLabels' ||
-    value === 'priorityLabels'
+    value === 'priorityLabels' ||
+    value === 'model' ||
+    value === 'effort'
   );
 }
 

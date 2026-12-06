@@ -46,6 +46,8 @@ describe('POST /api/jobs', () => {
       cancelRequested: false,
       waitingFor: { agent: 'codex', labels: [], project: false },
       lastAction: null,
+      model: null,
+      effort: null,
     });
     expect(await t.stored((answer.body as { id: number }).id)).toMatchObject({
       projectId: t.shopId,

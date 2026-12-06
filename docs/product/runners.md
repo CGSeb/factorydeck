@@ -103,7 +103,11 @@ For `codex`:
 codex exec --json --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -
 ```
 
-Each gets the prompt of the job's [kind](#kinds-of-jobs) on its standard input.
+Each gets the prompt of the job's [kind](#kinds-of-jobs) on its standard input. The job's [`model` and `effort`](#jobs) are added after these arguments (before the final `-` of Codex): for Claude Code `--model <model>` and `--effort <effort>`; for Codex `--model <model>` and `-c model_reasoning_effort=<effort>`, `xhigh` and `max` sent as `high`. A `null` value adds nothing, so the agent keeps its own default (its settings or environment, such as `ANTHROPIC_MODEL`). A job with `opus` and `medium` runs:
+
+```
+claude --print --verbose --output-format stream-json --dangerously-skip-permissions --model opus --effort medium
+```
 
 The agent gets the runner's environment, with the [test stack](#how-a-runner-runs-a-job)'s variables when the project has one, plus `FACTORYDECK_JOB_ID` and `FACTORYDECK_RUN_ID`. An agent that cannot be started (removed from the `PATH` since the runner started, for example) completes the run `failed` with `Could not start Claude Code: <error>` or `Could not start Codex: <error>`.
 
@@ -238,6 +242,10 @@ A partial answer never builds nor fixes: the checked line is added only when eve
    - `commentUrl` is not a string, does not parse as a URL, its scheme is not `https`, it is over 500 characters, it holds whitespace (Unicode whitespace included), a C0 or C1 control character or DEL, or it does not start with `https://<remote>/` (`<remote>` as the claim gives it; the host and the path of the remote are compared without letter case, as GitHub and GitLab read them; the scheme is not, so `HTTPS://` is refused). The URL must point under the project's remote, because the agent runs with permissions bypassed and reads that comment as its instructions: a URL whose dot segments (`..`, `%2e%2e`) lead out of `https://<remote>/` once resolved is refused too;
    - the issue, or `pullRequest` for `changes`, is not a whole number from 1 to 2,147,483,647.
 3. An agent with no adapter: `No adapter for <agent>`.
+4. A `model` that is neither `null` nor a string of 1 to 100 ASCII letters, digits, `.`, `-`, `_`, `:`, `/`, `[` and `]` starting with a letter or a digit, taken as sent (not trimmed): `Invalid model <value>`.
+5. An `effort` that is neither `null` nor exactly `low`, `medium`, `high`, `xhigh` or `max`: `Invalid effort <value>`.
+
+In the last two, `<value>` is shown as `<kind>` is in the first (secrets masked, control characters removed, cut to 40 characters, ending with `…` when cut); a value that is not a string shows as its JSON text (`Invalid model 5`). A claim without `model` or `effort`, from an older instance, reads them as `null`.
 
 `commentUrl` is ignored for `build` and `fix`, and `pullRequest` for every kind but `changes`: a value there fails nothing. Everything else (workspace, adapters, events, ends, idle, cancel, drop, stop) is the same for every kind.
 
@@ -399,6 +407,7 @@ A job is one issue of a project handed to the runners. It stores:
 - `comment_url`: the git host URL of the person's comment an `answer` or `changes` job acts on (at most 500 characters), set exactly for those two kinds;
 - `pull_request`: the pull or merge request a `changes` job acts on (a number above 0), set exactly for that kind;
 - `runs_on`: the [runner labels](#runner-labels) the job needs (at most 20), copied from the project's `runner_labels` each time the job is queued;
+- `model` and `effort`: the model and reasoning effort its agent [runs with](#how-a-runner-runs-a-job), copied from the [project's](projects.md#how-a-project-is-stored) each time the job is queued, by creation (a person's `Build` or `Fix`, the automatic dispatch, an answer or a change request) or Run again; empty when the project has none, and for every job queued before they existed. Changing the project's settings changes no job already queued or running;
 - `auto`: whether the automatic dispatch queued it (false for a job a person queued). An automatic job has no creator; a job whose account was deleted has none either;
 - its `state`: `queued`, `running`, `succeeded`, `failed` or `cancelled`. A project has at most one `queued` or `running` job per issue;
 - who created it and when, and when it was last queued;
@@ -460,7 +469,7 @@ Every route answers a job as:
 
 ```
 { "id", "project", "projectName", "issue": { "number", "title" }, "issueKind", "agent", "kind",
-  "runsOn", "auto", "commentUrl", "pullRequest", "state",
+  "runsOn", "auto", "commentUrl", "pullRequest", "model", "effort", "state",
   "createdBy": { "id", "name" } | null, "createdAt", "queuedAt", "startedAt", "finishedAt",
   "runner", "result", "failure", "cancelRequested", "waitingFor", "lastAction" }
 ```
@@ -470,7 +479,7 @@ Every route answers a job as:
 - `createdBy` is `null` once that account is deleted.
 - `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
 - `cancelRequested` is `true` while a cancel waits for the runner of a running job.
-- `kind`, `runsOn` (a list), `auto`, `commentUrl` (or `null`) and `pullRequest` (a number, or `null`) are the stored [job fields](#jobs).
+- `kind`, `runsOn` (a list), `auto`, `commentUrl` (or `null`), `pullRequest` (a number, or `null`), `model` (or `null`) and `effort` (or `null`) are the stored [job fields](#jobs).
 - `waitingFor` is `null` for a job that is not queued, and for a queued job that an [online](#runners) runner can take: one runner that reports the job's agent and holds every label of its `runs_on` (free slots are not considered). Otherwise it is `{ "agent": "<agent>" | null, "labels": [<missing labels>], "project": <boolean> }`, an online runner taking a job when it reports its agent, is allowed its [project](#allowed-projects) and holds its labels:
   - when no online runner reports the job's agent, `agent` is that agent, `labels` is empty and `project` is `false`;
   - otherwise, when no online runner reporting the agent is allowed the job's project, it is `{ "agent": null, "labels": [], "project": true }`;
@@ -479,7 +488,7 @@ Every route answers a job as:
 
 #### `POST /api/jobs`
 
-The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and answers `201` with the job. The job takes the project's agent, its [kind](#kinds) from the issue (`fix` for a bug, `build` for a feature), the project's `runner_labels` as `runs_on`, `auto` false, `created_by` the signed-in account, and `created_at` and `queued_at` now. The body takes no kind, comment, pull request or labels. The first failing check answers:
+The body `{ "project": "<slug>", "issue": <n> }` queues a job for that issue and answers `201` with the job. The job takes the project's agent, its [kind](#kinds) from the issue (`fix` for a bug, `build` for a feature), the project's `runner_labels` as `runs_on`, the project's `model` and `effort`, `auto` false, `created_by` the signed-in account, and `created_at` and `queued_at` now. The body takes no kind, comment, pull request or labels. The first failing check answers:
 
 1. `400` `{ "error": "Project is required", "field": "project" }` when `project` is not a non-empty string; `400` `{ "error": "Issue must be a positive whole number", "field": "issue" }` when `issue` is not a JSON number that is a whole number from 1 to 2147483647 (`"12"`, `12.5` and `0` are refused). A body that is not valid JSON or not an object reads as `{}`; unknown fields are ignored.
 2. `404` `{ "error": "Project not found" }` for an unknown slug, matched exactly as the project select does (not trimmed, letter case kept), and for a project removed while the job is written.
@@ -511,7 +520,7 @@ An ended job answers `409` `{ "error": "This job has already ended" }`, an unkno
 
 #### `POST /api/jobs/<id>/rerun`
 
-**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now, and the project's agent and `runner_labels` (into `runs_on`) read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its kind, `comment_url`, `pull_request`, `auto` and runs. It answers `200` with the job, or `404` `{ "error": "Project not found" }` when its project is removed while it is queued again. A body is ignored.
+**Run again** queues an ended job again. The first failing check answers: `404` `{ "error": "Job not found" }`; `409` `{ "error": "This job has not ended" }` for a queued or running job; then the issue checks of `POST /api/jobs` (`Issue #<n> was not collected`, `Issue #<n> is closed`, `Issue #<n> already has a job` with the other job's id). On success the job is `queued` again with `queued_at` now, and the project's agent, `runner_labels` (into `runs_on`), `model` and `effort` read again; its cancel, `finished_at`, `result` and `failure` are emptied; its creator and creation time stay (Run again does not record who pressed it), and so do its kind, `comment_url`, `pull_request`, `auto` and runs. It answers `200` with the job, or `404` `{ "error": "Project not found" }` when its project is removed while it is queued again. A body is ignored.
 
 ### What a change of remote does
 
@@ -537,10 +546,10 @@ Then, when the runner has fewer runs that have not ended than its `slots`, it ta
 
 ```
 { "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent",
-  "kind", "commentUrl", "pullRequest", "issueKind" } }
+  "kind", "commentUrl", "pullRequest", "issueKind", "model", "effort" } }
 ```
 
-where `remote` is the project's normalised remote (`github.com/owner/repo`), `kind`, `commentUrl` (or `null`) and `pullRequest` (or `null`) are the job's, and `issueKind` is `"bug"` or `"feature"`: the issue's [kind](outcomes.md#kinds) from its current labels and the project's bug label at claim time, or `null` when the issue is no longer collected. Otherwise it answers `204` with no body. The claim locks the runner's row, and a job is taken by one claim only: two runners claiming together never get the same job, and claims sent together by one runner never exceed its slots. A claim is not a sign of life: a not-responding runner whose instance matches may claim, and only the heartbeat sets `last_seen_at`.
+where `remote` is the project's normalised remote (`github.com/owner/repo`), `kind`, `commentUrl` (or `null`), `pullRequest` (or `null`), `model` (or `null`) and `effort` (or `null`) are the job's, and `issueKind` is `"bug"` or `"feature"`: the issue's [kind](outcomes.md#kinds) from its current labels and the project's bug label at claim time, or `null` when the issue is no longer collected. Otherwise it answers `204` with no body. The claim locks the runner's row, and a job is taken by one claim only: two runners claiming together never get the same job, and claims sent together by one runner never exceed its slots. A claim is not a sign of life: a not-responding runner whose instance matches may claim, and only the heartbeat sets `last_seen_at`.
 
 ### Reporting events
 

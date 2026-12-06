@@ -23,7 +23,7 @@ describe('POST /api/features/<n>/answer', () => {
   it('posts the answer, moves the labels and queues an answer job on GitHub', async () => {
     await t.h.db
       .update(project)
-      .set({ runnerLabels: ['gpu'] })
+      .set({ runnerLabels: ['gpu'], model: 'opus', effort: 'medium' })
       .where(eq(project.slug, 'shop'));
     await t.waiting(SHOP, 12);
     await githubAccepts();
@@ -57,6 +57,8 @@ describe('POST /api/features/<n>/answer', () => {
         cancelRequested: false,
         waitingFor: { agent: 'codex', labels: [], project: false },
         lastAction: null,
+        model: 'opus',
+        effort: 'medium',
       },
     });
     const calls = await t.fake.calls();

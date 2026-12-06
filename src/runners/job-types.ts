@@ -1,4 +1,5 @@
 import type { IssueKind } from '../git-host/kind.ts';
+import type { Effort } from '../team/project-types.ts';
 
 export const JOB_STATES = [
   'queued',
@@ -72,6 +73,8 @@ export interface Job {
   issue: { number: number; title: string | null };
   issueKind: IssueKind | null;
   agent: string;
+  model: string | null;
+  effort: Effort | null;
   kind: JobKind;
   runsOn: string[];
   auto: boolean;

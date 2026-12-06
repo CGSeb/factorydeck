@@ -14,10 +14,18 @@ import {
   type ProjectAutomation,
   type ProjectMilestone,
   BOOLEAN_ERROR,
+  EFFORT_ERROR,
   MAX_RUNNING_ERROR,
   MILESTONE_ERROR,
+  MODEL_ERROR,
   PRIORITY_LABELS_ERROR,
 } from './project-types.ts';
+import {
+  effortOf,
+  modelOf,
+  storedEffort,
+  storedModel,
+} from './project-model.ts';
 import {
   MAX_PRIORITY_LABELS,
   MAX_PRIORITY_LABEL_LENGTH,
@@ -90,6 +98,10 @@ export function automationFields(
   if (priority === undefined) {
     return refused('priorityLabels', PRIORITY_LABELS_ERROR);
   }
+  const model = modelOf(body['model']);
+  if (model === undefined) return refused('model', MODEL_ERROR);
+  const effort = effortOf(body['effort']);
+  if (effort === undefined) return refused('effort', EFFORT_ERROR);
   return {
     ok: true,
     value: {
@@ -99,6 +111,8 @@ export function automationFields(
       maxRunning,
       runnerLabels,
       priorityLabels: priority,
+      model,
+      effort,
     },
   };
 }
@@ -112,6 +126,8 @@ export interface AutomationRow {
   maxRunning: number | null;
   runnerLabels: string[];
   priorityLabels: string[];
+  model: string | null;
+  effort: string | null;
 }
 
 export interface RemoteSettings {
@@ -183,6 +199,9 @@ export function automationOf(
     maxRunning: row.maxRunning,
     runnerLabels: row.runnerLabels,
     priorityLabels: row.priorityLabels,
+    model: row.model,
+    effort: storedEffort(row.effort),
+    agent,
     parallelWorkers: settings?.parallelWorkers ?? null,
     waitingFor: waitingFor(
       { agent, runsOn: row.runnerLabels, projectId: row.id },
@@ -204,6 +223,12 @@ export async function saveAutomation(
   settings: AutomationSettings,
   at: Date,
 ): Promise<ProjectAutomation | undefined> {
+  const [found] = await tx
+    .select({ agent: gitHostProject.agent })
+    .from(project)
+    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+    .where(eq(project.id, id));
+  if (found === undefined) return undefined;
   const [row] = await tx
     .update(project)
     .set({
@@ -213,6 +238,8 @@ export async function saveAutomation(
       maxRunning: settings.maxRunning,
       runnerLabels: settings.runnerLabels,
       priorityLabels: settings.priorityLabels,
+      model: storedModel(settings.model, found.agent ?? DEFAULT_AGENT),
+      effort: settings.effort,
     })
     .where(eq(project.id, id))
     .returning();

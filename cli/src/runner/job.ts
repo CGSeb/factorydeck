@@ -1,8 +1,9 @@
 import type { Http } from '../http.ts';
 import { outageWaitSeconds } from './backoff.ts';
-import { type Adapter, type AgentStream, adapterFor } from './adapters.ts';
+import type { Adapter, AgentStream } from './adapters.ts';
 import { type Running, startAgent } from './agent-process.ts';
-import { type Task, promptFor, shownKind, taskOf } from './job-kinds.ts';
+import { promptFor, shownKind } from './job-kinds.ts';
+import { type ClaimedRun, type Plan, planOf } from './job-plan.ts';
 import { EventPump } from './event-pump.ts';
 import { EventQueue } from './event-queue.ts';
 import {
@@ -22,19 +23,6 @@ import { type Workspace, isSafeSlug, updateClone } from './workspace.ts';
 
 export const IDLE_MS = 30 * 60 * 1000;
 export const STOP_DEADLINE_MS = 10_000;
-
-export interface ClaimedRun {
-  id: number;
-  jobId: number;
-  attempt: number;
-  project: { slug: string; remote: string };
-  issue: number;
-  agent: string;
-  kind: string;
-  issueKind?: unknown;
-  commentUrl?: unknown;
-  pullRequest?: unknown;
-}
 
 export interface JobDeps {
   origin: string;
@@ -176,11 +164,9 @@ export class Job {
   }
 
   async #execute(): Promise<Completion> {
-    const { agent, project } = this.run;
-    const read = taskOf({ ...this.run, remote: project.remote });
-    if (read.status === 'failed') return failed(read.failure);
-    const adapter = adapterFor(agent);
-    if (adapter === undefined) return failed(`No adapter for ${agent}`);
+    const { project } = this.run;
+    const planned = planOf(this.run);
+    if (planned.status === 'failed') return failed(planned.failure);
     if (!isSafeSlug(project.slug)) {
       return failed(
         `Could not update ${project.remote}: ${project.slug} is not a project slug`,
@@ -218,7 +204,7 @@ export class Job {
     });
     if (stack.status === 'stopped') return this.#stopped(null) ?? failed('');
     if (stack.status === 'failed') return failed(stack.failure);
-    return this.#runAgent(adapter, workspace, read.task, stack.env);
+    return this.#runAgent(planned.plan, workspace, stack.env);
   }
 
   #line(stream: AgentStream, line: string | undefined): void {
@@ -230,9 +216,8 @@ export class Job {
   }
 
   async #runAgent(
-    adapter: Adapter,
+    { adapter, task, choice }: Plan,
     workspace: Workspace,
-    task: Task,
     stackEnv: Record<string, string>,
   ): Promise<Completion> {
     const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
@@ -248,6 +233,7 @@ export class Job {
         FACTORYDECK_RUN_ID: String(this.run.id),
       },
       prompt: promptFor(task),
+      choice,
       onLine: (line) => this.#line(stream, line),
     });
     if (started.status === 'failed') {

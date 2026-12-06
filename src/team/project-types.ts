@@ -18,11 +18,18 @@ export interface AutomationSettings {
   maxRunning: number | null;
   runnerLabels: string[];
   priorityLabels: string[];
+  model: string | null;
+  effort: Effort | null;
 }
 
 export type AutomationField = keyof AutomationSettings;
 
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+export type Effort = (typeof EFFORTS)[number];
+
 export interface ProjectAutomation extends AutomationSettings {
+  agent: string;
   parallelWorkers: number | null;
   waitingFor: WaitingFor | null;
 }
@@ -107,6 +114,9 @@ export const MAX_RUNNING_ERROR =
   'Jobs at once must be a whole number from 1 to 32';
 export const PRIORITY_LABELS_ERROR =
   'Priority labels must be at most 10 labels of 1 to 50 characters';
+export const MODEL_ERROR = 'Use a model name, like claude-opus-5-5.';
+export const EFFORT_ERROR =
+  'Effort must be low, medium, high, xhigh, max or null';
 
 export const NOT_A_REMOTE = 'Not a git remote';
 export const NAME_TYPE_ERROR = 'Name must be text';

@@ -91,14 +91,17 @@ describe('automationChanged', () => {
 describe('settingsOf', () => {
   it('sends empty as null, a whole number as that number, and the labels as typed', () => {
     expect(
-      settingsOf({
-        autoBuild: true,
-        autoFix: false,
-        milestone: '',
-        maxRunning: '',
-        runnerLabels: 'GPU, linux',
-        priorityLabels: ' P0 ,, p0, needs fix,',
-      }),
+      settingsOf(
+        {
+          autoBuild: true,
+          autoFix: false,
+          milestone: '',
+          maxRunning: '',
+          runnerLabels: 'GPU, linux',
+          priorityLabels: ' P0 ,, p0, needs fix,',
+        },
+        { model: 'opus', effort: 'high' },
+      ),
     ).toEqual({
       autoBuild: true,
       autoFix: false,
@@ -106,8 +109,12 @@ describe('settingsOf', () => {
       maxRunning: null,
       runnerLabels: ['GPU', 'linux'],
       priorityLabels: ['P0', 'needs fix'],
+      model: 'opus',
+      effort: 'high',
     });
-    expect(settingsOf({ ...valuesOf(saved), maxRunning: '32' })).toMatchObject({
+    expect(
+      settingsOf({ ...valuesOf(saved), maxRunning: '32' }, saved),
+    ).toMatchObject({
       maxRunning: 32,
       milestone: '2.1',
     });
@@ -115,7 +122,7 @@ describe('settingsOf', () => {
 
   it('refuses anything else than a whole number from 1 to 32', () => {
     for (const text of ['0', '33', '1.5', 'x', '-2']) {
-      expect(settingsOf({ ...valuesOf(saved), maxRunning: text })).toBe(
+      expect(settingsOf({ ...valuesOf(saved), maxRunning: text }, saved)).toBe(
         undefined,
       );
     }

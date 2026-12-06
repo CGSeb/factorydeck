@@ -45,6 +45,8 @@ export const project = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    model: text(),
+    effort: text(),
   },
   (table) => [
     check(

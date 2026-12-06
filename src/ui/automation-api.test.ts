@@ -20,6 +20,8 @@ const settings = {
   maxRunning: null,
   runnerLabels: ['GPU'],
   priorityLabels: ['P0', 'P1'],
+  model: 'opus',
+  effort: 'medium' as const,
 };
 
 describe('automationSaver', () => {

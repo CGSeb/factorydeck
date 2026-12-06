@@ -3,7 +3,8 @@ import { cliHome } from '../home.ts';
 import { startPush } from '../push/background.ts';
 import { runnerTokenEnv, runnerTokenRefused } from '../runner-token.ts';
 import type { ClonePool } from './clones.ts';
-import { type ClaimedRun, Job } from './job.ts';
+import { Job } from './job.ts';
+import type { ClaimedRun } from './job-plan.ts';
 import type { RunnerOptions } from './options.ts';
 
 export interface RunnerLogin {

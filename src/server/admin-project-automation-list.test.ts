@@ -100,6 +100,8 @@ const SETTINGS = {
   maxRunning: 2,
   runnerLabels: ['gpu', 'linux'],
   priorityLabels: ['P0', 'needs fix'],
+  model: 'gpt-5.5',
+  effort: 'xhigh',
 };
 
 describe('GET /api/admin/projects automation', () => {
@@ -114,6 +116,9 @@ describe('GET /api/admin/projects automation', () => {
         maxRunning: null,
         runnerLabels: [],
         priorityLabels: [],
+        model: null,
+        effort: null,
+        agent: 'claude-code',
         parallelWorkers: null,
         waitingFor: { agent: 'claude-code', labels: [], project: false },
       },
@@ -130,6 +135,7 @@ describe('GET /api/admin/projects automation', () => {
 
     expect((await listed('shop'))?.automation).toEqual({
       ...SETTINGS,
+      agent: 'codex',
       parallelWorkers: 6,
       waitingFor: { agent: 'codex', labels: [], project: false },
     });

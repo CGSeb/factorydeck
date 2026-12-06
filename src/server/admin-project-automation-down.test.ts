@@ -12,6 +12,8 @@ const OFF = {
   maxRunning: null,
   runnerLabels: [],
   priorityLabels: [],
+  model: null,
+  effort: null,
 };
 
 describe('PUT /api/admin/projects/:id/automation with the database down', () => {
