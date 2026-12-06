@@ -19,21 +19,37 @@ function compareAt(a: { at: string }, b: { at: string }): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function openAtMerge(
+export interface ClosedMerge {
+  mergedAt: number;
+  closedAt: number | null;
+}
+
+export function closedMerge(
+  issue: { state: string; closedAt: Date | null },
+  mergedAt: number | null,
+): ClosedMerge | null {
+  return issue.state === 'closed' && mergedAt !== null
+    ? { mergedAt, closedAt: issue.closedAt?.getTime() ?? null }
+    : null;
+}
+
+function ignoredRemoval(
   episode: NeedsSpecMilestone,
   removedAt: string,
-  mergedAt: number | null,
+  closed: ClosedMerge | null,
 ): boolean {
+  if (closed === null) return false;
+  const at = Date.parse(removedAt);
+  if (at <= closed.mergedAt) return false;
   return (
-    mergedAt !== null &&
-    Date.parse(episode.at) <= mergedAt &&
-    Date.parse(removedAt) > mergedAt
+    Date.parse(episode.at) <= closed.mergedAt ||
+    (closed.closedAt !== null && at > closed.closedAt)
   );
 }
 
 export function needsSpecEpisodes(
   changes: readonly LabelChange[],
-  mergedAt: number | null = null,
+  closed: ClosedMerge | null = null,
 ): NeedsSpecMilestone[] {
   const episodes: NeedsSpecMilestone[] = [];
   let open: NeedsSpecMilestone | null = null;
@@ -43,7 +59,7 @@ export function needsSpecEpisodes(
         open = { kind: 'needs-spec', at: change.at, removedAt: null };
         episodes.push(open);
       }
-    } else if (open !== null && !openAtMerge(open, change.at, mergedAt)) {
+    } else if (open !== null && !ignoredRemoval(open, change.at, closed)) {
       open.removedAt = change.at;
       open = null;
     }
@@ -55,7 +71,7 @@ export function issueMilestones(
   requests: readonly MilestoneRequest[],
   needsSpec: readonly LabelChange[],
   autoMerge: boolean | null,
-  mergedAt: number | null = null,
+  closed: ClosedMerge | null = null,
 ): IssueMilestone[] {
   const reports = requests.flatMap((request) =>
     request.reports.map((report): IssueMilestone => {
@@ -71,9 +87,7 @@ export function issueMilestones(
       };
     }),
   );
-  return [...reports, ...needsSpecEpisodes(needsSpec, mergedAt)].sort(
-    compareAt,
-  );
+  return [...reports, ...needsSpecEpisodes(needsSpec, closed)].sort(compareAt);
 }
 
 export function milestonesSince(

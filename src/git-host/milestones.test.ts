@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  closedMerge,
   issueMilestones,
   milestonesSince,
   needsSpecEpisodes,
@@ -59,7 +60,7 @@ describe('needs-spec episodes', () => {
           { added: true, at: '2026-03-07T10:00:00Z' },
           { added: false, at: '2026-03-08T10:00:00Z' },
         ],
-        merge,
+        { mergedAt: merge, closedAt: merge },
       ),
     ).toEqual([
       {
@@ -81,7 +82,7 @@ describe('needs-spec episodes', () => {
           { added: true, at: '2026-03-06T10:00:00Z' },
           { added: false, at: '2026-03-07T10:00:00Z' },
         ],
-        merge,
+        { mergedAt: merge, closedAt: Date.parse('2026-03-08T10:00:00Z') },
       ),
     ).toEqual([
       {
@@ -95,6 +96,49 @@ describe('needs-spec episodes', () => {
         removedAt: '2026-03-07T10:00:00Z',
       },
     ]);
+  });
+
+  it('ignores the removal of an episode added after the merge when it comes after the close', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-06T10:00:00Z' },
+          { added: false, at: '2026-03-08T10:00:00Z' },
+        ],
+        { mergedAt: merge, closedAt: Date.parse('2026-03-07T10:00:00Z') },
+      ),
+    ).toEqual([
+      { kind: 'needs-spec', at: '2026-03-06T10:00:00Z', removedAt: null },
+    ]);
+  });
+
+  it('keeps every removal of an open issue, even after a merge', () => {
+    const changes = [
+      { added: true, at: '2026-03-04T10:00:00Z' },
+      { added: false, at: '2026-03-06T10:00:00Z' },
+    ];
+    const merged = closedMerge(
+      { state: 'open', closedAt: null },
+      Date.parse('2026-03-05T10:00:00Z'),
+    );
+    expect(merged).toBeNull();
+    expect(needsSpecEpisodes(changes, merged)).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-06T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('gives the merge and close times of a closed merged issue only', () => {
+    const closedAt = new Date('2026-03-06T10:00:00Z');
+    expect(closedMerge({ state: 'closed', closedAt }, 5)).toEqual({
+      mergedAt: 5,
+      closedAt: closedAt.getTime(),
+    });
+    expect(closedMerge({ state: 'closed', closedAt }, null)).toBeNull();
   });
 });
 

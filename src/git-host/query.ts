@@ -9,7 +9,7 @@ import {
 import { hasEffectiveToken } from '../team/effective-token.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
-import { issueMilestones } from './milestones.ts';
+import { closedMerge, issueMilestones } from './milestones.ts';
 import { type StageLabels, issueOutcome, mergedRequest } from './outcome.ts';
 import {
   type RequestRow,
@@ -211,7 +211,7 @@ export async function issueDetail(
       requests,
       issue.needsSpec,
       state.autoMerge,
-      mergeTimeOf(requests),
+      closedMerge(issue, mergeTimeOf(requests)),
     ),
   };
 }
