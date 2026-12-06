@@ -58,6 +58,19 @@ export const waitingForProjectJob = job(8, {
   waitingFor: { agent: null, labels: [], project: true },
 });
 
+export const heldJob = job(16, {
+  issue: { number: 49, title: 'Chart the time per stage' },
+  queuedAt: '2026-03-12T09:56:00Z',
+  waitingOn: [12, 14],
+});
+
+export const heldWithoutRunnerJob = job(17, {
+  issue: { number: 50, title: 'Name the slowest stage' },
+  queuedAt: '2026-03-12T09:56:30Z',
+  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingOn: [12],
+});
+
 export const runningJob = job(3, {
   issue: { number: 43, title: 'Group sessions by day' },
   state: 'running',

@@ -56,7 +56,7 @@ A bug in version 2 or more shows a muted `v<k>` tag right after `<title> (#<n>)`
 
 - The back link is `← <project name> bugs`, to `/bugs` with the bug's project and the period.
 - Choosing another project opens `/bugs` with that project and the period.
-- A ready bug that would be buildable but for its kind shows a `Fix` button after its stage badge, and a bug with a queued or running job shows its job's link there, as described in [Build from the issue page](features.md#build-from-the-issue-page). Both act on the issue now, so they show only on the latest version (no `version` parameter); a page of an older version shows neither.
+- A ready bug that would be buildable but for its kind shows a `Fix` button after its stage badge, even when it is [waiting](overview.md#waiting-on-an-issue) on an issue (then with the `Starts once #<n> is merged or closed` tooltip, and its job [held](runners.md#claiming-a-job) until its blockers are merged or closed), and a bug with a queued or running job shows its job's link there, as described in [Build from the issue page](features.md#build-from-the-issue-page). Both act on the issue now, so they show only on the latest version (no `version` parameter); a page of an older version shows neither.
 - A bug at stage `Needs spec` shows the [Questions block](features.md#answer-spec-questions), with `Answer and fix` and `… and fix the bug.`, only on its latest version; a page of an older version shows no block, even when that version's stage was `Needs spec`.
 - An open bug whose collected data shows an open closing pull or merge request shows the [Pull request block](features.md#merge-or-ask-for-changes), with `Merge` and `Ask for changes`, only on its latest version; a page of an older version shows no block.
 

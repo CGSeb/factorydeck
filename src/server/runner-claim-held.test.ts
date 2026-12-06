@@ -1,0 +1,220 @@
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
+import { START } from '../test/auth-app.ts';
+import { SHOP, at } from '../test/jobs.ts';
+import { runnerRunsTest } from '../test/runner-runs.ts';
+
+const t = runnerRunsTest();
+
+const LABELS = {
+  ready: 'ready',
+  working: 'working',
+  needs_spec: 'needs-spec',
+  review: 'review',
+  blocked: 'blocked',
+};
+
+async function collected(): Promise<void> {
+  await t.h.db
+    .update(gitHostProject)
+    .set({ syncedFrom: START, stageLabels: LABELS })
+    .where(eq(gitHostProject.remote, SHOP));
+}
+
+async function issue(
+  number: number,
+  {
+    blockedBy = [],
+    state = 'open',
+    labels = ['ready'],
+  }: { blockedBy?: number[]; state?: string; labels?: string[] } = {},
+): Promise<void> {
+  await t.h.db.insert(gitHostIssue).values({
+    remote: SHOP,
+    number,
+    title: `Issue ${String(number)}`,
+    state,
+    labels: labels.map((name) => ({ name, color: null })),
+    url: `https://${SHOP}/issues/${String(number)}`,
+    createdAt: START,
+    updatedAt: START,
+    blockedBy,
+  });
+}
+
+async function setIssue(
+  number: number,
+  values: Partial<typeof gitHostIssue.$inferInsert>,
+): Promise<void> {
+  await t.h.db
+    .update(gitHostIssue)
+    .set(values)
+    .where(eq(gitHostIssue.number, number));
+}
+
+async function mergedRequest(number: number, closes: number[]): Promise<void> {
+  await t.h.db.insert(gitHostRequest).values({
+    remote: SHOP,
+    number,
+    title: `Request ${String(number)}`,
+    state: 'merged',
+    draft: false,
+    headBranch: `feat/${String(number)}`,
+    url: `https://${SHOP}/pull/${String(number)}`,
+    createdAt: START,
+    mergedAt: START,
+    updatedAt: START,
+    closes,
+    checks: 'passing',
+  });
+}
+
+async function claimed(token: string, instance: string): Promise<unknown> {
+  const answer = await t.claim(token, { instance });
+  if (answer.status === 204) return undefined;
+  const body = answer.body as { run: { issue: number; kind: string } };
+  return { issue: body.run.issue, kind: body.run.kind };
+}
+
+async function waitingOn(id: number): Promise<unknown> {
+  const answer = await t.send('GET', `/api/jobs/${String(id)}`);
+  return (answer.body as { job: { waitingOn: unknown } }).job.waitingOn;
+}
+
+async function listedWaitingOn(): Promise<Record<number, unknown>> {
+  const answer = await t.send('GET', '/api/jobs');
+  const { jobs } = answer.body as {
+    jobs: { id: number; waitingOn: unknown }[];
+  };
+  return Object.fromEntries(jobs.map((job) => [job.id, job.waitingOn]));
+}
+
+describe('a claim and the issues a job waits on', () => {
+  it('skips a held build and a held fix until their blockers are merged or closed', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue(1);
+    await issue(2);
+    await issue(3, { blockedBy: [1] });
+    await issue(4, { blockedBy: [2] });
+    await t.addJob({ issueNumber: 3, queuedAt: at(1_000) });
+    await t.addJob({ issueNumber: 4, kind: 'fix', queuedAt: at(2_000) });
+    expect(await claimed(token, instance)).toBeUndefined();
+    await setIssue(2, { state: 'closed' });
+    expect(await claimed(token, instance)).toEqual({ issue: 4, kind: 'fix' });
+    await mergedRequest(10, [1]);
+    await setIssue(1, { state: 'closed' });
+    expect(await claimed(token, instance)).toEqual({ issue: 3, kind: 'build' });
+  });
+
+  it('keeps a job held on an unknown blocker', async () => {
+    const { token, instance } = await t.runner('laptop');
+    await collected();
+    await issue(3, { blockedBy: [99] });
+    await t.addJob({ issueNumber: 3 });
+    expect(await claimed(token, instance)).toBeUndefined();
+  });
+
+  it('does not hold back a younger job of the same project', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue(1);
+    await issue(2, { blockedBy: [1] });
+    await issue(5);
+    await t.addJob({ issueNumber: 2, queuedAt: at(1_000) });
+    await t.addJob({ issueNumber: 5, queuedAt: at(2_000) });
+    expect(await claimed(token, instance)).toEqual({ issue: 5, kind: 'build' });
+    expect(await claimed(token, instance)).toBeUndefined();
+  });
+
+  it('holds a job queued before its blocker link was collected', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue(1);
+    await issue(2);
+    await t.addJob({ issueNumber: 2 });
+    await setIssue(2, { blockedBy: [1] });
+    expect(await claimed(token, instance)).toBeUndefined();
+  });
+
+  it('claims a held job once its issue is closed or merged', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue(1);
+    await issue(2, { blockedBy: [1] });
+    await t.addJob({ issueNumber: 2 });
+    await setIssue(2, { state: 'closed' });
+    expect(await claimed(token, instance)).toEqual({ issue: 2, kind: 'build' });
+  });
+
+  it('never holds an answer or a changes job of a waiting issue', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue(1);
+    await issue(2, { blockedBy: [1] });
+    await issue(3, { blockedBy: [1] });
+    await t.addJob({
+      issueNumber: 2,
+      kind: 'answer',
+      commentUrl: `https://${SHOP}/issues/2#issuecomment-1`,
+      queuedAt: at(1_000),
+    });
+    await t.addJob({
+      issueNumber: 3,
+      kind: 'changes',
+      commentUrl: `https://${SHOP}/pull/12#issuecomment-2`,
+      pullRequest: 12,
+      queuedAt: at(2_000),
+    });
+    expect(await claimed(token, instance)).toEqual({
+      issue: 2,
+      kind: 'answer',
+    });
+    expect(await claimed(token, instance)).toEqual({
+      issue: 3,
+      kind: 'changes',
+    });
+  });
+});
+
+describe('waitingOn of a job', () => {
+  it('lists the open and unknown blockers of a held queued job, sorted', async () => {
+    await collected();
+    await issue(1);
+    await issue(5);
+    await issue(6, { state: 'closed' });
+    await issue(7, { blockedBy: [99, 5, 6, 1] });
+    const queued = await t.addJob({ issueNumber: 7 });
+    expect(await waitingOn(queued)).toEqual([1, 5, 99]);
+    expect((await listedWaitingOn())[queued]).toEqual([1, 5, 99]);
+  });
+
+  it('is empty for a running and an ended job, and for a job of an issue no longer waiting', async () => {
+    await collected();
+    await issue(1);
+    await issue(2, { blockedBy: [1] });
+    await issue(3, { blockedBy: [1] });
+    await issue(4, { blockedBy: [1] });
+    await issue(5, { blockedBy: [1] });
+    const running = await t.addJob({ issueNumber: 2, state: 'running' });
+    await t.addRun(running, { attempt: 1 });
+    const ended = await t.addJob({
+      issueNumber: 3,
+      state: 'cancelled',
+      finishedAt: at(1_000),
+    });
+    const answer = await t.addJob({
+      issueNumber: 4,
+      kind: 'answer',
+      commentUrl: `https://${SHOP}/issues/4#issuecomment-1`,
+    });
+    const released = await t.addJob({ issueNumber: 5 });
+    expect(await waitingOn(running)).toEqual([]);
+    expect(await waitingOn(ended)).toEqual([]);
+    expect(await waitingOn(answer)).toEqual([]);
+    expect(await waitingOn(released)).toEqual([1]);
+    await setIssue(1, { state: 'closed' });
+    expect(await waitingOn(released)).toEqual([]);
+  });
+});

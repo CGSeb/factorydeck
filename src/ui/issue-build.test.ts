@@ -4,6 +4,7 @@ import {
   type BuildableIssue,
   actionLabel,
   actionText,
+  actionWaiting,
   issueAction,
   jobBadge,
 } from './issue-build.ts';
@@ -31,6 +32,12 @@ describe('issueAction', () => {
     expect(issueAction({ ...READY, kind: 'bug' }, 'ready')).toBe('fix');
   });
 
+  it('builds a waiting Ready feature and fixes a waiting Ready bug', () => {
+    const waiting = { ...READY, blockedBy: [openBlocker(4)] };
+    expect(issueAction(waiting, 'ready')).toBe('build');
+    expect(issueAction({ ...waiting, kind: 'bug' }, 'ready')).toBe('fix');
+  });
+
   it('builds an issue of no known kind', () => {
     expect(issueAction({ ...READY, kind: null }, 'ready')).toBe('build');
   });
@@ -43,13 +50,8 @@ describe('issueAction', () => {
     ['a bug at another stage', { ...READY, kind: 'bug' }, 'needs-spec'],
     ['a bug with a job', { ...READY, kind: 'bug', job: JOB }, 'ready'],
     [
-      'a bug waiting on a blocker',
-      { ...READY, kind: 'bug', blockedBy: [openBlocker(4)] },
-      'ready',
-    ],
-    [
-      'an issue waiting on a blocker',
-      { ...READY, blockedBy: [openBlocker(4)] },
+      'a waiting issue with a job',
+      { ...READY, blockedBy: [openBlocker(4)], job: JOB },
       'ready',
     ],
     ['an issue with a job', { ...READY, job: JOB }, 'ready'],
@@ -65,6 +67,22 @@ describe('issueAction', () => {
     ],
   ] as const)('leaves out %s', (_case, issue, stage) => {
     expect(issueAction(issue as BuildableIssue, stage)).toBeNull();
+  });
+});
+
+describe('actionWaiting', () => {
+  it('names the lowest open blocker and counts the others', () => {
+    expect(
+      actionWaiting(
+        { blockedBy: [openBlocker(14), mergedBlocker(3), openBlocker(12)] },
+        'ready',
+      ),
+    ).toEqual({ number: 12, more: 1 });
+  });
+
+  it('is null with no open blocker or on a merged issue', () => {
+    expect(actionWaiting(READY, 'ready')).toBeNull();
+    expect(actionWaiting({ blockedBy: [openBlocker(4)] }, 'merged')).toBeNull();
   });
 });
 

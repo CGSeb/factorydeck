@@ -445,7 +445,7 @@ Every length is counted in UTF-16 code units (the length of a JavaScript string)
 
 ## The queue
 
-A member of the team, dev or manager, asks the instance to build an issue by queuing a job for it. A queued job waits with no time limit, until a runner that reports its agent, holds every label of its `runs_on` and has a free slot takes it, or someone cancels it. Each runner takes, among the queued jobs it can take, the oldest `queued_at` first: a job no runner can take never holds the others back. There are no priorities and the queue cannot be reordered. A job that no online runner can take waits too, and says so in `waitingFor`. There is no cap on queued jobs: a project has at most one queued or running job per issue, and a job may have any number of runs (only Run again adds one).
+A member of the team, dev or manager, asks the instance to build an issue by queuing a job for it. A queued job waits with no time limit, until a runner that reports its agent, holds every label of its `runs_on` and has a free slot takes it, or someone cancels it. Each runner takes, among the queued jobs it can take, the oldest `queued_at` first: a job no runner can take never holds the others back. A `build` or `fix` job whose issue is [waiting](overview.md#waiting-on-an-issue) on other issues is **held**: no runner takes it until none of them is open or unknown any more (see [Claiming a job](#claiming-a-job)); it stays `queued` meanwhile, its `queued_at` unchanged. There are no priorities and the queue cannot be reordered. A job that no online runner can take waits too, and says so in `waitingFor`. There is no cap on queued jobs: a project has at most one queued or running job per issue, and a job may have any number of runs (only Run again adds one).
 
 ### States
 
@@ -471,7 +471,7 @@ Every route answers a job as:
 { "id", "project", "projectName", "issue": { "number", "title" }, "issueKind", "agent", "kind",
   "runsOn", "auto", "commentUrl", "pullRequest", "model", "effort", "state",
   "createdBy": { "id", "name" } | null, "createdAt", "queuedAt", "startedAt", "finishedAt",
-  "runner", "result", "failure", "cancelRequested", "waitingFor", "lastAction" }
+  "runner", "result", "failure", "cancelRequested", "waitingFor", "waitingOn", "lastAction" }
 ```
 
 - `project` is the project's slug and `projectName` its name, as in the features API; `issue.title` is the collected title, or `null`.
@@ -484,6 +484,7 @@ Every route answers a job as:
   - when no online runner reports the job's agent, `agent` is that agent, `labels` is empty and `project` is `false`;
   - otherwise, when no online runner reporting the agent is allowed the job's project, it is `{ "agent": null, "labels": [], "project": true }`;
   - otherwise `agent` is `null`, `project` is `false` and `labels` lists the labels of `runs_on` missing on the online runner reporting the agent and allowed the project that misses the fewest (ties: the lowest runner id), sorted by code unit. It is never empty: when each label is held by some runner but no runner holds them all, it still names what the closest runner lacks.
+- `waitingOn` lists, for a queued `build` or `fix` job whose issue is [held](#claiming-a-job), the numbers of its open and unknown blockers, sorted ascending: the issues of its `Waiting on` badge. It is `[]` for any other job (running, ended, `answer` or `changes`) and for a queued job whose issue is not waiting.
 - `lastAction` is the message of the latest `action` event of a running job's latest run, else `null`.
 
 #### `POST /api/jobs`
@@ -542,7 +543,7 @@ Every route below takes the token of a CLI connection or a [runner token](#runne
 2. `409` `{ "error": "Send a heartbeat first" }` when the connection has no runner.
 3. `409` `{ "error": "This runner was restarted elsewhere" }` when `instance` is not the runner's stored instance.
 
-Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose project is among the runner's [allowed projects](#allowed-projects), whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `queued_at` the job's, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
+Then, when the runner has fewer runs that have not ended than its `slots`, it takes the queued job with the oldest `queued_at` (then the lowest id) whose project is among the runner's [allowed projects](#allowed-projects), whose agent is among the `agents` of its last heartbeat, whose `runs_on` labels are all among the `labels` of its last heartbeat (compared exactly; an empty `runs_on` matches) and whose project is not in `exclude` (an older CLI sends it, to keep one job per project; this CLI does not), whatever its issue's state now. A queued job it cannot take is skipped, never holding back a younger one. So is a **held** job: a `build` or `fix` job whose issue is [waiting](overview.md#waiting-on-an-issue) by the `Waiting on` badge's definition (open now, at a stage that is not merged, with at least one stored blocker `open` or `unknown`), decided inside the claim from the last collection stored at that moment, never from the git host. A job queued before a blocker link was collected is held from the collection that stores it; a held job whose blockers are all `merged` or `closed`, or whose own issue was closed or merged, is taken at the first claim after the collection that stored it, in its `queued_at` order. An `unknown` blocker keeps the job held until it is read as merged or closed, or someone cancels the job. `answer` and `changes` jobs are never held. A held job is cancelled, and run again once ended, like any queued job; Run again on a job of a waiting issue queues it held. The job becomes `running`, gets its next run (attempt = the previous attempt + 1, the runner and its name, `queued_at` the job's, `started_at` now, a lease until now + 10 minutes), and the route answers `200`:
 
 ```
 { "run": { "id", "jobId", "attempt", "project": { "slug", "remote" }, "issue": <n>, "agent",

@@ -83,6 +83,12 @@ export const waitingForProjectJobView = job(8, {
   waitingFor: { agent: null, labels: [], project: true },
 });
 
+export const heldJobView = job(16, {
+  issue: { number: 49, title: 'Chart the time per stage' },
+  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingOn: [12, 14],
+});
+
 export const runningJob: Job = job(3, {
   issue: { number: 43, title: 'Group sessions by day' },
   state: 'running',

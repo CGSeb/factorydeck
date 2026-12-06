@@ -8,6 +8,8 @@ import {
   cancellingJob,
   failedJob,
   finishedJob,
+  heldJob,
+  heldWithoutRunnerJob,
   kindJobs,
   longActionJob,
   queuedJob,
@@ -248,5 +250,24 @@ export const EveryKindWithoutTitle: Story = {
       'Answer and build #50',
       'Changes on #7 for #50',
     ]);
+  },
+};
+
+export const HeldQueued: Story = {
+  name: 'Queued, waiting on issues',
+  args: { jobs: [heldJob, heldWithoutRunnerJob] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rows = [...canvasElement.querySelectorAll(JOB_ROWS)];
+    const lines = rows.map(
+      (row) =>
+        row.querySelector('.fd-job-waiting [aria-hidden="true"]')?.textContent,
+    );
+    await expect(lines).toEqual(['Waiting on #12 +1', 'Waiting on #12']);
+    await expect(
+      canvas.getByText('Waiting on issue 12 and 1 more'),
+    ).toHaveClass('fd-visually-hidden');
+    await expect(canvas.queryByText(/Waiting for a runner/)).toBeNull();
+    await expect(canvasElement.querySelector('.fd-job-waiting a')).toBeNull();
   },
 };

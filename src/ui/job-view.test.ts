@@ -5,6 +5,7 @@ import {
   event,
   failedJob,
   failedRun,
+  heldJobView,
   queuedJobView,
   run,
   runningJob,
@@ -12,6 +13,7 @@ import {
 import {
   MAX_LINES,
   emptyOutput,
+  heldLine,
   hiddenLine,
   jobFacts,
   jobIdOf,
@@ -19,6 +21,7 @@ import {
   runFigures,
   runTabs,
   selectedTab,
+  waitingLine,
 } from './job-view.ts';
 
 describe('jobIdOf', () => {
@@ -156,5 +159,21 @@ describe('emptyOutput', () => {
     expect(emptyOutput(runningJob, run(3))).toBe('No output yet.');
     expect(emptyOutput(cancelledJob, undefined)).toBe('No output.');
     expect(emptyOutput(runningJob, failedRun)).toBe('No output.');
+  });
+});
+
+describe('heldLine and waitingLine', () => {
+  it('ends the held line with a period and leaves out the runner line', () => {
+    expect(heldLine(heldJobView)).toEqual({
+      shown: 'Waiting on #12 +1.',
+      spoken: 'Waiting on issue 12 and 1 more.',
+    });
+    expect(waitingLine(heldJobView)).toBeUndefined();
+  });
+
+  it('shows the runner line again once the job is no longer held', () => {
+    const released = { ...heldJobView, waitingOn: [] };
+    expect(heldLine(released)).toBeUndefined();
+    expect(waitingLine(released)).toBe('Waiting for a runner with codex.');
   });
 });

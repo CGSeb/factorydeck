@@ -6,6 +6,8 @@ import {
   countsOf,
   failedJob,
   finishedJob,
+  heldJob,
+  heldWithoutRunnerJob,
   job,
   kindJobs,
   queuedJob,
@@ -21,6 +23,7 @@ import {
   jobsSummary,
   noteOf,
   queueLine,
+  heldText,
   stateBadge,
   jobGroups,
   stripItems,
@@ -281,5 +284,27 @@ describe('jobSubject', () => {
     expect(
       jobAction({ kind: 'answer', issueKind: null, pullRequest: null }),
     ).toBe('Answer and build');
+  });
+});
+
+describe('heldText', () => {
+  it('shows the issues a held job waits on, like the board badge', () => {
+    expect(heldText(heldJob)).toEqual({
+      shown: 'Waiting on #12 +1',
+      spoken: 'Waiting on issue 12 and 1 more',
+    });
+    expect(heldText(heldWithoutRunnerJob)).toEqual({
+      shown: 'Waiting on #12',
+      spoken: 'Waiting on issue 12',
+    });
+    expect(heldText(queuedJob)).toBeUndefined();
+    expect(heldText({ state: 'running', waitingOn: [12] })).toBeUndefined();
+  });
+
+  it('takes the place of the runner line while the job is held', () => {
+    expect(waitingText(heldWithoutRunnerJob)).toBeUndefined();
+    expect(waitingText({ ...heldWithoutRunnerJob, waitingOn: [] })).toBe(
+      'Waiting for a runner with codex',
+    );
   });
 });
