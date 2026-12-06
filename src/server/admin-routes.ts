@@ -9,7 +9,7 @@ import type {
 import { roleRuleFields, workItemRuleFields } from '../roles/rule-fields.ts';
 import {
   BUSY,
-  type ProjectsResponse,
+  type AdminProjectsResponse,
   remoteTaken,
 } from '../team/project-types.ts';
 import { automationFields } from '../team/project-automation.ts';
@@ -80,11 +80,12 @@ function projectRoutes(
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
   routes.get('/', async (c) => {
-    const body: ProjectsResponse = await fromDatabase(async () => ({
+    const body: AdminProjectsResponse = await fromDatabase(async () => ({
       status: 'ok',
       refreshSeconds,
       secretKey,
       projects: await store.list(),
+      defaultTokens: await store.defaultTokens(),
       ...(await store.remotesNotAdded()),
     }));
     return c.json(body, body.status === 'ok' ? 200 : 503);

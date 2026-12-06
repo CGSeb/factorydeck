@@ -113,7 +113,9 @@ async function entries(db: Pick<Database, 'select'>): Promise<DefaultToken[]> {
       tokenSet,
       tokenSetAt: tokenSet ? (row?.setAt?.toISOString() ?? null) : null,
       tokenSetBy: tokenSet && row?.name != null ? { name: row.name } : null,
-      projects: counts.find((count) => count.host === host)?.projects ?? 0,
+      projects: tokenSet
+        ? (counts.find((count) => count.host === host)?.projects ?? 0)
+        : 0,
     };
   });
 }

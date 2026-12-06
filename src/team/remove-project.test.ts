@@ -21,7 +21,7 @@ import {
   subAgent,
   userPrompt,
 } from '../db/schema.ts';
-import { saveFailure } from '../git-host/store.ts';
+import { saveFailure } from '../git-host/failure-store.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { seedGitHostRows, seedSessionRows } from '../test/project-rows.ts';

@@ -1,13 +1,15 @@
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { project } from '../db/schema.ts';
+import { defaultGitHostToken, project } from '../db/schema.ts';
 import { projectNames } from '../projects/names.ts';
 import {
-  NO_SECRET_KEY,
-  gitHostOf,
-  hostOf,
-  repositoryPathOf,
-} from '../team/git-host-token.ts';
+  type StoredToken,
+  defaultTokenColumns,
+  defaultTokenOfProject,
+  effectiveToken,
+  openToken,
+} from '../team/effective-token.ts';
+import { gitHostOf, hostOf, repositoryPathOf } from '../team/git-host-token.ts';
 import {
   type GitHostKind,
   type HostCliOptions,
@@ -15,7 +17,7 @@ import {
   type SandboxTarget,
   hostCliRunner,
 } from '../team/host-cli.ts';
-import { type SecretKey, decryptToken } from '../team/token-cipher.ts';
+import type { SecretKey } from '../team/token-cipher.ts';
 import {
   CLI_TIMEOUT_MS,
   type RunCli,
@@ -30,10 +32,10 @@ import { readsInFull } from './reads-in-full.ts';
 import {
   pendingRequests,
   projectState,
-  saveFailure,
   saveRunFinished,
   saveSuccess,
 } from './store.ts';
+import { saveFailure } from './failure-store.ts';
 import {
   type CollectionFailure,
   type MissingToken,
@@ -41,7 +43,6 @@ import {
   missingTokenMessage,
 } from './types.ts';
 
-export const TOKEN_UNREADABLE = 'Token cannot be decrypted: set it again';
 export const UNKNOWN_GIT_HOST = 'Unknown git host';
 
 export interface CollectOptions {
@@ -63,12 +64,11 @@ export interface CollectResult {
 }
 
 interface TokenProject {
-  id: number;
   slug: string;
   name: string;
   remote: string;
   gitHost: GitHostKind;
-  ciphertext: string;
+  token: StoredToken;
   tokenRemovals: number;
 }
 
@@ -80,22 +80,18 @@ interface UnknownHost {
   tokenRemovals: number;
 }
 
-interface Targets {
-  collected: (TokenProject | UnknownHost)[];
-  missingTokens: MissingToken[];
+interface Target {
+  id: number;
+  slug: string;
+  name: string;
 }
 
-async function targets(db: Database): Promise<Targets> {
+type Resolved = TokenProject | UnknownHost | { missing: MissingToken };
+
+async function targets(db: Database): Promise<Target[]> {
   const [rows, names] = await Promise.all([
     db
-      .select({
-        id: project.id,
-        slug: project.slug,
-        remote: project.remote,
-        storedGitHost: project.gitHost,
-        ciphertext: project.tokenCiphertext,
-        tokenRemovals: project.tokenRemovals,
-      })
+      .select({ id: project.id, slug: project.slug })
       .from(project)
       .orderBy(asc(project.slug)),
     projectNames(db),
@@ -105,30 +101,31 @@ async function targets(db: Database): Promise<Targets> {
   );
   const rank = (slug: string): number => order.get(slug) ?? order.size;
   rows.sort((a, b) => rank(a.slug) - rank(b.slug));
-  const result: Targets = { collected: [], missingTokens: [] };
-  for (const row of rows) {
-    const { id, slug, remote, storedGitHost, ciphertext, tokenRemovals } = row;
-    const name = names.label(slug);
-    const gitHost = gitHostOf(remote, storedGitHost);
-    if (ciphertext === null) {
-      result.missingTokens.push({ project: slug, name });
-      continue;
-    }
-    if (gitHost === null) {
-      result.collected.push({ slug, name, remote, gitHost, tokenRemovals });
-      continue;
-    }
-    result.collected.push({
-      id,
-      slug,
-      name,
-      remote,
-      gitHost,
-      ciphertext,
-      tokenRemovals,
-    });
-  }
-  return result;
+  return rows.map(({ id, slug }) => ({ id, slug, name: names.label(slug) }));
+}
+
+async function resolve(
+  db: Database,
+  { id, slug, name }: Target,
+): Promise<Resolved | undefined> {
+  const [row] = await db
+    .select({
+      remote: project.remote,
+      storedGitHost: project.gitHost,
+      ciphertext: project.tokenCiphertext,
+      tokenRemovals: project.tokenRemovals,
+      ...defaultTokenColumns,
+    })
+    .from(project)
+    .leftJoin(defaultGitHostToken, defaultTokenOfProject)
+    .where(eq(project.id, id));
+  if (row === undefined) return undefined;
+  const { remote, tokenRemovals } = row;
+  const token = effectiveToken({ id, ...row });
+  if (token === undefined) return { missing: { project: slug, name } };
+  const gitHost = gitHostOf(remote, row.storedGitHost);
+  if (gitHost === null) return { slug, name, remote, gitHost, tokenRemovals };
+  return { slug, name, remote, gitHost, token, tokenRemovals };
 }
 
 async function changesOf(
@@ -171,12 +168,11 @@ type ReadFactory =
 
 async function remoteFactory(
   run: Run,
-  { id, remote, gitHost, ciphertext }: TokenProject,
+  { remote, gitHost, token: stored }: TokenProject,
 ): Promise<ReadFactory> {
-  if (run.secretKey.status !== 'ok')
-    return { ok: false, reason: NO_SECRET_KEY };
-  const token = decryptToken(run.secretKey.key, id, ciphertext);
-  if (token === undefined) return { ok: false, reason: TOKEN_UNREADABLE };
+  const opened = openToken(run.secretKey, stored);
+  if (!opened.ok) return { ok: false, reason: opened.error };
+  const { token } = opened;
   const target = {
     gitHost,
     host: hostOf(remote),
@@ -236,6 +232,12 @@ async function collectProject(
       gitHost,
       error: reason,
       tokenRemovals: target.tokenRemovals,
+      ...(target.token.source === 'default' && {
+        defaultRemovals: {
+          host: target.token.host,
+          removals: target.token.removals,
+        },
+      }),
     });
     return {
       failure: { project: target.slug, name: target.name, gitHost, reason },
@@ -268,16 +270,21 @@ export async function collect(
     now = () => new Date(),
   }: CollectOptions,
 ): Promise<CollectResult> {
-  const { collected, missingTokens } = await targets(db);
   const result: CollectResult = {
     projects: 0,
     issues: 0,
     requests: 0,
     failures: [],
-    missingTokens,
+    missingTokens: [],
   };
   const run: Run = { db, secretKey, runHostCli, readerCli };
-  for (const target of collected) {
+  for (const listed of await targets(db)) {
+    const target = await resolve(db, listed);
+    if (target === undefined) continue;
+    if ('missing' in target) {
+      result.missingTokens.push(target.missing);
+      continue;
+    }
     const outcome =
       target.gitHost === null
         ? await unknownHost(db, target)

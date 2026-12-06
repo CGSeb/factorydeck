@@ -237,6 +237,7 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          tokenSource: null,
           ...DEFAULT_AUTOMATION,
         },
         {
@@ -250,6 +251,7 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          tokenSource: null,
           ...DEFAULT_AUTOMATION,
         },
         {
@@ -263,9 +265,11 @@ describe('GET /api/admin/projects', () => {
           tokenSet: false,
           tokenSetAt: null,
           tokenSetBy: null,
+          tokenSource: null,
           ...DEFAULT_AUTOMATION,
         },
       ],
+      defaultTokens: { 'github.com': false, 'gitlab.com': false },
       pendingRemotes: [],
       noRemote: null,
     });
@@ -281,6 +285,7 @@ describe('GET /api/admin/projects', () => {
       refreshSeconds: 10,
       secretKey: false,
       projects: [],
+      defaultTokens: { 'github.com': false, 'gitlab.com': false },
       pendingRemotes: [],
       noRemote: null,
     });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultGitHostToken } from '../db/schema.ts';
 import { BUG, dispatchTest, minutes } from '../test/dispatch.ts';
 import { REMOTE_CHANGED } from './job-types.ts';
 import { dispatchAll, dispatchProject } from './dispatch.ts';
@@ -133,6 +134,28 @@ describe('the projects an automatic dispatch skips', () => {
     expect(await dispatch()).toEqual([]);
     await t.setProject({ tokenCiphertext: 'stored-token-ciphertext' });
     expect(await dispatch()).toEqual([1]);
+  });
+
+  it('dispatches a github.com project without its own token while the default token of github.com is stored', async () => {
+    await t.issue(1);
+    await t.setProject({ tokenCiphertext: null });
+    await t.db
+      .insert(defaultGitHostToken)
+      .values({ host: 'gitlab.com', tokenCiphertext: 'stored-default' });
+    expect(await dispatch()).toEqual([]);
+    await t.db
+      .insert(defaultGitHostToken)
+      .values({ host: 'github.com', tokenCiphertext: 'stored-default' });
+    expect(await dispatch()).toEqual([1]);
+  });
+
+  it('skips a project whose default token was removed', async () => {
+    await t.issue(1);
+    await t.setProject({ tokenCiphertext: null });
+    await t.db
+      .insert(defaultGitHostToken)
+      .values({ host: 'github.com', tokenCiphertext: null, removals: 1 });
+    expect(await dispatch()).toEqual([]);
   });
 
   it('skips a project never collected successfully', async () => {

@@ -1,7 +1,12 @@
-import { and, count, eq, ne, sql } from 'drizzle-orm';
+import { and, count, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import type { FieldError } from '../auth/types.ts';
 import type { Database } from '../db/client.ts';
-import { account, project, projectSession } from '../db/schema.ts';
+import {
+  account,
+  defaultGitHostToken,
+  project,
+  projectSession,
+} from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import {
   type AutomationContext,
@@ -14,7 +19,7 @@ import {
 import {
   type AddProjectResult,
   type AutomationSettings,
-  type ListedProject,
+  type DefaultTokensSet,
   type NewProject,
   type ProjectChangeFields,
   type ProjectChanges,
@@ -22,6 +27,7 @@ import {
   type ProjectFields,
   type RemoveProjectResult,
   type RemotesNotAdded,
+  type SourcedProject,
   type TeamProject,
   type UpdateProjectResult,
   NAME_LENGTH_ERROR,
@@ -34,6 +40,7 @@ import {
   insertDefaultWorkItemRules,
 } from '../roles/project-rules.ts';
 import { cancelForRemoteChange } from '../runners/jobs.ts';
+import { defaultTokenOfProject, effectiveToken } from './effective-token.ts';
 import { gitHostOf, hostOf } from './git-host-token.ts';
 import { remotesNotAdded } from './pending-remotes.ts';
 import { byProjectOrder } from './project-order.ts';
@@ -43,7 +50,8 @@ import { PROJECT_LOCK, removeProject } from './remove-project.ts';
 export const MAX_NAME_LENGTH = 80;
 
 export interface ProjectStore {
-  list: () => Promise<ListedProject[]>;
+  list: () => Promise<SourcedProject[]>;
+  defaultTokens: () => Promise<DefaultTokensSet>;
   remotesNotAdded: () => Promise<RemotesNotAdded>;
   add: (fields: NewProject, by: number) => Promise<AddProjectResult>;
   update: (id: number, changes: ProjectChanges) => Promise<UpdateProjectResult>;
@@ -146,14 +154,22 @@ async function sessionCounts(
 interface ProjectRow {
   row: typeof project.$inferSelect;
   setBy: string | null;
+  defaultCiphertext: string | null;
 }
 
 function listedOf(
-  { row, setBy }: ProjectRow,
+  { row, setBy, defaultCiphertext }: ProjectRow,
   counts: Map<string, number>,
   context: AutomationContext,
-): ListedProject {
+): SourcedProject {
   const tokenSet = row.tokenCiphertext !== null;
+  const effective = effectiveToken({
+    id: row.id,
+    remote: row.remote,
+    ciphertext: row.tokenCiphertext,
+    defaultCiphertext,
+    defaultRemovals: null,
+  });
   return {
     ...rowOf(row),
     sessions: counts.get(row.slug) ?? 0,
@@ -161,6 +177,7 @@ function listedOf(
     tokenSet,
     tokenSetAt: tokenSet ? (row.tokenSetAt?.toISOString() ?? null) : null,
     tokenSetBy: tokenSet && setBy !== null ? { name: setBy } : null,
+    tokenSource: effective?.source ?? null,
     automation: automationOf(row, context),
     milestones: milestonesOf(row.remote, context),
   };
@@ -170,7 +187,7 @@ async function listedRows(
   db: Database | Transaction,
   rows: readonly ProjectRow[],
   at: Date,
-): Promise<ListedProject[]> {
+): Promise<SourcedProject[]> {
   const counts = await sessionCounts(db);
   const remotes = rows.map(({ row }) => row.remote);
   const context = await automationContext(db, remotes, at);
@@ -179,9 +196,14 @@ async function listedRows(
 
 function projectRows(db: Database | Transaction) {
   return db
-    .select({ row: project, setBy: account.name })
+    .select({
+      row: project,
+      setBy: account.name,
+      defaultCiphertext: defaultGitHostToken.tokenCiphertext,
+    })
     .from(project)
-    .leftJoin(account, eq(account.id, project.tokenSetBy));
+    .leftJoin(account, eq(account.id, project.tokenSetBy))
+    .leftJoin(defaultGitHostToken, defaultTokenOfProject);
 }
 
 function hostChanges(
@@ -234,6 +256,18 @@ async function updateProject(
   return { status: 'updated', project: listed };
 }
 
+async function defaultTokensSet(db: Database): Promise<DefaultTokensSet> {
+  const rows = await db
+    .select({ host: defaultGitHostToken.host })
+    .from(defaultGitHostToken)
+    .where(isNotNull(defaultGitHostToken.tokenCiphertext));
+  const stored = new Set(rows.map((row) => row.host));
+  return {
+    'github.com': stored.has('github.com'),
+    'gitlab.com': stored.has('gitlab.com'),
+  };
+}
+
 export function projectStore(
   db: Database,
   now: () => Date = () => new Date(),
@@ -242,6 +276,7 @@ export function projectStore(
   return {
     list: async () =>
       (await listedRows(db, await projectRows(db), now())).sort(byProjectOrder),
+    defaultTokens: () => defaultTokensSet(db),
     automation: (id) => storedAutomation(db, id, now()),
     saveAutomation: (id, settings) =>
       db.transaction((tx) => saveAutomation(tx, id, settings, now())),
