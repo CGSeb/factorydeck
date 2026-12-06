@@ -30,6 +30,11 @@ import {
 } from './frictions-api.ts';
 import { occurrencesLoader, outputLoader } from './occurrences-api.ts';
 import { collectionLoader, collectionRefresher } from './git-host-api.ts';
+import {
+  defaultTokenRemover,
+  defaultTokenSaver,
+  defaultTokensLoader,
+} from './default-tokens-api.ts';
 import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
 import {
@@ -149,6 +154,9 @@ const saveWorkItemRules = workItemRulesSaver(gate.fetch);
 const saveToken = tokenSaver(gate.fetch);
 const saveAutomation = automationSaver(gate.fetch);
 const removeToken = tokenRemover(gate.fetch);
+const loadDefaultTokens = defaultTokensLoader(gate.fetch);
+const saveDefaultToken = defaultTokenSaver(gate.fetch);
+const removeDefaultToken = defaultTokenRemover(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
 const loadJobs = jobsLoader(gate.fetch);
@@ -232,6 +240,9 @@ if (root) {
       saveWorkItemRules={saveWorkItemRules}
       saveToken={saveToken}
       removeToken={removeToken}
+      loadDefaultTokens={loadDefaultTokens}
+      saveDefaultToken={saveDefaultToken}
+      removeDefaultToken={removeDefaultToken}
       saveAutomation={saveAutomation}
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
