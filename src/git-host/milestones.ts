@@ -19,8 +19,21 @@ function compareAt(a: { at: string }, b: { at: string }): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+function openAtMerge(
+  episode: NeedsSpecMilestone,
+  removedAt: string,
+  mergedAt: number | null,
+): boolean {
+  return (
+    mergedAt !== null &&
+    Date.parse(episode.at) <= mergedAt &&
+    Date.parse(removedAt) > mergedAt
+  );
+}
+
 export function needsSpecEpisodes(
   changes: readonly LabelChange[],
+  mergedAt: number | null = null,
 ): NeedsSpecMilestone[] {
   const episodes: NeedsSpecMilestone[] = [];
   let open: NeedsSpecMilestone | null = null;
@@ -30,7 +43,7 @@ export function needsSpecEpisodes(
         open = { kind: 'needs-spec', at: change.at, removedAt: null };
         episodes.push(open);
       }
-    } else if (open !== null) {
+    } else if (open !== null && !openAtMerge(open, change.at, mergedAt)) {
       open.removedAt = change.at;
       open = null;
     }
@@ -42,6 +55,7 @@ export function issueMilestones(
   requests: readonly MilestoneRequest[],
   needsSpec: readonly LabelChange[],
   autoMerge: boolean | null,
+  mergedAt: number | null = null,
 ): IssueMilestone[] {
   const reports = requests.flatMap((request) =>
     request.reports.map((report): IssueMilestone => {
@@ -57,7 +71,9 @@ export function issueMilestones(
       };
     }),
   );
-  return [...reports, ...needsSpecEpisodes(needsSpec)].sort(compareAt);
+  return [...reports, ...needsSpecEpisodes(needsSpec, mergedAt)].sort(
+    compareAt,
+  );
 }
 
 export function milestonesSince(

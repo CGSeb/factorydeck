@@ -252,6 +252,7 @@ describe('collect', () => {
       requests: 0,
       failures: [],
       missingTokens: [{ project: app, name: 'app' }],
+      flowLabelFailures: [],
     });
     expect(await db.select().from(gitHostIssue)).toEqual([]);
     expect((await collectionStatus(db)).collectedAt).not.toBeNull();

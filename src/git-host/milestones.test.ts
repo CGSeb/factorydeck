@@ -46,6 +46,56 @@ describe('needs-spec episodes', () => {
       { kind: 'needs-spec', at: '2026-03-02T10:00:00Z', removedAt: null },
     ]);
   });
+
+  it('keeps an episode open at the merge open when its removal comes after the merge', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-01T10:00:00Z' },
+          { added: false, at: '2026-03-02T10:00:00Z' },
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-06T10:00:00Z' },
+          { added: true, at: '2026-03-07T10:00:00Z' },
+          { added: false, at: '2026-03-08T10:00:00Z' },
+        ],
+        merge,
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-01T10:00:00Z',
+        removedAt: '2026-03-02T10:00:00Z',
+      },
+      { kind: 'needs-spec', at: '2026-03-04T10:00:00Z', removedAt: null },
+    ]);
+  });
+
+  it('keeps a removal at the merge time, and the removal of an episode added after the merge', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-05T10:00:00Z' },
+          { added: true, at: '2026-03-06T10:00:00Z' },
+          { added: false, at: '2026-03-07T10:00:00Z' },
+        ],
+        merge,
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-05T10:00:00Z',
+      },
+      {
+        kind: 'needs-spec',
+        at: '2026-03-06T10:00:00Z',
+        removedAt: '2026-03-07T10:00:00Z',
+      },
+    ]);
+  });
 });
 
 describe('issue milestones', () => {

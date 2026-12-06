@@ -10,7 +10,7 @@ import { hasEffectiveToken } from '../team/effective-token.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { issueMilestones } from './milestones.ts';
-import { type StageLabels, issueOutcome } from './outcome.ts';
+import { type StageLabels, issueOutcome, mergedRequest } from './outcome.ts';
 import {
   type RequestRow,
   outcomeRequest,
@@ -207,8 +207,20 @@ export async function issueDetail(
     labels: sortedLabels(issue.labels),
     requests: requests.map(closingRequest),
     outcome: outcomeOf(issue, requests, state),
-    milestones: issueMilestones(requests, issue.needsSpec, state.autoMerge),
+    milestones: issueMilestones(
+      requests,
+      issue.needsSpec,
+      state.autoMerge,
+      mergeTimeOf(requests),
+    ),
   };
+}
+
+function mergeTimeOf(requests: readonly RequestRow[]): number | null {
+  const merged = mergedRequest(requests.map(outcomeRequest));
+  return merged === undefined
+    ? null
+    : Date.parse(merged.mergedAt ?? merged.updatedAt);
 }
 
 async function missingTokens(

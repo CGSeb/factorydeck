@@ -5,6 +5,7 @@ import type { StageLabels } from './outcome.ts';
 
 export interface ProjectOutcomeSettings {
   labels: StageLabels;
+  specLabel: string | null;
   autoMerge: boolean | null;
   bugLabel: string | null;
   agent: string;
@@ -46,6 +47,7 @@ export function outcomeSettingsOf(
   const labels = stageLabels(settings);
   return {
     labels,
+    specLabel: settings.text('issues.labels.spec') ?? null,
     autoMerge: settings.flag('build.auto_merge') ?? null,
     bugLabel: bugLabelOf(settings.text('bugs.label'), [
       settings.text('issues.labels.spec'),

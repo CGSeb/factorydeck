@@ -73,7 +73,8 @@ function startCollection(
 ): CollectLoop {
   return startCollectLoop({
     run: thenDispatch(async () => {
-      await collect(db, { secretKey: key });
+      const result = await collect(db, { secretKey: key });
+      for (const line of result.flowLabelFailures) console.error(line);
     }, collected),
     intervalMs: intervalMinutes * 60_000,
     onError: (error) => {

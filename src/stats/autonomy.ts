@@ -84,11 +84,13 @@ export function issueFacts(
   },
 ): IssueFacts {
   const { stage } = outcomeOf(issue, requests, state);
-  const episodes = needsSpecEpisodes(issue.needsSpec).map((episode) => ({
-    at: time(episode.at),
-    removedAt: episode.removedAt === null ? null : time(episode.removedAt),
-  }));
   const mergedAt = MERGED_STAGES.has(stage) ? mergeTime(requests) : null;
+  const episodes = needsSpecEpisodes(issue.needsSpec, mergedAt).map(
+    (episode) => ({
+      at: time(episode.at),
+      removedAt: episode.removedAt === null ? null : time(episode.removedAt),
+    }),
+  );
   const open = issue.state !== 'closed';
   const reports = storedReports(requests);
   const closedAt =

@@ -14,6 +14,7 @@ try {
   console.log(summary);
   for (const line of missingTokenLines(result)) console.log(line);
   for (const line of failures) console.error(line);
+  for (const line of result.flowLabelFailures) console.error(line);
   if (result.failures.length > 0) process.exitCode = 1;
 } finally {
   await close();

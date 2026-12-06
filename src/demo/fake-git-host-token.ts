@@ -15,10 +15,13 @@ import {
 } from './fake-git-host.ts';
 import {
   CLI_OF,
+  type HostCliFailure,
   type HostCliResult,
   type RunHostCli,
   type SandboxTarget,
+  httpStatus,
 } from '../team/host-cli.ts';
+import type { IssueCli, IssueCliResult } from '../git-host/issue-cli.ts';
 import { type RunCli, firstLine, withHostname } from '../git-host/command.ts';
 import { fakeCliAnswer } from './fake-git-host-answer.ts';
 
@@ -91,6 +94,48 @@ export function fakeReaderCli(target: SandboxTarget): RunCli {
   };
 }
 
+function refusal(stderr: string): IssueCliResult {
+  const status = httpStatus(stderr);
+  const failures: Record<number, HostCliFailure> = {
+    401: 'unauthorized',
+    403: 'forbidden',
+    404: 'not-found',
+  };
+  return {
+    ok: false,
+    failure:
+      (status === undefined ? undefined : failures[status]) ?? 'unreachable',
+    status,
+    message: firstLine(stderr),
+  };
+}
+
+export function fakeIssueCli(target: SandboxTarget): IssueCli {
+  return async (args) => {
+    const data = await fakeData(target.token);
+    if (data === undefined) return refusal('Bad credentials (HTTP 401)');
+    const given = withHostname(args, target.host);
+    if (data.log !== undefined) {
+      await appendFile(
+        data.log,
+        `${JSON.stringify({ args: given, cwd: tmpdir(), factory: false, token: target.token })}\n`,
+      );
+    }
+    const answer = fakeCliAnswer(data, dirname(dirname(target.token)), given);
+    if ('hang' in answer) {
+      return {
+        ok: false,
+        failure: 'unreachable',
+        status: undefined,
+        message: '',
+        timedOut: true,
+      };
+    }
+    if (answer.code !== 0) return refusal(answer.stderr);
+    return { ok: true, value: JSON.parse(answer.stdout) as unknown };
+  };
+}
+
 /**
  * Collection options that answer every git host call in this process, logging each call like the
  * spawned fake CLI does. Every test uses it, except those of what only a real process shows (a missing
@@ -101,11 +146,13 @@ export function fakeCollectionInProcess(): {
   secretKey: ReturnType<typeof secretKey>;
   runHostCli: RunHostCli;
   readerCli: (target: SandboxTarget) => RunCli;
+  issueCli: (target: SandboxTarget) => IssueCli;
 } {
   return {
     secretKey: secretKey(FAKE_SECRET_KEY),
     runHostCli: fakeHostCli,
     readerCli: fakeReaderCli,
+    issueCli: fakeIssueCli,
   };
 }
 

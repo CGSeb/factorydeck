@@ -1,7 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { defaultGitHostToken, project } from '../db/schema.ts';
-import { projectNames } from '../projects/names.ts';
 import {
   type StoredToken,
   defaultTokenColumns,
@@ -24,8 +23,11 @@ import {
   cliRunner,
   firstLine,
 } from './command.ts';
+import { type Target, targets } from './collect-targets.ts';
+import { cleanAfterCollection } from './flow-label-cleanup.ts';
 import { githubReader } from './github.ts';
 import { gitlabReader } from './gitlab.ts';
+import { type IssueCliFactory, issueCli } from './issue-cli.ts';
 import type { Changes, GitHostReader } from './parse.ts';
 import { type RemoteFactory, readRemoteFactory } from './remote-factory.ts';
 import { readsInFull } from './reads-in-full.ts';
@@ -51,6 +53,7 @@ export interface CollectOptions {
   runHostCli?: RunHostCli;
   /** Runs the CLI calls that read one project's issues and requests; spawns the host CLI by default. */
   readerCli?: (target: SandboxTarget) => RunCli;
+  issueCli?: IssueCliFactory;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -61,6 +64,7 @@ export interface CollectResult {
   requests: number;
   failures: CollectionFailure[];
   missingTokens: MissingToken[];
+  flowLabelFailures: string[];
 }
 
 interface TokenProject {
@@ -80,29 +84,7 @@ interface UnknownHost {
   tokenRemovals: number;
 }
 
-interface Target {
-  id: number;
-  slug: string;
-  name: string;
-}
-
 type Resolved = TokenProject | UnknownHost | { missing: MissingToken };
-
-async function targets(db: Database): Promise<Target[]> {
-  const [rows, names] = await Promise.all([
-    db
-      .select({ id: project.id, slug: project.slug })
-      .from(project)
-      .orderBy(asc(project.slug)),
-    projectNames(db),
-  ]);
-  const order = new Map(
-    names.options().map((option, index) => [option.project, index]),
-  );
-  const rank = (slug: string): number => order.get(slug) ?? order.size;
-  rows.sort((a, b) => rank(a.slug) - rank(b.slug));
-  return rows.map(({ id, slug }) => ({ id, slug, name: names.label(slug) }));
-}
 
 async function resolve(
   db: Database,
@@ -146,7 +128,9 @@ async function changesOf(
   };
 }
 
-type Outcome = { changes: Changes } | { failure: CollectionFailure };
+type Outcome =
+  | { changes: Changes; flowLabelFailures: string[] }
+  | { failure: CollectionFailure };
 
 function reasonOf(error: unknown): string {
   return (
@@ -160,6 +144,7 @@ interface Run {
   secretKey: SecretKey;
   runHostCli: RunHostCli;
   readerCli: (target: SandboxTarget) => RunCli;
+  issueCli: IssueCliFactory;
 }
 
 type ReadFactory =
@@ -225,7 +210,13 @@ async function collectProject(
       blockers,
       settings: read.factory.settings,
     });
-    return { changes };
+    const flowLabelFailures = await cleanAfterCollection(
+      db,
+      run.issueCli,
+      target,
+      { token: read.token, settings: read.factory.settings },
+    );
+    return { changes, flowLabelFailures };
   } catch (error) {
     const reason = reasonOf(error);
     await saveFailure(db, target.remote, {
@@ -267,6 +258,7 @@ export async function collect(
     runHostCli = hostCliRunner(hostCli),
     timeoutMs = CLI_TIMEOUT_MS,
     readerCli = (target) => cliRunner(target, { ...hostCli, timeoutMs }),
+    issueCli: cliOf = (target) => issueCli(target, { ...hostCli, timeoutMs }),
     now = () => new Date(),
   }: CollectOptions,
 ): Promise<CollectResult> {
@@ -276,8 +268,9 @@ export async function collect(
     requests: 0,
     failures: [],
     missingTokens: [],
+    flowLabelFailures: [],
   };
-  const run: Run = { db, secretKey, runHostCli, readerCli };
+  const run: Run = { db, secretKey, runHostCli, readerCli, issueCli: cliOf };
   for (const listed of await targets(db)) {
     const target = await resolve(db, listed);
     if (target === undefined) continue;
@@ -293,6 +286,7 @@ export async function collect(
       result.failures.push(outcome.failure);
       continue;
     }
+    result.flowLabelFailures.push(...outcome.flowLabelFailures);
     result.projects += 1;
     result.issues += outcome.changes.issues.length;
     result.requests += outcome.changes.requests.length;
