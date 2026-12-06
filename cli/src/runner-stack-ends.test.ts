@@ -28,6 +28,7 @@ import {
   project,
   runOnce,
   script,
+  stacksRecorded,
   waitReal,
 } from './test/stack-fixtures.ts';
 import { commitFiles } from './test/remote-fixtures.ts';
@@ -202,6 +203,7 @@ describe('factorydeck runner start: a test stack and its run end', () => {
     expect(ran.stderr).toContain(
       '#12 widgets (build): could not remove the test stack: Error: daemon gone',
     );
+    expect(await stacksRecorded(t)).toEqual(['fd-run-41']);
   });
 
   it('gives two runs at once a stack each', async () => {

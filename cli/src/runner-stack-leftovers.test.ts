@@ -12,11 +12,19 @@ import {
 } from './test/job-fixtures.ts';
 import { KILL_AFTER_MS } from './runner/process-group.ts';
 import { CLAIM } from './test/runner-fixtures.ts';
-import { dockerCalls, hang, script, waitReal } from './test/stack-fixtures.ts';
+import {
+  dockerCalls,
+  hang,
+  recordStacks,
+  script,
+  stacksRecorded,
+  waitReal,
+} from './test/stack-fixtures.ts';
 
 const t = jobTest();
 
 async function leftover(): Promise<void> {
+  await recordStacks(t, 'fd-run-3');
   await writeFile(
     path.join(t.fake, 'ls.json'),
     JSON.stringify([{ Name: 'fd-run-3', Status: 'exited(2)' }]),
@@ -24,16 +32,18 @@ async function leftover(): Promise<void> {
 }
 
 describe('factorydeck runner start: test stacks left by an earlier runner', () => {
-  it('removes every fd-run project it does not hold before its first claim', async () => {
+  it('removes every fd-run project it recorded and does not hold before its first claim', async () => {
     await writeFile(
       path.join(t.fake, 'ls.json'),
       JSON.stringify([
         { Name: 'fd-run-3', Status: 'exited(2)' },
         { Name: 'shop', Status: 'running(1)' },
         { Name: 'fd-run-x', Status: 'running(1)' },
+        { Name: 'fd-run-7', Status: 'running(2)' },
         { Name: 'fd-run-41', Status: 'running(2)' },
       ]),
     );
+    await recordStacks(t, 'fd-run-3', 'fd-run-41');
     await script(t, 'down.sh', 'wait_for down-gate');
     void start(t);
     await until(async () =>
@@ -49,13 +59,51 @@ describe('factorydeck runner start: test stacks left by an earlier runner', () =
       'compose -p fd-run-3 down -v --remove-orphans',
       'compose -p fd-run-41 down -v --remove-orphans',
     ]);
+    expect(await stacksRecorded(t)).toEqual([]);
+  });
+
+  it('leaves the stacks of other runners on the same daemon', async () => {
+    await writeFile(
+      path.join(t.fake, 'ls.json'),
+      JSON.stringify([
+        { Name: 'fd-run-48', Status: 'running(2)' },
+        { Name: 'fd-run-49', Status: 'running(2)' },
+      ]),
+    );
+    void start(t);
+    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
+    const log = await readFile(path.join(t.fake, 'docker.log'), 'utf8').catch(
+      () => '',
+    );
+    expect(log).toBe('');
+    const ran = await stop(t);
+    expect(ran.stderr.join('\n')).not.toContain('Could not list');
+  });
+
+  it('forgets a recorded stack the daemon no longer lists', async () => {
+    await recordStacks(t, 'fd-run-3', 'fd-run-5');
+    await writeFile(
+      path.join(t.fake, 'ls.json'),
+      JSON.stringify([{ Name: 'fd-run-5', Status: 'exited(1)' }]),
+    );
+    void start(t);
+    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
+    expect(await dockerCalls(t)).toEqual([
+      'compose -p fd-run-5 down -v --remove-orphans',
+    ]);
+    expect(await stacksRecorded(t)).toEqual([]);
+  });
+
+  it('keeps the record of a stack it could not remove', async () => {
+    await leftover();
+    await script(t, 'down.sh', 'exit 1');
+    void start(t);
+    await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
+    expect(await stacksRecorded(t)).toEqual(['fd-run-3']);
   });
 
   it('removes none with DOCKER_HOST set', async () => {
-    await writeFile(
-      path.join(t.fake, 'ls.json'),
-      JSON.stringify([{ Name: 'fd-run-3', Status: 'exited(2)' }]),
-    );
+    await leftover();
     t.context.env = { ...t.context.env, DOCKER_HOST: 'tcp://127.0.0.1:2375' };
     void start(t);
     await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
@@ -68,10 +116,7 @@ describe('factorydeck runner start: test stacks left by an earlier runner', () =
   });
 
   it('removes them with an empty DOCKER_HOST, as without one', async () => {
-    await writeFile(
-      path.join(t.fake, 'ls.json'),
-      JSON.stringify([{ Name: 'fd-run-3', Status: 'exited(2)' }]),
-    );
+    await leftover();
     t.context.env = { ...t.context.env, DOCKER_HOST: '' };
     void start(t);
     await until(() => expect(routesOf(t, CLAIM).length).toBeGreaterThan(0));
@@ -151,6 +196,7 @@ describe('factorydeck runner start: test stacks it could not list', () => {
   ])(
     'prints a docker compose ls %s once, then claims',
     async (_case, body, reason) => {
+      await recordStacks(t, 'fd-run-3');
       await script(t, 'ls.sh', body);
       void start(t);
       expect(await listLines()).toEqual([
@@ -161,6 +207,7 @@ describe('factorydeck runner start: test stacks it could not list', () => {
   );
 
   it('prints a docker compose ls still running after 30 seconds, then claims', async () => {
+    await recordStacks(t, 'fd-run-3');
     await hang(t, LS);
     void start(t);
     await until(async () =>
@@ -185,6 +232,7 @@ describe('factorydeck runner start: test stacks it could not list', () => {
   });
 
   it('prints a runner without a docker command, then claims', async () => {
+    await recordStacks(t, 'fd-run-3');
     await rm(path.join(t.bin, 'docker'));
     t.context.env = { ...t.context.env, PATH: t.bin };
     void start(t);
@@ -193,7 +241,15 @@ describe('factorydeck runner start: test stacks it could not list', () => {
     ]);
   });
 
+  it('runs no docker command without a recorded stack', async () => {
+    await rm(path.join(t.bin, 'docker'));
+    t.context.env = { ...t.context.env, PATH: t.bin };
+    void start(t);
+    expect(await listLines()).toEqual([]);
+  });
+
   it('prints nothing for an empty list', async () => {
+    await recordStacks(t, 'fd-run-3');
     void start(t);
     expect(await listLines()).toEqual([]);
   });
@@ -208,6 +264,7 @@ describe('factorydeck runner start: a stop during the removal of test stacks lef
         { Name: 'fd-run-5', Status: 'exited(1)' },
       ]),
     );
+    await recordStacks(t, 'fd-run-3', 'fd-run-5');
     await script(t, 'down.sh', 'wait_for down-gate');
     void start(t);
     await until(async () =>

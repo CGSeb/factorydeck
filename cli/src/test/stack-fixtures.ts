@@ -1,4 +1,4 @@
-import { access, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   type JobTest,
@@ -11,6 +11,8 @@ import {
 } from './job-fixtures.ts';
 import type { KindRun } from './job-kind-fixtures.ts';
 import { commitFiles } from './remote-fixtures.ts';
+import { cliHome } from '../home.ts';
+import { recordedStacks, stackRecords } from '../runner/stack-records.ts';
 
 export const UP = 'compose -p fd-run-41 -f compose.test.yaml up -d --wait';
 export const DOWN = 'compose -p fd-run-41 down -v --remove-orphans';
@@ -99,4 +101,21 @@ export async function runOnce(
   acceptRuns(t);
   void start(t);
   return completed(t);
+}
+
+function recordsOf(t: JobTest): string {
+  return stackRecords(cliHome(t.context), t.server.origin);
+}
+
+export async function recordStacks(
+  t: JobTest,
+  ...names: string[]
+): Promise<void> {
+  const folder = recordsOf(t);
+  await mkdir(folder, { recursive: true });
+  for (const name of names) await writeFile(path.join(folder, name), '');
+}
+
+export function stacksRecorded(t: JobTest): Promise<string[]> {
+  return recordedStacks(recordsOf(t));
 }
