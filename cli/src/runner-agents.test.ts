@@ -104,6 +104,28 @@ describe('the agents of a runner', () => {
     ).toEqual(['claude-code', 'codex']);
   });
 
+  it('finds opencode from an executable opencode on the PATH, after codex', async () => {
+    const bin = await folder('bin');
+    await program(bin, 0o755, 'opencode');
+    expect(await findAgents(bin, root)).toEqual(['opencode']);
+    await program(await folder('other'), 0o755, 'codex');
+    expect(
+      await findAgents(
+        [bin, path.join(root, 'other')].join(path.delimiter),
+        root,
+      ),
+    ).toEqual(['codex', 'opencode']);
+    await program(await folder('third'), 0o755);
+    expect(
+      await findAgents(
+        [path.join(root, 'third'), bin, path.join(root, 'other')].join(
+          path.delimiter,
+        ),
+        root,
+      ),
+    ).toEqual(['claude-code', 'codex', 'opencode']);
+  });
+
   it('reports only the agents it has an adapter for', async () => {
     const bin = await folder('bin');
     for (const name of ['gemini', 'cursor-agent', 'copilot']) {

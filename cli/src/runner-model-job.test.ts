@@ -70,6 +70,44 @@ describe('factorydeck runner start: the model and effort of a job', () => {
     ]);
   });
 
+  it('runs OpenCode with the effort appended to the model after a #', async () => {
+    expect(
+      await argsOf(
+        { ...RUN, agent: 'opencode', model: 'lmstudio/qwen3', effort: 'high' },
+        'opencode',
+      ),
+    ).toEqual([
+      'run',
+      '--auto',
+      '--format',
+      'json',
+      '--model',
+      'lmstudio/qwen3#high',
+    ]);
+  });
+
+  it('runs OpenCode with the model alone when the claim has no effort', async () => {
+    expect(
+      await argsOf(
+        { ...RUN, agent: 'opencode', model: 'lmstudio/qwen3', effort: null },
+        'opencode',
+      ),
+    ).toEqual([
+      'run',
+      '--auto',
+      '--format',
+      'json',
+      '--model',
+      'lmstudio/qwen3',
+    ]);
+  });
+
+  it('runs OpenCode with no --model when the claim has no model', async () => {
+    expect(
+      await argsOf({ ...RUN, agent: 'opencode', effort: 'high' }, 'opencode'),
+    ).toEqual(['run', '--auto', '--format', 'json']);
+  });
+
   it('runs the agent with its own default for a claim with no such fields', async () => {
     expect(await argsOf(RUN)).toEqual(CLAUDE);
   });

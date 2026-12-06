@@ -249,6 +249,7 @@ describe('factorydeck runner start: a Codex job', () => {
   });
 
   it('reports codex in its heartbeat and claims codex jobs', async () => {
+    t.context.env = { ...t.context.env, PATH: t.bin };
     await codexJob('exit 0');
     await completed(t);
     const beat = routesOf(t, BEAT)[0]?.body as { agents: string[] };

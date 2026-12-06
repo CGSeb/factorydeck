@@ -9,7 +9,7 @@ export const LABEL_INVALID =
   '--label must start with a letter or digit, then letters, digits, ., _ or -, at most 40';
 export const LABELS_TOO_MANY = `--label can be given at most ${MAX_LABELS} times`;
 export const NO_AGENT = 'none';
-export const AGENTS = ['claude-code', 'codex'] as const;
+export const AGENTS = ['claude-code', 'codex', 'opencode'] as const;
 export const AGENT_INVALID = `--agent must be ${AGENTS.join(', ')} or ${NO_AGENT}`;
 export const AGENT_NONE_ALONE = `--agent ${NO_AGENT} cannot be given with another agent`;
 

@@ -110,6 +110,7 @@ describe('the runner start script', () => {
       'No git host token: jobs cannot clone or push.',
       'Claude Code: no login, left out.',
       'Codex: no login, left out.',
+      'OpenCode: not on the PATH, left out.',
       'Runner box-1: none · git host none · skills none',
       '',
     ]);

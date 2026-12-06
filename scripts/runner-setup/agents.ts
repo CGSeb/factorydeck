@@ -1,4 +1,5 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   NETWORK_TIMEOUT_MS,
@@ -9,7 +10,7 @@ import {
 import type { SetupState } from './state.ts';
 
 export interface Agent {
-  id: 'claude-code' | 'codex';
+  id: 'claude-code' | 'codex' | 'opencode';
   name: string;
   program: string;
 }
@@ -20,6 +21,11 @@ export const CLAUDE_CODE: Agent = {
   program: 'claude',
 };
 export const CODEX: Agent = { id: 'codex', name: 'Codex', program: 'codex' };
+export const OPENCODE: Agent = {
+  id: 'opencode',
+  name: 'OpenCode',
+  program: 'opencode',
+};
 
 async function nonEmptyFile(file: string): Promise<boolean> {
   try {
@@ -89,18 +95,39 @@ async function codexUsable(
   return nonEmptyFile(path.join(codexHome(context), 'auth.json'));
 }
 
+async function executable(file: string): Promise<boolean> {
+  try {
+    if (!(await stat(file)).isFile()) return false;
+    await access(file, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function opencodeUsable(context: SetupContext): Promise<boolean> {
+  const folders = (context.env['PATH'] ?? '')
+    .split(path.delimiter)
+    .filter((folder) => folder !== '');
+  for (const folder of folders) {
+    if (await executable(path.resolve(folder, OPENCODE.program))) return true;
+  }
+  return false;
+}
+
 export async function usableAgents(
   context: SetupContext,
   state: SetupState,
 ): Promise<Agent[]> {
   const found: Agent[] = [];
-  const checks: [Agent, () => Promise<boolean>][] = [
-    [CLAUDE_CODE, () => claudeUsable(context)],
-    [CODEX, () => codexUsable(context, state)],
+  const checks: [Agent, string, () => Promise<boolean>][] = [
+    [CLAUDE_CODE, 'no login', () => claudeUsable(context)],
+    [CODEX, 'no login', () => codexUsable(context, state)],
+    [OPENCODE, 'not on the PATH', () => opencodeUsable(context)],
   ];
-  for (const [agent, usable] of checks) {
+  for (const [agent, reason, usable] of checks) {
     if (await usable()) found.push(agent);
-    else context.out(`${agent.name}: no login, left out.`);
+    else context.out(`${agent.name}: ${reason}, left out.`);
   }
   return found;
 }

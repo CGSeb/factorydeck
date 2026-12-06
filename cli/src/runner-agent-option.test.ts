@@ -14,7 +14,7 @@ import {
 
 const t = runnerTest();
 
-const AGENT_INVALID = '--agent must be claude-code, codex or none';
+const AGENT_INVALID = '--agent must be claude-code, codex, opencode or none';
 
 async function claudeOnPath(): Promise<void> {
   const bin = path.join(t.context.home, 'bin');

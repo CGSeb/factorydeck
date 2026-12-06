@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { withMultiAgent } from './runner-setup/agents.ts';
@@ -19,6 +19,14 @@ async function storedFile(...parts: string[]): Promise<void> {
   await writeFile(file, '{"stored":true}');
 }
 
+async function opencodeOnPath(): Promise<void> {
+  const bin = path.join(t.home, 'bin');
+  await mkdir(bin, { recursive: true });
+  await writeFile(path.join(bin, 'opencode'), '#!/bin/sh\n');
+  await chmod(path.join(bin, 'opencode'), 0o755);
+  t.env['PATH'] = bin;
+}
+
 describe('the runner setup: agents', () => {
   it('leaves out each agent with no login, and the runner connects with none', async () => {
     expect((await plan()).slice(1)).toEqual(['--agent', 'none']);
@@ -26,9 +34,33 @@ describe('the runner setup: agents', () => {
       'No git host token: jobs cannot clone or push.',
       'Claude Code: no login, left out.',
       'Codex: no login, left out.',
+      'OpenCode: not on the PATH, left out.',
       'Runner container-1: none · git host none · skills none',
     ]);
     expect(t.calls).toEqual(['factorydeck hooks install']);
+  });
+
+  it('offers OpenCode whenever its program is on the PATH, with no login and no skills', async () => {
+    await opencodeOnPath();
+    expect((await plan()).slice(1)).toEqual(['--agent', 'opencode']);
+    expect(t.calls).toEqual(['factorydeck hooks install']);
+    expect(t.out.at(-1)).toBe(
+      'Runner container-1: OpenCode · git host none · skills none',
+    );
+  });
+
+  it('offers OpenCode beside a logged-in Claude Code', async () => {
+    t.env['ANTHROPIC_API_KEY'] = 'sk-ant-api-example';
+    await opencodeOnPath();
+    expect((await plan()).slice(1)).toEqual([
+      '--agent',
+      'claude-code',
+      '--agent',
+      'opencode',
+    ]);
+    expect(t.out.at(-1)).toBe(
+      'Runner container-1: Claude Code, OpenCode · git host none · skills 0.30.0',
+    );
   });
 
   it.each([

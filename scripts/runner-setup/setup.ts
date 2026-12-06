@@ -1,6 +1,7 @@
 import {
   type Agent,
   CODEX,
+  OPENCODE,
   enableCodexSubagents,
   usableAgents,
 } from './agents.ts';
@@ -49,10 +50,11 @@ function versionsLine(skills: Map<Agent, string>): string {
 
 export function summaryLine(
   name: string,
+  offered: Agent[],
   skills: Map<Agent, string>,
   hosts: string[],
 ): string {
-  const agents = [...skills.keys()].map((agent) => agent.name);
+  const agents = offered.map((agent) => agent.name);
   const agentList = agents.length === 0 ? 'none' : agents.join(', ');
   const hostList = hosts.length === 0 ? 'none' : hosts.join(', ');
   return `Runner ${name}: ${agentList} · git host ${hostList} · skills ${versionsLine(skills)}`;
@@ -75,11 +77,12 @@ async function skillsOf(
   state: { skillsPlugin: string | undefined },
 ): Promise<Map<Agent, string>> {
   const skills = new Map<Agent, string>();
-  if (agents.length === 0) return skills;
+  const wanted = agents.filter((agent) => agent !== OPENCODE);
+  if (wanted.length === 0) return skills;
   const source = skillsSource(context);
   const manifest = await readManifest(context, source);
   if (!('error' in manifest)) state.skillsPlugin = pluginId(manifest);
-  for (const agent of agents) {
+  for (const agent of wanted) {
     const result = await skillsFor(context, agent, {
       source,
       manifest,
@@ -119,10 +122,13 @@ export async function setup(
   const skills = await skillsOf(context, agents, state);
   await installHooks(context);
   await writeState(context.home, state);
-  const offered = agents.filter((agent) => skills.has(agent));
+  const offered = agents.filter(
+    (agent) => agent === OPENCODE || skills.has(agent),
+  );
   context.out(
     summaryLine(
       start.name,
+      offered,
       skills,
       hosts.map((host) => host.host),
     ),

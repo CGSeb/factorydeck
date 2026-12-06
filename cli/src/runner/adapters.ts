@@ -1,6 +1,7 @@
 import type { AgentEvent } from './agent-event.ts';
 import { ClaudeStream } from './claude-stream.ts';
 import { CodexStream } from './codex-stream.ts';
+import { OpenCodeStream } from './opencode-stream.ts';
 import type { ModelChoice } from './job-model.ts';
 import type { Effort } from '../../../src/team/project-types.ts';
 import type { PathPlaces } from './paths.ts';
@@ -70,6 +71,18 @@ export const ADAPTERS: readonly Adapter[] = [
     ],
     lastArgs: ['-'],
     stream: (places) => new CodexStream(places),
+  },
+  {
+    agent: 'opencode',
+    program: 'opencode',
+    name: 'OpenCode',
+    args: ['run', '--auto', '--format', 'json'],
+    modelArgs: ({ model, effort }) =>
+      model === null
+        ? []
+        : ['--model', effort === null ? model : `${model}#${effort}`],
+    lastArgs: [],
+    stream: (places) => new OpenCodeStream(places),
   },
 ];
 

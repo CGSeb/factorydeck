@@ -29,6 +29,7 @@ describe('Dockerfile.runner', () => {
     'COMPOSE_VERSION',
     'CLAUDE_CODE_VERSION',
     'CODEX_VERSION',
+    'OPENCODE_VERSION',
   ])('pins %s with a build argument', async (name) => {
     expect(buildArgument(await text('Dockerfile.runner'), name)).toMatch(
       /^\d+\.\d+\.\d+$/,
@@ -42,6 +43,9 @@ describe('Dockerfile.runner', () => {
     );
     expect(dockerfile).toContain(
       'org.factorydeck.runner.codex.version="${CODEX_VERSION}"',
+    );
+    expect(dockerfile).toContain(
+      'org.factorydeck.runner.opencode.version="${OPENCODE_VERSION}"',
     );
   });
 
@@ -63,6 +67,7 @@ describe('Dockerfile.runner', () => {
     expect(dockerfile).toMatch(/^VOLUME \/home\/runner$/m);
     expect(dockerfile).toMatch(/^VOLUME \/var\/lib\/docker$/m);
     expect(dockerfile).toMatch(/DISABLE_AUTOUPDATER=1/);
+    expect(dockerfile).toMatch(/OPENCODE_DISABLE_AUTOUPDATE=1/);
     expect(dockerfile).not.toMatch(/^HEALTHCHECK/m);
   });
 

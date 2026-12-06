@@ -54,12 +54,14 @@ FROM node:24-slim
 ARG VERSION=dev
 ARG CLAUDE_CODE_VERSION=2.1.331
 ARG CODEX_VERSION=0.173.0
+ARG OPENCODE_VERSION=2.4.5
 LABEL org.opencontainers.image.source="https://github.com/CGSeb/factorydeck" \
       org.opencontainers.image.title="FactoryDeck runner" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="MIT" \
       org.factorydeck.runner.claude-code.version="${CLAUDE_CODE_VERSION}" \
-      org.factorydeck.runner.codex.version="${CODEX_VERSION}"
+      org.factorydeck.runner.codex.version="${CODEX_VERSION}" \
+      org.factorydeck.runner.opencode.version="${OPENCODE_VERSION}"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        ca-certificates curl git iptables jq openssh-client procps tini \
@@ -69,6 +71,7 @@ RUN corepack enable \
     && npm install -g --no-audit --no-fund \
        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
        "@openai/codex@${CODEX_VERSION}" \
+       "@opencode/cli@${OPENCODE_VERSION}" \
     && npm cache clean --force
 COPY --from=cli /out/factorydeck.tgz /tmp/factorydeck.tgz
 RUN npm install -g --no-audit --no-fund /tmp/factorydeck.tgz \
@@ -84,6 +87,7 @@ COPY scripts/runner-entrypoint.sh /usr/local/bin/factorydeck-runner-entrypoint
 COPY scripts/runner-start.sh /usr/local/bin/factorydeck-runner-start
 COPY scripts/runner-setup/ /usr/local/lib/factorydeck-runner-setup/
 ENV DISABLE_AUTOUPDATER=1 \
+    OPENCODE_DISABLE_AUTOUPDATE=1 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /home/runner
 VOLUME /home/runner
