@@ -38,6 +38,34 @@ describe('projectsLoader', () => {
     await expect(projectsLoader(answering(200, none))()).resolves.toEqual(none);
   });
 
+  it('reads where each token comes from and which default tokens are set', async () => {
+    const [atlas, billing, website] = someProjects;
+    const body = {
+      status: 'ok',
+      refreshSeconds: 10,
+      secretKey: true,
+      projects: [
+        { ...atlas, tokenSource: null },
+        { ...billing, tokenSource: 'project' },
+        { ...website, tokenSource: 'default' },
+      ],
+      defaultTokens: { 'github.com': true, 'gitlab.com': false },
+      pendingRemotes: [],
+      noRemote: null,
+    };
+    await expect(projectsLoader(answering(200, body))()).resolves.toEqual(body);
+    const odd = {
+      ...body,
+      projects: [{ ...website, tokenSource: 'elsewhere' }],
+      defaultTokens: { 'github.com': 'yes' },
+    };
+    await expect(projectsLoader(answering(200, odd))()).resolves.toEqual({
+      ...body,
+      projects: [{ ...website, tokenSource: null }],
+      defaultTokens: undefined,
+    });
+  });
+
   it('turns a 403 into refused and a 503 into unreachable', async () => {
     await expect(
       projectsLoader(answering(403, { error: 'Managers only' }))(),

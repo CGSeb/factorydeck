@@ -23,6 +23,7 @@ export function useProjects(loadProjects: LoadProjects): {
   view: ListView | undefined;
   added: (project: TeamProject) => void;
   removed: (project: TeamProject) => void;
+  reload: () => void;
 } {
   const [version, setVersion] = useState(0);
   const [local, setLocal] = useState<readonly TeamProject[]>([]);
@@ -52,5 +53,8 @@ export function useProjects(loadProjects: LoadProjects): {
     setGone((previous) => new Set([...previous, project.id]));
     setVersion((previous) => previous + 1);
   }, []);
-  return { view, added, removed };
+  const reload = useCallback(() => {
+    setVersion((previous) => previous + 1);
+  }, []);
+  return { view, added, removed, reload };
 }

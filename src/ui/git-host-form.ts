@@ -73,7 +73,13 @@ function errorsOf(
 }
 
 function withoutToken(project: ListedProject): ListedProject {
-  return { ...project, tokenSet: false, tokenSetAt: null, tokenSetBy: null };
+  return {
+    ...project,
+    tokenSet: false,
+    tokenSetAt: null,
+    tokenSetBy: null,
+    tokenSource: null,
+  };
 }
 
 function useFocusRequest(
@@ -137,6 +143,7 @@ function useRemoval(
 export interface GitHostFormOptions {
   project: ListedProject;
   secretKey: boolean;
+  fallback?: string | undefined;
   sources: GitHostSources;
   onSaved: (project: ListedProject) => void;
   inputs: GitHostInputs;
@@ -203,7 +210,7 @@ function useTokenSave(
   function settle(outcome: SaveTokenOutcome, sent: TokenEdits): void {
     if (outcome.status === 'saved') {
       edits.clearSent(sent);
-      onSaved({ ...latest.current, ...outcome.token });
+      onSaved({ ...latest.current, ...outcome.token, tokenSource: 'project' });
       edits.setChecked(checkedMessage(outcome.defaultBranch));
       return;
     }
@@ -243,16 +250,27 @@ function useTokenSave(
 }
 
 export function useGitHostForm(options: GitHostFormOptions): GitHostForm {
-  const { project, secretKey, sources, onSaved, inputs } = options;
+  const { project, secretKey, fallback, sources, onSaved, inputs } = options;
   const latest = useLatest(project);
   const edits = useTokenEdits(project);
   const saving = useTokenSave(options, edits, latest);
   const focusToken = useFocusRequest(inputs.token);
-  const removal = useRemoval(latest, sources.removeToken, onSaved, () => {
-    edits.setChecked(undefined);
-    saving.clearErrors();
-    focusToken();
-  });
+  const removal = useRemoval(
+    latest,
+    sources.removeToken,
+    (cleared) => {
+      onSaved(
+        fallback === undefined
+          ? cleared
+          : { ...cleared, tokenSource: 'default' },
+      );
+    },
+    () => {
+      edits.setChecked(undefined);
+      saving.clearErrors();
+      focusToken();
+    },
+  );
   const keyMissing = !secretKey || saving.noKeyFor === project;
   const canSave = edits.token.trim() !== '' && !saving.checking && !keyMissing;
   return {

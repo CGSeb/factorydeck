@@ -3,6 +3,7 @@ import type {
   LoadProjects,
   RemoveProject,
   TeamProject,
+  TokenSource,
 } from './projects-api.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
 import type { RemoveDialogState } from './RemoveProjectDialog.tsx';
@@ -11,6 +12,7 @@ export type ProjectRow = TeamProject & {
   sessions?: number;
   gitHost?: GitHostKind | null;
   tokenSet?: boolean;
+  tokenSource?: TokenSource | null;
 };
 
 export interface Removal {

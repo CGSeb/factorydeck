@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkedMessage, gitHostCell, readOnlyHost } from './git-host-view.ts';
+import {
+  checkedMessage,
+  defaultTokenHostOf,
+  gitHostCell,
+  readOnlyHost,
+  stopUpdatingProjects,
+  usedBy,
+} from './git-host-view.ts';
 
 describe('gitHostCell', () => {
   it('reads the host and whether a token is set', () => {
@@ -17,6 +24,38 @@ describe('gitHostCell', () => {
         tokenSet: false,
       }),
     ).toBe('GitLab · no token');
+  });
+
+  it("tells a project's own token, the default token and no token apart", () => {
+    const github = {
+      remote: 'github.com/acme/app',
+      gitHost: 'github',
+    } as const;
+    expect(
+      gitHostCell({ ...github, tokenSet: true, tokenSource: 'project' }),
+    ).toBe('GitHub · token');
+    expect(
+      gitHostCell({ ...github, tokenSet: false, tokenSource: 'default' }),
+    ).toBe('GitHub · default token');
+    expect(gitHostCell({ ...github, tokenSet: false, tokenSource: null })).toBe(
+      'GitHub · no token',
+    );
+    expect(
+      gitHostCell({
+        remote: 'gitlab.com/group/app',
+        gitHost: 'gitlab',
+        tokenSet: false,
+        tokenSource: 'default',
+      }),
+    ).toBe('GitLab · default token');
+    expect(
+      gitHostCell({
+        remote: 'git.example.test/acme/app',
+        gitHost: null,
+        tokenSet: false,
+        tokenSource: null,
+      }),
+    ).toBe('—');
   });
 
   it('shows a dash alone when the host is unknown', () => {
@@ -51,5 +90,26 @@ describe('checkedMessage', () => {
     expect(checkedMessage('trunk')).toBe(
       'Token checked: trunk has docs/agents/factory.yml.',
     );
+  });
+});
+
+describe('default token wording', () => {
+  it('counts the projects of a default token', () => {
+    expect(usedBy(0)).toBe(' · used by 0 projects');
+    expect(usedBy(1)).toBe(' · used by 1 project');
+    expect(usedBy(3)).toBe(' · used by 3 projects');
+    expect(stopUpdatingProjects(0)).toBe('No project uses it.');
+    expect(stopUpdatingProjects(1)).toBe(
+      '1 project without its own token stops updating.',
+    );
+    expect(stopUpdatingProjects(2)).toBe(
+      '2 projects without their own token stop updating.',
+    );
+  });
+
+  it('finds the default token host of a remote', () => {
+    expect(defaultTokenHostOf('github.com/acme/app')).toBe('github.com');
+    expect(defaultTokenHostOf('gitlab.com/group/sub/app')).toBe('gitlab.com');
+    expect(defaultTokenHostOf('github.example.test/acme/app')).toBeUndefined();
   });
 });

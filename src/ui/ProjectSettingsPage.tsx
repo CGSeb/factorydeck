@@ -19,7 +19,9 @@ import {
   type SettingsForm,
   useSettingsForm,
 } from './project-settings-form.ts';
+import { DEFAULT_TOKENS_ID } from './git-host-view.ts';
 import type {
+  DefaultTokensSet,
   ListedProject,
   LoadProjects,
   ProjectsView,
@@ -164,9 +166,27 @@ function SettingsContent({
   return section(project);
 }
 
+interface GitHostContext {
+  secretKey: boolean;
+  defaultTokens: DefaultTokensSet | undefined;
+  defaultTokensHref: string;
+}
+
+function gitHostContext(
+  view: ProjectsView | undefined,
+  selected: string | undefined,
+): GitHostContext {
+  const ok = view?.status === 'ok' ? view : undefined;
+  return {
+    secretKey: ok?.secretKey === true,
+    defaultTokens: ok?.defaultTokens,
+    defaultTokensHref: `${withProject(PROJECTS_PATH, selected)}#${DEFAULT_TOKENS_ID}`,
+  };
+}
+
 function LaterSections({
   project,
-  secretKey,
+  gitHost,
   sources: {
     loadRoleRules,
     saveRoleRules,
@@ -181,7 +201,7 @@ function LaterSections({
   onGitHostChanged,
 }: {
   project: ListedProject;
-  secretKey: boolean;
+  gitHost: GitHostContext;
   sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
   onSaved: (project: ListedProject) => void;
   onRulesChanged: (changed: boolean) => void;
@@ -212,11 +232,12 @@ function LaterSections({
         <GitHostSection
           key={`git-host-${String(project.id)}`}
           project={project}
-          secretKey={secretKey}
+          {...gitHost}
           saveToken={saveToken}
           removeToken={removeToken}
           onSaved={onSaved}
           onChanged={onGitHostChanged}
+          renderLink={renderRouterLink}
         />
       )}
     </>
@@ -235,7 +256,7 @@ export function ProjectSettingsPage({
   const selected = useProject();
   const { view, project, onSaved } = useSettings(loadProjects, slug);
   useTabItem(project?.name);
-  const secretKey = view?.status === 'ok' && view.secretKey;
+  const gitHost = gitHostContext(view, selected);
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
     <div className="fd-projects-page">
@@ -261,7 +282,7 @@ export function ProjectSettingsPage({
             <LaterSections
               key={`later-${String(shown.id)}`}
               project={shown}
-              secretKey={secretKey}
+              gitHost={gitHost}
               sources={{ ...sources, removeToken: announcedRemoval }}
               onSaved={onSaved}
               {...changes}
