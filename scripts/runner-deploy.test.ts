@@ -282,6 +282,7 @@ describe('docs/runner.md', () => {
       'Several runners',
       'Upgrading',
       'The test stack of a project',
+      'A model server the agents reach',
       'Other toolchains',
       'Without privileged mode',
     ]);
