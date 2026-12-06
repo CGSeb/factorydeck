@@ -26,6 +26,7 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
     failure: null,
     cancelRequested: false,
     waitingFor: null,
+    waitingOn: [],
     lastAction: null,
     model: null,
     effort: null,
@@ -55,6 +56,19 @@ export const waitingForProjectJob = job(8, {
   issue: { number: 48, title: 'Publish the weekly digest' },
   queuedAt: '2026-03-12T09:58:00Z',
   waitingFor: { agent: null, labels: [], project: true },
+});
+
+export const heldJob = job(16, {
+  issue: { number: 49, title: 'Chart the time per stage' },
+  queuedAt: '2026-03-12T09:56:00Z',
+  waitingOn: [12, 14],
+});
+
+export const heldWithoutRunnerJob = job(17, {
+  issue: { number: 50, title: 'Name the slowest stage' },
+  queuedAt: '2026-03-12T09:56:30Z',
+  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingOn: [12],
 });
 
 export const runningJob = job(3, {

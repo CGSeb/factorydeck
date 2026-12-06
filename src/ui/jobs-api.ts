@@ -7,7 +7,7 @@ import {
   type JobList,
   type JobState,
 } from '../runners/job-types.ts';
-import { hasKindFields, isWaitingFor } from './job-shape.ts';
+import { hasKindFields, isWaitingFor, isWaitingOn } from './job-shape.ts';
 import { PROJECT_PARAM } from './project-param.ts';
 
 export type { Job, JobCounts, JobFilter, JobState };
@@ -86,6 +86,7 @@ function isJob(value: unknown): value is Job {
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
     isWaitingFor(value['waitingFor']) &&
+    isWaitingOn(value['waitingOn']) &&
     hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );

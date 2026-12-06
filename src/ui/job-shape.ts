@@ -36,6 +36,15 @@ export function isWaitingFor(value: unknown): value is WaitingFor | null {
   );
 }
 
+export function isWaitingOn(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    (value as unknown[]).every(
+      (item) => typeof item === 'number' && Number.isInteger(item),
+    )
+  );
+}
+
 export function waitingSubject(
   waiting: WaitingFor,
   projectName: string,

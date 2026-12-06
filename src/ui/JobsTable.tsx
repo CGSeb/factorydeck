@@ -20,12 +20,14 @@ import {
   stateBadge,
   starterName,
   waitingText,
+  heldText,
   jobAction,
   whenText,
   whenTime,
   whenTooltip,
 } from './jobs-view.ts';
 import { withProject } from './project-param.ts';
+import './components/controls.css';
 import './features-page.css';
 import './jobs.css';
 
@@ -65,6 +67,7 @@ function IssueCell({
 function StateCell({ job }: { job: Job }): ReactElement {
   const badge = stateBadge(job);
   const waiting = waitingText(job);
+  const held = heldText(job);
   return (
     <td>
       <div className="fd-job-state">
@@ -73,6 +76,12 @@ function StateCell({ job }: { job: Job }): ReactElement {
         </span>
         {waiting !== undefined && (
           <span className="fd-job-waiting">{waiting}</span>
+        )}
+        {held !== undefined && (
+          <span className="fd-job-waiting">
+            <span aria-hidden="true">{held.shown}</span>
+            <span className="fd-visually-hidden">{held.spoken}</span>
+          </span>
         )}
       </div>
     </td>

@@ -59,7 +59,7 @@ export const secondReadyRow = boardRow(61, 'Sort the jobs', 'ready');
 export const needsSpecRow = boardRow(62, 'Show the queue', 'needs-spec');
 export const readyBugRow = asBug(boardRow(63, 'Lost filter', 'ready'));
 export const waitingRow = boardRow(64, 'Group by day', 'ready', {
-  blockedBy: [openBlocker(12)],
+  blockedBy: [openBlocker(12), openBlocker(14)],
 });
 export const buildingRow = boardRow(65, 'Pick a runner', 'working', {
   job: RUNNING_JOB,
@@ -109,3 +109,8 @@ export const HAS_JOB: BuildOutcome = {
 export function sentBody(init: RequestInit | undefined): unknown {
   return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 }
+
+export const queuedWaitingRow = boardRow(67, 'Sum by stage', 'ready', {
+  blockedBy: [openBlocker(12), openBlocker(14)],
+  job: QUEUED_JOB,
+});

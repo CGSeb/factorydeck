@@ -9,7 +9,12 @@ import {
 } from './format.ts';
 import type { Job, JobRunItem, RunEventItem } from './job-api.ts';
 import { waitingSubject } from './job-shape.ts';
-import { ACTIVE_REFRESH_SECONDS, JOBS_PATH } from './jobs-view.ts';
+import {
+  ACTIVE_REFRESH_SECONDS,
+  type HeldText,
+  JOBS_PATH,
+  heldText,
+} from './jobs-view.ts';
 
 export const JOB_NOT_FOUND = 'Job not found.';
 export const BACK_LABEL = 'Jobs';
@@ -69,8 +74,15 @@ export function startedBy(job: Job): string {
   return `started by ${job.createdBy?.name ?? MISSING}`;
 }
 
+export function heldLine(job: Job): HeldText | undefined {
+  const held = heldText(job);
+  if (held === undefined) return undefined;
+  return { shown: `${held.shown}.`, spoken: `${held.spoken}.` };
+}
+
 export function waitingLine(job: Job): string | undefined {
   if (job.state !== 'queued' || job.waitingFor === null) return undefined;
+  if (heldText(job) !== undefined) return undefined;
   return `${waitingSubject(job.waitingFor, job.projectName)}.`;
 }
 

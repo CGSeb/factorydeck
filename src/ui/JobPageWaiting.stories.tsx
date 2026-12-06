@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test';
 import {
   JOB_NOW,
   answering,
+  heldJobView,
   eventsOf,
   someEvents,
   jobLoaderOf,
@@ -42,5 +43,20 @@ export const WaitingForProject: Story = {
     await expect(
       await canvas.findByText('Waiting for a runner that takes Example App.'),
     ).toBeVisible();
+  },
+};
+
+export const HeldJob: Story = {
+  name: 'Queued, waiting on issues',
+  args: { loadJob: jobLoaderOf(okView(heldJobView)) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const shown = await canvas.findByText('Waiting on #12 +1.');
+    await expect(shown).toHaveAttribute('aria-hidden', 'true');
+    await expect(
+      canvas.getByText('Waiting on issue 12 and 1 more.'),
+    ).toHaveClass('fd-visually-hidden');
+    await expect(canvas.queryByText(/Waiting for a runner/)).toBeNull();
+    await expect(shown.closest('a')).toBeNull();
   },
 };

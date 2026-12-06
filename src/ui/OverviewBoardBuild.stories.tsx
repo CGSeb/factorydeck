@@ -7,6 +7,7 @@ import {
   fixingBugRow,
   needsSpecRow,
   queuedAnswer,
+  queuedWaitingRow,
   readyBugRow,
   readyRow,
   secondReadyRow,
@@ -95,7 +96,7 @@ export const ReadyCards: Story = {
 export const CardsWithoutButton: Story = {
   name: 'Cards without a Build button',
   play: async ({ canvasElement }) => {
-    for (const number of [62, 64, 65]) {
+    for (const number of [62, 65]) {
       await expect(
         within(cardOf(canvasElement, number)).queryByRole('button'),
       ).toBeNull();
@@ -199,5 +200,58 @@ export const WorkingBugCardFixing: Story = {
     });
     await expect(badge).toHaveAttribute('href', '/jobs/34');
     await expect(badge).toHaveAttribute('data-tone', 'info');
+  },
+};
+
+function waitingBadgeOf(card: HTMLElement): string | null | undefined {
+  return card.querySelector('.fd-waiting-badge [aria-hidden="true"]')
+    ?.textContent;
+}
+
+export const WaitingReadyCard: Story = {
+  name: 'Build on a waiting Ready card',
+  play: async ({ canvasElement, args }) => {
+    const card = cardOf(canvasElement, 64);
+    await expect(card.closest('section')).toHaveAccessibleName(/^Ready/);
+    await expect(waitingBadgeOf(card)).toBe('Waiting on #12 +1');
+    const button = within(card).getByRole('button', {
+      name: 'Build issue #64',
+    });
+    await expect(button).toHaveAttribute(
+      'title',
+      'Starts once #12 +1 is merged or closed',
+    );
+    await expect(button).toHaveAccessibleDescription(
+      'Starts once #12 +1 is merged or closed',
+    );
+    await expect(
+      within(cardOf(canvasElement, 60))
+        .getByRole('button', { name: 'Build issue #60' })
+        .hasAttribute('title'),
+    ).toBe(false);
+    await userEvent.click(button);
+    await expect(args.buildIssue).toHaveBeenCalledWith({
+      project: waitingRow.project,
+      number: 64,
+    });
+    await expect(
+      await within(card).findByRole('link', {
+        name: 'Queued job of issue #64',
+      }),
+    ).toHaveAttribute('href', '/jobs/164');
+    await expect(waitingBadgeOf(card)).toBe('Waiting on #12 +1');
+  },
+};
+
+export const QueuedWaitingCard: Story = {
+  name: 'Queued waiting Ready card',
+  args: { features: featureList([queuedWaitingRow], null) },
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement, 67);
+    await expect(within(card).queryByRole('button')).toBeNull();
+    await expect(
+      within(card).getByRole('link', { name: 'Queued job of issue #67' }),
+    ).toHaveAttribute('href', '/jobs/31');
+    await expect(waitingBadgeOf(card)).toBe('Waiting on #12 +1');
   },
 };

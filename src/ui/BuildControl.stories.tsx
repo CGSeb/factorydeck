@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { IssueJob } from '../runners/job-types.ts';
+import type { WaitingOn } from './components/waiting-on.ts';
 import type { IssueAction } from './issue-build.ts';
 import type { BuildIssue } from './build-api.ts';
 import {
@@ -33,11 +34,13 @@ function BuildHarness({
   job,
   action,
   variant,
+  waiting = null,
 }: {
   buildIssue: BuildIssue;
   job: IssueJob | null;
   action: IssueAction | null;
   variant: BuildVariant;
+  waiting?: WaitingOn | null;
 }): ReactElement {
   const builds = useBuilds(buildIssue, job, noReload);
   return (
@@ -48,6 +51,7 @@ function BuildHarness({
         action={action}
         builds={builds}
         variant={variant}
+        waiting={waiting}
       />
       <BuildMessage issue={ISSUE} builds={builds} variant={variant} />
     </div>
@@ -245,5 +249,22 @@ export const SameSize: Story = {
       });
     await expect(new Set(sizes('page')).size).toBe(1);
     await expect(new Set(sizes('card')).size).toBe(1);
+  },
+};
+
+export const WaitingFixPageButton: Story = {
+  name: 'Fix button on the page of a waiting bug',
+  args: { action: 'fix', waiting: { number: 12, more: 2 } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole('button', { name: 'Fix' });
+    await expect(button).toHaveAccessibleDescription(
+      'Starts once #12 +2 is merged or closed',
+    );
+    await userEvent.click(button);
+    await expect(args.buildIssue).toHaveBeenCalledWith(ISSUE);
+    await expect(
+      await canvas.findByRole('link', { name: 'Queued' }),
+    ).not.toHaveAttribute('title');
   },
 };

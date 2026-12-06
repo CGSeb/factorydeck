@@ -45,6 +45,7 @@ describe('POST /api/jobs', () => {
       failure: null,
       cancelRequested: false,
       waitingFor: { agent: 'codex', labels: [], project: false },
+      waitingOn: [],
       lastAction: null,
       model: null,
       effort: null,

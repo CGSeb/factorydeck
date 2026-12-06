@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { IssueBlocker, IssueStage } from '../../git-host/types.ts';
 import {
+  startsOnceText,
+  waitingOfNumbers,
   waitingOn,
   waitingShortText,
   waitingSpokenText,
@@ -97,5 +99,19 @@ describe('waiting texts', () => {
     expect(waitingSpokenText({ number: 12, more: 2 })).toBe(
       'Waiting on issue 12 and 2 more',
     );
+  });
+
+  it('tells when a queued job starts', () => {
+    expect(startsOnceText({ number: 12, more: 0 })).toBe(
+      'Starts once #12 is merged or closed',
+    );
+    expect(startsOnceText({ number: 12, more: 2 })).toBe(
+      'Starts once #12 +2 is merged or closed',
+    );
+  });
+
+  it('reads job numbers like the badge', () => {
+    expect(waitingOfNumbers([])).toBeNull();
+    expect(waitingOfNumbers([12, 14, 99])).toEqual({ number: 12, more: 2 });
   });
 });
