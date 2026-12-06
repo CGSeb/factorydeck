@@ -34,17 +34,11 @@ export function closedMerge(
 }
 
 function ignoredRemoval(
-  episode: NeedsSpecMilestone,
   removedAt: string,
   closed: ClosedMerge | null,
 ): boolean {
-  if (closed === null) return false;
-  const at = Date.parse(removedAt);
-  if (at <= closed.mergedAt) return false;
-  return (
-    Date.parse(episode.at) <= closed.mergedAt ||
-    (closed.closedAt !== null && at > closed.closedAt)
-  );
+  if (closed?.closedAt == null) return false;
+  return Date.parse(removedAt) > closed.closedAt;
 }
 
 export function needsSpecEpisodes(
@@ -59,7 +53,7 @@ export function needsSpecEpisodes(
         open = { kind: 'needs-spec', at: change.at, removedAt: null };
         episodes.push(open);
       }
-    } else if (open !== null && !ignoredRemoval(open, change.at, closed)) {
+    } else if (open !== null && !ignoredRemoval(change.at, closed)) {
       open.removedAt = change.at;
       open = null;
     }
