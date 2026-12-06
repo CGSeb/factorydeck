@@ -21,6 +21,7 @@ import { encryptDefaultToken } from '../team/token-cipher.ts';
 import {
   ISSUES,
   REVIEW,
+  deleteOf,
   labelsOf as storedLabels,
   recorder,
   twoMerged,
@@ -33,6 +34,7 @@ import {
 } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { type CollectOptions, collect } from './collect.ts';
+import type { IssueCliFactory } from './issue-cli.ts';
 
 let db: Database;
 let close: () => Promise<void>;
@@ -50,6 +52,43 @@ afterEach(async () => {
 
 function collectAll(options: Partial<CollectOptions> = {}) {
   return collect(db, { ...fakeCollectionInProcess(), ...options });
+}
+
+async function onDefaultToken(): Promise<string> {
+  const slug = await addProject(db, work, 'app', twoMerged());
+  const remote = 'github.com/example-org/example-app';
+  await db
+    .update(rootRemote)
+    .set({ remote })
+    .where(eq(rootRemote.remote, await remoteOfRoot(db, slug)));
+  await db
+    .update(projectTable)
+    .set({ remote, gitHost: null, tokenCiphertext: null })
+    .where(eq(projectTable.slug, slug));
+  await db.insert(defaultGitHostToken).values({
+    host: 'github.com',
+    tokenCiphertext: encryptDefaultToken(
+      Buffer.from(FAKE_SECRET_KEY, 'base64'),
+      'github.com',
+      fakeGitHostToken(slug),
+    ),
+  });
+  return slug;
+}
+
+function atFirstRemoval(
+  cliOf: IssueCliFactory,
+  meanwhile: () => Promise<unknown>,
+): IssueCliFactory {
+  return (target) => {
+    const cli = cliOf(target);
+    let done: Promise<unknown> | undefined;
+    return async (args, timeoutMs) => {
+      done ??= meanwhile();
+      await done;
+      return cli(args, timeoutMs);
+    };
+  };
 }
 
 function labelsOf(root: string, number: number): Promise<string[]> {
@@ -70,7 +109,54 @@ describe('flow label cleanup of a project', () => {
     expect(calls).toEqual([]);
   });
 
-  it('skips the cleanup when the project token is removed during the run', async () => {
+  it('leaves a project without an effective token', async () => {
+    const root = await addProject(db, work, 'app', twoMerged());
+    await db
+      .update(projectTable)
+      .set({ tokenCiphertext: null })
+      .where(eq(projectTable.slug, root));
+    const { calls, issueCli } = recorder();
+
+    const result = await collectAll({ issueCli });
+
+    expect(result.missingTokens).toMatchObject([{ project: root }]);
+    expect(calls).toEqual([]);
+  });
+
+  it('stops the cleanup of a project removed during it, storing nothing', async () => {
+    const root = await addProject(db, work, 'app', twoMerged());
+    const { calls, issueCli } = recorder();
+
+    await collectAll({
+      issueCli: atFirstRemoval(issueCli, () =>
+        db.delete(projectTable).where(eq(projectTable.slug, root)),
+      ),
+    });
+
+    expect(calls).toEqual([deleteOf(2)]);
+    expect(await labelsOf(root, 2)).toEqual(['spec', 'agent:review']);
+  });
+
+  it('stops the cleanup when the project token is removed during the run, storing nothing', async () => {
+    const root = await addProject(db, work, 'app', twoMerged());
+    const [row] = await db
+      .select({ id: projectTable.id })
+      .from(projectTable)
+      .where(eq(projectTable.slug, root));
+    const { calls, issueCli } = recorder();
+
+    const result = await collectAll({
+      issueCli: atFirstRemoval(issueCli, () =>
+        gitHostTokenStore(db).forget(row?.id ?? 0),
+      ),
+    });
+
+    expect(result).toMatchObject({ projects: 1, failures: [] });
+    expect(calls).toEqual([deleteOf(2)]);
+    expect(await labelsOf(root, 2)).toEqual(['spec', 'agent:review']);
+  });
+
+  it('skips the cleanup when the project token was removed while the project was read', async () => {
     const root = await addProject(db, work, 'app', twoMerged());
     const [row] = await db
       .select({ id: projectTable.id })
@@ -80,7 +166,7 @@ describe('flow label cleanup of a project', () => {
     let removed: Promise<unknown> | undefined;
     const { calls, issueCli } = recorder();
 
-    await collectAll({
+    const result = await collectAll({
       issueCli,
       readerCli: (target) => {
         const read = fake.readerCli(target);
@@ -92,51 +178,34 @@ describe('flow label cleanup of a project', () => {
       },
     });
 
+    expect(result).toMatchObject({ projects: 1, failures: [] });
     expect(calls).toEqual([]);
     expect(await labelsOf(root, 1)).toEqual(['spec', 'agent:review']);
   });
 
-  it('skips the cleanup when the default token in use is removed during the run', async () => {
-    const repository = 'example-org/app';
-    const slug = await addProject(db, work, 'app', {
-      ...twoMerged(),
-      repository,
-    });
-    const remote = `github.com/${repository}`;
-    await db
-      .update(rootRemote)
-      .set({ remote })
-      .where(eq(rootRemote.remote, await remoteOfRoot(db, slug)));
-    await db
-      .update(projectTable)
-      .set({ remote, gitHost: null, tokenCiphertext: null })
-      .where(eq(projectTable.slug, slug));
-    await db.insert(defaultGitHostToken).values({
-      host: 'github.com',
-      tokenCiphertext: encryptDefaultToken(
-        Buffer.from(FAKE_SECRET_KEY, 'base64'),
-        'github.com',
-        fakeGitHostToken(slug),
-      ),
-    });
-    const fake = fakeCollectionInProcess();
-    let removed: Promise<void> | undefined;
+  it('stops the cleanup when the default token in use is removed during the run, storing nothing', async () => {
+    const slug = await onDefaultToken();
     const { calls, issueCli } = recorder();
 
     const result = await collectAll({
-      issueCli,
-      readerCli: (target) => {
-        const read = fake.readerCli(target);
-        return async (args) => {
-          removed ??= defaultTokenStore(db).forget('github.com');
-          await removed;
-          return read(args);
-        };
-      },
+      issueCli: atFirstRemoval(issueCli, () =>
+        defaultTokenStore(db).forget('github.com'),
+      ),
     });
 
     expect(result).toMatchObject({ projects: 1, failures: [] });
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([deleteOf(2)]);
+    expect(await labelsOf(slug, 2)).toEqual(['spec', 'agent:review']);
+  });
+
+  it('cleans a project read with a default token that stays', async () => {
+    const slug = await onDefaultToken();
+    const { calls, issueCli } = recorder();
+
+    await collectAll({ issueCli });
+
+    expect(calls).toHaveLength(2);
+    expect(await labelsOf(slug, 1)).toEqual(['spec']);
   });
 
   it(
