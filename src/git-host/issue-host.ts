@@ -263,3 +263,53 @@ export function issueHost(
         : moveLabels(cli, target, base, { from, to }),
   };
 }
+
+export type LabelRemoval =
+  | { ok: true; removed: string[] }
+  | { ok: false; removed: string[]; failure: Failed };
+
+const NO_ISSUE_PATH: Failed = {
+  ok: false,
+  failure: 'not-found',
+  status: undefined,
+  message: '',
+};
+
+export async function removeIssueLabels(
+  cli: IssueCli,
+  target: Omit<IssueTarget, 'issueUrl'>,
+  labels: readonly string[],
+): Promise<LabelRemoval> {
+  const base = issuePath({ ...target, issueUrl: '' });
+  if (base === undefined) {
+    return { ok: false, removed: [], failure: NO_ISSUE_PATH };
+  }
+  if (target.gitHost === 'gitlab') {
+    const result = await cli([
+      'api',
+      '--method',
+      'PUT',
+      '--raw-field',
+      `remove_labels=${labels.join(',')}`,
+      base,
+    ]);
+    if (!result.ok && result.status !== 404) {
+      return { ok: false, removed: [], failure: result };
+    }
+    return { ok: true, removed: [...labels] };
+  }
+  const removed: string[] = [];
+  for (const label of labels) {
+    const result = await cli([
+      'api',
+      '--method',
+      'DELETE',
+      `${base}/labels/${encodeURIComponent(label)}`,
+    ]);
+    if (!result.ok && result.status !== 404) {
+      return { ok: false, removed, failure: result };
+    }
+    removed.push(label);
+  }
+  return { ok: true, removed };
+}

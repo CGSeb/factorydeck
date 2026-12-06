@@ -122,6 +122,7 @@ describe('readRemoteFactory', () => {
       ok: true,
       settings: {
         labels: LABELS,
+        specLabel: 'spec',
         autoMerge: false,
         bugLabel: 'defect',
         agent: 'claude-code',
@@ -163,6 +164,7 @@ describe('readRemoteFactory', () => {
       ok: true,
       settings: {
         labels: LABELS,
+        specLabel: 'spec',
         autoMerge: null,
         bugLabel: null,
         agent: 'claude-code',

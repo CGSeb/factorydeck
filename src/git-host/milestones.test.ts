@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  closedMerge,
   issueMilestones,
   milestonesSince,
   needsSpecEpisodes,
@@ -45,6 +46,125 @@ describe('needs-spec episodes', () => {
       },
       { kind: 'needs-spec', at: '2026-03-02T10:00:00Z', removedAt: null },
     ]);
+  });
+
+  it('ignores a removal after the close of a closed merged issue', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-01T10:00:00Z' },
+          { added: false, at: '2026-03-02T10:00:00Z' },
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-06T10:00:00Z' },
+          { added: true, at: '2026-03-07T10:00:00Z' },
+          { added: false, at: '2026-03-08T10:00:00Z' },
+        ],
+        { mergedAt: merge, closedAt: merge },
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-01T10:00:00Z',
+        removedAt: '2026-03-02T10:00:00Z',
+      },
+      { kind: 'needs-spec', at: '2026-03-04T10:00:00Z', removedAt: null },
+    ]);
+  });
+
+  it('keeps a removal at or before the close, even after the merge', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-06T10:00:00Z' },
+          { added: true, at: '2026-03-07T10:00:00Z' },
+          { added: false, at: '2026-03-08T10:00:00Z' },
+        ],
+        { mergedAt: merge, closedAt: Date.parse('2026-03-08T10:00:00Z') },
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-06T10:00:00Z',
+      },
+      {
+        kind: 'needs-spec',
+        at: '2026-03-07T10:00:00Z',
+        removedAt: '2026-03-08T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('keeps a removal made while a merged issue was reopened, before it was closed again', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-07T10:00:00Z' },
+          { added: true, at: '2026-03-08T10:00:00Z' },
+          { added: false, at: '2026-03-10T10:00:00Z' },
+        ],
+        { mergedAt: merge, closedAt: Date.parse('2026-03-09T10:00:00Z') },
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-07T10:00:00Z',
+      },
+      { kind: 'needs-spec', at: '2026-03-08T10:00:00Z', removedAt: null },
+    ]);
+  });
+
+  it('ignores no removal when the close time is unknown', () => {
+    const merge = Date.parse('2026-03-05T10:00:00Z');
+    expect(
+      needsSpecEpisodes(
+        [
+          { added: true, at: '2026-03-04T10:00:00Z' },
+          { added: false, at: '2026-03-06T10:00:00Z' },
+        ],
+        { mergedAt: merge, closedAt: null },
+      ),
+    ).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-06T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('keeps every removal of an open issue, even after a merge', () => {
+    const changes = [
+      { added: true, at: '2026-03-04T10:00:00Z' },
+      { added: false, at: '2026-03-06T10:00:00Z' },
+    ];
+    const merged = closedMerge(
+      { state: 'open', closedAt: null },
+      Date.parse('2026-03-05T10:00:00Z'),
+    );
+    expect(merged).toBeNull();
+    expect(needsSpecEpisodes(changes, merged)).toEqual([
+      {
+        kind: 'needs-spec',
+        at: '2026-03-04T10:00:00Z',
+        removedAt: '2026-03-06T10:00:00Z',
+      },
+    ]);
+  });
+
+  it('gives the merge and close times of a closed merged issue only', () => {
+    const closedAt = new Date('2026-03-06T10:00:00Z');
+    expect(closedMerge({ state: 'closed', closedAt }, 5)).toEqual({
+      mergedAt: 5,
+      closedAt: closedAt.getTime(),
+    });
+    expect(closedMerge({ state: 'closed', closedAt }, null)).toBeNull();
   });
 });
 

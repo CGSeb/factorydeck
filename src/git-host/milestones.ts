@@ -19,8 +19,31 @@ function compareAt(a: { at: string }, b: { at: string }): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+export interface ClosedMerge {
+  mergedAt: number;
+  closedAt: number | null;
+}
+
+export function closedMerge(
+  issue: { state: string; closedAt: Date | null },
+  mergedAt: number | null,
+): ClosedMerge | null {
+  return issue.state === 'closed' && mergedAt !== null
+    ? { mergedAt, closedAt: issue.closedAt?.getTime() ?? null }
+    : null;
+}
+
+function ignoredRemoval(
+  removedAt: string,
+  closed: ClosedMerge | null,
+): boolean {
+  if (closed?.closedAt == null) return false;
+  return Date.parse(removedAt) > closed.closedAt;
+}
+
 export function needsSpecEpisodes(
   changes: readonly LabelChange[],
+  closed: ClosedMerge | null = null,
 ): NeedsSpecMilestone[] {
   const episodes: NeedsSpecMilestone[] = [];
   let open: NeedsSpecMilestone | null = null;
@@ -30,7 +53,7 @@ export function needsSpecEpisodes(
         open = { kind: 'needs-spec', at: change.at, removedAt: null };
         episodes.push(open);
       }
-    } else if (open !== null) {
+    } else if (open !== null && !ignoredRemoval(change.at, closed)) {
       open.removedAt = change.at;
       open = null;
     }
@@ -42,6 +65,7 @@ export function issueMilestones(
   requests: readonly MilestoneRequest[],
   needsSpec: readonly LabelChange[],
   autoMerge: boolean | null,
+  closed: ClosedMerge | null = null,
 ): IssueMilestone[] {
   const reports = requests.flatMap((request) =>
     request.reports.map((report): IssueMilestone => {
@@ -57,7 +81,7 @@ export function issueMilestones(
       };
     }),
   );
-  return [...reports, ...needsSpecEpisodes(needsSpec)].sort(compareAt);
+  return [...reports, ...needsSpecEpisodes(needsSpec, closed)].sort(compareAt);
 }
 
 export function milestonesSince(
