@@ -13,7 +13,12 @@ describe('POST /api/cli/runner/claim', () => {
   it('takes the oldest queued job of its agents and answers the run', async () => {
     const { token, instance } = await t.runner('laptop');
     await t.addJob({ issueNumber: 7, queuedAt: at(2_000) });
-    const oldest = await t.addJob({ issueNumber: 3, queuedAt: at(1_000) });
+    const oldest = await t.addJob({
+      issueNumber: 3,
+      queuedAt: at(1_000),
+      model: 'claude-opus-5-5',
+      effort: 'high',
+    });
     await t.addRun(oldest, {
       attempt: 1,
       endedAt: START,
@@ -42,6 +47,8 @@ describe('POST /api/cli/runner/claim', () => {
           commentUrl: null,
           pullRequest: null,
           issueKind: null,
+          model: 'claude-opus-5-5',
+          effort: 'high',
         },
       },
     });
@@ -52,6 +59,16 @@ describe('POST /api/cli/runner/claim', () => {
       endedAt: null,
     });
     expect((await t.stored(oldest))?.state).toBe('running');
+  });
+
+  it('answers a null model and effort for a job that has none', async () => {
+    const { token, instance } = await t.runner('laptop');
+    await t.addJob({ issueNumber: 3 });
+    const answer = await t.claim(token, { instance });
+    expect(answer).toMatchObject({
+      status: 200,
+      body: { run: { issue: 3, model: null, effort: null } },
+    });
   });
 
   it('answers 204 when its slots are full or nothing matches', async () => {

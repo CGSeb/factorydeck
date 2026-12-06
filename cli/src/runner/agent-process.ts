@@ -1,4 +1,5 @@
-import type { Adapter } from './adapters.ts';
+import { type Adapter, agentArgs } from './adapters.ts';
+import type { ModelChoice } from './job-model.ts';
 import { readLines } from './lines.ts';
 import { type Exit, type Group, startGroup } from './process-group.ts';
 
@@ -6,6 +7,7 @@ export interface AgentStart {
   cwd: string;
   env: Record<string, string | undefined>;
   prompt: string;
+  choice: ModelChoice;
   onLine: (line: string | undefined) => void;
 }
 
@@ -23,7 +25,7 @@ export async function startAgent(
   adapter: Adapter,
   start: AgentStart,
 ): Promise<Started> {
-  const group = startGroup(adapter.program, [...adapter.args], {
+  const group = startGroup(adapter.program, agentArgs(adapter, start.choice), {
     cwd: start.cwd,
     env: start.env,
     stdout: 'pipe',

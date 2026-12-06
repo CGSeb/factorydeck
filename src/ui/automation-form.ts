@@ -132,6 +132,7 @@ export function automationChanged(
 
 export function settingsOf(
   values: AutomationValues,
+  kept: Pick<ProjectAutomation, 'model' | 'effort'>,
 ): AutomationSettings | undefined {
   const jobs = jobsValue(values.maxRunning);
   if (jobs === undefined || (jobs !== null && (jobs < 1 || jobs > MAX_JOBS))) {
@@ -144,6 +145,8 @@ export function settingsOf(
     maxRunning: jobs,
     runnerLabels: labelPieces(values.runnerLabels),
     priorityLabels: priorityLabels([values.priorityLabels]),
+    model: kept.model,
+    effort: kept.effort,
   };
 }
 
@@ -201,7 +204,7 @@ function errorsOf(
 }
 
 export type AutomationInputs = Record<
-  AutomationField,
+  keyof AutomationValues,
   RefObject<HTMLInputElement | HTMLButtonElement | null>
 >;
 
@@ -253,7 +256,8 @@ export function useAutomationForm(
   const changed = automationChanged(project.automation, values);
   function refuse(next: AutomationErrors, field?: AutomationField): void {
     setErrors(next);
-    if (field !== undefined) inputs[field].current?.focus();
+    const input = FIELDS.find((name) => name === field);
+    if (input !== undefined) inputs[input].current?.focus();
   }
   async function send(settings: AutomationSettings): Promise<void> {
     busy.current = true;
@@ -275,7 +279,7 @@ export function useAutomationForm(
     event.preventDefault();
     if (busy.current || !changed) return;
     setSaved(false);
-    const settings = settingsOf(values);
+    const settings = settingsOf(values, project.automation);
     if (settings === undefined) {
       refuse({ maxRunning: MAX_RUNNING_ERROR }, 'maxRunning');
       return;

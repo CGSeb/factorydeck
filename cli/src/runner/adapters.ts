@@ -1,6 +1,8 @@
 import type { AgentEvent } from './agent-event.ts';
 import { ClaudeStream } from './claude-stream.ts';
 import { CodexStream } from './codex-stream.ts';
+import type { ModelChoice } from './job-model.ts';
+import type { Effort } from '../../../src/team/project-types.ts';
 import type { PathPlaces } from './paths.ts';
 
 export interface AgentExit {
@@ -22,7 +24,13 @@ export interface Adapter {
   program: string;
   name: string;
   args: readonly string[];
+  modelArgs: (choice: ModelChoice) => string[];
+  lastArgs: readonly string[];
   stream: (places: PathPlaces) => AgentStream;
+}
+
+function codexEffort(effort: Effort): string {
+  return effort === 'xhigh' || effort === 'max' ? 'high' : effort;
 }
 
 export const ADAPTERS: readonly Adapter[] = [
@@ -37,6 +45,11 @@ export const ADAPTERS: readonly Adapter[] = [
       'stream-json',
       '--dangerously-skip-permissions',
     ],
+    modelArgs: ({ model, effort }) => [
+      ...(model === null ? [] : ['--model', model]),
+      ...(effort === null ? [] : ['--effort', effort]),
+    ],
+    lastArgs: [],
     stream: (places) => new ClaudeStream(places),
   },
   {
@@ -48,11 +61,21 @@ export const ADAPTERS: readonly Adapter[] = [
       '--json',
       '--skip-git-repo-check',
       '--dangerously-bypass-approvals-and-sandbox',
-      '-',
     ],
+    modelArgs: ({ model, effort }) => [
+      ...(model === null ? [] : ['--model', model]),
+      ...(effort === null
+        ? []
+        : ['-c', `model_reasoning_effort=${codexEffort(effort)}`]),
+    ],
+    lastArgs: ['-'],
     stream: (places) => new CodexStream(places),
   },
 ];
+
+export function agentArgs(adapter: Adapter, choice: ModelChoice): string[] {
+  return [...adapter.args, ...adapter.modelArgs(choice), ...adapter.lastArgs];
+}
 
 export function adapterFor(agent: string): Adapter | undefined {
   return ADAPTERS.find((adapter) => adapter.agent === agent);

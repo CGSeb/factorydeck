@@ -107,6 +107,8 @@ function targetRows(db: Transaction) {
       agent: gitHostProject.agent,
       bugLabel: gitHostProject.bugLabel,
       runnerLabels: project.runnerLabels,
+      model: project.model,
+      effort: project.effort,
     })
     .from(project)
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
@@ -137,6 +139,8 @@ async function create(
           agent: target.agent ?? DEFAULT_AGENT,
           kind: await kindAtCreation(tx, target, request.issue),
           runsOn: target.runnerLabels,
+          model: target.model,
+          effort: target.effort,
           auto: false,
           state: 'queued',
           createdBy: request.by,
@@ -171,6 +175,8 @@ async function rerun(
           remote: project.remote,
           agent: gitHostProject.agent,
           runnerLabels: project.runnerLabels,
+          model: project.model,
+          effort: project.effort,
         })
         .from(job)
         .innerJoin(project, eq(project.id, job.projectId))
@@ -189,6 +195,8 @@ async function rerun(
           queuedAt: at,
           agent: found.agent ?? DEFAULT_AGENT,
           runsOn: found.runnerLabels,
+          model: found.model,
+          effort: found.effort,
           cancelRequestedAt: null,
           cancelRequestedBy: null,
           cancelReason: null,

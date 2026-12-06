@@ -48,6 +48,8 @@ export interface ClaimedRun {
   commentUrl: string | null;
   pullRequest: number | null;
   issueKind: IssueKind | null;
+  model: string | null;
+  effort: string | null;
 }
 
 export type ClaimResult =
@@ -112,6 +114,8 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
       kind: job.kind,
       commentUrl: job.commentUrl,
       pullRequest: job.pullRequest,
+      model: job.model,
+      effort: job.effort,
       slug: project.slug,
       remote: project.remote,
       labels: gitHostIssue.labels,
@@ -162,6 +166,8 @@ function claimedRun(
       found.labels === null
         ? null
         : kindOf({ labels: found.labels }, found.bugLabel),
+    model: found.model,
+    effort: found.effort,
   };
 }
 

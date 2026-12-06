@@ -27,6 +27,7 @@ import {
 } from './job-types.ts';
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 import { onlineRunners } from './online-runners.ts';
+import { storedEffort } from '../team/project-model.ts';
 
 export const ONLINE_MS = 90_000;
 
@@ -42,6 +43,8 @@ const jobColumns = {
   bugLabel: gitHostProject.bugLabel,
   projectId: job.projectId,
   agent: job.agent,
+  model: job.model,
+  effort: job.effort,
   kind: job.kind,
   runsOn: job.runsOn,
   auto: job.auto,
@@ -151,6 +154,8 @@ function jobOf(row: JobRow, context: JobContext): Job {
         ? null
         : kindOf({ labels: row.labels }, row.bugLabel),
     agent: row.agent,
+    model: row.model,
+    effort: storedEffort(row.effort),
     kind: jobKindOf(row.kind),
     runsOn: row.runsOn,
     auto: row.auto,

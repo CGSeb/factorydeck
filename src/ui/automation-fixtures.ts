@@ -7,6 +7,9 @@ export const automationOff: ProjectAutomation = {
   maxRunning: null,
   runnerLabels: [],
   priorityLabels: [],
+  model: null,
+  effort: null,
+  agent: 'claude-code',
   parallelWorkers: null,
   waitingFor: null,
 };

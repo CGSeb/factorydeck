@@ -22,6 +22,8 @@ const OFF = {
   maxRunning: null,
   runnerLabels: [],
   priorityLabels: [],
+  model: null,
+  effort: null,
 };
 
 async function signIn(role: 'manager' | 'dev'): Promise<string> {
@@ -61,6 +63,8 @@ async function stored(id: number) {
     maxRunning: row?.maxRunning,
     runnerLabels: row?.runnerLabels,
     priorityLabels: row?.priorityLabels,
+    model: row?.model,
+    effort: row?.effort,
   };
 }
 

@@ -22,6 +22,8 @@ const OFF = {
   maxRunning: null,
   runnerLabels: [],
   priorityLabels: [],
+  model: null,
+  effort: null,
 };
 
 const LABELS_ERROR =
@@ -64,6 +66,8 @@ async function stored(id: number) {
     maxRunning: row?.maxRunning,
     runnerLabels: row?.runnerLabels,
     priorityLabels: row?.priorityLabels,
+    model: row?.model,
+    effort: row?.effort,
   };
 }
 
@@ -84,6 +88,8 @@ describe('PUT /api/admin/projects/:id/automation', () => {
         maxRunning: 5,
         runnerLabels: [' Linux', 'gpu', 'GPU', 'a.b_c-d'],
         priorityLabels: [' P0, needs fix ,', 'p0', '', 'P1'],
+        model: ' Sonnet ',
+        effort: 'high',
         extra: 1,
       },
       cookie,
@@ -97,6 +103,9 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       maxRunning: 5,
       runnerLabels: ['a.b_c-d', 'gpu', 'linux'],
       priorityLabels: ['P0', 'needs fix', 'P1'],
+      model: 'sonnet',
+      effort: 'high',
+      agent: 'claude-code',
       parallelWorkers: 4,
       waitingFor: { agent: 'claude-code', labels: [], project: false },
     });
@@ -107,6 +116,8 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       maxRunning: 5,
       runnerLabels: ['a.b_c-d', 'gpu', 'linux'],
       priorityLabels: ['P0', 'needs fix', 'P1'],
+      model: 'sonnet',
+      effort: 'high',
     });
   });
 
@@ -273,6 +284,8 @@ describe('PUT /api/admin/projects/:id/automation refusals', () => {
         milestone: '',
         maxRunning: 0,
         runnerLabels: 1,
+        model: 1,
+        effort: 'HIGH',
       },
       cookie,
     );

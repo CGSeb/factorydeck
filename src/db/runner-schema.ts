@@ -142,6 +142,8 @@ export const job = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     auto: boolean().notNull().default(false),
+    model: text(),
+    effort: text(),
   },
   (table) => [
     check('job_issue_number_check', sql`${table.issueNumber} > 0`),

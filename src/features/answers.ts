@@ -194,6 +194,8 @@ export async function insertJob(
           commentUrl,
           pullRequest,
           runsOn: found.runnerLabels,
+          model: found.model,
+          effort: found.effort,
           auto: false,
           state: 'queued',
           createdBy: by,

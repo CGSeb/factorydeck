@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { type Answer, errorOf, request } from '../http.ts';
-import type { ClaimedRun } from './job.ts';
+import type { ClaimedRun } from './job-plan.ts';
 import { isOutage } from './run-api.ts';
 import { cliHome } from '../home.ts';
 import { removeLeftStacks } from './left-stacks.ts';
@@ -33,6 +33,8 @@ const claimSchema = z.object({
     issueKind: z.unknown().optional(),
     commentUrl: z.unknown().optional(),
     pullRequest: z.unknown().optional(),
+    model: z.unknown().optional(),
+    effort: z.unknown().optional(),
   }),
 });
 

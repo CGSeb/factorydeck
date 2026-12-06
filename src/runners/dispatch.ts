@@ -41,6 +41,8 @@ type ProjectRow = Pick<
   | 'maxRunning'
   | 'runnerLabels'
   | 'priorityLabels'
+  | 'model'
+  | 'effort'
   | 'tokenCiphertext'
 >;
 
@@ -62,6 +64,8 @@ async function lockedProject(
       maxRunning: project.maxRunning,
       runnerLabels: project.runnerLabels,
       priorityLabels: project.priorityLabels,
+      model: project.model,
+      effort: project.effort,
       tokenCiphertext: project.tokenCiphertext,
     })
     .from(project)
@@ -225,6 +229,8 @@ async function queue(
         agent: host.agent ?? DEFAULT_AGENT,
         kind: candidate.kind,
         runsOn: target.runnerLabels,
+        model: target.model,
+        effort: target.effort,
         auto: true,
         state: 'queued',
         createdBy: null,
