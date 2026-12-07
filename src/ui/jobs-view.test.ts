@@ -269,7 +269,10 @@ describe('jobSubject', () => {
   it('reads the number alone without a collected title', () => {
     expect(
       kindJobs.map((item) =>
-        jobSubject({ ...item, issue: { number: 50, title: null } }),
+        jobSubject({
+          ...item,
+          issue: { number: 50, reference: '50', title: null },
+        }),
       ),
     ).toEqual([
       'Build #50',

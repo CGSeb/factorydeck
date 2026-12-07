@@ -168,6 +168,7 @@ describe('GET /api/stats/waiting on the database', () => {
           {
             project: APP,
             number: 2,
+            reference: '2',
             title: 'Issue 2',
             kind: 'bug',
             reasons: ['blocked', 'spec-question', 'below-threshold'],
@@ -177,6 +178,7 @@ describe('GET /api/stats/waiting on the database', () => {
           {
             project: APP,
             number: 1,
+            reference: '1',
             title: 'Issue 1',
             kind: 'feature',
             reasons: ['gates-failed'],

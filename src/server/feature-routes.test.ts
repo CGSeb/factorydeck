@@ -59,6 +59,7 @@ const feature: FeatureDetail = {
   project: '/work/app',
   projectName: 'app',
   number: 7,
+  reference: '7',
   issue: { status: 'not-collected' },
   job: null,
   jobs: [],
@@ -190,14 +191,41 @@ describe('GET /api/features/:number', () => {
     });
   });
 
-  it('answers 400 without a project or with an invalid number', async () => {
-    for (const path of [
-      '/api/features/7?period=all&tz=UTC',
-      '/api/features/0?period=all&tz=UTC&project=%2Fwork%2Fapp',
-      '/api/features/7a?period=all&tz=UTC&project=%2Fwork%2Fapp',
+  it('answers 404 not-found for a key reference, without reading it', async () => {
+    const before = queries.length;
+    const response = await app().request(
+      '/api/features/ENG-123?period=all&tz=UTC&project=%2Fwork%2Fapp',
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      status: 'not-found',
+      refreshSeconds: 10,
+    });
+    expect(queries).toHaveLength(before);
+  });
+
+  it('answers 400 without a project or with a value that is not a reference', async () => {
+    for (const issue of [
+      '0',
+      '7a',
+      '012',
+      'eng-12',
+      '%2312',
+      '%2012',
+      '12%20',
+      '2147483648',
     ]) {
-      expect((await app().request(path)).status).toBe(400);
+      const response = await app().request(
+        `/api/features/${issue}?period=all&tz=UTC&project=%2Fwork%2Fapp`,
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: 'Expected an issue number, period, tz and project',
+      });
     }
+    expect(
+      (await app().request('/api/features/7?period=all&tz=UTC')).status,
+    ).toBe(400);
   });
 });
 

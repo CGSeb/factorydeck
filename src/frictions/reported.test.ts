@@ -102,7 +102,7 @@ describe('a first report marked as reported', () => {
       period: '30d',
       kind: 'tool-error',
       role: 'builder',
-      filter: { issue: 21 },
+      filter: { issue: '21' },
     });
     const recorded = await db.select().from(markedReport);
     expect(recorded).toEqual([

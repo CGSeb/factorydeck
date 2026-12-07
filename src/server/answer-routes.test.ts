@@ -37,7 +37,7 @@ describe('POST /api/features/<n>/answer', () => {
         id: expect.any(Number) as number,
         project: 'shop',
         projectName: 'Shop',
-        issue: { number: 12, title: 'Issue 12' },
+        issue: { number: 12, reference: '12', title: 'Issue 12' },
         issueKind: 'feature',
         agent: 'codex',
         kind: 'answer',

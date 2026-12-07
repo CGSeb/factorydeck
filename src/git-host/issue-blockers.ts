@@ -79,10 +79,17 @@ export async function lookupBlockers(
     (stored.get(keyOf(key)) ?? []).map((number): IssueBlocker => {
       const { issue, outcome } = outcomeOf({ project: key.project, number });
       if (issue.status !== 'found' || outcome === null) {
-        return { number, title: null, state: 'unknown', stage: null };
+        return {
+          number,
+          reference: referenceOf(number),
+          title: null,
+          state: 'unknown',
+          stage: null,
+        };
       }
       return {
         number,
+        reference: referenceOf(number),
         title: issue.title,
         state: blockerState(outcome.stage),
         stage: outcome.stage,

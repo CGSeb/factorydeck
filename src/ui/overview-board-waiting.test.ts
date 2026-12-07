@@ -10,6 +10,7 @@ const NOW = new Date('2026-01-10T12:00:00.000Z');
 
 const OPEN_BLOCKER: IssueBlocker = {
   number: 3,
+  reference: '3',
   title: 'Issue 3',
   state: 'open',
   stage: 'working',
@@ -17,6 +18,7 @@ const OPEN_BLOCKER: IssueBlocker = {
 
 const MERGED_BLOCKER: IssueBlocker = {
   number: 4,
+  reference: '4',
   title: 'Issue 4',
   state: 'merged',
   stage: 'merged',

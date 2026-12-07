@@ -30,6 +30,7 @@ const fixed: BugRow = {
   project: '/work/app',
   projectName: 'app',
   number: 4,
+  reference: '4',
   title: 'Empty export',
   url: 'https://example.test/issues/4',
   stage: 'merged',

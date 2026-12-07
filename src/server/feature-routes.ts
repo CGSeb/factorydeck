@@ -9,6 +9,7 @@ import {
   INVALID_VERSION,
   issueNumber,
 } from '../features/types.ts';
+import { numberOf, parseReference } from '../issues/reference.ts';
 import { milestoneFilter } from '../git-host/issue-milestones.ts';
 import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
 import type { ApiContext } from './api-context.ts';
@@ -64,9 +65,9 @@ export function featureRoutes(
   });
   routes.get('/:number', async (c) => {
     const query = skillQuery((name) => c.req.query(name));
-    const number = issueNumber(c.req.param('number'));
+    const reference = parseReference(c.req.param('number'));
     const project = query?.project;
-    if (query === undefined || number === undefined || project === undefined) {
+    if (query === undefined || reference === null || project === undefined) {
       return c.json(
         { error: 'Expected an issue number, period, tz and project' },
         400,
@@ -77,7 +78,9 @@ export function featureRoutes(
     if (raw !== undefined && version === undefined) {
       return c.json(invalidVersion(refreshSeconds), 400);
     }
+    const number = numberOf(reference);
     const body: FeatureResponse = await fromDatabase(async () => {
+      if (number === null) return { status: 'not-found', refreshSeconds };
       const feature = await features.detail(
         { project, number },
         {

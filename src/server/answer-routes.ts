@@ -1,18 +1,21 @@
 import { type Context, Hono } from 'hono';
 import type { AnswerResult, AnswerSource } from '../features/answers.ts';
+import {
+  displayReference,
+  numberOf,
+  parseReference,
+} from '../issues/reference.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { jsonObject } from './cli-body.ts';
 
 export const MAX_ANSWER_LENGTH = 20_000;
-const MAX_ISSUE = 2_147_483_647;
 const PROJECT_NOT_FOUND = { error: 'Project not found' };
 const ISSUE_NOT_FOUND = { error: 'Issue not found' };
 
 export function issueOf(value: string): number | undefined {
-  if (!/^[1-9][0-9]*$/.test(value)) return undefined;
-  const issue = Number(value);
-  return issue <= MAX_ISSUE ? issue : undefined;
+  const reference = parseReference(value);
+  return reference === null ? undefined : (numberOf(reference) ?? undefined);
 }
 
 type AnswerText =
@@ -49,13 +52,15 @@ function answered(c: Context, result: AnswerResult, issue: string) {
       return c.json(ISSUE_NOT_FOUND, 404);
     case 'not-waiting':
       return c.json(
-        { error: `Issue #${issue} is not waiting for a spec answer` },
+        {
+          error: `Issue ${displayReference(issue)} is not waiting for a spec answer`,
+        },
         409,
       );
     case 'has-job':
       return c.json(
         {
-          error: `Issue #${issue} already has a job`,
+          error: `Issue ${displayReference(issue)} already has a job`,
           jobId: result.jobId,
           ...(result.commentUrl === undefined
             ? {}

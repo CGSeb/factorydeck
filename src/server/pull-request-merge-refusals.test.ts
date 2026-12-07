@@ -9,6 +9,7 @@ import {
   pullRequestCalls,
   stored,
 } from '../test/pull-requests.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 
 const t = answersTest();
 const { merge } = pullRequestCalls(t);
@@ -26,6 +27,7 @@ describe('POST /api/features/<n>/merge refusals', () => {
     await stored(t, BARE, 3, { closes: [1] });
     const queued = await t.addJob(t.ids.shop, 14, 'queued');
     const running = await t.addJob(t.ids.shop, 15, 'running');
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123');
     const cases: [number | string, string, unknown, unknown, number][] = [
       [12, 'shop', {}, { error: 'headSha is required' }, 400],
       [12, 'shop', { headSha: 7 }, { error: 'headSha is required' }, 400],
@@ -33,6 +35,10 @@ describe('POST /api/features/<n>/merge refusals', () => {
       [12, 'shop', '{oops', { error: 'headSha is required' }, 400],
       [12, 'Shop', { headSha: SHA }, { error: 'Project not found' }, 404],
       ['abc', 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
+      ['012', 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
+      ['eng-12', 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
+      ['%2312', 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
+      ['ENG-123', 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
       [99, 'shop', { headSha: SHA }, { error: 'Issue not found' }, 404],
       [
         12,

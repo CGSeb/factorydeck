@@ -215,6 +215,7 @@ describe('flow stats', () => {
       {
         project: APP,
         number: 1,
+        reference: '1',
         title: 'Issue 1',
         leadMs: 4 * DAY,
         cycleMs: 6 * DAY,
@@ -223,6 +224,7 @@ describe('flow stats', () => {
       {
         project: APP,
         number: 4,
+        reference: '4',
         title: 'Issue 4',
         leadMs: 0,
         cycleMs: null,
@@ -231,6 +233,7 @@ describe('flow stats', () => {
       {
         project: APP,
         number: 2,
+        reference: '2',
         title: 'Issue 2',
         leadMs: 2 * DAY,
         cycleMs: 2 * DAY + 3 * HOUR,

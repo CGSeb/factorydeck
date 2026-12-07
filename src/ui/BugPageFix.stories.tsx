@@ -47,7 +47,7 @@ function bugLoader(
 }
 
 const QUEUED_FIX = job(140, {
-  issue: { number: 71, title: 'Import button' },
+  issue: { number: 71, reference: '71', title: 'Import button' },
   project: APP,
   kind: 'fix',
   issueKind: 'bug',

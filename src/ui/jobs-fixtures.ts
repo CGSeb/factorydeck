@@ -7,7 +7,11 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
     id,
     project: 'example-app',
     projectName: 'Example App',
-    issue: { number: 40 + id, title: `Add the export button ${String(id)}` },
+    issue: {
+      number: 40 + id,
+      reference: String(40 + id),
+      title: `Add the export button ${String(id)}`,
+    },
     issueKind: 'feature',
     agent: 'claude-code',
     kind: 'build',
@@ -35,44 +39,48 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
 }
 
 export const queuedJob = job(1, {
-  issue: { number: 41, title: 'Export the board as CSV' },
+  issue: { number: 41, reference: '41', title: 'Export the board as CSV' },
 });
 
 export const waitingJob = job(2, {
-  issue: { number: 42, title: 'Show the cost per stage' },
+  issue: { number: 42, reference: '42', title: 'Show the cost per stage' },
   agent: 'codex',
   queuedAt: '2026-03-12T09:55:00Z',
   waitingFor: { agent: 'codex', labels: [], project: false },
 });
 
 export const waitingForLabelsJob = job(7, {
-  issue: { number: 47, title: 'Render the charts on a GPU box' },
+  issue: {
+    number: 47,
+    reference: '47',
+    title: 'Render the charts on a GPU box',
+  },
   runsOn: ['gpu', 'linux'],
   queuedAt: '2026-03-12T09:57:00Z',
   waitingFor: { agent: null, labels: ['gpu', 'linux'], project: false },
 });
 
 export const waitingForProjectJob = job(8, {
-  issue: { number: 48, title: 'Publish the weekly digest' },
+  issue: { number: 48, reference: '48', title: 'Publish the weekly digest' },
   queuedAt: '2026-03-12T09:58:00Z',
   waitingFor: { agent: null, labels: [], project: true },
 });
 
 export const heldJob = job(16, {
-  issue: { number: 49, title: 'Chart the time per stage' },
+  issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
   queuedAt: '2026-03-12T09:56:00Z',
   waitingOn: [12, 14],
 });
 
 export const heldWithoutRunnerJob = job(17, {
-  issue: { number: 50, title: 'Name the slowest stage' },
+  issue: { number: 50, reference: '50', title: 'Name the slowest stage' },
   queuedAt: '2026-03-12T09:56:30Z',
   waitingFor: { agent: 'codex', labels: [], project: false },
   waitingOn: [12],
 });
 
 export const runningJob = job(3, {
-  issue: { number: 43, title: 'Group sessions by day' },
+  issue: { number: 43, reference: '43', title: 'Group sessions by day' },
   state: 'running',
   queuedAt: '2026-03-12T09:30:00Z',
   startedAt: '2026-03-12T09:31:00Z',
@@ -81,7 +89,7 @@ export const runningJob = job(3, {
 });
 
 export const longActionJob = job(4, {
-  issue: { number: 44, title: 'Keep the filters in the URL' },
+  issue: { number: 44, reference: '44', title: 'Keep the filters in the URL' },
   state: 'running',
   queuedAt: '2026-03-12T08:30:00Z',
   startedAt: '2026-03-12T08:40:00Z',
@@ -91,7 +99,7 @@ export const longActionJob = job(4, {
 });
 
 export const cancellingJob = job(5, {
-  issue: { number: 45, title: 'Rename the period pills' },
+  issue: { number: 45, reference: '45', title: 'Rename the period pills' },
   state: 'running',
   queuedAt: '2026-03-12T09:00:00Z',
   startedAt: '2026-03-12T09:02:00Z',
@@ -101,7 +109,7 @@ export const cancellingJob = job(5, {
 });
 
 export const finishedJob = job(6, {
-  issue: { number: 46, title: 'Show the runner version' },
+  issue: { number: 46, reference: '46', title: 'Show the runner version' },
   state: 'succeeded',
   queuedAt: '2026-03-12T07:00:00Z',
   startedAt: '2026-03-12T07:01:00Z',
@@ -111,7 +119,7 @@ export const finishedJob = job(6, {
 });
 
 export const failedJob = job(7, {
-  issue: { number: 47, title: null },
+  issue: { number: 47, reference: '47', title: null },
   state: 'failed',
   queuedAt: '2026-03-11T08:00:00Z',
   startedAt: '2026-03-11T08:00:30Z',
@@ -122,7 +130,7 @@ export const failedJob = job(7, {
 });
 
 export const cancelledJob = job(8, {
-  issue: { number: 48, title: 'Sort the team by name' },
+  issue: { number: 48, reference: '48', title: 'Sort the team by name' },
   state: 'cancelled',
   queuedAt: '2026-03-12T06:00:00Z',
   finishedAt: '2026-03-12T06:10:00Z',
@@ -133,7 +141,7 @@ export const cancelledJob = job(8, {
 export const otherProjectJob = job(9, {
   project: 'docs-site',
   projectName: 'Docs Site',
-  issue: { number: 12, title: 'Add a search box' },
+  issue: { number: 12, reference: '12', title: 'Add a search box' },
   state: 'running',
   queuedAt: '2026-03-12T09:40:00Z',
   startedAt: '2026-03-12T09:41:00Z',
@@ -197,7 +205,11 @@ export function pendingJobs(): LoadJobs {
 export function manyJobs(count: number): Job[] {
   return Array.from({ length: count }, (_, index) =>
     job(100 + index, {
-      issue: { number: 100 + index, title: null },
+      issue: {
+        number: 100 + index,
+        reference: String(100 + index),
+        title: null,
+      },
       state: 'succeeded',
       queuedAt: '2026-03-10T07:00:00Z',
       startedAt: '2026-03-10T07:01:00Z',
@@ -207,7 +219,7 @@ export function manyJobs(count: number): Job[] {
   );
 }
 
-const KIND_TITLE = { number: 50, title: 'Lost filter' };
+const KIND_TITLE = { number: 50, reference: '50', title: 'Lost filter' };
 
 export const buildKindJob = job(11, { issue: KIND_TITLE, kind: 'build' });
 
@@ -247,6 +259,10 @@ export const kindJobs: Job[] = [
 
 export const untitledKindJobs: Job[] = kindJobs.map((item) => ({
   ...item,
-  issue: { number: item.issue.number, title: null },
+  issue: {
+    number: item.issue.number,
+    reference: String(item.issue.number),
+    title: null,
+  },
   issueKind: item.issueKind === 'bug' ? 'bug' : null,
 }));

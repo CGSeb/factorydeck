@@ -108,6 +108,7 @@ export function waitingRows(
       project: fact.project,
       projectName: label(fact.project),
       number: fact.number,
+      reference: referenceOf(fact.number),
       title: fact.title,
       kind: fact.kind,
       reasons: fact.reasons,

@@ -35,6 +35,7 @@ export function found(
   | 'project'
   | 'projectName'
   | 'number'
+  | 'reference'
   | 'issue'
   | 'kind'
   | 'milestone'
@@ -48,6 +49,7 @@ export function found(
     project,
     projectName: nameOf(project),
     number,
+    reference: String(number),
     issue: {
       status: 'found',
       title,
@@ -99,6 +101,7 @@ export const someFeatures: FeatureRow[] = [
     project: LIB,
     projectName: nameOf(LIB),
     number: 28,
+    reference: '28',
     issue: { status: 'not-collected' },
     job: null,
     failedJobs: 0,
@@ -133,6 +136,7 @@ export const someFeatures: FeatureRow[] = [
     project: APP,
     projectName: nameOf(APP),
     number: 99,
+    reference: '99',
     issue: { status: 'not-found' },
     job: null,
     failedJobs: 0,

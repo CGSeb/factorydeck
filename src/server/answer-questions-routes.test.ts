@@ -10,6 +10,7 @@ import {
   SHOP_ISSUE,
   answersTest,
 } from '../test/answers.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 
 const t = answersTest();
 
@@ -173,15 +174,25 @@ describe('GET /api/features/<n>/questions', () => {
     });
   });
 
-  it.each(['0', '01', '-1', '1.5', 'abc', '2147483648', '99'])(
-    'answers Issue not found for %j',
-    async (issue) => {
-      await t.waiting(LAB, 99);
-      expect(
-        await t.get(`/api/features/${issue}/questions?project=shop`),
-      ).toEqual({ status: 404, body: { error: 'Issue not found' } });
-    },
-  );
+  it.each([
+    '0',
+    '01',
+    '-1',
+    '1.5',
+    'abc',
+    '2147483648',
+    '99',
+    '012',
+    'eng-12',
+    '%2312',
+    'ENG-123',
+  ])('answers Issue not found for %j', async (issue) => {
+    await t.waiting(LAB, 99);
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123', ['spec', LABELS.needs_spec]);
+    expect(
+      await t.get(`/api/features/${issue}/questions?project=shop`),
+    ).toEqual({ status: 404, body: { error: 'Issue not found' } });
+  });
 
   it('answers 409 without a usable token', async () => {
     await t.waiting(BARE, 1);

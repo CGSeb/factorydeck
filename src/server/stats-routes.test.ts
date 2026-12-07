@@ -73,6 +73,7 @@ const flow: FlowStats = {
       {
         project: '/work/app',
         number: 7,
+        reference: '7',
         title: 'Export',
         leadMs: 7_200_000,
         cycleMs: 3_600_000,
@@ -97,6 +98,7 @@ const waiting: WaitingList = {
       project: '/work/app',
       projectName: 'app',
       number: 12,
+      reference: '12',
       title: 'Export',
       kind: 'feature',
       reasons: ['spec-question'],

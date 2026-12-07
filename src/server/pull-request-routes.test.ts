@@ -11,6 +11,7 @@ import {
   pullRequestCalls,
   stored,
 } from '../test/pull-requests.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 
 const t = answersTest();
 const { get } = pullRequestCalls(t);
@@ -223,10 +224,15 @@ describe('GET /api/features/<n>/pull-request', () => {
     await t.issue(SHOP, 12);
     await t.issue(BARE, 1);
     await stored(t, BARE, 3, { closes: [1] });
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123');
     const cases: [number | string, string, unknown, number][] = [
       [12, 'Shop', { error: 'Project not found' }, 404],
       [12, '', { error: 'Project not found' }, 404],
       ['abc', 'shop', { error: 'Issue not found' }, 404],
+      ['012', 'shop', { error: 'Issue not found' }, 404],
+      ['eng-12', 'shop', { error: 'Issue not found' }, 404],
+      ['%2312', 'shop', { error: 'Issue not found' }, 404],
+      ['ENG-123', 'shop', { error: 'Issue not found' }, 404],
       ['0', 'shop', { error: 'Issue not found' }, 404],
       [2_147_483_648, 'shop', { error: 'Issue not found' }, 404],
       [99, 'shop', { error: 'Issue not found' }, 404],

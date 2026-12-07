@@ -15,6 +15,7 @@ import {
   githubAccepts as accepts,
 } from '../test/answers.ts';
 import { START } from '../test/auth-app.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 
 const t = answersTest({ fresh: true });
 const answer = answerOf(t);
@@ -33,10 +34,15 @@ describe('POST /api/features/<n>/answer refusals', () => {
     const running = await t.addJob(t.ids.shop, 16, 'running');
     const bareJob = await t.addJob(t.ids.bare, 2, 'queued');
     await t.addJob(t.ids.shop, 13, 'queued');
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123', ['spec', LABELS.needs_spec]);
     const cases: [number | string, string, unknown, number][] = [
       [12, 'Shop', { error: 'Project not found' }, 404],
       [12, '', { error: 'Project not found' }, 404],
       ['abc', 'shop', { error: 'Issue not found' }, 404],
+      ['012', 'shop', { error: 'Issue not found' }, 404],
+      ['eng-12', 'shop', { error: 'Issue not found' }, 404],
+      ['%2312', 'shop', { error: 'Issue not found' }, 404],
+      ['ENG-123', 'shop', { error: 'Issue not found' }, 404],
       [2_147_483_648, 'shop', { error: 'Issue not found' }, 404],
       [99, 'shop', { error: 'Issue not found' }, 404],
       [1, 'shop', { error: 'Issue not found' }, 404],

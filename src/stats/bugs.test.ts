@@ -34,8 +34,14 @@ describe('bug stats', () => {
   it('counts a bug merged twice after a reopen once, at its latest merge', async () => {
     const bugs = await bugStats(db, query('7d'));
     expect(bugs.issues).toEqual([
-      { project: APP, number: 2, title: 'Issue 2', fixMs: 2 * DAY },
-      { project: APP, number: 5, title: 'Issue 5', fixMs: DAY },
+      {
+        project: APP,
+        number: 2,
+        reference: '2',
+        title: 'Issue 2',
+        fixMs: 2 * DAY,
+      },
+      { project: APP, number: 5, reference: '5', title: 'Issue 5', fixMs: DAY },
     ]);
   });
 

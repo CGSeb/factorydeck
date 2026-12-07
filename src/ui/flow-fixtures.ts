@@ -27,6 +27,7 @@ export function flowIssues(
   return rows.map(([leadHours, cycleHours, tokens], index) => ({
     project: PROJECT,
     number: 41 + index,
+    reference: String(41 + index),
     title: index === 3 ? '' : (ISSUE_TITLES[index % ISSUE_TITLES.length] ?? ''),
     leadMs: leadHours * HOUR,
     cycleMs: cycleHours === null ? null : cycleHours * HOUR,

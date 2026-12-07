@@ -14,8 +14,14 @@ function blocker(
   stage: IssueStage = 'ready',
 ): IssueBlocker {
   return state === 'unknown'
-    ? { number, title: null, state, stage: null }
-    : { number, title: `Issue ${String(number)}`, state, stage };
+    ? { number, reference: String(number), title: null, state, stage: null }
+    : {
+        number,
+        reference: String(number),
+        title: `Issue ${String(number)}`,
+        state,
+        stage,
+      };
 }
 
 describe('waitingOn', () => {

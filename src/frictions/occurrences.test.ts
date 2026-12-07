@@ -109,7 +109,7 @@ describe('frictionOccurrences', () => {
     const inSession = await latest(row, { filter: { session: 'app-2' } });
     expect(inSession).toHaveLength(5);
     expect(inSession.every((line) => line.includes(' app-2 '))).toBe(true);
-    const onIssue = await latest(row, { filter: { issue: 21 } });
+    const onIssue = await latest(row, { filter: { issue: '21' } });
     expect(onIssue).toHaveLength(5);
     expect(onIssue.every((line) => line.endsWith(' builder 21'))).toBe(true);
     expect(onIssue[0]).toBe('2026-03-17T09:45:00.000Z app-2 builder 21');

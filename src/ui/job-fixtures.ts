@@ -63,34 +63,38 @@ export const endingEvents: RunEventItem[] = [
 ];
 
 export const queuedJobView = job(1, {
-  issue: { number: 41, title: 'Export the board as CSV' },
+  issue: { number: 41, reference: '41', title: 'Export the board as CSV' },
 });
 
 export const waitingJobView = job(2, {
-  issue: { number: 42, title: 'Show the cost per stage' },
+  issue: { number: 42, reference: '42', title: 'Show the cost per stage' },
   agent: 'codex',
   waitingFor: { agent: 'codex', labels: [], project: false },
 });
 
 export const waitingForLabelsJobView = job(7, {
-  issue: { number: 47, title: 'Render the charts on a GPU box' },
+  issue: {
+    number: 47,
+    reference: '47',
+    title: 'Render the charts on a GPU box',
+  },
   runsOn: ['gpu', 'linux'],
   waitingFor: { agent: null, labels: ['gpu', 'linux'], project: false },
 });
 
 export const waitingForProjectJobView = job(8, {
-  issue: { number: 48, title: 'Publish the weekly digest' },
+  issue: { number: 48, reference: '48', title: 'Publish the weekly digest' },
   waitingFor: { agent: null, labels: [], project: true },
 });
 
 export const heldJobView = job(16, {
-  issue: { number: 49, title: 'Chart the time per stage' },
+  issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
   waitingFor: { agent: 'codex', labels: [], project: false },
   waitingOn: [12, 14],
 });
 
 export const runningJob: Job = job(3, {
-  issue: { number: 43, title: 'Group sessions by day' },
+  issue: { number: 43, reference: '43', title: 'Group sessions by day' },
   state: 'running',
   createdAt: '2026-03-12T09:30:00Z',
   queuedAt: '2026-03-12T09:30:00Z',
@@ -99,7 +103,7 @@ export const runningJob: Job = job(3, {
 });
 
 export const finishedJob: Job = job(6, {
-  issue: { number: 46, title: 'Show the runner version' },
+  issue: { number: 46, reference: '46', title: 'Show the runner version' },
   state: 'succeeded',
   createdAt: '2026-03-11T07:00:00Z',
   queuedAt: '2026-03-11T07:00:00Z',
@@ -118,7 +122,7 @@ export const finishedRun = run(11, {
 });
 
 export const failedJob: Job = job(7, {
-  issue: { number: 47, title: null },
+  issue: { number: 47, reference: '47', title: null },
   state: 'failed',
   queuedAt: '2026-03-12T08:00:00Z',
   startedAt: '2026-03-12T08:00:30Z',
@@ -137,7 +141,7 @@ export const failedRun = run(12, {
 });
 
 export const cancelledJob: Job = job(8, {
-  issue: { number: 48, title: 'Sort the team by name' },
+  issue: { number: 48, reference: '48', title: 'Sort the team by name' },
   state: 'cancelled',
   queuedAt: '2026-03-12T06:00:00Z',
   finishedAt: '2026-03-12T06:10:00Z',

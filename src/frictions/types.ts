@@ -1,5 +1,5 @@
-import { issueNumber } from '../features/types.ts';
 import type { IssueStage, WorkItemIssue } from '../git-host/types.ts';
+import { parseReference } from '../issues/reference.ts';
 import type { ProjectOption } from '../projects/label.ts';
 import type { Unreachable } from '../server/api-context.ts';
 import type { TrendUnit } from '../stats/types.ts';
@@ -94,7 +94,7 @@ export interface HookRow {
 
 export type FrictionFilter =
   | { session: string; issue?: undefined }
-  | { session?: undefined; issue: number };
+  | { session?: undefined; issue: string };
 
 export function frictionFilterOf({
   session,
@@ -108,22 +108,28 @@ export function frictionFilterOf({
   if (session !== null && session !== undefined && session !== '') {
     return { session };
   }
-  const number =
-    issue === null || issue === undefined ? undefined : issueNumber(issue);
+  const reference =
+    issue === null || issue === undefined ? null : parseReference(issue);
   if (
-    number === undefined ||
+    reference === null ||
     project === null ||
     project === undefined ||
     project === ''
   ) {
     return undefined;
   }
-  return { issue: number };
+  return { issue: reference };
 }
 
 export type FrictionSubject =
   | { kind: 'session'; id: string; title: string | null; agent: string }
-  | { kind: 'issue'; project: string; number: number; issue: WorkItemIssue };
+  | {
+      kind: 'issue';
+      project: string;
+      number: number;
+      reference: string;
+      issue: WorkItemIssue;
+    };
 
 export interface RoleFrictionRow {
   role: string;
@@ -137,6 +143,7 @@ export interface IssueFrictionRow {
   project: string;
   projectName: string;
   number: number;
+  reference: string;
   issue: WorkItemIssue;
   stage: IssueStage | null;
   frictions: number;

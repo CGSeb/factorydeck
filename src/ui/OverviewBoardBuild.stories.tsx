@@ -151,7 +151,7 @@ const postJobs = fn<typeof fetch>(() =>
       JSON.stringify(
         job(163, {
           project: readyBugRow.project,
-          issue: { number: 63, title: 'Lost filter' },
+          issue: { number: 63, reference: '63', title: 'Lost filter' },
           kind: 'fix',
           issueKind: 'bug',
         }),

@@ -70,7 +70,7 @@ export interface Job {
   id: number;
   project: string;
   projectName: string;
-  issue: { number: number; title: string | null };
+  issue: { number: number; reference: string; title: string | null };
   issueKind: IssueKind | null;
   agent: string;
   model: string | null;
@@ -134,7 +134,7 @@ export interface JobDetail {
   runs: JobRunItem[];
 }
 
-export type IssueRefusal = { issue: number } & (
+export type IssueRefusal = { issue: string } & (
   | { status: 'not-collected' }
   | { status: 'closed' }
   | { status: 'has-job'; jobId: number }
@@ -173,7 +173,7 @@ export interface JobStore {
   detail: (id: number) => Promise<JobDetail | undefined>;
   create: (request: {
     project: string;
-    issue: number;
+    issue: string;
     by: number;
   }) => Promise<CreateJobResult>;
   cancel: (

@@ -58,7 +58,7 @@ describe('GET /api/jobs', () => {
     expect(jobs[0]).toMatchObject({
       project: 'store',
       projectName: 'store',
-      issue: { number: 1, title: null },
+      issue: { number: 1, reference: '1', title: null },
       cancelRequested: true,
       waitingFor: null,
     });
@@ -71,7 +71,7 @@ describe('GET /api/jobs', () => {
       waitingFor: null,
     });
     expect(jobs[1]).toMatchObject({
-      issue: { number: 1, title: 'First' },
+      issue: { number: 1, reference: '1', title: 'First' },
       waitingFor: { agent: 'claude-code' },
     });
   });
