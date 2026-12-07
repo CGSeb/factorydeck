@@ -123,6 +123,7 @@ export const gitHostProject = pgTable(
     trackerProject: text('tracker_project'),
     trackerLabel: text('tracker_label'),
     trackerDone: text('tracker_done'),
+    errorTracker: text('error_tracker'),
   },
   (table) => [
     check(

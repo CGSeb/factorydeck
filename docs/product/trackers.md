@@ -191,6 +191,12 @@ A `PUT` whose connection, effective team, Linear project or label differs from w
 
 A connection a project uses cannot be removed (`CONNECTION_IN_USE`), and its default team cannot change while a project uses it without a team of its own (`DEFAULT_TEAM_IN_USE`).
 
+### Reading Linear tickets
+
+A project on a Linear connection is collected from Linear: its tickets show on every page as issues do, with their identifier (`ENG-123`) as reference and their mapped Linear status as flow label. [Data and collection](data.md#linear-tickets) says what is read, how a status becomes a flow state, the settings drift that fails a run, and the banner line of a failed read.
+
+Until answers can be written to Linear, `GET /api/features/<reference>/questions` answers `200` `{ "questions": null }` for a project on a connection, and `POST /api/features/<reference>/answer` answers `409` `{ "error": "Answers on Linear tickets are not available yet" }`; neither calls the git host. The [Questions block](features.md#answer-spec-questions) of a ticket at `Needs spec` then reads `The questions were not found on the issue.` with `Open the issue ↗` to the Linear ticket.
+
 ### How a project's tracker is stored
 
 The table `project` holds `tracker_connection_id` (the connection, or none for the git host; a connection a project uses cannot be deleted), `tracker_team`, `tracker_project_id` and `tracker_project_name` (both set or both empty), `tracker_label`, the own key's `tracker_token_ciphertext`, `tracker_token_set_at` and `tracker_token_set_by` (emptied if that account is ever deleted), and `tracker_changes`, how many tracker changes it had. Every `tracker_*` column but `tracker_changes` is empty with the git host as tracker. No key format is checked in the database.

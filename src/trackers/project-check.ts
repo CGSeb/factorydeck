@@ -29,7 +29,7 @@ function refused(refusal: TrackerRefusal): ProjectCheck {
   return { status: 'refused', refusal };
 }
 
-function wantedStates(factory: ProjectTrackerFactory): MissingState[] {
+export function wantedStates(factory: ProjectTrackerFactory): MissingState[] {
   const flow = FLOW_STATES.flatMap((key) => {
     const name = factory.states[key];
     return name === null ? [] : [{ key, name }];

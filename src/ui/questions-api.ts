@@ -100,6 +100,9 @@ export function questionsReader(
       if ((questions === null || isComment(questions)) && isGitHost(gitHost)) {
         return { status: 'ok', questions, gitHost };
       }
+      if (questions === null && gitHost === undefined) {
+        return { status: 'ok', questions, gitHost: null };
+      }
       return UNREACHED_READ;
     }
     const error = textOf(body['error']);

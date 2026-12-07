@@ -86,6 +86,13 @@ export interface IssueRecord {
   assignees: IssueAssignee[];
 }
 
+export interface TicketRecord extends Omit<IssueRecord, 'number'> {
+  ref: string;
+  number: null;
+}
+
+export type CollectedIssue = IssueRecord | TicketRecord;
+
 export interface IssueAssignee {
   login: string;
   name: string;
@@ -208,8 +215,13 @@ export interface CollectionFailure {
   project: string;
   name: string;
   gitHost: GitHostName | null;
+  tracker: TrackerName | null;
   reason: string;
 }
+
+export type TrackerName = 'linear';
+
+export const TRACKER_LABELS: Record<TrackerName, string> = { linear: 'Linear' };
 
 export interface MissingToken {
   project: string;
@@ -229,9 +241,15 @@ export type CollectionResponse =
 export function failureMessage({
   name,
   gitHost,
+  tracker,
   reason,
-}: Pick<CollectionFailure, 'name' | 'gitHost' | 'reason'>): string {
-  const host = gitHost === null ? 'the git host' : GIT_HOST_LABELS[gitHost];
+}: Pick<CollectionFailure, 'name' | 'gitHost' | 'tracker' | 'reason'>): string {
+  const host =
+    tracker !== null
+      ? TRACKER_LABELS[tracker]
+      : gitHost === null
+        ? 'the git host'
+        : GIT_HOST_LABELS[gitHost];
   return `Could not read ${host} for ${name}: ${reason.replace(/\.+$/, '')}.`;
 }
 

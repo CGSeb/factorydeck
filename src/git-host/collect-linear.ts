@@ -1,0 +1,146 @@
+import type { Database } from '../db/client.ts';
+import {
+  type SecretKey,
+  decryptConnectionToken,
+  decryptProjectTrackerToken,
+} from '../team/token-cipher.ts';
+import {
+  LINEAR_KEY_UNREADABLE,
+  type LinearClient,
+  LinearFailure,
+  linearClient,
+  linearTeamGone,
+} from '../trackers/linear-client.ts';
+import { linearIssueReader } from '../trackers/linear-issues.ts';
+import { TEAM_STATES_QUERY } from '../trackers/linear-options.ts';
+import type { LinearTransport } from '../trackers/linear.ts';
+import { wantedStates } from '../trackers/project-check.ts';
+import {
+  type StoredProjectTracker,
+  findTracker,
+} from '../trackers/project-tracker-read.ts';
+import {
+  FACTORY_NOT_LINEAR,
+  FLOW_STATES,
+  labelMismatch,
+  missingStates,
+  projectMismatch,
+  teamMismatch,
+} from '../trackers/project-tracker-types.ts';
+import { field, list, text } from './parse.ts';
+import type { IssueReader } from './parse.ts';
+import type { ProjectOutcomeSettings } from './outcome-settings.ts';
+import type { StageLabels } from './outcome.ts';
+
+export interface LinearProject {
+  projectId: number;
+  tracker: StoredProjectTracker & {
+    connection: NonNullable<StoredProjectTracker['connection']>;
+  };
+}
+
+export async function linearProjectOf(
+  db: Database,
+  projectId: number,
+): Promise<LinearProject | undefined> {
+  const tracker = await findTracker(db, projectId);
+  if (tracker?.connection == null) return undefined;
+  return { projectId, tracker: { ...tracker, connection: tracker.connection } };
+}
+
+function keyOf(secretKey: SecretKey, { projectId, tracker }: LinearProject) {
+  if (secretKey.status !== 'ok') return undefined;
+  return tracker.ownToken === null
+    ? decryptConnectionToken(
+        secretKey.key,
+        tracker.connection.id,
+        tracker.connection.tokenCiphertext,
+      )
+    : decryptProjectTrackerToken(
+        secretKey.key,
+        projectId,
+        tracker.ownToken.ciphertext,
+      );
+}
+
+function effectiveTeamOf({ tracker }: LinearProject): string {
+  return tracker.team ?? tracker.connection.defaultScope;
+}
+
+function factoryDrift(
+  linear: LinearProject,
+  settings: ProjectOutcomeSettings,
+): string | undefined {
+  const factory = settings.tracker;
+  const team = effectiveTeamOf(linear);
+  const project = linear.tracker.project?.name ?? null;
+  const { label } = linear.tracker;
+  if (factory.kind !== 'linear') return FACTORY_NOT_LINEAR.message;
+  if (
+    factory.team !== null &&
+    factory.team.toUpperCase() !== team.toUpperCase()
+  ) {
+    return teamMismatch(factory.team, team).message;
+  }
+  if (factory.project !== null && factory.project !== project) {
+    return projectMismatch(factory.project, project).message;
+  }
+  if (factory.label !== null && factory.label !== label) {
+    return labelMismatch(factory.label, label).message;
+  }
+  return undefined;
+}
+
+async function checkStates(
+  client: LinearClient,
+  team: string,
+  settings: ProjectOutcomeSettings,
+): Promise<void> {
+  const data = await client.ask(TEAM_STATES_QUERY, { team, first: 250 });
+  const [found] = list(field(data['teams'], 'nodes'));
+  if (found === undefined) throw new LinearFailure(linearTeamGone(team));
+  const names = new Set(
+    list(field(found['states'], 'nodes')).map((state) => text(state['name'])),
+  );
+  const missing = wantedStates({
+    ...settings.tracker,
+    states: settings.labels,
+  }).filter(({ name }) => !names.has(name));
+  if (missing.length > 0) {
+    throw new LinearFailure(missingStates(team, missing).message);
+  }
+}
+
+export function mappedStatuses(labels: StageLabels): Set<string> {
+  return new Set(FLOW_STATES.map((key) => labels[key]));
+}
+
+export async function linearIssues(
+  linear: LinearProject,
+  {
+    secretKey,
+    transport,
+    settings,
+  }: {
+    secretKey: SecretKey;
+    transport: LinearTransport;
+    settings: ProjectOutcomeSettings;
+  },
+): Promise<IssueReader> {
+  const key = keyOf(secretKey, linear);
+  if (key === undefined) throw new LinearFailure(LINEAR_KEY_UNREADABLE);
+  const drift = factoryDrift(linear, settings);
+  if (drift !== undefined) throw new LinearFailure(drift);
+  const team = effectiveTeamOf(linear);
+  const client = linearClient({ transport, key });
+  await checkStates(client, team, settings);
+  return linearIssueReader({
+    client,
+    filters: {
+      team,
+      project: linear.tracker.project?.id ?? null,
+      label: linear.tracker.label,
+    },
+    mapped: mappedStatuses(settings.labels),
+  });
+}

@@ -32,8 +32,12 @@ import {
 
 const UNIQUE_VIOLATION = '23505';
 
+export const LINEAR_ANSWERS_UNAVAILABLE =
+  'Answers on Linear tickets are not available yet';
+
 export type QuestionsResult =
   | { status: 'no-project' }
+  | { status: 'tracker' }
   | { status: 'no-issue' }
   | { status: 'no-token'; error: string }
   | { status: 'refused'; error: string }
@@ -41,6 +45,7 @@ export type QuestionsResult =
 
 export type AnswerResult =
   | { status: 'no-project' }
+  | { status: 'tracker' }
   | { status: 'no-issue' }
   | { status: 'not-waiting' }
   | { status: 'has-job'; jobId: number; commentUrl?: string }
@@ -111,6 +116,7 @@ async function openHost(
 async function questions(deps: Deps, key: IssueKey): Promise<QuestionsResult> {
   const found = await answerProject(deps.db, key.project);
   if (found === undefined) return { status: 'no-project' };
+  if (found.tracked) return { status: 'tracker' };
   if (key.issue === undefined) return { status: 'no-issue' };
   const issue = await answerIssue(deps.db, key.project, key.issue);
   if (issue === undefined) return { status: 'no-issue' };
@@ -149,6 +155,7 @@ async function checks(
 ): Promise<Checked | Exclude<AnswerResult, { status: 'created' }>> {
   const found = await answerProject(tx, request.project);
   if (found === undefined) return { status: 'no-project' };
+  if (found.tracked) return { status: 'tracker' };
   const number = request.issue;
   if (number === undefined) return { status: 'no-issue' };
   await lockIssue(tx, found.id, number);

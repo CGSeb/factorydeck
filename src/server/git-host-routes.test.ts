@@ -46,6 +46,7 @@ const status: CollectionStatus = {
       project: '/work/app',
       name: 'app',
       gitHost: 'gitlab',
+      tracker: null,
       reason: 'glab not found',
     },
   ],

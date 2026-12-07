@@ -1,10 +1,26 @@
+import { appendFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { LinearAnswer, LinearTransport } from '../trackers/linear.ts';
+import {
+  LINEAR_MAX_COMPLEXITY,
+  linearComplexity,
+} from './fake-linear-complexity.ts';
+import {
+  type FakeWorkspace,
+  FakeLinearIssueSchema,
+  UnknownFilter,
+  issueCommentsData,
+  issueHistoryData,
+  issuesAgainData,
+  issuesData,
+  paged,
+} from './fake-linear-issues.ts';
 
 const StateSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.string(),
+  color: z.string().default('#95a2b3'),
 });
 
 const TeamSchema = z.object({
@@ -15,7 +31,11 @@ const TeamSchema = z.object({
   projects: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
 });
 
-const LabelSchema = z.object({ name: z.string(), team: z.string().nullable() });
+const LabelSchema = z.object({
+  name: z.string(),
+  team: z.string().nullable(),
+  color: z.string().default('#bec2c8'),
+});
 
 export const FakeLinearSchema = z.object({
   key: z.string(),
@@ -23,9 +43,14 @@ export const FakeLinearSchema = z.object({
   organization: z.object({ urlKey: z.string(), name: z.string() }),
   teams: z.array(TeamSchema),
   labels: z.array(LabelSchema).default([]),
+  issues: z.array(FakeLinearIssueSchema).default([]),
+  fail: z.string().optional(),
+  log: z.string().optional(),
 });
 
-export type FakeLinearData = z.infer<typeof FakeLinearSchema>;
+type FakeLinear = z.output<typeof FakeLinearSchema>;
+
+export type FakeLinearData = z.input<typeof FakeLinearSchema>;
 
 export const DEMO_LINEAR_KEY = 'lin_api_demo_factorydeck';
 
@@ -38,7 +63,7 @@ const states = (team: string) => [
   { id: `${team}-canceled`, name: 'Canceled', type: 'canceled' },
 ];
 
-export const DEMO_LINEAR: FakeLinearData = FakeLinearSchema.parse({
+export const DEMO_LINEAR: FakeLinear = FakeLinearSchema.parse({
   key: DEMO_LINEAR_KEY,
   viewer: { id: 'user-demo', name: 'Demo Manager' },
   organization: { urlKey: 'example', name: 'Example' },
@@ -79,7 +104,7 @@ function stringsOf(value: unknown): string[] {
 }
 
 function projectCheckData(
-  data: FakeLinearData,
+  data: FakeLinear,
   variables: Record<string, unknown>,
 ): Record<string, unknown> {
   const wanted = stringsOf(variables['states']);
@@ -122,7 +147,7 @@ function projectCheckData(
 }
 
 function checkData(
-  data: FakeLinearData,
+  data: FakeLinear,
   variables: Record<string, unknown>,
 ): Record<string, unknown> {
   return {
@@ -136,29 +161,8 @@ function checkData(
   };
 }
 
-function paged<T>(
-  items: readonly T[],
-  variables: Record<string, unknown>,
-): {
-  nodes: T[];
-  pageInfo: { hasNextPage: boolean; endCursor: string | null };
-} {
-  const first = variables['first'];
-  const size = typeof first === 'number' && first > 0 ? first : 50;
-  const after = variables['after'];
-  const start = typeof after === 'string' ? Number(after) : 0;
-  const end = Math.min(start + size, items.length);
-  return {
-    nodes: items.slice(start, end),
-    pageInfo: {
-      hasNextPage: end < items.length,
-      endCursor: end > start ? String(end) : null,
-    },
-  };
-}
-
 function teamsData(
-  data: FakeLinearData,
+  data: FakeLinear,
   variables: Record<string, unknown>,
 ): Record<string, unknown> {
   return {
@@ -171,11 +175,11 @@ function teamsData(
 }
 
 function teamListData(
-  list: (team: FakeLinearData['teams'][number]) => readonly unknown[],
+  list: (team: FakeLinear['teams'][number]) => readonly unknown[],
   field: string,
 ) {
   return (
-    data: FakeLinearData,
+    data: FakeLinear,
     variables: Record<string, unknown>,
   ): Record<string, unknown> => ({
     viewer: { id: data.viewer.id },
@@ -191,7 +195,7 @@ function teamListData(
 }
 
 function teamLabelsData(
-  data: FakeLinearData,
+  data: FakeLinear,
   variables: Record<string, unknown>,
 ): Record<string, unknown> {
   return {
@@ -205,9 +209,27 @@ function teamLabelsData(
   };
 }
 
+function onIssues(
+  read: (
+    workspace: FakeWorkspace,
+    variables: Record<string, unknown>,
+  ) => Record<string, unknown>,
+) {
+  return (data: FakeLinear, variables: Record<string, unknown>) =>
+    read(
+      {
+        urlKey: data.organization.urlKey,
+        teams: data.teams,
+        labels: data.labels,
+        issues: data.issues,
+      },
+      variables,
+    );
+}
+
 const OPERATIONS = new Map<
   string,
-  (data: FakeLinearData, variables: Record<string, unknown>) => unknown
+  (data: FakeLinear, variables: Record<string, unknown>) => unknown
 >([
   ['FactoryDeckCheck', checkData],
   ['FactoryDeckProjectCheck', projectCheckData],
@@ -224,10 +246,58 @@ const OPERATIONS = new Map<
     ),
   ],
   ['FactoryDeckTeamLabels', teamLabelsData],
+  ['FactoryDeckIssues', onIssues(issuesData)],
+  ['FactoryDeckIssuesAgain', onIssues(issuesAgainData)],
+  ['FactoryDeckIssueHistory', onIssues(issueHistoryData)],
+  ['FactoryDeckIssueComments', onIssues(issueCommentsData)],
 ]);
 
-export function fakeLinear(data: FakeLinearData): LinearTransport {
+export const FAKE_RATE_LIMITED = 'rate-limited';
+export const FAKE_UNREACHABLE = 'unreachable';
+
+function failed(fail: string): Promise<LinearAnswer> {
+  if (fail === FAKE_UNREACHABLE) {
+    return Promise.reject(new Error('fetch failed'));
+  }
+  return Promise.resolve(
+    fail === FAKE_RATE_LIMITED
+      ? graphqlError(400, 'RATELIMITED', 'Rate limit exceeded')
+      : graphqlError(200, 'INTERNAL_ERROR', fail),
+  );
+}
+
+function answerOf(
+  data: FakeLinear,
+  operation: string,
+  variables: Record<string, unknown>,
+): LinearAnswer {
+  const answer = OPERATIONS.get(operation);
+  if (answer === undefined) {
+    return graphqlError(400, 'GRAPHQL_VALIDATION_FAILED', 'Unknown query');
+  }
+  try {
+    return {
+      status: 200,
+      headers: JSON_HEADERS,
+      body: { data: answer(data, variables) },
+    };
+  } catch (error) {
+    if (!(error instanceof UnknownFilter)) throw error;
+    return graphqlError(
+      400,
+      'GRAPHQL_VALIDATION_FAILED',
+      `Unknown filter ${error.message}`,
+    );
+  }
+}
+
+export function fakeLinear(input: FakeLinearData): LinearTransport {
   return ({ key, query, variables }) => {
+    const data = FakeLinearSchema.parse(input);
+    const operation = operationOf(query) ?? '';
+    if (data.log !== undefined) {
+      appendFileSync(data.log, `${JSON.stringify({ operation, variables })}\n`);
+    }
     if (key !== data.key) {
       return Promise.resolve(
         graphqlError(
@@ -237,17 +307,17 @@ export function fakeLinear(data: FakeLinearData): LinearTransport {
         ),
       );
     }
-    const operation = OPERATIONS.get(operationOf(query) ?? '');
-    if (operation === undefined) {
+    if (data.fail !== undefined) return failed(data.fail);
+    const complexity = linearComplexity(query, variables);
+    if (complexity > LINEAR_MAX_COMPLEXITY) {
       return Promise.resolve(
-        graphqlError(400, 'GRAPHQL_VALIDATION_FAILED', 'Unknown query'),
+        graphqlError(
+          400,
+          'GRAPHQL_VALIDATION_FAILED',
+          `Query too complex: ${complexity} points, at most ${LINEAR_MAX_COMPLEXITY}`,
+        ),
       );
     }
-    const answer: LinearAnswer = {
-      status: 200,
-      headers: JSON_HEADERS,
-      body: { data: operation(data, variables) },
-    };
-    return Promise.resolve(answer);
+    return Promise.resolve(answerOf(data, operation, variables));
   };
 }

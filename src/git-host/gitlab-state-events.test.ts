@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gitlabIssueReader } from './gitlab-issues.ts';
-import type { IssueRecord } from './types.ts';
+import type { CollectedIssue } from './types.ts';
 
 const ISSUE = {
   iid: 3,
@@ -22,7 +22,7 @@ function stateEvent(state: string, minute: number): Record<string, unknown> {
 
 async function eventsOf(
   states: Record<string, unknown>[],
-): Promise<{ paths: string[]; issue: IssueRecord | undefined }> {
+): Promise<{ paths: string[]; issue: CollectedIssue | undefined }> {
   const paths: string[] = [];
   const reader = gitlabIssueReader(
     async (args) => {

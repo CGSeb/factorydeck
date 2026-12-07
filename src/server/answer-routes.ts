@@ -1,5 +1,9 @@
 import { type Context, Hono } from 'hono';
-import type { AnswerResult, AnswerSource } from '../features/answers.ts';
+import {
+  type AnswerResult,
+  type AnswerSource,
+  LINEAR_ANSWERS_UNAVAILABLE,
+} from '../features/answers.ts';
 import {
   displayReference,
   numberOf,
@@ -48,6 +52,8 @@ function answered(c: Context, result: AnswerResult, issue: string) {
       );
     case 'no-project':
       return c.json(PROJECT_NOT_FOUND, 404);
+    case 'tracker':
+      return c.json({ error: LINEAR_ANSWERS_UNAVAILABLE }, 409);
     case 'no-issue':
       return c.json(ISSUE_NOT_FOUND, 404);
     case 'not-waiting':
@@ -94,6 +100,8 @@ export function answerRoutes(
           { questions: result.questions, gitHost: result.gitHost },
           200,
         );
+      case 'tracker':
+        return c.json({ questions: null }, 200);
       case 'no-project':
         return c.json(PROJECT_NOT_FOUND, 404);
       case 'no-issue':

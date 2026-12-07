@@ -1,4 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { LINEAR_URL, type LinearTransport } from '../trackers/linear.ts';
+import { FakeLinearSchema, fakeLinear } from './fake-linear.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -28,5 +30,14 @@ export function withFakeLinear(
       status: answer.status,
       headers: answer.headers,
     });
+  };
+}
+
+export function fakeLinearFile(path: string): LinearTransport {
+  return async (request) => {
+    const data = FakeLinearSchema.parse(
+      JSON.parse(await readFile(path, 'utf8')),
+    );
+    return fakeLinear(data)(request);
   };
 }
