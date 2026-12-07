@@ -62,6 +62,26 @@ export function decryptDefaultToken(
   return decrypt(key, defaultData(host), stored);
 }
 
+function connectionData(connectionId: number): string {
+  return `connection:${String(connectionId)}`;
+}
+
+export function encryptConnectionToken(
+  key: Buffer,
+  connectionId: number,
+  token: string,
+): string {
+  return encrypt(key, connectionData(connectionId), token);
+}
+
+export function decryptConnectionToken(
+  key: Buffer,
+  connectionId: number,
+  stored: string,
+): string | undefined {
+  return decrypt(key, connectionData(connectionId), stored);
+}
+
 function encrypt(key: Buffer, data: string, token: string): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, iv);

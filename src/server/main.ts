@@ -49,6 +49,8 @@ import { hostCliRunner } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
 import { type SecretKey, secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
+import { trackerConnectionStore } from '../trackers/connections.ts';
+import { fetchLinear } from '../trackers/linear.ts';
 import { type AppOptions, createApp } from './app.ts';
 import { statsSource } from './stats-source.ts';
 import type { TeamSource } from './team-routes.ts';
@@ -148,6 +150,11 @@ function accountSources(
         store: gitHostTokenStore(db),
         run: hostCliRunner(),
         defaults: defaultTokenStore(db),
+      },
+      trackers: {
+        secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
+        store: trackerConnectionStore(db),
+        linear: fetchLinear(),
       },
     },
     cli: {

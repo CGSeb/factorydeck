@@ -22,6 +22,7 @@ import { runnerHeartbeats } from '../runners/store.ts';
 import { runnerTokens } from '../runners/runner-tokens.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
+import type { AdminSource } from '../server/admin-routes.ts';
 import {
   type AppOptions,
   type OverviewSource,
@@ -39,6 +40,8 @@ import type { HostCliOptions, RunHostCli } from '../team/host-cli.ts';
 import { projectStore } from '../team/projects.ts';
 import { secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
+import { trackerConnectionStore } from '../trackers/connections.ts';
+import type { LinearTransport } from '../trackers/linear.ts';
 import type { SessionSource } from '../server/session-routes.ts';
 import { type ScratchOptions, createTestDatabase } from './postgres.ts';
 import {
@@ -76,6 +79,7 @@ export interface AuthHarness {
   publicUrl: string | undefined;
   hostCli: RunHostCli;
   hostCliOptions: HostCliOptions;
+  linear: LinearTransport;
   databaseUp: () => boolean;
   app: (up?: boolean) => Server;
   addAccount: (
@@ -118,6 +122,28 @@ function pullRequestSources(
   };
 }
 
+function adminSource(
+  db: Database,
+  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCli' | 'linear'>,
+): AdminSource {
+  return {
+    projects: projectStore(db, () => harness.clock),
+    roleRules: roleRuleStore(db),
+    workItemRules: workItemRuleStore(db),
+    gitHostTokens: {
+      secretKey: secretKey(harness.secretKey),
+      store: gitHostTokenStore(db, () => harness.clock),
+      run: (call) => harness.hostCli(call),
+      defaults: defaultTokenStore(db, () => harness.clock),
+    },
+    trackers: {
+      secretKey: secretKey(harness.secretKey),
+      store: trackerConnectionStore(db, () => harness.clock),
+      linear: (request) => harness.linear(request),
+    },
+  };
+}
+
 function accountSources(
   db: Database,
   harness: Pick<
@@ -129,6 +155,7 @@ function accountSources(
     | 'secretKey'
     | 'hostCli'
     | 'hostCliOptions'
+    | 'linear'
   >,
 ): Pick<
   AppOptions,
@@ -155,17 +182,7 @@ function accountSources(
       ),
     },
     resets: resetLinks(db, () => harness.clock),
-    admin: {
-      projects: projectStore(db, () => harness.clock),
-      roleRules: roleRuleStore(db),
-      workItemRules: workItemRuleStore(db),
-      gitHostTokens: {
-        secretKey: secretKey(harness.secretKey),
-        store: gitHostTokenStore(db, () => harness.clock),
-        run: (call) => harness.hostCli(call),
-        defaults: defaultTokenStore(db, () => harness.clock),
-      },
-    },
+    admin: adminSource(db, harness),
     cli: {
       logins: harness.cliLogins,
       connections: cliConnections(db, () => harness.clock),
@@ -199,6 +216,7 @@ export async function authHarness(
     publicUrl: undefined,
     hostCli: () => Promise.reject(new Error('Not used')),
     hostCliOptions: {},
+    linear: () => Promise.reject(new Error('Not used')),
     databaseUp: () => true,
     close,
     app: (up = true) =>

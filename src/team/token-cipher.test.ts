@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decryptConnectionToken,
   decryptDefaultToken,
   decryptToken,
+  encryptConnectionToken,
   encryptDefaultToken,
   encryptToken,
   secretKey,
@@ -85,5 +87,38 @@ describe('encryptDefaultToken', () => {
     for (const id of [1, 2, 42]) {
       expect(decryptToken(KEY, id, byDefault)).toBeUndefined();
     }
+  });
+});
+
+describe('encryptConnectionToken', () => {
+  it('reads back a connection key bound to its connection only', () => {
+    const stored = encryptConnectionToken(KEY, 3, 'lin_api_example');
+    expect(stored).toMatch(
+      /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]+$/,
+    );
+    expect(stored).not.toContain('lin_api_example');
+    expect(decryptConnectionToken(KEY, 3, stored)).toBe('lin_api_example');
+    expect(decryptConnectionToken(KEY, 4, stored)).toBeUndefined();
+    expect(
+      decryptConnectionToken(Buffer.alloc(32, 8), 3, stored),
+    ).toBeUndefined();
+  });
+
+  it('refuses a connection ciphertext as a project or default token, and the other way round', () => {
+    const ofConnection = encryptConnectionToken(KEY, 1, 'lin_api_example');
+    expect(decryptToken(KEY, 1, ofConnection)).toBeUndefined();
+    expect(
+      decryptDefaultToken(KEY, 'github.com', ofConnection),
+    ).toBeUndefined();
+    expect(
+      decryptConnectionToken(KEY, 1, encryptToken(KEY, 1, 'ghp_project')),
+    ).toBeUndefined();
+    expect(
+      decryptConnectionToken(
+        KEY,
+        1,
+        encryptDefaultToken(KEY, 'github.com', 'ghp_default'),
+      ),
+    ).toBeUndefined();
   });
 });
