@@ -1,6 +1,38 @@
 # Issue tracker connections
 
-A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key; no page shows connections or a project's tracker yet, they are managed through the [admin routes](#admin-routes). Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
+A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees and adds connections on [the Issue trackers page](#the-issue-trackers-page); editing and removing one, and a project's tracker, go through the [admin routes](#admin-routes) for now. Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
+
+## The Issue trackers page
+
+`/trackers`, titled `Issue trackers` (also the tab title), opens from the sidebar link `Issue trackers`, after `Projects`, which only a manager sees (see [Sidebar](navigation.md#sidebar)). It shows its content even while no session belongs to a project: the [welcome screen](navigation.md#welcome-screen) never replaces it.
+
+The page reads [`GET /api/admin/trackers`](#admin-routes) and reads it again every `refreshSeconds`. Until the first answer, the header's summary is held in place and the content reads `Loading…`. Then:
+
+- The header summary reads `2 connections`, `1 connection` or `No connection`.
+- The connections are a table with the columns `Name`, `Kind`, `Workspace`, `Default team` and `Key`, one row per connection, every connection with no paging, in the answer's order (by name, without letter case). `Kind` reads `Linear` or `Jira`. `Workspace` is the connection's site as plain text (`acme`), not a link. `Default team` is the team key (`ENG`). `Key` reads `Key set on 3 Feb 2026 by Ada`, with the date and time in the date's tooltip, or `Key set on 3 Feb 2026 by a removed account` once that account is deleted. The key itself is never shown, not even in part.
+- With no connection, the table is replaced by `No issue tracker yet. Add a connection to collect tickets from Linear.`
+- `Database unreachable. Try again in a moment.` replaces the list while the database does not answer (`503`).
+- A developer who opens `/trackers` reads `Only managers can manage issue trackers.` in place of the list, without the `Add a connection` button.
+- A `401`, a network error or any other answer keeps the last data on screen, or `Loading…` before the first answer.
+
+The `Add a connection` button sits on the right of the header once the list has answered, with or without connections. Without `FACTORYDECK_SECRET_KEY` on the server (`secretKey: false`), the page reads `Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.` above the list, and the button is disabled, with that sentence as its accessible description.
+
+### Adding a connection
+
+`Add a connection` opens a dialog for a Linear connection (the kind is fixed), with the line `Linear: create a personal API key in Settings › Security & access.` and three fields: `Name`, `Default team` (a team key, such as `ENG`) and `API key` (a password field). The focus starts on `Name`. `Save` is enabled once the three fields are filled, spaces aside; the dialog checks nothing else, the server's [refusals](#admin-routes) do.
+
+`Save` sends `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }`. While Linear checks the key, `Save` reads `Checking with Linear…` and is disabled, the fields are read-only, and a second click sends nothing; the list does not move. On `201` the dialog closes, the API key is dropped, and the new row shows at once at its place in the name order, before the next refresh.
+
+A refusal keeps the dialog open with the fields as typed, and shows the answer's message:
+
+- under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`;
+- under `Default team` for `NO_TEAM` and an `INVALID_FIELD` on `team`;
+- under `API key` for `BAD_TOKEN` and an `INVALID_FIELD` on `token`;
+- above the buttons for any other one (`RATE_LIMITED`, `TRACKER_UNREACHABLE`, `NO_SECRET_KEY`, `UNSUPPORTED_KIND`, `OTHER_WORKSPACE`…). A network error, a `401` or an answer without a message shows `Could not reach the server`, and the database's `503` `Database unreachable. Try again in a moment.`
+
+A message under a field moves the focus to that field. `Cancel`, `Escape` or a click outside the dialog close it without asking, dropping what was typed, the API key included. A refresh of the list while the dialog is open changes none of its fields.
+
+Editing and removing a connection are not on the page yet.
 
 ## What a connection holds
 

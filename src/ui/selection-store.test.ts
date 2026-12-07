@@ -29,6 +29,7 @@ describe('restoredSearch', () => {
     ['/runners', '', '?project=shop'],
     ['/team', '', '?project=shop'],
     ['/projects', '', '?project=shop'],
+    ['/trackers', '', '?project=shop'],
     ['/account/cli', '', '?project=shop'],
   ])('restores on the list page %s%s', (pathname, search, restored) => {
     expect(restoredSearch(pathname, search, BOTH)).toBe(restored);

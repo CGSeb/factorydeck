@@ -1,0 +1,160 @@
+import type { TrackerConnection } from '../trackers/connection-types.ts';
+import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { REFUSED_RETRY_SECONDS } from './team-api.ts';
+
+export type { TrackerConnection };
+
+export const TRACKERS_URL = '/api/admin/trackers';
+
+export type TrackersView =
+  | {
+      status: 'ok';
+      refreshSeconds: number;
+      secretKey: boolean;
+      connections: TrackerConnection[];
+    }
+  | { status: 'unreachable'; refreshSeconds: number }
+  | { status: 'refused'; refreshSeconds: number };
+
+export type LoadTrackers = () => Promise<TrackersView | undefined>;
+
+export interface TrackerInput {
+  name: string;
+  team: string;
+  token: string;
+}
+
+export type TrackerField = keyof TrackerInput;
+
+export type AddTrackerOutcome =
+  | { status: 'added'; connection: TrackerConnection }
+  | { status: 'invalid'; field: TrackerField; message: string }
+  | { status: 'failed'; message: string };
+
+export type AddTracker = (input: TrackerInput) => Promise<AddTrackerOutcome>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isAccount(value: unknown): boolean {
+  return (
+    value === null ||
+    (isRecord(value) &&
+      typeof value['id'] === 'number' &&
+      typeof value['name'] === 'string')
+  );
+}
+
+export function isConnection(value: unknown): value is TrackerConnection {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'number' &&
+    (value['kind'] === 'linear' || value['kind'] === 'jira') &&
+    typeof value['name'] === 'string' &&
+    typeof value['site'] === 'string' &&
+    typeof value['defaultScope'] === 'string' &&
+    typeof value['tokenSetAt'] === 'string' &&
+    isAccount(value['tokenSetBy']) &&
+    typeof value['createdAt'] === 'string'
+  );
+}
+
+export function trackersLoader(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): LoadTrackers {
+  return async () => {
+    try {
+      const response = await fetchImpl(TRACKERS_URL);
+      if (response.status === 403) {
+        return { status: 'refused', refreshSeconds: REFUSED_RETRY_SECONDS };
+      }
+      if (response.status !== 200 && response.status !== 503) return undefined;
+      const body: unknown = await response.json();
+      if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
+        return undefined;
+      }
+      const refreshSeconds = body['refreshSeconds'];
+      if (response.status === 503) {
+        return body['status'] === 'unreachable'
+          ? { status: 'unreachable', refreshSeconds }
+          : undefined;
+      }
+      const connections = body['connections'];
+      if (
+        body['status'] !== 'ok' ||
+        !Array.isArray(connections) ||
+        !connections.every(isConnection)
+      ) {
+        return undefined;
+      }
+      return {
+        status: 'ok',
+        refreshSeconds,
+        secretKey: body['secretKey'] === true,
+        connections,
+      };
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+const FIELD_OF_ERROR: Readonly<Record<string, TrackerField>> = {
+  NAME_TAKEN: 'name',
+  NO_TEAM: 'team',
+  BAD_TOKEN: 'token',
+};
+
+function fieldOf(
+  status: number,
+  body: Record<string, unknown>,
+): TrackerField | undefined {
+  const error = body['error'];
+  const known = typeof error === 'string' ? FIELD_OF_ERROR[error] : undefined;
+  if (known !== undefined) return known;
+  const field = body['field'];
+  if (status !== 400 || error !== 'INVALID_FIELD') return undefined;
+  return field === 'name' || field === 'team' || field === 'token'
+    ? field
+    : undefined;
+}
+
+function refusalOf(status: number, body: unknown): AddTrackerOutcome {
+  if (status === 401 || !isRecord(body)) {
+    return { status: 'failed', message: SERVER_UNREACHABLE };
+  }
+  if (status === 503 && body['status'] === 'unreachable') {
+    return { status: 'failed', message: DATABASE_UNREACHABLE };
+  }
+  const message = body['message'];
+  if (typeof message !== 'string' || message === '') {
+    return { status: 'failed', message: SERVER_UNREACHABLE };
+  }
+  const field = fieldOf(status, body);
+  return field === undefined
+    ? { status: 'failed', message }
+    : { status: 'invalid', field, message };
+}
+
+export function trackerAdder(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): AddTracker {
+  return async ({ name, team, token }) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(TRACKERS_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'linear', name, team, token }),
+      });
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    const body: unknown = await response.json().catch(() => undefined);
+    if (response.status === 201 && isConnection(body)) {
+      return { status: 'added', connection: body };
+    }
+    return refusalOf(response.status, body);
+  };
+}
