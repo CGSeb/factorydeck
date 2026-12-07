@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
+  gitHostProject,
   project,
   projectGitHost,
   projectIssue,
@@ -252,8 +253,18 @@ export async function collectionStatus(
   const [finishedAt, rows, names] = await Promise.all([
     runFinishedAt(db),
     db
-      .select()
+      .select({
+        project: projectGitHost.project,
+        error: projectGitHost.error,
+        errorGitHost: projectGitHost.errorGitHost,
+        gitHost: projectGitHost.gitHost,
+        errorTracker: gitHostProject.errorTracker,
+      })
       .from(projectGitHost)
+      .innerJoin(
+        gitHostProject,
+        eq(gitHostProject.remote, projectGitHost.remote),
+      )
       .where(isNotNull(projectGitHost.error))
       .orderBy(projectGitHost.project),
     projectNames(db),
@@ -265,6 +276,7 @@ export async function collectionStatus(
       project: row.project,
       name: names.label(row.project),
       gitHost: gitHostOf(row.errorGitHost) ?? gitHostOf(row.gitHost),
+      tracker: row.errorTracker === 'linear' ? 'linear' : null,
       reason: row.error,
     });
   }

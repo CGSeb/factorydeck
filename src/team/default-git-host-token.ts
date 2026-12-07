@@ -161,7 +161,7 @@ export function defaultTokenStore(
           });
         await tx
           .update(gitHostProject)
-          .set({ error: null, errorGitHost: null })
+          .set({ error: null, errorGitHost: null, errorTracker: null })
           .where(
             inArray(
               gitHostProject.remote,

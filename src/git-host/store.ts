@@ -9,17 +9,17 @@ import {
   project,
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
-import { numberReferences, referenceOf } from '../issues/reference.ts';
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { saveBlockers } from './blocker-store.ts';
 import type { Blockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { replaceMilestones } from './milestone-store.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
-import { labelChanges } from './label-changes.ts';
+import { saveChanges } from './changes-store.ts';
 import type { Changes } from './parse.ts';
-import type { GitHostName, MilestoneRecord } from './types.ts';
+import type { StageLabels } from './outcome.ts';
+import type { CollectedIssue, GitHostName, MilestoneRecord } from './types.ts';
 
-const CHUNK = 500;
 const RUN_ID = 'git-host';
 
 export interface ProjectState {
@@ -35,6 +35,7 @@ export interface ProjectState {
   assigneesRead: boolean;
   blockersRead: boolean;
   readyRead: boolean;
+  stageLabels: StageLabels | null;
 }
 
 function isGitHost(value: string | null): value is GitHostName {
@@ -63,7 +64,25 @@ export async function projectState(
     assigneesRead: row.assigneesRead,
     blockersRead: row.blockersRead,
     readyRead: row.readyRead,
+    stageLabels: row.stageLabels,
   };
+}
+
+export function issueRef(issue: CollectedIssue): string {
+  return issue.number === null ? issue.ref : referenceOf(issue.number);
+}
+
+export async function openIssueRefs(
+  db: Database,
+  remote: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ ref: gitHostIssue.ref })
+    .from(gitHostIssue)
+    .where(
+      and(eq(gitHostIssue.remote, remote), eq(gitHostIssue.state, 'open')),
+    );
+  return rows.map((row) => row.ref).sort(compareReferences);
 }
 
 export async function pendingRequests(
@@ -124,15 +143,6 @@ export async function forgetGitHostData(
     .where(inArray(gitHostProject.remote, remotes));
 }
 
-async function inChunks<T>(
-  rows: readonly T[],
-  action: (chunk: T[]) => Promise<unknown>,
-): Promise<void> {
-  for (let index = 0; index < rows.length; index += CHUNK) {
-    await action(rows.slice(index, index + CHUNK));
-  }
-}
-
 export interface Success {
   gitHost: GitHostName;
   repository: string;
@@ -143,89 +153,6 @@ export interface Success {
   blockers: Blockers | null;
   settings: ProjectOutcomeSettings;
   trackerChanges?: number;
-}
-
-function dateOrNull(value: string | null): Date | null {
-  return value === null ? null : new Date(value);
-}
-
-const EXCLUDED_ISSUE = {
-  title: sql`excluded.title`,
-  state: sql`excluded.state`,
-  labels: sql`excluded.labels`,
-  url: sql`excluded.url`,
-  createdAt: sql`excluded.created_at`,
-  closedAt: sql`excluded.closed_at`,
-  updatedAt: sql`excluded.updated_at`,
-  reopened: sql`excluded.reopened`,
-  stateEvents: sql`excluded.state_events`,
-  needsSpec: sql`excluded.needs_spec`,
-  ready: sql`excluded.ready`,
-  milestone: sql`excluded.milestone`,
-  assignees: sql`excluded.assignees`,
-};
-
-const EXCLUDED_REQUEST = {
-  title: sql`excluded.title`,
-  state: sql`excluded.state`,
-  draft: sql`excluded.draft`,
-  headBranch: sql`excluded.head_branch`,
-  url: sql`excluded.url`,
-  createdAt: sql`excluded.created_at`,
-  mergedAt: sql`excluded.merged_at`,
-  closedAt: sql`excluded.closed_at`,
-  updatedAt: sql`excluded.updated_at`,
-  closes: sql`excluded.closes`,
-  checks: sql`excluded.checks`,
-  report: sql`excluded.report`,
-  reports: sql`excluded.reports`,
-};
-
-async function saveChanges(
-  tx: Transaction,
-  remote: string,
-  changes: Changes,
-  labels: { needs_spec: string; ready: string },
-): Promise<void> {
-  await inChunks(changes.issues, (chunk) =>
-    tx
-      .insert(gitHostIssue)
-      .values(
-        chunk.map(({ labelEvents, ...issue }) => ({
-          ...issue,
-          ref: referenceOf(issue.number),
-          needsSpec: labelChanges(labelEvents, labels.needs_spec),
-          ready: labelChanges(labelEvents, labels.ready),
-          remote,
-          createdAt: new Date(issue.createdAt),
-          closedAt: dateOrNull(issue.closedAt),
-          updatedAt: new Date(issue.updatedAt),
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [gitHostIssue.remote, gitHostIssue.ref],
-        set: EXCLUDED_ISSUE,
-      }),
-  );
-  await inChunks(changes.requests, (chunk) =>
-    tx
-      .insert(gitHostRequest)
-      .values(
-        chunk.map((request) => ({
-          ...request,
-          closes: numberReferences(request.closes),
-          remote,
-          createdAt: new Date(request.createdAt),
-          mergedAt: dateOrNull(request.mergedAt),
-          closedAt: dateOrNull(request.closedAt),
-          updatedAt: new Date(request.updatedAt),
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [gitHostRequest.remote, gitHostRequest.number],
-        set: EXCLUDED_REQUEST,
-      }),
-  );
 }
 
 export async function saveSuccess(
@@ -255,6 +182,7 @@ export async function saveSuccess(
       syncedFrom: startedAt,
       error: null,
       errorGitHost: null,
+      errorTracker: null,
       stageLabels: settings.labels,
       autoMerge: settings.autoMerge,
       bugLabel: settings.bugLabel,
@@ -288,7 +216,7 @@ export async function forgetFailure(
 ): Promise<void> {
   await tx
     .update(gitHostProject)
-    .set({ error: null, errorGitHost: null })
+    .set({ error: null, errorGitHost: null, errorTracker: null })
     .where(eq(gitHostProject.remote, remote));
 }
 

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ed01c575-8870-4fe4-b9de-9343f9c30c0e",
+  "prevIds": [
+    "67eeafcb-3368-4c04-8a37-e4f24affa267",
+    "862ca5e9-6b74-4336-9a48-66079865f1bd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "error_tracker"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.error_tracker",
+        "n|col|public.git_host_project.error_tracker",
+        "e|col|public.git_host_project.error_tracker"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "error_tracker",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,17 +1,23 @@
 import type { BlockerRead, Blockers } from './blockers.ts';
-import type { IssueRecord, MilestoneRecord, RequestRecord } from './types.ts';
+import type {
+  CollectedIssue,
+  MilestoneRecord,
+  RequestRecord,
+} from './types.ts';
 
 export type Json = Record<string, unknown>;
 
 export const PAGE_SIZE = 100;
 
 export interface Changes {
-  issues: IssueRecord[];
+  issues: CollectedIssue[];
   requests: RequestRecord[];
+  removedIssues?: string[];
 }
 
 export interface IssueReader {
-  issues: (since: Date | null) => Promise<IssueRecord[]>;
+  issues: (since: Date | null) => Promise<CollectedIssue[]>;
+  removedIssues?: (openRefs: readonly string[]) => Promise<string[]>;
   milestones: () => Promise<MilestoneRecord[]>;
   blockers: (read: BlockerRead) => Promise<Blockers | null>;
 }

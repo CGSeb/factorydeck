@@ -103,13 +103,23 @@ export const appFailure: CollectionFailure = {
   project: '/home/dev/example-app',
   name: 'example-app',
   gitHost: 'github',
+  tracker: null,
   reason: 'gh not found',
+};
+
+export const linearFailure: CollectionFailure = {
+  project: '/home/dev/example-shop',
+  name: 'example-shop',
+  gitHost: 'github',
+  tracker: 'linear',
+  reason: "Linear refused the project's API key.",
 };
 
 export const apiFailure: CollectionFailure = {
   project: '/home/dev/example-api',
   name: 'example-api',
   gitHost: 'gitlab',
+  tracker: null,
   reason: 'glab: 401 Unauthorized',
 };
 

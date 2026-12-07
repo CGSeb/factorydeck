@@ -1,0 +1,1 @@
+ALTER TABLE "git_host_project" ADD COLUMN "error_tracker" text;

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { apiFailure, appFailure } from './git-host-fixtures.ts';
+import { apiFailure, appFailure, linearFailure } from './git-host-fixtures.ts';
 import { FactoryBanner } from './FactoryBanner.tsx';
 
 const meta = {
@@ -23,6 +23,18 @@ export const CollectionErrors: Story = {
       within(canvasElement).getByText(/Could not read GitHub for example-app/),
     ).toHaveAttribute('title', '/home/dev/example-app');
     await expect(within(canvasElement).queryByRole('button')).toBeNull();
+  },
+};
+
+export const LinearError: Story = {
+  name: 'Linear error',
+  args: { failures: [linearFailure, appFailure] },
+  play: async ({ canvasElement }) => {
+    const lines = within(canvasElement).getAllByRole('listitem');
+    await expect(lines.map((line) => line.textContent)).toEqual([
+      "Could not read Linear for example-shop: Linear refused the project's API key.",
+      'Could not read GitHub for example-app: gh not found.',
+    ]);
   },
 };
 

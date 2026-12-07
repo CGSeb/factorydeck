@@ -46,6 +46,7 @@ export interface AnswerProject {
   effort: string | null;
   gitHost: GitHostKind | null;
   token: StoredToken | undefined;
+  tracked: boolean;
 }
 
 export interface AnswerIssue {
@@ -71,6 +72,7 @@ export async function answerProject(
       effort: project.effort,
       storedGitHost: project.gitHost,
       ciphertext: project.tokenCiphertext,
+      trackerConnectionId: project.trackerConnectionId,
       ...defaultTokenColumns,
     })
     .from(project)
@@ -89,6 +91,7 @@ export async function answerProject(
     effort: row.effort,
     gitHost: gitHostOf(row.remote, row.storedGitHost),
     token: effectiveToken(row),
+    tracked: row.trackerConnectionId !== null,
   };
 }
 

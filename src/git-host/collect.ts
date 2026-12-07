@@ -6,9 +6,8 @@ import {
   defaultTokenColumns,
   defaultTokenOfProject,
   effectiveToken,
-  openToken,
 } from '../team/effective-token.ts';
-import { gitHostOf, hostOf, repositoryPathOf } from '../team/git-host-token.ts';
+import { gitHostOf } from '../team/git-host-token.ts';
 import {
   type GitHostKind,
   type HostCliOptions,
@@ -17,6 +16,8 @@ import {
   hostCliRunner,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
+import { LinearFailure } from '../trackers/linear-client.ts';
+import { type LinearTransport, fetchLinear } from '../trackers/linear.ts';
 import {
   CLI_TIMEOUT_MS,
   type RunCli,
@@ -25,15 +26,12 @@ import {
 } from './command.ts';
 import { type Target, targets } from './collect-targets.ts';
 import { cleanAfterCollection } from './flow-label-cleanup.ts';
-import { githubCodeReader } from './github-code.ts';
-import { githubIssueReader } from './github-issues.ts';
-import { gitlabCodeReader } from './gitlab-code.ts';
-import { gitlabIssueReader } from './gitlab-issues.ts';
 import { type IssueCliFactory, issueCli } from './issue-cli.ts';
-import type { Changes, CodeReader, IssueReader } from './parse.ts';
-import { type Readers, changesOf } from './collect-changes.ts';
-import { type RemoteFactory, readRemoteFactory } from './remote-factory.ts';
-import { readsInFull } from './reads-in-full.ts';
+import type { Changes } from './parse.ts';
+import { changesOf } from './collect-changes.ts';
+import { readersFor, remoteFactory } from './collect-readers.ts';
+import { linearProjectOf } from './collect-linear.ts';
+import { flowMappingChanged, readsInFull } from './reads-in-full.ts';
 import { projectState, saveRunFinished, saveSuccess } from './store.ts';
 import { saveFailure } from './failure-store.ts';
 import {
@@ -52,6 +50,7 @@ export interface CollectOptions {
   /** Runs the CLI calls that read one project's issues and requests; spawns the host CLI by default. */
   readerCli?: (target: SandboxTarget) => RunCli;
   issueCli?: IssueCliFactory;
+  linear?: LinearTransport;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -66,6 +65,7 @@ export interface CollectResult {
 }
 
 interface TokenProject {
+  id: number;
   slug: string;
   name: string;
   remote: string;
@@ -107,7 +107,16 @@ async function resolve(
   if (token === undefined) return { missing: { project: slug, name } };
   const gitHost = gitHostOf(remote, row.storedGitHost);
   if (gitHost === null) return { slug, name, remote, gitHost, tokenRemovals };
-  return { slug, name, remote, gitHost, token, tokenRemovals, trackerChanges };
+  return {
+    id,
+    slug,
+    name,
+    remote,
+    gitHost,
+    token,
+    tokenRemovals,
+    trackerChanges,
+  };
 }
 
 type Outcome =
@@ -127,55 +136,7 @@ interface Run {
   runHostCli: RunHostCli;
   readerCli: (target: SandboxTarget) => RunCli;
   issueCli: IssueCliFactory;
-}
-
-type ReadFactory =
-  | { ok: true; token: string; factory: Extract<RemoteFactory, { ok: true }> }
-  | { ok: false; reason: string };
-
-async function remoteFactory(
-  run: Run,
-  { remote, gitHost, token: stored }: TokenProject,
-): Promise<ReadFactory> {
-  const opened = openToken(run.secretKey, stored);
-  if (!opened.ok) return { ok: false, reason: opened.error };
-  const { token } = opened;
-  const target = {
-    gitHost,
-    host: hostOf(remote),
-    path: repositoryPathOf(remote),
-  };
-  const factory = await readRemoteFactory(run.runHostCli, target, token);
-  return factory.ok ? { ok: true, token, factory } : factory;
-}
-
-function issueReaderFor(
-  { gitHost, remote }: TokenProject,
-  runCli: RunCli,
-): IssueReader {
-  const repository = repositoryPathOf(remote);
-  return gitHost === 'github'
-    ? githubIssueReader(runCli, repository)
-    : gitlabIssueReader(runCli, repository);
-}
-
-function codeReaderFor(
-  { gitHost, remote }: TokenProject,
-  runCli: RunCli,
-): CodeReader {
-  const repository = repositoryPathOf(remote);
-  return gitHost === 'github'
-    ? githubCodeReader(runCli, repository)
-    : gitlabCodeReader(runCli, repository);
-}
-
-function readersFor(run: Run, target: TokenProject, token: string): Readers {
-  const { gitHost, remote } = target;
-  const runCli = run.readerCli({ gitHost, host: hostOf(remote), token });
-  return {
-    issues: issueReaderFor(target, runCli),
-    code: codeReaderFor(target, runCli),
-  };
+  linear: LinearTransport;
 }
 
 async function collectProject(
@@ -186,13 +147,22 @@ async function collectProject(
   const { db } = run;
   const { gitHost } = target;
   try {
-    const read = await remoteFactory(run, target);
+    const read = await remoteFactory(run, target, target.token);
     if (!read.ok) throw new Error(read.reason);
     const repository = target.remote.toLowerCase();
     const state = await projectState(db, target.remote);
-    const replace = readsInFull(state, gitHost, repository);
+    const linear = await linearProjectOf(db, target.id);
+    const replace =
+      readsInFull(state, gitHost, repository) ||
+      (linear !== undefined &&
+        flowMappingChanged(state, read.factory.settings.labels));
     const since = replace || state === undefined ? null : state.syncedFrom;
-    const readers = readersFor(run, target, read.token);
+    const readers = await readersFor(
+      run,
+      target,
+      { token: read.token, settings: read.factory.settings },
+      linear,
+    );
     const changes = await changesOf(db, target.remote, readers, since);
     const milestones = await readers.issues.milestones();
     const blockers = await readers.issues.blockers({
@@ -218,22 +188,39 @@ async function collectProject(
     );
     return { changes, flowLabelFailures };
   } catch (error) {
-    const reason = reasonOf(error);
-    await saveFailure(db, target.remote, {
-      gitHost,
-      error: reason,
-      tokenRemovals: target.tokenRemovals,
-      ...(target.token.source === 'default' && {
-        defaultRemovals: {
-          host: target.token.host,
-          removals: target.token.removals,
-        },
-      }),
-    });
-    return {
-      failure: { project: target.slug, name: target.name, gitHost, reason },
-    };
+    return failed(db, target, error);
   }
+}
+
+async function failed(
+  db: Database,
+  target: TokenProject,
+  error: unknown,
+): Promise<Outcome> {
+  const { gitHost } = target;
+  const reason = reasonOf(error);
+  const tracker = error instanceof LinearFailure ? 'linear' : null;
+  await saveFailure(db, target.remote, {
+    gitHost,
+    tracker,
+    error: reason,
+    tokenRemovals: target.tokenRemovals,
+    ...(target.token.source === 'default' && {
+      defaultRemovals: {
+        host: target.token.host,
+        removals: target.token.removals,
+      },
+    }),
+  });
+  return {
+    failure: {
+      project: target.slug,
+      name: target.name,
+      gitHost,
+      tracker,
+      reason,
+    },
+  };
 }
 
 async function unknownHost(
@@ -246,11 +233,17 @@ async function unknownHost(
     tokenRemovals,
   });
   return {
-    failure: { project: slug, name, gitHost: null, reason: UNKNOWN_GIT_HOST },
+    failure: {
+      project: slug,
+      name,
+      gitHost: null,
+      tracker: null,
+      reason: UNKNOWN_GIT_HOST,
+    },
   };
 }
 
-export async function collect(
+function runOf(
   db: Database,
   {
     secretKey,
@@ -259,9 +252,17 @@ export async function collect(
     timeoutMs = CLI_TIMEOUT_MS,
     readerCli = (target) => cliRunner(target, { ...hostCli, timeoutMs }),
     issueCli: cliOf = (target) => issueCli(target, { ...hostCli, timeoutMs }),
-    now = () => new Date(),
+    linear = fetchLinear(),
   }: CollectOptions,
+): Run {
+  return { db, secretKey, runHostCli, readerCli, issueCli: cliOf, linear };
+}
+
+export async function collect(
+  db: Database,
+  options: CollectOptions,
 ): Promise<CollectResult> {
+  const { now = () => new Date() } = options;
   const result: CollectResult = {
     projects: 0,
     issues: 0,
@@ -270,7 +271,7 @@ export async function collect(
     missingTokens: [],
     flowLabelFailures: [],
   };
-  const run: Run = { db, secretKey, runHostCli, readerCli, issueCli: cliOf };
+  const run = runOf(db, options);
   for (const listed of await targets(db)) {
     const target = await resolve(db, listed);
     if (target === undefined) continue;

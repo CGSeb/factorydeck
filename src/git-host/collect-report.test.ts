@@ -37,6 +37,7 @@ describe('collectReport', () => {
               project: 'api',
               name: 'API',
               gitHost: 'github',
+              tracker: null,
               reason: 'Bad token',
             },
           ],

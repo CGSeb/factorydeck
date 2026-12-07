@@ -42,6 +42,9 @@ describe('questionsReader', () => {
       )(KEY),
     ).toEqual({ status: 'ok', questions: null, gitHost: 'github' });
     expect(
+      await questionsReader(answer(200, { questions: null }))(KEY),
+    ).toEqual({ status: 'ok', questions: null, gitHost: null });
+    expect(
       await questionsReader(answer(404, { error: 'Issue not found' }))(KEY),
     ).toEqual({ status: 'ok', questions: null, gitHost: null });
   });

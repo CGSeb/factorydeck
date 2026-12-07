@@ -138,6 +138,7 @@ function collection(removed: boolean): CollectionResponse {
             project: 'atlas',
             name: 'Atlas',
             gitHost: 'github',
+            tracker: null,
             reason: 'Bad token',
           },
         ],

@@ -94,6 +94,7 @@ describe('factory settings read through the git host', () => {
         project: root,
         name: 'app',
         gitHost: 'github',
+        tracker: null,
         reason: 'factory.yml says GitLab, the remote is on github',
       },
     ]);
