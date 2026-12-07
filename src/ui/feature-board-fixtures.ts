@@ -50,6 +50,7 @@ function boardRow(
   return {
     ...base,
     job: null,
+    failedJobs: 0,
     outcome:
       stage === null
         ? null

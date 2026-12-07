@@ -5,6 +5,7 @@ import { jobStats } from '../stats/jobs.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import { issueJobLines } from '../runners/issue-jobs.ts';
 import {
+  FAILING_BUG,
   MISSING_ISSUE,
   QUEUED_ISSUE,
   VERSIONED_BUG,
@@ -95,6 +96,19 @@ describe('jobs of the demo issue pages', () => {
     });
     expect(missing.map((line) => [line.kind, line.state])).toEqual([
       ['build', 'cancelled'],
+    ]);
+  });
+});
+
+describe('failed jobs of the demo', () => {
+  it('gives an open bug two failed fixes and no open job', async () => {
+    const bug = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      number: FAILING_BUG,
+    });
+    expect(bug.map((line) => [line.kind, line.state])).toEqual([
+      ['fix', 'failed'],
+      ['fix', 'failed'],
     ]);
   });
 });

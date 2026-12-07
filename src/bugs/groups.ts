@@ -124,6 +124,7 @@ function baseRow(
     score: outcome.report?.score ?? null,
     threshold: outcome.report?.threshold ?? null,
     job: null,
+    failedJobs: 0,
   };
 }
 

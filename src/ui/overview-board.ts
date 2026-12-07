@@ -24,6 +24,7 @@ import { featurePath } from './features-api.ts';
 import { STAGE_PARAM, groupOf } from './features-list.ts';
 import { formatActivity, formatCount, formatTokens } from './format.ts';
 import { type IssueAction, actionWaiting, issueAction } from './issue-build.ts';
+import { withFailedJobsBadge } from './overview-board-failed.ts';
 import { KIND_PARAM } from './kind-filter.ts';
 import { MILESTONE_PARAM } from './milestone-filter.ts';
 import { isEnough } from './components/stats-math.ts';
@@ -229,7 +230,10 @@ function cardOf(
   filters: SkillFilters,
   { showProject, colors, now }: CardContext,
 ): BoardCard {
-  const badge = withWaitingBadge(row, withBugBadge(row, cardBadge(row)));
+  const badge = withFailedJobsBadge(
+    row,
+    withWaitingBadge(row, withBugBadge(row, cardBadge(row))),
+  );
   const { sessions, lastAt } = row.allTime;
   return {
     issue: {

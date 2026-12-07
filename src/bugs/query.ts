@@ -10,7 +10,7 @@ import type { IssueRow } from '../git-host/query.ts';
 import { periodStart } from '../overview/query.ts';
 import { withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
-import { lookupIssueJobs } from '../runners/issue-jobs.ts';
+import { lookupFailedJobs, lookupIssueJobs } from '../runners/issue-jobs.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type BugProject, type BugUsage, bugGroups } from './groups.ts';
 import type { BugCounts, BugGroup, BugList, BugRow } from './types.ts';
@@ -112,9 +112,17 @@ async function withJobs(
   db: Database,
   groups: Record<BugGroup, BugRow[]>,
 ): Promise<Record<BugGroup, BugRow[]>> {
-  const jobOf = await lookupIssueJobs(db, Object.values(groups).flat());
+  const rows = Object.values(groups).flat();
+  const [jobOf, failedJobsOf] = await Promise.all([
+    lookupIssueJobs(db, rows),
+    lookupFailedJobs(db, rows),
+  ]);
   const placed = (group: BugGroup): BugRow[] =>
-    groups[group].map((row) => ({ ...row, job: jobOf(row) }));
+    groups[group].map((row) => ({
+      ...row,
+      job: jobOf(row),
+      failedJobs: failedJobsOf(row),
+    }));
   return {
     open: placed('open'),
     fixing: placed('fixing'),

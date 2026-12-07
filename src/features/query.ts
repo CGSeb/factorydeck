@@ -26,8 +26,10 @@ import { type ProjectNames, projectNames } from '../projects/names.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { type SessionMarkers, loadMarkers } from '../roles/markers.ts';
 import {
+  type FailedJobsLookup,
   type IssueJobLookup,
   foundJob,
+  lookupFailedJobs,
   lookupIssueJobs,
 } from '../runners/issue-jobs.ts';
 import {
@@ -142,6 +144,7 @@ interface RowSources {
   assigneesOf: AssigneeLookup;
   blockersOf: BlockerLookup;
   jobOf: IssueJobLookup;
+  failedJobsOf: FailedJobsLookup;
   names: ProjectNames;
   allTime: Allocation;
 }
@@ -154,6 +157,7 @@ function featureRows(
     assigneesOf,
     blockersOf,
     jobOf,
+    failedJobsOf,
     names,
     allTime,
   }: RowSources,
@@ -176,6 +180,7 @@ function featureRows(
           allTime.issues.get(issueKey(issue.project, issue.number)),
         ),
         job: foundJob(jobOf, issue, outcome.issue),
+        failedJobs: failedJobsOf(issue),
       };
     })
     .sort(
@@ -204,6 +209,17 @@ function filtered(
   return { inMilestone, features: byKind(inMilestone), ofKind: byKind(all) };
 }
 
+async function jobLookups(
+  db: Database,
+  issues: readonly IssueAccumulator[],
+): Promise<Pick<RowSources, 'jobOf' | 'failedJobsOf'>> {
+  const [jobOf, failedJobsOf] = await Promise.all([
+    lookupIssueJobs(db, issues),
+    lookupFailedJobs(db, issues),
+  ]);
+  return { jobOf, failedJobsOf };
+}
+
 export async function listFeatures(
   db: Database,
   query: FeatureQuery,
@@ -227,7 +243,7 @@ export async function listFeatures(
     milestoneOf,
     assigneesOf,
     blockersOf,
-    jobOf,
+    jobs,
     milestones,
     allTime,
   ] = await Promise.all([
@@ -235,7 +251,7 @@ export async function listFeatures(
     lookupMilestones(db, issues),
     lookupAssignees(db, issues),
     lookupBlockers(db, issues),
-    lookupIssueJobs(db, issues),
+    jobLookups(db, issues),
     projectMilestones(db, query.project),
     window.startAt === null
       ? allocation
@@ -246,7 +262,7 @@ export async function listFeatures(
     milestoneOf,
     assigneesOf,
     blockersOf,
-    jobOf,
+    ...jobs,
     names,
     allTime,
   });
