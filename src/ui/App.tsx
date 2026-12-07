@@ -269,7 +269,12 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         <Route index element={<OverviewPage {...props} />} />
         <Route
           path="features"
-          element={<FeaturesPage loadFeatures={loadFeatures} />}
+          element={
+            <FeaturesPage
+              loadFeatures={loadFeatures}
+              buildIssue={props.buildIssue}
+            />
+          }
         />
         {issuePageRoute('feature', props)}
         <Route path="bugs" element={<BugsPage {...props} />} />

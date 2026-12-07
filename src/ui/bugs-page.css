@@ -1,23 +1,10 @@
 .fd-bugs-table {
-  min-width: 860px;
+  min-width: 960px;
 }
 
 .fd-bugs-age {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.fd-bugs-stage {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--fd-space-1) var(--fd-space-2);
-}
-
-@media (max-width: 639px) {
-  .fd-bugs-stage {
-    flex-wrap: wrap;
-  }
 }
 
 .fd-bugs-more > td {

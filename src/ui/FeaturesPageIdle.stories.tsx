@@ -131,7 +131,7 @@ export const NoSessionYet: Story = {
     await expect(within(header).getByText('Bug')).toBeVisible();
     await expect(header.lastElementChild).toBe(note);
     await expect(note).toHaveClass('fd-issue-no-session');
-    await expect(cellsOf(rowOf(canvasElement, /^Crash on save/)).at(-1)).toBe(
+    await expect(cellsOf(rowOf(canvasElement, /^Crash on save/)).at(-2)).toBe(
       '—',
     );
   },

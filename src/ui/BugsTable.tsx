@@ -13,7 +13,7 @@ import { ShowMore } from './components/ShowMore.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
-import { BuildControl } from './BuildControl.tsx';
+import { BuildCell } from './BuildControl.tsx';
 import {
   BUG_GROUP_LABELS,
   BUG_GROUP_MARKERS,
@@ -26,7 +26,7 @@ import type { GroupFoldView } from './group-folds.ts';
 import { SerenityCell } from './IssueGroupsTable.tsx';
 import { renderRouterLink } from './Layout.tsx';
 import type { SkillFilters } from './skills-api.ts';
-import { NO_BUILDS } from './use-builds.ts';
+import { type Builds, NO_BUILDS } from './use-builds.ts';
 import './features-page.css';
 import './bugs-page.css';
 
@@ -41,17 +41,25 @@ function ReproducedCell({ row }: { row: BugRow }): ReactElement {
 function StageCell({ row }: { row: BugRow }): ReactElement {
   return (
     <td>
-      <span className="fd-bugs-stage">
-        <StageBadge stage={row.stage} />
-        <BuildControl
-          issue={{ project: row.project, number: row.number }}
-          job={row.job}
-          action={null}
-          builds={NO_BUILDS}
-          variant="card"
-        />
-      </span>
+      <StageBadge stage={row.stage} />
     </td>
+  );
+}
+
+function BugBuildCell({
+  row,
+  builds,
+}: {
+  row: BugRow;
+  builds: Builds;
+}): ReactElement {
+  return (
+    <BuildCell
+      issue={{ project: row.project, number: row.number }}
+      job={row.job}
+      action={row.stage === 'ready' && row.job === null ? 'fix' : null}
+      builds={builds}
+    />
   );
 }
 
@@ -86,6 +94,7 @@ function BugTableHead({ showProject }: { showProject: boolean }): ReactElement {
         <th scope="col" className={NUMERIC_CELL}>
           Tokens
         </th>
+        <th scope="col">Job</th>
       </tr>
     </thead>
   );
@@ -96,6 +105,7 @@ interface RowContext {
   group: BugGroup;
   now: Date;
   projectColor: (project: string) => string | undefined;
+  builds: Builds;
 }
 
 function BugTableRow({
@@ -152,6 +162,7 @@ function BugTableRow({
       <td className={NUMERIC_CELL}>
         <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
       </td>
+      <BugBuildCell row={row} builds={context.builds} />
     </tr>
   );
 }
@@ -217,14 +228,16 @@ export function BugsTable({
   list,
   groups,
   view: { filters, now, shown, onMore, foldOf },
+  builds = NO_BUILDS,
 }: {
   list: BugList;
   groups: readonly BugGroup[];
   view: ListView;
+  builds?: Builds;
 }): ReactElement {
   const showProject = filters.project === undefined;
   const colors = projectColors(list.projects.map(({ project }) => project));
-  const columns = showProject ? 7 : 6;
+  const columns = showProject ? 8 : 7;
   const projectColor = (project: string): string | undefined =>
     showProject ? (colors.get(project) ?? 'var(--fd-muted)') : undefined;
   return (
@@ -241,7 +254,7 @@ export function BugsTable({
             onMore={() => {
               onMore(group);
             }}
-            context={{ filters, group, now, projectColor }}
+            context={{ filters, group, now, projectColor, builds }}
           />
         ))}
       </table>

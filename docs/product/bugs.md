@@ -38,11 +38,12 @@ A bug in version 2 or more shows a muted `v<k>` tag right after `<title> (#<n>)`
 
 - `Bug`: `<title> (#<n>)` as on the features list, then the `v<k>` tag from version 2, linked to the [page of the bug](#page-of-a-bug) with the period. A bug with a [failed job](overview.md#failed-jobs) and no queued or running job then shows the [`Failed jobs` badge](overview.md#failed-jobs) after them, outside the link, in every group and at every stage.
 - `Project`, only with `All projects`.
-- `Stage`: its stage badge, then, for a bug with a queued or running job, the job's link to `/jobs/<id>`, as on the [page of a bug](features.md#build-from-the-issue-page) (`Queued`, `Fixing`, `Cancelling…`…), which wraps under the badge when the cell is narrow; assistive technology reads `<link> job of issue #<n>`. The list has no `Fix` button: a ready bug is fixed from its page or its card of the overview board.
+- `Stage`: its stage badge.
 - `Age`, from the start of the current version (the creation for version 1, the reopening after): in `Open` and `Fixing`, `Open for <duration>`, from that start to now; in `Fixed`, `Fixed in <duration>`, from that start to its merge, or `Closed after <duration>`, from that start to its close, for `Closed without merge`. Durations as in the [conventions](navigation.md#figures-and-formats).
 - `Reproduced`, from the [fix](outcomes.md#fix-of-a-bug): `Failed on main` in the success tone; `Passed on main`, `Did not run on main` or `No test` in the warning tone; `—` with no fix or no value. `Failed on main` is the only success value, because only a test that failed on main proves the bug was reproduced.
 - `Serenity`: the score of the report that counts, as on the features list.
 - `Tokens`: the bug's tokens, orchestration share included as on the features list, of the calls that fall both in the period and in its current version (from its start to now, after its close too, as on `/features`); `0` with no such call. The orchestration share is split among the issues of the calls inside that same time span.
+- `Job`: as on the [features list](features.md#issues-table): a `Fix` button on a bug at stage `Ready` with no queued or running job (assistive technology reads `Fix bug #<n>`), or, for a bug with a queued or running job, the job's link to `/jobs/<id>` (`Queued`, `Fixing`, `Cancelling…`…), read `<link> job of issue #<n>`; nothing otherwise, and no button for a person who may not queue jobs. Pressing `Fix` queues the job as on the [board](overview.md#build-from-the-board) and reloads the list once.
 
 ## Empty states
 

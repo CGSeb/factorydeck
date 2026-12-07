@@ -35,7 +35,7 @@ function lastActivityCell(
     name: header,
   }).parentElement;
   if (row === null) throw new Error(`No row ${header.source}`);
-  const cell = within(row).getAllByRole('cell').at(-1);
+  const cell = within(row).getAllByRole('cell').at(-2);
   if (cell === undefined) throw new Error(`No cell in ${header.source}`);
   return cell;
 }
@@ -88,10 +88,11 @@ export const WorkedJustNow: Story = {
     const headers = canvas
       .getAllByRole('columnheader')
       .filter((cell) => cell.getAttribute('scope') === 'col');
-    await expect(headers.at(-1)).toHaveTextContent('Last activity');
-    await expect(headers.at(-2)).toHaveTextContent('Tokens');
+    await expect(headers.at(-1)).toHaveTextContent('Job');
+    await expect(headers.at(-2)).toHaveTextContent('Last activity');
+    await expect(headers.at(-3)).toHaveTextContent('Tokens');
     await expect(
-      within(headers.at(-1) ?? canvasElement).queryByRole('button'),
+      within(headers.at(-2) ?? canvasElement).queryByRole('button'),
     ).toBeNull();
     await expectTime(
       lastActivityCell(canvasElement, /^Bulk import/),

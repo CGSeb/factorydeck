@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import type { FeatureList } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
+import type { BuildIssue } from './build-api.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { SortSelect } from './components/SortSelect.tsx';
@@ -34,10 +35,12 @@ import {
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { projectOf } from './project-param.ts';
 import { type SkillFilters, useRefreshing } from './skills-api.ts';
+import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import './features-page.css';
 
 export interface FeaturesPageProps {
   loadFeatures: LoadFeatures;
+  buildIssue?: BuildIssue | undefined;
 }
 
 interface ListView {
@@ -94,10 +97,12 @@ function IssuesBody({
   list,
   view,
   kind,
+  builds,
 }: {
   list: FeatureList;
   view: ListView;
   kind: IssueKind | null;
+  builds: Builds;
 }): ReactElement {
   if (view.milestone !== null && list.rows.length === 0) {
     return <StatusLine>{NO_ISSUE_IN_MILESTONE_TEXT}</StatusLine>;
@@ -119,6 +124,7 @@ function IssuesBody({
       stage={view.stage}
       kind={kind}
       milestone={view.milestone}
+      builds={builds}
     />
   );
 }
@@ -130,9 +136,11 @@ function FeaturesContent({
   setStage,
   setKind,
   setMilestone,
+  builds,
 }: {
   list: FeatureList;
   view: ListView;
+  builds: Builds;
 } & ListSetters): ReactElement {
   if (view.milestone === null && hasNoActivity(list)) {
     return <StatusLine>No activity in this period.</StatusLine>;
@@ -167,7 +175,7 @@ function FeaturesContent({
             onChange={setSort}
           />
         </div>
-        <IssuesBody list={list} view={view} kind={kind} />
+        <IssuesBody list={list} view={view} kind={kind} builds={builds} />
       </div>
     </>
   );
@@ -175,19 +183,23 @@ function FeaturesContent({
 
 export function FeaturesPage({
   loadFeatures,
+  buildIssue,
 }: FeaturesPageProps): ReactElement {
   const { setPeriod, setSort, setStage, setKind, setMilestone, ...view } =
     useListParams();
+  const [version, reload] = useReload();
   const response = useRefreshing(
     JSON.stringify({
       ...view.filters,
       kind: view.kind,
       milestone: view.milestone,
+      version,
     }),
     () => loadKindList(loadFeatures, view.filters, view.kind, view.milestone),
     'features',
   );
   const list = response?.status === 'ok' ? response.list : undefined;
+  const builds = useBuilds(buildIssue, list, reload);
   return (
     <div className="fd-features">
       <PageHeader
@@ -212,6 +224,7 @@ export function FeaturesPage({
           setStage={setStage}
           setKind={setKind}
           setMilestone={setMilestone}
+          builds={builds}
         />
       )}
     </div>
