@@ -36,6 +36,7 @@ The header reads `Jobs` with the summary `<q> queued · <r> running`, where `<q>
 Under the header, the [group strip](navigation.md#grouped-lists) shows `Queued`, `Running` and `Ended`, in three equal columns at every width, each with the marker of its [group](#the-table) and how many jobs of the selected projects are in that state (`Ended` counts the finished, failed and cancelled ones). It has no token line. The counts are every job, beyond the 200 ended ones the table lists, and do not depend on the selected state. The strip shows from the first paint, without counts until the first answer (and while the database does not answer at first), and with zeros when there is no job yet.
 
 - Selecting a state shows only its group, open, and sets the `state` URL parameter: `queued`, `running` or `ended`. Selecting it again removes it, and every group shows again. A link or a reload keeps it, and choosing a project keeps it too.
+- The [`Failed jobs` badge](overview.md#failed-jobs) of an issue on the board, `/features` and `/bugs` links to `/jobs?project=<slug>&state=ended`: the jobs of the issue's project, on the `Ended` group.
 - An empty `state`, an unknown value or another letter case (`?state=Running`) selects none: the page lists every group, and the address is left as it is. When `state` is repeated, its first value counts.
 
 ## Queue line

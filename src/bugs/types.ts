@@ -43,6 +43,7 @@ export interface BugRow {
   tokenCounts: TokenCounts;
   costUsd: number | null;
   job: IssueJob | null;
+  failedJobs: number;
 }
 
 export interface BugCounts {

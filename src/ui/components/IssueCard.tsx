@@ -3,6 +3,7 @@ import type { IssueAssignee, IssueStage } from '../../git-host/types.ts';
 import { formatCount } from '../format.ts';
 import { AssigneeList } from './AssigneeList.tsx';
 import { BugBadge } from './BugBadge.tsx';
+import { FailedJobsBadge } from './FailedJobsBadge.tsx';
 import { pillStyle } from './label-styles.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
 import { ProjectTag } from './ProjectTag.tsx';
@@ -33,7 +34,8 @@ export type IssueCardBadge =
   | { kind: 'serenity'; report: SerenityScore }
   | { kind: 'rounds'; rounds: number; inReview?: boolean }
   | { kind: 'text'; text: string }
-  | { kind: 'waiting'; waiting: WaitingOn };
+  | { kind: 'waiting'; waiting: WaitingOn }
+  | { kind: 'failed'; count: number; project: string; number: number };
 
 export interface IssueCardActivity {
   at: string;
@@ -105,7 +107,13 @@ function badgesOf(
   return 'kind' in badge ? [badge] : badge;
 }
 
-function Badge({ badge }: { badge: IssueCardBadge }): ReactElement | null {
+function Badge({
+  badge,
+  renderLink,
+}: {
+  badge: IssueCardBadge;
+  renderLink: RenderLink;
+}): ReactElement | null {
   switch (badge.kind) {
     case 'bug':
       return <BugBadge />;
@@ -125,6 +133,15 @@ function Badge({ badge }: { badge: IssueCardBadge }): ReactElement | null {
       );
     case 'waiting':
       return <WaitingBadge waiting={badge.waiting} />;
+    case 'failed':
+      return (
+        <FailedJobsBadge
+          count={badge.count}
+          project={badge.project}
+          number={badge.number}
+          renderLink={renderLink}
+        />
+      );
   }
 }
 
@@ -164,7 +181,11 @@ export function IssueCard({
       <div className="fd-issue-card-foot">
         <span className="fd-issue-card-badges">
           {badgesOf(badge).map((item, index) => (
-            <Badge key={`${String(index)} ${item.kind}`} badge={item} />
+            <Badge
+              key={`${String(index)} ${item.kind}`}
+              badge={item}
+              renderLink={renderLink}
+            />
           ))}
           {action}
           <AssigneeList assignees={assignees} />

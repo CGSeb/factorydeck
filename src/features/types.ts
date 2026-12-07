@@ -59,6 +59,7 @@ export interface FeatureRow extends FeatureUsage {
   roles: FeatureRoleShare[];
   allTime: FeatureAllTime;
   job: IssueJob | null;
+  failedJobs: number;
 }
 
 export interface FeatureTotals {
