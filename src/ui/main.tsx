@@ -90,7 +90,12 @@ import {
   projectSaver,
   projectsLoader,
 } from './projects-api.ts';
-import { trackerAdder, trackersLoader } from './trackers-api.ts';
+import {
+  trackerAdder,
+  trackerRemover,
+  trackerSaver,
+  trackersLoader,
+} from './trackers-api.ts';
 import {
   gitHostTrackerSetter,
   projectTrackerLoader,
@@ -155,6 +160,8 @@ const saveProject = projectSaver(gate.fetch);
 const removeProject = projectRemover(gate.fetch);
 const loadTrackers = trackersLoader(gate.fetch);
 const addTracker = trackerAdder(gate.fetch);
+const saveTracker = trackerSaver(gate.fetch);
+const removeTracker = trackerRemover(gate.fetch);
 const loadProjectTracker = projectTrackerLoader(gate.fetch);
 const loadTrackerOptions = trackerOptionsLoader(gate.fetch);
 const switchToGitHost = gitHostTrackerSetter(gate.fetch);
@@ -247,6 +254,8 @@ if (root) {
       removeProject={removeProject}
       loadTrackers={loadTrackers}
       addTracker={addTracker}
+      saveTracker={saveTracker}
+      removeTracker={removeTracker}
       loadRoleRules={loadRoleRules}
       saveRoleRules={saveRoleRules}
       loadWorkItemRules={loadWorkItemRules}

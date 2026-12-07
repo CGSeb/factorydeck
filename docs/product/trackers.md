@@ -1,6 +1,6 @@
 # Issue tracker connections
 
-A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees and adds connections on [the Issue trackers page](#the-issue-trackers-page); editing and removing one, and a project's tracker, go through the [admin routes](#admin-routes) for now. Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
+A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees, adds, edits and removes connections on [the Issue trackers page](#the-issue-trackers-page); a project's tracker goes through the [admin routes](#a-projects-issue-tracker) for now. Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
 
 ## The Issue trackers page
 
@@ -21,7 +21,7 @@ The `Add a connection` button sits on the right of the header once the list has 
 
 `Add a connection` opens a dialog for a Linear connection (the kind is fixed), with the line `Linear: create a personal API key in Settings › Security & access.` and three fields: `Name`, `Default team` (a team key, such as `ENG`) and `API key` (a password field). The focus starts on `Name`. `Save` is enabled once the three fields are filled, spaces aside; the dialog checks nothing else, the server's [refusals](#admin-routes) do.
 
-`Save` sends `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }`. While Linear checks the key, `Save` reads `Checking with Linear…` and is disabled, the fields are read-only, and a second click sends nothing; the list does not move. On `201` the dialog closes, the API key is dropped, and the new row shows at once at its place in the name order, before the next refresh.
+`Save` sends `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }`. While Linear checks the key, `Save` reads `Checking with Linear…` and is disabled, the fields are read-only, and a second click sends nothing; the rows keep their place, even when a refresh lands meanwhile, until the answer lands. On `201` the dialog closes, the API key is dropped, and the new row shows at once at its place in the name order, before the next refresh.
 
 A refusal keeps the dialog open with the fields as typed, and shows the answer's message:
 
@@ -32,7 +32,29 @@ A refusal keeps the dialog open with the fields as typed, and shows the answer's
 
 A message under a field moves the focus to that field. `Cancel`, `Escape` or a click outside the dialog close it without asking, dropping what was typed, the API key included. A refresh of the list while the dialog is open changes none of its fields.
 
-Editing and removing a connection are not on the page yet.
+Each row ends with two buttons, `Edit` and `Remove`, whose accessible names carry the connection's name (`Edit acme`, `Remove acme`). Both work without `FACTORYDECK_SECRET_KEY`.
+
+### Editing a connection
+
+`Edit` opens the same dialog, titled `Edit <name>`, with `Name` and `Default team` filled from the row and `API key` empty, with the hint `Leave empty to keep the current key`. The focus starts on `Name`. A field counts as changed when the value the server would store differs from the row's: the name trimmed, the team trimmed and upper-cased, the key once it holds more than spaces. A name that only gains spaces around it, or `eng` for `ENG`, is no change. With nothing changed, `Save` is disabled.
+
+`Save` sends `PATCH /api/admin/trackers/<id>` with only the changed fields (`name`, `team`, `token`), as typed; the server trims and upper-cases them. While it runs the fields are read-only, a second click sends nothing, and `Save` reads `Checking with Linear…` when the team or the key is sent, `Saving…` when only the name is (a rename alone does not call Linear). The rows keep their place until the answer lands. On `200` the dialog closes, the API key is dropped, and the row shows the answer at once, at its place in the name order, before the next refresh.
+
+A refusal keeps the dialog open with the fields as typed, and shows the answer's message as for adding: under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`, under `Default team` for `NO_TEAM` and an `INVALID_FIELD` on `team`, under `API key` for `BAD_TOKEN`, `KEY_UNREADABLE` and an `INVALID_FIELD` on `token`, the field taking the focus; above the buttons for any other one, among them `DEFAULT_TEAM_IN_USE` (`Projects use the connection's default team: <names>.`), `OTHER_WORKSPACE`, `RATE_LIMITED`, `TRACKER_UNREACHABLE` and `NO_SECRET_KEY`, `Could not reach the server` (a network error, a `401`) and `Database unreachable. Try again in a moment.` (the database's `503`).
+
+Without `FACTORYDECK_SECRET_KEY`, `Edit` stays enabled; `API key` is disabled, with `Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.` in place of its hint and as its description. A rename alone saves; a change of team answers `NO_SECRET_KEY`, shown above the buttons.
+
+### Removing a connection
+
+`Remove` asks `Remove the connection <name>?` with `Projects that use it must first switch to another tracker.`, `Cancel` (which has the focus) and `Remove` in the danger colour. `Cancel`, `Escape` or a click outside close it. While the removal runs, the button reads `Removing…` and is disabled, and the rows keep their place. On `204` the dialog closes and the row disappears. A refusal keeps the dialog open with a message: the answer's for `CONNECTION_IN_USE` (`Projects use this connection: <names>.`), `Database unreachable. Try again in a moment.` on a `503`, and `Could not reach the server` otherwise. The page lists no projects of its own: the server refuses to remove a connection a project uses.
+
+### A connection removed meanwhile
+
+When the save or the removal answers `404` (another manager removed the connection), the dialog closes, the row disappears, and the list is read again at once. A refresh that lands while a dialog is open changes none of the dialog's fields.
+
+### Leaving with unsaved changes
+
+Leaving `/trackers` while the add dialog has any field filled, or the edit dialog has a changed field (as above), asks `Leave without saving the connection?` with `The connection you are editing is not saved.`, `Stay` and `Leave`, as on a [project's settings page](projects.md#project-settings): for an in-app link or the browser's back button, and through the browser's own prompt for a reload or a closed tab. `Stay` and `Escape` keep the dialog as it was. `Cancel` and `Escape` in the dialog itself close it without asking.
 
 ## What a connection holds
 

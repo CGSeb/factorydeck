@@ -1,7 +1,12 @@
 import { byConnectionName } from '../trackers/connection-order.ts';
 import type { TrackerKind } from '../trackers/connection-types.ts';
 import { formatCount } from './format.ts';
-import type { TrackerConnection, TrackerInput } from './trackers-api.ts';
+import type {
+  TrackerChanges,
+  TrackerField,
+  TrackerConnection,
+  TrackerInput,
+} from './trackers-api.ts';
 
 export const TRACKERS_TITLE = 'Issue trackers';
 export const TRACKERS_REFUSED = 'Only managers can manage issue trackers.';
@@ -57,3 +62,89 @@ export function notListedYet(
   const kept = added.filter(({ id }) => !ids.has(id));
   return kept.length === added.length ? added : kept;
 }
+
+export const EDIT = 'Edit';
+export const SAVING = 'Saving…';
+export const KEEP_KEY_HINT = 'Leave empty to keep the current key';
+export const REMOVE = 'Remove';
+export const REMOVING = 'Removing…';
+export const REMOVE_TEXT =
+  'Projects that use it must first switch to another tracker.';
+export const LEAVE_CONNECTION = 'Leave without saving the connection?';
+export const CONNECTION_NOT_SAVED =
+  'The connection you are editing is not saved.';
+
+export function editTitle(name: string): string {
+  return `Edit ${name}`;
+}
+
+export function removeTitle(name: string): string {
+  return `Remove the connection ${name}?`;
+}
+
+export function connectionValues(connection: TrackerConnection): TrackerInput {
+  return { name: connection.name, team: connection.defaultScope, token: '' };
+}
+
+export function trackerChanges(
+  connection: TrackerConnection,
+  { name, team, token }: TrackerInput,
+): TrackerChanges {
+  return {
+    ...(name.trim() === connection.name ? {} : { name }),
+    ...(team.trim().toUpperCase() === connection.defaultScope ? {} : { team }),
+    ...(token.trim() === '' ? {} : { token }),
+  };
+}
+
+export function hasChanges(changes: TrackerChanges): boolean {
+  return Object.keys(changes).length > 0;
+}
+
+export function checksWithLinear(changes: TrackerChanges): boolean {
+  return changes.team !== undefined || changes.token !== undefined;
+}
+
+export function anyTyped({ name, team, token }: TrackerInput): boolean {
+  return [name, team, token].some((value) => value.trim() !== '');
+}
+
+export function withChangedConnections(
+  connections: readonly TrackerConnection[],
+  edited: readonly TrackerConnection[],
+  removed: readonly number[],
+): TrackerConnection[] {
+  const gone = new Set(removed);
+  const latest = new Map(
+    edited.map((connection) => [connection.id, connection]),
+  );
+  return connections
+    .filter(({ id }) => !gone.has(id))
+    .map((connection) => latest.get(connection.id) ?? connection)
+    .sort(byConnectionName);
+}
+
+export interface TrackerFieldSpec {
+  field: TrackerField;
+  label: string;
+  type: 'text' | 'password';
+  autoComplete: string;
+  placeholder?: string;
+}
+
+export const TRACKER_FIELDS: readonly TrackerFieldSpec[] = [
+  { field: 'name', label: 'Name', type: 'text', autoComplete: 'off' },
+  {
+    field: 'team',
+    label: 'Default team',
+    type: 'text',
+    autoComplete: 'off',
+    placeholder: 'ENG',
+  },
+  {
+    field: 'token',
+    label: 'API key',
+    type: 'password',
+    autoComplete: 'new-password',
+  },
+];
