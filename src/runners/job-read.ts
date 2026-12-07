@@ -29,7 +29,7 @@ import {
 import { type OnlineRunner, waitingFor } from './waiting-for.ts';
 import { onlineRunners } from './online-runners.ts';
 import { storedEffort } from '../team/project-model.ts';
-import { type HeldLookup, holdable, lookupHeld } from './held.ts';
+import { type HeldLookup, lookupHeld, mayBeHeld } from './held.ts';
 
 export const ONLINE_MS = 90_000;
 
@@ -136,12 +136,12 @@ function createdByOf(row: JobRow): Job['createdBy'] {
 
 function heldKeys(rows: readonly JobRow[]) {
   return rows
-    .filter((row) => row.state === 'queued' && holdable(row.kind))
+    .filter(mayBeHeld)
     .map((row) => ({ project: row.project, reference: row.issueRef }));
 }
 
 function waitingOnOf(row: JobRow, held: HeldLookup): string[] {
-  if (row.state !== 'queued' || !holdable(row.kind)) return [];
+  if (!mayBeHeld(row)) return [];
   return held({ project: row.project, reference: row.issueRef });
 }
 
