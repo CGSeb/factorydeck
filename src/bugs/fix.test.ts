@@ -164,13 +164,18 @@ describe('withIssues', () => {
     );
     const rows = await withIssues(
       ctx.db(),
-      [{ workItem: 1 }, { workItem: 4 }, { workItem: 99 }, { workItem: null }],
+      [
+        { workItemReference: '1' },
+        { workItemReference: '4' },
+        { workItemReference: '99' },
+        { workItemReference: null },
+      ],
       () => root,
     );
     expect(rows.map((row) => row.kind)).toEqual(['bug', 'feature', null, null]);
     const other = await withIssues(
       ctx.db(),
-      [{ workItem: 1 }],
+      [{ workItemReference: '1' }],
       () => `${root}-other`,
     );
     expect(other[0]).toMatchObject({

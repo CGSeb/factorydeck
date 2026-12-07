@@ -2,6 +2,7 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { sessionFrictionCount } from '../frictions/load.ts';
 import { issueDetail } from '../git-host/query.ts';
+import { workItemNumber } from '../issues/reference.ts';
 import { withIssues } from '../git-host/work-items.ts';
 import { periodStart, select } from '../overview/query.ts';
 import { totalTokens } from '../overview/tokens.ts';
@@ -97,6 +98,12 @@ function summaryOf(
   const title = text(row['title']);
   const gitBranch = text(row['git_branch']);
   const id = text(row['id']);
+  const workItemReference =
+    lastMarker(markers, id)?.workItem ??
+    workItemOf(rulesFor(config, project), {
+      branch: gitBranch,
+      title,
+    });
   return {
     id,
     agent: text(row['agent']),
@@ -104,12 +111,8 @@ function summaryOf(
     project,
     projectName: names.label(project),
     gitBranches: texts(row['git_branches']),
-    workItem:
-      lastMarker(markers, id)?.workItem ??
-      workItemOf(rulesFor(config, project), {
-        branch: gitBranch,
-        title,
-      }),
+    workItem: workItemNumber(workItemReference),
+    workItemReference,
     state: stateOf(row['state']),
     firstAt: timestamp(row['first_at']),
     lastAt: timestamp(row['last_at']),

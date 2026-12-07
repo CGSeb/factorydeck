@@ -1,13 +1,13 @@
 import { and, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { referenceOf } from '../issues/reference.ts';
+import { numberOf } from '../issues/reference.ts';
 import { projectIssue, projectGitHost } from '../db/schema.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import type { WorkItemIssue } from './types.ts';
 
 export interface WorkItemKey {
   project: string;
-  number: number | null;
+  reference: string | null;
 }
 
 export type IssueLookup = (key: WorkItemKey) => WorkItemIssue | null;
@@ -19,8 +19,29 @@ interface WorkItem {
 
 const NO_WORK_ITEM: WorkItem = { issue: null, kind: null };
 
-function refOf({ number }: WorkItemKey): string | null {
-  return number === null ? null : referenceOf(number);
+interface CollectedIssue {
+  title: string;
+  url: string;
+  labels: readonly { name: string }[];
+}
+
+function workItemFrom(
+  reference: string,
+  bugLabel: string | null | undefined,
+  issue: CollectedIssue | undefined,
+): WorkItem {
+  if (
+    bugLabel === undefined ||
+    (issue === undefined && numberOf(reference) === null)
+  ) {
+    return { issue: { status: 'not-collected' }, kind: null };
+  }
+  return issue === undefined
+    ? { issue: { status: 'not-found' }, kind: null }
+    : {
+        issue: { status: 'found', title: issue.title, url: issue.url },
+        kind: kindOf(issue, bugLabel),
+      };
 }
 
 async function lookupWorkItems(
@@ -28,7 +49,7 @@ async function lookupWorkItems(
   keys: readonly WorkItemKey[],
 ): Promise<(key: WorkItemKey) => WorkItem> {
   const wanted = keys.flatMap((key) => {
-    const ref = refOf(key);
+    const ref = key.reference;
     return ref === null ? [] : [{ project: key.project, ref }];
   });
   const projects = [...new Set(wanted.map((key) => key.project))];
@@ -66,22 +87,14 @@ async function lookupWorkItems(
   const found = new Map(
     issues.map((row) => [`${row.ref} ${row.project}`, row]),
   );
-  return (key) => {
-    const { project } = key;
-    const ref = refOf(key);
-    if (ref === null) return NO_WORK_ITEM;
-    const bugLabel = done.get(project);
-    if (bugLabel === undefined) {
-      return { issue: { status: 'not-collected' }, kind: null };
-    }
-    const issue = found.get(`${ref} ${project}`);
-    return issue === undefined
-      ? { issue: { status: 'not-found' }, kind: null }
-      : {
-          issue: { status: 'found', title: issue.title, url: issue.url },
-          kind: kindOf(issue, bugLabel),
-        };
-  };
+  return ({ project, reference }) =>
+    reference === null
+      ? NO_WORK_ITEM
+      : workItemFrom(
+          reference,
+          done.get(project),
+          found.get(`${reference} ${project}`),
+        );
 }
 
 export async function lookupIssues(
@@ -92,18 +105,20 @@ export async function lookupIssues(
   return (key) => workItemOf(key).issue;
 }
 
-export async function withIssues<T extends { workItem: number | null }>(
+export async function withIssues<
+  T extends { workItemReference: string | null },
+>(
   db: Database,
   rows: T[],
   projectOf: (row: T) => string,
 ): Promise<(T & WorkItem)[]> {
   const keys = rows.map((row) => ({
     project: projectOf(row),
-    number: row.workItem,
+    reference: row.workItemReference,
   }));
   const workItemOf = await lookupWorkItems(db, keys);
   return rows.map((row, index) => ({
     ...row,
-    ...workItemOf(keys[index] ?? { project: '', number: null }),
+    ...workItemOf(keys[index] ?? { project: '', reference: null }),
   }));
 }

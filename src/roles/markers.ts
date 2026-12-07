@@ -6,19 +6,19 @@ import {
   UNASSIGNED_ROLE,
   type WorkflowConfig,
   type WorkflowRules,
-  issueNumber,
+  workItemReference,
   rulesFor,
 } from './config.ts';
 import { MARKER_ROLE_GROUP } from './work-item-pattern.ts';
 
 export interface Marker {
   at: number;
-  workItem: number;
+  workItem: string;
   role: string;
 }
 
 export interface MarkerMatch {
-  workItem: number;
+  workItem: string;
   role: string;
 }
 
@@ -29,7 +29,7 @@ export function markerOf(
   for (const { from, pattern, capture } of rules.workItems) {
     if (from !== 'marker') continue;
     const match = pattern.exec(line);
-    const workItem = issueNumber(match?.[capture ?? 1]);
+    const workItem = workItemReference(match?.[capture ?? 1]);
     if (match === null || workItem === null) continue;
     const role = match.groups?.[MARKER_ROLE_GROUP]?.toLowerCase() ?? '';
     return {

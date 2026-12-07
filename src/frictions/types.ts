@@ -78,6 +78,7 @@ export interface RepeatedRow {
   role: string;
   project: string;
   workItem: number | null;
+  workItemReference: string | null;
   sessionId: string;
   subAgentId: string;
   commandHash: string;

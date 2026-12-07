@@ -5,6 +5,7 @@ import {
   totalTokens,
 } from '../overview/tokens.ts';
 import type { TokenCounts } from '../overview/types.ts';
+import { workItemNumber } from '../issues/reference.ts';
 import { costOf } from '../pricing.ts';
 import {
   MAIN_ROLE,
@@ -42,7 +43,7 @@ export interface CallGroup {
   subAgent: string;
   description: string | null;
   role: string;
-  workItem: number | null;
+  workItem: string | null;
   calls: number;
   tokens: number;
   counts: TokenCounts;
@@ -90,7 +91,7 @@ export function subAgentWorkItem(
   rules: WorkflowRules,
   row: Row,
   sessionMarkers: Marker[] | undefined,
-): number | null {
+): string | null {
   const own = workItemOf(rules, {
     description: text(row['description']),
     branch: text(row['agent_branch']),
@@ -264,17 +265,15 @@ class Allocator {
     const weights = new Map<number, number>();
     const pool: CallGroup[] = [];
     for (const group of groups) {
-      if (group.workItem === null) {
+      const number = workItemNumber(group.workItem);
+      if (number === null) {
         if (group.subAgent === '') pool.push(group);
         else this.noWorkItem(group);
         continue;
       }
-      addGroup(this.issue(group.project, group.workItem), group, 1, false);
+      addGroup(this.issue(group.project, number), group, 1, false);
       if (group.subAgent !== '') {
-        weights.set(
-          group.workItem,
-          (weights.get(group.workItem) ?? 0) + group.tokens,
-        );
+        weights.set(number, (weights.get(number) ?? 0) + group.tokens);
       }
     }
     this.share(pool, weights);

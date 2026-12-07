@@ -1,6 +1,6 @@
 import { subAgentWorkItem } from '../features/allocate.ts';
 import { text, timestamp } from '../features/values.ts';
-import { referenceOf } from '../issues/reference.ts';
+import { numberOf } from '../issues/reference.ts';
 import {
   MAIN_ROLE,
   type WorkflowConfig,
@@ -30,7 +30,7 @@ export interface LoadedRow extends AttributedFriction {
 
 export interface CallGroup extends ThreadCalls {
   source: Row;
-  workItem: number | null;
+  workItem: string | null;
   project: string;
   inPeriod: boolean;
   inPrevious: boolean;
@@ -150,11 +150,9 @@ export function callGroupOf(
 export function onIssue(
   filter: FrictionFilter | undefined,
   project: string | null,
-): (thread: { project: string; workItem: number | null }) => boolean {
+): (thread: { project: string; workItem: string | null }) => boolean {
   const issue = filter?.issue;
   if (issue === undefined) return () => true;
-  return (thread) =>
-    thread.project === project &&
-    thread.workItem !== null &&
-    referenceOf(thread.workItem) === issue;
+  if (numberOf(issue) === null) return () => false;
+  return (thread) => thread.project === project && thread.workItem === issue;
 }

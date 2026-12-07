@@ -52,5 +52,17 @@ export function markerSessions(
         },
       ],
     },
+    {
+      id: 'demo-app-tracker',
+      folder: '-demo-example-app',
+      project: project,
+      gitBranch: 'main',
+      startsAgo: day + 5 * HOUR,
+      prompt: 'Build the tracker ticket',
+      calls: [
+        opus,
+        replying(sonnet, 'Ticket built.\n\nWork item: ENG-7 (builder)'),
+      ],
+    },
   ];
 }

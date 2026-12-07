@@ -1,3 +1,4 @@
+import { compareReferences } from '../issues/reference.ts';
 import { text } from '../features/values.ts';
 import { isShellTool } from './occurrence-excerpts.ts';
 import type { LoadedRow } from './threads.ts';
@@ -118,8 +119,15 @@ export function roleTallies(group: ReportGroup): Tally<string>[] {
     );
 }
 
-export function issueTallies(group: ReportGroup): Tally<number | null>[] {
-  const counts = new Map<number | null, number>();
+function compareIssues(left: string | null, right: string | null): number {
+  if (left === null || right === null) {
+    return (left === null ? 1 : 0) - (right === null ? 1 : 0);
+  }
+  return compareReferences(left, right);
+}
+
+export function issueTallies(group: ReportGroup): Tally<string | null>[] {
+  const counts = new Map<string | null, number>();
   for (const row of group.rows) {
     const { workItem } = row.thread;
     counts.set(workItem, (counts.get(workItem) ?? 0) + 1);
@@ -128,9 +136,7 @@ export function issueTallies(group: ReportGroup): Tally<number | null>[] {
     .map(([key, frictions]) => ({ key, frictions }))
     .sort(
       (left, right) =>
-        right.frictions - left.frictions ||
-        (left.key ?? Number.POSITIVE_INFINITY) -
-          (right.key ?? Number.POSITIVE_INFINITY),
+        right.frictions - left.frictions || compareIssues(left.key, right.key),
     );
 }
 

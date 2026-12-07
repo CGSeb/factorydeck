@@ -1,3 +1,4 @@
+import { parseReference } from '../issues/reference.ts';
 import { UNASSIGNED_ROLE } from './types.ts';
 import { DEFAULT_ROLES } from './default-roles.ts';
 import {
@@ -78,21 +79,19 @@ export interface ThreadTexts {
   title?: string | undefined;
 }
 
-export function issueNumber(capture: string | undefined): number | null {
-  if (capture === undefined || !/^\d+$/.test(capture)) return null;
-  const value = Number(capture);
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
+export function workItemReference(capture: string | undefined): string | null {
+  return capture === undefined ? null : parseReference(capture);
 }
 
 export function workItemOf(
   rules: WorkflowRules,
   texts: ThreadTexts,
-): number | null {
+): string | null {
   for (const { from, pattern } of rules.workItems) {
     if (from === 'marker') continue;
     const text = texts[from];
     if (text === undefined) continue;
-    const value = issueNumber(pattern.exec(text)?.[1]);
+    const value = workItemReference(pattern.exec(text)?.[1]);
     if (value !== null) return value;
   }
   return null;

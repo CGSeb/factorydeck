@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import {
   MAX_INPUT_LENGTH,
   cutHead,
@@ -22,7 +23,7 @@ export type ReportTexts =
 export interface ReportOccurrence {
   at: string;
   role: string;
-  workItem: number | null;
+  workItem: string | null;
   sessionId: string;
   sessionTitle: string;
   shell: boolean;
@@ -53,14 +54,13 @@ export function codeSpan(text: string): string {
 }
 
 export function issueLabel(
-  number: number | null,
-  title: (number: number) => string | null,
+  reference: string | null,
+  title: (reference: string) => string | null,
 ): string {
-  if (number === null) return UNASSIGNED_ISSUE;
-  const known = title(number);
-  return known === null || known === ''
-    ? `#${String(number)}`
-    : `#${String(number)} ${known}`;
+  if (reference === null) return UNASSIGNED_ISSUE;
+  const known = title(reference);
+  const shown = displayReference(reference);
+  return known === null || known === '' ? shown : `${shown} ${known}`;
 }
 
 export function outputTail(output: string): string {
