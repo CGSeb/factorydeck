@@ -119,7 +119,7 @@ describe('the tab title of a detail page', () => {
     const untitled: Job = {
       ...runningJob,
       kind: 'fix',
-      issue: { number: 43, title: null },
+      issue: { number: 43, reference: '43', title: null },
     };
     renderInLayout('/jobs/3', [jobPage(jobLoaderOf(okView(untitled)))]);
     await expect.poll(() => document.title).toBe('Fix #43 · FactoryDeck');

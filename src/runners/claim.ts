@@ -22,6 +22,7 @@ import {
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
+import { numberOf } from '../issues/reference.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
 import { HOLDABLE_KINDS, lookupHeld } from './held.ts';
 import type { Projects } from './projects.ts';
@@ -44,7 +45,8 @@ export interface ClaimedRun {
   jobId: number;
   attempt: number;
   project: { slug: string; remote: string };
-  issue: number;
+  issue?: number;
+  reference: string;
   agent: string;
   kind: string;
   commentUrl: string | null;
@@ -109,7 +111,6 @@ async function takerOf(
 function takerFilter(taker: Taker, exclude: string[]): SQL | undefined {
   return and(
     eq(job.state, 'queued'),
-    isNumberReference(job.issueRef),
     inArray(job.agent, taker.agents),
     sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
     exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
@@ -140,6 +141,7 @@ async function heldJobs(
     .where(
       and(
         takerFilter(taker, exclude),
+        isNumberReference(job.issueRef),
         inArray(job.kind, [...HOLDABLE_KINDS]),
         sql`jsonb_array_length(${gitHostIssue.blockedBy}) > 0`,
       ),
@@ -153,7 +155,7 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
   const [found] = await tx
     .select({
       id: job.id,
-      issue: referenceNumber(job.issueRef),
+      reference: job.issueRef,
       queuedAt: job.queuedAt,
       agent: job.agent,
       kind: job.kind,
@@ -190,6 +192,11 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
 
 type FoundJob = NonNullable<Awaited<ReturnType<typeof nextJob>>>;
 
+function numberField(reference: string): { issue?: number } {
+  const number = numberOf(reference);
+  return number === null ? {} : { issue: number };
+}
+
 function claimedRun(
   created: { id: number; attempt: number },
   found: FoundJob,
@@ -199,7 +206,8 @@ function claimedRun(
     jobId: found.id,
     attempt: created.attempt,
     project: { slug: found.slug, remote: found.remote },
-    issue: found.issue,
+    ...numberField(found.reference),
+    reference: found.reference,
     agent: found.agent,
     kind: found.kind,
     commentUrl: found.commentUrl,

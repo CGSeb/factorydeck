@@ -44,6 +44,7 @@ function feature(
     project: '/home/dev/example-app',
     projectName: 'example-app',
     number: 7,
+    reference: '7',
     issue: { status: 'found', title: 'Example', url: 'https://example.test/7' },
     job: null,
     jobs: [],

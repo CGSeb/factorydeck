@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { type VersionIssue, versionsOf } from '../bugs/versions.ts';
 import type { Database } from '../db/client.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
@@ -129,6 +130,7 @@ function stripIssue(issue: Merged): BugStripIssue {
   return {
     project: issue.project,
     number: issue.number,
+    reference: referenceOf(issue.number),
     title: issue.title,
     fixMs: issue.leadMs,
   };

@@ -48,6 +48,7 @@ function feature(
     project: '/home/dev/example-app',
     projectName: 'example-app',
     number: 7,
+    reference: '7',
     issue: { status: 'found', title: 'Example', url: 'https://example.test/7' },
     job: null,
     jobs: [],
@@ -292,6 +293,7 @@ describe('issuePullRequest', () => {
       issuePullRequest({
         gitHost: 'github',
         number: 7,
+        reference: '7',
         title: 'Example',
         url: 'https://example.test/7',
         state: 'closed',
@@ -309,6 +311,7 @@ describe('issuePullRequest', () => {
       issuePullRequest({
         gitHost: 'github',
         number: 7,
+        reference: '7',
         title: 'Example',
         url: 'https://example.test/7',
         state: 'open',

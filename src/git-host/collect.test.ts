@@ -97,6 +97,7 @@ describe('collect', () => {
     expect(detail).toEqual({
       gitHost: 'github',
       number: 1,
+      reference: '1',
       title: 'Issue 1',
       url: 'https://github.com/example-org/example-app/issues/1',
       state: 'open',

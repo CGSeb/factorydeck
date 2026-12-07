@@ -9,6 +9,7 @@ import {
   pullRequestCalls,
   stored,
 } from '../test/pull-requests.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 
 const t = answersTest({ fresh: true });
 const { changes } = pullRequestCalls(t);
@@ -44,7 +45,7 @@ describe('POST /api/features/<n>/changes', () => {
         id: expect.any(Number) as number,
         project: 'shop',
         projectName: 'Shop',
-        issue: { number: 12, title: 'Issue 12' },
+        issue: { number: 12, reference: '12', title: 'Issue 12' },
         issueKind: 'feature',
         agent: 'codex',
         kind: 'changes',
@@ -142,6 +143,7 @@ describe('POST /api/features/<n>/changes', () => {
     const queued = await t.addJob(t.ids.shop, 13, 'queued');
     const running = await t.addJob(t.ids.shop, 14, 'running');
     const long = 'x'.repeat(20_001);
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123');
     const cases: [number | string, string, unknown, unknown, number][] = [
       [12, 'shop', {}, { error: 'Comment is required', field: 'comment' }, 400],
       [
@@ -167,6 +169,16 @@ describe('POST /api/features/<n>/changes', () => {
       ],
       [12, 'nope', { comment: 'Fix' }, { error: 'Project not found' }, 404],
       ['abc', 'shop', { comment: 'Fix' }, { error: 'Issue not found' }, 404],
+      ['012', 'shop', { comment: 'Fix' }, { error: 'Issue not found' }, 404],
+      ['eng-12', 'shop', { comment: 'Fix' }, { error: 'Issue not found' }, 404],
+      ['%2312', 'shop', { comment: 'Fix' }, { error: 'Issue not found' }, 404],
+      [
+        'ENG-123',
+        'shop',
+        { comment: 'Fix' },
+        { error: 'Issue not found' },
+        404,
+      ],
       [99, 'shop', { comment: 'Fix' }, { error: 'Issue not found' }, 404],
       [
         12,

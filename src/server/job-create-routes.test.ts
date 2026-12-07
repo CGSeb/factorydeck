@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { job } from '../db/schema.ts';
 import { START } from '../test/auth-app.ts';
 import { bearer, cliClient } from '../test/cli-client.ts';
+import { addKeyIssue } from '../test/key-issue.ts';
 import {
   SHOP,
   STORE,
@@ -26,7 +27,7 @@ describe('POST /api/jobs', () => {
       id: expect.any(Number) as number,
       project: 'shop',
       projectName: 'shop',
-      issue: { number: 12, title: 'Add a filter' },
+      issue: { number: 12, reference: '12', title: 'Add a filter' },
       issueKind: 'feature',
       agent: 'codex',
       kind: 'build',
@@ -77,8 +78,15 @@ describe('POST /api/jobs', () => {
     ['not json', 'project'],
     [[{ project: 'shop', issue: 1 }], 'project'],
     [{ project: 'shop' }, 'issue'],
-    [{ project: 'shop', issue: '12' }, 'issue'],
     [{ project: 'shop', issue: 12.5 }, 'issue'],
+    [{ project: 'shop', issue: '012' }, 'issue'],
+    [{ project: 'shop', issue: ' 12' }, 'issue'],
+    [{ project: 'shop', issue: '12 ' }, 'issue'],
+    [{ project: 'shop', issue: 'eng-12' }, 'issue'],
+    [{ project: 'shop', issue: '#12' }, 'issue'],
+    [{ project: 'shop', issue: '' }, 'issue'],
+    [{ project: 'shop', issue: null }, 'issue'],
+    [{ project: 'shop', issue: true }, 'issue'],
     [{ project: 'shop', issue: 0 }, 'issue'],
     [{ project: 'shop', issue: -3 }, 'issue'],
     [{ project: 'shop', issue: 2_147_483_648 }, 'issue'],
@@ -92,6 +100,30 @@ describe('POST /api/jobs', () => {
         field === 'project'
           ? { error: 'Project is required', field }
           : { error: 'Issue must be a positive whole number', field },
+    });
+    expect(await jobCount()).toBe(0);
+  });
+
+  it('takes a number reference string as the number', async () => {
+    await t.issue(SHOP, 12, { title: 'Add a filter' });
+    const answer = await t.send('POST', '/api/jobs', {
+      body: { project: 'shop', issue: '12' },
+    });
+    expect(answer).toMatchObject({
+      status: 201,
+      body: { issue: { number: 12, reference: '12', title: 'Add a filter' } },
+    });
+    expect((await t.h.db.select().from(job))[0]?.issueRef).toBe('12');
+  });
+
+  it('answers not collected for a key reference, even when it was collected', async () => {
+    await addKeyIssue(t.h.db, SHOP, 'ENG-123');
+    const answer = await t.send('POST', '/api/jobs', {
+      body: { project: 'shop', issue: 'ENG-123' },
+    });
+    expect(answer).toEqual({
+      status: 404,
+      body: { error: 'Issue ENG-123 was not collected' },
     });
     expect(await jobCount()).toBe(0);
   });

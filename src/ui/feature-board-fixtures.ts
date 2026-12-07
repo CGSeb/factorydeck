@@ -29,6 +29,7 @@ function boardRow(
     | 'project'
     | 'projectName'
     | 'number'
+    | 'reference'
     | 'issue'
     | 'kind'
     | 'milestone'
@@ -132,6 +133,7 @@ export const boardFeatures: FeatureRow[] = [
       project: APP,
       projectName: nameOf(APP),
       number: 70,
+      reference: '70',
       issue: { status: 'not-found' },
       kind: null,
       milestone: null,
@@ -146,6 +148,7 @@ export const boardFeatures: FeatureRow[] = [
       project: LIB,
       projectName: nameOf(LIB),
       number: 12,
+      reference: '12',
       issue: { status: 'not-collected' },
       kind: null,
       milestone: null,

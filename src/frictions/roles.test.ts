@@ -131,7 +131,7 @@ describe('a role filter', () => {
     const issue = await stats({
       project: APP,
       role: 'unassigned',
-      filter: { issue: 7 },
+      filter: { issue: '7' },
     });
     expect(issue.frictions).toBe(1);
     expect(issue.apiCalls).toBe(1);

@@ -51,6 +51,10 @@ describe('issueKind on the jobs routes', () => {
     expect(await issueKindOf(feature)).toBe('feature');
     expect(await issueKindOf(bug)).toBe('bug');
     expect(await issueKindOf(missing)).toBeNull();
+    const page = await t.send('GET', `/api/jobs/${String(bug)}`);
+    expect(page.body).toMatchObject({
+      job: { issue: { number: 2, reference: '2', title: 'Issue 2' } },
+    });
     const all = await listed();
     expect(all.get(feature)).toBe('feature');
     expect(all.get(bug)).toBe('bug');

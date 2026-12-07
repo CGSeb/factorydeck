@@ -4,6 +4,7 @@ import { APP, found, withoutCall } from './feature-fixtures.ts';
 
 export const openBlocker = (number: number): IssueBlocker => ({
   number,
+  reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'open',
   stage: 'working',
@@ -11,6 +12,7 @@ export const openBlocker = (number: number): IssueBlocker => ({
 
 export const mergedBlocker = (number: number): IssueBlocker => ({
   number,
+  reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'merged',
   stage: 'merged',
@@ -18,6 +20,7 @@ export const mergedBlocker = (number: number): IssueBlocker => ({
 
 export const closedBlocker = (number: number): IssueBlocker => ({
   number,
+  reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'closed',
   stage: 'closed',
@@ -25,6 +28,7 @@ export const closedBlocker = (number: number): IssueBlocker => ({
 
 export const unknownBlocker = (number: number): IssueBlocker => ({
   number,
+  reference: String(number),
   title: null,
   state: 'unknown',
   stage: null,

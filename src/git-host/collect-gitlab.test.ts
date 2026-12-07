@@ -110,6 +110,7 @@ describe('collect from GitLab', () => {
     expect(await issueDetail(db, root, 7)).toEqual({
       gitHost: 'gitlab',
       number: 7,
+      reference: '7',
       title: 'Add refunds',
       url: 'https://gitlab.com/example-group/example-api/-/issues/7',
       state: 'open',

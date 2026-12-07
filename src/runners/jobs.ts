@@ -1,5 +1,5 @@
-import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
-import { referenceOf } from '../issues/reference.ts';
+import { isNumberReference } from '../issues/reference-sql.ts';
+import { numberOf } from '../issues/reference.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
@@ -35,16 +35,13 @@ interface Target {
 async function kindAtCreation(
   db: Transaction,
   target: Target & { bugLabel: string | null },
-  issue: number,
+  issue: string,
 ): Promise<JobKind> {
   const [collected] = await db
     .select({ labels: gitHostIssue.labels })
     .from(gitHostIssue)
     .where(
-      and(
-        eq(gitHostIssue.remote, target.remote),
-        eq(gitHostIssue.ref, referenceOf(issue)),
-      ),
+      and(eq(gitHostIssue.remote, target.remote), eq(gitHostIssue.ref, issue)),
     );
   const labels = collected?.labels ?? [];
   return kindOf({ labels }, target.bugLabel) === 'bug' ? 'fix' : 'build';
@@ -53,16 +50,14 @@ async function kindAtCreation(
 async function issueRefusal(
   db: Transaction,
   target: Target,
-  issue: number,
+  issue: string,
 ): Promise<IssueRefusal | undefined> {
+  if (numberOf(issue) === null) return { status: 'not-collected', issue };
   const [collected] = await db
     .select({ state: gitHostIssue.state })
     .from(gitHostIssue)
     .where(
-      and(
-        eq(gitHostIssue.remote, target.remote),
-        eq(gitHostIssue.ref, referenceOf(issue)),
-      ),
+      and(eq(gitHostIssue.remote, target.remote), eq(gitHostIssue.ref, issue)),
     );
   if (collected === undefined) return { status: 'not-collected', issue };
   if (collected.state !== 'open') return { status: 'closed', issue };
@@ -72,7 +67,7 @@ async function issueRefusal(
     .where(
       and(
         eq(job.projectId, target.projectId),
-        eq(job.issueRef, referenceOf(issue)),
+        eq(job.issueRef, issue),
         inArray(job.state, [...OPEN_STATES]),
       ),
     );
@@ -121,7 +116,7 @@ type Written<T> =
 
 async function create(
   db: Database,
-  request: { project: string; issue: number; by: number },
+  request: { project: string; issue: string; by: number },
   at: Date,
 ): Promise<CreateJobResult> {
   const result = await lockedWrite(
@@ -137,7 +132,7 @@ async function create(
         .insert(job)
         .values({
           projectId: target.projectId,
-          issueRef: referenceOf(request.issue),
+          issueRef: request.issue,
           agent: target.agent ?? DEFAULT_AGENT,
           kind: await kindAtCreation(tx, target, request.issue),
           runsOn: target.runnerLabels,
@@ -172,7 +167,7 @@ async function rerun(
       const [found] = await tx
         .select({
           state: job.state,
-          issue: referenceNumber(job.issueRef),
+          issue: job.issueRef,
           projectId: project.id,
           remote: project.remote,
           agent: gitHostProject.agent,

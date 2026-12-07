@@ -32,6 +32,7 @@ const bugs: BugStats = {
     {
       project: '/work/app',
       number: 9,
+      reference: '9',
       title: 'Crash on save',
       fixMs: 7_200_000,
     },

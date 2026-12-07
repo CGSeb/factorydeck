@@ -60,6 +60,7 @@ export const issueRows: IssueFrictionRow[] = ISSUE_TITLES.map(
     project: index === 3 ? LIB : APP,
     projectName: index === 3 ? 'lib' : 'app',
     number: 41 - index,
+    reference: String(41 - index),
     issue:
       index === 2
         ? { status: 'not-found' }

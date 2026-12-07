@@ -39,6 +39,7 @@ const jobColumns = {
   id: job.id,
   project: project.slug,
   issueNumber: referenceNumber(job.issueRef),
+  issueRef: job.issueRef,
   title: gitHostIssue.title,
   collected: gitHostIssue.number,
   labels: gitHostIssue.labels,
@@ -164,7 +165,11 @@ function jobOf(row: JobRow, context: JobContext): Job {
     id: row.id,
     project: row.project,
     projectName: context.projectName,
-    issue: { number: row.issueNumber, title: row.title },
+    issue: {
+      number: row.issueNumber,
+      reference: row.issueRef,
+      title: row.title,
+    },
     issueKind:
       row.collected === null || row.labels === null
         ? null

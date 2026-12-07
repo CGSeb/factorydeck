@@ -25,6 +25,7 @@ export function bugIssues(hours: readonly number[]): BugStripIssue[] {
   return hours.map((fixHours, index) => ({
     project: PROJECT,
     number: 61 + index,
+    reference: String(61 + index),
     title: BUG_TITLES[index % BUG_TITLES.length] ?? '',
     fixMs: fixHours * HOUR,
   }));

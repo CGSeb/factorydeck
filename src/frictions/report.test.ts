@@ -52,7 +52,7 @@ describe('frictionReport header', () => {
         timeZone: 'Europe/Paris',
         kind: 'tool-error',
         role: 'builder',
-        filter: { issue: 21 },
+        filter: { issue: '21' },
       })
     ).split('\n');
     expect(lines.slice(2, 7)).toEqual([
