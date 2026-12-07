@@ -48,7 +48,7 @@ Between the strip and the table, while at least one job of the selected projects
 The table lists every queued and running job of the selected projects and the 200 most recently ended ones, under group header rows in this order, each with its marker and count; a group with no job is left out:
 
 - `Running` (the blue marker of the `Working` stage): the running jobs, `Cancelling…` ones included, by the start of their latest run, latest first.
-- `Queued` (the grey marker of the `Ready` stage): the queued jobs, by queue time, oldest first.
+- `Queued` (the amber marker of the `In review` stage): the queued jobs, by queue time, oldest first.
 - `Ended` (a muted dot): the finished, failed and cancelled jobs, by end time, latest first.
 
 Ties go to the highest job id. Each header's count is every job of the selected projects in that state, as on the strip: the `Ended` header counts every ended job, beyond the 200 listed.
@@ -63,10 +63,10 @@ The table scrolls inside its box on a narrow screen. Its columns:
   - for a queued or finished job, nothing.
 - `Project`: with `All projects` only, the job's project as a project tag.
 - `State`: a badge.
-  - `Queued` (neutral). When no online runner can take the job, a line shows under it from its [`waitingFor`](runners.md#a-job): `Waiting for a runner with <agent>` when no online runner reports the job's agent (`Waiting for a runner with claude-code`), else `Waiting for a runner with the labels <a>, <b>`, the labels the closest runner lacks joined by `, ` (`Waiting for a runner with the labels gpu, linux`). When `waitingFor.project` is true (no online runner that reports the agent is [allowed](runners.md#allowed-projects) the job's project), the line reads `Waiting for a runner that takes <project name>`, chosen before the labels sentence. When the job is [held](runners.md#claiming-a-job) (a non-empty `waitingOn`), the line reads `Waiting on #<n>`, or `Waiting on #<n> +<k>`, with the same numbers as the board's `Waiting on` badge, not a link, and assistive technology reads it like the badge (`Waiting on issue 12 and 1 more`); it takes the place of the runner line, which shows again once the job is no longer held.
-  - `Running` (info), or `Cancelling…` (warning) while a cancel waits for its runner to stop it.
-  - `Finished` (neutral): the agent exited with code 0. It does not mean the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened. No screen reads `Succeeded`.
-  - `Failed` (danger), `Cancelled` (neutral).
+  - `Queued` (warning). When no online runner can take the job, a line shows under it from its [`waitingFor`](runners.md#a-job): `Waiting for a runner with <agent>` when no online runner reports the job's agent (`Waiting for a runner with claude-code`), else `Waiting for a runner with the labels <a>, <b>`, the labels the closest runner lacks joined by `, ` (`Waiting for a runner with the labels gpu, linux`). When `waitingFor.project` is true (no online runner that reports the agent is [allowed](runners.md#allowed-projects) the job's project), the line reads `Waiting for a runner that takes <project name>`, chosen before the labels sentence. When the job is [held](runners.md#claiming-a-job) (a non-empty `waitingOn`), the line reads `Waiting on #<n>`, or `Waiting on #<n> +<k>`, with the same numbers as the board's `Waiting on` badge, not a link, and assistive technology reads it like the badge (`Waiting on issue 12 and 1 more`); it takes the place of the runner line, which shows again once the job is no longer held.
+  - `Running` (info), or `Cancelling…` (danger) while a cancel waits for its runner to stop it.
+  - `Finished` (success): the agent exited with code 0. It does not mean the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened. No screen reads `Succeeded`.
+  - `Failed` (danger), `Cancelled` (danger).
 - `Agent`: the coding agent the job runs, read like the agent tags of the sessions pages (`Claude Code`, `Codex`).
 - `Runner`: the name of the runner of its latest run; `—` while it is queued, even when it is queued again after a run, and for a job that never ran. A job run again and then cancelled while still queued shows the runner of its previous run: its latest run is still that one.
 - `Started by`: the account that created the job, `—` once that account is deleted. It stays the creator after Run again: who pressed Run again is not recorded. A job the [automatic dispatch](#the-automatic-dispatch) queued reads `Automatic`, as plain text, run again or not.

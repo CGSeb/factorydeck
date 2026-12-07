@@ -44,7 +44,7 @@ export const JOB_GROUP_LABELS: Record<JobFilter, string> = {
 };
 
 export const JOB_GROUP_MARKERS: Record<JobFilter, GroupMarker> = {
-  queued: { stage: 'ready' },
+  queued: { stage: 'in-review' },
   running: { stage: 'working' },
   ended: { color: 'var(--fd-muted)' },
 };
@@ -118,17 +118,17 @@ export interface Badge {
 export function stateBadge(job: Pick<Job, 'state' | 'cancelRequested'>): Badge {
   switch (job.state) {
     case 'queued':
-      return { label: 'Queued', tone: 'neutral' };
+      return { label: 'Queued', tone: 'warning' };
     case 'running':
       return job.cancelRequested
-        ? { label: 'Cancelling…', tone: 'warning' }
+        ? { label: 'Cancelling…', tone: 'danger' }
         : { label: 'Running', tone: 'info' };
     case 'succeeded':
-      return { label: 'Finished', tone: 'neutral' };
+      return { label: 'Finished', tone: 'success' };
     case 'failed':
       return { label: 'Failed', tone: 'danger' };
     case 'cancelled':
-      return { label: 'Cancelled', tone: 'neutral' };
+      return { label: 'Cancelled', tone: 'danger' };
   }
 }
 

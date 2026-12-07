@@ -103,7 +103,7 @@ export const CardButton: Story = {
     await expect(args.buildIssue).toHaveBeenCalledWith(ISSUE);
     await expect(
       await canvas.findByRole('link', { name: 'Queued job of issue #60' }),
-    ).toHaveAttribute('data-tone', 'neutral');
+    ).toHaveAttribute('data-tone', 'warning');
   },
 };
 
@@ -149,7 +149,7 @@ export const Queued: Story = {
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole('link', { name: 'Queued' });
     await expect(link).toHaveAttribute('href', '/jobs/31');
-    await expect(link).toHaveAttribute('data-tone', 'neutral');
+    await expect(link).toHaveAttribute('data-tone', 'warning');
   },
 };
 
@@ -192,7 +192,7 @@ export const Cancelling: Story = {
     const link = within(canvasElement).getByRole('link', {
       name: 'Cancelling…',
     });
-    await expect(link).toHaveAttribute('data-tone', 'warning');
+    await expect(link).toHaveAttribute('data-tone', 'danger');
   },
 };
 

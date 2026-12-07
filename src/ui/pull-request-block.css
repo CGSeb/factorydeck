@@ -60,6 +60,11 @@
   background: var(--fd-danger-bg);
 }
 
+.fd-pr-tone[data-tone='info'] {
+  color: var(--fd-info);
+  background: var(--fd-info-bg);
+}
+
 .fd-pr-tone[data-tone='neutral'] {
   color: var(--fd-neutral);
   background: var(--fd-neutral-bg);

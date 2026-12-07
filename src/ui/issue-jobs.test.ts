@@ -49,7 +49,7 @@ describe('summaryJobs', () => {
           id: 7,
           href: '/jobs/7',
           action: 'Build',
-          badge: { label: 'Finished', tone: 'neutral' },
+          badge: { label: 'Finished', tone: 'success' },
           time: {
             at: '2026-11-20T14:48:00.000Z',
             text: '12 min ago',
@@ -76,7 +76,7 @@ describe('summaryJobs', () => {
         },
         NOW,
       ) ?? [];
-    expect(running?.badge).toEqual({ label: 'Cancelling…', tone: 'warning' });
+    expect(running?.badge).toEqual({ label: 'Cancelling…', tone: 'danger' });
     expect(running?.time).toMatchObject({
       at: '2026-11-20T14:59:30.000Z',
       text: 'just now',
