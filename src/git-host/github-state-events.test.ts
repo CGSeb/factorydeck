@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ghIssue } from '../test/git-host.ts';
-import { githubReader } from './github.ts';
+import { githubIssueReader } from './github-issues.ts';
 
 function event(kind: string, at: string): Record<string, unknown> {
   return { __typename: kind, createdAt: at };
@@ -38,7 +38,7 @@ describe('GitHub close and reopen events', () => {
         pageInfo: { hasNextPage: false, endCursor: 'c2' },
       },
     ];
-    const reader = githubReader(async (args) => {
+    const reader = githubIssueReader(async (args) => {
       if (args[0] === 'api') {
         graphql.push([...args.slice(0, 2), ...args.slice(4)]);
         queries.push(args[3] ?? '');
@@ -53,7 +53,9 @@ describe('GitHub close and reopen events', () => {
           ]
         : [];
     }, 'example-org/example-app');
-    const changes = await reader.changes(new Date('2026-03-01T00:00:00.750Z'));
+    const changes = {
+      issues: await reader.issues(new Date('2026-03-01T00:00:00.750Z')),
+    };
     expect(
       changes.issues.map((issue) => [
         issue.number,
@@ -109,7 +111,7 @@ describe('GitHub close and reopen events', () => {
         new Date(Date.UTC(2026, 2, 1, 0, index)).toISOString(),
       ),
     );
-    const reader = githubReader(async (args) => {
+    const reader = githubIssueReader(async (args) => {
       if (args[0] === 'api') {
         const query = args[3] ?? '';
         const size = Number(
@@ -128,17 +130,17 @@ describe('GitHub close and reopen events', () => {
       }
       return args[0] === 'issue' ? [ghIssue(1, '2026-03-02T10:00:00Z')] : [];
     }, 'example-org/example-app');
-    const changes = await reader.changes(null);
+    const changes = { issues: await reader.issues(null) };
     expect(changes.issues[0]?.stateEvents).toHaveLength(100);
   });
 
   it('skips the query when no issue changed', async () => {
     const seen: string[] = [];
-    const reader = githubReader(async (args) => {
+    const reader = githubIssueReader(async (args) => {
       seen.push(args[0] ?? '');
       return [];
     }, 'example-org/example-app');
-    await reader.changes(null);
-    expect(seen).toEqual(['issue', 'pr']);
+    await reader.issues(null);
+    expect(seen).toEqual(['issue']);
   });
 });

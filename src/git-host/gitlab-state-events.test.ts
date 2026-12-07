@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gitlabReader } from './gitlab.ts';
+import { gitlabIssueReader } from './gitlab-issues.ts';
 import type { IssueRecord } from './types.ts';
 
 const ISSUE = {
@@ -24,7 +24,7 @@ async function eventsOf(
   states: Record<string, unknown>[],
 ): Promise<{ paths: string[]; issue: IssueRecord | undefined }> {
   const paths: string[] = [];
-  const reader = gitlabReader(
+  const reader = gitlabIssueReader(
     async (args) => {
       const path = args[1] ?? '';
       paths.push(path);
@@ -36,7 +36,7 @@ async function eventsOf(
     'example-group/example-api',
     () => '2026-03-05T10:00:00.000Z',
   );
-  const changes = await reader.changes(null);
+  const changes = { issues: await reader.issues(null) };
   return { paths, issue: changes.issues[0] };
 }
 

@@ -10,11 +10,15 @@ export interface Changes {
   requests: RequestRecord[];
 }
 
-export interface GitHostReader {
-  changes: (since: Date | null) => Promise<Changes>;
-  requests: (numbers: number[]) => Promise<RequestRecord[]>;
+export interface IssueReader {
+  issues: (since: Date | null) => Promise<IssueRecord[]>;
   milestones: () => Promise<MilestoneRecord[]>;
   blockers: (read: BlockerRead) => Promise<Blockers | null>;
+}
+
+export interface CodeReader {
+  requests: (since: Date | null) => Promise<RequestRecord[]>;
+  pendingRequests: (numbers: number[]) => Promise<RequestRecord[]>;
 }
 
 export function isJson(value: unknown): value is Json {
