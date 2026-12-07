@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { gitHostIssue } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { numberReferences, referenceOf } from '../issues/reference.ts';
 import type { Blockers } from './blockers.ts';
 
 const CHUNK = 500;
@@ -18,13 +19,13 @@ export async function saveBlockers(
     return;
   }
   const rows = [...blockers].map(([number, blockedBy]) => ({
-    number,
-    blocked_by: blockedBy,
+    ref: referenceOf(number),
+    blocked_by: numberReferences(blockedBy),
   }));
   for (let index = 0; index < rows.length; index += CHUNK) {
     const chunk = rows.slice(index, index + CHUNK);
     await tx.execute(
-      sql`update ${gitHostIssue} set blocked_by = v.blocked_by from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(number integer, blocked_by jsonb) where ${gitHostIssue.remote} = ${remote} and ${gitHostIssue.number} = v.number`,
+      sql`update ${gitHostIssue} set blocked_by = v.blocked_by from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(ref text, blocked_by jsonb) where ${gitHostIssue.remote} = ${remote} and ${gitHostIssue.ref} = v.ref`,
     );
   }
 }

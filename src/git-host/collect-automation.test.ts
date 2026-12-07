@@ -63,10 +63,10 @@ async function settings() {
 async function readyHistory() {
   const rows = await ctx
     .db()
-    .select({ number: gitHostIssue.number, ready: gitHostIssue.ready })
+    .select({ ref: gitHostIssue.ref, ready: gitHostIssue.ready })
     .from(gitHostIssue)
     .orderBy(asc(gitHostIssue.number));
-  return Object.fromEntries(rows.map((row) => [row.number, row.ready]));
+  return Object.fromEntries(rows.map((row) => [row.ref, row.ready]));
 }
 
 describe('build.parallel_workers and repository.merge_method', () => {

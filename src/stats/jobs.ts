@@ -1,3 +1,4 @@
+import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
 import { and, eq, gte, inArray, isNotNull, min } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
@@ -235,7 +236,7 @@ async function loadJobFacts(
       .select({
         id: job.id,
         slug: project.slug,
-        issue: job.issueNumber,
+        issue: referenceNumber(job.issueRef),
         kind: job.kind,
         finishedAt: job.finishedAt,
         attempt: jobRun.attempt,
@@ -248,6 +249,7 @@ async function loadJobFacts(
       .where(
         and(
           inArray(project.slug, slugs),
+          isNumberReference(job.issueRef),
           isNotNull(job.finishedAt),
           bounds.previousStart === null
             ? undefined
@@ -267,7 +269,11 @@ export async function jobStats(
 ): Promise<JobStats> {
   const projects = await factoryProjects(db, query.project);
   const slugs = projects.map((row) => row.project);
-  const where = and(isNotNull(jobRun.endedAt), inArray(project.slug, slugs));
+  const where = and(
+    isNotNull(jobRun.endedAt),
+    inArray(project.slug, slugs),
+    isNumberReference(job.issueRef),
+  );
   const [earliest] =
     query.period === 'all' && slugs.length > 0
       ? await db

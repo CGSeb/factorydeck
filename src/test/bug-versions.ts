@@ -57,6 +57,7 @@ export function bug(
   const closedAt = state === 'closed' ? stateEvents.at(-1)?.at : undefined;
   return {
     remote: testRemote(APP),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -98,7 +99,7 @@ export function request(
     createdAt: new Date(createdAt),
     mergedAt: mergedAt === null ? null : new Date(mergedAt),
     updatedAt: new Date(at),
-    closes: [closes],
+    closes: [String(closes)],
     checks: 'passing',
     report: found,
     reports: [found],

@@ -54,7 +54,7 @@ async function addJob(
     .insert(job)
     .values({
       projectId,
-      issueNumber,
+      issueRef: String(issueNumber),
       agent: 'claude-code',
       state,
       createdAt: START,

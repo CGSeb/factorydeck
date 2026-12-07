@@ -49,6 +49,7 @@ interface Seed {
 async function seed(issue: Seed): Promise<void> {
   await db.insert(gitHostIssue).values({
     remote: remoteOf(issue.project),
+    ref: String(issue.number),
     number: issue.number,
     title: `Issue ${String(issue.number)}`,
     state: issue.state,
@@ -73,7 +74,7 @@ async function seed(issue: Seed): Promise<void> {
       mergedAt:
         request.mergedAt === undefined ? null : new Date(request.mergedAt),
       updatedAt: new Date(request.mergedAt ?? CREATED),
-      closes: [issue.number],
+      closes: [String(issue.number)],
       checks: 'passing',
       report: reports.at(-1) ?? null,
       reports,

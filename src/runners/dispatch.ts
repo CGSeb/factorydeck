@@ -12,6 +12,8 @@ import { kindOf } from '../git-host/kind.ts';
 import { type RequestRow, outcomeOf } from '../git-host/query.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { numbered } from '../issues/numbered.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { hasEffectiveToken } from '../team/effective-token.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
@@ -120,22 +122,22 @@ async function milestoneIds(
   return new Set(rows.map((row) => row.id));
 }
 
-async function storedNumbers(
+async function storedRefs(
   tx: Transaction,
   remote: string,
-  numbers: readonly number[],
-): Promise<ReadonlySet<number>> {
-  if (numbers.length === 0) return new Set();
+  refs: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (refs.length === 0) return new Set();
   const rows = await tx
-    .select({ number: gitHostIssue.number })
+    .select({ ref: gitHostIssue.ref })
     .from(gitHostIssue)
     .where(
       and(
         eq(gitHostIssue.remote, remote),
-        inArray(gitHostIssue.number, [...numbers]),
+        inArray(gitHostIssue.ref, [...refs]),
       ),
     );
-  return new Set(rows.map((row) => row.number));
+  return new Set(rows.map((row) => row.ref));
 }
 
 async function openIssues(tx: Transaction, target: ProjectRow) {
@@ -154,11 +156,11 @@ async function openIssues(tx: Transaction, target: ProjectRow) {
       .from(gitHostRequest)
       .where(eq(gitHostRequest.remote, target.remote)),
   ]);
-  const closing = new Map<number, RequestRow[]>();
+  const closing = new Map<string, RequestRow[]>();
   for (const request of requests) {
-    for (const number of request.closes) {
+    for (const ref of request.closes) {
       const row: RequestRow = { ...request, project: target.slug };
-      closing.set(number, [...(closing.get(number) ?? []), row]);
+      closing.set(ref, [...(closing.get(ref) ?? []), row]);
     }
   }
   return { issues, closing };
@@ -172,34 +174,34 @@ async function dispatchIssues(
   const { issues, closing } = await openIssues(tx, target);
   const state = { stageLabels: host.stageLabels, autoMerge: host.autoMerge };
   const stages = new Map(
-    issues.map((issue) => [
-      issue.number,
+    numbered(issues).map((issue) => [
+      issue.ref,
       outcomeOf(
         { ...issue, project: target.slug },
-        closing.get(issue.number) ?? [],
+        closing.get(issue.ref) ?? [],
         state,
       ).stage,
     ]),
   );
   const blockers = [...new Set(issues.flatMap((issue) => issue.blockedBy))];
-  const stored = await storedNumbers(tx, target.remote, blockers);
-  const waitsOn = (number: number): boolean => {
-    if (!stored.has(number)) return true;
-    const stage = stages.get(number);
+  const stored = await storedRefs(tx, target.remote, blockers);
+  const waitsOn = (ref: string): boolean => {
+    if (!stored.has(ref)) return true;
+    const stage = stages.get(ref);
     return stage !== undefined && !NOT_WAITING_STAGES.has(stage);
   };
   const jobs = await jobFacts(tx, target.id);
-  return issues.map((issue) => ({
+  return numbered(issues).map((issue) => ({
     number: issue.number,
     title: issue.title,
     labels: issue.labels.map((label) => label.name),
     kind: kindOf(issue, host.bugLabel),
-    ready: stages.get(issue.number) === 'ready',
+    ready: stages.get(issue.ref) === 'ready',
     waiting: issue.blockedBy.some(waitsOn),
     milestone: issue.milestone,
     enteredReady: enteredReady(issue.ready, issue.createdAt),
-    hasOpenJob: jobs.open.has(issue.number),
-    lastEnded: jobs.lastEnded.get(issue.number) ?? null,
+    hasOpenJob: jobs.open.has(issue.ref),
+    lastEnded: jobs.lastEnded.get(issue.ref) ?? null,
   }));
 }
 
@@ -225,7 +227,7 @@ async function queue(
       .insert(job)
       .values({
         projectId: target.id,
-        issueNumber: candidate.number,
+        issueRef: referenceOf(candidate.number),
         agent: host.agent ?? DEFAULT_AGENT,
         kind: candidate.kind,
         runsOn: target.runnerLabels,

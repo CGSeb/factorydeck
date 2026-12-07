@@ -1,3 +1,4 @@
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import type { Database } from '../db/client.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { IssueRow, RequestRow } from '../git-host/query.ts';
@@ -93,7 +94,7 @@ export function byLongestWait(left: WaitingFacts, right: WaitingFacts): number {
     return left.since - right.since;
   if (left.since === null && right.since !== null) return 1;
   if (left.since !== null && right.since === null) return -1;
-  return right.number - left.number;
+  return compareReferences(referenceOf(right.number), referenceOf(left.number));
 }
 
 export function waitingRows(

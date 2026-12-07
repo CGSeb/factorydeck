@@ -1,0 +1,291 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8d7d2272-0082-48ae-890d-149f0b2e5258",
+  "prevIds": [
+    "c72d1803-2111-45c0-aca3-50102add8aea"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "project_issue"
+      ],
+      "writes": [
+        "s|view|public.project_issue",
+        "n|view|public.project_issue",
+        "e|view|public.project_issue",
+        "n|rel|public.project_issue",
+        "n|type|public.project_issue"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_issue_number_check",
+        "n|ck|public.job.job_issue_number_check",
+        "e|ck|public.job.job_issue_number_check",
+        "n|con|public.job.job_issue_number_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "e|col|public.job.issue_number"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "issue_number"
+      ],
+      "writes": [
+        "s|col|public.job.issue_number",
+        "n|col|public.job.issue_number",
+        "e|col|public.job.issue_number"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "git_host_issue"
+      ],
+      "writes": [
+        "s|pk|public.git_host_issue"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public",
+        "n|col|public.git_host_issue.remote",
+        "n|col|public.git_host_issue.ref"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.git_host_issue.number.remote"
+      ],
+      "sqlHash": "29a09221d584fda8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_issue",
+        "number"
+      ],
+      "writes": [
+        "s|colprop|public.git_host_issue.number.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public",
+        "n|col|public.git_host_issue.number"
+      ],
+      "sqlHash": "fc46a0964be3ab00"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "issue_ref"
+      ],
+      "writes": [
+        "s|colprop|public.job.issue_ref.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.issue_ref"
+      ],
+      "sqlHash": "88952bf84bea1a5d"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "job",
+        "job_open_issue_unique"
+      ],
+      "writes": [
+        "s|idx|public.job_open_issue_unique",
+        "n|idx|public.job_open_issue_unique",
+        "e|idx|public.job_open_issue_unique",
+        "n|rel|public.job_open_issue_unique"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.project_id",
+        "n|col|public.job.issue_ref"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "git_host_issue"
+      ],
+      "writes": [
+        "s|ck|public.git_host_issue.git_host_issue_ref_check",
+        "n|ck|public.git_host_issue.git_host_issue_ref_check",
+        "e|ck|public.git_host_issue.git_host_issue_ref_check",
+        "n|con|public.git_host_issue.git_host_issue_ref_check"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public",
+        "n|col|public.git_host_issue.ref",
+        "n|col|public.git_host_issue.number"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job"
+      ],
+      "writes": [
+        "s|ck|public.job.job_issue_ref_check",
+        "n|ck|public.job.job_issue_ref_check",
+        "e|ck|public.job.job_issue_ref_check",
+        "n|con|public.job.job_issue_ref_check"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public",
+        "n|col|public.job.issue_ref"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "project_issue"
+      ],
+      "writes": [
+        "s|view|public.project_issue",
+        "n|view|public.project_issue",
+        "e|view|public.project_issue",
+        "n|rel|public.project_issue",
+        "n|type|public.project_issue"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_issue",
+        "name": "git_host_issue_ref_check",
+        "value": "case when \"ref\" ~ '^[1-9][0-9]{0,9}$' then \"ref\"::bigint <= 2147483647 else \"ref\" ~ '^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8}$' end and \"number\" is not distinct from (case when \"ref\" ~ '^[0-9]+$' then \"ref\"::integer end)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "job_issue_ref_check",
+        "value": "case when \"issue_ref\" ~ '^[1-9][0-9]{0,9}$' then \"issue_ref\"::bigint <= 2147483647 else \"issue_ref\" ~ '^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8}$' end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"job\",\"issue_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"job\",\"job_issue_number_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"git_host_issue\",\"number\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"git_host_issue\",\"ref\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"job\",\"issue_ref\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"job_open_issue_unique\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "issue_ref",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"git_host_issue\",\"git_host_issue_pkey\"]",
+      "set": {
+        "columns": [
+          "remote",
+          "ref"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "views\u0000[\"public\",\"project_issue\"]",
+      "set": {
+        "definition": "select p.slug as project, i.ref, i.number, i.title, i.state, i.labels, i.url, i.created_at, i.closed_at, i.updated_at, i.reopened, i.state_events, i.needs_spec from git_host_issue i join project p on p.remote = i.remote"
+      }
+    }
+  ]
+}

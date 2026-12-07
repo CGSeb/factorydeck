@@ -20,7 +20,8 @@ import type {
 } from '../git-host/types.ts';
 
 const issueColumns = () => ({
-  number: integer().notNull(),
+  ref: text().notNull(),
+  number: integer(),
   title: text().notNull(),
   state: text().notNull(),
   labels: jsonb().$type<{ name: string; color: string | null }[]>().notNull(),
@@ -43,10 +44,16 @@ export const gitHostIssue = pgTable(
     ...issueColumns(),
     milestone: integer(),
     assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
-    blockedBy: jsonb('blocked_by').$type<number[]>().notNull().default([]),
+    blockedBy: jsonb('blocked_by').$type<string[]>().notNull().default([]),
     ready: jsonb().$type<LabelChange[]>().notNull().default([]),
   },
-  (table) => [primaryKey({ columns: [table.remote, table.number] })],
+  (table) => [
+    primaryKey({ columns: [table.remote, table.ref] }),
+    check(
+      'git_host_issue_ref_check',
+      sql`case when ${table.ref} ~ '^[1-9][0-9]{0,9}$' then ${table.ref}::bigint <= 2147483647 else ${table.ref} ~ '^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8}$' end and ${table.number} is not distinct from (case when ${table.ref} ~ '^[0-9]+$' then ${table.ref}::integer end)`,
+    ),
+  ],
 );
 
 export const gitHostMilestone = pgTable(
@@ -72,7 +79,7 @@ const requestColumns = () => ({
   mergedAt: timestamp('merged_at', { withTimezone: true }),
   closedAt: timestamp('closed_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
-  closes: jsonb().$type<number[]>().notNull(),
+  closes: jsonb().$type<string[]>().notNull(),
   checks: text().notNull(),
   report: jsonb().$type<SerenityReport>(),
   reports: jsonb().$type<SerenityReport[]>().notNull().default([]),
@@ -141,7 +148,7 @@ export const projectIssue = pgView('project_issue', {
   project: text().notNull(),
   ...issueColumns(),
 }).as(
-  sql`select p.slug as project, i.number, i.title, i.state, i.labels, i.url, i.created_at, i.closed_at, i.updated_at, i.reopened, i.state_events, i.needs_spec from git_host_issue i join project p on p.remote = i.remote`,
+  sql`select p.slug as project, i.ref, i.number, i.title, i.state, i.labels, i.url, i.created_at, i.closed_at, i.updated_at, i.reopened, i.state_events, i.needs_spec from git_host_issue i join project p on p.remote = i.remote`,
 );
 
 export const projectRequest = pgView('project_request', {

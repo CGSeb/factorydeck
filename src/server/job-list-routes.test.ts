@@ -120,7 +120,7 @@ describe('GET /api/jobs', () => {
     await t.h.db.insert(job).values(
       Array.from({ length: 260 }, (_, index) => ({
         projectId: t.shopId,
-        issueNumber: index + 1,
+        issueRef: String(index + 1),
         agent: 'codex',
         state:
           index % 10 === 0 ? 'queued' : index % 10 === 1 ? 'running' : 'failed',

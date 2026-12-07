@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
@@ -191,7 +192,7 @@ async function addIssuePageJobs(
       .insert(job)
       .values({
         projectId,
-        issueNumber: item.issue,
+        issueRef: referenceOf(item.issue),
         agent: 'claude-code',
         kind: item.kind,
         state: item.state,
@@ -224,7 +225,7 @@ async function addQueuedJob(
   const queued = new Date(now.getTime() - 8 * MINUTE);
   await db.insert(job).values({
     projectId,
-    issueNumber: QUEUED_ISSUE,
+    issueRef: referenceOf(QUEUED_ISSUE),
     agent: 'claude-code',
     kind: 'build',
     state: 'queued',
@@ -252,7 +253,7 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
       .insert(job)
       .values({
         projectId: found.id,
-        issueNumber: number++,
+        issueRef: referenceOf(number++),
         agent: 'claude-code',
         kind: run.kind,
         state: run.outcome === 'succeeded' ? 'succeeded' : 'failed',

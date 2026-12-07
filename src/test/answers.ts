@@ -157,6 +157,7 @@ function rows(
       .db.insert(gitHostIssue)
       .values({
         remote,
+        ref: String(number),
         number,
         title: `Issue ${String(number)}`,
         state: options.state ?? 'open',
@@ -180,7 +181,7 @@ function rows(
         .db.insert(job)
         .values({
           projectId,
-          issueNumber,
+          issueRef: String(issueNumber),
           agent: 'codex',
           state,
           createdBy: creator(),

@@ -38,7 +38,9 @@ export interface JobsTest {
     options?: { title?: string; state?: string; labels?: string[] },
   ) => Promise<void>;
   addJob: (
-    values: Partial<typeof job.$inferInsert> & { issueNumber: number },
+    values: Omit<Partial<typeof job.$inferInsert>, 'issueRef'> & {
+      issueNumber: number;
+    },
   ) => Promise<number>;
   addRun: (
     jobId: number,
@@ -143,6 +145,7 @@ function collected(
         .db.insert(gitHostIssue)
         .values({
           remote,
+          ref: String(number),
           number,
           title: title ?? `Issue ${String(number)}`,
           state: state ?? 'open',
@@ -169,11 +172,12 @@ function jobData(
   ids: Ids,
 ): Pick<JobsTest, 'addJob' | 'addRun' | 'addEvent' | 'stored'> {
   return {
-    addJob: async (values) => {
+    addJob: async ({ issueNumber, ...values }) => {
       const [row] = await current()
         .db.insert(job)
         .values({
           projectId: ids.shopId,
+          issueRef: String(issueNumber),
           agent: 'claude-code',
           state: 'queued',
           createdBy: ids.ada.id,

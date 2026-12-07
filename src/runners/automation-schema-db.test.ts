@@ -41,7 +41,7 @@ function addJob(extra: Partial<typeof job.$inferInsert> = {}) {
   issueNumber += 1;
   return db.insert(job).values({
     projectId,
-    issueNumber,
+    issueRef: String(issueNumber),
     agent: 'claude-code',
     state: 'queued',
     createdBy: accountId,
@@ -154,13 +154,13 @@ describe('job kinds', () => {
   });
 
   it('keeps one queued or running job per issue whatever its kind', async () => {
-    await addJob({ issueNumber: 100 });
+    await addJob({ issueRef: '100' });
     issueNumber = 0;
     expect(
       await refusal(() =>
         db.insert(job).values({
           projectId,
-          issueNumber: 100,
+          issueRef: '100',
           agent: 'claude-code',
           state: 'running',
           kind: 'answer',
@@ -224,6 +224,7 @@ describe('git host settings and the ready label', () => {
     await settings({})();
     await db.insert(gitHostIssue).values({
       remote: SHOP,
+      ref: '1',
       number: 1,
       title: 'One',
       state: 'open',

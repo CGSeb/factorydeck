@@ -74,6 +74,7 @@ function report(score: number): SerenityReport {
 function issue(number: number, issueState: string) {
   return {
     remote: testRemote(APP),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: issueState,
@@ -96,7 +97,7 @@ function mergedRequest(number: number, closes: number, score: number) {
     createdAt: OLD,
     mergedAt: RECENT,
     updatedAt: RECENT,
-    closes: [closes],
+    closes: [String(closes)],
     checks: 'passing',
     report: report(score),
   };

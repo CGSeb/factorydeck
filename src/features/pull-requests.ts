@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectIssue, projectRequest } from '../db/schema.ts';
@@ -100,7 +101,10 @@ async function issueExists(
     .select({ number: projectIssue.number })
     .from(projectIssue)
     .where(
-      and(eq(projectIssue.project, slug), eq(projectIssue.number, number)),
+      and(
+        eq(projectIssue.project, slug),
+        eq(projectIssue.ref, referenceOf(number)),
+      ),
     );
   return row !== undefined;
 }
@@ -117,7 +121,7 @@ async function storedRequest(
       and(
         eq(projectRequest.project, slug),
         eq(projectRequest.state, 'open'),
-        sql`${projectRequest.closes} @> ${JSON.stringify([issue])}::jsonb`,
+        sql`${projectRequest.closes} @> ${JSON.stringify([referenceOf(issue)])}::jsonb`,
       ),
     )
     .orderBy(desc(projectRequest.createdAt), desc(projectRequest.number))

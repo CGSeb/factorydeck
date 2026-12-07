@@ -58,6 +58,7 @@ export async function seedGitHostRows(
 ): Promise<void> {
   await db.insert(gitHostIssue).values({
     remote,
+    ref: '1',
     number: 1,
     title: 'Issue',
     state: 'open',
@@ -81,7 +82,7 @@ export async function seedGitHostRows(
     url: 'https://example.invalid/pull/2',
     createdAt: AT,
     updatedAt: AT,
-    closes: [1],
+    closes: ['1'],
     checks: 'none',
   });
   await db

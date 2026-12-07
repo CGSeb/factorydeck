@@ -1,3 +1,4 @@
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import type { IssueBlocker, IssueStage } from './types.ts';
 
 const NOT_OPEN_STAGES: ReadonlySet<IssueStage> = new Set<IssueStage>([
@@ -17,5 +18,5 @@ export function waitingNumbers(
   return blockedBy
     .filter(({ state }) => state === 'open' || state === 'unknown')
     .map(({ number }) => number)
-    .toSorted((a, b) => a - b);
+    .toSorted((a, b) => compareReferences(referenceOf(a), referenceOf(b)));
 }

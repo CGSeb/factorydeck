@@ -1,3 +1,4 @@
+import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
 import { type SQL, and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -37,7 +38,7 @@ export type Reader = Database | Transaction;
 const jobColumns = {
   id: job.id,
   project: project.slug,
-  issueNumber: job.issueNumber,
+  issueNumber: referenceNumber(job.issueRef),
   title: gitHostIssue.title,
   collected: gitHostIssue.number,
   labels: gitHostIssue.labels,
@@ -62,7 +63,7 @@ const jobColumns = {
   cancelRequestedAt: job.cancelRequestedAt,
 };
 
-function jobRows(db: Reader) {
+function jobRows(db: Reader, where: SQL | undefined) {
   return db
     .select(jobColumns)
     .from(job)
@@ -72,10 +73,11 @@ function jobRows(db: Reader) {
       gitHostIssue,
       and(
         eq(gitHostIssue.remote, project.remote),
-        eq(gitHostIssue.number, job.issueNumber),
+        eq(gitHostIssue.ref, job.issueRef),
       ),
     )
-    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote));
+    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+    .where(and(isNumberReference(job.issueRef), where));
 }
 
 export function projectFilter(slug: string | undefined): SQL | undefined {
@@ -225,7 +227,7 @@ export async function oneJob(
   id: number,
   at: Date,
 ): Promise<Job | undefined> {
-  const rows = await jobRows(db).where(eq(job.id, id));
+  const rows = await jobRows(db, eq(job.id, id));
   const [found] = await jobsOf(db, rows, at);
   return found;
 }
@@ -238,7 +240,8 @@ function openStates(state: JobFilter | undefined): string[] {
 export async function openRows(db: Reader, query: JobQuery): Promise<JobRow[]> {
   const states = openStates(query.state);
   if (states.length === 0) return [];
-  return jobRows(db).where(
+  return jobRows(
+    db,
     and(projectFilter(query.project), inArray(job.state, states)),
   );
 }
@@ -248,10 +251,10 @@ export async function endedRows(
   query: JobQuery,
 ): Promise<JobRow[]> {
   if (query.state !== undefined && query.state !== 'ended') return [];
-  return jobRows(db)
-    .where(
-      and(projectFilter(query.project), inArray(job.state, [...ENDED_STATES])),
-    )
+  return jobRows(
+    db,
+    and(projectFilter(query.project), inArray(job.state, [...ENDED_STATES])),
+  )
     .orderBy(sql`${job.finishedAt} desc nulls last`, desc(job.id))
     .limit(JOB_LIST_LIMIT);
 }
@@ -261,7 +264,7 @@ export async function jobDetail(
   id: number,
   at: Date,
 ): Promise<JobDetail | undefined> {
-  const rows = await jobRows(db).where(eq(job.id, id));
+  const rows = await jobRows(db, eq(job.id, id));
   const [found] = await jobsOf(db, rows, at);
   if (found === undefined) return undefined;
   const runs = await db

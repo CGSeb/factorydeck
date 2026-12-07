@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "38aa5c77-3d7d-4acd-875a-51d394496f29",
+  "prevIds": [
+    "7822aac0-355a-4bf1-83cd-8221e22702b0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_issue",
+        "ref"
+      ],
+      "writes": [
+        "s|col|public.git_host_issue.ref",
+        "n|col|public.git_host_issue.ref",
+        "e|col|public.git_host_issue.ref"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job",
+        "issue_ref"
+      ],
+      "writes": [
+        "s|col|public.job.issue_ref",
+        "n|col|public.job.issue_ref",
+        "e|col|public.job.issue_ref"
+      ],
+      "reads": [
+        "n|tbl|public.job",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_issue",
+        "name": "ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job",
+        "name": "issue_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

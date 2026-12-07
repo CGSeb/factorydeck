@@ -8,6 +8,8 @@ import {
   outcomeOf,
 } from '../git-host/query.ts';
 import type { IssueDetail, IssueOutcome } from '../git-host/types.ts';
+import { numbered } from '../issues/numbered.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { bugFix } from './fix.ts';
 import type { BugFix, BugVersionSpan } from './types.ts';
 import { currentVersion, versionOfRequest, versionsOf } from './versions.ts';
@@ -66,7 +68,8 @@ export async function bugVersion(
   { project, number }: { project: string; number: number },
   requested?: number,
 ): Promise<BugVersionScope | undefined> {
-  const [[state], [issue], requests] = await Promise.all([
+  const ref = referenceOf(number);
+  const [[state], rows, requests] = await Promise.all([
     db
       .select({
         stageLabels: projectGitHost.stageLabels,
@@ -82,19 +85,18 @@ export async function bugVersion(
     db
       .select()
       .from(projectIssue)
-      .where(
-        and(eq(projectIssue.project, project), eq(projectIssue.number, number)),
-      ),
+      .where(and(eq(projectIssue.project, project), eq(projectIssue.ref, ref))),
     db
       .select()
       .from(projectRequest)
       .where(
         and(
           eq(projectRequest.project, project),
-          sql`${projectRequest.closes} @> ${JSON.stringify([number])}::jsonb`,
+          sql`${projectRequest.closes} @> ${JSON.stringify([ref])}::jsonb`,
         ),
       ),
   ]);
+  const [issue] = numbered(rows);
   if (state === undefined || issue === undefined) return undefined;
   return versionScope(issue, requests, state, requested);
 }

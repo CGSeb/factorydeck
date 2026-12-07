@@ -32,7 +32,7 @@ async function run(
     .insert(job)
     .values({
       projectId: found?.id ?? 0,
-      issueNumber: number,
+      issueRef: String(number),
       agent: 'claude-code',
       state: 'failed',
       kind,

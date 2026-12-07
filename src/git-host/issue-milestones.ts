@@ -1,5 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { gitHostIssue, gitHostMilestone, project } from '../db/schema.ts';
 import type {
   GitHostMilestone,
@@ -30,7 +31,7 @@ export async function lookupMilestones(
   const rows = await db
     .select({
       project: project.slug,
-      number: gitHostIssue.number,
+      ref: gitHostIssue.ref,
       title: gitHostMilestone.title,
       state: gitHostMilestone.state,
       dueOn: gitHostMilestone.dueOn,
@@ -45,19 +46,19 @@ export async function lookupMilestones(
       ),
     )
     .where(
-      sql`(${project.slug}, ${gitHostIssue.number}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${key.number})`),
+      sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
+        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
         sql`, `,
       )})`,
     );
   const found = new Map(
     rows.map((row) => [
-      `${String(row.number)} ${row.project}`,
+      `${row.ref} ${row.project}`,
       { title: row.title, state: milestoneState(row.state), dueOn: row.dueOn },
     ]),
   );
   return ({ project: slug, number }) =>
-    found.get(`${String(number)} ${slug}`) ?? null;
+    found.get(`${referenceOf(number)} ${slug}`) ?? null;
 }
 
 export async function projectMilestones(

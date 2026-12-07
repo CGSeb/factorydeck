@@ -87,6 +87,7 @@ async function seedIssue({
   const created = new Date(createdAt);
   await db.insert(gitHostIssue).values({
     remote: remoteOf(project),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: closed || mergedAt !== undefined ? 'closed' : 'open',
@@ -107,7 +108,7 @@ async function seedIssue({
     createdAt: created,
     mergedAt: new Date(mergedAt),
     updatedAt: new Date(mergedAt),
-    closes: [number],
+    closes: [String(number)],
     checks: 'passing',
   });
 }

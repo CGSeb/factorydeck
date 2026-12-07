@@ -94,7 +94,7 @@ async function addRunner(): Promise<number> {
 function jobRow(extra: Partial<typeof job.$inferInsert> = {}) {
   return {
     projectId,
-    issueNumber: 7,
+    issueRef: '7',
     agent: 'claude-code',
     state: 'queued',
     createdBy: accountId,
@@ -186,7 +186,7 @@ describe('runner and job tables', () => {
   });
 
   it('checks the job issue number, state and text lengths', async () => {
-    expect(await refusal(() => addJob({ issueNumber: 0 }))).toBe(CHECK);
+    expect(await refusal(() => addJob({ issueRef: '0' }))).toBe(CHECK);
     expect(await refusal(() => addJob({ state: 'paused' }))).toBe(CHECK);
     expect(
       await refusal(() =>
@@ -220,7 +220,7 @@ describe('runner and job tables', () => {
     expect(await refusal(() => addJob())).toBe(UNIQUE);
     expect(await refusal(() => addJob({ state: 'running' }))).toBe(UNIQUE);
     expect(await refusal(() => addJob({ state: 'failed' }))).toBe('accepted');
-    expect(await refusal(() => addJob({ issueNumber: 8 }))).toBe('accepted');
+    expect(await refusal(() => addJob({ issueRef: '8' }))).toBe('accepted');
     await db.update(job).set({ state: 'succeeded' });
     expect(await refusal(() => addJob({ state: 'running' }))).toBe('accepted');
   });

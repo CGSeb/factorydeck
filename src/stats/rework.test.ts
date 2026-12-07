@@ -67,6 +67,7 @@ function report(at: string, score: number, gatesPassed = true) {
 function issue(number: number, closed = false, project = APP) {
   return {
     remote: testRemote(project),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: closed ? ('closed' as const) : ('open' as const),
@@ -93,7 +94,7 @@ function pull(
     url: `https://git.example/pull/${String(number)}`,
     createdAt: CREATED,
     updatedAt: CREATED,
-    closes: [closes],
+    closes: [String(closes)],
     checks: 'passing' as const,
     reports,
   };

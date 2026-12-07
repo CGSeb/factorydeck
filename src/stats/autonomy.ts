@@ -1,3 +1,4 @@
+import { numbered } from '../issues/numbered.ts';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectIssue, projectGitHost, projectRequest } from '../db/schema.ts';
@@ -262,7 +263,11 @@ export async function loadIssues<T>(
   if (projects.length === 0) return [];
   const names = projects.map((row) => row.project);
   const [issues, requests] = await Promise.all([
-    db.select().from(projectIssue).where(inArray(projectIssue.project, names)),
+    db
+      .select()
+      .from(projectIssue)
+      .where(inArray(projectIssue.project, names))
+      .then(numbered),
     db
       .select()
       .from(projectRequest)
@@ -272,8 +277,8 @@ export async function loadIssues<T>(
   const stateOf = new Map(projects.map((row) => [row.project, row]));
   const requestsOf = new Map<string, RequestRow[]>();
   for (const request of requests) {
-    for (const number of request.closes) {
-      const key = `${String(number)} ${request.project}`;
+    for (const ref of request.closes) {
+      const key = `${ref} ${request.project}`;
       requestsOf.set(key, [...(requestsOf.get(key) ?? []), request]);
     }
   }
@@ -283,7 +288,7 @@ export async function loadIssues<T>(
     return [
       build(
         issue,
-        requestsOf.get(`${String(issue.number)} ${issue.project}`) ?? [],
+        requestsOf.get(`${issue.ref} ${issue.project}`) ?? [],
         state,
       ),
     ];

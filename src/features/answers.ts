@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
@@ -188,7 +189,7 @@ export async function insertJob(
         .insert(job)
         .values({
           projectId: found.id,
-          issueNumber: number,
+          issueRef: referenceOf(number),
           agent: found.agent,
           kind,
           commentUrl,

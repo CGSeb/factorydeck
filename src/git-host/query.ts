@@ -16,6 +16,8 @@ import {
   outcomeRequest,
   requestState,
 } from './outcome-request.ts';
+import { type Numbered, numbered } from '../issues/numbered.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { runFinishedAt } from './store.ts';
 import type {
   ChecksSummary,
@@ -51,7 +53,7 @@ function compareText(a: string, b: string): number {
 
 export type { RequestRow };
 
-export type IssueRow = typeof projectIssue.$inferSelect;
+export type IssueRow = Numbered<typeof projectIssue.$inferSelect>;
 
 export function outcomeOf(
   issue: IssueRow,
@@ -127,8 +129,8 @@ export async function lookupOutcomes(
       .select()
       .from(projectIssue)
       .where(
-        sql`(${projectIssue.project}, ${projectIssue.number}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.number})`),
+        sql`(${projectIssue.project}, ${projectIssue.ref}) in (${sql.join(
+          keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
           sql`, `,
         )})`,
       ),
@@ -139,16 +141,16 @@ export async function lookupOutcomes(
   ]);
   const stateOf = new Map(states.map((row) => [row.project, row]));
   const issueOf = new Map(
-    issues.map((row) => [`${String(row.number)} ${row.project}`, row]),
+    numbered(issues).map((row) => [`${row.ref} ${row.project}`, row]),
   );
   return ({ project, number }) => {
     const state = stateOf.get(project);
     if (state === undefined) return unknownIssue('not-collected');
-    const issue = issueOf.get(`${String(number)} ${project}`);
+    const ref = referenceOf(number);
+    const issue = issueOf.get(`${ref} ${project}`);
     if (issue === undefined) return unknownIssue('not-found');
     const closing = requests.filter(
-      (request) =>
-        request.project === project && request.closes.includes(number),
+      (request) => request.project === project && request.closes.includes(ref),
     );
     return {
       issue: { status: 'found', title: issue.title, url: issue.url },
@@ -163,7 +165,8 @@ export async function issueDetail(
   project: string,
   number: number,
 ): Promise<IssueDetail | null> {
-  const [[state], [issue], requests] = await Promise.all([
+  const ref = referenceOf(number);
+  const [[state], [row], requests] = await Promise.all([
     db
       .select({
         gitHost: projectGitHost.gitHost,
@@ -180,21 +183,20 @@ export async function issueDetail(
     db
       .select()
       .from(projectIssue)
-      .where(
-        and(eq(projectIssue.project, project), eq(projectIssue.number, number)),
-      ),
+      .where(and(eq(projectIssue.project, project), eq(projectIssue.ref, ref))),
     db
       .select()
       .from(projectRequest)
       .where(
         and(
           eq(projectRequest.project, project),
-          sql`${projectRequest.closes} @> ${JSON.stringify([number])}::jsonb`,
+          sql`${projectRequest.closes} @> ${JSON.stringify([ref])}::jsonb`,
         ),
       )
       .orderBy(desc(projectRequest.createdAt), desc(projectRequest.number)),
   ]);
   const gitHost = gitHostOf(state?.gitHost ?? null);
+  const [issue] = numbered(row === undefined ? [] : [row]);
   if (state === undefined || gitHost === null || issue === undefined) {
     return null;
   }

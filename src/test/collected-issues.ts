@@ -50,6 +50,7 @@ function issue(
 ) {
   return {
     remote: testRemote(root),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -73,7 +74,7 @@ function merged(number: number, closes: number, mergedAt: Date) {
     createdAt: ago(60),
     mergedAt,
     updatedAt: mergedAt,
-    closes: [closes],
+    closes: [String(closes)],
     checks: 'passing',
   };
 }

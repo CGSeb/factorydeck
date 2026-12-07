@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
 import { MAX_ASSIGNEES, compareAssignees } from './assignees.ts';
 import type { IssueAssignee, WorkItemIssue } from './types.ts';
@@ -17,20 +18,20 @@ export async function lookupAssignees(
   const rows = await db
     .select({
       project: project.slug,
-      number: gitHostIssue.number,
+      ref: gitHostIssue.ref,
       assignees: gitHostIssue.assignees,
     })
     .from(gitHostIssue)
     .innerJoin(project, eq(project.remote, gitHostIssue.remote))
     .where(
-      sql`(${project.slug}, ${gitHostIssue.number}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${key.number})`),
+      sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
+        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
         sql`, `,
       )})`,
     );
   const found = new Map(
     rows.map((row) => [
-      `${String(row.number)} ${row.project}`,
+      `${row.ref} ${row.project}`,
       row.assignees
         .map(({ login, name }) => ({ login, name }))
         .sort(compareAssignees)
@@ -38,7 +39,7 @@ export async function lookupAssignees(
     ]),
   );
   return ({ project: slug, number }) =>
-    found.get(`${String(number)} ${slug}`) ?? [];
+    found.get(`${referenceOf(number)} ${slug}`) ?? [];
 }
 
 export function foundAssignees(

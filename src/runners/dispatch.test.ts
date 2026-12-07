@@ -9,7 +9,7 @@ const t = dispatchTest();
 async function queuedIssues(): Promise<number[]> {
   return (await t.jobs())
     .filter((row) => row.auto && row.state === 'queued')
-    .map((row) => row.issueNumber);
+    .map((row) => Number(row.issueRef));
 }
 
 async function dispatch(): Promise<number[]> {
@@ -23,7 +23,7 @@ describe('the candidates of an automatic dispatch', () => {
     expect(await dispatchProject(t.db, t.projectId, minutes(100))).toBe(1);
     const [row] = await t.jobs();
     expect(row).toMatchObject({
-      issueNumber: 1,
+      issueRef: '1',
       kind: 'build',
       auto: true,
       createdBy: null,

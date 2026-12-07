@@ -48,7 +48,7 @@ function request(
     state,
     mergedAt: state === 'merged' ? mergedAt : null,
     updatedAt,
-    closes,
+    closes: closes.map(String),
     report: null,
     reports: [],
   };

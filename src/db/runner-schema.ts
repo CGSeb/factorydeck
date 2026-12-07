@@ -115,7 +115,7 @@ export const job = pgTable(
     projectId: bigint('project_id', { mode: 'number' })
       .notNull()
       .references(() => project.id, { onDelete: 'cascade' }),
-    issueNumber: integer('issue_number').notNull(),
+    issueRef: text('issue_ref').notNull(),
     agent: text().notNull(),
     state: text().notNull(),
     createdBy: bigint('created_by', { mode: 'number' }).references(
@@ -146,7 +146,10 @@ export const job = pgTable(
     effort: text(),
   },
   (table) => [
-    check('job_issue_number_check', sql`${table.issueNumber} > 0`),
+    check(
+      'job_issue_ref_check',
+      sql`case when ${table.issueRef} ~ '^[1-9][0-9]{0,9}$' then ${table.issueRef}::bigint <= 2147483647 else ${table.issueRef} ~ '^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8}$' end`,
+    ),
     check(
       'job_kind_check',
       sql`${table.kind} in ('build', 'fix', 'answer', 'changes')`,
@@ -179,7 +182,7 @@ export const job = pgTable(
     check('job_result_check', sql`char_length(${table.result}) <= 4000`),
     check('job_failure_check', sql`char_length(${table.failure}) <= 500`),
     uniqueIndex('job_open_issue_unique')
-      .on(table.projectId, table.issueNumber)
+      .on(table.projectId, table.issueRef)
       .where(sql`${table.state} in ('queued', 'running')`),
     index().on(table.state, table.queuedAt),
     index().on(table.createdBy),

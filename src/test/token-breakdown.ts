@@ -125,6 +125,7 @@ async function seedOutcome(db: Database): Promise<void> {
   });
   await db.insert(gitHostIssue).values({
     remote: testRemote(APP),
+    ref: '1',
     number: 1,
     title: 'Issue 1',
     state: 'closed',
@@ -144,7 +145,7 @@ async function seedOutcome(db: Database): Promise<void> {
     createdAt: new Date('2026-03-01T00:00:00Z'),
     mergedAt: NOW,
     updatedAt: NOW,
-    closes: [1],
+    closes: ['1'],
     checks: 'passing',
     report: null,
   });

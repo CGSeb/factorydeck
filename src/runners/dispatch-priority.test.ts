@@ -9,7 +9,7 @@ const t = dispatchTest({ fresh: true });
 async function queuedById(): Promise<number[]> {
   return (await t.jobs())
     .filter((row) => row.auto && row.state === 'queued')
-    .map((row) => row.issueNumber);
+    .map((row) => Number(row.issueRef));
 }
 
 async function threeBugs(): Promise<void> {
@@ -22,7 +22,7 @@ async function end(number: number, at: Date): Promise<void> {
   await t.db
     .update(job)
     .set({ state: 'succeeded', finishedAt: at })
-    .where(sql`${job.issueNumber} = ${number}`);
+    .where(sql`${job.issueRef} = ${String(number)}`);
 }
 
 describe('priority labels in the automatic dispatch', () => {

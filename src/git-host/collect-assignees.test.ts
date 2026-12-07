@@ -41,11 +41,11 @@ async function storedAssignees(): Promise<Record<number, unknown>> {
   const rows = await ctx
     .db()
     .select({
-      number: gitHostIssue.number,
+      ref: gitHostIssue.ref,
       assignees: gitHostIssue.assignees,
     })
     .from(gitHostIssue);
-  return Object.fromEntries(rows.map((row) => [row.number, row.assignees]));
+  return Object.fromEntries(rows.map((row) => [row.ref, row.assignees]));
 }
 
 describe('collecting the assignees of GitHub issues', () => {
@@ -230,6 +230,7 @@ describe('collecting the assignees of GitHub issues', () => {
       .insert(gitHostIssue)
       .values({
         remote,
+        ref: '1',
         number: 1,
         title: 'Issue 1',
         state: 'open',

@@ -39,6 +39,7 @@ export async function seedIssues(
   for (const issue of issues) {
     await db.insert(gitHostIssue).values({
       remote: testRemote(issue.project),
+      ref: String(issue.number),
       number: issue.number,
       title: `Issue ${String(issue.number)}`,
       state: issue.state,
@@ -63,7 +64,7 @@ export async function seedIssues(
         mergedAt:
           request.mergedAt === undefined ? null : new Date(request.mergedAt),
         updatedAt: new Date(request.mergedAt ?? CREATED),
-        closes: [issue.number],
+        closes: [String(issue.number)],
         checks: 'passing',
         report: request.reports.at(-1) ?? null,
         reports: request.reports,

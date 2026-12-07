@@ -9,6 +9,7 @@ import {
   project,
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
+import { numberReferences, referenceOf } from '../issues/reference.ts';
 import { saveBlockers } from './blocker-store.ts';
 import type { Blockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
@@ -187,6 +188,7 @@ async function saveChanges(
       .values(
         chunk.map(({ labelEvents, ...issue }) => ({
           ...issue,
+          ref: referenceOf(issue.number),
           needsSpec: labelChanges(labelEvents, labels.needs_spec),
           ready: labelChanges(labelEvents, labels.ready),
           remote,
@@ -196,7 +198,7 @@ async function saveChanges(
         })),
       )
       .onConflictDoUpdate({
-        target: [gitHostIssue.remote, gitHostIssue.number],
+        target: [gitHostIssue.remote, gitHostIssue.ref],
         set: EXCLUDED_ISSUE,
       }),
   );
@@ -206,6 +208,7 @@ async function saveChanges(
       .values(
         chunk.map((request) => ({
           ...request,
+          closes: numberReferences(request.closes),
           remote,
           createdAt: new Date(request.createdAt),
           mergedAt: dateOrNull(request.mergedAt),

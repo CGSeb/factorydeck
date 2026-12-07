@@ -43,7 +43,7 @@ async function addJob(
     .insert(job)
     .values({
       projectId: found?.id ?? 0,
-      issueNumber,
+      issueRef: String(issueNumber),
       agent: 'claude-code',
       state: 'succeeded',
       kind,
@@ -73,6 +73,7 @@ async function addMerged(number: number, mergedDaysAgo: number): Promise<void> {
   const remote = testRemote(FACTORY);
   await db.insert(gitHostIssue).values({
     remote,
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: 'closed',
@@ -94,7 +95,7 @@ async function addMerged(number: number, mergedDaysAgo: number): Promise<void> {
     mergedAt: ago(mergedDaysAgo),
     closedAt: ago(mergedDaysAgo),
     updatedAt: ago(mergedDaysAgo),
-    closes: [number],
+    closes: [String(number)],
     checks: 'passing',
   });
 }

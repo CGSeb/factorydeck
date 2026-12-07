@@ -21,7 +21,7 @@ describe('GET /api/jobs order and cap', () => {
     await t.h.db.insert(job).values(
       Array.from({ length: 205 }, (_, index) => ({
         projectId: t.shopId,
-        issueNumber: index + 1,
+        issueRef: String(index + 1),
         agent: 'codex',
         state: 'succeeded',
         createdAt: START,

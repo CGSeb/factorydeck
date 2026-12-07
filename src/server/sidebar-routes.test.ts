@@ -81,7 +81,7 @@ async function seedJobs(): Promise<void> {
   await db.insert(job).values(
     states.map(([root, state, cancelRequested], index) => ({
       projectId: idOf(root),
-      issueNumber: index + 1,
+      issueRef: String(index + 1),
       agent: 'claude-code',
       state,
       cancelRequestedAt: cancelRequested ? CREATED : null,
@@ -101,6 +101,7 @@ async function seed({
 }: Seed): Promise<void> {
   await db.insert(gitHostIssue).values({
     remote: remoteOf(project),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -122,7 +123,7 @@ async function seed({
     createdAt: CREATED,
     mergedAt: new Date('2026-03-08T00:00:00Z'),
     updatedAt: CREATED,
-    closes: [number],
+    closes: [String(number)],
     checks: 'passing',
   });
 }

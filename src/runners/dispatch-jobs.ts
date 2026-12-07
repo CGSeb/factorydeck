@@ -5,7 +5,7 @@ import { OPEN_STATES, REMOTE_CHANGED } from './job-types.ts';
 
 type JobRow = Pick<
   typeof job.$inferSelect,
-  | 'issueNumber'
+  | 'issueRef'
   | 'state'
   | 'finishedAt'
   | 'cancelReason'
@@ -22,14 +22,14 @@ function systemCancel(row: JobRow): boolean {
 }
 
 export interface JobFacts {
-  open: ReadonlySet<number>;
-  lastEnded: ReadonlyMap<number, Date>;
+  open: ReadonlySet<string>;
+  lastEnded: ReadonlyMap<string, Date>;
 }
 
 export async function jobFacts(tx: Transaction, id: number): Promise<JobFacts> {
   const rows: JobRow[] = await tx
     .select({
-      issueNumber: job.issueNumber,
+      issueRef: job.issueRef,
       state: job.state,
       finishedAt: job.finishedAt,
       cancelReason: job.cancelReason,
@@ -38,16 +38,16 @@ export async function jobFacts(tx: Transaction, id: number): Promise<JobFacts> {
     })
     .from(job)
     .where(eq(job.projectId, id));
-  const open = new Set<number>();
-  const lastEnded = new Map<number, Date>();
+  const open = new Set<string>();
+  const lastEnded = new Map<string, Date>();
   for (const row of rows) {
     if (OPEN_STATES.some((state) => state === row.state)) {
-      open.add(row.issueNumber);
+      open.add(row.issueRef);
     }
     if (row.finishedAt === null || systemCancel(row)) continue;
-    const known = lastEnded.get(row.issueNumber);
+    const known = lastEnded.get(row.issueRef);
     if (known === undefined || row.finishedAt > known) {
-      lastEnded.set(row.issueNumber, row.finishedAt);
+      lastEnded.set(row.issueRef, row.finishedAt);
     }
   }
   return { open, lastEnded };

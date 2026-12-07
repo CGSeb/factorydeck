@@ -81,7 +81,7 @@ describe('the run queue time, session and failure migration', () => {
     await migrated(MIGRATIONS);
     expect(
       await query(
-        `select job.issue_number as issue, job_run.attempt,
+        `select job.issue_ref::integer as issue, job_run.attempt,
            to_char(job_run.queued_at at time zone 'UTC', 'HH24:MI:SS') as queued_at,
            job_run.session_id, job_run.failure
          from job_run join job on job.id = job_run.job_id

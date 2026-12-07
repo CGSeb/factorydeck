@@ -61,6 +61,7 @@ async function seed({
 }: Seed): Promise<void> {
   await db.insert(gitHostIssue).values({
     remote: remoteOf(project),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -82,7 +83,7 @@ async function seed({
     url: `https://git.example/pull/${String(100 + number)}`,
     createdAt: CREATED,
     updatedAt: CREATED,
-    closes: [number],
+    closes: [String(number)],
     checks: 'passing',
     report: reports.at(-1) ?? null,
     reports,

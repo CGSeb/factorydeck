@@ -1,3 +1,5 @@
+import { numbered } from '../issues/numbered.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -95,13 +97,12 @@ export async function answerIssue(
   slug: string,
   number: number,
 ): Promise<AnswerIssue | undefined> {
-  const [[issue], [state], requests] = await Promise.all([
+  const ref = referenceOf(number);
+  const [rows, [state], requests] = await Promise.all([
     db
       .select()
       .from(projectIssue)
-      .where(
-        and(eq(projectIssue.project, slug), eq(projectIssue.number, number)),
-      ),
+      .where(and(eq(projectIssue.project, slug), eq(projectIssue.ref, ref))),
     db
       .select({
         stageLabels: projectGitHost.stageLabels,
@@ -115,10 +116,11 @@ export async function answerIssue(
       .where(
         and(
           eq(projectRequest.project, slug),
-          sql`${projectRequest.closes} @> ${JSON.stringify([number])}::jsonb`,
+          sql`${projectRequest.closes} @> ${JSON.stringify([ref])}::jsonb`,
         ),
       ),
   ]);
+  const [issue] = numbered(rows);
   if (issue === undefined) return undefined;
   const stageLabels = state?.stageLabels ?? null;
   const outcome = outcomeOf(issue, requests, {
@@ -144,7 +146,7 @@ export async function openJob(
     .where(
       and(
         eq(job.projectId, projectId),
-        eq(job.issueNumber, issue),
+        eq(job.issueRef, referenceOf(issue)),
         inArray(job.state, [...OPEN_STATES]),
       ),
     );

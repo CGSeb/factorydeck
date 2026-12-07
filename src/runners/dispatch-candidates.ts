@@ -1,3 +1,4 @@
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { LabelChange } from '../git-host/types.ts';
 import { priorityOf } from '../team/priority-labels.ts';
@@ -67,7 +68,7 @@ function endedSinceReady(issue: DispatchIssue): boolean {
 
 function byTitle(a: DispatchIssue, b: DispatchIssue): number {
   if (a.title !== b.title) return a.title < b.title ? -1 : 1;
-  return a.number - b.number;
+  return compareReferences(referenceOf(a.number), referenceOf(b.number));
 }
 
 export function dispatchCandidates(

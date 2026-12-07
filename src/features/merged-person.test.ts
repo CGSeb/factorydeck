@@ -37,7 +37,7 @@ beforeAll(async () => {
     createdAt: new Date('2026-03-11T09:00:00Z'),
     mergedAt: new Date('2026-03-12T10:00:00Z'),
     updatedAt: new Date('2026-03-12T10:00:00Z'),
-    closes: [9],
+    closes: ['9'],
     checks: 'passing',
     report: ALLOWED,
     reports: [REFUSED, ALLOWED],
