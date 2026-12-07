@@ -87,6 +87,7 @@ export async function lockedRemote(
   tx: Transaction,
   remote: string,
   tokenRemovals?: number,
+  trackerChanges?: number,
 ): Promise<boolean> {
   await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
   const [found] = await tx
@@ -98,6 +99,9 @@ export async function lockedRemote(
         tokenRemovals === undefined
           ? undefined
           : eq(project.tokenRemovals, tokenRemovals),
+        trackerChanges === undefined
+          ? undefined
+          : eq(project.trackerChanges, trackerChanges),
       ),
     );
   return (found?.projects ?? 0) > 0;
@@ -138,6 +142,7 @@ export interface Success {
   milestones: MilestoneRecord[];
   blockers: Blockers | null;
   settings: ProjectOutcomeSettings;
+  trackerChanges?: number;
 }
 
 function dateOrNull(value: string | null): Date | null {
@@ -235,10 +240,11 @@ export async function saveSuccess(
     milestones,
     blockers,
     settings,
+    trackerChanges,
   }: Success,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    if (!(await lockedRemote(tx, remote))) return;
+    if (!(await lockedRemote(tx, remote, undefined, trackerChanges))) return;
     if (replace) await forgetGitHostData(tx, [remote]);
     await saveChanges(tx, remote, changes, settings.labels);
     await replaceMilestones(tx, remote, milestones);
@@ -255,6 +261,11 @@ export async function saveSuccess(
       agent: settings.agent,
       parallelWorkers: settings.parallelWorkers,
       mergeMethod: settings.mergeMethod,
+      trackerKind: settings.tracker.kind,
+      trackerTeam: settings.tracker.team,
+      trackerProject: settings.tracker.project,
+      trackerLabel: settings.tracker.label,
+      trackerDone: settings.tracker.done,
       historyRead: true,
       fixRead: true,
       stateEventsRead: true,

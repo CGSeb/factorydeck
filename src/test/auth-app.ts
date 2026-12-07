@@ -41,6 +41,7 @@ import { projectStore } from '../team/projects.ts';
 import { secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
+import { projectTrackerStore } from '../trackers/project-trackers.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { SessionSource } from '../server/session-routes.ts';
 import { type ScratchOptions, createTestDatabase } from './postgres.ts';
@@ -140,6 +141,7 @@ function adminSource(
       secretKey: secretKey(harness.secretKey),
       store: trackerConnectionStore(db, () => harness.clock),
       linear: (request) => harness.linear(request),
+      projects: projectTrackerStore(db, () => harness.clock),
     },
   };
 }

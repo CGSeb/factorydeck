@@ -72,6 +72,7 @@ interface TokenProject {
   gitHost: GitHostKind;
   token: StoredToken;
   tokenRemovals: number;
+  trackerChanges: number;
 }
 
 interface UnknownHost {
@@ -94,18 +95,19 @@ async function resolve(
       storedGitHost: project.gitHost,
       ciphertext: project.tokenCiphertext,
       tokenRemovals: project.tokenRemovals,
+      trackerChanges: project.trackerChanges,
       ...defaultTokenColumns,
     })
     .from(project)
     .leftJoin(defaultGitHostToken, defaultTokenOfProject)
     .where(eq(project.id, id));
   if (row === undefined) return undefined;
-  const { remote, tokenRemovals } = row;
+  const { remote, tokenRemovals, trackerChanges } = row;
   const token = effectiveToken({ id, ...row });
   if (token === undefined) return { missing: { project: slug, name } };
   const gitHost = gitHostOf(remote, row.storedGitHost);
   if (gitHost === null) return { slug, name, remote, gitHost, tokenRemovals };
-  return { slug, name, remote, gitHost, token, tokenRemovals };
+  return { slug, name, remote, gitHost, token, tokenRemovals, trackerChanges };
 }
 
 type Outcome =
@@ -206,6 +208,7 @@ async function collectProject(
       milestones,
       blockers,
       settings: read.factory.settings,
+      trackerChanges: target.trackerChanges,
     });
     const flowLabelFailures = await cleanAfterCollection(
       db,

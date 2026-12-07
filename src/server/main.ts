@@ -51,6 +51,7 @@ import { type SecretKey, secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
 import { fetchLinear } from '../trackers/linear.ts';
+import { projectTrackerStore } from '../trackers/project-trackers.ts';
 import { type AppOptions, createApp } from './app.ts';
 import { statsSource } from './stats-source.ts';
 import type { TeamSource } from './team-routes.ts';
@@ -155,6 +156,7 @@ function accountSources(
         secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
         store: trackerConnectionStore(db),
         linear: fetchLinear(),
+        projects: projectTrackerStore(db),
       },
     },
     cli: {

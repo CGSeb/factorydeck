@@ -291,4 +291,6 @@ The table `project` holds, for each project, its `id`, `name`, `slug` (unique), 
 - `model`: the model the agent of its [jobs](runners.md#jobs) runs with, such as `opus` or `claude-opus-5-5` (see the [`PUT`](#admin-routes) for how it is stored); none by default, which leaves the agent's own default (its settings or environment, such as `ANTHROPIC_MODEL`). The subagent models of `agents.models` still apply inside the session: `session-default` follows this model.
 - `effort`: the reasoning effort of its jobs' agent, `low`, `medium`, `high`, `xhigh` or `max`; none by default, which leaves the agent's own default.
 
-A change of the project's remote keeps them as they are. Removing a project deletes them with its row. The table `removed_session` lists every session deleted with a project: its session id, the project's name and the time of the removal.
+A change of the project's remote keeps them as they are. Removing a project deletes them with its row.
+
+It also holds the project's [issue tracker](trackers.md#a-projects-issue-tracker): its git host, or a Linear connection with the project's own team, Linear project, label and API key, set through `/api/admin/projects/<id>/tracker` ([How a project's tracker is stored](trackers.md#how-a-projects-tracker-is-stored)). The table `removed_session` lists every session deleted with a project: its session id, the project's name and the time of the removal.

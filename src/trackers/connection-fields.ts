@@ -61,7 +61,7 @@ function nameField(value: unknown): Field<string> {
   return { ok: true, value: name };
 }
 
-function teamField(value: unknown): Field<string> {
+export function teamField(value: unknown): Field<string> {
   if (typeof value !== 'string') return refused('team', TEAM_REQUIRED);
   const team = value.trim().toUpperCase();
   if (team === '') return refused('team', TEAM_REQUIRED);
@@ -69,7 +69,7 @@ function teamField(value: unknown): Field<string> {
   return { ok: true, value: team };
 }
 
-function tokenField(value: unknown): Field<string> {
+export function tokenField(value: unknown): Field<string> {
   if (typeof value !== 'string') return refused('token', TOKEN_REQUIRED);
   const token = value.trim();
   if (token === '') return refused('token', TOKEN_REQUIRED);

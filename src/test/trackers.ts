@@ -42,7 +42,7 @@ export async function asDev(): Promise<string> {
 }
 
 export async function call(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   cookie: string,
   body?: unknown,

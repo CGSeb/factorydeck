@@ -1,0 +1,701 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "67eeafcb-3368-4c04-8a37-e4f24affa267",
+  "prevIds": [
+    "a37ee3b6-69c7-49e9-9770-bee89e01da39"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_kind"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_kind",
+        "n|col|public.git_host_project.tracker_kind",
+        "e|col|public.git_host_project.tracker_kind"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_team"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_team",
+        "n|col|public.git_host_project.tracker_team",
+        "e|col|public.git_host_project.tracker_team"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_project"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_project",
+        "n|col|public.git_host_project.tracker_project",
+        "e|col|public.git_host_project.tracker_project"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_label"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_label",
+        "n|col|public.git_host_project.tracker_label",
+        "e|col|public.git_host_project.tracker_label"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_done"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_done",
+        "n|col|public.git_host_project.tracker_done",
+        "e|col|public.git_host_project.tracker_done"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_connection_id"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_connection_id",
+        "n|col|public.project.tracker_connection_id",
+        "e|col|public.project.tracker_connection_id"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_team"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_team",
+        "n|col|public.project.tracker_team",
+        "e|col|public.project.tracker_team"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_project_id"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_project_id",
+        "n|col|public.project.tracker_project_id",
+        "e|col|public.project.tracker_project_id"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_project_name"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_project_name",
+        "n|col|public.project.tracker_project_name",
+        "e|col|public.project.tracker_project_name"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_label"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_label",
+        "n|col|public.project.tracker_label",
+        "e|col|public.project.tracker_label"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_token_ciphertext"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_token_ciphertext",
+        "n|col|public.project.tracker_token_ciphertext",
+        "e|col|public.project.tracker_token_ciphertext"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_token_set_at"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_token_set_at",
+        "n|col|public.project.tracker_token_set_at",
+        "e|col|public.project.tracker_token_set_at"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_token_set_by"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_token_set_by",
+        "n|col|public.project.tracker_token_set_by",
+        "e|col|public.project.tracker_token_set_by"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "tracker_changes"
+      ],
+      "writes": [
+        "s|col|public.project.tracker_changes",
+        "n|col|public.project.tracker_changes",
+        "e|col|public.project.tracker_changes"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|fk|public.project.project_tracker_connection_id_tracker_connection_id_fkey",
+        "n|fk|public.project.project_tracker_connection_id_tracker_connection_id_fkey",
+        "e|fk|public.project.project_tracker_connection_id_tracker_connection_id_fkey",
+        "n|con|public.project.project_tracker_connection_id_tracker_connection_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|tbl|public.tracker_connection",
+        "n|sch|public",
+        "n|col|public.project.tracker_connection_id",
+        "n|col|public.tracker_connection.id",
+        "e|uniqueness|public.tracker_connection.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|fk|public.project.project_tracker_token_set_by_account_id_fkey",
+        "n|fk|public.project.project_tracker_token_set_by_account_id_fkey",
+        "e|fk|public.project.project_tracker_token_set_by_account_id_fkey",
+        "n|con|public.project.project_tracker_token_set_by_account_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.project.tracker_token_set_by",
+        "n|col|public.account.id",
+        "e|uniqueness|public.account.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_tracker_check",
+        "n|ck|public.project.project_tracker_check",
+        "e|ck|public.project.project_tracker_check",
+        "n|con|public.project.project_tracker_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.tracker_connection_id",
+        "n|col|public.project.tracker_team",
+        "n|col|public.project.tracker_project_id",
+        "n|col|public.project.tracker_project_name",
+        "n|col|public.project.tracker_label",
+        "n|col|public.project.tracker_token_ciphertext",
+        "n|col|public.project.tracker_token_set_at",
+        "n|col|public.project.tracker_token_set_by"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_tracker_project_check",
+        "n|ck|public.project.project_tracker_project_check",
+        "e|ck|public.project.project_tracker_project_check",
+        "n|con|public.project.project_tracker_project_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.tracker_project_id",
+        "n|col|public.project.tracker_project_name"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_tracker_label_check",
+        "n|ck|public.project.project_tracker_label_check",
+        "e|ck|public.project.project_tracker_label_check",
+        "n|con|public.project.project_tracker_label_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.tracker_label"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project"
+      ],
+      "writes": [
+        "s|ck|public.project.project_tracker_token_check",
+        "n|ck|public.project.project_tracker_token_check",
+        "e|ck|public.project.project_tracker_token_check",
+        "n|con|public.project.project_tracker_token_check"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|col|public.project.tracker_token_ciphertext",
+        "n|col|public.project.tracker_token_set_at",
+        "n|col|public.project.tracker_token_set_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_team",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_project",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_done",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_connection_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_team",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_project_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_project_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_token_ciphertext",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_token_set_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_token_set_by",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "tracker_changes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_connection_id_tracker_connection_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tracker_connection_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tracker_connection",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_token_set_by_account_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tracker_token_set_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "account",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_check",
+        "value": "\"tracker_connection_id\" is not null or (\"tracker_team\" is null and \"tracker_project_id\" is null and \"tracker_project_name\" is null and \"tracker_label\" is null and \"tracker_token_ciphertext\" is null and \"tracker_token_set_at\" is null and \"tracker_token_set_by\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_project_check",
+        "value": "(\"tracker_project_id\" is null) = (\"tracker_project_name\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_label_check",
+        "value": "char_length(\"tracker_label\") between 1 and 80",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_tracker_token_check",
+        "value": "(\"tracker_token_ciphertext\" is null) = (\"tracker_token_set_at\" is null) and (\"tracker_token_ciphertext\" is not null or \"tracker_token_set_by\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
