@@ -5,6 +5,7 @@ import {
   canSave,
   keySetByName,
   kindLabel,
+  notListedYet,
   trackersSummary,
   withAddedConnections,
 } from './trackers-view.ts';
@@ -49,6 +50,14 @@ describe('the issue trackers page', () => {
   it('shows an added connection once, when the list already has it', () => {
     const listed = [...someConnections, addedConnection];
     expect(withAddedConnections(listed, [addedConnection])).toHaveLength(3);
+  });
+
+  it('forgets an added connection once the server lists it', () => {
+    const added = [addedConnection];
+    expect(notListedYet(added, someConnections)).toBe(added);
+    expect(notListedYet(added, [...someConnections, addedConnection])).toEqual(
+      [],
+    );
   });
 
   it('opens under the welcome screen', () => {

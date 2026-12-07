@@ -134,6 +134,38 @@ export const AddRefusedKey: Story = {
   },
 };
 
+const removedGate = storyGate();
+
+export const AddedThenRemovedElsewhere: Story = {
+  name: 'Add: a row removed elsewhere after the server listed it goes away',
+  args: {
+    loadTrackers: fn(
+      heldAfterFirst(removedGate, (call) => ({
+        ...trackersResponse(
+          call === 2 ? [...someConnections, addedConnection] : someConnections,
+        ),
+        refreshSeconds: call === 2 ? 0 : 3600,
+      })),
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await openAndFill(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: SAVE }));
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await expect(rowNames(canvasElement)).toEqual([
+      'acme',
+      'Mobile',
+      'Support desk',
+    ]);
+    removedGate.open();
+    await waitFor(() => expect(args.loadTrackers).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(rowNames(canvasElement)).toEqual(['acme', 'Support desk']),
+    );
+  },
+};
+
 const refreshGate = storyGate();
 
 export const RefreshKeepsTheDialog: Story = {

@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRefreshing } from './skills-api.ts';
 import type {
   LoadTrackers,
   TrackerConnection,
   TrackersView,
 } from './trackers-api.ts';
-import { withAddedConnections } from './trackers-view.ts';
+import { notListedYet, withAddedConnections } from './trackers-view.ts';
 
 export function useTrackers(loadTrackers: LoadTrackers): {
   view: TrackersView | undefined;
@@ -18,6 +18,10 @@ export function useTrackers(loadTrackers: LoadTrackers): {
     loadTrackers,
     'trackers',
   );
+  useEffect(() => {
+    if (loaded?.status !== 'ok') return;
+    setLocal((previous) => notListedYet(previous, loaded.connections));
+  }, [loaded]);
   const view = useMemo((): TrackersView | undefined => {
     if (loaded?.status !== 'ok') return loaded;
     return {

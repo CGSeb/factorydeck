@@ -165,7 +165,7 @@ function TrackerFields({
 }): ReactElement {
   return (
     <>
-      <dl className="fd-git-host-host">
+      <dl className="fd-git-host-host fd-tracker-kind">
         <dt>Kind</dt>
         <dd>Linear</dd>
       </dl>

@@ -208,3 +208,7 @@
   line-height: 1.4;
   color: var(--fd-warning);
 }
+
+.fd-tracker-kind {
+  margin-top: var(--fd-space-3);
+}

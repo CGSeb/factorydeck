@@ -1,3 +1,4 @@
+import { byConnectionName } from '../trackers/connection-order.ts';
 import type { TrackerKind } from '../trackers/connection-types.ts';
 import { formatCount } from './format.ts';
 import type { TrackerConnection, TrackerInput } from './trackers-api.ts';
@@ -38,17 +39,21 @@ export function canSave({ name, team, token }: TrackerInput): boolean {
   return [name, team, token].every((value) => value.trim() !== '');
 }
 
-function byName(left: TrackerConnection, right: TrackerConnection): number {
-  const leftName = left.name.toLowerCase();
-  const rightName = right.name.toLowerCase();
-  if (leftName !== rightName) return leftName < rightName ? -1 : 1;
-  return left.id - right.id;
-}
-
 export function withAddedConnections(
   listed: readonly TrackerConnection[],
   added: readonly TrackerConnection[],
 ): TrackerConnection[] {
   const ids = new Set(listed.map(({ id }) => id));
-  return [...listed, ...added.filter(({ id }) => !ids.has(id))].sort(byName);
+  return [...listed, ...added.filter(({ id }) => !ids.has(id))].sort(
+    byConnectionName,
+  );
+}
+
+export function notListedYet(
+  added: readonly TrackerConnection[],
+  listed: readonly TrackerConnection[],
+): readonly TrackerConnection[] {
+  const ids = new Set(listed.map(({ id }) => id));
+  const kept = added.filter(({ id }) => !ids.has(id));
+  return kept.length === added.length ? added : kept;
 }
