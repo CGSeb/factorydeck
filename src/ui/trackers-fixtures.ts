@@ -2,6 +2,10 @@ import type {
   AddTracker,
   AddTrackerOutcome,
   LoadTrackers,
+  RemoveTracker,
+  RemoveTrackerOutcome,
+  SaveTracker,
+  SaveTrackerOutcome,
   TrackerConnection,
   TrackersView,
 } from './trackers-api.ts';
@@ -61,4 +65,55 @@ export function addingTracker(outcome: AddTrackerOutcome): AddTracker {
 
 export function pendingAdd(): AddTracker {
   return () => new Promise<AddTrackerOutcome>(() => undefined);
+}
+
+export function savingTracker(outcome: SaveTrackerOutcome): SaveTracker {
+  return () => Promise.resolve(outcome);
+}
+
+export function pendingSave(): SaveTracker {
+  return () => new Promise<SaveTrackerOutcome>(() => undefined);
+}
+
+export function removingTracker(outcome: RemoveTrackerOutcome): RemoveTracker {
+  return () => Promise.resolve(outcome);
+}
+
+export function pendingRemove(): RemoveTracker {
+  return () => new Promise<RemoveTrackerOutcome>(() => undefined);
+}
+
+export const renamedConnection: TrackerConnection = {
+  id: 2,
+  kind: 'linear',
+  name: 'Zeta',
+  site: 'acme',
+  defaultScope: 'ENG',
+  tokenSetAt: '2026-02-03T09:00:00Z',
+  tokenSetBy: { id: 1, name: 'Ada' },
+  createdAt: '2026-02-03T09:00:00Z',
+};
+
+export const DEFAULT_TEAM_IN_USE_MESSAGE =
+  "Projects use the connection's default team: Web app.";
+export const OTHER_WORKSPACE_MESSAGE =
+  'This key belongs to Linear workspace other, not example.';
+export const CONNECTION_IN_USE_MESSAGE =
+  'Projects use this connection: Web app.';
+export const NO_SECRET_KEY_ERROR = 'No secret key: set FACTORYDECK_SECRET_KEY';
+
+export function deferredSave(): {
+  save: SaveTracker;
+  answer: (outcome: SaveTrackerOutcome) => void;
+} {
+  let answer: (outcome: SaveTrackerOutcome) => void = () => undefined;
+  return {
+    save: () =>
+      new Promise<SaveTrackerOutcome>((resolve) => {
+        answer = resolve;
+      }),
+    answer: (outcome) => {
+      answer(outcome);
+    },
+  };
 }

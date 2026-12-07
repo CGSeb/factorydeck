@@ -46,6 +46,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLButtonElement>(
   }, []);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
+      if (dialog.current?.closest('[inert]') != null) return;
       if (event.key === 'Escape' && !event.defaultPrevented) onCancel();
       if (event.key === 'Tab' && dialog.current !== null) {
         keepFocusInside(

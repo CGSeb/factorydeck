@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter } from 'react-router';
+import { memoryDataRouter } from './story-router.ts';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 import {
@@ -27,11 +27,8 @@ const meta = {
     ),
   },
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/trackers']}>
-        <Story />
-      </MemoryRouter>
-    ),
+    (Story) =>
+      memoryDataRouter('/trackers', [{ path: '*', element: <Story /> }]),
   ],
 } satisfies Meta<typeof TrackersPage>;
 

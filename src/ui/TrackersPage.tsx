@@ -1,28 +1,39 @@
 import { type ReactElement, useCallback, useId, useState } from 'react';
 import { Route } from 'react-router';
-import { AddTrackerDialog } from './AddTrackerDialog.tsx';
 import { DataTable } from './components/DataTable.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { formatDateTime } from './format.ts';
+import { useLeaveGuard } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
+import { TrackerDialogs, TrackerLeavePrompt } from './TrackerDialogs.tsx';
 import type {
   AddTracker,
   LoadTrackers,
+  RemoveTracker,
+  SaveTracker,
   TrackerConnection,
   TrackersView,
 } from './trackers-api.ts';
 import {
   ADD_CONNECTION,
+  EDIT,
   NO_SECRET_KEY_MESSAGE,
   NO_TRACKER,
+  REMOVE,
   TRACKERS_REFUSED,
   TRACKERS_TITLE,
+  editTitle,
   keySetByName,
   kindLabel,
   trackersSummary,
 } from './trackers-view.ts';
+import {
+  type OpenDialog,
+  useFrozenView,
+  useRemoval,
+} from './use-tracker-actions.ts';
 import { useTrackers } from './use-trackers.ts';
 import './invitations.css';
 import './projects.css';
@@ -31,6 +42,13 @@ import './setup-page.css';
 export interface TrackersPageProps {
   loadTrackers: LoadTrackers;
   addTracker?: AddTracker | undefined;
+  saveTracker?: SaveTracker | undefined;
+  removeTracker?: RemoveTracker | undefined;
+}
+
+interface RowActions {
+  onEdit: ((connection: TrackerConnection) => void) | undefined;
+  onRemove: ((connection: TrackerConnection) => void) | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -52,11 +70,62 @@ function KeyCell({
   );
 }
 
+function ActionButton({
+  label,
+  name,
+  onClick,
+}: {
+  label: string;
+  name: string;
+  onClick: (() => void) | undefined;
+}): ReactElement | undefined {
+  if (onClick === undefined) return undefined;
+  return (
+    <button
+      type="button"
+      className="fd-control fd-invitation-button"
+      aria-label={label === EDIT ? editTitle(name) : `${label} ${name}`}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
+function ActionsCell({
+  connection,
+  actions: { onEdit, onRemove },
+}: {
+  connection: TrackerConnection;
+  actions: RowActions;
+}): ReactElement {
+  return (
+    <td className="fd-projects-actions">
+      <span className="fd-invitation-buttons">
+        <ActionButton
+          label={EDIT}
+          name={connection.name}
+          onClick={onEdit && (() => onEdit(connection))}
+        />
+        <ActionButton
+          label={REMOVE}
+          name={connection.name}
+          onClick={onRemove && (() => onRemove(connection))}
+        />
+      </span>
+    </td>
+  );
+}
+
 function TrackersTable({
   connections,
+  actions,
 }: {
   connections: readonly TrackerConnection[];
+  actions: RowActions;
 }): ReactElement {
+  const withActions =
+    actions.onEdit !== undefined || actions.onRemove !== undefined;
   return (
     <DataTable label={TRACKERS_TITLE}>
       <table className="fd-projects-table" aria-label={TRACKERS_TITLE}>
@@ -67,6 +136,11 @@ function TrackersTable({
             <th scope="col">Workspace</th>
             <th scope="col">Default team</th>
             <th scope="col">Key</th>
+            {withActions && (
+              <th scope="col">
+                <span className="fd-visually-hidden">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -77,6 +151,9 @@ function TrackersTable({
               <td>{connection.site}</td>
               <td>{connection.defaultScope}</td>
               <KeyCell connection={connection} />
+              {withActions && (
+                <ActionsCell connection={connection} actions={actions} />
+              )}
             </tr>
           ))}
         </tbody>
@@ -88,9 +165,11 @@ function TrackersTable({
 function TrackersContent({
   view,
   noKeyId,
+  actions,
 }: {
   view: TrackersView | undefined;
   noKeyId: string;
+  actions: RowActions;
 }): ReactElement {
   if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'refused') {
@@ -109,7 +188,7 @@ function TrackersContent({
       {view.connections.length === 0 ? (
         <StatusLine>{NO_TRACKER}</StatusLine>
       ) : (
-        <TrackersTable connections={view.connections} />
+        <TrackersTable connections={view.connections} actions={actions} />
       )}
     </>
   );
@@ -154,36 +233,48 @@ function TrackersHeader({
 export function TrackersPage({
   loadTrackers,
   addTracker,
+  saveTracker,
+  removeTracker,
 }: TrackersPageProps): ReactElement {
-  const { view, added } = useTrackers(loadTrackers);
+  const trackers = useTrackers(loadTrackers);
+  const { shown, during } = useFrozenView(trackers.view);
+  const removal = useRemoval(removeTracker, during, trackers.removed);
   const noKeyId = `${useId()}-no-key`;
-  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<OpenDialog>();
+  const [unsaved, setUnsaved] = useState(false);
+  const blocker = useLeaveGuard(unsaved);
   const close = useCallback(() => {
-    setAdding(false);
+    setOpen(undefined);
   }, []);
   return (
     <div className="fd-projects-page">
       <TrackersHeader
-        view={view}
+        view={shown}
         noKeyId={noKeyId}
-        onAdd={
-          addTracker &&
-          (() => {
-            setAdding(true);
-          })
-        }
+        onAdd={addTracker && (() => setOpen({ kind: 'add' }))}
       />
-      <TrackersContent view={view} noKeyId={noKeyId} />
-      {adding && addTracker !== undefined && (
-        <AddTrackerDialog
-          addTracker={addTracker}
-          onAdded={(connection) => {
-            added(connection);
-            setAdding(false);
-          }}
-          onClose={close}
-        />
-      )}
+      <TrackersContent
+        view={shown}
+        noKeyId={noKeyId}
+        actions={{
+          onEdit:
+            saveTracker &&
+            ((connection) => setOpen({ kind: 'edit', connection })),
+          onRemove: removeTracker && removal.ask,
+        }}
+      />
+      <TrackerDialogs
+        open={open}
+        secretKey={shown?.status !== 'ok' || shown.secretKey}
+        sources={{ addTracker, saveTracker }}
+        during={during}
+        trackers={trackers}
+        removal={removal}
+        paused={blocker.state === 'blocked'}
+        onChanged={setUnsaved}
+        onClose={close}
+      />
+      <TrackerLeavePrompt blocker={blocker} />
     </div>
   );
 }
@@ -191,18 +282,27 @@ export function TrackersPage({
 export interface TrackersSources {
   loadTrackers?: LoadTrackers | undefined;
   addTracker?: AddTracker | undefined;
+  saveTracker?: SaveTracker | undefined;
+  removeTracker?: RemoveTracker | undefined;
 }
 
 export function trackersRoute({
   loadTrackers,
   addTracker,
+  saveTracker,
+  removeTracker,
 }: TrackersSources): ReactElement | undefined {
   if (loadTrackers === undefined) return undefined;
   return (
     <Route
       path="trackers"
       element={
-        <TrackersPage loadTrackers={loadTrackers} addTracker={addTracker} />
+        <TrackersPage
+          loadTrackers={loadTrackers}
+          addTracker={addTracker}
+          saveTracker={saveTracker}
+          removeTracker={removeTracker}
+        />
       }
     />
   );
