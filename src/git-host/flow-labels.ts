@@ -3,7 +3,7 @@ import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { numbered } from '../issues/numbered.ts';
-import { referenceOf } from '../issues/reference.ts';
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { MERGED_STAGES } from '../stats/autonomy.ts';
 import {
   type DefaultRemovals,
@@ -149,7 +149,11 @@ export function flowLabelRemovals(
           flow,
         ) ?? [],
     )
-    .sort((a, b) => b.mergedAt - a.mergedAt || b.number - a.number)
+    .sort(
+      (a, b) =>
+        b.mergedAt - a.mergedAt ||
+        compareReferences(referenceOf(b.number), referenceOf(a.number)),
+    )
     .slice(0, MAX_CLEANED_ISSUES)
     .map(({ number, labels }) => ({ number, labels }));
 }

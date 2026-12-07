@@ -1,6 +1,6 @@
 import { and, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { parseReference } from '../issues/reference.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { projectIssue, projectGitHost } from '../db/schema.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import type { WorkItemIssue } from './types.ts';
@@ -20,7 +20,7 @@ interface WorkItem {
 const NO_WORK_ITEM: WorkItem = { issue: null, kind: null };
 
 function refOf({ number }: WorkItemKey): string | null {
-  return number === null ? null : parseReference(String(number));
+  return number === null ? null : referenceOf(number);
 }
 
 async function lookupWorkItems(

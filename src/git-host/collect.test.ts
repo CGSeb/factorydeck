@@ -289,8 +289,12 @@ describe('collect', () => {
     const lookup = await lookupIssues(db, [
       { project: root, number: 1 },
       { project: root, number: 10 },
+      { project: root, number: 99999999999 },
     ]);
     expect(lookup({ project: root, number: 1 })).toEqual({
+      status: 'not-found',
+    });
+    expect(lookup({ project: root, number: 99999999999 })).toEqual({
       status: 'not-found',
     });
     expect(lookup({ project: root, number: 10 })).toMatchObject({
