@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useId } from 'react';
+import { type ReactElement, type ReactNode, type Ref, useId } from 'react';
 import { type RenderLink, renderAnchor } from './link.ts';
 import './layout.css';
 
@@ -12,6 +12,7 @@ export interface PanelProps {
   link?: PanelLink;
   children: ReactNode;
   renderLink?: RenderLink;
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 export function Panel({
@@ -19,6 +20,7 @@ export function Panel({
   link,
   children,
   renderLink = renderAnchor,
+  headingRef,
 }: PanelProps): ReactElement {
   const headingId = useId();
   const hasHead = heading !== undefined || link !== undefined;
@@ -30,7 +32,12 @@ export function Panel({
       {hasHead && (
         <div className="fd-panel-head">
           {heading !== undefined && (
-            <h2 id={headingId} className="fd-panel-heading">
+            <h2
+              ref={headingRef}
+              id={headingId}
+              className="fd-panel-heading"
+              {...(headingRef === undefined ? {} : { tabIndex: -1 })}
+            >
               {heading}
             </h2>
           )}

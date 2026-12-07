@@ -91,6 +91,11 @@ import {
   projectsLoader,
 } from './projects-api.ts';
 import { trackerAdder, trackersLoader } from './trackers-api.ts';
+import {
+  gitHostTrackerSetter,
+  projectTrackerLoader,
+  trackerOptionsLoader,
+} from './project-tracker-api.ts';
 import { activeChanger } from './account-status-api.ts';
 import { roleRulesLoader, roleRulesSaver } from './role-rules-api.ts';
 import {
@@ -150,6 +155,9 @@ const saveProject = projectSaver(gate.fetch);
 const removeProject = projectRemover(gate.fetch);
 const loadTrackers = trackersLoader(gate.fetch);
 const addTracker = trackerAdder(gate.fetch);
+const loadProjectTracker = projectTrackerLoader(gate.fetch);
+const loadTrackerOptions = trackerOptionsLoader(gate.fetch);
+const switchToGitHost = gitHostTrackerSetter(gate.fetch);
 const loadRoleRules = roleRulesLoader(gate.fetch);
 const saveRoleRules = roleRulesSaver(gate.fetch);
 const loadWorkItemRules = workItemRulesLoader(gate.fetch);
@@ -249,6 +257,9 @@ if (root) {
       saveDefaultToken={saveDefaultToken}
       removeDefaultToken={removeDefaultToken}
       saveAutomation={saveAutomation}
+      loadProjectTracker={loadProjectTracker}
+      loadTrackerOptions={loadTrackerOptions}
+      switchToGitHost={switchToGitHost}
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
       loadJobs={loadJobs}

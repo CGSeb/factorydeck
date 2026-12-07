@@ -1,0 +1,102 @@
+import type {
+  LinearOptions,
+  LoadProjectTracker,
+  LoadTrackerOptions,
+  OptionsLoad,
+  ProjectTracker,
+  ProjectTrackerFactory,
+  SwitchOutcome,
+  SwitchToGitHost,
+  TrackerLoad,
+} from './project-tracker-api.ts';
+
+export const linearFactory: ProjectTrackerFactory = {
+  kind: 'linear',
+  team: null,
+  project: null,
+  label: null,
+  done: null,
+  states: {
+    ready: 'Todo',
+    working: 'In Progress',
+    needs_spec: 'Needs spec',
+    review: 'In Review',
+    blocked: 'Blocked',
+  },
+};
+
+export const gitHostFactory: ProjectTrackerFactory = {
+  kind: null,
+  team: null,
+  project: null,
+  label: null,
+  done: null,
+  states: {
+    ready: null,
+    working: null,
+    needs_spec: null,
+    review: null,
+    blocked: null,
+  },
+};
+
+export function gitHostTracker(
+  factory: ProjectTrackerFactory | null = gitHostFactory,
+): ProjectTracker {
+  return {
+    status: 'ok',
+    refreshSeconds: 3600,
+    connection: null,
+    team: null,
+    effectiveTeam: null,
+    project: null,
+    label: null,
+    ownToken: null,
+    factory,
+  };
+}
+
+export function linearTracker(
+  overrides: Partial<ProjectTracker> = {},
+): ProjectTracker {
+  return {
+    status: 'ok',
+    refreshSeconds: 3600,
+    connection: { id: 2, name: 'acme', kind: 'linear', site: 'acme' },
+    team: null,
+    effectiveTeam: 'ENG',
+    project: null,
+    label: null,
+    ownToken: null,
+    factory: linearFactory,
+    ...overrides,
+  };
+}
+
+export const teamStates: LinearOptions['states'] = [
+  { name: 'Backlog', type: 'backlog' },
+  { name: 'Todo', type: 'unstarted' },
+  { name: 'In Progress', type: 'started' },
+  { name: 'Needs spec', type: 'unstarted' },
+  { name: 'In Review', type: 'started' },
+  { name: 'Blocked', type: 'started' },
+  { name: 'Done', type: 'completed' },
+];
+
+export function trackerLoaderOf(load: TrackerLoad): LoadProjectTracker {
+  return () => Promise.resolve(load);
+}
+
+export function pendingTracker(): LoadProjectTracker {
+  return () => new Promise<TrackerLoad>(() => undefined);
+}
+
+export function optionsLoaderOf(
+  load: OptionsLoad = { status: 'ok', states: teamStates },
+): LoadTrackerOptions {
+  return () => Promise.resolve(load);
+}
+
+export function switcherOf(outcome: SwitchOutcome): SwitchToGitHost {
+  return () => Promise.resolve(outcome);
+}

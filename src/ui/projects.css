@@ -212,3 +212,49 @@
 .fd-tracker-kind {
   margin-top: var(--fd-space-3);
 }
+
+.fd-tracker-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-3);
+}
+
+.fd-tracker-section > p,
+.fd-tracker-section > dl {
+  margin: 0;
+}
+
+.fd-tracker-warnings,
+.fd-tracker-states {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-tracker-states {
+  font-size: var(--fd-text-sm);
+}
+
+.fd-tracker-warning,
+.fd-tracker-missing {
+  font-size: var(--fd-text-sm);
+  line-height: 1.4;
+  color: var(--fd-warning);
+}
+
+.fd-tracker-factory-heading {
+  margin: var(--fd-space-2) 0 0;
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+}
+
+.fd-tracker-section .fd-project-settings-actions {
+  margin-top: var(--fd-space-2);
+}
+
+.fd-tracker-failure {
+  margin-top: var(--fd-space-3);
+}

@@ -1,0 +1,225 @@
+import type { LinearOptions } from '../trackers/linear-options.ts';
+import type {
+  FlowState,
+  ProjectTracker,
+  ProjectTrackerFactory,
+} from '../trackers/project-tracker-types.ts';
+import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+
+export type { FlowState, LinearOptions, ProjectTracker, ProjectTrackerFactory };
+
+export const JOBS_RUNNING_MESSAGE =
+  "Wait for the project's queued and running jobs to end.";
+
+export type TrackerLoad =
+  | { status: 'ok'; tracker: ProjectTracker }
+  | { status: 'missing' }
+  | { status: 'failed'; message: string };
+
+export type LoadProjectTracker = (id: number) => Promise<TrackerLoad>;
+
+export type OptionsLoad =
+  | { status: 'ok'; states: LinearOptions['states'] }
+  | { status: 'failed'; message: string };
+
+export type LoadTrackerOptions = (
+  id: number,
+  connection: number,
+  team: string,
+) => Promise<OptionsLoad>;
+
+export type SwitchOutcome =
+  | { status: 'saved'; tracker: ProjectTracker }
+  | { status: 'missing' }
+  | { status: 'failed'; message: string };
+
+export type SwitchToGitHost = (id: number) => Promise<SwitchOutcome>;
+
+export interface ProjectTrackerSources {
+  loadProjectTracker: LoadProjectTracker;
+  loadTrackerOptions: LoadTrackerOptions;
+  switchToGitHost: SwitchToGitHost;
+}
+
+export function trackerUrl(id: number): string {
+  return `/api/admin/projects/${String(id)}/tracker`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isText(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+const FLOW_KEYS: readonly FlowState[] = [
+  'ready',
+  'working',
+  'needs_spec',
+  'review',
+  'blocked',
+];
+
+function isFactory(value: unknown): value is ProjectTrackerFactory | null {
+  if (value === null) return true;
+  if (!isRecord(value)) return false;
+  const states = value['states'];
+  return (
+    ['kind', 'team', 'project', 'label', 'done'].every((key) =>
+      isText(value[key]),
+    ) &&
+    isRecord(states) &&
+    FLOW_KEYS.every((key) => isText(states[key]))
+  );
+}
+
+function isConnection(value: unknown): boolean {
+  return (
+    value === null ||
+    (isRecord(value) &&
+      typeof value['id'] === 'number' &&
+      typeof value['name'] === 'string' &&
+      (value['kind'] === 'linear' || value['kind'] === 'jira') &&
+      typeof value['site'] === 'string')
+  );
+}
+
+function isOwnToken(value: unknown): boolean {
+  if (value === null) return true;
+  if (!isRecord(value) || typeof value['setAt'] !== 'string') return false;
+  const by = value['setBy'];
+  return (
+    by === null ||
+    (isRecord(by) &&
+      typeof by['id'] === 'number' &&
+      typeof by['name'] === 'string')
+  );
+}
+
+function isProject(value: unknown): boolean {
+  return (
+    value === null ||
+    (isRecord(value) &&
+      typeof value['id'] === 'string' &&
+      typeof value['name'] === 'string')
+  );
+}
+
+export function isProjectTracker(value: unknown): value is ProjectTracker {
+  return (
+    isRecord(value) &&
+    value['status'] === 'ok' &&
+    typeof value['refreshSeconds'] === 'number' &&
+    isConnection(value['connection']) &&
+    isText(value['team']) &&
+    isText(value['effectiveTeam']) &&
+    isProject(value['project']) &&
+    isText(value['label']) &&
+    isOwnToken(value['ownToken']) &&
+    isFactory(value['factory'])
+  );
+}
+
+async function bodyOf(response: Response): Promise<unknown> {
+  return response.json().catch(() => undefined);
+}
+
+export function projectTrackerLoader(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): LoadProjectTracker {
+  return async (id) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(trackerUrl(id));
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    if (response.status === 404) return { status: 'missing' };
+    if (response.status === 503) {
+      return { status: 'failed', message: DATABASE_UNREACHABLE };
+    }
+    const body = await bodyOf(response);
+    if (response.status === 200 && isProjectTracker(body)) {
+      return { status: 'ok', tracker: body };
+    }
+    return { status: 'failed', message: SERVER_UNREACHABLE };
+  };
+}
+
+function isStates(value: unknown): value is LinearOptions['states'] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (state) =>
+        isRecord(state) &&
+        typeof state['name'] === 'string' &&
+        typeof state['type'] === 'string',
+    )
+  );
+}
+
+function optionsFailure(status: number, body: unknown): string {
+  if (!isRecord(body)) return SERVER_UNREACHABLE;
+  if (status === 503 && body['status'] === 'unreachable') {
+    return DATABASE_UNREACHABLE;
+  }
+  const message = body['message'];
+  return typeof message === 'string' && message !== ''
+    ? message
+    : SERVER_UNREACHABLE;
+}
+
+export function trackerOptionsLoader(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): LoadTrackerOptions {
+  return async (id, connection, team) => {
+    const query = new URLSearchParams({ connection: String(connection), team });
+    let response: Response;
+    try {
+      response = await fetchImpl(
+        `${trackerUrl(id)}/options?${query.toString()}`,
+      );
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    const body = await bodyOf(response);
+    if (response.status === 200 && isRecord(body) && isStates(body['states'])) {
+      return { status: 'ok', states: body['states'] };
+    }
+    return { status: 'failed', message: optionsFailure(response.status, body) };
+  };
+}
+
+export function gitHostTrackerSetter(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): SwitchToGitHost {
+  return async (id) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(trackerUrl(id), {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ connection: null }),
+      });
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    const body = await bodyOf(response);
+    if (response.status === 200 && isProjectTracker(body)) {
+      return { status: 'saved', tracker: body };
+    }
+    if (response.status === 404) return { status: 'missing' };
+    if (response.status === 503) {
+      return { status: 'failed', message: DATABASE_UNREACHABLE };
+    }
+    if (isRecord(body) && body['error'] === 'JOBS_RUNNING') {
+      return { status: 'failed', message: JOBS_RUNNING_MESSAGE };
+    }
+    return { status: 'failed', message: SERVER_UNREACHABLE };
+  };
+}
+
+export type MaybeTrackerSources = {
+  [K in keyof ProjectTrackerSources]?: ProjectTrackerSources[K] | undefined;
+};
