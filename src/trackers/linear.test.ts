@@ -184,7 +184,7 @@ describe('checkLinearKey', () => {
 
 describe('fetchLinear', () => {
   it('posts the query with the key as Authorization and answers the status, headers and JSON body', async () => {
-    const received: { authorization?: string; body: string }[] = [];
+    const received: { authorization: string | undefined; body: string }[] = [];
     const server = createServer((request, response) => {
       let body = '';
       request.on('data', (chunk: Buffer) => {
