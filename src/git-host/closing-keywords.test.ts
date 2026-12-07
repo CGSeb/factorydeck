@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ghRequest } from '../test/git-host.ts';
-import { githubReader, githubRequest } from './github.ts';
-import { gitlabRequest } from './gitlab.ts';
+import { githubCodeReader, githubRequest } from './github-code.ts';
+import { gitlabRequest } from './gitlab-code.ts';
 
 const NOW = '2026-03-02T10:00:00.000Z';
 const REPOSITORY = 'example-org/example-app';
@@ -84,7 +84,7 @@ describe('closing keywords of a request into any branch', () => {
       baseRefName: 'next',
       body: 'Closes #192',
     });
-    const reader = githubReader(
+    const reader = githubCodeReader(
       async (args) => {
         if (args[0] !== 'pr') return [];
         const fields = (args[args.indexOf('--json') + 1] ?? '').split(',');
@@ -97,7 +97,7 @@ describe('closing keywords of a request into any branch', () => {
       REPOSITORY,
       () => NOW,
     );
-    const changes = await reader.changes(null);
+    const changes = { requests: await reader.requests(null) };
     expect(changes.requests.map((request) => request.closes)).toEqual([[192]]);
   });
 });

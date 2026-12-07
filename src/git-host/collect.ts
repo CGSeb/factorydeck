@@ -25,18 +25,16 @@ import {
 } from './command.ts';
 import { type Target, targets } from './collect-targets.ts';
 import { cleanAfterCollection } from './flow-label-cleanup.ts';
-import { githubReader } from './github.ts';
-import { gitlabReader } from './gitlab.ts';
+import { githubCodeReader } from './github-code.ts';
+import { githubIssueReader } from './github-issues.ts';
+import { gitlabCodeReader } from './gitlab-code.ts';
+import { gitlabIssueReader } from './gitlab-issues.ts';
 import { type IssueCliFactory, issueCli } from './issue-cli.ts';
-import type { Changes, GitHostReader } from './parse.ts';
+import type { Changes, CodeReader, IssueReader } from './parse.ts';
+import { type Readers, changesOf } from './collect-changes.ts';
 import { type RemoteFactory, readRemoteFactory } from './remote-factory.ts';
 import { readsInFull } from './reads-in-full.ts';
-import {
-  pendingRequests,
-  projectState,
-  saveRunFinished,
-  saveSuccess,
-} from './store.ts';
+import { projectState, saveRunFinished, saveSuccess } from './store.ts';
 import { saveFailure } from './failure-store.ts';
 import {
   type CollectionFailure,
@@ -110,24 +108,6 @@ async function resolve(
   return { slug, name, remote, gitHost, token, tokenRemovals };
 }
 
-async function changesOf(
-  db: Database,
-  remote: string,
-  reader: GitHostReader,
-  since: Date | null,
-): Promise<Changes> {
-  const changes = await reader.changes(since);
-  if (since === null) return changes;
-  const updated = new Set(changes.requests.map((request) => request.number));
-  const pending = (await pendingRequests(db, remote)).filter(
-    (number) => !updated.has(number),
-  );
-  return {
-    issues: changes.issues,
-    requests: [...changes.requests, ...(await reader.requests(pending))],
-  };
-}
-
 type Outcome =
   | { changes: Changes; flowLabelFailures: string[] }
   | { failure: CollectionFailure };
@@ -167,16 +147,33 @@ async function remoteFactory(
   return factory.ok ? { ok: true, token, factory } : factory;
 }
 
-function readerFor(
-  run: Run,
+function issueReaderFor(
   { gitHost, remote }: TokenProject,
-  token: string,
-): GitHostReader {
-  const runCli = run.readerCli({ gitHost, host: hostOf(remote), token });
+  runCli: RunCli,
+): IssueReader {
   const repository = repositoryPathOf(remote);
   return gitHost === 'github'
-    ? githubReader(runCli, repository)
-    : gitlabReader(runCli, repository);
+    ? githubIssueReader(runCli, repository)
+    : gitlabIssueReader(runCli, repository);
+}
+
+function codeReaderFor(
+  { gitHost, remote }: TokenProject,
+  runCli: RunCli,
+): CodeReader {
+  const repository = repositoryPathOf(remote);
+  return gitHost === 'github'
+    ? githubCodeReader(runCli, repository)
+    : gitlabCodeReader(runCli, repository);
+}
+
+function readersFor(run: Run, target: TokenProject, token: string): Readers {
+  const { gitHost, remote } = target;
+  const runCli = run.readerCli({ gitHost, host: hostOf(remote), token });
+  return {
+    issues: issueReaderFor(target, runCli),
+    code: codeReaderFor(target, runCli),
+  };
 }
 
 async function collectProject(
@@ -193,10 +190,10 @@ async function collectProject(
     const state = await projectState(db, target.remote);
     const replace = readsInFull(state, gitHost, repository);
     const since = replace || state === undefined ? null : state.syncedFrom;
-    const reader = readerFor(run, target, read.token);
-    const changes = await changesOf(db, target.remote, reader, since);
-    const milestones = await reader.milestones();
-    const blockers = await reader.blockers({
+    const readers = readersFor(run, target, read.token);
+    const changes = await changesOf(db, target.remote, readers, since);
+    const milestones = await readers.issues.milestones();
+    const blockers = await readers.issues.blockers({
       since,
       closedUpdated: changes.issues.some((issue) => issue.state === 'closed'),
     });
