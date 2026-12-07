@@ -19,7 +19,7 @@ describe('occurrencesUrl', () => {
             project: '/work/app',
             kind: 'tool-error',
             role: 'builder',
-            issue: 12,
+            issue: '12',
           },
           table: 'repeated',
           row: 's-1/agent-a/ab12',

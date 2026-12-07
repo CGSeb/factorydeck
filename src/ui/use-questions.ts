@@ -63,8 +63,8 @@ interface IssueState {
 
 const LOADING: QuestionsView = { state: 'loading' };
 
-function keyOf({ project, number }: BuildKey): string {
-  return `${String(number)} ${project}`;
+function keyOf({ project, reference }: BuildKey): string {
+  return `${reference} ${project}`;
 }
 
 function fresh(issue: string, round: number): IssueState {
@@ -150,14 +150,14 @@ function useIssueState(
 
 function useRead(
   read: ReadQuestions | undefined,
-  { project, number }: BuildKey,
+  { project, reference }: BuildKey,
   { issue, wanted, round }: IssueState,
   update: Update,
 ): void {
   useEffect(() => {
     if (!wanted || read === undefined) return undefined;
     let live = true;
-    void read({ project, number }).then((outcome) => {
+    void read({ project, reference }).then((outcome) => {
       if (!live) return;
       update(issue, (previous) =>
         previous.round === round
@@ -168,7 +168,7 @@ function useRead(
     return () => {
       live = false;
     };
-  }, [read, project, number, issue, wanted, round, update]);
+  }, [read, project, reference, issue, wanted, round, update]);
 }
 
 function useSend(
@@ -181,13 +181,13 @@ function useSend(
     latest.current = { id: state.issue, data };
   });
   const answer = sources?.answerQuestions;
-  const { project, number } = issue;
+  const { project, reference } = issue;
   const { issue: id, text, sending } = state;
   return useCallback(
     (onAnswer) => {
       if (answer === undefined || text.trim() === '' || sending) return;
       update(id, (previous) => ({ ...previous, sending: true }));
-      void answer({ project, number }, text).then((outcome) => {
+      void answer({ project, reference }, text).then((outcome) => {
         if (latest.current.id !== id) return;
         onAnswer(outcome);
         update(id, (previous) =>
@@ -196,7 +196,7 @@ function useSend(
         if (outcome.status === 'posted') reload();
       });
     },
-    [answer, id, project, number, reload, sending, text, update],
+    [answer, id, project, reference, reload, sending, text, update],
   );
 }
 
@@ -250,12 +250,12 @@ export function useQuestions(input: QuestionsInput): Questions {
 
 export function needsSpecOf(
   response: FeatureResponse | undefined,
-  { project, number }: BuildKey,
+  { project, reference }: BuildKey,
   requested: number | undefined,
 ): boolean | undefined {
   if (response?.status !== 'ok' || requested !== undefined) return undefined;
   const { feature } = response;
-  if (feature.project !== project || feature.number !== number) {
+  if (feature.project !== project || feature.reference !== reference) {
     return undefined;
   }
   return feature.detail?.outcome.stage === 'needs-spec';

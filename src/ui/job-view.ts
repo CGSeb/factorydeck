@@ -61,7 +61,7 @@ export function canCancel(job: Job): boolean {
 
 export function issueHref(job: Job): string {
   const params = new URLSearchParams({ project: job.project });
-  return `/features/${String(job.issue.number)}?${params.toString()}`;
+  return `/features/${encodeURIComponent(job.issue.reference)}?${params.toString()}`;
 }
 
 export function backHref(project: string | undefined): string {

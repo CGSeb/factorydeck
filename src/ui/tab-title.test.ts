@@ -58,18 +58,18 @@ describe('the tab title of a path', () => {
   });
 
   it('puts the number before a trimmed issue title, and nothing for an empty one', () => {
-    expect(issueTabName(12, '  Export button ')).toBe('#12 Export button');
-    expect(issueTabName(12, '   ')).toBeUndefined();
-    expect(issueTabName(12, null)).toBeUndefined();
+    expect(issueTabName('12', '  Export button ')).toBe('#12 Export button');
+    expect(issueTabName('12', '   ')).toBeUndefined();
+    expect(issueTabName('12', null)).toBeUndefined();
   });
 
   it('keeps a long title whole', () => {
     const long = 'A'.repeat(400);
-    expect(tabTitle(issueTabName(5, long))).toBe(`#5 ${long} · FactoryDeck`);
+    expect(tabTitle(issueTabName('5', long))).toBe(`#5 ${long} · FactoryDeck`);
   });
 
   it('keeps markup as plain text', () => {
-    expect(tabTitle(issueTabName(5, '<b>Bold</b> &amp;'))).toBe(
+    expect(tabTitle(issueTabName('5', '<b>Bold</b> &amp;'))).toBe(
       '#5 <b>Bold</b> &amp; · FactoryDeck',
     );
   });

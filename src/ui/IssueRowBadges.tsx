@@ -13,7 +13,7 @@ export function IssueRowBadges({
   row: Pick<
     FeatureRow,
     | 'project'
-    | 'number'
+    | 'reference'
     | 'kind'
     | 'outcome'
     | 'blockedBy'
@@ -43,7 +43,7 @@ export function IssueRowBadges({
           <FailedJobsBadge
             count={failed}
             project={row.project}
-            number={row.number}
+            reference={row.reference}
             renderLink={renderRouterLink}
           />
         </>

@@ -81,7 +81,7 @@ export function BuildControl({
         data-variant={variant}
         data-tone={tone}
         aria-label={
-          variant === 'card' ? jobBadgeLabel(shown, issue.number) : undefined
+          variant === 'card' ? jobBadgeLabel(shown, issue.reference) : undefined
         }
       >
         {label}
@@ -99,7 +99,7 @@ export function BuildControl({
       disabled={queuing}
       title={queuing || waiting === null ? undefined : startsOnceText(waiting)}
       aria-label={
-        variant === 'card' ? actionLabel(action, issue.number) : undefined
+        variant === 'card' ? actionLabel(action, issue.reference) : undefined
       }
       onFocus={() => {
         buttonFocused.current = true;

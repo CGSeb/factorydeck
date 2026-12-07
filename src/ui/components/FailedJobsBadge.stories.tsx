@@ -7,7 +7,7 @@ const meta = {
   title: 'Components/FailedJobsBadge',
   component: FailedJobsBadge,
   decorators: [surfaceFrame],
-  args: { count: 1, project: 'example-app', number: 12 },
+  args: { count: 1, project: 'example-app', reference: '12' },
 } satisfies Meta<typeof FailedJobsBadge>;
 
 export default meta;

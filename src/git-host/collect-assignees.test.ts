@@ -80,18 +80,15 @@ describe('collecting the assignees of GitHub issues', () => {
       3: [],
     });
     const lookup = await lookupAssignees(ctx.db(), [
-      { project: root, number: 1 },
-      { project: root, number: 2 },
-      { project: root, number: 9 },
+      { project: root, reference: '1' },
+      { project: root, reference: '2' },
+      { project: root, reference: '9' },
     ]);
-    expect(lookup({ project: root, number: 1 }).map((a) => a.login)).toEqual([
-      'alice',
-      'Bob',
-      'carol',
-      'zoe',
-    ]);
-    expect(lookup({ project: root, number: 2 })).toEqual([]);
-    expect(lookup({ project: root, number: 9 })).toEqual([]);
+    expect(
+      lookup({ project: root, reference: '1' }).map((a) => a.login),
+    ).toEqual(['alice', 'Bob', 'carol', 'zoe']);
+    expect(lookup({ project: root, reference: '2' })).toEqual([]);
+    expect(lookup({ project: root, reference: '9' })).toEqual([]);
     const issueList = (await calls(root)).filter(
       (call) => call.args[0] === 'issue',
     );

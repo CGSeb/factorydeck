@@ -24,7 +24,7 @@ const session = { tokens: 100, tokenCounts: emptyCounts(), costUsd: null };
 
 describe('allTimeOf', () => {
   it('counts only the sessions of the issue own threads, so it can be lower than its sessions', () => {
-    const issue = emptyAccumulator('/work/app', 4);
+    const issue = emptyAccumulator('/work/app', '4');
     issue.sessions.set('own', session);
     issue.sessions.set('orchestration-only', session);
     issue.orchestration = emptyRole('Orchestration');
@@ -39,7 +39,7 @@ describe('allTimeOf', () => {
 
   it('gives no session and no time to an issue with no thread', () => {
     expect(allTimeOf(undefined)).toEqual({ sessions: 0, lastAt: null });
-    expect(allTimeOf(emptyAccumulator('/work/app', 5))).toEqual({
+    expect(allTimeOf(emptyAccumulator('/work/app', '5'))).toEqual({
       sessions: 0,
       lastAt: null,
     });

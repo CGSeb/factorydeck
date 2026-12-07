@@ -127,7 +127,7 @@ export type FrictionSubject =
   | {
       kind: 'issue';
       project: string;
-      number: number;
+      number: number | null;
       reference: string;
       issue: WorkItemIssue;
     };
@@ -143,7 +143,7 @@ export interface RoleFrictionRow {
 export interface IssueFrictionRow {
   project: string;
   projectName: string;
-  number: number;
+  number: number | null;
   reference: string;
   issue: WorkItemIssue;
   stage: IssueStage | null;

@@ -42,8 +42,8 @@ export interface IssueState {
 
 export const LOADING: PullRequestRead = { state: 'loading' };
 
-export function keyOf({ project, number }: BuildKey): string {
-  return `${String(number)} ${project}`;
+export function keyOf({ project, reference }: BuildKey): string {
+  return `${reference} ${project}`;
 }
 
 export function fresh(issue: string, round: number): IssueState {
@@ -139,12 +139,12 @@ export function isShown(
 
 export function collectedRequest(
   response: FeatureResponse | undefined,
-  { project, number }: BuildKey,
+  { project, reference }: BuildKey,
   requested: number | undefined,
 ): number | null | undefined {
   if (response?.status !== 'ok' || requested !== undefined) return undefined;
   const { feature } = response;
-  if (feature.project !== project || feature.number !== number) {
+  if (feature.project !== project || feature.reference !== reference) {
     return undefined;
   }
   return openRequestNumber(feature);

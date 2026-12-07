@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import {
   CATEGORY_LABELS,
   FRICTION_KINDS,
@@ -184,11 +185,12 @@ export function compactedText(compacted: number, threads: number): string {
 }
 
 export function issueText(
-  number: number,
+  reference: string,
   issue: Parameters<typeof issueTitleText>[0],
 ): string {
+  const shown = displayReference(reference);
   const title = issueTitleText(issue);
-  return title === null ? `#${String(number)}` : `#${String(number)} ${title}`;
+  return title === null ? shown : `${shown} ${title}`;
 }
 
 export function peakLabel(thread: ThreadPeak): string {
@@ -224,7 +226,7 @@ export function chipText(
   }
   if (filters.issue !== undefined) {
     const issue =
-      subject?.kind === 'issue' && subject.number === filters.issue
+      subject?.kind === 'issue' && subject.reference === filters.issue
         ? subject.issue
         : { status: 'not-collected' as const };
     return `Issue: ${issueText(filters.issue, issue)}`;

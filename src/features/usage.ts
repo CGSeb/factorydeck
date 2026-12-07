@@ -1,6 +1,5 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { workItemNumber } from '../issues/reference.ts';
 import { periodStart, select } from '../overview/query.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import {
@@ -58,9 +57,8 @@ export async function tokensSince(
   let tokens = 0;
   for (const row of rows) {
     const group = groupOf(config, markers, row);
-    const number = workItemNumber(group.workItem);
-    if (number === null) continue;
-    const from = since.get(issueKey(group.project, number));
+    if (group.workItem === null) continue;
+    const from = since.get(issueKey(group.project, group.workItem));
     const reached = times[Number(row['split']) - 1];
     if (from !== undefined && reached !== undefined && reached >= from) {
       tokens += group.tokens;

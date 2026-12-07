@@ -1,18 +1,17 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { referenceOf } from '../issues/reference.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
 import { MAX_ASSIGNEES, compareAssignees } from './assignees.ts';
 import type { IssueAssignee, WorkItemIssue } from './types.ts';
 
 export type AssigneeLookup = (key: {
   project: string;
-  number: number;
+  reference: string;
 }) => IssueAssignee[];
 
 export async function lookupAssignees(
   db: Database,
-  keys: readonly { project: string; number: number }[],
+  keys: readonly { project: string; reference: string }[],
 ): Promise<AssigneeLookup> {
   if (keys.length === 0) return () => [];
   const rows = await db
@@ -25,7 +24,7 @@ export async function lookupAssignees(
     .innerJoin(project, eq(project.remote, gitHostIssue.remote))
     .where(
       sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
+        keys.map((key) => sql`(${key.project}, ${key.reference})`),
         sql`, `,
       )})`,
     );
@@ -38,13 +37,13 @@ export async function lookupAssignees(
         .slice(0, MAX_ASSIGNEES),
     ]),
   );
-  return ({ project: slug, number }) =>
-    found.get(`${referenceOf(number)} ${slug}`) ?? [];
+  return ({ project: slug, reference }) =>
+    found.get(`${reference} ${slug}`) ?? [];
 }
 
 export function foundAssignees(
   lookup: AssigneeLookup,
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   issue: WorkItemIssue,
 ): IssueAssignee[] {
   return issue.status === 'found' ? lookup(key) : [];

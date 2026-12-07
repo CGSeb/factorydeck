@@ -1,6 +1,5 @@
 import { subAgentWorkItem } from '../features/allocate.ts';
 import { text, timestamp } from '../features/values.ts';
-import { numberOf } from '../issues/reference.ts';
 import {
   MAIN_ROLE,
   type WorkflowConfig,
@@ -153,6 +152,5 @@ export function onIssue(
 ): (thread: { project: string; workItem: string | null }) => boolean {
   const issue = filter?.issue;
   if (issue === undefined) return () => true;
-  if (numberOf(issue) === null) return () => false;
   return (thread) => thread.project === project && thread.workItem === issue;
 }

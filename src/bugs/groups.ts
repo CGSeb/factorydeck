@@ -10,7 +10,7 @@ import {
   outcomeRequest,
 } from '../git-host/outcome-request.ts';
 import { type IssueRow, outcomeOf } from '../git-host/query.ts';
-import { compareReferences, referenceOf } from '../issues/reference.ts';
+import { compareReferences } from '../issues/reference.ts';
 import type { IssueOutcome, IssueStage } from '../git-host/types.ts';
 import { emptyCounts } from '../overview/tokens.ts';
 import type { TokenCounts } from '../overview/types.ts';
@@ -42,7 +42,7 @@ export interface BugSources {
   projects: readonly BugProject[];
   issues: readonly IssueRow[];
   requests: readonly RequestRow[];
-  usage: (project: string, number: number) => BugUsage | undefined;
+  usage: (project: string, reference: string) => BugUsage | undefined;
   startAt: string | null;
 }
 
@@ -173,7 +173,7 @@ function placeBug(
       versions,
       fix: bugFix(closing),
     }),
-    ...(sources.usage(issue.project, issue.number) ?? NO_USAGE),
+    ...(sources.usage(issue.project, issue.ref) ?? NO_USAGE),
   };
   const ended = endedAt(issue, outcome.stage, requests, current);
   if (ended !== undefined) {
@@ -204,10 +204,8 @@ function latestFirst(a: number | null, b: number | null): number {
 
 function ties(left: Placed, right: Placed): number {
   return (
-    compareReferences(
-      referenceOf(right.row.number),
-      referenceOf(left.row.number),
-    ) || left.row.project.localeCompare(right.row.project)
+    compareReferences(right.row.reference, left.row.reference) ||
+    left.row.project.localeCompare(right.row.project)
   );
 }
 

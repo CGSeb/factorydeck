@@ -1,3 +1,4 @@
+import { displayReference } from '../../issues/reference.ts';
 import type { ReactElement } from 'react';
 import type { IssueStage } from '../../git-host/types.ts';
 import { IssueSummaryJobs, type SummaryJob } from './IssueSummaryJobs.tsx';
@@ -8,13 +9,13 @@ export const NO_BLOCKER = 'None';
 
 export type SummaryBlocker =
   | {
-      number: number;
+      reference: string;
       title: string;
       stage: IssueStage;
       href: string;
       done: boolean;
     }
-  | { number: number; title: null };
+  | { reference: string; title: null };
 
 export function IssueSummaryBlockers({
   blockedBy,
@@ -28,15 +29,15 @@ export function IssueSummaryBlockers({
     <ul className="fd-summary-blockers">
       {blockedBy.map((blocker) =>
         blocker.title === null ? (
-          <li key={blocker.number}>#{blocker.number}</li>
+          <li key={blocker.reference}>{displayReference(blocker.reference)}</li>
         ) : (
           <li
-            key={blocker.number}
+            key={blocker.reference}
             {...(blocker.done ? { 'data-muted': '' } : {})}
           >
             {renderLink({
               href: blocker.href,
-              children: `#${String(blocker.number)} ${blocker.title}`,
+              children: `${displayReference(blocker.reference)} ${blocker.title}`,
             })}
             {` · ${STAGE_BADGES[blocker.stage].text}`}
           </li>

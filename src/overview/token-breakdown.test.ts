@@ -89,10 +89,15 @@ describe('token breakdown of the features API', () => {
   });
 
   it('splits the issue detail by role, orchestration and session', async () => {
-    const detail = await featureDetail(db, { project: APP, number: 1 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: '1' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail?.roles).toMatchObject([
       { role: 'builder', tokens: 300, tokenCounts: counts(100, 0, 0, 200) },
     ]);
@@ -103,10 +108,15 @@ describe('token breakdown of the features API', () => {
     expect(detail?.sessions).toMatchObject([
       { id: 's1', tokens: 309, tokenCounts: counts(101, 2, 3, 203) },
     ]);
-    const other = await featureDetail(db, { project: APP, number: 2 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const other = await featureDetail(
+      db,
+      { project: APP, reference: '2' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(other?.orchestration?.tokenCounts).toEqual(counts(0, 0, 0, 1));
     expect(
       sumOf(

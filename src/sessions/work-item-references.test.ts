@@ -104,14 +104,34 @@ describe('work items as references in the answers', () => {
     ]);
   });
 
-  it('counts a key-reference work item with no work item in the features answer', async () => {
+  it('counts a key-reference work item for its issue in the features answer', async () => {
     await sendBatch();
     const list = await listFeatures(
       app.h().db,
       { period: 'all', timeZone: 'UTC', project: 'shop', now: NOW },
       DEFAULT_CONFIG,
     );
-    expect(list.rows.map((row) => row.number)).toEqual([12]);
-    expect(list.noWorkItem?.apiCalls).toBe(3);
+    expect(
+      list.rows.map(({ number, reference, issue, apiCalls }) => ({
+        number,
+        reference,
+        issue,
+        apiCalls,
+      })),
+    ).toEqual([
+      {
+        number: 12,
+        reference: '12',
+        issue: { status: 'not-collected' },
+        apiCalls: 3,
+      },
+      {
+        number: null,
+        reference: 'ENG-7',
+        issue: { status: 'not-collected' },
+        apiCalls: 3,
+      },
+    ]);
+    expect(list.noWorkItem).toBeNull();
   });
 });

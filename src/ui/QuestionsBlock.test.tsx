@@ -34,7 +34,7 @@ describe('Questions block', () => {
   it('shows the questions between the header and the timeline', async () => {
     const { reads } = questionsPage();
     const block = await shownBlock();
-    expect(reads).toEqual([{ project: idleFeature.project, number: 71 }]);
+    expect(reads).toEqual([{ project: idleFeature.project, reference: '71' }]);
     expect(
       within(block).getByRole('heading', { level: 2, name: 'Questions' }),
     ).not.toBeNull();

@@ -93,14 +93,14 @@ export interface IssueAssignee {
 
 export type IssueBlocker =
   | {
-      number: number;
+      number: number | null;
       reference: string;
       title: string;
       state: 'open' | 'merged' | 'closed';
       stage: IssueStage;
     }
   | {
-      number: number;
+      number: number | null;
       reference: string;
       title: null;
       state: 'unknown';
@@ -193,7 +193,7 @@ export type IssueMilestone = ReportMilestone | NeedsSpecMilestone;
 
 export interface IssueDetail {
   gitHost: GitHostName;
-  number: number;
+  number: number | null;
   reference: string;
   title: string;
   url: string;

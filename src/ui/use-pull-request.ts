@@ -79,7 +79,7 @@ function useIssueState(
 
 function useRead(
   sources: PullRequestSources | undefined,
-  { project, number }: BuildKey,
+  { project, reference }: BuildKey,
   { issue, wanted, posted, round }: IssueState,
   update: Update,
 ): void {
@@ -88,7 +88,7 @@ function useRead(
   useEffect(() => {
     if (!wantsRead || read === undefined) return undefined;
     let live = true;
-    void read({ project, number }).then((outcome) => {
+    void read({ project, reference }).then((outcome) => {
       if (!live) return;
       update(issue, (previous) =>
         previous.round === round
@@ -99,7 +99,7 @@ function useRead(
     return () => {
       live = false;
     };
-  }, [read, project, number, issue, wantsRead, round, update]);
+  }, [read, project, reference, issue, wantsRead, round, update]);
 }
 
 function useLatest<T>(value: T): { current: T } {
@@ -116,7 +116,7 @@ function useMerge(
   update: Update,
 ): () => void {
   const merge = sources?.mergePullRequest;
-  const { project, number } = issue;
+  const { project, reference } = issue;
   const { issue: id, view, merging, sending } = state;
   const headSha =
     view.state === 'ok' && view.pullRequest !== null
@@ -132,7 +132,7 @@ function useMerge(
       mergeRefusal: null,
       refusal: null,
     }));
-    void merge({ project, number }, headSha).then((outcome) => {
+    void merge({ project, reference }, headSha).then((outcome) => {
       update(id, (previous) => ({
         ...previous,
         confirming: false,
@@ -141,7 +141,7 @@ function useMerge(
         mergeRefusal: outcome.status === 'merged' ? null : outcome,
       }));
     });
-  }, [merge, headSha, merging, sending, update, id, project, number]);
+  }, [merge, headSha, merging, sending, update, id, project, reference]);
 }
 
 function useSend(
@@ -151,7 +151,7 @@ function useSend(
 ): () => void {
   const latest = useLatest(data);
   const ask = sources?.askForChanges;
-  const { project, number } = issue;
+  const { project, reference } = issue;
   const { issue: id, text, sending, merging } = state;
   return useCallback(() => {
     if (ask === undefined || text.trim() === '' || sending || merging) return;
@@ -162,7 +162,7 @@ function useSend(
       mergeRefusal: null,
       posted: null,
     }));
-    void ask({ project, number }, text).then((outcome) => {
+    void ask({ project, reference }, text).then((outcome) => {
       update(id, (previous) => asked(previous, outcome, latest.current));
       if (outcome.status === 'posted') reload();
     });
@@ -174,7 +174,7 @@ function useSend(
     update,
     id,
     project,
-    number,
+    reference,
     latest,
     reload,
   ]);

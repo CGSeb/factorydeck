@@ -1,20 +1,16 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
-import {
-  compareReferences,
-  numberOf,
-  referenceOf,
-} from '../issues/reference.ts';
+import { compareReferences, numberOf } from '../issues/reference.ts';
 import { lookupOutcomes } from './query.ts';
 import type { IssueBlocker, IssueStage, WorkItemIssue } from './types.ts';
 
 export type BlockerLookup = (key: {
   project: string;
-  number: number;
+  reference: string;
 }) => IssueBlocker[];
 
-type Key = { project: string; number: number };
+type Key = { project: string; reference: string };
 
 const MERGED_STAGES: ReadonlySet<IssueStage> = new Set([
   'merged',
@@ -27,20 +23,18 @@ function blockerState(stage: IssueStage): 'open' | 'merged' | 'closed' {
   return stage === 'closed' ? 'closed' : 'open';
 }
 
-function keyOf({ project: slug, number }: Key): string {
-  return `${referenceOf(number)} ${slug}`;
+function keyOf({ project: slug, reference }: Key): string {
+  return `${reference} ${slug}`;
 }
 
-function numbersOf(references: readonly string[]): number[] {
-  return [...new Set(references)]
-    .sort(compareReferences)
-    .flatMap((reference) => numberOf(reference) ?? []);
+function sortedReferences(references: readonly string[]): string[] {
+  return [...new Set(references)].sort(compareReferences);
 }
 
 async function storedBlockers(
   db: Database,
   keys: readonly Key[],
-): Promise<Map<string, number[]>> {
+): Promise<Map<string, string[]>> {
   const rows = await db
     .select({
       project: project.slug,
@@ -51,12 +45,15 @@ async function storedBlockers(
     .innerJoin(project, eq(project.remote, gitHostIssue.remote))
     .where(
       sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
+        keys.map((key) => sql`(${key.project}, ${key.reference})`),
         sql`, `,
       )})`,
     );
   return new Map(
-    rows.map((row) => [`${row.ref} ${row.project}`, numbersOf(row.blockedBy)]),
+    rows.map((row) => [
+      `${row.ref} ${row.project}`,
+      sortedReferences(row.blockedBy),
+    ]),
   );
 }
 
@@ -68,20 +65,21 @@ export async function lookupBlockers(
   const stored = await storedBlockers(db, keys);
   const blockerKeys = new Map<string, Key>();
   for (const key of keys) {
-    for (const number of stored.get(keyOf(key)) ?? []) {
-      const blocker = { project: key.project, number };
+    for (const reference of stored.get(keyOf(key)) ?? []) {
+      const blocker = { project: key.project, reference };
       blockerKeys.set(keyOf(blocker), blocker);
     }
   }
   if (blockerKeys.size === 0) return () => [];
   const outcomeOf = await lookupOutcomes(db, [...blockerKeys.values()]);
   return (key) =>
-    (stored.get(keyOf(key)) ?? []).map((number): IssueBlocker => {
-      const { issue, outcome } = outcomeOf({ project: key.project, number });
+    (stored.get(keyOf(key)) ?? []).map((reference): IssueBlocker => {
+      const number = numberOf(reference);
+      const { issue, outcome } = outcomeOf({ project: key.project, reference });
       if (issue.status !== 'found' || outcome === null) {
         return {
           number,
-          reference: referenceOf(number),
+          reference,
           title: null,
           state: 'unknown',
           stage: null,
@@ -89,7 +87,7 @@ export async function lookupBlockers(
       }
       return {
         number,
-        reference: referenceOf(number),
+        reference,
         title: issue.title,
         state: blockerState(outcome.stage),
         stage: outcome.stage,

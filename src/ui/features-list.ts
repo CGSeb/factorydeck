@@ -1,5 +1,6 @@
 import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueStage } from '../git-host/types.ts';
+import { compareReferences } from '../issues/reference.ts';
 import { roleColors } from './design/palette.ts';
 import type { SortOption } from './components/SortSelect.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
@@ -128,15 +129,16 @@ function timeOf(at: string | null): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
-const SORT_VALUES: Record<FeatureSortKey, (row: FeatureRow) => number | null> =
-  {
-    last: (row) => timeOf(row.lastAt),
-    tokens: (row) => row.tokens,
-    sessions: (row) => row.sessions,
-    rounds: (row) => row.outcome?.report?.rounds ?? null,
-    score: (row) => row.outcome?.report?.score ?? null,
-    number: (row) => row.number,
-  };
+const SORT_VALUES: Record<
+  Exclude<FeatureSortKey, 'number'>,
+  (row: FeatureRow) => number | null
+> = {
+  last: (row) => timeOf(row.lastAt),
+  tokens: (row) => row.tokens,
+  sessions: (row) => row.sessions,
+  rounds: (row) => row.outcome?.report?.rounds ?? null,
+  score: (row) => row.outcome?.report?.score ?? null,
+};
 
 function descending(a: number | null, b: number | null): number {
   if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
@@ -148,17 +150,29 @@ function ascending(a: number | null, b: number | null): number {
   return a - b;
 }
 
+function newestReference(left: FeatureRow, right: FeatureRow): number {
+  return compareReferences(right.reference, left.reference);
+}
+
+function byKey(
+  key: FeatureSortKey,
+): (left: FeatureRow, right: FeatureRow) => number {
+  if (key === 'number') return newestReference;
+  const value = SORT_VALUES[key];
+  const compare = key === 'score' ? ascending : descending;
+  return (left, right) => compare(value(left), value(right));
+}
+
 export function sortRows(
   rows: readonly FeatureRow[],
   key: FeatureSortKey,
 ): FeatureRow[] {
-  const value = SORT_VALUES[key];
-  const compare = key === 'score' ? ascending : descending;
+  const compare = byKey(key);
   return [...rows].sort(
     (left, right) =>
-      compare(value(left), value(right)) ||
+      compare(left, right) ||
       descending(timeOf(left.lastAt), timeOf(right.lastAt)) ||
-      right.number - left.number ||
+      newestReference(left, right) ||
       left.project.localeCompare(right.project),
   );
 }

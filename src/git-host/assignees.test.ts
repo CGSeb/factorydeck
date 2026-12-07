@@ -34,7 +34,7 @@ describe('assigneesOf', () => {
 
 describe('foundAssignees', () => {
   const lookup = () => [{ login: 'ann', name: 'Ann' }];
-  const key = { project: '/work/app', number: 1 };
+  const key = { project: '/work/app', reference: '1' };
 
   it('gives none for an issue not found or not collected', () => {
     expect(foundAssignees(lookup, key, { status: 'not-found' })).toEqual([]);

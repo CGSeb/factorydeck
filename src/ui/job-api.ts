@@ -6,7 +6,12 @@ import {
   type RunEventItem,
 } from '../runners/job-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
-import { hasKindFields, isWaitingFor, isWaitingOn } from './job-shape.ts';
+import {
+  hasKindFields,
+  isJobIssue,
+  isWaitingFor,
+  hasWaitingOn,
+} from './job-shape.ts';
 import { JOBS_URL } from './jobs-api.ts';
 
 export type { Job, JobRunItem, RunEventItem };
@@ -63,14 +68,12 @@ function isState(value: unknown): value is JobState {
 }
 
 function hasIdentity(value: Record<string, unknown>): boolean {
-  const { issue, createdBy } = value;
+  const { createdBy } = value;
   return (
     isWhole(value['id']) &&
     isText(value['project']) &&
     isText(value['projectName']) &&
-    isRecord(issue) &&
-    isWhole(issue['number']) &&
-    isTextOrNull(issue['title']) &&
+    isJobIssue(value['issue']) &&
     isText(value['agent']) &&
     isState(value['state']) &&
     (createdBy === null ||
@@ -99,7 +102,7 @@ export function isJob(value: unknown): value is Job {
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
     isWaitingFor(value['waitingFor']) &&
-    isWaitingOn(value['waitingOn']) &&
+    hasWaitingOn(value) &&
     hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );

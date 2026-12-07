@@ -91,6 +91,7 @@ export const heldJobView = job(16, {
   issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
   waitingFor: { agent: 'codex', labels: [], project: false },
   waitingOn: [12, 14],
+  waitingOnReferences: ['12', '14'],
 });
 
 export const runningJob: Job = job(3, {

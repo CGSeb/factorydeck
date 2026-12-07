@@ -10,6 +10,7 @@ export function readyIssue(
   return {
     ...githubIssue,
     number,
+    reference: String(number),
     title,
     url: `https://github.com/example-org/example-app/issues/${String(number)}`,
     labels: [

@@ -43,7 +43,7 @@ function IssuePages({
     <MemoryRouter initialEntries={['/', entry]} initialIndex={1}>
       <Routes>
         <Route
-          path="/features/:number"
+          path="/features/:reference"
           element={
             <>
               <FeaturePage loadFeature={loadFeature} />
@@ -52,7 +52,7 @@ function IssuePages({
           }
         />
         <Route
-          path="/bugs/:number"
+          path="/bugs/:reference"
           element={
             <>
               <FeaturePage loadFeature={loadFeature} kind="bug" />
@@ -183,6 +183,19 @@ export const UnknownIssue: Story = {
     await expect(address(canvasElement)).toHaveTextContent(
       /^\/bugs\?project=%2Fhome%2Fdev%2Fexample-app$/,
     );
+  },
+};
+
+export const NotAReference: Story = {
+  args: {
+    loadFeature: (key, filters) =>
+      bugPageLoader()({ ...key, reference: '75' }, filters),
+  },
+  parameters: { entry: `/bugs/075${query(APP)}` },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Issue not found.');
+    await expect(address(canvasElement)).toHaveTextContent(/^\/bugs\/075\?/);
   },
 };
 

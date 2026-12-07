@@ -74,7 +74,7 @@ describe('Build on a board card', () => {
     const onBuilt = vi.fn<() => void>();
     const { reload } = board([readyRow], build, onBuilt);
     await press(screen.getByRole('button', { name: 'Build issue #60' }));
-    expect(calls).toEqual([{ project: readyRow.project, number: 60 }]);
+    expect(calls).toEqual([{ project: readyRow.project, reference: '60' }]);
     const badge = within(cardOf(60)).getByRole('link', {
       name: 'Queued job of issue #60',
     });
@@ -105,7 +105,7 @@ describe('Build on a board card', () => {
     board([readyRow, secondReadyRow], build);
     await press(screen.getByRole('button', { name: 'Build issue #61' }));
     await press(screen.getByRole('button', { name: 'Build issue #60' }));
-    expect(calls.map((call) => call.number)).toEqual([61, 60]);
+    expect(calls.map((call) => call.reference)).toEqual(['61', '60']);
   });
 
   it('shows a refusal under the badges, keeps the focus, and drops it at the next reload', async () => {
@@ -193,7 +193,7 @@ describe('Build on an issue page', () => {
       >
         <Routes>
           <Route
-            path={`/${kind}s/:number`}
+            path={`/${kind}s/:reference`}
             element={
               <FeaturePage
                 kind={kind}
@@ -224,7 +224,7 @@ describe('Build on an issue page', () => {
     expect(button.previousElementSibling).toBe(meta?.firstElementChild);
     expect(loadFeature).toHaveBeenCalledTimes(1);
     await press(button);
-    expect(calls).toEqual([{ project: idleFeature.project, number: 71 }]);
+    expect(calls).toEqual([{ project: idleFeature.project, reference: '71' }]);
     const link = await screen.findByRole('link', { name: 'Building' });
     expect(link.getAttribute('href')).toBe('/jobs/32');
     expect(document.activeElement).toBe(link);

@@ -4,7 +4,7 @@ import { MERGED_STAGES, loadIssues, mergeTime } from '../stats/autonomy.ts';
 
 export interface CollectedIssue {
   project: string;
-  number: number;
+  reference: string;
 }
 
 export async function collectedIssuesIn(
@@ -16,7 +16,7 @@ export async function collectedIssuesIn(
     at !== null && (from === null || at >= from);
   const found = await loadIssues(db, project, (issue, requests, state) => {
     const { stage } = outcomeOf(issue, requests, state);
-    const key = { project: issue.project, number: issue.number };
+    const key = { project: issue.project, reference: issue.ref };
     if (MERGED_STAGES.has(stage)) {
       return inPeriod(mergeTime(requests)) ? key : null;
     }

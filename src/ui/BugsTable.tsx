@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import type { BugGroup, BugList, BugRow } from '../bugs/types.ts';
@@ -55,7 +56,7 @@ function BugBuildCell({
 }): ReactElement {
   return (
     <BuildCell
-      issue={{ project: row.project, number: row.number }}
+      issue={{ project: row.project, reference: row.reference }}
       job={row.job}
       action={row.stage === 'ready' && row.job === null ? 'fix' : null}
       builds={builds}
@@ -72,7 +73,7 @@ function BugFailedJobs({ row }: { row: BugRow }): ReactElement | null {
       <FailedJobsBadge
         count={failed}
         project={row.project}
-        number={row.number}
+        reference={row.reference}
         renderLink={renderRouterLink}
       />
     </>
@@ -116,6 +117,7 @@ function BugTableRow({
   context: RowContext;
 }): ReactElement {
   const color = context.projectColor(row.project);
+  const shown = displayReference(row.reference);
   return (
     <tr>
       <th scope="row">
@@ -123,7 +125,7 @@ function BugTableRow({
           className="fd-issue-link"
           to={featurePath({ ...row, kind: 'bug' }, context.filters)}
         >
-          {row.title} <span className="fd-issue-number">(#{row.number})</span>
+          {row.title} <span className="fd-issue-number">({shown})</span>
           {row.version.number > 1 && (
             <>
               {' '}
@@ -195,7 +197,7 @@ function BugGroupRows({
       {fold.expanded &&
         visible.map((row) => (
           <BugTableRow
-            key={`${row.project} ${String(row.number)}`}
+            key={`${row.project} ${row.reference}`}
             row={row}
             context={context}
           />

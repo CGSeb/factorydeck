@@ -45,7 +45,7 @@ export function StageColumn({
       ) : (
         <ul className="fd-stage-column-cards">
           {cards.map((card) => (
-            <li key={`${card.issue.project} ${String(card.issue.number)}`}>
+            <li key={`${card.issue.project} ${card.issue.reference}`}>
               <IssueCard {...card} renderLink={renderLink} />
             </li>
           ))}

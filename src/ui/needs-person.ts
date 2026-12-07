@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { WaitReason, WaitingList } from '../stats/types.ts';
 import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
@@ -26,7 +27,7 @@ export interface NeedsPersonRow {
   project: string;
   projectName: string;
   projectColor: string;
-  number: number;
+  reference: string;
   label: string;
   href: string;
   reasons: NeedsPersonReason[];
@@ -74,11 +75,11 @@ export function needsPersonRows(
       project: issue.project,
       projectName: issue.projectName,
       projectColor: colors.get(issue.project) ?? 'var(--fd-muted)',
-      number: issue.number,
+      reference: issue.reference,
       label:
         issue.title.trim() === ''
-          ? `#${String(issue.number)}`
-          : `#${String(issue.number)} ${issue.title}`,
+          ? displayReference(issue.reference)
+          : `${displayReference(issue.reference)} ${issue.title}`,
       href,
       reasons: issue.reasons.map((reason) => ({
         label: reasonLabel(reason, issue.score),

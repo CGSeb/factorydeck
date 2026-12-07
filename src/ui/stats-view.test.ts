@@ -248,6 +248,7 @@ describe('quality API', () => {
     const issue = {
       project: '/work/my app',
       number: 7,
+      reference: '7',
       title: 'Export',
       leadMs: HOUR,
       cycleMs: null,

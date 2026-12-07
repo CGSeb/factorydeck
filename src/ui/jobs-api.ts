@@ -7,7 +7,12 @@ import {
   type JobList,
   type JobState,
 } from '../runners/job-types.ts';
-import { hasKindFields, isWaitingFor, isWaitingOn } from './job-shape.ts';
+import {
+  hasKindFields,
+  isJobIssue,
+  isWaitingFor,
+  hasWaitingOn,
+} from './job-shape.ts';
 import { PROJECT_PARAM } from './project-param.ts';
 
 export type { Job, JobCounts, JobFilter, JobState };
@@ -46,14 +51,6 @@ function isState(value: unknown): value is JobState {
   return (JOB_STATES as readonly unknown[]).includes(value);
 }
 
-function isIssue(value: unknown): value is Job['issue'] {
-  return (
-    isRecord(value) &&
-    typeof value['number'] === 'number' &&
-    isTextOrNull(value['title'])
-  );
-}
-
 function isCreator(value: unknown): value is Job['createdBy'] {
   return (
     value === null ||
@@ -68,7 +65,7 @@ function hasJobIdentity(value: Record<string, unknown>): boolean {
     typeof value['id'] === 'number' &&
     isText(value['project']) &&
     isText(value['projectName']) &&
-    isIssue(value['issue']) &&
+    isJobIssue(value['issue']) &&
     isText(value['agent']) &&
     isState(value['state']) &&
     isCreator(value['createdBy'])
@@ -86,7 +83,7 @@ function isJob(value: unknown): value is Job {
     isTextOrNull(value['failure']) &&
     typeof value['cancelRequested'] === 'boolean' &&
     isWaitingFor(value['waitingFor']) &&
-    isWaitingOn(value['waitingOn']) &&
+    hasWaitingOn(value) &&
     hasKindFields(value) &&
     isTextOrNull(value['lastAction'])
   );

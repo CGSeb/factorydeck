@@ -241,3 +241,29 @@ export const At1024: Story = {
     await within(canvasElement).findByText('3 sessions');
   },
 };
+
+export const KeyReference: Story = {
+  name: 'Key reference',
+  args: {
+    loadSessions: listLoader([
+      {
+        ...workingSession,
+        workItem: null,
+        workItemReference: 'ENG-123',
+        issue: { status: 'not-collected' },
+        kind: null,
+      },
+    ]),
+  },
+  parameters: { entry: '/sessions?period=7d' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('link', { name: 'ENG-123' }),
+    ).toHaveAttribute(
+      'href',
+      '/features/ENG-123?project=%2Fhome%2Fdev%2Fexample-app&period=7d',
+    );
+    await expect(canvas.queryByText(/#ENG/)).toBeNull();
+  },
+};

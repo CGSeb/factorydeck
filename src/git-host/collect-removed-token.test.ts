@@ -104,7 +104,7 @@ describe('removing a token', () => {
       failures: [{ project: api, reason: 'Bad token' }],
       missingTokens: [{ project: app, name: 'app' }],
     });
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
   });
 
   it('does not bring the old failure back when a token is set again', async () => {

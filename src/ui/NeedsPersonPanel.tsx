@@ -109,7 +109,7 @@ function Rows({
           <tbody>
             {shown.map((row) => (
               <Row
-                key={`${row.project} ${String(row.number)}`}
+                key={`${row.project} ${row.reference}`}
                 row={row}
                 showProject={showProject}
                 renderLink={renderLink}

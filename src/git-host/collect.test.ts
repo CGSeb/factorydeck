@@ -93,7 +93,7 @@ describe('collect', () => {
       'api repos/example-org/example-app/milestones?state=all&per_page=100&page=1',
       expect.stringMatching(/^api graphql -f query=.*blockedBy\(first: 50\)/s),
     ]);
-    const detail = await issueDetail(db, root, 1);
+    const detail = await issueDetail(db, root, '1');
     expect(detail).toEqual({
       gitHost: 'github',
       number: 1,
@@ -134,7 +134,7 @@ describe('collect', () => {
       closes: ['1'],
       checks: 'passing',
     });
-    const other = await issueDetail(db, root, 2);
+    const other = await issueDetail(db, root, '2');
     expect(other?.state).toBe('closed');
     expect(other?.requests).toEqual([
       expect.objectContaining({ number: 5, checks: 'none' }),
@@ -218,8 +218,8 @@ describe('collect', () => {
         },
       ],
     });
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
-    expect((await issueDetail(db, api, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, api, '1'))?.title).toBe('Issue 1');
     await writeFakeGitHostData(app, github());
     await collectAll();
     expect((await collectionStatus(db)).failures).toEqual([]);

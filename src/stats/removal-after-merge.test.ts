@@ -83,8 +83,8 @@ describe('a needs-spec removal after the merge of a closed issue', () => {
       [1, ASKED_AT],
       [2, ASKED_AFTER_MERGE_AT],
     ] as const) {
-      const kept = await issueDetail(db, KEPT, number);
-      const cleaned = await issueDetail(db, CLEANED, number);
+      const kept = await issueDetail(db, KEPT, String(number));
+      const cleaned = await issueDetail(db, CLEANED, String(number));
       expect(cleaned?.milestones).toEqual([
         { kind: 'needs-spec', at, removedAt: null },
       ]);
@@ -97,7 +97,7 @@ describe('a needs-spec removal after the merge of a reopened issue', () => {
   it('ends the wait in /stats and on the issue page', async () => {
     const reopened = await stats(REOPENED);
     expect(reopened.waitingNow).toBe(0);
-    const detail = await issueDetail(db, REOPENED, 1);
+    const detail = await issueDetail(db, REOPENED, '1');
     expect(detail?.milestones).toEqual([
       { kind: 'needs-spec', at: ASKED_AT, removedAt: REMOVED_AT },
     ]);

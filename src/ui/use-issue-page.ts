@@ -21,7 +21,7 @@ export interface IssueActions {
 export interface IssuePageInput {
   loadFeature: LoadFeature;
   project: string;
-  number: number;
+  reference: string;
   period: Period;
   requested: number | undefined;
   buildIssue?: BuildIssue | undefined;
@@ -47,7 +47,7 @@ export function workingJob(
 ): IssueJob | null {
   return shownJob(
     actions.builds,
-    { project: feature.project, number: feature.number },
+    { project: feature.project, reference: feature.reference },
     headerJob(feature, actions),
   );
 }
@@ -55,7 +55,7 @@ export function workingJob(
 export function useIssuePage({
   loadFeature,
   project,
-  number,
+  reference,
   period,
   requested,
   buildIssue,
@@ -69,16 +69,20 @@ export function useIssuePage({
   const response = useRefreshing(
     JSON.stringify({
       project,
-      number,
+      reference,
       period,
       version: requested ?? null,
       reloads,
     }),
     async () =>
       issueRefresh(
-        await loadFeature({ project, number }, { period, project }, requested),
+        await loadFeature(
+          { project, reference },
+          { period, project },
+          requested,
+        ),
       ),
-    JSON.stringify({ project, number }),
+    JSON.stringify({ project, reference }),
   );
   const builds = useBuilds(
     buildIssue,
@@ -86,13 +90,13 @@ export function useIssuePage({
     reload,
   );
   const questions = useIssueQuestions(sources, {
-    issue: { project, number },
+    issue: { project, reference },
     response,
     requested,
     reload,
   });
   const pullRequest = useIssuePullRequest(pullRequests, {
-    issue: { project, number },
+    issue: { project, reference },
     response,
     requested,
     reload,

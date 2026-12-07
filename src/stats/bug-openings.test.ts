@@ -35,6 +35,7 @@ function facts({
   return {
     project: '/work/app',
     number,
+    reference: String(number),
     title: `Issue ${String(number)}`,
     kind,
     mergedAt: null,

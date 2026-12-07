@@ -5,7 +5,7 @@ import { JOBS_URL } from './jobs-api.ts';
 
 export interface BuildKey {
   project: string;
-  number: number;
+  reference: string;
 }
 
 export type BuildOutcome =
@@ -47,13 +47,13 @@ async function refusalOf(response: Response): Promise<BuildOutcome> {
 export function issueBuilder(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): BuildIssue {
-  return async ({ project, number }) => {
+  return async ({ project, reference }) => {
     let response: Response;
     try {
       response = await fetchImpl(JOBS_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ project, issue: number }),
+        body: JSON.stringify({ project, issue: reference }),
       });
     } catch {
       return UNREACHED;

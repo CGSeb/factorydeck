@@ -68,9 +68,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function issueUrl({ project, number }: BuildKey, action: string): string {
+function issueUrl({ project, reference }: BuildKey, action: string): string {
   const query = new URLSearchParams({ project });
-  return `/api/features/${String(number)}/${action}?${query.toString()}`;
+  return `/api/features/${encodeURIComponent(reference)}/${action}?${query.toString()}`;
 }
 
 async function bodyOf(response: Response): Promise<Record<string, unknown>> {

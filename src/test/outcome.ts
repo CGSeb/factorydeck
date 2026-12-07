@@ -116,6 +116,6 @@ export function outcomeContext(): OutcomeContext {
       return root;
     },
     outcomeOf: async (root, number) =>
-      (await issueDetail(database(), root, number))?.outcome,
+      (await issueDetail(database(), root, String(number)))?.outcome,
   };
 }

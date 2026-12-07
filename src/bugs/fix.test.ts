@@ -69,7 +69,7 @@ const context = {
 async function fixOf(root: string, number: number) {
   const detail = await featureDetail(
     ctx.db(),
-    { project: root, number },
+    { project: root, reference: String(number) },
     all,
     context,
   );

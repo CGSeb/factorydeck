@@ -67,7 +67,7 @@ export function flowIssue(
 ): FlowStripIssue | null {
   const mergedAt = facts.mergedAt;
   if (mergedAt === null) return null;
-  const usage = lifetime.issues.get(issueKey(issue.project, issue.number));
+  const usage = lifetime.issues.get(issueKey(issue.project, issue.ref));
   const first = firstCall(usage);
   return {
     project: issue.project,
@@ -114,7 +114,7 @@ export function summarizeFlow(
   const dropped = new Set(
     issues
       .filter(({ facts }) => facts.stage === 'closed')
-      .map(({ issue }) => issueKey(issue.project, issue.number)),
+      .map(({ issue }) => issueKey(issue.project, issue.ref)),
   );
   const merged = issues.flatMap((loaded) => {
     const flow = flowIssue(loaded, usage.lifetime);
@@ -178,7 +178,7 @@ async function reworkTokens(
     issues.flatMap(({ issue, refusedAt }) =>
       refusedAt === null
         ? []
-        : [[issueKey(issue.project, issue.number), refusedAt] as const],
+        : [[issueKey(issue.project, issue.ref), refusedAt] as const],
     ),
   );
   const [now, before] = await Promise.all([
@@ -215,7 +215,7 @@ async function flowIssues(db: Database, query: FlowQuery): Promise<FlowIssues> {
   });
   const kinds = new Map(
     loaded.map(({ kind, value: { issue } }) => [
-      issueKey(issue.project, issue.number),
+      issueKey(issue.project, issue.ref),
       kind,
     ]),
   );

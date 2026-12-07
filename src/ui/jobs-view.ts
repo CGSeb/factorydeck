@@ -1,8 +1,9 @@
+import { displayReference } from '../issues/reference.ts';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
 import {
-  waitingOfNumbers,
+  waitingOfReferences,
   waitingShortText,
   waitingSpokenText,
 } from './components/waiting-on.ts';
@@ -138,10 +139,10 @@ export interface HeldText {
 }
 
 export function heldText(
-  job: Pick<Job, 'state' | 'waitingOn'>,
+  job: Pick<Job, 'state' | 'waitingOnReferences'>,
 ): HeldText | undefined {
   if (job.state !== 'queued') return undefined;
-  const waiting = waitingOfNumbers(job.waitingOn);
+  const waiting = waitingOfReferences(job.waitingOnReferences);
   if (waiting === null) return undefined;
   return {
     shown: waitingShortText(waiting),
@@ -174,10 +175,9 @@ export function jobAction({
   }
 }
 
-export function jobIssueText({ number, title }: Job['issue']): string {
-  return title === null
-    ? `#${String(number)}`
-    : `${title} (#${String(number)})`;
+export function jobIssueText({ reference, title }: Job['issue']): string {
+  const shown = displayReference(reference);
+  return title === null ? shown : `${title} (${shown})`;
 }
 
 export function jobSubject(job: Job): string {

@@ -10,13 +10,13 @@ export function summaryBlockers(
   if (feature.issue.status !== 'found') return null;
   return feature.blockedBy.map((blocker) =>
     blocker.state === 'unknown'
-      ? { number: blocker.number, title: null }
+      ? { reference: blocker.reference, title: null }
       : {
-          number: blocker.number,
+          reference: blocker.reference,
           title: blocker.title,
           stage: blocker.stage,
           href: featurePath(
-            { project: feature.project, number: blocker.number },
+            { project: feature.project, reference: blocker.reference },
             { period },
           ),
           done: blocker.state !== 'open',

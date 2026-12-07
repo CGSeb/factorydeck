@@ -19,7 +19,7 @@ function routed(fallback: string): Decorator {
       >
         <Routes>
           <Route
-            path="/features/:number"
+            path="/features/:reference"
             element={
               <>
                 <Story />
@@ -243,6 +243,23 @@ export const NotFound: Story = {
     await userEvent.click(canvas.getByRole('link', { name: '← Features' }));
     await expect(address(canvasElement)).toHaveTextContent(
       /^\/features\?project=%2Fhome%2Fdev%2Fexample-app$/,
+    );
+  },
+};
+
+export const NotAReference: Story = {
+  args: {
+    loadFeature: (key, filters) =>
+      featureLoaderOf()({ ...key, reference: '52' }, filters),
+  },
+  parameters: {
+    entry: '/features/eng-7?project=%2Fhome%2Fdev%2Fexample-app&period=all',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Issue not found.');
+    await expect(address(canvasElement)).toHaveTextContent(
+      /^\/features\/eng-7\?/,
     );
   },
 };

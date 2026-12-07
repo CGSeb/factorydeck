@@ -72,10 +72,12 @@ const ISSUES = [
 async function kinds(root: string): Promise<Record<number, string | null>> {
   const keys = ISSUES.map((row) => ({
     project: root,
-    number: Number(row['number']),
+    reference: String(row['number']),
   }));
   const lookup = await lookupOutcomes(db, keys);
-  return Object.fromEntries(keys.map((key) => [key.number, lookup(key).kind]));
+  return Object.fromEntries(
+    keys.map((key) => [key.reference, lookup(key).kind]),
+  );
 }
 
 async function storedBugLabel(root: string): Promise<string | null> {
@@ -123,8 +125,12 @@ describe('kind of each collected issue', () => {
     const root = await collectedProject(withBugs(bugs));
     expect(await storedBugLabel(root)).toBeNull();
     expect(await kinds(root)).toEqual(ONLY_FEATURES);
-    const lookup = await lookupOutcomes(db, [{ project: root, number: 3 }]);
-    expect(lookup({ project: root, number: 3 }).outcome?.stage).toBe('ready');
+    const lookup = await lookupOutcomes(db, [
+      { project: root, reference: '3' },
+    ]);
+    expect(lookup({ project: root, reference: '3' }).outcome?.stage).toBe(
+      'ready',
+    );
   });
 
   it('has no bug label when it equals the spec label', async () => {

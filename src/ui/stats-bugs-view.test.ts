@@ -54,7 +54,7 @@ describe('bugs view', () => {
   it('links each bug of the strip to its issue page with the period', () => {
     expect(
       stripItems(
-        [{ project: '/work/app', number: 9, title: 'Crash', fixMs: HOUR }],
+        [{ project: '/work/app', reference: '9', title: 'Crash', fixMs: HOUR }],
         (issue) => issue.fixMs,
         '7d',
       ),

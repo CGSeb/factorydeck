@@ -8,8 +8,6 @@ import {
   outcomeOf,
 } from '../git-host/query.ts';
 import type { IssueDetail, IssueOutcome } from '../git-host/types.ts';
-import { numbered } from '../issues/numbered.ts';
-import { referenceOf } from '../issues/reference.ts';
 import { bugFix } from './fix.ts';
 import type { BugFix, BugVersionSpan } from './types.ts';
 import { currentVersion, versionOfRequest, versionsOf } from './versions.ts';
@@ -65,10 +63,9 @@ export function versionScope(
 
 export async function bugVersion(
   db: Database,
-  { project, number }: { project: string; number: number },
+  { project, reference: ref }: { project: string; reference: string },
   requested?: number,
 ): Promise<BugVersionScope | undefined> {
-  const ref = referenceOf(number);
   const [[state], rows, requests] = await Promise.all([
     db
       .select({
@@ -96,7 +93,7 @@ export async function bugVersion(
         ),
       ),
   ]);
-  const [issue] = numbered(rows);
+  const [issue] = rows;
   if (state === undefined || issue === undefined) return undefined;
   return versionScope(issue, requests, state, requested);
 }

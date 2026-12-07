@@ -12,7 +12,7 @@ function answer(status: number, body?: unknown): typeof fetch {
   );
 }
 
-const KEY = { project: '/home/dev/example-app', number: 41 };
+const KEY = { project: '/home/dev/example-app', reference: '41' };
 
 describe('issueBuilder', () => {
   it('posts the project and the issue number to /api/jobs', async () => {
@@ -21,7 +21,7 @@ describe('issueBuilder', () => {
     expect(fetchImpl).toHaveBeenCalledWith('/api/jobs', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ project: KEY.project, issue: 41 }),
+      body: JSON.stringify({ project: KEY.project, issue: '41' }),
     });
   });
 

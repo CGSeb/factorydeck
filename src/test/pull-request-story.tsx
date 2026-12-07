@@ -19,7 +19,7 @@ import {
 import { PullRequestBlock } from '../ui/PullRequestBlock.tsx';
 import { usePullRequest } from '../ui/use-pull-request.ts';
 
-export const ISSUE = { project: '/home/dev/example-app', number: 71 };
+export const ISSUE = { project: '/home/dev/example-app', reference: '71' };
 export const COMMENT = 'Rename the button to Import CSV.';
 
 function noReload(): void {

@@ -202,11 +202,12 @@ describe('sortRows', () => {
 
   it('breaks ties by last activity, then issue number', () => {
     const base = at(52);
+    const issue = (number: number) => ({ number, reference: String(number) });
     const rows = [
-      { ...base, number: 1, tokens: 5, lastAt: '2026-01-01T00:00:00.000Z' },
-      { ...base, number: 2, tokens: 5, lastAt: '2026-01-02T00:00:00.000Z' },
-      { ...base, number: 3, tokens: 5, lastAt: '2026-01-01T00:00:00.000Z' },
-      { ...base, number: 4, tokens: 5, lastAt: null },
+      { ...base, ...issue(1), tokens: 5, lastAt: '2026-01-01T00:00:00.000Z' },
+      { ...base, ...issue(2), tokens: 5, lastAt: '2026-01-02T00:00:00.000Z' },
+      { ...base, ...issue(3), tokens: 5, lastAt: '2026-01-01T00:00:00.000Z' },
+      { ...base, ...issue(4), tokens: 5, lastAt: null },
     ];
     expect(labels(sortRows(rows, 'tokens'))).toEqual(['#2', '#3', '#1', '#4']);
   });

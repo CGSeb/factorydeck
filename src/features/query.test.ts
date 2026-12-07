@@ -166,7 +166,9 @@ describe('listFeatures', () => {
       DEFAULT_CONFIG,
     );
     expect(
-      features.rows.map((row) => row.number).sort((a, b) => a - b),
+      features.rows
+        .map((row) => row.number)
+        .sort((a, b) => (a ?? 0) - (b ?? 0)),
     ).toEqual([7, 9, 10]);
     expect(features.rows.every((row) => row.project === APP)).toBe(true);
     expect(features.merged).toMatchObject({ issues: 1, withoutPerson: 1 });

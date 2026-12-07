@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
@@ -56,13 +57,15 @@ function IssueName({ row }: { row: FeatureRow }): ReactElement {
     return (
       <>
         {row.issue.title}{' '}
-        <span className="fd-issue-number">(#{row.number})</span>
+        <span className="fd-issue-number">
+          ({displayReference(row.reference)})
+        </span>
       </>
     );
   }
   return (
     <>
-      <span className="fd-issue-number">#{row.number}</span>
+      <span className="fd-issue-number">{displayReference(row.reference)}</span>
       {row.issue.status === 'not-found' ? ' (not found)' : ''}
     </>
   );
@@ -166,7 +169,7 @@ function IssueBuildCell({
   const stage = row.outcome?.stage;
   return (
     <BuildCell
-      issue={{ project: row.project, number: row.number }}
+      issue={{ project: row.project, reference: row.reference }}
       job={row.job}
       action={issueAction(row, stage)}
       waiting={actionWaiting(row, stage)}
@@ -209,7 +212,7 @@ function IssueRow({
         ) : (
           <div className="fd-split-cell">
             <SplitBar
-              label={`Tokens by role for #${String(row.number)}`}
+              label={`Tokens by role for ${displayReference(row.reference)}`}
               height="thin"
               segments={row.roles.map((share) => ({
                 label: share.role,
@@ -279,7 +282,7 @@ export function IssueGroupsTable({
               {fold.expanded &&
                 rows.map((row) => (
                   <IssueRow
-                    key={`${row.project} ${String(row.number)}`}
+                    key={`${row.project} ${row.reference}`}
                     row={row}
                     filters={filters}
                     roleColors={roleColors}

@@ -36,10 +36,10 @@ describe('failedJobsText', () => {
 
 describe('failedJobsSpokenText', () => {
   it('names the count and the issue', () => {
-    expect(failedJobsSpokenText(1, 12)).toBe(
+    expect(failedJobsSpokenText(1, '12')).toBe(
       'Failed jobs, 1 failed job of issue #12',
     );
-    expect(failedJobsSpokenText(140, 7)).toBe(
+    expect(failedJobsSpokenText(140, '7')).toBe(
       'Failed jobs, 140 failed jobs of issue #7',
     );
   });

@@ -48,15 +48,15 @@ export function sessionHref(
 }
 
 export function issueHref(
-  number: number,
+  reference: string,
   project: string,
   { period }: Pick<LinkScope, 'period'>,
   kind: IssueKind | null = null,
 ): string {
   if (period !== undefined) {
-    return featurePath({ project, number, kind }, { period });
+    return featurePath({ project, reference, kind }, { period });
   }
-  return withQuery(`${issuePageBase(kind)}/${String(number)}`, [
+  return withQuery(`${issuePageBase(kind)}/${encodeURIComponent(reference)}`, [
     [PROJECT_PARAM, project],
   ]);
 }

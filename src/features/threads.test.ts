@@ -100,7 +100,7 @@ async function issueRow(query: FeatureQuery, number: number) {
 }
 
 async function detailOf(query: FeatureQuery, number: number) {
-  return featureDetail(db, { project: APP, number }, query, {
+  return featureDetail(db, { project: APP, reference: String(number) }, query, {
     config: DEFAULT_CONFIG,
     state,
   });

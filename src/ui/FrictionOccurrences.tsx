@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import {
   type ReactElement,
   type ReactNode,
@@ -86,11 +87,17 @@ function OccurrenceItem({
       <div className="fd-occurrence-meta">
         <time dateTime={occurrence.at}>{formatDateTime(occurrence.at)}</time>
         <RoleTag role={occurrence.role} color={color} />
-        {occurrence.workItem === null ? (
+        {occurrence.workItemReference === null ? (
           <span>{MISSING}</span>
         ) : (
-          <Link to={issueHref(occurrence.workItem, occurrence.project, scope)}>
-            #{occurrence.workItem}
+          <Link
+            to={issueHref(
+              occurrence.workItemReference,
+              occurrence.project,
+              scope,
+            )}
+          >
+            {displayReference(occurrence.workItemReference)}
           </Link>
         )}
         <Link

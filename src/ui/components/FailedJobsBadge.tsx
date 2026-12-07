@@ -11,12 +11,12 @@ import './controls.css';
 export function FailedJobsBadge({
   count,
   project,
-  number,
+  reference,
   renderLink = renderAnchor,
 }: {
   count: number;
   project: string;
-  number: number;
+  reference: string;
   renderLink?: RenderLink;
 }): ReactElement {
   return (
@@ -32,7 +32,7 @@ export function FailedJobsBadge({
           <>
             <span aria-hidden="true">{failedJobsText(count)}</span>
             <span className="fd-visually-hidden">
-              {failedJobsSpokenText(count, number)}
+              {failedJobsSpokenText(count, reference)}
             </span>
           </>
         ),

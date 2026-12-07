@@ -39,22 +39,22 @@ describe('session links', () => {
   });
 
   it('opens the issue page of the session project', () => {
-    expect(issueHref(52, '/work/lib', both)).toBe(
+    expect(issueHref('52', '/work/lib', both)).toBe(
       '/features/52?project=%2Fwork%2Flib&period=7d',
     );
-    expect(issueHref(52, '/work/lib', none)).toBe(
+    expect(issueHref('52', '/work/lib', none)).toBe(
       '/features/52?project=%2Fwork%2Flib',
     );
   });
 
   it('opens the bug page of a bug', () => {
-    expect(issueHref(52, '/work/lib', both, 'bug')).toBe(
+    expect(issueHref('52', '/work/lib', both, 'bug')).toBe(
       '/bugs/52?project=%2Fwork%2Flib&period=7d',
     );
-    expect(issueHref(52, '/work/lib', none, 'bug')).toBe(
+    expect(issueHref('52', '/work/lib', none, 'bug')).toBe(
       '/bugs/52?project=%2Fwork%2Flib',
     );
-    expect(issueHref(52, '/work/lib', both, 'feature')).toBe(
+    expect(issueHref('52', '/work/lib', both, 'feature')).toBe(
       '/features/52?project=%2Fwork%2Flib&period=7d',
     );
   });

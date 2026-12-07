@@ -59,7 +59,7 @@ describe('bugGroups', () => {
         issue(5, ['agent:working']),
       ],
       requests: [],
-      usage: (_, number) => usage.get(number),
+      usage: (_, reference) => usage.get(Number(reference)),
       startAt: '2026-03-01T00:00:00Z',
     });
     expect(groups.fixing.map((row) => [row.number, row.stage])).toEqual([

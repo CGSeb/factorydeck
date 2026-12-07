@@ -67,7 +67,7 @@ export function routed(fallback: string): Decorator {
           ),
         }),
         createElement(Route, {
-          path: '/features/:number',
+          path: '/features/:reference',
           element: createElement(Location),
         }),
       ),

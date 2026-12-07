@@ -27,7 +27,7 @@ export interface BugVersionSpan extends BugVersion {
 export interface BugRow {
   project: string;
   projectName: string;
-  number: number;
+  number: number | null;
   reference: string;
   title: string;
   url: string;

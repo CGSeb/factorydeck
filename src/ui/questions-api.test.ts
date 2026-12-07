@@ -17,7 +17,7 @@ const unreachable = vi.fn<typeof fetch>(() =>
   Promise.reject(new TypeError('Failed to fetch')),
 );
 
-const KEY = { project: '/home/dev/example-app', number: 41 };
+const KEY = { project: '/home/dev/example-app', reference: '41' };
 
 describe('questionsReader', () => {
   it('reads the questions of the issue with its project', async () => {

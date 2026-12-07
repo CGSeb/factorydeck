@@ -13,7 +13,7 @@ const meta = {
     (Story, { parameters }) => (
       <MemoryRouter initialEntries={[String(parameters['entry'])]}>
         <Routes>
-          <Route path="/features/:number" element={<Story />} />
+          <Route path="/features/:reference" element={<Story />} />
         </Routes>
       </MemoryRouter>
     ),
@@ -33,6 +33,7 @@ export const LongTitle: Story = {
       {
         ...idleFeature,
         number: 75,
+        reference: '75',
         issue: {
           status: 'found',
           title: LONG_TITLE,
@@ -72,7 +73,12 @@ export const IssueUnknownToHost: Story = {
   name: 'Issue unknown to the git host',
   args: {
     loadFeature: featureLoaderOf([
-      { ...idleFeature, number: 74, issue: { status: 'not-found' } },
+      {
+        ...idleFeature,
+        number: 74,
+        reference: '74',
+        issue: { status: 'not-found' },
+      },
     ]),
   },
   parameters: {
@@ -87,5 +93,35 @@ export const IssueUnknownToHost: Story = {
       /^#74$/,
     );
     await expect(within(heading).queryByRole('link')).toBeNull();
+  },
+};
+
+export const KeyReference: Story = {
+  name: 'Key reference',
+  args: {
+    loadFeature: featureLoaderOf([
+      {
+        ...idleFeature,
+        number: null,
+        reference: 'ENG-123',
+        issue: { status: 'not-collected' },
+        kind: null,
+        detail: null,
+        blockedBy: [],
+        assignees: [],
+        milestone: null,
+      },
+    ]),
+  },
+  parameters: {
+    entry: '/features/ENG-123?project=%2Fhome%2Fdev%2Fexample-app&period=all',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = await canvas.findByRole('heading', { name: 'ENG-123' });
+    await expect(heading.querySelector('.fd-issue-number')).toHaveTextContent(
+      /^ENG-123$/,
+    );
+    await expect(canvas.queryByText(/not found|#ENG/)).toBeNull();
   },
 };

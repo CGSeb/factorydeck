@@ -107,7 +107,7 @@ describe('collect from GitLab', () => {
       requests: 2,
       failures: [],
     });
-    expect(await issueDetail(db, root, 7)).toEqual({
+    expect(await issueDetail(db, root, '7')).toEqual({
       gitHost: 'gitlab',
       number: 7,
       reference: '7',
@@ -169,14 +169,14 @@ describe('collect from GitLab', () => {
     expect((await collectionStatus(db)).failures).toMatchObject([
       { gitHost: 'gitlab', reason: '401 Unauthorized' },
     ]);
-    expect(await issueDetail(db, root, 1)).toMatchObject({
+    expect(await issueDetail(db, root, '1')).toMatchObject({
       gitHost: 'github',
       title: 'Issue 1',
     });
     await installFakeGitHost(root, mirror);
     await collect(db, fakeCollectionInProcess());
-    expect(await issueDetail(db, root, 1)).toBeNull();
-    expect(await issueDetail(db, root, 30)).toMatchObject({
+    expect(await issueDetail(db, root, '1')).toBeNull();
+    expect(await issueDetail(db, root, '30')).toMatchObject({
       gitHost: 'gitlab',
       title: 'From GitLab',
     });

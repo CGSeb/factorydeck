@@ -70,7 +70,7 @@ export interface Job {
   id: number;
   project: string;
   projectName: string;
-  issue: { number: number; reference: string; title: string | null };
+  issue: { number: number | null; reference: string; title: string | null };
   issueKind: IssueKind | null;
   agent: string;
   model: string | null;
@@ -92,6 +92,7 @@ export interface Job {
   cancelRequested: boolean;
   waitingFor: WaitingFor | null;
   waitingOn: number[];
+  waitingOnReferences: string[];
   lastAction: string | null;
 }
 

@@ -1,4 +1,4 @@
-import { referenceOf } from '../issues/reference.ts';
+import { compareReferences, numberOf } from '../issues/reference.ts';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectGitHost } from '../db/schema.ts';
@@ -127,17 +127,19 @@ async function allTimeAllocation(
 
 function listedIssues(
   allocation: Allocation,
-  collected: readonly { project: string; number: number }[],
+  collected: readonly { project: string; reference: string }[],
 ): IssueAccumulator[] {
   const issues = new Map(allocation.issues);
-  for (const { project, number } of collected) {
-    const key = issueKey(project, number);
+  for (const { project, reference } of collected) {
+    const key = issueKey(project, reference);
     if (!issues.has(key)) {
-      issues.set(key, { ...emptyAccumulator(project, number), costUsd: 0 });
+      issues.set(key, { ...emptyAccumulator(project, reference), costUsd: 0 });
     }
   }
   return [...issues.values()];
 }
+
+const byCost = byCostDescending((row: FeatureRow) => row.project);
 
 interface RowSources {
   outcomeOf: OutcomeLookup;
@@ -169,8 +171,8 @@ function featureRows(
       return {
         project: issue.project,
         projectName: names.label(issue.project),
-        number: issue.number,
-        reference: referenceOf(issue.number),
+        number: numberOf(issue.reference),
+        reference: issue.reference,
         ...outcome,
         milestone: foundMilestone(milestoneOf, issue, outcome.issue),
         assignees: foundAssignees(assigneesOf, issue, outcome.issue),
@@ -179,16 +181,16 @@ function featureRows(
         lastAt: issue.lastAt,
         roles: roleShares(issue),
         allTime: allTimeOf(
-          allTime.issues.get(issueKey(issue.project, issue.number)),
+          allTime.issues.get(issueKey(issue.project, issue.reference)),
         ),
         job: foundJob(jobOf, issue, outcome.issue),
         failedJobs: failedJobsOf(issue),
       };
     })
     .sort(
-      byCostDescending(
-        (row) => `${row.project} ${String(row.number).padStart(12, '0')}`,
-      ),
+      (left, right) =>
+        byCost(left, right) ||
+        compareReferences(left.reference, right.reference),
     );
 }
 

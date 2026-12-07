@@ -15,7 +15,7 @@ const meta = {
     (Story, { parameters }) => (
       <MemoryRouter initialEntries={[String(parameters['entry'])]}>
         <Routes>
-          <Route path="/features/:number" element={<Story />} />
+          <Route path="/features/:reference" element={<Story />} />
         </Routes>
       </MemoryRouter>
     ),

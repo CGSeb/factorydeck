@@ -15,7 +15,7 @@ export interface JobFacts {
 export interface JobRunRow {
   id: number;
   slug: string;
-  issue: number;
+  issue: string;
   kind: string;
   finishedAt: Date | null;
   attempt: number;
@@ -45,8 +45,7 @@ export function jobFacts(
         runs: runs.length,
         firstStartedAt: Math.min(...runs.map((run) => run.startedAt.getTime())),
         latestSucceeded: latest.outcome === 'succeeded',
-        mergedAt:
-          mergedAtOf.get(`${first.slug} ${String(first.issue)}`) ?? null,
+        mergedAt: mergedAtOf.get(`${first.slug} ${first.issue}`) ?? null,
       },
     ];
   });

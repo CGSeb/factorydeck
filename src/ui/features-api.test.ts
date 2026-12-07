@@ -67,7 +67,7 @@ describe('features API', () => {
       recorder(urls, { status: 'not-found', refreshSeconds: 10 }),
       () => 'UTC',
     )(
-      { project: '/work/app', number: 7 },
+      { project: '/work/app', reference: '7' },
       { period: '7d', project: undefined },
     );
     expect(response).toEqual({ status: 'not-found', refreshSeconds: 10 });
@@ -84,7 +84,7 @@ describe('features API', () => {
       refreshSeconds: 10,
     };
     const response = await featureLoader(recorder(urls, answer), () => 'UTC')(
-      { project: '/work/app', number: 7 },
+      { project: '/work/app', reference: '7' },
       { period: '7d', project: undefined },
       2,
     );
@@ -97,7 +97,7 @@ describe('features API', () => {
   it('links a bug at its latest version, with no version parameter', () => {
     expect(
       featurePath(
-        { project: '/work/app', number: 7, kind: 'bug' },
+        { project: '/work/app', reference: '7', kind: 'bug' },
         { period: '7d' },
       ),
     ).toBe('/bugs/7?project=%2Fwork%2Fapp&period=7d');
@@ -117,12 +117,15 @@ describe('features API', () => {
 
   it('links an issue page with its URL-encoded project and period', () => {
     expect(
-      featurePath({ project: '/work/my app', number: 7 }, { period: 'all' }),
+      featurePath(
+        { project: '/work/my app', reference: '7' },
+        { period: 'all' },
+      ),
     ).toBe('/features/7?project=%2Fwork%2Fmy+app&period=all');
   });
 
   it('links a bug to its bug page, and a feature or an issue of no kind to its feature page', () => {
-    const issue = { project: '/work/app', number: 7 };
+    const issue = { project: '/work/app', reference: '7' };
     const period = { period: '7d' as const };
     expect(featurePath({ ...issue, kind: 'bug' }, period)).toBe(
       '/bugs/7?project=%2Fwork%2Fapp&period=7d',

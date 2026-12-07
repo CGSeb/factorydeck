@@ -30,6 +30,7 @@ function issueOf(number: number, title: string): FeatureDetail['issue'] {
 export const idleFeature: FeatureDetail = {
   ...orchestrationFeature,
   number: 71,
+  reference: '71',
   issue: {
     status: 'found',
     title: 'Import button',
@@ -46,6 +47,7 @@ export const unstartedFeature: FeatureDetail = {
   project: APP,
   projectName: nameOf(APP),
   number: 72,
+  reference: '72',
   issue: issueOf(72, 'CSV import'),
   kind: 'feature',
   detail: readyIssue(72, 'CSV import'),
@@ -55,6 +57,7 @@ export const unstartedFeature: FeatureDetail = {
 export const unstartedSharedFeature: FeatureDetail = {
   ...unstartedFeature,
   number: 73,
+  reference: '73',
   issue: issueOf(73, 'Dark mode'),
   detail: readyIssue(73, 'Dark mode', [NEEDS_SPEC_EPISODE]),
   orchestration: exportFeature.orchestration,
@@ -69,6 +72,7 @@ function unstartedBugOf(
   return {
     ...unstartedFeature,
     number,
+    reference: String(number),
     issue: issueOf(number, title),
     kind: 'bug',
     version,
@@ -109,6 +113,7 @@ function idleVersionOf(
   return {
     ...exportFeature,
     number: IDLE_NUMBER,
+    reference: String(IDLE_NUMBER),
     issue: issueOf(IDLE_NUMBER, IDLE_TITLE),
     kind: 'bug',
     fix: null,
@@ -167,9 +172,9 @@ export function withoutSessionsLoader(): LoadFeature {
   const others = versionedBugLoader();
   return (key, filters, version) => {
     const found =
-      key.number === IDLE_NUMBER
+      key.reference === String(IDLE_NUMBER)
         ? idleVersionBug[(version ?? idleVersionBug.length) - 1]
-        : UNSTARTED.find((feature) => feature.number === key.number);
+        : UNSTARTED.find((feature) => feature.reference === key.reference);
     return found === undefined
       ? others(key, filters, version)
       : Promise.resolve(featureResponse(found));
