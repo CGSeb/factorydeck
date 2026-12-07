@@ -15,17 +15,19 @@ import {
 import { historyEntryOf, linearTicket } from './linear-ticket.ts';
 
 const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
+export const INLINE_HISTORY_SIZE = 20;
+const LABELS_SIZE = 50;
 const HISTORY_FIELDS = `nodes { createdAt fromState { name type color } toState { name type color } } ${PAGE_INFO}`;
 
 export const ISSUES_QUERY = [
-  'query FactoryDeckIssues($filter: IssueFilter!, $first: Int!, $after: String) {',
+  'query FactoryDeckIssues($filter: IssueFilter!, $first: Int!, $after: String, $history: Int!) {',
   '  issues(filter: $filter, first: $first, after: $after, orderBy: updatedAt) {',
   '    nodes {',
   '      id identifier title url createdAt updatedAt completedAt canceledAt',
   '      state { name type color }',
-  '      labels(first: 100) { nodes { name color } }',
+  `      labels(first: ${LABELS_SIZE}) { nodes { name color } }`,
   '      assignee { name displayName }',
-  `      history(first: $first) { ${HISTORY_FIELDS} }`,
+  `      history(first: $history) { ${HISTORY_FIELDS} }`,
   '    }',
   `    ${PAGE_INFO}`,
   '  }',
@@ -180,6 +182,7 @@ export function linearIssueReader({
     issues: async (since) => {
       const at = now();
       const nodes = await allPages(client, ISSUES_QUERY, {
+        history: INLINE_HISTORY_SIZE,
         filter: filterOf(
           filters,
           since === null ? {} : { updatedAt: { gte: since.toISOString() } },

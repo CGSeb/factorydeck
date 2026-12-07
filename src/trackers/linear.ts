@@ -43,7 +43,7 @@ export const CHECK_QUERY = [
   'query FactoryDeckCheck($team: String!) {',
   '  viewer { id }',
   '  organization { urlKey }',
-  '  teams(filter: { key: { eq: $team } }) { nodes { key } }',
+  '  teams(filter: { key: { eq: $team } }, first: 1) { nodes { key } }',
   '}',
 ].join('\n');
 

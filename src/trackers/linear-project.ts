@@ -12,7 +12,7 @@ import {
 export const PROJECT_CHECK_QUERY = [
   'query FactoryDeckProjectCheck($team: String!, $project: ID, $withProject: Boolean!, $label: String, $withLabel: Boolean!, $states: [String!]!) {',
   '  viewer { id }',
-  '  teams(filter: { key: { eq: $team } }) {',
+  '  teams(filter: { key: { eq: $team } }, first: 1) {',
   '    nodes {',
   '      key',
   '      projects(filter: { id: { eq: $project } }) @include(if: $withProject) { nodes { id name } }',

@@ -2,6 +2,10 @@ import { appendFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { LinearAnswer, LinearTransport } from '../trackers/linear.ts';
 import {
+  LINEAR_MAX_COMPLEXITY,
+  linearComplexity,
+} from './fake-linear-complexity.ts';
+import {
   type FakeWorkspace,
   FakeLinearIssueSchema,
   UnknownFilter,
@@ -304,6 +308,16 @@ export function fakeLinear(input: FakeLinearData): LinearTransport {
       );
     }
     if (data.fail !== undefined) return failed(data.fail);
+    const complexity = linearComplexity(query, variables);
+    if (complexity > LINEAR_MAX_COMPLEXITY) {
+      return Promise.resolve(
+        graphqlError(
+          400,
+          'GRAPHQL_VALIDATION_FAILED',
+          `Query too complex: ${complexity} points, at most ${LINEAR_MAX_COMPLEXITY}`,
+        ),
+      );
+    }
     return Promise.resolve(answerOf(data, operation, variables));
   };
 }

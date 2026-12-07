@@ -73,7 +73,13 @@ describe('linearIssueReader', () => {
       'FactoryDeckIssueHistory',
       'FactoryDeckIssueHistory',
     ]);
-    expect(calls[1]?.variables).toMatchObject({ id: 'issue-1', after: '50' });
+    expect(calls[0]?.variables).toMatchObject({ history: 20 });
+    expect(calls[1]?.variables).toMatchObject({
+      id: 'issue-1',
+      first: 50,
+      after: '20',
+    });
+    expect(calls[2]?.variables).toMatchObject({ after: '70' });
   });
 
   it('reads the issues of the team, Linear project and label, without archived ones', async () => {

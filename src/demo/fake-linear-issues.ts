@@ -172,7 +172,7 @@ function issueNode(
     },
     assignee: issue.assignee,
     history: paged(historyNodes(workspace, issue), {
-      first: variables['first'],
+      first: variables['history'],
     }),
   };
 }

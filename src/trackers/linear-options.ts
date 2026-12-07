@@ -24,7 +24,7 @@ export const TEAMS_QUERY = [
 export const TEAM_PROJECTS_QUERY = [
   'query FactoryDeckTeamProjects($team: String!, $first: Int!, $after: String) {',
   '  viewer { id }',
-  '  teams(filter: { key: { eq: $team } }) {',
+  '  teams(filter: { key: { eq: $team } }, first: 1) {',
   `    nodes { key projects(first: $first, after: $after) { nodes { id name } ${PAGE_INFO} } }`,
   '  }',
   '}',
@@ -33,7 +33,7 @@ export const TEAM_PROJECTS_QUERY = [
 export const TEAM_STATES_QUERY = [
   'query FactoryDeckTeamStates($team: String!, $first: Int!, $after: String) {',
   '  viewer { id }',
-  '  teams(filter: { key: { eq: $team } }) {',
+  '  teams(filter: { key: { eq: $team } }, first: 1) {',
   `    nodes { key states(first: $first, after: $after) { nodes { name type } ${PAGE_INFO} } }`,
   '  }',
   '}',
