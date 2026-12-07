@@ -55,10 +55,10 @@ const RUNNING: Record<JobKind, string> = {
 };
 
 export function jobBadge(job: IssueJob): { label: string; tone: Tone } {
-  if (job.cancelRequested) return { label: 'Cancelling…', tone: 'warning' };
+  if (job.cancelRequested) return { label: 'Cancelling…', tone: 'danger' };
   return job.state === 'running'
     ? { label: RUNNING[job.kind], tone: 'info' }
-    : { label: 'Queued', tone: 'neutral' };
+    : { label: 'Queued', tone: 'warning' };
 }
 
 export function jobBadgeLabel(job: IssueJob, number: number): string {

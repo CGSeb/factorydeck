@@ -163,7 +163,7 @@ export const Cancelling: Story = {
   play: async ({ canvasElement }) => {
     const badge = canvasElement.querySelector('tbody [data-tone]');
     await expect(badge).toHaveTextContent('Cancelling…');
-    await expect(badge).toHaveAttribute('data-tone', 'warning');
+    await expect(badge).toHaveAttribute('data-tone', 'danger');
   },
 };
 

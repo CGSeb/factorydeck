@@ -153,7 +153,7 @@ export const SeveralEndedJobs: Story = {
     );
     await expect(within(value).getByText('Finished')).toHaveAttribute(
       'data-tone',
-      'neutral',
+      'success',
     );
   },
 };

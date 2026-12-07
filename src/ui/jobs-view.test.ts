@@ -46,7 +46,7 @@ describe('stripItems', () => {
       {
         group: 'queued',
         label: 'Queued',
-        marker: { stage: 'ready' },
+        marker: { stage: 'in-review' },
         count: 3,
       },
       {
@@ -144,12 +144,12 @@ describe('jobsRefreshSeconds', () => {
 
 describe('stateBadge', () => {
   it.each([
-    [queuedJob, 'Queued', 'neutral'],
+    [queuedJob, 'Queued', 'warning'],
     [runningJob, 'Running', 'info'],
-    [cancellingJob, 'Cancelling…', 'warning'],
-    [finishedJob, 'Finished', 'neutral'],
+    [cancellingJob, 'Cancelling…', 'danger'],
+    [finishedJob, 'Finished', 'success'],
     [failedJob, 'Failed', 'danger'],
-    [cancelledJob, 'Cancelled', 'neutral'],
+    [cancelledJob, 'Cancelled', 'danger'],
   ])('reads job %# as %s', (item, label, tone) => {
     expect(stateBadge(item)).toEqual({ label, tone });
   });

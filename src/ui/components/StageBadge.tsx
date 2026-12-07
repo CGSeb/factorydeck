@@ -9,8 +9,8 @@ export const STAGE_BADGES: Record<IssueStage, { text: string; tone: Tone }> = {
   closed: { text: 'Closed without merge', tone: 'danger' },
   blocked: { text: 'Blocked', tone: 'danger' },
   'needs-spec': { text: 'Needs spec', tone: 'warning' },
-  'in-review': { text: 'In review', tone: 'neutral' },
-  working: { text: 'Working', tone: 'neutral' },
+  'in-review': { text: 'In review', tone: 'warning' },
+  working: { text: 'Working', tone: 'info' },
   ready: { text: 'Ready', tone: 'neutral' },
   open: { text: 'Open', tone: 'neutral' },
 };

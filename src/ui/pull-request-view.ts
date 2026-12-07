@@ -32,13 +32,13 @@ export const CHECKS_FAILING = 'Checks are failing.';
 export const CHECKS_RUNNING = 'Checks are still running.';
 export const HAS_CONFLICTS = 'Conflicts with the base.';
 
-export type Tone = 'success' | 'danger' | 'neutral';
+export type Tone = 'success' | 'danger' | 'info' | 'neutral';
 
 export const CHECKS_TEXT: Record<ChecksSummary, { text: string; tone: Tone }> =
   {
     passing: { text: 'Checks passing', tone: 'success' },
     failing: { text: 'Checks failing', tone: 'danger' },
-    pending: { text: 'Checks running', tone: 'neutral' },
+    pending: { text: 'Checks running', tone: 'info' },
     none: { text: 'No checks', tone: 'neutral' },
   };
 

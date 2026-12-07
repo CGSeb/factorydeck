@@ -97,14 +97,14 @@ describe('actionText and actionLabel', () => {
 
 describe('jobBadge', () => {
   it('reads a queued, running or cancelling job', () => {
-    expect(jobBadge(JOB)).toEqual({ label: 'Queued', tone: 'neutral' });
+    expect(jobBadge(JOB)).toEqual({ label: 'Queued', tone: 'warning' });
     expect(jobBadge({ ...JOB, state: 'running' })).toEqual({
       label: 'Building',
       tone: 'info',
     });
     expect(
       jobBadge({ ...JOB, state: 'running', cancelRequested: true }),
-    ).toEqual({ label: 'Cancelling…', tone: 'warning' });
+    ).toEqual({ label: 'Cancelling…', tone: 'danger' });
   });
 
   it.each([

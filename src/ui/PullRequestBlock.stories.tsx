@@ -70,7 +70,7 @@ export const Running: Story = {
     const canvas = await shown(canvasElement);
     await expect(canvas.getByText('Checks running')).toHaveAttribute(
       'data-tone',
-      'neutral',
+      'info',
     );
     await expect(canvas.getByRole('button', { name: 'Merge' })).toBeDisabled();
     await expect(canvasElement).toHaveTextContent('Checks are still running.');

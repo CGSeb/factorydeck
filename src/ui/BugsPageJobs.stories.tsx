@@ -58,7 +58,7 @@ export const JobLinks: Story = {
         'Dates shift by a day (#82)',
         'Queued job of issue #82',
         '/jobs/31',
-        'neutral',
+        'warning',
       ],
       [
         'Export stalls on large files (#83)',
@@ -70,7 +70,7 @@ export const JobLinks: Story = {
         'Login loops after a reset (#84)',
         'Cancelling… job of issue #84',
         '/jobs/84',
-        'warning',
+        'danger',
       ],
     ] as const) {
       const badge = within(rowOf(canvasElement, name)).getByRole('link', {
