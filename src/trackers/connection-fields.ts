@@ -3,6 +3,7 @@ import { TRACKER_KINDS, type TrackerKind } from './connection-types.ts';
 const MAX_NAME = 60;
 const MAX_TOKEN = 512;
 const TEAM_KEY = /^[A-Z][A-Z0-9]{0,9}$/;
+const VISIBLE_ASCII = /^[!-~]+$/;
 
 export const KIND_REQUIRED = 'Kind is required';
 export const KIND_UNKNOWN = 'Kind must be linear or jira';
@@ -15,6 +16,8 @@ export const TEAM_FORMAT =
   'Team must be a team key: a capital letter, then up to 9 capital letters or digits';
 export const TOKEN_REQUIRED = 'Token is required';
 export const TOKEN_LENGTH = 'Token must be at most 512 characters';
+export const TOKEN_CHARACTERS =
+  'Token must hold only visible ASCII characters, without spaces';
 
 export interface FieldError {
   ok: false;
@@ -73,6 +76,7 @@ function tokenField(value: unknown): Field<string> {
   if (Array.from(token).length > MAX_TOKEN) {
     return refused('token', TOKEN_LENGTH);
   }
+  if (!VISIBLE_ASCII.test(token)) return refused('token', TOKEN_CHARACTERS);
   return { ok: true, value: token };
 }
 

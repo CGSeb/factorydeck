@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { trackerConnection } from '../db/schema.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import { START } from '../test/auth-app.ts';
+import { TOKEN_CHARACTERS } from '../trackers/connection-fields.ts';
 import { h, useHarness } from '../test/team-status.ts';
 import {
   GOOD_KEY,
@@ -72,6 +73,9 @@ describe('POST /api/admin/trackers refusals', () => {
       'token',
       'Token must be at most 512 characters',
     ],
+    [{ ...VALID, token: 'lin_api_\u200bkey' }, 'token', TOKEN_CHARACTERS],
+    [{ ...VALID, token: 'lin\napi' }, 'token', TOKEN_CHARACTERS],
+    [{ ...VALID, token: 'lin api' }, 'token', TOKEN_CHARACTERS],
   ])('refuses %j on its first invalid field', async (body, field, message) => {
     const calls = useFakeLinear();
     const cookie = await asManager();
@@ -268,6 +272,7 @@ describe('PATCH /api/admin/trackers/<id> refusals', () => {
       'token',
       'Token must be at most 512 characters',
     ],
+    [{ token: 'lin_api_\u200bkey' }, 'token', TOKEN_CHARACTERS],
   ])('refuses %j on its first invalid field', async (body, field, message) => {
     const calls = useFakeLinear();
     const cookie = await asManager();

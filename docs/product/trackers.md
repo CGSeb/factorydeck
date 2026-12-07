@@ -52,7 +52,7 @@ Refusals, the first that applies winning:
    - `kind`: `Kind is required`, `Kind must be linear or jira` (`POST`); `The kind of a connection cannot change` for any `kind` in a `PATCH`.
    - `name`: `Name is required` (not a string, or empty once trimmed), `Name must be at most 60 characters`, `Name cannot contain a null character`.
    - `team`: `Team is required`, `Team must be a team key: a capital letter, then up to 9 capital letters or digits`.
-   - `token`: `Token is required`, `Token must be at most 512 characters`.
+   - `token`: `Token is required`, `Token must be at most 512 characters`, `Token must hold only visible ASCII characters, without spaces` (a key no HTTP header can carry is refused before Linear is called).
 4. `400` `UNSUPPORTED_KIND` `Jira connections are not available yet`.
 5. `409` `NAME_TAKEN` `Another connection is already named <name>.`, also when two saves race.
 6. `409` `DEFAULT_TEAM_IN_USE` `Projects use the connection's default team: <names>.` with `"projects": [{ "slug", "name" }]` sorted by name, for a change of team while projects use the connection without a team of their own. Projects cannot use a connection yet, so it is not answered yet.
