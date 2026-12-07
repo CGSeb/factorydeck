@@ -7,6 +7,7 @@ import { type UsageWindow, usageInWindows } from '../features/usage.ts';
 import { issueKey } from '../features/values.ts';
 import { kindOf } from '../git-host/kind.ts';
 import type { IssueRow } from '../git-host/query.ts';
+import { numbered } from '../issues/numbered.ts';
 import { periodStart } from '../overview/query.ts';
 import { withTokenCounts } from '../overview/tokens.ts';
 import { projectNames } from '../projects/names.ts';
@@ -44,7 +45,11 @@ const NO_COUNTS: BugCounts = { open: 0, fixed: 0, closed: 0 };
 
 function bugSources(db: Database, roots: string[]) {
   return Promise.all([
-    db.select().from(projectIssue).where(inArray(projectIssue.project, roots)),
+    db
+      .select()
+      .from(projectIssue)
+      .where(inArray(projectIssue.project, roots))
+      .then(numbered),
     db
       .select()
       .from(projectRequest)

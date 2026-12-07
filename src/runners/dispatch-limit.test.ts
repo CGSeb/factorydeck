@@ -13,7 +13,7 @@ const t = dispatchTest({ fresh: true });
 async function autoIssues(): Promise<number[]> {
   return (await t.jobs())
     .filter((row) => row.auto && row.state === 'queued')
-    .map((row) => row.issueNumber);
+    .map((row) => Number(row.issueRef));
 }
 
 async function dispatch(): Promise<number[]> {
@@ -31,7 +31,7 @@ describe('the limit of an automatic dispatch', () => {
     await t.db
       .update(job)
       .set({ state: 'succeeded', finishedAt: minutes(110) })
-      .where(sql`${job.issueNumber} = 1`);
+      .where(sql`${job.issueRef} = '1'`);
     expect(await dispatch()).toEqual([2]);
   });
 
@@ -147,7 +147,7 @@ describe('concurrent automatic dispatches', () => {
     await t.db.transaction(async (tx) => {
       await tx.insert(job).values({
         projectId: t.projectId,
-        issueNumber: 1,
+        issueRef: '1',
         agent: 'codex',
         state: 'queued',
         createdBy: t.personId,
@@ -159,7 +159,7 @@ describe('concurrent automatic dispatches', () => {
     });
     expect(await dispatching).toBe(1);
     expect(await autoIssues()).toEqual([2]);
-    expect((await t.jobs()).filter((row) => row.issueNumber === 1)).toEqual([
+    expect((await t.jobs()).filter((row) => row.issueRef === '1')).toEqual([
       expect.objectContaining({ auto: false, createdBy: t.personId }),
     ]);
   });

@@ -24,6 +24,7 @@ function issue(
 ): IssueRow {
   return {
     project: APP,
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -55,7 +56,7 @@ function request(
     mergedAt: merged === null ? null : new Date(merged),
     closedAt: null,
     updatedAt: CREATED,
-    closes: [number],
+    closes: [String(number)],
     checks: 'passing',
     report: reports.at(-1) ?? null,
     reports,

@@ -1,5 +1,6 @@
 import { and, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { parseReference } from '../issues/reference.ts';
 import { projectIssue, projectGitHost } from '../db/schema.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import type { WorkItemIssue } from './types.ts';
@@ -18,13 +19,18 @@ interface WorkItem {
 
 const NO_WORK_ITEM: WorkItem = { issue: null, kind: null };
 
+function refOf({ number }: WorkItemKey): string | null {
+  return number === null ? null : parseReference(String(number));
+}
+
 async function lookupWorkItems(
   db: Database,
   keys: readonly WorkItemKey[],
 ): Promise<(key: WorkItemKey) => WorkItem> {
-  const wanted = keys.filter(
-    (key): key is { project: string; number: number } => key.number !== null,
-  );
+  const wanted = keys.flatMap((key) => {
+    const ref = refOf(key);
+    return ref === null ? [] : [{ project: key.project, ref }];
+  });
   const projects = [...new Set(wanted.map((key) => key.project))];
   if (projects.length === 0) return () => NO_WORK_ITEM;
   const [collected, issues] = await Promise.all([
@@ -43,30 +49,32 @@ async function lookupWorkItems(
     db
       .select({
         project: projectIssue.project,
-        number: projectIssue.number,
+        ref: projectIssue.ref,
         title: projectIssue.title,
         url: projectIssue.url,
         labels: projectIssue.labels,
       })
       .from(projectIssue)
       .where(
-        sql`(${projectIssue.project}, ${projectIssue.number}) in (${sql.join(
-          wanted.map((key) => sql`(${key.project}, ${key.number})`),
+        sql`(${projectIssue.project}, ${projectIssue.ref}) in (${sql.join(
+          wanted.map((key) => sql`(${key.project}, ${key.ref})`),
           sql`, `,
         )})`,
       ),
   ]);
   const done = new Map(collected.map((row) => [row.project, row.bugLabel]));
   const found = new Map(
-    issues.map((row) => [`${String(row.number)} ${row.project}`, row]),
+    issues.map((row) => [`${row.ref} ${row.project}`, row]),
   );
-  return ({ project, number }) => {
-    if (number === null) return NO_WORK_ITEM;
+  return (key) => {
+    const { project } = key;
+    const ref = refOf(key);
+    if (ref === null) return NO_WORK_ITEM;
     const bugLabel = done.get(project);
     if (bugLabel === undefined) {
       return { issue: { status: 'not-collected' }, kind: null };
     }
-    const issue = found.get(`${String(number)} ${project}`);
+    const issue = found.get(`${ref} ${project}`);
     return issue === undefined
       ? { issue: { status: 'not-found' }, kind: null }
       : {

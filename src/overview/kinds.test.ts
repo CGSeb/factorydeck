@@ -42,6 +42,7 @@ async function seed(issue: Seed): Promise<void> {
   const ended = issue.merged ?? issue.closed;
   await db.insert(gitHostIssue).values({
     remote: remoteOf(issue.project),
+    ref: String(issue.number),
     number: issue.number,
     title: `Issue ${String(issue.number)}`,
     state: ended === undefined ? 'open' : 'closed',
@@ -65,7 +66,7 @@ async function seed(issue: Seed): Promise<void> {
     createdAt: created,
     mergedAt: issue.merged === undefined ? null : at,
     updatedAt: at,
-    closes: [issue.number],
+    closes: [String(issue.number)],
     checks: 'passing',
     report: null,
     reports: [],

@@ -257,7 +257,7 @@ export interface ReportFilters {
   kind: string | null;
   role: string | null;
   session: string | null;
-  issue: number | null;
+  issue: string | null;
 }
 
 export interface ReportedGroup {

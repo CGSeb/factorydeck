@@ -1,4 +1,5 @@
-import { and, eq, gte, inArray, or } from 'drizzle-orm';
+import { isNumberReference } from '../issues/reference-sql.ts';
+import { type SQL, and, eq, gte, inArray, or } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project, session } from '../db/schema.ts';
 import type { StatsBounds } from './bounds.ts';
@@ -41,6 +42,19 @@ function tokenTotal(
   return sessionId === null ? null : (tokens.get(sessionId) ?? 0);
 }
 
+function runsIn(slugs: string[], bounds: StatsBounds): SQL | undefined {
+  return and(
+    inArray(project.slug, slugs),
+    isNumberReference(job.issueRef),
+    bounds.previousStart === null
+      ? undefined
+      : or(
+          gte(jobRun.endedAt, new Date(bounds.previousStart)),
+          gte(jobRun.startedAt, new Date(bounds.previousStart)),
+        ),
+  );
+}
+
 export async function loadRuns(
   db: Database,
   slugs: string[],
@@ -63,17 +77,7 @@ export async function loadRuns(
     .innerJoin(job, eq(job.id, jobRun.jobId))
     .innerJoin(project, eq(project.id, job.projectId))
     .leftJoin(session, eq(session.id, jobRun.sessionId))
-    .where(
-      and(
-        inArray(project.slug, slugs),
-        bounds.previousStart === null
-          ? undefined
-          : or(
-              gte(jobRun.endedAt, new Date(bounds.previousStart)),
-              gte(jobRun.startedAt, new Date(bounds.previousStart)),
-            ),
-      ),
-    );
+    .where(runsIn(slugs, bounds));
   const tokens = await loadTokens(db, rows);
   const ended: RunRow[] = [];
   const running: RunStart[] = [];

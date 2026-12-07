@@ -24,11 +24,13 @@ export function blockerHelpers(ctx: OutcomeContext): BlockerHelpers {
     const rows = await ctx
       .db()
       .select({
-        number: gitHostIssue.number,
+        ref: gitHostIssue.ref,
         blockedBy: gitHostIssue.blockedBy,
       })
       .from(gitHostIssue);
-    return Object.fromEntries(rows.map((row) => [row.number, row.blockedBy]));
+    return Object.fromEntries(
+      rows.map((row) => [row.ref, row.blockedBy.map(Number)]),
+    );
   }
 
   async function blockerCalls(root: string): Promise<string[]> {

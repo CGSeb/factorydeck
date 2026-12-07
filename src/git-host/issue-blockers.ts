@@ -1,6 +1,11 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
+import {
+  compareReferences,
+  numberOf,
+  referenceOf,
+} from '../issues/reference.ts';
 import { lookupOutcomes } from './query.ts';
 import type { IssueBlocker, IssueStage, WorkItemIssue } from './types.ts';
 
@@ -23,7 +28,13 @@ function blockerState(stage: IssueStage): 'open' | 'merged' | 'closed' {
 }
 
 function keyOf({ project: slug, number }: Key): string {
-  return `${String(number)} ${slug}`;
+  return `${referenceOf(number)} ${slug}`;
+}
+
+function numbersOf(references: readonly string[]): number[] {
+  return [...new Set(references)]
+    .sort(compareReferences)
+    .flatMap((reference) => numberOf(reference) ?? []);
 }
 
 async function storedBlockers(
@@ -33,22 +44,19 @@ async function storedBlockers(
   const rows = await db
     .select({
       project: project.slug,
-      number: gitHostIssue.number,
+      ref: gitHostIssue.ref,
       blockedBy: gitHostIssue.blockedBy,
     })
     .from(gitHostIssue)
     .innerJoin(project, eq(project.remote, gitHostIssue.remote))
     .where(
-      sql`(${project.slug}, ${gitHostIssue.number}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${key.number})`),
+      sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
+        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
         sql`, `,
       )})`,
     );
   return new Map(
-    rows.map((row) => [
-      keyOf(row),
-      [...new Set(row.blockedBy)].sort((a, b) => a - b),
-    ]),
+    rows.map((row) => [`${row.ref} ${row.project}`, numbersOf(row.blockedBy)]),
   );
 }
 

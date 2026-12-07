@@ -64,7 +64,7 @@ async function jobWith(number: number, runs: RunSpec[]): Promise<void> {
     .insert(job)
     .values({
       projectId: found?.id ?? 0,
-      issueNumber: number,
+      issueRef: String(number),
       agent: 'claude-code',
       state: 'failed',
       kind: runs[0]?.kind ?? 'build',

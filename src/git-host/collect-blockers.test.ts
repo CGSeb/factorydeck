@@ -197,6 +197,7 @@ describe('collecting the blockers of GitHub issues', () => {
       .insert(gitHostIssue)
       .values({
         remote,
+        ref: '1',
         number: 1,
         title: 'Issue 1',
         state: 'open',

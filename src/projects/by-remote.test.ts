@@ -57,6 +57,7 @@ function addProject(slug: string, name: string, remote: string) {
 function readyIssue(remote: string, number: number, title: string) {
   return {
     remote,
+    ref: String(number),
     number,
     title,
     state: 'open',

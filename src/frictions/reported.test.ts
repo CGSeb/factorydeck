@@ -115,7 +115,7 @@ describe('a first report marked as reported', () => {
           kind: 'tool-error',
           role: 'builder',
           session: null,
-          issue: 21,
+          issue: '21',
         },
         groups: [
           { key: 'tool-error/command-failed/Bash/pnpm', frictions: 4 },

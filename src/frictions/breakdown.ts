@@ -1,3 +1,4 @@
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import {
   FRICTION_KINDS,
   type FrictionKind,
@@ -116,7 +117,7 @@ export function issueTallies(
   return [...tallies.values()].sort(
     (left, right) =>
       right.frictions - left.frictions ||
-      right.number - left.number ||
+      compareReferences(referenceOf(right.number), referenceOf(left.number)) ||
       left.project.localeCompare(right.project),
   );
 }

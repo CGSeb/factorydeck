@@ -90,7 +90,7 @@ describe('POST /api/features/<n>/answer refusals', () => {
       createdAt: START,
       mergedAt: START,
       updatedAt: START,
-      closes: [12],
+      closes: ['12'],
       checks: 'passing',
     });
     expect(await answer(12, { answer: 'Blue' })).toEqual({

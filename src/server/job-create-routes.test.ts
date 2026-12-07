@@ -52,7 +52,7 @@ describe('POST /api/jobs', () => {
     });
     expect(await t.stored((answer.body as { id: number }).id)).toMatchObject({
       projectId: t.shopId,
-      issueNumber: 12,
+      issueRef: '12',
       createdBy: t.ada.id,
       cancelRequestedAt: null,
     });

@@ -1,3 +1,5 @@
+import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
@@ -41,7 +43,7 @@ async function kindAtCreation(
     .where(
       and(
         eq(gitHostIssue.remote, target.remote),
-        eq(gitHostIssue.number, issue),
+        eq(gitHostIssue.ref, referenceOf(issue)),
       ),
     );
   const labels = collected?.labels ?? [];
@@ -59,7 +61,7 @@ async function issueRefusal(
     .where(
       and(
         eq(gitHostIssue.remote, target.remote),
-        eq(gitHostIssue.number, issue),
+        eq(gitHostIssue.ref, referenceOf(issue)),
       ),
     );
   if (collected === undefined) return { status: 'not-collected', issue };
@@ -70,7 +72,7 @@ async function issueRefusal(
     .where(
       and(
         eq(job.projectId, target.projectId),
-        eq(job.issueNumber, issue),
+        eq(job.issueRef, referenceOf(issue)),
         inArray(job.state, [...OPEN_STATES]),
       ),
     );
@@ -135,7 +137,7 @@ async function create(
         .insert(job)
         .values({
           projectId: target.projectId,
-          issueNumber: request.issue,
+          issueRef: referenceOf(request.issue),
           agent: target.agent ?? DEFAULT_AGENT,
           kind: await kindAtCreation(tx, target, request.issue),
           runsOn: target.runnerLabels,
@@ -170,7 +172,7 @@ async function rerun(
       const [found] = await tx
         .select({
           state: job.state,
-          issue: job.issueNumber,
+          issue: referenceNumber(job.issueRef),
           projectId: project.id,
           remote: project.remote,
           agent: gitHostProject.agent,
@@ -181,7 +183,7 @@ async function rerun(
         .from(job)
         .innerJoin(project, eq(project.id, job.projectId))
         .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
-        .where(eq(job.id, id));
+        .where(and(eq(job.id, id), isNumberReference(job.issueRef)));
       if (found === undefined) return { status: 'missing' };
       if (OPEN_STATES.some((state) => state === found.state)) {
         return { status: 'not-ended' };
@@ -233,7 +235,13 @@ async function cancel(
       cancelRequestedBy: sql`case when ${job.cancelRequestedAt} is null then ${by.id} else ${job.cancelRequestedBy} end`,
       cancelRequestedAt: sql`coalesce(${job.cancelRequestedAt}, ${at})`,
     })
-    .where(and(eq(job.id, id), inArray(job.state, [...OPEN_STATES])))
+    .where(
+      and(
+        eq(job.id, id),
+        isNumberReference(job.issueRef),
+        inArray(job.state, [...OPEN_STATES]),
+      ),
+    )
     .returning({ id: job.id });
   if (updated !== undefined) {
     const cancelled = await oneJob(db, updated.id, at);
@@ -244,7 +252,7 @@ async function cancel(
   const [found] = await db
     .select({ id: job.id })
     .from(job)
-    .where(eq(job.id, id));
+    .where(and(eq(job.id, id), isNumberReference(job.issueRef)));
   return found === undefined ? { status: 'missing' } : { status: 'ended' };
 }
 

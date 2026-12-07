@@ -49,7 +49,9 @@ export interface DispatchTest {
   milestone: (id: number, title: string, state?: string) => Promise<void>;
   request: (number: number, closes: number[], state: string) => Promise<void>;
   addJob: (
-    values: Partial<typeof job.$inferInsert> & { issueNumber: number },
+    values: Omit<Partial<typeof job.$inferInsert>, 'issueRef'> & {
+      issueNumber: number;
+    },
   ) => Promise<number>;
   setProject: (values: Partial<typeof project.$inferInsert>) => Promise<void>;
   setHost: (
@@ -63,6 +65,7 @@ type Db = () => Database;
 function issueRow(number: number, options: IssueOptions) {
   return {
     remote: SHOP,
+    ref: String(number),
     number,
     title: options.title ?? `Issue ${String(number)}`,
     state: options.state ?? 'open',
@@ -71,7 +74,7 @@ function issueRow(number: number, options: IssueOptions) {
     createdAt: options.createdAt ?? T0,
     updatedAt: T0,
     milestone: options.milestone ?? null,
-    blockedBy: options.blockedBy ?? [],
+    blockedBy: (options.blockedBy ?? []).map(String),
     ready: options.ready ?? [],
   };
 }
@@ -88,7 +91,7 @@ function requestRow(number: number, closes: number[], state: string) {
     createdAt: T0,
     mergedAt: state === 'merged' ? T0 : null,
     updatedAt: T0,
-    closes,
+    closes: closes.map(String),
     checks: 'passing',
   };
 }
@@ -124,11 +127,12 @@ function jobData(
   ids: { projectId: number; personId: number },
 ): Pick<DispatchTest, 'addJob' | 'setProject' | 'jobs'> {
   return {
-    addJob: async (values) => {
+    addJob: async ({ issueNumber, ...values }) => {
       const [row] = await db()
         .insert(job)
         .values({
           projectId: ids.projectId,
+          issueRef: String(issueNumber),
           agent: 'claude-code',
           state: 'queued',
           createdBy: ids.personId,

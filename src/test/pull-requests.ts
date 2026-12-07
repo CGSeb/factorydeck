@@ -36,7 +36,7 @@ export function stored(
         : `https://${remote}/pull/${String(number)}`),
     createdAt: options.createdAt ?? START,
     updatedAt: START,
-    closes: options.closes ?? [12],
+    closes: (options.closes ?? [12]).map(String),
     checks: 'passing',
   });
 }

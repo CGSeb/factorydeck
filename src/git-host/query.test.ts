@@ -42,6 +42,7 @@ beforeEach(async () => {
   ]);
   await db.insert(gitHostIssue).values({
     remote: testRemote(COLLECTED),
+    ref: '52',
     number: 52,
     title: 'Export button',
     state: 'closed',
@@ -64,7 +65,7 @@ beforeEach(async () => {
       url: `https://gitlab.example/g/p/-/merge_requests/${String(number)}`,
       createdAt: new Date(AT.getTime() + number * 60_000),
       updatedAt: AT,
-      closes: number === 12 ? [51] : [52],
+      closes: number === 12 ? ['51'] : ['52'],
       checks: 'passing',
     })),
   );

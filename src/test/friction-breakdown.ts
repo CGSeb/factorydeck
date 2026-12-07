@@ -182,6 +182,7 @@ async function seedGitHost(db: Database): Promise<void> {
   });
   await db.insert(gitHostIssue).values({
     remote: testRemote(APP),
+    ref: '7',
     number: 7,
     title: 'Fix the login',
     state: 'open',

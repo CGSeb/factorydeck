@@ -65,6 +65,25 @@ async function pages(): Promise<Record<string, unknown[]>> {
   );
 }
 
+interface PageRow {
+  number: number;
+  closes?: number[];
+}
+
+function withReferences(
+  before: Record<string, unknown[]>,
+): Record<string, unknown[]> {
+  const rows = (name: string) => (before[name] ?? []) as PageRow[];
+  return {
+    ...before,
+    issues: rows('issues').map((row) => ({ ...row, ref: String(row.number) })),
+    requests: rows('requests').map((row) => ({
+      ...row,
+      closes: (row.closes ?? []).map(String),
+    })),
+  };
+}
+
 function settings(root: string, syncedFrom: string, read: boolean): string {
   return `('${root}', 'github', 'example-org/${root.split('/').at(-1) ?? ''}', '${syncedFrom}', null, null, '{"ready":"agent:ready"}', true, 'bug', ${String(read)}, ${String(read)}, ${String(read)}, ${String(read)})`;
 }
@@ -141,7 +160,7 @@ describe('the git host by remote migration', () => {
 
     await migrated(MIGRATIONS);
 
-    expect(await pages()).toEqual(before);
+    expect(await pages()).toEqual(withReferences(before));
     expect(
       await query(
         `select remote, synced_from, history_read, fix_read, state_events_read, body_closes_read from git_host_project order by remote`,

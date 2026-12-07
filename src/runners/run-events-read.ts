@@ -1,3 +1,4 @@
+import { isNumberReference } from '../issues/reference-sql.ts';
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobEvent, jobRun } from '../db/schema.ts';
@@ -15,7 +16,7 @@ export async function runEvents(
   const [found] = await db
     .select({ id: job.id })
     .from(job)
-    .where(eq(job.id, jobId));
+    .where(and(eq(job.id, jobId), isNumberReference(job.issueRef)));
   if (found === undefined) return { status: 'no-job' };
   if (runId === undefined) return { status: 'no-run' };
   const [run] = await db

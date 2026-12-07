@@ -2,6 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { numbered } from '../issues/numbered.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { MERGED_STAGES } from '../stats/autonomy.ts';
 import {
   type DefaultRemovals,
@@ -45,7 +47,7 @@ export interface StoredRequest {
   state: string;
   mergedAt: Date | null;
   updatedAt: Date;
-  closes: readonly number[];
+  closes: readonly string[];
   report: SerenityReport | null;
   reports: readonly SerenityReport[];
 }
@@ -130,18 +132,22 @@ export function flowLabelRemovals(
   settings: FlowLabelSettings,
 ): FlowLabelRemoval[] {
   const flow = flowLabels(settings);
-  const closing = new Map<number, OutcomeRequest[]>();
+  const closing = new Map<string, OutcomeRequest[]>();
   for (const request of requests) {
     const outcome = outcomeRequestOf(request);
-    for (const number of request.closes) {
-      closing.set(number, [...(closing.get(number) ?? []), outcome]);
+    for (const ref of request.closes) {
+      closing.set(ref, [...(closing.get(ref) ?? []), outcome]);
     }
   }
   return issues
     .flatMap(
       (issue) =>
-        candidateOf(issue, closing.get(issue.number) ?? [], settings, flow) ??
-        [],
+        candidateOf(
+          issue,
+          closing.get(referenceOf(issue.number)) ?? [],
+          settings,
+          flow,
+        ) ?? [],
     )
     .sort((a, b) => b.mergedAt - a.mergedAt || b.number - a.number)
     .slice(0, MAX_CLEANED_ISSUES)
@@ -184,7 +190,7 @@ async function storedRemovals(
         ),
       ),
   ]);
-  return flowLabelRemovals(issues, requests, settings);
+  return flowLabelRemovals(numbered(issues), requests, settings);
 }
 
 async function dropLabels(
@@ -197,7 +203,7 @@ async function dropLabels(
     if (!(await stillCollected(tx, target))) return false;
     const where = and(
       eq(gitHostIssue.remote, target.remote),
-      eq(gitHostIssue.number, number),
+      eq(gitHostIssue.ref, referenceOf(number)),
     );
     const [row] = await tx
       .select({ labels: gitHostIssue.labels })

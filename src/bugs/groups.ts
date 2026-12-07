@@ -10,6 +10,7 @@ import {
   outcomeRequest,
 } from '../git-host/outcome-request.ts';
 import { type IssueRow, outcomeOf } from '../git-host/query.ts';
+import { compareReferences, referenceOf } from '../issues/reference.ts';
 import type { IssueOutcome, IssueStage } from '../git-host/types.ts';
 import { emptyCounts } from '../overview/tokens.ts';
 import type { TokenCounts } from '../overview/types.ts';
@@ -160,7 +161,7 @@ function placeBug(
   const closing = sources.requests.filter(
     (request) =>
       request.project === issue.project &&
-      request.closes.includes(issue.number) &&
+      request.closes.includes(issue.ref) &&
       versionOfRequest(versions, request) === current.number,
   );
   const outcome = outcomeOf(issue, closing, project);
@@ -202,8 +203,10 @@ function latestFirst(a: number | null, b: number | null): number {
 
 function ties(left: Placed, right: Placed): number {
   return (
-    right.row.number - left.row.number ||
-    left.row.project.localeCompare(right.row.project)
+    compareReferences(
+      referenceOf(right.row.number),
+      referenceOf(left.row.number),
+    ) || left.row.project.localeCompare(right.row.project)
   );
 }
 

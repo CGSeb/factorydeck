@@ -28,9 +28,9 @@ beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   await seedMilestoneIssues(db);
   await update(APP, 3, { state: 'closed', closedAt: new Date() });
-  await update(APP, 2, { blockedBy: [77, 4, 3, 1] });
-  await update(APP, 6, { blockedBy: [2] });
-  await update(LIB, 1, { blockedBy: [2] });
+  await update(APP, 2, { blockedBy: ['77', '4', '3', '1'] });
+  await update(APP, 6, { blockedBy: ['2'] });
+  await update(LIB, 1, { blockedBy: ['2'] });
 });
 
 async function update(

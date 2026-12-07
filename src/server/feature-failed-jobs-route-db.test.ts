@@ -43,7 +43,7 @@ async function addJob(
     .insert(job)
     .values({
       projectId: await projectId(slug),
-      issueNumber,
+      issueRef: String(issueNumber),
       agent: 'claude-code',
       state: 'queued',
       createdAt: now,

@@ -19,6 +19,7 @@ const PROJECT: BugProject = {
 function issue(number: number, labels: string[]): IssueRow {
   return {
     project: PROJECT.project,
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: 'open',

@@ -46,7 +46,7 @@ async function addJob(
     .insert(job)
     .values({
       projectId: await projectId(slug),
-      issueNumber,
+      issueRef: String(issueNumber),
       agent: 'claude-code',
       state: 'queued',
       createdAt: now,
@@ -61,6 +61,7 @@ function closedBug(number: number) {
   const at = (days: number) => new Date(Date.now() - days * 86_400_000);
   return {
     remote: testRemote(LIB),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: 'closed',

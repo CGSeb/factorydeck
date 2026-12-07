@@ -130,7 +130,7 @@ describe('collect', () => {
     expect(request).toMatchObject({
       headBranch: 'feat/3',
       mergedAt: new Date(T1),
-      closes: [1],
+      closes: ['1'],
       checks: 'passing',
     });
     const other = await issueDetail(db, root, 2);

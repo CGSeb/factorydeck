@@ -31,6 +31,7 @@ function issue(
 ) {
   return {
     remote: testRemote(root),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: 'open',
@@ -141,7 +142,7 @@ export async function seedMilestoneIssues(db: Database): Promise<void> {
     createdAt: ago(3),
     mergedAt: ago(1),
     updatedAt: ago(1),
-    closes: [1],
+    closes: ['1'],
     checks: 'passing',
   });
 }

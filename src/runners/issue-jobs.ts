@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import {
   type SQL,
   and,
@@ -54,7 +55,7 @@ export async function issueJobLines(
     .where(
       and(
         eq(project.slug, key.project),
-        eq(job.issueNumber, key.number),
+        eq(job.issueRef, referenceOf(key.number)),
         ...windowFilters(window),
       ),
     )
@@ -84,7 +85,7 @@ export async function lookupIssueJobs(
     .select({
       id: job.id,
       project: project.slug,
-      number: job.issueNumber,
+      ref: job.issueRef,
       state: job.state,
       kind: job.kind,
       cancelRequestedAt: job.cancelRequestedAt,
@@ -94,8 +95,8 @@ export async function lookupIssueJobs(
     .where(
       and(
         inArray(job.state, [...OPEN_STATES]),
-        sql`(${project.slug}, ${job.issueNumber}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.number})`),
+        sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
+          keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
           sql`, `,
         )})`,
       ),
@@ -103,7 +104,7 @@ export async function lookupIssueJobs(
   const found = new Map<string, IssueJob>();
   for (const row of rows) {
     if (row.state !== 'queued' && row.state !== 'running') continue;
-    found.set(`${String(row.number)} ${row.project}`, {
+    found.set(`${row.ref} ${row.project}`, {
       id: row.id,
       state: row.state,
       cancelRequested: row.cancelRequestedAt !== null,
@@ -111,7 +112,7 @@ export async function lookupIssueJobs(
     });
   }
   return ({ project: slug, number }) =>
-    found.get(`${String(number)} ${slug}`) ?? null;
+    found.get(`${referenceOf(number)} ${slug}`) ?? null;
 }
 
 export function foundJob(
@@ -135,7 +136,7 @@ export async function lookupFailedJobs(
   const rows = await db
     .select({
       project: project.slug,
-      number: job.issueNumber,
+      ref: job.issueRef,
       failed: count(),
     })
     .from(job)
@@ -143,16 +144,16 @@ export async function lookupFailedJobs(
     .where(
       and(
         eq(job.state, 'failed'),
-        sql`(${project.slug}, ${job.issueNumber}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.number})`),
+        sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
+          keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
           sql`, `,
         )})`,
       ),
     )
-    .groupBy(project.slug, job.issueNumber);
+    .groupBy(project.slug, job.issueRef);
   const found = new Map(
-    rows.map((row) => [`${String(row.number)} ${row.project}`, row.failed]),
+    rows.map((row) => [`${row.ref} ${row.project}`, row.failed]),
   );
   return ({ project: slug, number }) =>
-    found.get(`${String(number)} ${slug}`) ?? 0;
+    found.get(`${referenceOf(number)} ${slug}`) ?? 0;
 }

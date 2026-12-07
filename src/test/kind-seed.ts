@@ -77,7 +77,7 @@ async function insertMerges(
       createdAt: new Date(createdAt),
       mergedAt: new Date(merge.at),
       updatedAt: new Date(merge.at),
-      closes: [number],
+      closes: [String(number)],
       checks: 'passing',
       report: reports.at(-1) ?? null,
       reports,
@@ -102,6 +102,7 @@ export async function seed(
   const closed = merges.at(-1)?.at ?? closedAt;
   await db.insert(gitHostIssue).values({
     remote: testRemote(project),
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state: closed === undefined ? 'open' : 'closed',

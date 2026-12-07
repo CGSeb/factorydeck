@@ -19,12 +19,12 @@ describe('a restarted runner', () => {
       })
       .returning({ id: project.id });
     const jobs = [
-      { issueNumber: 1 },
-      { issueNumber: 2, cancelRequestedBy: t.adaId },
-      { issueNumber: 3, cancelRequestedBy: bob },
-      { issueNumber: 4, cancelReason: "The project's remote changed" },
-      { issueNumber: 5 },
-      { issueNumber: 6 },
+      { issueRef: '1' },
+      { issueRef: '2', cancelRequestedBy: t.adaId },
+      { issueRef: '3', cancelRequestedBy: bob },
+      { issueRef: '4', cancelReason: "The project's remote changed" },
+      { issueRef: '5' },
+      { issueRef: '6' },
     ];
     const rows = await t.h.db
       .insert(job)
@@ -42,9 +42,9 @@ describe('a restarted runner', () => {
           ...extra,
         })),
       )
-      .returning({ id: job.id, issueNumber: job.issueNumber });
+      .returning({ id: job.id, issueRef: job.issueRef });
     const jobId = (issue: number) =>
-      rows.find((row) => row.issueNumber === issue)?.id ?? 0;
+      rows.find((row) => row.issueRef === String(issue))?.id ?? 0;
     const run = (issue: number, extra = {}) => ({
       jobId: jobId(issue),
       attempt: 1,
@@ -89,7 +89,7 @@ describe('a restarted runner', () => {
     ]);
     const jobs = await t.h.db
       .select({
-        issue: job.issueNumber,
+        issue: job.issueRef,
         state: job.state,
         finishedAt: job.finishedAt,
         failure: job.failure,
@@ -98,30 +98,30 @@ describe('a restarted runner', () => {
       })
       .from(job)
       .innerJoin(jobRun, eq(jobRun.jobId, job.id))
-      .orderBy(job.issueNumber);
+      .orderBy(job.issueRef);
     const ended = { finishedAt: now, endedAt: now, outcome: 'lost' };
     expect(jobs).toEqual([
       {
-        issue: 1,
+        issue: '1',
         state: 'failed',
         failure: 'Runner laptop was restarted',
         ...ended,
       },
-      { issue: 2, state: 'cancelled', failure: 'Cancelled by Ada', ...ended },
+      { issue: '2', state: 'cancelled', failure: 'Cancelled by Ada', ...ended },
       {
-        issue: 3,
+        issue: '3',
         state: 'cancelled',
         failure: 'Cancelled by a removed account',
         ...ended,
       },
       {
-        issue: 4,
+        issue: '4',
         state: 'cancelled',
         failure: "The project's remote changed",
         ...ended,
       },
       {
-        issue: 5,
+        issue: '5',
         state: 'running',
         failure: null,
         finishedAt: null,
@@ -129,7 +129,7 @@ describe('a restarted runner', () => {
         outcome: null,
       },
       {
-        issue: 6,
+        issue: '6',
         state: 'running',
         failure: null,
         finishedAt: null,

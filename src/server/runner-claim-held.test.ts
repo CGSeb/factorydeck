@@ -32,6 +32,7 @@ async function issue(
 ): Promise<void> {
   await t.h.db.insert(gitHostIssue).values({
     remote: SHOP,
+    ref: String(number),
     number,
     title: `Issue ${String(number)}`,
     state,
@@ -39,7 +40,7 @@ async function issue(
     url: `https://${SHOP}/issues/${String(number)}`,
     createdAt: START,
     updatedAt: START,
-    blockedBy,
+    blockedBy: blockedBy.map(String),
   });
 }
 
@@ -65,7 +66,7 @@ async function mergedRequest(number: number, closes: number[]): Promise<void> {
     createdAt: START,
     mergedAt: START,
     updatedAt: START,
-    closes,
+    closes: closes.map(String),
     checks: 'passing',
   });
 }
@@ -134,7 +135,7 @@ describe('a claim and the issues a job waits on', () => {
     await issue(1);
     await issue(2);
     await t.addJob({ issueNumber: 2 });
-    await setIssue(2, { blockedBy: [1] });
+    await setIssue(2, { blockedBy: ['1'] });
     expect(await claimed(token, instance)).toBeUndefined();
   });
 

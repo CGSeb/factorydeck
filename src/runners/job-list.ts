@@ -1,4 +1,5 @@
-import { count, eq, min } from 'drizzle-orm';
+import { isNumberReference } from '../issues/reference-sql.ts';
+import { and, count, eq, min } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, project } from '../db/schema.ts';
 import {
@@ -24,7 +25,7 @@ async function counts(
     .select({ state: job.state, jobs: count(), oldest: min(job.queuedAt) })
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
-    .where(projectFilter(slug))
+    .where(and(isNumberReference(job.issueRef), projectFilter(slug)))
     .groupBy(job.state);
   const of = (state: string): number =>
     rows.find((row) => row.state === state)?.jobs ?? 0;
