@@ -143,3 +143,25 @@ export function BuildMessage({
     </Tag>
   );
 }
+
+export function BuildCell({
+  issue,
+  job,
+  action,
+  waiting = null,
+  builds,
+}: Omit<BuildControlProps, 'variant'>): ReactElement {
+  return (
+    <td className="fd-build-cell">
+      <BuildControl
+        issue={issue}
+        job={job}
+        action={action}
+        waiting={waiting}
+        builds={builds}
+        variant="card"
+      />
+      <BuildMessage issue={issue} builds={builds} variant="card" />
+    </td>
+  );
+}

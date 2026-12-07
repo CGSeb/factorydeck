@@ -78,3 +78,12 @@ a.fd-build:hover {
 .fd-build-message[data-variant='card'] {
   flex-basis: 100%;
 }
+
+.fd-build-cell {
+  min-width: 8.5em;
+}
+
+.fd-build-cell .fd-build-message {
+  max-width: 18em;
+  margin-top: var(--fd-space-1);
+}

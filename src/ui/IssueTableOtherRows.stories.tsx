@@ -38,12 +38,14 @@ export const WithNoWorkItem: Story = {
       '',
       expect.stringMatching(/^900\.0K/),
       '',
+      '',
     ]);
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
       '',
       '26',
       '',
       expect.stringMatching(/^27\.6M/),
+      '',
       '',
     ]);
   },
@@ -61,6 +63,7 @@ export const TotalOnly: Story = {
       '24',
       '',
       expect.stringMatching(/^26\.7M/),
+      '',
       '',
     ]);
   },

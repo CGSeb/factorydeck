@@ -1,9 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { type Mock, expect, fn, userEvent, within } from 'storybook/test';
+import type { BuildIssue } from './build-api.ts';
 import { BUGS_NOW, bugList, bugRow, bugsLoaderOf } from './bug-fixtures.ts';
+import type { LoadBugs } from './bugs-api.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { bugsAt } from './bugs-story.ts';
-import { CANCELLING_JOB, FIXING_JOB, QUEUED_JOB } from './build-fixtures.ts';
+import {
+  CANCELLING_JOB,
+  FIXING_JOB,
+  QUEUED_JOB,
+  queuedAnswer,
+} from './build-fixtures.ts';
 
 const meta = {
   title: 'BugsPage/Jobs',
@@ -41,7 +48,7 @@ const jobBugs = bugList({
 });
 
 export const JobLinks: Story = {
-  name: 'Job links in the Stage cell',
+  name: 'Job links in the Job column',
   args: { loadBugs: bugsLoaderOf(jobBugs) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -78,7 +85,56 @@ export const JobLinks: Story = {
       });
       await expect(badge).toHaveAttribute('href', href);
       await expect(badge).toHaveAttribute('data-tone', tone);
-      await expect(badge.previousElementSibling).toHaveTextContent(/\S/);
+      await expect(badge.closest('td')).toHaveClass('fd-build-cell');
     }
+  },
+};
+
+function queueing(): { loadBugs: LoadBugs; buildIssue: Mock<BuildIssue> } {
+  const queued = new Set<number>();
+  return {
+    loadBugs: (filters) =>
+      bugsLoaderOf(
+        bugList({
+          ...jobBugs.groups,
+          open: jobBugs.groups.open.map((row) => {
+            const answer = queuedAnswer(row);
+            return queued.has(row.number) && answer.status === 'queued'
+              ? { ...row, job: answer.job }
+              : row;
+          }),
+        }),
+      )(filters),
+    buildIssue: fn<BuildIssue>((key) => {
+      queued.add(key.number);
+      return Promise.resolve(queuedAnswer(key));
+    }),
+  };
+}
+
+export const FixOnReadyBug: Story = {
+  name: 'Fix on a Ready bug',
+  args: queueing(),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('columnheader', { name: 'Job' });
+    const ready = rowOf(canvasElement, 'Totals ignore refunds (#81)');
+    await userEvent.click(
+      within(ready).getByRole('button', { name: 'Fix bug #81' }),
+    );
+    await expect(args.buildIssue).toHaveBeenCalledWith({
+      project: jobBugs.groups.open[0]?.project,
+      number: 81,
+    });
+    await expect(
+      await within(ready).findByRole('link', {
+        name: 'Queued job of issue #81',
+      }),
+    ).toHaveAttribute('href', '/jobs/181');
+    await expect(
+      within(
+        rowOf(canvasElement, 'Export stalls on large files (#83)'),
+      ).queryByRole('button'),
+    ).toBeNull();
   },
 };

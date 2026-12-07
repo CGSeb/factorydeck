@@ -84,6 +84,7 @@ export const GroupedWithTotal: Story = {
       '86',
       expect.stringMatching(/^4\.2MCost ~\$8\.40/),
       expect.stringMatching(EARLIER_DAY),
+      '',
     ]);
     await expect(canvas.getByRole('cell', { name: '86' })).toHaveAttribute(
       'data-tone',
@@ -98,6 +99,7 @@ export const GroupedWithTotal: Story = {
         '—',
         expect.stringMatching(/^1\.9M/),
         expect.stringMatching(EARLIER_DAY),
+        '',
       ],
     );
     await expect(cellsOf(canvasElement, 'No work item')).toEqual([
@@ -106,12 +108,14 @@ export const GroupedWithTotal: Story = {
       '',
       expect.stringMatching(/^900\.0K/),
       '',
+      '',
     ]);
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
       '',
       '26',
       '',
       expect.stringMatching(/^27\.6M/),
+      '',
       '',
     ]);
   },
@@ -135,6 +139,7 @@ export const OneProject: Story = {
       '86',
       expect.stringMatching(/^4\.2M/),
       expect.stringMatching(EARLIER_DAY),
+      '',
     ]);
   },
 };

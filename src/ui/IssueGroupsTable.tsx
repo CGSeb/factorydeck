@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
+import { BuildCell } from './BuildControl.tsx';
 import { AssigneeList } from './components/AssigneeList.tsx';
 import {
   DataTable,
@@ -31,9 +32,11 @@ import {
 } from './format.ts';
 import { useGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
+import { actionWaiting, issueAction } from './issue-build.ts';
 import { IssueRowBadges } from './IssueRowBadges.tsx';
 import { IssueTableOtherRows } from './IssueTableOtherRows.tsx';
 import type { SkillFilters } from './skills-api.ts';
+import { type Builds, NO_BUILDS } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import './features-page.css';
 
@@ -127,6 +130,7 @@ function IssueTableHead({
           Tokens
         </th>
         <th scope="col">Last activity</th>
+        <th scope="col">Job</th>
       </tr>
     </thead>
   );
@@ -152,18 +156,39 @@ function LastActivityCell({
   );
 }
 
+function IssueBuildCell({
+  row,
+  builds,
+}: {
+  row: FeatureRow;
+  builds: Builds;
+}): ReactElement {
+  const stage = row.outcome?.stage;
+  return (
+    <BuildCell
+      issue={{ project: row.project, number: row.number }}
+      job={row.job}
+      action={issueAction(row, stage)}
+      waiting={actionWaiting(row, stage)}
+      builds={builds}
+    />
+  );
+}
+
 function IssueRow({
   row,
   filters,
   roleColors,
   projectColor,
   now,
+  builds,
 }: {
   row: FeatureRow;
   filters: SkillFilters;
   roleColors: Map<string, string>;
   projectColor: string | undefined;
   now: Date;
+  builds: Builds;
 }): ReactElement {
   const rounds = row.outcome?.report?.rounds ?? null;
   return (
@@ -204,6 +229,7 @@ function IssueRow({
         <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
       </td>
       <LastActivityCell at={row.allTime.lastAt} now={now} />
+      <IssueBuildCell row={row} builds={builds} />
     </tr>
   );
 }
@@ -216,6 +242,7 @@ export interface IssueGroupsTableProps {
   kind?: IssueKind | null;
   milestone?: string | null;
   now?: Date;
+  builds?: Builds;
 }
 
 export function IssueGroupsTable({
@@ -226,12 +253,13 @@ export function IssueGroupsTable({
   kind = null,
   milestone = null,
   now: fixedNow,
+  builds = NO_BUILDS,
 }: IssueGroupsTableProps): ReactElement {
   const now = useNow(fixedNow);
   const showProject = filters.project === undefined;
   const projects = projectColors(list.projects.map(({ project }) => project));
   const roleColors = rowRoleColors(list.rows);
-  const columns = showProject ? 8 : 7;
+  const columns = showProject ? 9 : 8;
   const foldOf = useGroupFolds(ISSUE_GROUP_FOLDS, stage);
   return (
     <DataTable label="Issues">
@@ -256,6 +284,7 @@ export function IssueGroupsTable({
                     filters={filters}
                     roleColors={roleColors}
                     now={now}
+                    builds={builds}
                     projectColor={
                       showProject
                         ? (projects.get(row.project) ?? 'var(--fd-muted)')

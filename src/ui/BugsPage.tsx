@@ -5,6 +5,7 @@ import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
+import type { BuildIssue } from './build-api.ts';
 import type { LoadBugs } from './bugs-api.ts';
 import { BugsTable, type ListView } from './BugsTable.tsx';
 import {
@@ -24,20 +25,24 @@ import {
 import { useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useRefreshing, useSkillFilters } from './skills-api.ts';
+import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import './features-page.css';
 
 export interface BugsPageProps {
   loadBugs: LoadBugs;
+  buildIssue?: BuildIssue | undefined;
   now?: Date;
 }
 
 function BugsList({
   list,
   view,
+  builds,
 }: {
   list: BugList;
   view: ListView;
+  builds: Builds;
 }): ReactElement {
   const groups = BUG_GROUPS.filter(
     (group) =>
@@ -51,17 +56,19 @@ function BugsList({
       </StatusLine>
     );
   }
-  return <BugsTable list={list} groups={groups} view={view} />;
+  return <BugsTable list={list} groups={groups} view={view} builds={builds} />;
 }
 
 function BugsBody({
   list,
   view,
   onStage,
+  builds,
 }: {
   list: BugList;
   view: ListView;
   onStage: (stage: BugGroup | null) => void;
+  builds: Builds;
 }): ReactElement {
   if (!list.bugTickets) return <StatusLine>{NO_BUG_TICKETS_TEXT}</StatusLine>;
   return (
@@ -72,7 +79,7 @@ function BugsBody({
         value={view.stage}
         onChange={onStage}
       />
-      <BugsList list={list} view={view} />
+      <BugsList list={list} view={view} builds={builds} />
     </>
   );
 }
@@ -106,6 +113,7 @@ function useShownRows(
 
 export function BugsPage({
   loadBugs,
+  buildIssue,
   now: fixedNow,
 }: BugsPageProps): ReactElement {
   const [filters, setFilters] = useSkillFilters([BUG_STAGE_PARAM]);
@@ -113,10 +121,16 @@ export function BugsPage({
   const stage = bugStageOf(params);
   const now = useNow(fixedNow);
   const scope = JSON.stringify(filters);
-  const response = useRefreshing(scope, () => loadBugs(filters), 'bugs');
+  const [version, reload] = useReload();
+  const response = useRefreshing(
+    JSON.stringify({ ...filters, version }),
+    () => loadBugs(filters),
+    'bugs',
+  );
   const [shown, onMore] = useShownRows(scope, response);
   const foldOf = useGroupFolds(BUG_GROUP_FOLDS, stage);
   const list = response?.status === 'ok' ? response.list : undefined;
+  const builds = useBuilds(buildIssue, list, reload);
   return (
     <div className="fd-features">
       <PageHeader
@@ -144,6 +158,7 @@ export function BugsPage({
         <BugsBody
           list={list}
           view={{ filters, stage, now, shown, onMore, foldOf }}
+          builds={builds}
           onStage={(next) => {
             setParams((current) => withBugStage(current, next));
           }}

@@ -29,6 +29,7 @@ function UsageCells({
         />
       </td>
       <td />
+      <td />
     </>
   );
 }

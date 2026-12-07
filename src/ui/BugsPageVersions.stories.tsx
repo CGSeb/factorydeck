@@ -43,7 +43,7 @@ export const ReopenedOpen: Story = {
     await expect(row.getByText('Version 2')).toHaveClass('fd-visually-hidden');
     await expect(row.getByText('Open for 5 h 00 min')).toBeVisible();
     await expect(row.getAllByText('—')).toHaveLength(2);
-    await expect(row.getAllByRole('cell').at(-1)).toHaveTextContent(/^0/);
+    await expect(row.getAllByRole('cell').at(-2)).toHaveTextContent(/^0/);
     await expect(canvas.getByText('3 open · 0 fixed')).toBeVisible();
   },
 };
