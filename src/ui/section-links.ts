@@ -9,6 +9,7 @@ const FEATURES_PATH = '/features';
 const JOBS_PATH = '/jobs';
 const TEAM_PATH = '/team';
 const PROJECTS_PATH = '/projects';
+const TRACKERS_PATH = '/trackers';
 
 const SECTIONS: readonly { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: 'Overview', icon: 'overview' },
@@ -86,12 +87,29 @@ export function projectsLink(
   };
 }
 
+export function trackersLink(
+  pathname: string,
+  project: string | undefined,
+): SidebarLink {
+  return {
+    label: 'Issue trackers',
+    icon: 'ticket',
+    href: withProject(TRACKERS_PATH, project),
+    current: matchPath({ path: TRACKERS_PATH, end: false }, pathname) !== null,
+    badge: undefined,
+  };
+}
+
 export function managerLinks(
   manager: boolean,
   pathname: string,
   project: string | undefined,
 ): SidebarLink[] {
   return manager
-    ? [teamLink(pathname, project), projectsLink(pathname, project)]
+    ? [
+        teamLink(pathname, project),
+        projectsLink(pathname, project),
+        trackersLink(pathname, project),
+      ]
     : [];
 }

@@ -131,12 +131,13 @@ export const ManagerSeesTheProjectsLink: Story = {
     const canvas = within(canvasElement);
     const link = await canvas.findByRole('link', { name: 'Projects' });
     await expect(link).toHaveAttribute('href', '/projects');
-    await expect(linkNames(canvasElement).slice(-5)).toEqual([
+    await expect(linkNames(canvasElement).slice(-6)).toEqual([
       'Sessions',
       'Jobs',
       'Runners',
       'Team',
       'Projects',
+      'Issue trackers',
     ]);
   },
 };
@@ -267,17 +268,18 @@ export const JobsLinkForADev: Story = {
 };
 
 export const JobsLinkForAManager: Story = {
-  name: 'Manager: Sessions, Jobs, Runners, Team, Projects',
+  name: 'Manager: Sessions, Jobs, Runners, Team, Projects, Issue trackers',
   args: { loadMe: meAs('manager') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: 'Projects' });
-    await expect(linkNames(canvasElement).slice(-5)).toEqual([
+    await expect(linkNames(canvasElement).slice(-6)).toEqual([
       'Sessions',
       'Jobs',
       'Runners',
       'Team',
       'Projects',
+      'Issue trackers',
     ]);
   },
 };

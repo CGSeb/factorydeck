@@ -65,6 +65,7 @@ export const EveryIcon: Story = {
       'chevron',
       'menu',
       'close',
+      'ticket',
       'project',
       'monitor',
       'sun',

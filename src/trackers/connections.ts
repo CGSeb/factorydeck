@@ -7,6 +7,7 @@ import {
   type TrackerConnection,
   type TrackerKind,
 } from './connection-types.ts';
+import { byConnectionName } from './connection-order.ts';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -51,13 +52,6 @@ function kindOf(value: string): TrackerKind {
   const kind = TRACKER_KINDS.find((known) => known === value);
   if (kind === undefined) throw new Error(`Unknown tracker kind ${value}`);
   return kind;
-}
-
-function byName(left: TrackerConnection, right: TrackerConnection): number {
-  const leftName = left.name.toLowerCase();
-  const rightName = right.name.toLowerCase();
-  if (leftName !== rightName) return leftName < rightName ? -1 : 1;
-  return left.id - right.id;
 }
 
 async function rows(
@@ -179,7 +173,7 @@ export function trackerConnectionStore(
   now: () => Date = () => new Date(),
 ): TrackerConnectionStore {
   return {
-    list: async () => (await rows(db)).map(shown).sort(byName),
+    list: async () => (await rows(db)).map(shown).sort(byConnectionName),
     find: (id) => one(db, id),
     nameTaken: async (name, except) => {
       const sameName = sql`lower(${trackerConnection.name}) = lower(${name})`;

@@ -90,6 +90,7 @@ import {
   projectSaver,
   projectsLoader,
 } from './projects-api.ts';
+import { trackerAdder, trackersLoader } from './trackers-api.ts';
 import { activeChanger } from './account-status-api.ts';
 import { roleRulesLoader, roleRulesSaver } from './role-rules-api.ts';
 import {
@@ -147,6 +148,8 @@ const loadProjects = projectsLoader(gate.fetch);
 const addProject = projectAdder(gate.fetch);
 const saveProject = projectSaver(gate.fetch);
 const removeProject = projectRemover(gate.fetch);
+const loadTrackers = trackersLoader(gate.fetch);
+const addTracker = trackerAdder(gate.fetch);
 const loadRoleRules = roleRulesLoader(gate.fetch);
 const saveRoleRules = roleRulesSaver(gate.fetch);
 const loadWorkItemRules = workItemRulesLoader(gate.fetch);
@@ -234,6 +237,8 @@ if (root) {
       addProject={addProject}
       saveProject={saveProject}
       removeProject={removeProject}
+      loadTrackers={loadTrackers}
+      addTracker={addTracker}
       loadRoleRules={loadRoleRules}
       saveRoleRules={saveRoleRules}
       loadWorkItemRules={loadWorkItemRules}

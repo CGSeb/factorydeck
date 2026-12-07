@@ -11,6 +11,7 @@ import type { WorkItemIssue } from '../git-host/types.ts';
 import { CLI_CONNECTIONS_TITLE } from './cli-connections-view.ts';
 import { JOBS_TITLE } from './jobs-view.ts';
 import { RUNNERS_TITLE } from './runners-view.ts';
+import { TRACKERS_TITLE } from './trackers-view.ts';
 
 export const APP_TITLE = 'FactoryDeck';
 
@@ -50,6 +51,7 @@ const PAGE_NAMES: readonly (readonly [string, (params: Params) => string])[] = [
   ['/team', () => 'Team'],
   ['/projects', () => 'Projects'],
   ['/projects/:slug', (params) => decoded(params['slug'])],
+  ['/trackers', () => TRACKERS_TITLE],
   ['/account/cli', () => CLI_CONNECTIONS_TITLE],
 ];
 

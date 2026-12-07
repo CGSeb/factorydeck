@@ -25,6 +25,7 @@ export const LIST_PAGES: readonly string[] = [
   '/runners',
   '/team',
   '/projects',
+  '/trackers',
   '/account/cli',
 ];
 

@@ -73,11 +73,10 @@ import type {
 import { statsRoute } from './StatsLayout.tsx';
 import { MOVED_PAGES } from './moved-pages.ts';
 
-import { type TeamSources, teamRoute } from './TeamPage.tsx';
-import { type ProjectsSources, projectsRoute } from './projects-route.ts';
+import { type AdminSources, adminRoutes } from './admin-routes.ts';
 
 export interface AppProps
-  extends CliRouteSources, CliConnectionsSources, TeamSources, ProjectsSources {
+  extends CliRouteSources, CliConnectionsSources, AdminSources {
   loadOverview: LoadOverview;
   loadSessions: LoadSessions;
   loadSession: LoadSession;
@@ -296,8 +295,7 @@ function DashboardRoutes(props: AppProps & SignedInProps): ReactElement {
         {jobsRoute(props)}
         {jobRoute(props)}
         {runnersRoute(props)}
-        {teamRoute(props)}
-        {projectsRoute(props)}
+        {adminRoutes(props)}
         {cliConnectionsRoute(props)}
       </Route>
       {cliRoute(props)}

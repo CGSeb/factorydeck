@@ -18,6 +18,7 @@ describe('the tab title of a path', () => {
     ['/runners', 'Runners'],
     ['/team', 'Team'],
     ['/projects', 'Projects'],
+    ['/trackers', 'Issue trackers'],
     ['/account/cli', 'CLI connections'],
     ['/stats', 'Stats'],
     ['/stats/skills', 'Stats: Skills'],
