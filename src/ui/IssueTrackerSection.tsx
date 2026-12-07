@@ -30,6 +30,7 @@ import {
   factoryValues,
   gitHostTickets,
   missingIn,
+  missingWarning,
   optionsFailed,
   stateLines,
   switchQuestion,
@@ -100,6 +101,7 @@ function FactoryBlock({
   team: string;
   options: OptionsLoad | undefined;
 }): ReactElement {
+  const missing = missingWarning(lines, team);
   return (
     <>
       <dl className="fd-summary-list fd-tracker-lines">
@@ -123,6 +125,7 @@ function FactoryBlock({
       {options?.status === 'failed' && (
         <p className="fd-tracker-warning">{optionsFailed(options.message)}</p>
       )}
+      {missing !== undefined && <p className="fd-tracker-warning">{missing}</p>}
     </>
   );
 }
@@ -174,7 +177,7 @@ function TrackerContent({
   const states =
     state.options?.status === 'ok' ? state.options.states : undefined;
   const lines = factory === null ? [] : stateLines(factory, states);
-  const warnings = trackerWarnings(tracker, lines);
+  const warnings = trackerWarnings(tracker);
   const connection = connectionLine(tracker);
   return (
     <div className="fd-tracker-section">

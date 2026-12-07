@@ -238,6 +238,11 @@ export const RefreshFailsAfterSuccess: Story = {
 
 const heldOptions = storyGate();
 
+function elementsBefore(root: HTMLElement, element: Element): Element[] {
+  const all = [...root.querySelectorAll('*')];
+  return all.slice(0, all.indexOf(element));
+}
+
 export const MarksArrive: Story = {
   name: 'Missing marks arrive at the end of the same lines, and the options are read once',
   args: {
@@ -266,6 +271,7 @@ export const MarksArrive: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const review = await canvas.findByText('Review → Reviewing');
+    const before = elementsBefore(canvasElement, review);
     await expect(canvas.queryByText(/Missing in/)).toBeNull();
     heldOptions.open();
     await expect(await canvas.findByText(/Missing in ENG/)).toBeVisible();
@@ -273,6 +279,14 @@ export const MarksArrive: Story = {
     await expect(review).toHaveTextContent(
       'Review → Reviewing · Missing in ENG',
     );
+    await expect(elementsBefore(canvasElement, review)).toEqual(before);
+    const warning = canvas.getByText(
+      'Add these statuses to the Linear team ENG, or change docs/agents/factory.yml.',
+    );
+    await expect(
+      review.compareDocumentPosition(warning) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     await afterRefreshes([args.loadProjectTracker], 3);
     await expect(args.loadTrackerOptions).toHaveBeenCalledTimes(1);
   },

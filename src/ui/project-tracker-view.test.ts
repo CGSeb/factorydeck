@@ -7,6 +7,7 @@ import {
 import {
   connectionLine,
   gitHostTickets,
+  missingWarning,
   optionsKey,
   stateLines,
   switchQuestion,
@@ -37,15 +38,13 @@ describe('the git host as tracker', () => {
   });
 
   it('warns only when factory.yml sets the kind to linear', () => {
-    expect(trackerWarnings(gitHostTracker(), [])).toEqual([]);
+    expect(trackerWarnings(gitHostTracker())).toEqual([]);
     expect(
-      trackerWarnings(gitHostTracker({ ...linearFactory, kind: 'linear' }), []),
+      trackerWarnings(gitHostTracker({ ...linearFactory, kind: 'linear' })),
     ).toEqual([
       "docs/agents/factory.yml sets tracker.kind to linear, but this project reads its git host's issues.",
     ]);
-    expect(trackerWarnings({ ...gitHostTracker(), factory: null }, [])).toEqual(
-      [],
-    );
+    expect(trackerWarnings({ ...gitHostTracker(), factory: null })).toEqual([]);
   });
 });
 
@@ -81,7 +80,7 @@ describe('a Linear tracker', () => {
         label: 'factory',
       },
     });
-    expect(trackerWarnings(tracker, [])).toEqual([
+    expect(trackerWarnings(tracker)).toEqual([
       'docs/agents/factory.yml does not set tracker.kind to linear.',
       'docs/agents/factory.yml sets tracker.team to OPS, not ENG.',
       'docs/agents/factory.yml sets tracker.project to Mobile, not Web app.',
@@ -93,7 +92,7 @@ describe('a Linear tracker', () => {
     const tracker = linearTracker({
       factory: { ...linearFactory, project: 'Mobile', label: 'factory' },
     });
-    expect(trackerWarnings(tracker, [])).toEqual([
+    expect(trackerWarnings(tracker)).toEqual([
       'docs/agents/factory.yml sets tracker.project to Mobile, not any project.',
       'docs/agents/factory.yml sets tracker.label to factory, not any label.',
     ]);
@@ -110,7 +109,7 @@ describe('a Linear tracker', () => {
         label: 'web',
       },
     });
-    expect(trackerWarnings(tracker, [])).toEqual([]);
+    expect(trackerWarnings(tracker)).toEqual([]);
   });
 
   it('compares project and label names exactly', () => {
@@ -119,7 +118,7 @@ describe('a Linear tracker', () => {
       label: 'web',
       factory: { ...linearFactory, project: 'web app', label: 'Web' },
     });
-    expect(trackerWarnings(tracker, [])).toHaveLength(2);
+    expect(trackerWarnings(tracker)).toHaveLength(2);
   });
 });
 
@@ -175,18 +174,19 @@ describe('the flow state lines', () => {
     expect(stateLines(linearFactory, everyStatus)).toHaveLength(5);
   });
 
-  it('joins the missing statuses warning after the others', () => {
+  it('keeps the missing statuses warning out of the warnings at the top', () => {
     const tracker = linearTracker({
       factory: { ...linearFactory, kind: null },
     });
-    const lines = stateLines(linearFactory, []);
-    expect(trackerWarnings(tracker, lines)).toEqual([
+    expect(trackerWarnings(tracker)).toEqual([
       'docs/agents/factory.yml does not set tracker.kind to linear.',
-      'Add these statuses to the Linear team ENG, or change docs/agents/factory.yml.',
     ]);
+    expect(missingWarning(stateLines(linearFactory, []), 'ENG')).toBe(
+      'Add these statuses to the Linear team ENG, or change docs/agents/factory.yml.',
+    );
     expect(
-      trackerWarnings(linearTracker(), stateLines(linearFactory, everyStatus)),
-    ).toEqual([]);
+      missingWarning(stateLines(linearFactory, everyStatus), 'ENG'),
+    ).toBeUndefined();
   });
 });
 

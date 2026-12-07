@@ -179,20 +179,20 @@ function linkedWarnings(
   ];
 }
 
-export function trackerWarnings(
-  tracker: ProjectTracker,
-  lines: readonly StateLine[],
-): string[] {
+export function trackerWarnings(tracker: ProjectTracker): string[] {
   const { factory } = tracker;
   if (factory === null) return [];
   if (tracker.connection === null) {
     return factory.kind === 'linear' ? [FACTORY_LINEAR_ON_GIT_HOST] : [];
   }
-  const warnings = linkedWarnings(tracker, factory);
-  if (lines.some(({ missing }) => missing)) {
-    warnings.push(addStatuses(tracker.effectiveTeam ?? ''));
-  }
-  return warnings;
+  return linkedWarnings(tracker, factory);
+}
+
+export function missingWarning(
+  lines: readonly StateLine[],
+  team: string,
+): string | undefined {
+  return lines.some(({ missing }) => missing) ? addStatuses(team) : undefined;
 }
 
 export function optionsKey(id: number, tracker: ProjectTracker): string {

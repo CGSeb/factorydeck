@@ -28,9 +28,14 @@ export interface ProjectTrackerState {
 interface Held {
   tracker: ProjectTracker;
   saved: boolean;
+  since: number;
 }
 
-type Response = TrackerLoad & { refreshSeconds: number };
+type Response = TrackerLoad & { refreshSeconds: number; started: number };
+
+function staleFor(held: Held | undefined, response: Response): boolean {
+  return held?.saved === true && response.started < held.since;
+}
 
 function failureOf(
   response: Response | undefined,
@@ -43,11 +48,14 @@ function failureOf(
 function useHeld(response: Response | undefined) {
   const [held, setHeld] = useState<Held>();
   useEffect(() => {
-    if (response?.status === 'ok') {
-      setHeld({ tracker: response.tracker, saved: false });
-    } else if (response !== undefined) {
-      setHeld((last) => last && { ...last, saved: false });
-    }
+    if (response === undefined) return;
+    setHeld((last) => {
+      if (staleFor(last, response)) return last;
+      if (response.status === 'ok') {
+        return { tracker: response.tracker, saved: false, since: 0 };
+      }
+      return last && { ...last, saved: false };
+    });
   }, [response]);
   return [held, setHeld] as const;
 }
@@ -79,6 +87,24 @@ function useOptions(
     : undefined;
 }
 
+function useTrackerResponse(
+  id: number,
+  { loadProjectTracker }: Pick<ProjectTrackerSources, 'loadProjectTracker'>,
+  refreshSeconds: number,
+) {
+  const saves = useRef(0);
+  const response = useRefreshing<Response>(
+    `tracker-${String(id)}-${String(refreshSeconds)}`,
+    async () => {
+      const started = saves.current;
+      const load = await loadProjectTracker(id);
+      return { ...load, refreshSeconds, started };
+    },
+    String(id),
+  );
+  return { saves, response };
+}
+
 export function useProjectTracker(
   project: { id: number; name: string },
   sources: ProjectTrackerSources,
@@ -86,11 +112,7 @@ export function useProjectTracker(
 ): ProjectTrackerState {
   const { id, name } = project;
   const heading = useRef<HTMLHeadingElement | null>(null);
-  const response = useRefreshing<Response>(
-    `tracker-${String(id)}-${String(refreshSeconds)}`,
-    async () => ({ ...(await sources.loadProjectTracker(id)), refreshSeconds }),
-    String(id),
-  );
+  const { saves, response } = useTrackerResponse(id, sources, refreshSeconds);
   const [held, setHeld] = useHeld(response);
   const [switching, setSwitching] = useState<SwitchState>();
   const [focusRequest, setFocusRequest] = useState(0);
@@ -120,16 +142,22 @@ export function useProjectTracker(
       setSwitching({ state: 'switching' });
       const outcome = await sources.switchToGitHost(id);
       if (outcome.status === 'saved') {
-        setHeld({ tracker: outcome.tracker, saved: true });
+        saves.current += 1;
+        setHeld({
+          tracker: outcome.tracker,
+          saved: true,
+          since: saves.current,
+        });
         setSwitching(undefined);
         setFocusRequest((previous) => previous + 1);
         return;
       }
-      setSwitching({
+      const failed: SwitchState = {
         state: 'failed',
         message:
           outcome.status === 'missing' ? noLongerThere(name) : outcome.message,
-      });
+      };
+      setSwitching((current) => (current === undefined ? undefined : failed));
     },
   };
 }
