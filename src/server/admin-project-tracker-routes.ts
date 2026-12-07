@@ -1,10 +1,6 @@
 import { type Context, Hono } from 'hono';
 import { isRecord } from '../team/token-check.ts';
-import {
-  decryptConnectionToken,
-  decryptProjectTrackerToken,
-  encryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { encryptProjectTrackerToken } from '../team/token-cipher.ts';
 import {
   KEY_UNREADABLE,
   NO_SECRET_KEY,
@@ -36,7 +32,9 @@ import type {
 import type { TrackerSource } from './admin-tracker-routes.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { trackerOptions } from './admin-project-tracker-options.ts';
 import { pathId } from './path-id.ts';
+import { keyOf } from './project-tracker-key.ts';
 
 type TrackerContext = TrackerSource & ApiContext;
 
@@ -78,23 +76,6 @@ async function saved(
   }
   if (result === 'jobs-running') return c.json(JOBS_RUNNING, 409);
   return answer(c, t, id);
-}
-
-function keyOf(
-  key: Buffer,
-  stored: StoredProjectTracker,
-  connection: StoredConnection,
-  token: string | null | undefined,
-): string | undefined {
-  if (typeof token === 'string') return token;
-  if (token === undefined && stored.ownToken !== null) {
-    return decryptProjectTrackerToken(
-      key,
-      stored.id,
-      stored.ownToken.ciphertext,
-    );
-  }
-  return decryptConnectionToken(key, connection.id, connection.tokenCiphertext);
 }
 
 async function jobsRunning(
@@ -210,5 +191,6 @@ export function projectTrackerRoutes(
     return id === undefined ? c.json(NOT_FOUND, 404) : answer(c, t, id);
   });
   routes.put('/:id/tracker', (c) => put(c, t));
+  routes.get('/:id/tracker/options', (c) => trackerOptions(c, t));
   return routes;
 }
