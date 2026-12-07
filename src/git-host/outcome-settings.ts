@@ -1,5 +1,9 @@
 import type { FactorySettings } from '../factory/settings.ts';
 import { projectAgentOf } from '../runners/agent-name.ts';
+import {
+  type FactoryTracker,
+  factoryTrackerOf,
+} from '../trackers/factory-tracker.ts';
 import { bugLabelOf } from './kind.ts';
 import type { StageLabels } from './outcome.ts';
 
@@ -11,6 +15,7 @@ export interface ProjectOutcomeSettings {
   agent: string;
   parallelWorkers: number | null;
   mergeMethod: MergeMethod | null;
+  tracker: FactoryTracker;
 }
 
 export const MERGE_METHODS = ['squash', 'merge', 'rebase'] as const;
@@ -58,5 +63,6 @@ export function outcomeSettingsOf(
       settings.integer('build.parallel_workers'),
     ),
     mergeMethod: mergeMethodOf(settings.text('repository.merge_method')),
+    tracker: factoryTrackerOf(settings),
   };
 }

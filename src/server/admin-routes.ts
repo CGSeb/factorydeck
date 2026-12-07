@@ -33,6 +33,7 @@ import { checkToken, isRecord } from '../team/token-check.ts';
 import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
+import { projectTrackerRoutes } from './admin-project-tracker-routes.ts';
 import { type TrackerSource, trackerRoutes } from './admin-tracker-routes.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
@@ -297,6 +298,7 @@ export function adminRoutes(
   }
   if (admin?.trackers !== undefined) {
     routes.route('/trackers', trackerRoutes(admin.trackers, context));
+    routes.route('/projects', projectTrackerRoutes(admin.trackers, context));
   }
   if (admin?.projects !== undefined) {
     const secretKey = admin.gitHostTokens?.secretKey.status === 'ok';

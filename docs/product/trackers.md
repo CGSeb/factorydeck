@@ -1,6 +1,6 @@
 # Issue tracker connections
 
-A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. Projects will pick a connection instead of each giving its own key; no page shows connections yet, they are managed through the [admin routes](#admin-routes). Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
+A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key; no page shows connections or a project's tracker yet, they are managed through the [admin routes](#admin-routes). Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
 
 ## What a connection holds
 
@@ -31,7 +31,7 @@ Adding a connection, and changing its team or its key, checks the key that will 
 
 Renaming a connection alone, or sending no change, does not call Linear.
 
-`pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`.
+`pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`, each with the statuses `Backlog`, `Todo`, `In Progress`, `In Review`, `Done` and `Canceled`, the project `project-web` (`Web app`) in `ENG`, the workspace label `factory` and the label `web` of `ENG`.
 
 ## Admin routes
 
@@ -42,7 +42,7 @@ A connection is answered as `{ "id", "kind", "name", "site", "defaultScope", "to
 - `GET /api/admin/trackers` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "secretKey": <boolean>, "connections": [...] }`, every connection, sorted by name without letter case.
 - `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }` checks the key, stores the connection with the workspace's `urlKey` as its site, and answers `201` with it.
 - `PATCH /api/admin/trackers/<id>` with any of `name`, `team` and `token` changes only those and answers `200` with the connection. `{}` answers it unchanged. A new key also updates when the key was set and by whom.
-- `DELETE /api/admin/trackers/<id>` removes the connection and answers `204`.
+- `DELETE /api/admin/trackers/<id>` removes the connection and answers `204`. A connection that a project uses is kept and answers `409` `CONNECTION_IN_USE` `Projects use this connection: <names>.` with `"projects": [{ "slug", "name" }]`, sorted by name without letter case; the database refuses it too when a project chooses it during the removal.
 
 Refusals, the first that applies winning:
 
@@ -55,7 +55,7 @@ Refusals, the first that applies winning:
    - `token`: `Token is required`, `Token must be at most 512 characters`, `Token must hold only visible ASCII characters, without spaces` (a key no HTTP header can carry is refused before Linear is called).
 4. `400` `UNSUPPORTED_KIND` `Jira connections are not available yet`.
 5. `409` `NAME_TAKEN` `Another connection is already named <name>.`, also when two saves race.
-6. `409` `DEFAULT_TEAM_IN_USE` `Projects use the connection's default team: <names>.` with `"projects": [{ "slug", "name" }]` sorted by name, for a change of team while projects use the connection without a team of their own. Projects cannot use a connection yet, so it is not answered yet.
+6. `409` `DEFAULT_TEAM_IN_USE` `Projects use the connection's default team: <names>.` with `"projects": [{ "slug", "name" }]` sorted by name, (those projects only), for a team that differs from the stored one, once trimmed and upper-cased, while projects use the connection without a team of their own; nothing changes. A change of team is allowed when every project that uses the connection names its own team.
 7. `503` `NO_SECRET_KEY` `No secret key: set FACTORYDECK_SECRET_KEY`, only when a key must be encrypted or decrypted, before Linear is called.
 8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`.
 9. The [check's refusals](#the-check), then `OTHER_WORKSPACE`.
@@ -65,3 +65,60 @@ A connection removed while its check runs answers `404`, and nothing is stored.
 ## How a connection is stored
 
 The table `tracker_connection` holds `id`, `kind` (`linear` or `jira`), `name` (unique without letter case), `site`, `default_scope`, `email` (empty for Linear; the Jira account's e-mail later), `token_ciphertext`, `token_set_at`, `token_set_by`, `created_at` and `created_by`; the two accounts are emptied if that account is ever deleted. When a connection is created, its key was set at its creation, by its creator.
+
+## A project's issue tracker
+
+Each project has a tracker: its git host, as before, or a Linear connection. With a connection, the project names its own filters: a team (a team key; without one, the connection's default team, called the **effective team**), a Linear project of that team (stored by id, with its name as Linear gives it) and an issue label name (1 to 80 characters, stored trimmed). It may also hold its own API key, which it uses instead of the connection's: trimmed, at most 512 characters, stored encrypted and bound to the project, with when and by whom it was set. No page shows a project's tracker yet: it is set through the routes below. For Jira later, the team is a Jira project key, the label a Jira label, and there is no Linear project.
+
+The project's `docs/agents/factory.yml` says which tracker its agents use, in the `tracker` keys the collection [stores](data.md#factory-settings) (`kind`, `team`, `project`, `label`, `done`), and maps each flow state to a Linear status by name with the same `issues.labels` keys as for git host labels (`ready`, `working`, `needs_spec`, `review`, `blocked`). Two flow states may name the same status. The spec and bug labels (`issues.labels.spec`, `bugs.label`) stay Linear issue labels and are not checked.
+
+### Routes
+
+All under `/api/admin/projects/<id>/tracker`, for managers only, with the same shared answers as the connections' routes; a project that does not exist, or an id that is not a positive integer, answers `404` `{ "error": "Not found" }`. While the database does not answer, the answer is `503` `{ "status": "unreachable", "refreshSeconds": <n> }`.
+
+- `GET` answers `200` with `{ "status": "ok", "refreshSeconds", "connection": { "id", "name", "kind", "site" } | null, "team", "effectiveTeam", "project": { "id", "name" } | null, "label", "ownToken": { "setAt", "setBy": { "id", "name" } | null } | null, "factory" }`. With the git host as tracker, every field but `factory` is `null`. `ownToken.setBy` is `null` once that account is removed. `factory` is `null` until the project's first successful collection, else `{ "kind", "team", "project", "label", "done", "states": { "ready", "working", "needs_spec", "review", "blocked" } }`, each the stored text or `null` (`kind: null` means the git host). It works without a secret key, and never carries a key or its ciphertext.
+- `PUT` with `{ "connection": null }` sets the git host back as the tracker and clears every setting, the project's own key included. It works without a secret key and without a collection, calls no tracker, and answers `200` with the `GET` answer.
+- `PUT` with `{ "connection": <id>, "team"?, "project"?, "label"?, "token"? }` checks the choice, stores it, and answers `200` with the `GET` answer. It replaces the filters: an absent or `null` `team`, `project` or `label` means none (the connection's default team, any project, any label). `team` is trimmed and upper-cased; `project` is a Linear project id. Only `token` keeps the stored own key when absent; `null` removes it and a string replaces it. The own key stays when the connection or the filters change. Unknown fields are ignored.
+
+Refusals of `PUT`, the first that applies winning. Every one is `{ "error": "<CODE>", "message": "…" }`, with `"field"` for a field:
+
+1. `403` for a developer.
+2. `404` `{ "error": "Not found" }` for the project.
+3. `400` `INVALID_FIELD` with its `field`, in the order `connection`, `team`, `project`, `label`, `token` (a body that is not a JSON object has no `connection`):
+   - `connection`: `Connection must be null or the id of a connection` (missing, or neither `null` nor a positive integer).
+   - `team`: `Team must be text or null`, `Team is required` (empty once trimmed), `Team must be a team key: a capital letter, then up to 9 capital letters or digits`.
+   - `project`: `Project must be the id of a Linear project, of 1 to 200 characters, or null`.
+   - `label`: `Label must be text of 1 to 80 characters, or null` (counted once trimmed).
+   - `token`: `Token must be text or null`, then the connections' `token` messages.
+4. `404` `CONNECTION_NOT_FOUND` `No connection has this id.` with `"field": "connection"`, also for a connection removed while the check runs.
+5. `409` `NOT_COLLECTED` `Collect the project once before choosing its tracker.`, when no `factory.yml` is stored yet.
+6. `409` `JOBS_RUNNING` `Wait for the project's queued and running jobs to end.`, when the tracker would change while the project has a queued or running job. It is checked again when saving, under the collection lock, so a job queued during the check is seen. It is the only refusal of `{ "connection": null }` besides `403`, `404` and `400`.
+7. `503` `NO_SECRET_KEY` `No secret key: set FACTORYDECK_SECRET_KEY`.
+8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`, for the project's own key or the connection's, whichever the project would use.
+9. The check's refusals, below.
+
+### The project check
+
+The check uses the key the project would use: the `token` sent, else its own key, else its connection's. In this order, stopping at the first refusal, each answering `422` unless said otherwise:
+
+1. `factory.yml` sets `tracker.kind` to `linear`, else `FACTORY_NOT_LINEAR` `docs/agents/factory.yml does not set tracker.kind to linear.`
+2. When `factory.yml` sets `tracker.team`, it is the effective team, both upper-cased, else `TEAM_MISMATCH` `docs/agents/factory.yml sets tracker.team to OPS, not ENG.`
+3. When `factory.yml` sets `tracker.label`, the chosen label is exactly that label, else `LABEL_MISMATCH` `docs/agents/factory.yml sets tracker.label to <name>, not <name>.` (`not no label.` when none is chosen).
+4. FactoryDeck then sends one request to Linear, with the connections' 10-second limit, and its refusals are those of [the check](#the-check): `BAD_TOKEN`, `RATE_LIMITED` and `503` `TRACKER_UNREACHABLE`.
+5. The effective team exists, else `NO_TEAM` `Linear has no team ENG that this key can read.`
+6. The chosen project, if any, belongs to that team, else `NO_PROJECT` `Linear team ENG has no project <id>.`
+7. When `factory.yml` sets `tracker.project`, the chosen project's name is exactly that name, else `PROJECT_MISMATCH` `docs/agents/factory.yml sets tracker.project to <name>, not <name>.` (`not no project.` when none is chosen).
+8. The chosen label, if any, is a label of that team or of the workspace, named exactly so, else `NO_LABEL` `Linear has no label <name>.`
+9. Each flow state's status name, and `tracker.done` when set, is a status of the team, named exactly so, else `MISSING_STATES` `Linear team ENG has no status for: Needs spec, Blocked.` (each name once) with `"missing": [{ "key", "name" }]`, `key` being the flow state's key or `done`.
+
+A refused check changes nothing.
+
+### A tracker change
+
+A `PUT` whose connection, effective team, Linear project or label differs from what is stored is a tracker change; switching to the git host is one too. A change of the own key alone, or a `PUT` of the same settings (naming the default team included), is not. A tracker change, in the same save, removes the project's collected issues, milestones and blockers, clears when it was last read (the next collection reads it in full) and its automatic build milestone (`auto_milestone`), and counts the change in `tracker_changes`. Its pull or merge requests and its ended jobs stay. A collection that started before the change saves nothing for the project, so it cannot bring back the old tracker's issues.
+
+A connection a project uses cannot be removed (`CONNECTION_IN_USE`), and its default team cannot change while a project uses it without a team of its own (`DEFAULT_TEAM_IN_USE`).
+
+### How a project's tracker is stored
+
+The table `project` holds `tracker_connection_id` (the connection, or none for the git host; a connection a project uses cannot be deleted), `tracker_team`, `tracker_project_id` and `tracker_project_name` (both set or both empty), `tracker_label`, the own key's `tracker_token_ciphertext`, `tracker_token_set_at` and `tracker_token_set_by` (emptied if that account is ever deleted), and `tracker_changes`, how many tracker changes it had. Every `tracker_*` column but `tracker_changes` is empty with the git host as tracker. No key format is checked in the database.

@@ -118,6 +118,11 @@ export const gitHostProject = pgTable(
     parallelWorkers: integer('parallel_workers'),
     mergeMethod: text('merge_method'),
     readyRead: boolean('ready_read').notNull().default(false),
+    trackerKind: text('tracker_kind'),
+    trackerTeam: text('tracker_team'),
+    trackerProject: text('tracker_project'),
+    trackerLabel: text('tracker_label'),
+    trackerDone: text('tracker_done'),
   },
   (table) => [
     check(

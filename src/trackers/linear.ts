@@ -63,7 +63,7 @@ export function noLinearTeam(team: string): string {
   return `Linear has no team ${team} that this key can read.`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -83,13 +83,15 @@ function teamKeys(teams: unknown): string[] | undefined {
   );
 }
 
-const UNREACHABLE: LinearCheck = {
+export const UNREACHABLE: Exclude<LinearCheck, { status: 'ok' }> = {
   status: 'unreachable',
   error: 'TRACKER_UNREACHABLE',
   message: LINEAR_UNREACHABLE,
 };
 
-function refusalOf(answer: LinearAnswer): LinearCheck | undefined {
+export function refusalOf(
+  answer: LinearAnswer,
+): Exclude<LinearCheck, { status: 'ok' }> | undefined {
   const codes = errorCodes(answer.body);
   if (answer.status === 401 || codes.includes('AUTHENTICATION_ERROR')) {
     return { status: 'refused', error: 'BAD_TOKEN', message: BAD_LINEAR_KEY };
@@ -130,12 +132,11 @@ export function linearCheckOf(answer: LinearAnswer, team: string): LinearCheck {
   return { status: 'ok', urlKey: workspace.urlKey };
 }
 
-export async function checkLinearKey(
+export async function askLinear(
   transport: LinearTransport,
-  key: string,
-  team: string,
+  request: Omit<LinearRequest, 'signal'>,
   timeoutMs: number = LINEAR_TIMEOUT_MS,
-): Promise<LinearCheck> {
+): Promise<LinearAnswer | undefined> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<undefined>((resolve) => {
@@ -145,19 +146,27 @@ export async function checkLinearKey(
     }, timeoutMs);
   });
   try {
-    const answer = await Promise.race([
-      transport({
-        key,
-        query: CHECK_QUERY,
-        variables: { team },
-        signal: controller.signal,
-      }),
+    return await Promise.race([
+      transport({ ...request, signal: controller.signal }),
       timedOut,
     ]);
-    return answer === undefined ? UNREACHABLE : linearCheckOf(answer, team);
   } catch {
-    return UNREACHABLE;
+    return undefined;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function checkLinearKey(
+  transport: LinearTransport,
+  key: string,
+  team: string,
+  timeoutMs: number = LINEAR_TIMEOUT_MS,
+): Promise<LinearCheck> {
+  const answer = await askLinear(
+    transport,
+    { key, query: CHECK_QUERY, variables: { team } },
+    timeoutMs,
+  );
+  return answer === undefined ? UNREACHABLE : linearCheckOf(answer, team);
 }

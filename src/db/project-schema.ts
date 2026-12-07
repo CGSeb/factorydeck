@@ -12,6 +12,7 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 import { account } from './auth-schema.ts';
+import { trackerConnection } from './tracker-schema.ts';
 
 export const project = pgTable(
   'project',
@@ -47,8 +48,39 @@ export const project = pgTable(
       .default(sql`'{}'::text[]`),
     model: text(),
     effort: text(),
+    trackerConnectionId: bigint('tracker_connection_id', {
+      mode: 'number',
+    }).references(() => trackerConnection.id, { onDelete: 'restrict' }),
+    trackerTeam: text('tracker_team'),
+    trackerProjectId: text('tracker_project_id'),
+    trackerProjectName: text('tracker_project_name'),
+    trackerLabel: text('tracker_label'),
+    trackerTokenCiphertext: text('tracker_token_ciphertext'),
+    trackerTokenSetAt: timestamp('tracker_token_set_at', {
+      withTimezone: true,
+    }),
+    trackerTokenSetBy: bigint('tracker_token_set_by', {
+      mode: 'number',
+    }).references(() => account.id, { onDelete: 'set null' }),
+    trackerChanges: integer('tracker_changes').notNull().default(0),
   },
   (table) => [
+    check(
+      'project_tracker_check',
+      sql`${table.trackerConnectionId} is not null or (${table.trackerTeam} is null and ${table.trackerProjectId} is null and ${table.trackerProjectName} is null and ${table.trackerLabel} is null and ${table.trackerTokenCiphertext} is null and ${table.trackerTokenSetAt} is null and ${table.trackerTokenSetBy} is null)`,
+    ),
+    check(
+      'project_tracker_project_check',
+      sql`(${table.trackerProjectId} is null) = (${table.trackerProjectName} is null)`,
+    ),
+    check(
+      'project_tracker_label_check',
+      sql`char_length(${table.trackerLabel}) between 1 and 80`,
+    ),
+    check(
+      'project_tracker_token_check',
+      sql`(${table.trackerTokenCiphertext} is null) = (${table.trackerTokenSetAt} is null) and (${table.trackerTokenCiphertext} is not null or ${table.trackerTokenSetBy} is null)`,
+    ),
     check(
       'project_auto_milestone_check',
       sql`char_length(${table.autoMilestone}) between 1 and 200`,

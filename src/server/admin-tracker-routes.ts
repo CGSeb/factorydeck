@@ -1,4 +1,5 @@
 import { type Context, Hono } from 'hono';
+import { errorCode } from '../cli-ingest/store-batch.ts';
 import { isRecord } from '../team/token-check.ts';
 import {
   type SecretKey,
@@ -16,8 +17,10 @@ import {
   NOT_FOUND,
   NO_SECRET_KEY,
   type TrackerConnectionsResponse,
+  type ProjectRef,
   type TrackerRefusal,
   UNSUPPORTED_KIND,
+  defaultTeamInUse,
   nameTaken,
   otherWorkspace,
 } from '../trackers/connection-types.ts';
@@ -31,6 +34,8 @@ import {
   type LinearTransport,
   checkLinearKey,
 } from '../trackers/linear.ts';
+import { connectionInUse } from '../trackers/project-tracker-types.ts';
+import type { ProjectTrackerStore } from '../trackers/project-trackers.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
@@ -39,7 +44,10 @@ export interface TrackerSource {
   secretKey: SecretKey;
   store: TrackerConnectionStore;
   linear: LinearTransport;
+  projects: ProjectTrackerStore;
 }
+
+const RESTRICT_VIOLATION = '23001';
 
 type TrackerContext = TrackerSource & ApiContext;
 
@@ -144,6 +152,32 @@ async function checkedChange(
   return updatedAnswer(c, saved, name);
 }
 
+async function defaultTeamAnswer(
+  c: Context<AuthEnv>,
+  t: TrackerContext,
+  found: StoredConnection,
+  team: string | undefined,
+): Promise<Response | undefined> {
+  if (team === undefined || team === found.defaultScope) return undefined;
+  const users = await t.fromDatabase(() => t.projects.onDefaultTeam(found.id));
+  if ('status' in users) return c.json(users, 503);
+  if (users.length > 0) return c.json(defaultTeamInUse(users), 409);
+  return undefined;
+}
+
+async function conflictAnswer(
+  c: Context<AuthEnv>,
+  t: TrackerContext,
+  found: StoredConnection,
+  { name, team }: ConnectionChanges,
+): Promise<Response | undefined> {
+  if (name !== undefined) {
+    const taken = await takenAnswer(c, t, name, found.id);
+    if (taken !== undefined) return taken;
+  }
+  return defaultTeamAnswer(c, t, found, team);
+}
+
 async function change(
   c: Context<AuthEnv>,
   t: TrackerContext,
@@ -156,10 +190,8 @@ async function change(
   const fields = connectionChanges(await jsonObject(c));
   if (!fields.ok) return c.json(invalid(fields), 400);
   const { name, team, token } = fields.value;
-  if (name !== undefined) {
-    const taken = await takenAnswer(c, t, name, id);
-    if (taken !== undefined) return taken;
-  }
+  const conflict = await conflictAnswer(c, t, found, fields.value);
+  if (conflict !== undefined) return conflict;
   if (team !== undefined || token !== undefined) {
     return checkedChange(c, t, found, fields.value);
   }
@@ -172,14 +204,29 @@ async function change(
   return updatedAnswer(c, renamed, name);
 }
 
+export async function removeUnused(
+  { store, projects }: Pick<TrackerSource, 'store' | 'projects'>,
+  id: number,
+): Promise<boolean | ProjectRef[]> {
+  const users = await projects.using(id);
+  if (users.length > 0) return users;
+  try {
+    return await store.remove(id);
+  } catch (error) {
+    if (errorCode(error) !== RESTRICT_VIOLATION) throw error;
+    return projects.using(id);
+  }
+}
+
 async function remove(
   c: Context<AuthEnv>,
-  { store, fromDatabase }: TrackerContext,
+  t: TrackerContext,
 ): Promise<Response> {
   const id = pathId(c.req.param('id') ?? '');
   if (id === undefined) return c.json(NOT_FOUND, 404);
-  const removed = await fromDatabase(() => store.remove(id));
+  const removed = await t.fromDatabase(() => removeUnused(t, id));
   if (removed === false) return c.json(NOT_FOUND, 404);
+  if (Array.isArray(removed)) return c.json(connectionInUse(removed), 409);
   if (removed !== true) return c.json(removed, 503);
   return c.body(null, 204);
 }

@@ -5,6 +5,7 @@ import type {
   RunHostCli,
 } from '../team/host-cli.ts';
 import { factorySettingsOf, readRemoteFactory } from './remote-factory.ts';
+import { NO_FACTORY_TRACKER } from '../trackers/factory-tracker.ts';
 
 function runner(answers: Record<string, HostCliResult>): {
   run: RunHostCli;
@@ -128,6 +129,7 @@ describe('readRemoteFactory', () => {
         agent: 'claude-code',
         parallelWorkers: null,
         mergeMethod: null,
+        tracker: NO_FACTORY_TRACKER,
       },
     });
     expect(
@@ -170,6 +172,7 @@ describe('readRemoteFactory', () => {
         agent: 'claude-code',
         parallelWorkers: null,
         mergeMethod: null,
+        tracker: NO_FACTORY_TRACKER,
       },
     });
     expect(calls.map((call) => call.args)).toEqual([

@@ -62,3 +62,74 @@ describe('repository.merge_method', () => {
     expect(settingsWith('').mergeMethod).toBeNull();
   });
 });
+
+describe('the tracker section', () => {
+  it('keeps each value trimmed, the kind lower-cased', () => {
+    expect(
+      settingsWith(
+        [
+          'tracker:',
+          '  kind: " Linear "',
+          '  team: " ENG "',
+          '  project: Web app',
+          '  label: factory',
+          '  done: Done',
+          '',
+        ].join('\n'),
+      ).tracker,
+    ).toEqual({
+      kind: 'linear',
+      team: 'ENG',
+      project: 'Web app',
+      label: 'factory',
+      done: 'Done',
+    });
+  });
+
+  it('keeps up to 200 characters, and a kind of up to 40', () => {
+    const long = 'x'.repeat(200);
+    expect(
+      settingsWith(`tracker:\n  kind: ${'k'.repeat(40)}\n  team: ${long}\n`)
+        .tracker,
+    ).toMatchObject({ kind: 'k'.repeat(40), team: long });
+    expect(
+      settingsWith(
+        `tracker:\n  kind: ${'k'.repeat(41)}\n  team: ${long}y\n  done: ${'é'.repeat(200)}\n`,
+      ).tracker,
+    ).toMatchObject({ kind: null, team: null, done: 'é'.repeat(200) });
+  });
+
+  it.each(['""', '"  "', '3', 'true', '[ENG]', '{ key: ENG }', '~'])(
+    'is empty for %s',
+    (value) => {
+      expect(
+        settingsWith(
+          ['kind', 'team', 'project', 'label', 'done']
+            .map((key) => `  ${key}: ${value}`)
+            .join('\n')
+            .replace(/^/, 'tracker:\n')
+            .concat('\n'),
+        ).tracker,
+      ).toEqual({
+        kind: null,
+        team: null,
+        project: null,
+        label: null,
+        done: null,
+      });
+    },
+  );
+
+  it.each(['', 'tracker:\n', 'tracker: linear\n', 'tracker: [linear]\n'])(
+    'is empty without a tracker section: %j',
+    (text) => {
+      expect(settingsWith(text).tracker).toEqual({
+        kind: null,
+        team: null,
+        project: null,
+        label: null,
+        done: null,
+      });
+    },
+  );
+});

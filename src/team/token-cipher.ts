@@ -128,3 +128,23 @@ function decrypt(
     return undefined;
   }
 }
+
+function projectTrackerData(projectId: number): string {
+  return `project-tracker:${String(projectId)}`;
+}
+
+export function encryptProjectTrackerToken(
+  key: Buffer,
+  projectId: number,
+  token: string,
+): string {
+  return encrypt(key, projectTrackerData(projectId), token);
+}
+
+export function decryptProjectTrackerToken(
+  key: Buffer,
+  projectId: number,
+  stored: string,
+): string | undefined {
+  return decrypt(key, projectTrackerData(projectId), stored);
+}
