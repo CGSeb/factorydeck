@@ -113,6 +113,7 @@ async function addFailedAttempt(
 export const VERSIONED_BUG = 49;
 export const MISSING_ISSUE = 77;
 export const QUEUED_ISSUE = 78;
+export const FAILING_BUG = 42;
 
 interface IssuePageJob {
   issue: number;
@@ -150,6 +151,20 @@ const ISSUE_PAGE_JOBS: readonly IssuePageJob[] = [
     state: 'running',
     queuedMinutesAgo: 12,
     minutes: 0,
+  },
+  {
+    issue: FAILING_BUG,
+    kind: 'fix',
+    state: 'failed',
+    queuedMinutesAgo: 2 * 24 * 60,
+    minutes: 18,
+  },
+  {
+    issue: FAILING_BUG,
+    kind: 'fix',
+    state: 'failed',
+    queuedMinutesAgo: 20 * 60,
+    minutes: 22,
   },
   {
     issue: MISSING_ISSUE,

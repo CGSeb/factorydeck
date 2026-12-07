@@ -1,4 +1,14 @@
-import { type SQL, and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+  type SQL,
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  sql,
+} from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, project } from '../db/schema.ts';
 import type { WorkItemIssue } from '../git-host/types.ts';
@@ -110,4 +120,39 @@ export function foundJob(
   issue: WorkItemIssue,
 ): IssueJob | null {
   return issue.status === 'found' ? lookup(key) : null;
+}
+
+export type FailedJobsLookup = (key: {
+  project: string;
+  number: number;
+}) => number;
+
+export async function lookupFailedJobs(
+  db: Database,
+  keys: readonly { project: string; number: number }[],
+): Promise<FailedJobsLookup> {
+  if (keys.length === 0) return () => 0;
+  const rows = await db
+    .select({
+      project: project.slug,
+      number: job.issueNumber,
+      failed: count(),
+    })
+    .from(job)
+    .innerJoin(project, eq(project.id, job.projectId))
+    .where(
+      and(
+        eq(job.state, 'failed'),
+        sql`(${project.slug}, ${job.issueNumber}) in (${sql.join(
+          keys.map((key) => sql`(${key.project}, ${key.number})`),
+          sql`, `,
+        )})`,
+      ),
+    )
+    .groupBy(project.slug, job.issueNumber);
+  const found = new Map(
+    rows.map((row) => [`${String(row.number)} ${row.project}`, row.failed]),
+  );
+  return ({ project: slug, number }) =>
+    found.get(`${String(number)} ${slug}`) ?? 0;
 }

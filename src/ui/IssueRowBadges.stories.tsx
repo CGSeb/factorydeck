@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { MemoryRouter } from 'react-router';
 import { expect, within } from 'storybook/test';
 import { waitingOnOne, waitingOnThree } from './blocker-fixtures.ts';
 import { IssueRowBadges } from './IssueRowBadges.tsx';
@@ -47,6 +48,33 @@ export const BugWaiting: Story = {
     ]);
     await expect(
       within(canvasElement).getByText('Waiting on issue 12 and 2 more'),
+    ).toBeInTheDocument();
+  },
+};
+
+export const BugWaitingWithFailedJobs: Story = {
+  name: 'Bug waiting with failed jobs',
+  args: { row: { ...waitingOnOne, kind: 'bug', failedJobs: 2 } },
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const badges = canvasElement.querySelectorAll(
+      '.fd-bug-badge, .fd-waiting-badge, .fd-failed-jobs-badge',
+    );
+    await expect([...badges].map((badge) => badge.className)).toEqual([
+      'fd-bug-badge',
+      'fd-waiting-badge',
+      'fd-failed-jobs-badge',
+    ]);
+    await expect(
+      within(canvasElement).getByRole('link', {
+        name: 'Failed jobs, 2 failed jobs of issue #80',
+      }),
     ).toBeInTheDocument();
   },
 };

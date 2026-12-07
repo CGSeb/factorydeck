@@ -412,3 +412,29 @@
     grid-auto-flow: row;
   }
 }
+
+.fd-failed-jobs-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.fd-failed-jobs-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.fd-failed-jobs-link:hover,
+.fd-failed-jobs-link:focus-visible {
+  text-decoration: underline;
+}
+
+.fd-failed-jobs-link:focus-visible {
+  outline: none;
+}
+
+.fd-failed-jobs-link:focus-visible::after {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}

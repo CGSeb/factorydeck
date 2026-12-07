@@ -6,6 +6,8 @@ import {
   GroupHeaderRow,
   NUMERIC_CELL,
 } from './components/DataTable.tsx';
+import { FailedJobsBadge } from './components/FailedJobsBadge.tsx';
+import { shownFailedJobs } from './components/failed-jobs.ts';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
@@ -22,6 +24,7 @@ import { featurePath } from './features-api.ts';
 import { ReproducedValue } from './FixBlock.tsx';
 import type { GroupFoldView } from './group-folds.ts';
 import { SerenityCell } from './IssueGroupsTable.tsx';
+import { renderRouterLink } from './Layout.tsx';
 import type { SkillFilters } from './skills-api.ts';
 import { NO_BUILDS } from './use-builds.ts';
 import './features-page.css';
@@ -49,6 +52,22 @@ function StageCell({ row }: { row: BugRow }): ReactElement {
         />
       </span>
     </td>
+  );
+}
+
+function BugFailedJobs({ row }: { row: BugRow }): ReactElement | null {
+  const failed = shownFailedJobs(row);
+  if (failed === 0) return null;
+  return (
+    <>
+      {' '}
+      <FailedJobsBadge
+        count={failed}
+        project={row.project}
+        number={row.number}
+        renderLink={renderRouterLink}
+      />
+    </>
   );
 }
 
@@ -107,6 +126,7 @@ function BugTableRow({
             </>
           )}
         </Link>
+        <BugFailedJobs row={row} />
       </th>
       {color !== undefined && (
         <td>

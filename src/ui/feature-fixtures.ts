@@ -42,6 +42,7 @@ export function found(
   | 'blockedBy'
   | 'allTime'
   | 'job'
+  | 'failedJobs'
 > {
   return {
     project,
@@ -58,6 +59,7 @@ export function found(
     blockedBy: [],
     allTime: { sessions: 1, lastAt: '2026-01-05T09:00:00.000Z' },
     job: null,
+    failedJobs: 0,
   };
 }
 
@@ -99,6 +101,7 @@ export const someFeatures: FeatureRow[] = [
     number: 28,
     issue: { status: 'not-collected' },
     job: null,
+    failedJobs: 0,
     kind: null,
     milestone: null,
     assignees: [],
@@ -132,6 +135,7 @@ export const someFeatures: FeatureRow[] = [
     number: 99,
     issue: { status: 'not-found' },
     job: null,
+    failedJobs: 0,
     kind: null,
     milestone: null,
     assignees: [],
