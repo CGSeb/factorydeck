@@ -2,6 +2,7 @@ import type { Database } from '../db/client.ts';
 import { text } from '../features/values.ts';
 import type { WorkItemIssue } from '../git-host/types.ts';
 import { lookupIssues } from '../git-host/work-items.ts';
+import { displayReference } from '../issues/reference.ts';
 import { PERIOD_LABELS } from '../overview/types.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import { formatTokens } from '../ui/format.ts';
@@ -101,8 +102,8 @@ function subjectFilter(subject: FrictionSubject | null): string[] {
     return [`Session: ${title === '' ? subject.id : title}`];
   }
   const title = issueTitleOf(subject.issue);
-  const number = `#${String(subject.number)}`;
-  return [`Issue: ${title === null ? number : `${number} ${title}`}`];
+  const reference = displayReference(subject.reference);
+  return [`Issue: ${title === null ? reference : `${reference} ${title}`}`];
 }
 
 function filtersOf(query: ReportQuery, subject: FrictionSubject | null) {

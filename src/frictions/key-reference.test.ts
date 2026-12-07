@@ -107,4 +107,15 @@ describe('a friction thread whose work item is a key reference', () => {
     expect(text).toContain(' · builder · #21 · ');
     expect(text).not.toContain('#ENG-7');
   });
+
+  it('names the key in the filter line of a report filtered by it', async () => {
+    const lines = (
+      await frictionReport(
+        db,
+        { ...QUERY, filter: { issue: 'ENG-7' } },
+        DEFAULT_CONFIG,
+      )
+    ).split('\n');
+    expect(lines[4]).toBe('Issue: ENG-7');
+  });
 });

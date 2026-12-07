@@ -186,6 +186,19 @@ export const UnknownIssue: Story = {
   },
 };
 
+export const NotAReference: Story = {
+  args: {
+    loadFeature: (key, filters) =>
+      bugPageLoader()({ ...key, reference: '75' }, filters),
+  },
+  parameters: { entry: `/bugs/075${query(APP)}` },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Issue not found.');
+    await expect(address(canvasElement)).toHaveTextContent(/^\/bugs\/075\?/);
+  },
+};
+
 export const IssueOfNoKind: Story = {
   parameters: { entry: `/bugs/28${query(LIB)}` },
   play: async ({ canvasElement }) => {

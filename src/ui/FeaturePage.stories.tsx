@@ -247,6 +247,23 @@ export const NotFound: Story = {
   },
 };
 
+export const NotAReference: Story = {
+  args: {
+    loadFeature: (key, filters) =>
+      featureLoaderOf()({ ...key, reference: '52' }, filters),
+  },
+  parameters: {
+    entry: '/features/eng-7?project=%2Fhome%2Fdev%2Fexample-app&period=all',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText('Issue not found.');
+    await expect(address(canvasElement)).toHaveTextContent(
+      /^\/features\/eng-7\?/,
+    );
+  },
+};
+
 export const WithoutProject: Story = {
   parameters: { entry: '/features/52' },
   play: async ({ canvasElement }) => {
