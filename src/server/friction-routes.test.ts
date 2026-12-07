@@ -170,8 +170,11 @@ describe('/api/frictions', () => {
     ['&session=s-1', { session: 's-1' }],
     ['&session=', undefined],
     ['&session=s-1&session=s-2', { session: 's-1' }],
-    ['&issue=12&project=%2Fwork%2Fapp', { issue: 12 }],
-    ['&issue=012&project=%2Fwork%2Fapp', { issue: 12 }],
+    ['&issue=12&project=%2Fwork%2Fapp', { issue: '12' }],
+    ['&issue=ENG-123&project=%2Fwork%2Fapp', { issue: 'ENG-123' }],
+    ['&issue=012&project=%2Fwork%2Fapp', undefined],
+    ['&issue=eng-12&project=%2Fwork%2Fapp', undefined],
+    ['&issue=%2012&project=%2Fwork%2Fapp', undefined],
     ['&issue=12', undefined],
     ['&issue=12&project=', undefined],
     ['&issue=0&project=%2Fwork%2Fapp', undefined],
@@ -180,7 +183,7 @@ describe('/api/frictions', () => {
     ['&issue=12abc&project=%2Fwork%2Fapp', undefined],
     ['&issue=&project=%2Fwork%2Fapp', undefined],
     ['&session=s-1&issue=12&project=%2Fwork%2Fapp', { session: 's-1' }],
-    ['&session=&issue=12&project=%2Fwork%2Fapp', { issue: 12 }],
+    ['&session=&issue=12&project=%2Fwork%2Fapp', { issue: '12' }],
   ])('reads the filter of ?…%s as %j', async (suffix, filter) => {
     const { app: server, queries } = app();
     const response = await server.request(
@@ -227,7 +230,7 @@ describe('/api/frictions/occurrences', () => {
         project: '/work/app',
         kind: 'tool-error',
         role: 'builder',
-        filter: { issue: 12 },
+        filter: { issue: '12' },
         row: { table: 'command', program: 'git' },
       },
     ]);

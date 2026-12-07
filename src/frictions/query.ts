@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import type { Database } from '../db/client.ts';
 import { lookupOutcomes } from '../git-host/query.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
@@ -165,6 +166,7 @@ async function issueRows(
     const { issue, outcome } = outcomeOf(tally);
     return {
       ...tally,
+      reference: referenceOf(tally.number),
       projectName: label(tally.project),
       issue,
       stage: outcome?.stage ?? null,

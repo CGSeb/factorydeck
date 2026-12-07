@@ -102,21 +102,46 @@ function rowOf(rows: readonly FeatureRow[], root: string, number: number) {
 }
 
 const APP_BLOCKERS = [
-  { number: 1, title: 'Issue 1', state: 'merged', stage: 'merged' },
-  { number: 3, title: 'Issue 3', state: 'closed', stage: 'closed' },
-  { number: 4, title: 'Issue 4', state: 'open', stage: 'open' },
-  { number: 77, title: null, state: 'unknown', stage: null },
+  {
+    number: 1,
+    reference: '1',
+    title: 'Issue 1',
+    state: 'merged',
+    stage: 'merged',
+  },
+  {
+    number: 3,
+    reference: '3',
+    title: 'Issue 3',
+    state: 'closed',
+    stage: 'closed',
+  },
+  { number: 4, reference: '4', title: 'Issue 4', state: 'open', stage: 'open' },
+  { number: 77, reference: '77', title: null, state: 'unknown', stage: null },
 ];
 
 describe('/api/features with git host blockers', () => {
   it('gives each issue row its blockers sorted by number, or an empty list', async () => {
     const { rows } = await features('');
+    expect(rowOf(rows, APP, 2)).toMatchObject({ number: 2, reference: '2' });
     expect(rowOf(rows, APP, 2).blockedBy).toEqual(APP_BLOCKERS);
     expect(rowOf(rows, APP, 6).blockedBy).toEqual([
-      { number: 2, title: 'Issue 2', state: 'open', stage: 'open' },
+      {
+        number: 2,
+        reference: '2',
+        title: 'Issue 2',
+        state: 'open',
+        stage: 'open',
+      },
     ]);
     expect(rowOf(rows, LIB, 1).blockedBy).toEqual([
-      { number: 2, title: 'Issue 2', state: 'open', stage: 'open' },
+      {
+        number: 2,
+        reference: '2',
+        title: 'Issue 2',
+        state: 'open',
+        stage: 'open',
+      },
     ]);
     expect(rowOf(rows, APP, 4).blockedBy).toEqual([]);
     expect(rowOf(rows, APP, 77)).toMatchObject({
@@ -137,6 +162,7 @@ describe('/api/features/<n> with git host blockers', () => {
   }
 
   it('gives the blockers of the issue with each state, or an empty list', async () => {
+    expect(await detail(2)).toMatchObject({ number: 2, reference: '2' });
     expect((await detail(2)).blockedBy).toEqual(APP_BLOCKERS);
     expect((await detail(4)).blockedBy).toEqual([]);
     expect(await detail(77)).toMatchObject({

@@ -113,6 +113,7 @@ function baseRow(
     project: issue.project,
     projectName: project.name,
     number: issue.number,
+    reference: issue.ref,
     title: issue.title,
     url: issue.url,
     createdAt: issue.createdAt.toISOString(),

@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectGitHost } from '../db/schema.ts';
@@ -169,6 +170,7 @@ function featureRows(
         project: issue.project,
         projectName: names.label(issue.project),
         number: issue.number,
+        reference: referenceOf(issue.number),
         ...outcome,
         milestone: foundMilestone(milestoneOf, issue, outcome.issue),
         assignees: foundAssignees(assigneesOf, issue, outcome.issue),

@@ -40,6 +40,7 @@ describe('listBugs with versions', () => {
     const list = await listBugs(db, allTime, DEFAULT_CONFIG);
     expect(list.groups.fixed.map((row) => row.number)).toContain(10);
     expect(rowOf(list, 10)).toMatchObject({
+      reference: '10',
       stage: 'merged',
       createdAt: CREATED,
       version: { number: 2, count: 2, startedAt: day(5) },

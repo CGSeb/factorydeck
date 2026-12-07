@@ -66,7 +66,7 @@ describe('/api/frictions/report', () => {
         project: '/work/app',
         kind: 'tool-error',
         role: 'worker',
-        filter: { issue: 12 },
+        filter: { issue: '12' },
       },
     ]);
   });

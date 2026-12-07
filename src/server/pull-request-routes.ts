@@ -4,6 +4,7 @@ import type {
   MergeResult,
   PullRequestSource,
 } from '../features/pull-requests.ts';
+import { displayReference } from '../issues/reference.ts';
 import { MAX_ANSWER_LENGTH, issueOf } from './answer-routes.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
@@ -45,11 +46,14 @@ function refused(c: Context, result: Refusal, issue: string) {
     case 'no-issue':
       return c.json({ error: 'Issue not found' }, 404);
     case 'no-request':
-      return c.json({ error: `No open pull request for issue #${issue}` }, 404);
+      return c.json(
+        { error: `No open pull request for issue ${displayReference(issue)}` },
+        404,
+      );
     case 'has-job':
       return c.json(
         {
-          error: `Issue #${issue} already has a job`,
+          error: `Issue ${displayReference(issue)} already has a job`,
           jobId: result.jobId,
           ...(result.commentUrl === undefined
             ? {}

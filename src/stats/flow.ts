@@ -72,6 +72,7 @@ export function flowIssue(
   return {
     project: issue.project,
     number: issue.number,
+    reference: issue.ref,
     title: issue.title,
     leadMs: Math.max(0, mergedAt - issue.createdAt.getTime()),
     cycleMs: first === null ? null : Math.max(0, mergedAt - first),

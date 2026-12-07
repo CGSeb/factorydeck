@@ -174,6 +174,7 @@ function subjectOf(filters: FrictionFilters): FrictionSubject | null {
       kind: 'issue',
       project: filters.project ?? '',
       number: filters.issue,
+      reference: String(filters.issue),
       issue: row?.issue ?? { status: 'not-found' },
     };
   }

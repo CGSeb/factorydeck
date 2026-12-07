@@ -22,6 +22,7 @@ function waitingIssue(
     project,
     projectName: nameOf(project),
     number,
+    reference: String(number),
     title,
     kind: 'feature',
     reasons,

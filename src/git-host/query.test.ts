@@ -102,6 +102,7 @@ describe('work item lookup', () => {
     expect(detail?.issueDetail).toEqual({
       gitHost: 'gitlab',
       number: 52,
+      reference: '52',
       title: 'Export button',
       url: 'https://gitlab.example/g/p/-/issues/52',
       state: 'closed',

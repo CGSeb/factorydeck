@@ -36,6 +36,7 @@ export function bugRow(
     project,
     projectName: nameOf(project),
     number,
+    reference: String(number),
     title,
     url: `https://github.com/example-org/example-app/issues/${String(number)}`,
     stage: 'open',

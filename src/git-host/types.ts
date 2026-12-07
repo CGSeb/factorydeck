@@ -94,11 +94,18 @@ export interface IssueAssignee {
 export type IssueBlocker =
   | {
       number: number;
+      reference: string;
       title: string;
       state: 'open' | 'merged' | 'closed';
       stage: IssueStage;
     }
-  | { number: number; title: null; state: 'unknown'; stage: null };
+  | {
+      number: number;
+      reference: string;
+      title: null;
+      state: 'unknown';
+      stage: null;
+    };
 
 export interface RequestRecord {
   number: number;
@@ -187,6 +194,7 @@ export type IssueMilestone = ReportMilestone | NeedsSpecMilestone;
 export interface IssueDetail {
   gitHost: GitHostName;
   number: number;
+  reference: string;
   title: string;
   url: string;
   state: IssueState;

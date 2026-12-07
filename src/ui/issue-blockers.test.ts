@@ -18,20 +18,34 @@ describe('summaryBlockers', () => {
       summaryBlockers(
         {
           ...feature([
-            { number: 3, title: 'Open one', state: 'open', stage: 'working' },
+            {
+              number: 3,
+              reference: '3',
+              title: 'Open one',
+              state: 'open',
+              stage: 'working',
+            },
             {
               number: 4,
+              reference: '4',
               title: 'Merged one',
               state: 'merged',
               stage: 'merged',
             },
             {
               number: 5,
+              reference: '5',
               title: 'Closed one',
               state: 'closed',
               stage: 'closed',
             },
-            { number: 9, title: null, state: 'unknown', stage: null },
+            {
+              number: 9,
+              reference: '9',
+              title: null,
+              state: 'unknown',
+              stage: null,
+            },
           ]),
         },
         '30d',

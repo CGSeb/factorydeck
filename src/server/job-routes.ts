@@ -5,12 +5,17 @@ import {
   type JobFilter,
   type JobStore,
 } from '../runners/job-types.ts';
+import {
+  MAX_ISSUE_NUMBER,
+  displayReference,
+  parseReference,
+  referenceOf,
+} from '../issues/reference.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { jsonObject } from './cli-body.ts';
 import { pathId } from './path-id.ts';
 
-const MAX_ISSUE = 2_147_483_647;
 const JOB_NOT_FOUND = { error: 'Job not found' };
 const PROJECT_NOT_FOUND = { error: 'Project not found' };
 const RUN_NOT_FOUND = { error: 'Run not found' };
@@ -23,7 +28,7 @@ function afterOf(value: string | undefined): number | undefined {
 }
 
 type JobRequest =
-  | { ok: true; project: string; issue: number }
+  | { ok: true; project: string; issue: string }
   | { ok: false; error: string; field: string };
 
 export function jobRequest(body: Record<string, unknown>): JobRequest {
@@ -31,19 +36,25 @@ export function jobRequest(body: Record<string, unknown>): JobRequest {
   if (typeof project !== 'string' || project === '') {
     return { ok: false, error: 'Project is required', field: 'project' };
   }
-  if (
-    typeof issue !== 'number' ||
-    !Number.isInteger(issue) ||
-    issue < 1 ||
-    issue > MAX_ISSUE
-  ) {
+  const reference = issueReference(issue);
+  if (reference === null) {
     return {
       ok: false,
       error: 'Issue must be a positive whole number',
       field: 'issue',
     };
   }
-  return { ok: true, project, issue };
+  return { ok: true, project, issue: reference };
+}
+
+function issueReference(issue: unknown): string | null {
+  if (typeof issue === 'string') return parseReference(issue);
+  return typeof issue === 'number' &&
+    Number.isInteger(issue) &&
+    issue >= 1 &&
+    issue <= MAX_ISSUE_NUMBER
+    ? referenceOf(issue)
+    : null;
 }
 
 function isJobFilter(value: string): value is JobFilter {
@@ -51,16 +62,16 @@ function isJobFilter(value: string): value is JobFilter {
 }
 
 function refused(c: Context, refusal: IssueRefusal) {
-  const issue = String(refusal.issue);
+  const issue = displayReference(refusal.issue);
   switch (refusal.status) {
     case 'not-collected':
-      return c.json({ error: `Issue #${issue} was not collected` }, 404);
+      return c.json({ error: `Issue ${issue} was not collected` }, 404);
     case 'closed':
-      return c.json({ error: `Issue #${issue} is closed` }, 409);
+      return c.json({ error: `Issue ${issue} is closed` }, 409);
     case 'has-job':
       return c.json(
         {
-          error: `Issue #${issue} already has a job`,
+          error: `Issue ${issue} already has a job`,
           jobId: refusal.jobId,
         },
         409,

@@ -48,7 +48,9 @@ describe('a session filter', () => {
       ['builder', 1, 1],
       ['reviewer', 1, 0],
     ]);
-    expect(result.issues.map((row) => row.number)).toEqual([21]);
+    expect(result.issues.map((row) => [row.number, row.reference])).toEqual([
+      [21, '21'],
+    ]);
     expect(result.context.threads.map((thread) => thread.peak)).toEqual([
       70_000,
     ]);
@@ -76,11 +78,12 @@ describe('a session filter', () => {
 
 describe('an issue filter', () => {
   it('counts only the frictions, calls and threads on that issue', async () => {
-    const result = await stats({ project: APP, filter: { issue: 7 } });
+    const result = await stats({ project: APP, filter: { issue: '7' } });
     expect(result.subject).toEqual({
       kind: 'issue',
       project: APP,
       number: 7,
+      reference: '7',
       issue: {
         status: 'found',
         title: 'Fix the login',
@@ -111,7 +114,7 @@ describe('an issue filter', () => {
   });
 
   it('gives a main thread split by markers only its calls on the issue', async () => {
-    const result = await stats({ project: APP, filter: { issue: 21 } });
+    const result = await stats({ project: APP, filter: { issue: '21' } });
     expect(result.frictions).toBe(1);
     expect(result.apiCalls).toBe(1);
     expect(result.context.threads).toEqual([
@@ -128,14 +131,23 @@ describe('an issue filter', () => {
   });
 
   it('shows an issue without activity as not found', async () => {
-    const result = await stats({ project: API, filter: { issue: 404 } });
+    const result = await stats({ project: API, filter: { issue: '404' } });
     expect(result.subject).toEqual({
       kind: 'issue',
       project: API,
       number: 404,
+      reference: '404',
       issue: { status: 'not-collected' },
     });
     expect(result.apiCalls).toBe(0);
+  });
+
+  it('keeps a key reference out of the subject and matches no thread', async () => {
+    const result = await stats({ project: APP, filter: { issue: 'ENG-21' } });
+    expect(result.subject).toBeNull();
+    expect(result.frictions).toBe(0);
+    expect(result.apiCalls).toBe(0);
+    expect(result.issues).toEqual([]);
   });
 });
 

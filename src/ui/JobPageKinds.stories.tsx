@@ -87,7 +87,7 @@ export const ChangesKind: Story = {
 export const FixKindWithoutTitle: Story = {
   name: 'Fix job without a collected title',
   ...kindStory(
-    { ...fixKindJob, issue: { number: 50, title: null } },
+    { ...fixKindJob, issue: { number: 50, reference: '50', title: null } },
     'Fix #50',
     '#50',
   ),
@@ -96,7 +96,7 @@ export const FixKindWithoutTitle: Story = {
 export const ChangesKindWithoutTitle: Story = {
   name: 'Changes job without a collected title',
   ...kindStory(
-    { ...changesKindJob, issue: { number: 50, title: null } },
+    { ...changesKindJob, issue: { number: 50, reference: '50', title: null } },
     'Changes on #7 for #50',
     '#50',
   ),

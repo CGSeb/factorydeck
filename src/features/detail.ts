@@ -1,3 +1,4 @@
+import { referenceOf } from '../issues/reference.ts';
 import { sql } from 'drizzle-orm';
 import {
   type BugVersionScope,
@@ -238,6 +239,7 @@ export async function versionDetailOf(
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
   return {
     ...key,
+    reference: referenceOf(key.number),
     projectName: names.label(key.project),
     issue: status,
     kind,

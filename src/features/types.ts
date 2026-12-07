@@ -49,6 +49,7 @@ export interface FeatureRow extends FeatureUsage {
   project: string;
   projectName: string;
   number: number;
+  reference: string;
   issue: WorkItemIssue;
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
@@ -140,6 +141,7 @@ export interface FeatureDetail {
   project: string;
   projectName: string;
   number: number;
+  reference: string;
   issue: WorkItemIssue;
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;

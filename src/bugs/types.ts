@@ -28,6 +28,7 @@ export interface BugRow {
   project: string;
   projectName: string;
   number: number;
+  reference: string;
   title: string;
   url: string;
   stage: IssueStage;

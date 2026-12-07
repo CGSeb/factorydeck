@@ -203,6 +203,7 @@ export async function issueDetail(
   return {
     gitHost,
     number: issue.number,
+    reference: issue.ref,
     title: issue.title,
     url: issue.url,
     state: issueState(issue.state),

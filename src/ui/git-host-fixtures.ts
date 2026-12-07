@@ -15,6 +15,7 @@ function hoursAgo(hours: number): string {
 export const githubIssue: IssueDetail = {
   gitHost: 'github',
   number: 52,
+  reference: '52',
   title: 'Export button',
   url: 'https://github.com/example-org/example-app/issues/52',
   state: 'open',
@@ -75,6 +76,7 @@ export const githubIssue: IssueDetail = {
 export const gitlabIssue: IssueDetail = {
   gitHost: 'gitlab',
   number: 21,
+  reference: '21',
   title: 'Add the refunds endpoint',
   url: 'https://gitlab.com/example-group/example-api/-/issues/21',
   state: 'closed',
