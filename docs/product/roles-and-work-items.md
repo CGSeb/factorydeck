@@ -75,8 +75,6 @@ A sub-agent with no match takes the work item of its main thread at the time of 
 
 | `from`        | Pattern                                                                                                          |
 | ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `from`        | Pattern                                                                                                          |
-| ------------- | -------                                                                                                          |
 | `marker`      | `^Work item: (?:#(?=\d)\|(?=[A-Z]))(\d+\|[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8})(?: \((?<role>[a-z][a-z0-9-]*)\))?$` |
 | `description` | `#(\d+)`                                                                                                         |
 | `title`       | `#(\d+)`                                                                                                         |
