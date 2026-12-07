@@ -77,7 +77,7 @@ describe('actionWaiting', () => {
         { blockedBy: [openBlocker(14), mergedBlocker(3), openBlocker(12)] },
         'ready',
       ),
-    ).toEqual({ number: 12, more: 1 });
+    ).toEqual({ reference: '12', more: 1 });
   });
 
   it('is null with no open blocker or on a merged issue', () => {
@@ -90,8 +90,8 @@ describe('actionText and actionLabel', () => {
   it('reads Build or Fix, and names the issue on a card', () => {
     expect(actionText('build')).toBe('Build');
     expect(actionText('fix')).toBe('Fix');
-    expect(actionLabel('build', 7)).toBe('Build issue #7');
-    expect(actionLabel('fix', 7)).toBe('Fix bug #7');
+    expect(actionLabel('build', '7')).toBe('Build issue #7');
+    expect(actionLabel('fix', '7')).toBe('Fix bug #7');
   });
 });
 

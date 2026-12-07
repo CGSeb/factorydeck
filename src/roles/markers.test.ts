@@ -139,8 +139,10 @@ afterAll(async () => {
   await close();
 });
 
-function callsByIssue(rows: { number: number; apiCalls: number }[]) {
-  return Object.fromEntries(rows.map((row) => [row.number, row.apiCalls]));
+function callsByIssue(rows: { number: number | null; apiCalls: number }[]) {
+  return Object.fromEntries(
+    rows.map((row) => [String(row.number), row.apiCalls]),
+  );
 }
 
 describe('work item markers', () => {
@@ -189,7 +191,7 @@ describe('work item markers', () => {
   it('shows the marker role on the issue page', async () => {
     const detail = await featureDetail(
       db,
-      { project: APP, number: 10 },
+      { project: APP, reference: '10' },
       allTime,
       { config: DEFAULT_CONFIG, state },
     );
@@ -276,7 +278,7 @@ describe('work item markers', () => {
     expect(list.rows.map((row) => row.number)).not.toContain(70);
     const issue = await featureDetail(
       db,
-      { project: OTHER, number: 71 },
+      { project: OTHER, reference: '71' },
       allTime,
       { config: DEFAULT_CONFIG, state },
     );

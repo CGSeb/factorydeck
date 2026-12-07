@@ -1,4 +1,3 @@
-import { numbered } from '../issues/numbered.ts';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { projectIssue, projectGitHost, projectRequest } from '../db/schema.ts';
@@ -263,11 +262,7 @@ export async function loadIssues<T>(
   if (projects.length === 0) return [];
   const names = projects.map((row) => row.project);
   const [issues, requests] = await Promise.all([
-    db
-      .select()
-      .from(projectIssue)
-      .where(inArray(projectIssue.project, names))
-      .then(numbered),
+    db.select().from(projectIssue).where(inArray(projectIssue.project, names)),
     db
       .select()
       .from(projectRequest)

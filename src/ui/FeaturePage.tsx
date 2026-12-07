@@ -6,11 +6,8 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router';
-import {
-  type FeatureDetail,
-  type FeatureResponse,
-  issueNumber,
-} from '../features/types.ts';
+import type { FeatureDetail, FeatureResponse } from '../features/types.ts';
+import { parseReference } from '../issues/reference.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import { BuildControl, BuildMessage } from './BuildControl.tsx';
@@ -97,7 +94,7 @@ function BuildSlot({
   feature: FeatureDetail;
   actions: IssueActions;
 }): ReactElement {
-  const issue = { project: feature.project, number: feature.number };
+  const issue = { project: feature.project, reference: feature.reference };
   const { builds } = actions;
   return (
     <>
@@ -157,7 +154,7 @@ function FeatureContent({
   actions: IssueActions;
 }): ReactElement {
   const { kind, period, step } = page;
-  useIssueTabItem(feature.number, feature.issue);
+  useIssueTabItem(feature.reference, feature.issue);
   const colors = issueColors(feature);
   const { bar, busy } = versionView(feature, kind, step);
   return (
@@ -232,7 +229,7 @@ function Loaded({
     return (
       <Navigate
         replace
-        to={`${issuePageBase(feature.kind)}/${String(feature.number)}${search}`}
+        to={`${issuePageBase(feature.kind)}/${encodeURIComponent(feature.reference)}${search}`}
       />
     );
   }
@@ -243,18 +240,18 @@ function Loaded({
 function FeatureLoader({
   loadFeature,
   project,
-  number,
+  reference,
   page,
 }: {
   loadFeature: LoadFeature;
   project: string;
-  number: number;
+  reference: string;
   page: PageContext;
 }): ReactElement {
   const { response, actions } = useIssuePage({
     loadFeature,
     project,
-    number,
+    reference,
     period: page.period,
     requested: page.step.requested,
     ...page.sources,
@@ -272,7 +269,7 @@ export function FeaturePage({
   const { pathname, search } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const now = useNow(fixedNow);
-  const number = issueNumber(params['number'] ?? '');
+  const reference = parseReference(params['reference'] ?? '');
   const project = searchParams.get('project') ?? '';
   const value = searchParams.get('period');
   const period = isPeriod(value) ? value : DEFAULT_PERIOD;
@@ -296,13 +293,13 @@ export function FeaturePage({
     if (requested !== undefined) found.set('version', String(requested));
     setSearchParams(found);
   };
-  return number === undefined || project === '' ? (
+  return reference === null || project === '' ? (
     <NotFound kind={kind} />
   ) : (
     <FeatureLoader
       loadFeature={loadFeature}
       project={project}
-      number={number}
+      reference={reference}
       page={{ kind, period, onPeriod, step, now, sources }}
     />
   );

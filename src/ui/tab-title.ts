@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { matchPath, useLocation } from 'react-router';
 import type { WorkItemIssue } from '../git-host/types.ts';
+import { displayReference, parseReference } from '../issues/reference.ts';
 import { CLI_CONNECTIONS_TITLE } from './cli-connections-view.ts';
 import { JOBS_TITLE } from './jobs-view.ts';
 import { RUNNERS_TITLE } from './runners-view.ts';
@@ -32,12 +33,17 @@ function decoded(value: string | undefined): string {
   }
 }
 
+function referenceTitle(value: string | undefined): string {
+  const reference = parseReference(value ?? '');
+  return reference === null ? `#${value ?? ''}` : displayReference(reference);
+}
+
 const PAGE_NAMES: readonly (readonly [string, (params: Params) => string])[] = [
   ['/', () => 'Overview'],
   ['/features', () => 'Features'],
-  ['/features/:number', (params) => `#${params['number'] ?? ''}`],
+  ['/features/:reference', (params) => referenceTitle(params['reference'])],
   ['/bugs', () => 'Bugs'],
-  ['/bugs/:number', (params) => `#${params['number'] ?? ''}`],
+  ['/bugs/:reference', (params) => referenceTitle(params['reference'])],
   ['/stats', () => 'Stats'],
   ['/stats/skills', () => 'Stats: Skills'],
   ['/stats/jobs', () => 'Stats: Jobs'],
@@ -74,11 +80,13 @@ export function screenTitle(heading: string): string {
 }
 
 export function issueTabName(
-  number: number,
+  reference: string,
   title: string | null | undefined,
 ): string | undefined {
   const trimmed = title?.trim() ?? '';
-  return trimmed === '' ? undefined : `#${String(number)} ${trimmed}`;
+  return trimmed === ''
+    ? undefined
+    : `${displayReference(reference)} ${trimmed}`;
 }
 
 export function useDocumentTitle(title: string): void {
@@ -118,8 +126,8 @@ export function useLayoutTabTitle(
   return setItem;
 }
 
-export function useIssueTabItem(number: number, issue: WorkItemIssue): void {
+export function useIssueTabItem(reference: string, issue: WorkItemIssue): void {
   useTabItem(
-    issueTabName(number, issue.status === 'found' ? issue.title : null),
+    issueTabName(reference, issue.status === 'found' ? issue.title : null),
   );
 }

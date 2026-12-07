@@ -111,13 +111,13 @@ export function IssueFrictionTable({
         </>
       }
       renderRow={(row) => {
-        const text = issueText(row.number, row.issue);
+        const text = issueText(row.reference, row.issue);
         return (
-          <tr key={`${row.project} ${String(row.number)}`}>
+          <tr key={`${row.project} ${row.reference}`}>
             <th scope="row">
               <Link
                 className="fd-friction-issue"
-                to={issueHref(row.number, row.project, scope)}
+                to={issueHref(row.reference, row.project, scope)}
                 title={text}
               >
                 {text}

@@ -1,16 +1,16 @@
 import type { Database } from '../db/client.ts';
 import { lookupBlockers } from '../git-host/issue-blockers.ts';
 import { lookupOutcomes } from '../git-host/query.ts';
-import { waitingNumbers } from '../git-host/waiting.ts';
+import { waitingReferences } from '../git-host/waiting.ts';
 import type { Transaction } from '../ingest/store.ts';
 import type { JobKind } from './job-types.ts';
 
 export interface IssueKey {
   project: string;
-  number: number;
+  reference: string;
 }
 
-export type HeldLookup = (key: IssueKey) => number[];
+export type HeldLookup = (key: IssueKey) => string[];
 
 export const HOLDABLE_KINDS: readonly JobKind[] = ['build', 'fix'];
 
@@ -30,6 +30,6 @@ export async function lookupHeld(
   return (key) => {
     const { issue, outcome } = outcomeOf(key);
     if (issue.status !== 'found' || outcome === null) return [];
-    return waitingNumbers(outcome.stage, blockersOf(key));
+    return waitingReferences(outcome.stage, blockersOf(key));
   };
 }

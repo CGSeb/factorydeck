@@ -10,6 +10,8 @@ import { githubIssue } from './git-host-fixtures.ts';
 import { nameOf } from './project-fixtures.ts';
 import { splitTokens } from './token-fixtures.ts';
 
+const numbered = (number: number) => ({ number, reference: String(number) });
+
 const MINUTE = 60_000;
 
 const minutesAgo = (minutes: number): string =>
@@ -72,8 +74,7 @@ export const mergedByPersonIssue: IssueDetail = {
 export const exportFeature: FeatureDetail = {
   project: APP,
   projectName: nameOf(APP),
-  number: 52,
-  reference: '52',
+  ...numbered(52),
   issue: { status: 'found', title: githubIssue.title, url: githubIssue.url },
   job: null,
   jobs: [],
@@ -184,8 +185,7 @@ export const exportFeature: FeatureDetail = {
 export const uncollectedFeature: FeatureDetail = {
   project: LIB,
   projectName: nameOf(LIB),
-  number: 28,
-  reference: '28',
+  ...numbered(28),
   issue: { status: 'not-collected' },
   job: null,
   jobs: [],
@@ -206,7 +206,7 @@ export const uncollectedFeature: FeatureDetail = {
 
 export const reviewFeature: FeatureDetail = {
   ...exportFeature,
-  number: 61,
+  ...numbered(61),
   issue: {
     status: 'found',
     title: 'Keyboard shortcuts',
@@ -214,7 +214,7 @@ export const reviewFeature: FeatureDetail = {
   },
   detail: {
     ...githubIssue,
-    number: 61,
+    ...numbered(61),
     title: 'Keyboard shortcuts',
     url: 'https://github.com/example-org/example-app/issues/61',
     labels: [{ name: 'agent:review', color: null }],
@@ -232,7 +232,7 @@ const REVIEWED_REQUEST = {
 
 export const afterPersonFeature: FeatureDetail = {
   ...exportFeature,
-  number: 62,
+  ...numbered(62),
   issue: {
     status: 'found',
     title: 'Saved filters',
@@ -240,7 +240,7 @@ export const afterPersonFeature: FeatureDetail = {
   },
   detail: {
     ...mergedByPersonIssue,
-    number: 62,
+    ...numbered(62),
     title: 'Saved filters',
     url: 'https://github.com/example-org/example-app/issues/62',
     outcome: {
@@ -273,7 +273,7 @@ export const afterPersonFeature: FeatureDetail = {
 
 export const orchestrationFeature: FeatureDetail = {
   ...exportFeature,
-  number: 70,
+  ...numbered(70),
   issue: {
     status: 'found',
     title: 'Release notes',
@@ -298,9 +298,9 @@ export function featureLoaderOf(
     orchestrationFeature,
   ],
 ): LoadFeature {
-  return ({ project, number }) => {
+  return ({ project, reference }) => {
     const feature = features.find(
-      (row) => row.project === project && row.number === number,
+      (row) => row.project === project && row.reference === reference,
     );
     return Promise.resolve(
       feature === undefined

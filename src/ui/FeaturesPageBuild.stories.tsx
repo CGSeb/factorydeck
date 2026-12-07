@@ -34,26 +34,26 @@ function queueing(): {
   loadFeatures: LoadFeatures;
   buildIssue: Mock<BuildIssue>;
 } {
-  const queued = new Set<number>();
+  const queued = new Set<string>();
   return {
     loadFeatures: (...args) =>
       featuresLoaderOf(
         ROWS.map((row) =>
-          queued.has(row.number)
-            ? { ...row, job: queuedAnswerJob(row.number) }
+          queued.has(row.reference)
+            ? { ...row, job: queuedAnswerJob(row.reference) }
             : row,
         ),
         true,
       )(...args),
     buildIssue: fn<BuildIssue>((key) => {
-      queued.add(key.number);
+      queued.add(key.reference);
       return Promise.resolve(queuedAnswer(key));
     }),
   };
 }
 
-function queuedAnswerJob(number: number): IssueJob {
-  const answer = queuedAnswer({ project: APP, number });
+function queuedAnswerJob(reference: string): IssueJob {
+  const answer = queuedAnswer({ project: APP, reference });
   if (answer.status !== 'queued') throw new Error('Not queued');
   return answer.job;
 }
@@ -104,7 +104,7 @@ export const BuildOnReadyRows: Story = {
     );
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: readyRow.project,
-      number: 60,
+      reference: '60',
     });
     const queued = await within(ready).findByRole('link', {
       name: 'Queued job of issue #60',

@@ -142,9 +142,15 @@ describe('an issue filter', () => {
     expect(result.apiCalls).toBe(0);
   });
 
-  it('keeps a key reference out of the subject and matches no thread', async () => {
+  it('gives a key reference without threads a not-collected subject', async () => {
     const result = await stats({ project: APP, filter: { issue: 'ENG-21' } });
-    expect(result.subject).toBeNull();
+    expect(result.subject).toEqual({
+      kind: 'issue',
+      project: APP,
+      number: null,
+      reference: 'ENG-21',
+      issue: { status: 'not-collected' },
+    });
     expect(result.frictions).toBe(0);
     expect(result.apiCalls).toBe(0);
     expect(result.issues).toEqual([]);
@@ -158,7 +164,12 @@ describe('issueFrictionCount', () => {
       number: number,
       window: { startAt: string | null; endAt?: string | null },
     ) =>
-      issueFrictionCount(db, DEFAULT_CONFIG, { project: APP, number }, window);
+      issueFrictionCount(
+        db,
+        DEFAULT_CONFIG,
+        { project: APP, reference: String(number) },
+        window,
+      );
     expect(await count(7, { startAt: week })).toBe(3);
     expect(await count(7, { startAt: null })).toBe(4);
     expect(await count(8, { startAt: null })).toBe(0);
@@ -170,7 +181,7 @@ describe('issueFrictionCount', () => {
       await issueFrictionCount(
         db,
         DEFAULT_CONFIG,
-        { project: APP, number: 7 },
+        { project: APP, reference: '7' },
         { startAt: null, endAt: week },
       ),
     ).toBe(1);
@@ -191,7 +202,7 @@ describe('the friction counts of the detail APIs', () => {
 
   it('gives an issue its frictions in the period', async () => {
     const context = { config: DEFAULT_CONFIG, state };
-    const key = { project: APP, number: 7 };
+    const key = { project: APP, reference: '7' };
     const week = { period: '7d', timeZone: 'UTC', now: NOW } as const;
     expect((await featureDetail(db, key, week, context))?.frictions).toBe(3);
     expect(
@@ -199,8 +210,14 @@ describe('the friction counts of the detail APIs', () => {
         ?.frictions,
     ).toBe(4);
     expect(
-      (await featureDetail(db, { project: APP, number: 21 }, week, context))
-        ?.frictions,
+      (
+        await featureDetail(
+          db,
+          { project: APP, reference: '21' },
+          week,
+          context,
+        )
+      )?.frictions,
     ).toBe(1);
   });
 });

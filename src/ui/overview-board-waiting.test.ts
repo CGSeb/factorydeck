@@ -60,14 +60,17 @@ describe('boardColumns with blockers', () => {
   it('adds the waiting badge last, after Bug and the stage', () => {
     const { ready } = columnsOf([
       row(10, 'blocked', 9, {
-        blockedBy: [OPEN_BLOCKER, { ...OPEN_BLOCKER, number: 8 }],
+        blockedBy: [
+          OPEN_BLOCKER,
+          { ...OPEN_BLOCKER, number: 8, reference: '8' },
+        ],
         kind: 'bug',
       }),
     ]);
     expect(ready?.cards[0]?.badge).toEqual([
       { kind: 'bug' },
       { kind: 'stage', stage: 'blocked' },
-      { kind: 'waiting', waiting: { number: 3, more: 1 } },
+      { kind: 'waiting', waiting: { reference: '3', more: 1 } },
     ]);
   });
 
@@ -77,10 +80,10 @@ describe('boardColumns with blockers', () => {
       row(11, 'working', 9, { blockedBy: [OPEN_BLOCKER] }),
     ]);
     expect(ready?.cards[0]?.badge).toEqual([
-      { kind: 'waiting', waiting: { number: 3, more: 0 } },
+      { kind: 'waiting', waiting: { reference: '3', more: 0 } },
     ]);
     expect(working?.cards[0]?.badge).toEqual([
-      { kind: 'waiting', waiting: { number: 3, more: 0 } },
+      { kind: 'waiting', waiting: { reference: '3', more: 0 } },
     ]);
   });
 
@@ -94,7 +97,7 @@ describe('boardColumns with blockers', () => {
     expect(inReview?.cards[0]?.badge).toEqual([
       { kind: 'serenity', report: { score: 85, threshold: 80 } },
       { kind: 'rounds', rounds: 2, inReview: true },
-      { kind: 'waiting', waiting: { number: 3, more: 0 } },
+      { kind: 'waiting', waiting: { reference: '3', more: 0 } },
     ]);
   });
 
@@ -123,7 +126,7 @@ describe('boardColumns with blockers', () => {
       row(7, 'ready', 4, { blockedBy: [MERGED_BLOCKER] }),
     ]);
     expect(ready?.count).toBe(7);
-    expect(ready?.cards.map((card) => card.issue.number)).toEqual([
+    expect(ready?.cards.map((card) => Number(card.issue.reference))).toEqual([
       2, 7, 1, 3, 4,
     ]);
     const all = boardColumns(
@@ -134,7 +137,9 @@ describe('boardColumns with blockers', () => {
       ALL,
       NOW,
     )[0];
-    expect(all?.cards.map((card) => card.issue.number)).toEqual([6, 5]);
+    expect(all?.cards.map((card) => Number(card.issue.reference))).toEqual([
+      6, 5,
+    ]);
   });
 
   it('keeps the order of the other columns', () => {
@@ -142,6 +147,8 @@ describe('boardColumns with blockers', () => {
       row(1, 'working', 9, { blockedBy: [OPEN_BLOCKER] }),
       row(2, 'working', 5),
     ]);
-    expect(working?.cards.map((card) => card.issue.number)).toEqual([1, 2]);
+    expect(working?.cards.map((card) => Number(card.issue.reference))).toEqual([
+      1, 2,
+    ]);
   });
 });

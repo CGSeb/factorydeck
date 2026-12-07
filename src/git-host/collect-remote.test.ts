@@ -86,7 +86,7 @@ describe('git host data by remote', () => {
         ).map((row) => row.remote),
       ),
     ).toEqual(new Set([await remoteOf(app)]));
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
   });
 
   it("drops a failure line once the project's remote changes", async () => {
@@ -116,7 +116,7 @@ describe('git host data by remote', () => {
     await db.delete(rootRemote);
 
     expect(await collectAll()).toMatchObject({ projects: 1, failures: [] });
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
   });
 
   it('follows a changed remote: the new remote is read in full at the next run', async () => {
@@ -137,8 +137,8 @@ describe('git host data by remote', () => {
     await rm(join(app, 'calls.log'));
 
     expect(await collectAll()).toMatchObject({ projects: 1, issues: 1 });
-    expect(await issueDetail(db, app, 1)).toBeNull();
-    expect((await issueDetail(db, app, 7))?.title).toBe('Issue 7');
+    expect(await issueDetail(db, app, '1')).toBeNull();
+    expect((await issueDetail(db, app, '7'))?.title).toBe('Issue 7');
     const [first] = await calls(app);
     expect(first?.args).toContain('example-org/moved');
     expect(first?.args).toContain('sort:updated-asc');
@@ -171,8 +171,10 @@ describe('git host data by remote', () => {
     expect(await projectMilestones(db, app)).toEqual([
       { title: 'New 2.0', state: 'closed', dueOn: null },
     ]);
-    const lookup = await lookupMilestones(db, [{ project: app, number: 7 }]);
-    expect(lookup({ project: app, number: 7 })?.title).toBe('New 2.0');
+    const lookup = await lookupMilestones(db, [
+      { project: app, reference: '7' },
+    ]);
+    expect(lookup({ project: app, reference: '7' })?.title).toBe('New 2.0');
     const rows = await db
       .select({
         remote: gitHostMilestone.remote,

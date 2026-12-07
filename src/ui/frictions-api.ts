@@ -6,7 +6,6 @@ import {
   parseKind,
   parseRole,
 } from '../frictions/types.ts';
-import { numberOf } from '../issues/reference.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import { PROJECT_PARAM, projectOf } from './project-param.ts';
 import {
@@ -27,7 +26,7 @@ export interface FrictionFilters {
   kind: FrictionKind | undefined;
   role?: string | undefined;
   session?: string | undefined;
-  issue?: number | undefined;
+  issue?: string | undefined;
 }
 
 function filterEntries(filters: FrictionFilters): [string, string][] {
@@ -37,7 +36,7 @@ function filterEntries(filters: FrictionFilters): [string, string][] {
   if (filters.session !== undefined) {
     entries.push([SESSION_PARAM, filters.session]);
   } else if (filters.issue !== undefined && filters.project !== undefined) {
-    entries.push([ISSUE_PARAM, String(filters.issue)]);
+    entries.push([ISSUE_PARAM, filters.issue]);
   }
   return entries;
 }
@@ -124,10 +123,7 @@ export function frictionFiltersOf(params: URLSearchParams): FrictionFilters {
     kind: parseKind(params.get(KIND_PARAM)),
     role: parseRole(params.get(ROLE_PARAM)),
     session: filter?.session,
-    issue:
-      filter?.issue === undefined
-        ? undefined
-        : (numberOf(filter.issue) ?? undefined),
+    issue: filter?.issue,
   };
 }
 

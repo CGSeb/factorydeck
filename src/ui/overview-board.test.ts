@@ -51,7 +51,9 @@ describe('boardColumns', () => {
       'merged',
     ]);
     expect(
-      columns.map((column) => column.cards.map((card) => card.issue.number)),
+      columns.map((column) =>
+        column.cards.map((card) => Number(card.issue.reference)),
+      ),
     ).toEqual([
       [63, 64],
       [57, 58],
@@ -118,7 +120,7 @@ describe('boardColumns', () => {
       row(7, 'working', '2026-01-04T00:00:00.000Z'),
     ];
     const working = boardColumns(featureList(rows), ALL, NOW)[1];
-    expect(working?.cards.map((card) => card.issue.number)).toEqual([
+    expect(working?.cards.map((card) => Number(card.issue.reference))).toEqual([
       3, 2, 7, 4, 5,
     ]);
     expect(working?.more).toEqual({

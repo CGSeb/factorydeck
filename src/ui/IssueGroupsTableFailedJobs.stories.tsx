@@ -28,6 +28,7 @@ const failingWithJob: FeatureRow = {
 const unknownWithJob: FeatureRow = {
   ...waitingOnOne,
   number: 77,
+  reference: '77',
   issue: { status: 'not-found' },
   kind: null,
   outcome: null,

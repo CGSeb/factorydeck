@@ -27,7 +27,7 @@ describe('frictionReportLoader', () => {
         project: '/work/app',
         kind: 'tool-error',
         role: 'builder',
-        issue: 12,
+        issue: '12',
       }),
     ).toBe('# Friction report\n');
     expect(urls).toEqual([

@@ -1,4 +1,3 @@
-import { isNumberReference } from '../issues/reference-sql.ts';
 import { type SQL, and, eq, gte, inArray, or } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project, session } from '../db/schema.ts';
@@ -45,7 +44,6 @@ function tokenTotal(
 function runsIn(slugs: string[], bounds: StatsBounds): SQL | undefined {
   return and(
     inArray(project.slug, slugs),
-    isNumberReference(job.issueRef),
     bounds.previousStart === null
       ? undefined
       : or(

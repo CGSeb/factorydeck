@@ -19,7 +19,7 @@ function routed(fallback: string): Decorator {
       >
         <Routes>
           <Route
-            path="/features/:number"
+            path="/features/:reference"
             element={
               <>
                 <Story />

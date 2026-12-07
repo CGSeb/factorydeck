@@ -20,6 +20,7 @@ function bugFeature(
   return {
     ...exportFeature,
     number,
+    reference: String(number),
     issue: { status: 'found', title, url },
     kind: 'bug',
     fix,
@@ -33,6 +34,7 @@ function bugFeature(
     detail: {
       ...mergedByPersonIssue,
       number,
+      reference: String(number),
       title,
       url,
       labels: [{ name: 'bug', color: null }],
@@ -80,6 +82,7 @@ export const unfixedBug: FeatureDetail = {
   detail: {
     ...mergedByPersonIssue,
     number: 75,
+    reference: '75',
     title: 'Login loops on refresh',
     state: 'open',
     labels: [{ name: 'bug', color: null }],
@@ -140,6 +143,7 @@ function versionOf(
   return {
     ...exportFeature,
     number: VERSIONED_NUMBER,
+    reference: String(VERSIONED_NUMBER),
     issue: { status: 'found', title: VERSIONED_TITLE, url: VERSIONED_URL },
     kind: 'bug',
     fix,
@@ -148,6 +152,7 @@ function versionOf(
     detail: {
       ...mergedByPersonIssue,
       number: VERSIONED_NUMBER,
+      reference: String(VERSIONED_NUMBER),
       title: VERSIONED_TITLE,
       url: VERSIONED_URL,
       state: 'open',
@@ -237,7 +242,8 @@ export function versionedBugLoader(
 ): LoadFeature {
   const others = bugPageLoader();
   return (key, filters, version) => {
-    if (key.number !== VERSIONED_NUMBER) return others(key, filters, version);
+    if (key.reference !== String(VERSIONED_NUMBER))
+      return others(key, filters, version);
     if (pending(version)) return new Promise(() => undefined);
     const found =
       version === undefined ? versionedBug.at(-1) : versionedBug[version - 1];

@@ -23,7 +23,7 @@ import {
 } from './build-fixtures.ts';
 import { useBuilds } from './use-builds.ts';
 
-const ISSUE = { project: '/home/dev/example-app', number: 60 };
+const ISSUE = { project: '/home/dev/example-app', reference: '60' };
 
 function noReload(): void {
   return undefined;
@@ -254,7 +254,7 @@ export const SameSize: Story = {
 
 export const WaitingFixPageButton: Story = {
   name: 'Fix button on the page of a waiting bug',
-  args: { action: 'fix', waiting: { number: 12, more: 2 } },
+  args: { action: 'fix', waiting: { reference: '12', more: 2 } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', { name: 'Fix' });

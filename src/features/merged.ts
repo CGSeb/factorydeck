@@ -30,9 +30,11 @@ export function mergedSummary(
     (row) =>
       row.outcome !== null &&
       MERGED_STAGES.has(row.outcome.stage) &&
-      allocation.issues.has(issueKey(row.project, row.number)),
+      allocation.issues.has(issueKey(row.project, row.reference)),
   );
-  const keys = new Set(merged.map((row) => issueKey(row.project, row.number)));
+  const keys = new Set(
+    merged.map((row) => issueKey(row.project, row.reference)),
+  );
   const unknownPriceCalls = mergedUnknownPriceCalls(keys, allocation);
   if (merged.length === 0) {
     return {

@@ -10,7 +10,7 @@ describe('withFailedJobsBadge', () => {
       withFailedJobsBadge(row, { kind: 'stage', stage: 'blocked' }),
     ).toEqual([
       { kind: 'stage', stage: 'blocked' },
-      { kind: 'failed', count: 2, project: APP, number: 60 },
+      { kind: 'failed', count: 2, project: APP, reference: '60' },
     ]);
   });
 

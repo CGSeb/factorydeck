@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { Period } from '../overview/types.ts';
 import type {
   AutonomyCounts,
@@ -264,13 +265,13 @@ export function tokenShares(tokens: FlowTokens): TokenShares {
   };
 }
 
-type StripIssue = Pick<FlowStripIssue, 'project' | 'number' | 'title'>;
+type StripIssue = Pick<FlowStripIssue, 'project' | 'reference' | 'title'>;
 
 export function issueLabel({
-  number,
+  reference,
   title,
-}: Pick<StripIssue, 'number' | 'title'>): string {
-  const name = `#${String(number)}`;
+}: Pick<StripIssue, 'reference' | 'title'>): string {
+  const name = displayReference(reference);
   return title.trim() === '' ? name : `${name} ${title}`;
 }
 

@@ -53,7 +53,7 @@ function BugPages({
     <MemoryRouter initialEntries={['/', entry]} initialIndex={1}>
       <Routes>
         <Route
-          path="/bugs/:number"
+          path="/bugs/:reference"
           element={
             <>
               <FeaturePage loadFeature={loadFeature} kind="bug" now={now} />

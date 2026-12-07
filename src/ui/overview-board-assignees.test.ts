@@ -38,7 +38,10 @@ describe('boardColumns with assignees', () => {
       NOW,
     );
     expect(
-      working?.cards.map((card) => [card.issue.number, card.assignees]),
+      working?.cards.map((card) => [
+        Number(card.issue.reference),
+        card.assignees,
+      ]),
     ).toEqual([
       [2, []],
       [1, people],

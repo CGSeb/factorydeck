@@ -24,8 +24,8 @@ export function latest(
   return left > right ? left : right;
 }
 
-export function issueKey(project: string, number: number): string {
-  return `${String(number)} ${project}`;
+export function issueKey(project: string, reference: string): string {
+  return `${reference} ${project}`;
 }
 
 export function earliest(

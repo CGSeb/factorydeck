@@ -53,7 +53,7 @@ describe('a friction thread whose work item is a key reference', () => {
     ]);
   });
 
-  it('gives its tool-error rows the reference, and keeps it out of the breakdown by issue', async () => {
+  it('gives its tool-error rows the reference, and counts it in the breakdown by issue', async () => {
     const result = await frictionStats(db, QUERY, DEFAULT_CONFIG);
     const git = result.repeated.find((row) => row.program === 'git');
     expect(git).toMatchObject({
@@ -61,10 +61,43 @@ describe('a friction thread whose work item is a key reference', () => {
       workItem: null,
       workItemReference: 'ENG-7',
     });
-    expect(result.issues.map((row) => [row.number, row.reference])).toEqual(
-      result.issues.map((row) => [row.number, String(row.number)]),
+    const key = result.issues.find((row) => row.reference === 'ENG-7');
+    expect(key).toMatchObject({
+      project: APP,
+      number: null,
+      reference: 'ENG-7',
+      issue: { status: 'not-collected' },
+      stage: null,
+    });
+    expect(key?.frictions).toBeGreaterThan(0);
+    expect(
+      result.issues
+        .filter((row) => row.number !== null)
+        .map((row) => row.reference),
+    ).toEqual(
+      result.issues
+        .filter((row) => row.number !== null)
+        .map((row) => String(row.number)),
     );
-    expect(result.issues.map((row) => row.reference)).not.toContain('ENG-7');
+  });
+
+  it('filters the frictions of its issue by the key', async () => {
+    const all = await frictionStats(db, QUERY, DEFAULT_CONFIG);
+    const result = await frictionStats(
+      db,
+      { ...QUERY, filter: { issue: 'ENG-7' } },
+      DEFAULT_CONFIG,
+    );
+    expect(result.subject).toEqual({
+      kind: 'issue',
+      project: APP,
+      number: null,
+      reference: 'ENG-7',
+      issue: { status: 'not-collected' },
+    });
+    expect(result.frictions).toBe(
+      all.issues.find((row) => row.reference === 'ENG-7')?.frictions,
+    );
   });
 
   it('writes the key in the report as it is, and a number with #', async () => {

@@ -23,7 +23,7 @@ const ISSUE_MILESTONES: ReadonlyMap<number, string> = new Map([
 ]);
 
 function milestoneOf(row: FeatureRow): GitHostMilestone | null {
-  const title = ISSUE_MILESTONES.get(row.number);
+  const title = ISSUE_MILESTONES.get(row.number ?? 0);
   return MILESTONES.find((milestone) => milestone.title === title) ?? null;
 }
 

@@ -83,7 +83,7 @@ export function SessionAside({
         <SplitBar label="Tokens by kind" segments={segments} height="medium" />
         <SplitLegend segments={segments} />
       </div>
-      {session.workItem !== null && session.issueDetail !== null && (
+      {session.workItemReference !== null && session.issueDetail !== null && (
         <Outcome outcome={session.issueDetail.outcome} />
       )}
       <dl className="fd-session-facts">

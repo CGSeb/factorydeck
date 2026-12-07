@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { ReactElement, ReactNode } from 'react';
 import type { FeatureDetail } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
@@ -61,14 +62,18 @@ export function IssueTitle({
             ↗
           </span>
         </a>{' '}
-        <span className="fd-issue-number">(#{feature.number})</span>
+        <span className="fd-issue-number">
+          ({displayReference(feature.reference)})
+        </span>
       </>
     );
   }
   const title = issueTitleText(feature.issue);
   return (
     <>
-      <span className="fd-issue-number">#{feature.number}</span>
+      <span className="fd-issue-number">
+        {displayReference(feature.reference)}
+      </span>
       {title === null ? null : ` ${title}`}
     </>
   );
@@ -92,7 +97,7 @@ function frictionsLink(
   return frictionsHref({
     period: bug === null ? period : 'all',
     project: feature.project,
-    issue: feature.number,
+    issue: feature.reference,
   });
 }
 

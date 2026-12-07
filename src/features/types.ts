@@ -48,7 +48,7 @@ export interface FeatureAllTime {
 export interface FeatureRow extends FeatureUsage {
   project: string;
   projectName: string;
-  number: number;
+  number: number | null;
   reference: string;
   issue: WorkItemIssue;
   kind: IssueKind | null;
@@ -140,7 +140,7 @@ export interface FeatureThread {
 export interface FeatureDetail {
   project: string;
   projectName: string;
-  number: number;
+  number: number | null;
   reference: string;
   issue: WorkItemIssue;
   kind: IssueKind | null;

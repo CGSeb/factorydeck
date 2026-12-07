@@ -105,15 +105,15 @@ describe('collecting the milestones of a GitHub repository', () => {
       { number: 2, milestone: null },
     ]);
     const lookup = await lookupMilestones(ctx.db(), [
-      { project: root, number: 1 },
-      { project: root, number: 2 },
+      { project: root, reference: '1' },
+      { project: root, reference: '2' },
     ]);
-    expect(lookup({ project: root, number: 1 })).toEqual({
+    expect(lookup({ project: root, reference: '1' })).toEqual({
       title: '2.1',
       state: 'open',
       dueOn: '2026-12-15',
     });
-    expect(lookup({ project: root, number: 2 })).toBeNull();
+    expect(lookup({ project: root, reference: '2' })).toBeNull();
     const milestoneCalls = (await calls(root))
       .map((call) => call.args.join(' '))
       .filter((args) => args.includes('/milestones'));
@@ -159,7 +159,10 @@ describe('collecting the milestones of a GitHub repository', () => {
       { id: 2, title: '2.2', state: 'open', dueOn: '2026-12-20' },
       { id: 4, title: '2.0', state: 'open', dueOn: null },
     ]);
-    const keys = [1, 2, 3, 4].map((number) => ({ project: root, number }));
+    const keys = [1, 2, 3, 4].map((number) => ({
+      project: root,
+      reference: String(number),
+    }));
     const lookup = await lookupMilestones(ctx.db(), keys);
     expect(keys.map(lookup)).toEqual([
       { title: '2.1 final', state: 'closed', dueOn: null },
@@ -257,9 +260,9 @@ describe('collecting the milestones of a GitLab project', () => {
       { id: 501, title: 'Q1', state: 'open', dueOn: '2026-03-31' },
     ]);
     const lookup = await lookupMilestones(ctx.db(), [
-      { project: root, number: 7 },
+      { project: root, reference: '7' },
     ]);
-    expect(lookup({ project: root, number: 7 })).toEqual({
+    expect(lookup({ project: root, reference: '7' })).toEqual({
       title: 'Q1',
       state: 'open',
       dueOn: '2026-03-31',

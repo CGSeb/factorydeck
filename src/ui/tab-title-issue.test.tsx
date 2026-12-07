@@ -27,7 +27,7 @@ import {
 
 function featureRoute(loadFeature: LoadFeature): TestPage {
   return {
-    path: 'features/:number',
+    path: 'features/:reference',
     element: <FeaturePage loadFeature={loadFeature} />,
   };
 }

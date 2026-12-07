@@ -1,4 +1,3 @@
-import { isNumberReference } from '../issues/reference-sql.ts';
 import { and, count, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, project } from '../db/schema.ts';
@@ -15,7 +14,6 @@ export async function jobCounts(
     .where(
       and(
         eq(job.state, 'running'),
-        isNumberReference(job.issueRef),
         slug === undefined ? undefined : eq(project.slug, slug),
       ),
     );

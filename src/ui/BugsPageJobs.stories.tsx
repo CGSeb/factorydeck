@@ -91,7 +91,7 @@ export const JobLinks: Story = {
 };
 
 function queueing(): { loadBugs: LoadBugs; buildIssue: Mock<BuildIssue> } {
-  const queued = new Set<number>();
+  const queued = new Set<string>();
   return {
     loadBugs: (filters) =>
       bugsLoaderOf(
@@ -99,14 +99,14 @@ function queueing(): { loadBugs: LoadBugs; buildIssue: Mock<BuildIssue> } {
           ...jobBugs.groups,
           open: jobBugs.groups.open.map((row) => {
             const answer = queuedAnswer(row);
-            return queued.has(row.number) && answer.status === 'queued'
+            return queued.has(row.reference) && answer.status === 'queued'
               ? { ...row, job: answer.job }
               : row;
           }),
         }),
       )(filters),
     buildIssue: fn<BuildIssue>((key) => {
-      queued.add(key.number);
+      queued.add(key.reference);
       return Promise.resolve(queuedAnswer(key));
     }),
   };
@@ -124,7 +124,7 @@ export const FixOnReadyBug: Story = {
     );
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: jobBugs.groups.open[0]?.project,
-      number: 81,
+      reference: '81',
     });
     await expect(
       await within(ready).findByRole('link', {

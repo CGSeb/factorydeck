@@ -1,3 +1,4 @@
+import { displayReference } from '../../issues/reference.ts';
 import type { ReactElement, ReactNode } from 'react';
 import type { IssueAssignee, IssueStage } from '../../git-host/types.ts';
 import { formatCount } from '../format.ts';
@@ -23,7 +24,7 @@ export interface IssueCardIssue {
   project: string;
   projectName: string;
   projectColor: string;
-  number: number;
+  reference: string;
   title: IssueTitle;
   href: string;
 }
@@ -35,7 +36,7 @@ export type IssueCardBadge =
   | { kind: 'rounds'; rounds: number; inReview?: boolean }
   | { kind: 'text'; text: string }
   | { kind: 'waiting'; waiting: WaitingOn }
-  | { kind: 'failed'; count: number; project: string; number: number };
+  | { kind: 'failed'; count: number; project: string; reference: string };
 
 export interface IssueCardActivity {
   at: string;
@@ -138,7 +139,7 @@ function Badge({
         <FailedJobsBadge
           count={badge.count}
           project={badge.project}
-          number={badge.number}
+          reference={badge.reference}
           renderLink={renderLink}
         />
       );
@@ -173,7 +174,9 @@ export function IssueCard({
         className: 'fd-issue-card-title',
         children: (
           <>
-            <span className="fd-issue-card-number">#{issue.number}</span>
+            <span className="fd-issue-card-number">
+              {displayReference(issue.reference)}
+            </span>
             {title === null ? null : <> {title}</>}
           </>
         ),

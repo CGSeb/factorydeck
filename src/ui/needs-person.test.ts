@@ -6,7 +6,9 @@ import { WAITING_NOW, someWaiting } from './waiting-fixtures.ts';
 describe('needsPersonRows', () => {
   it('labels each reason, links the issue with the period and keeps the order', () => {
     const rows = needsPersonRows(someWaiting, { period: '30d' }, WAITING_NOW);
-    expect(rows.map((row) => row.number)).toEqual([58, 63, 66, 71, 69]);
+    expect(rows.map((row) => Number(row.reference))).toEqual([
+      58, 63, 66, 71, 69,
+    ]);
     expect(rows[1]).toMatchObject({
       label: '#63 Audit log filters',
       href: `/features/63?project=${encodeURIComponent(LIB)}&period=30d`,

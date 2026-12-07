@@ -45,10 +45,12 @@ describe('demo flow', () => {
       DEFAULT_CONFIG,
     );
     const added = flow.current.issues.filter(
-      (issue) => issue.number >= mergedIssueNumber(0),
+      (issue) => (issue.number ?? 0) >= mergedIssueNumber(0),
     );
     const worked = added.filter((issue) => issue.tokens !== null);
-    expect(worked.map((issue) => issue.number).sort((a, b) => a - b)).toEqual(
+    expect(
+      worked.map((issue) => issue.number).sort((a, b) => (a ?? 0) - (b ?? 0)),
+    ).toEqual(
       flowIndexes()
         .map(mergedIssueNumber)
         .sort((a, b) => a - b),
@@ -71,7 +73,10 @@ describe('demo flow', () => {
     const number = mergedIssueNumber(flowIndexes()[0] ?? 0);
     const detail = await featureDetail(
       db,
-      { project: demoProjectRoot(projects, EXAMPLE_APP), number },
+      {
+        project: demoProjectRoot(projects, EXAMPLE_APP),
+        reference: String(number),
+      },
       { period: 'all', timeZone: 'UTC', now: NOW },
       { config: DEFAULT_CONFIG, state: { inactiveAfterMinutes: 30, now: NOW } },
     );
@@ -86,7 +91,7 @@ describe('demo flow', () => {
     const [issues, usage, flow] = await Promise.all([
       loadIssues(db, undefined, (issue, requests, state) => ({
         merged: issueFacts(issue, requests, state).mergedAt !== null,
-        key: issueKey(issue.project, issue.number),
+        key: issueKey(issue.project, issue.ref),
         refusedAt: firstRefusal(requests),
         firstAt: earliestReport(storedReports(requests))?.at ?? null,
       })),

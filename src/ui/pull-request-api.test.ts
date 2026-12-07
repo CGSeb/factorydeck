@@ -21,7 +21,7 @@ const unreachable = vi.fn<typeof fetch>(() =>
   Promise.reject(new TypeError('Failed to fetch')),
 );
 
-const KEY = { project: '/home/dev/example-app', number: 41 };
+const KEY = { project: '/home/dev/example-app', reference: '41' };
 const DATABASE = 'Database unreachable. Try again in a moment.';
 const SERVER = 'Could not reach the server';
 

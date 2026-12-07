@@ -46,27 +46,27 @@ export const WithBlockers: Story = {
   args: {
     blockedBy: [
       {
-        number: 12,
+        reference: '12',
         title: 'Collect the blockers',
         stage: 'working',
         href: '/features/12?project=%2Fwork%2Fapp&period=7d',
         done: false,
       },
       {
-        number: 14,
+        reference: '14',
         title: 'Show the assignees',
         stage: 'merged',
         href: '/features/14?project=%2Fwork%2Fapp&period=7d',
         done: true,
       },
       {
-        number: 15,
+        reference: '15',
         title: 'Drop the old export',
         stage: 'closed',
         href: '/features/15?project=%2Fwork%2Fapp&period=7d',
         done: true,
       },
-      { number: 30, title: null },
+      { reference: '30', title: null },
     ],
   },
   play: async ({ canvasElement }) => {

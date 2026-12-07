@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { text } from '../features/values.ts';
 import { lookupIssues } from '../git-host/work-items.ts';
-import { numberOf, referenceOf } from '../issues/reference.ts';
+import { numberOf } from '../issues/reference.ts';
 import { periodStart, select } from '../overview/query.ts';
 import type { Period } from '../overview/types.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
@@ -163,7 +163,6 @@ async function subjectOf(
     };
   }
   const number = numberOf(filter.issue);
-  if (number === null) return null;
   const root = project ?? '';
   const key = { project: root, reference: filter.issue };
   const issueOf = await lookupIssues(db, [key]);
@@ -242,7 +241,7 @@ export async function loadWindow(
 export async function issueFrictionCount(
   db: Database,
   config: WorkflowConfig,
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   { startAt, endAt = null }: { startAt: string | null; endAt?: string | null },
 ): Promise<number> {
   const markers = await loadMarkers(db, config, { project: key.project });
@@ -252,7 +251,7 @@ export async function issueFrictionCount(
     windowStart: startAt,
     windowEnd: endAt,
   });
-  const keep = onIssue({ issue: referenceOf(key.number) }, key.project);
+  const keep = onIssue({ issue: key.reference }, key.project);
   return rows.filter(
     (row) =>
       parseKind(row['kind']) !== undefined &&

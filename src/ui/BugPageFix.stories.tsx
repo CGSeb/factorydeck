@@ -88,7 +88,7 @@ const meta = {
     return (
       <MemoryRouter initialEntries={[typeof entry === 'string' ? entry : PAGE]}>
         <Routes>
-          <Route path="/bugs/:number" element={<FeaturePage {...args} />} />
+          <Route path="/bugs/:reference" element={<FeaturePage {...args} />} />
         </Routes>
       </MemoryRouter>
     );
@@ -117,7 +117,7 @@ export const FixButton: Story = {
     await expect(init?.method).toBe('POST');
     await expect(sentBody(init)).toEqual({
       project: APP,
-      issue: 71,
+      issue: '71',
     });
     const link = await canvas.findByRole('link', { name: 'Queued' });
     await expect(link).toHaveAttribute('href', '/jobs/140');

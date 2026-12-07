@@ -57,6 +57,7 @@ describe('POST /api/features/<n>/answer', () => {
         cancelRequested: false,
         waitingFor: { agent: 'codex', labels: [], project: false },
         waitingOn: [],
+        waitingOnReferences: [],
         lastAction: null,
         model: 'opus',
         effort: 'medium',

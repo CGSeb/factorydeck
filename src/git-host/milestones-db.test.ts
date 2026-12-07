@@ -43,7 +43,7 @@ describe('issue milestones', () => {
         { labelEvents: { '1': [labeled(T0), labeled(BEFORE, false)] } },
       ),
     );
-    const detail = await issueDetail(ctx.db(), root, 1);
+    const detail = await issueDetail(ctx.db(), root, '1');
     expect(detail?.milestones).toEqual([
       {
         kind: 'report',

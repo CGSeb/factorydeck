@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, job, jobRun, project } from '../db/schema.ts';
-import { listFeatures } from '../features/query.ts';
+import { featureDetail, listFeatures } from '../features/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { autonomyStats } from '../stats/autonomy.ts';
 import { jobStats } from '../stats/jobs.ts';
@@ -75,7 +75,7 @@ afterAll(async () => {
 });
 
 describe('a key reference stored beside number references', () => {
-  it('is left out of the feature, job and stats answers', async () => {
+  it('shows in the feature, job and stats answers with no number', async () => {
     const before = await answers();
     expect(before.features.rows.length).toBeGreaterThan(0);
     expect(before.jobs.jobs.map((row) => row.issue.number)).toEqual([2, 1]);
@@ -98,9 +98,129 @@ describe('a key reference stored beside number references', () => {
       await addJob('ENG-7', 'failed', true),
       await addJob('ENG-8', 'running', false),
     ];
-    expect(await answers()).toEqual(before);
-    for (const id of keyJobs) {
-      expect(await jobDetail(db, id, NOW)).toBeUndefined();
-    }
+    const after = await answers();
+    const keyRows = after.features.rows.filter((row) => row.number === null);
+    expect(
+      keyRows
+        .map(({ reference, issue, blockedBy, job, failedJobs }) => ({
+          reference,
+          issue,
+          blockedBy,
+          job: job?.state ?? null,
+          failedJobs,
+        }))
+        .sort((a, b) => a.reference.localeCompare(b.reference)),
+    ).toEqual([
+      {
+        reference: 'ENG-7',
+        issue: {
+          status: 'found',
+          title: 'Key ENG-7',
+          url: 'https://tracker.example/ENG-7',
+        },
+        blockedBy: [
+          {
+            number: null,
+            reference: 'ENG-8',
+            title: 'Key ENG-8',
+            state: 'closed',
+            stage: 'closed',
+          },
+        ],
+        job: null,
+        failedJobs: 1,
+      },
+      {
+        reference: 'ENG-8',
+        issue: {
+          status: 'found',
+          title: 'Key ENG-8',
+          url: 'https://tracker.example/ENG-8',
+        },
+        blockedBy: [],
+        job: 'running',
+        failedJobs: 0,
+      },
+    ]);
+    expect(after.features.rows).toHaveLength(before.features.rows.length + 2);
+    expect(
+      after.jobs.jobs.map(({ issue }) => [issue.number, issue.reference]),
+    ).toEqual([
+      [null, 'ENG-8'],
+      [2, '2'],
+      [null, 'ENG-7'],
+      [1, '1'],
+    ]);
+    expect(after.jobs.counts.all).toBe(before.jobs.counts.all + 2);
+    expect(after.stats.current.failed).toBe(before.stats.current.failed + 1);
+    const [running, failed] = keyJobs.reverse();
+    expect((await jobDetail(db, running ?? 0, NOW))?.job.issue).toEqual({
+      number: null,
+      reference: 'ENG-8',
+      title: 'Key ENG-8',
+    });
+    expect((await jobDetail(db, failed ?? 0, NOW))?.job.issue).toEqual({
+      number: null,
+      reference: 'ENG-7',
+      title: 'Key ENG-7',
+    });
+  });
+
+  it('opens the issue page of a key with a job, and names the keys a queued job waits on', async () => {
+    await db.insert(gitHostIssue).values(
+      ['ENG-10', 'ENG-11'].map((ref, index) => ({
+        remote: testRemote(APP),
+        ref,
+        number: null,
+        title: `Key ${ref}`,
+        state: 'open',
+        labels: [],
+        url: `https://tracker.example/${ref}`,
+        createdAt: ago(10),
+        updatedAt: ago(1),
+        blockedBy: index === 0 ? ['ENG-11'] : [],
+      })),
+    );
+    const [queued] = await db
+      .insert(job)
+      .values({
+        projectId,
+        issueRef: 'ENG-10',
+        agent: 'claude-code',
+        state: 'queued',
+        createdAt: ago(1),
+        queuedAt: ago(1),
+      })
+      .returning({ id: job.id });
+    const held = await jobDetail(db, queued?.id ?? 0, NOW);
+    expect(held?.job.waitingOn).toEqual([]);
+    expect(held?.job.waitingOnReferences).toEqual(['ENG-11']);
+    await addJob('ENG-12', 'failed', true);
+    const context = {
+      config: DEFAULT_CONFIG,
+      state: { inactiveAfterMinutes: 30, now: NOW },
+    };
+    const period = { period: 'all', timeZone: 'UTC', now: NOW } as const;
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: 'ENG-12' },
+      period,
+      context,
+    );
+    expect(detail).toMatchObject({
+      project: APP,
+      number: null,
+      reference: 'ENG-12',
+      issue: { status: 'not-collected' },
+    });
+    expect(detail?.jobs.map((line) => line.state)).toEqual(['failed']);
+    expect(
+      await featureDetail(
+        db,
+        { project: APP, reference: 'ENG-99' },
+        period,
+        context,
+      ),
+    ).toBeUndefined();
   });
 });

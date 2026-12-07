@@ -11,6 +11,6 @@ export function withFailedJobsBadge(
   const others = badge === undefined ? [] : 'kind' in badge ? [badge] : badge;
   return [
     ...others,
-    { kind: 'failed', count, project: row.project, number: row.number },
+    { kind: 'failed', count, project: row.project, reference: row.reference },
   ];
 }

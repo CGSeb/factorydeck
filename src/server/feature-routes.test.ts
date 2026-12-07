@@ -89,7 +89,7 @@ const features: FeatureSource = {
     if (query.version !== undefined && query.version > 2) {
       return Promise.resolve(INVALID_VERSION);
     }
-    return Promise.resolve(key.number === 7 ? feature : undefined);
+    return Promise.resolve(key.reference === '7' ? feature : undefined);
   },
   bugs: () => Promise.reject(new Error('Not used')),
 };
@@ -175,7 +175,7 @@ describe('GET /api/features/:number', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: 'ok', feature });
     expect(queries.at(-1)).toEqual({
-      key: { project: '/work/app', number: 7 },
+      key: { project: '/work/app', reference: '7' },
       query: { period: 'all', timeZone: 'UTC', project: '/work/app' },
     });
   });
@@ -191,17 +191,18 @@ describe('GET /api/features/:number', () => {
     });
   });
 
-  it('answers 404 not-found for a key reference, without reading it', async () => {
+  it('reads a key reference as it is', async () => {
     const before = queries.length;
     const response = await app().request(
       '/api/features/ENG-123?period=all&tz=UTC&project=%2Fwork%2Fapp',
     );
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({
-      status: 'not-found',
-      refreshSeconds: 10,
-    });
-    expect(queries).toHaveLength(before);
+    expect(queries.slice(before)).toMatchObject([
+      {
+        key: { project: '/work/app', reference: 'ENG-123' },
+        query: { period: 'all', project: '/work/app' },
+      },
+    ]);
   });
 
   it('answers 400 without a project or with a value that is not a reference', async () => {

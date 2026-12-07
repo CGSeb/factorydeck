@@ -246,7 +246,7 @@ function issuePageRoute(
 ): ReactElement {
   return (
     <Route
-      path={`${kind === 'bug' ? 'bugs' : 'features'}/:number`}
+      path={`${kind === 'bug' ? 'bugs' : 'features'}/:reference`}
       element={
         <FeaturePage
           loadFeature={loadFeature}

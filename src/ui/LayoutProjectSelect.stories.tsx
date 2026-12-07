@@ -40,7 +40,7 @@ function at(path: string): Decorator {
           <Route path="sessions" element={<p>Session list</p>} />
           <Route path="sessions/:id" element={<p>Session page</p>} />
           <Route path="features" element={<p>Feature list</p>} />
-          <Route path="features/:number" element={<p>Issue page</p>} />
+          <Route path="features/:reference" element={<p>Issue page</p>} />
           <Route path="stats/skills" element={<p>Skill list</p>} />
         </Route>
       </Routes>

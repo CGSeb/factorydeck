@@ -9,7 +9,7 @@ import {
   INVALID_VERSION,
   issueNumber,
 } from '../features/types.ts';
-import { numberOf, parseReference } from '../issues/reference.ts';
+import { parseReference } from '../issues/reference.ts';
 import { milestoneFilter } from '../git-host/issue-milestones.ts';
 import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
 import type { ApiContext } from './api-context.ts';
@@ -18,7 +18,7 @@ import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
 export interface FeatureSource {
   list: (query: FeatureQuery) => Promise<FeatureList>;
   detail: (
-    key: { project: string; number: number },
+    key: { project: string; reference: string },
     query: FeatureQuery & { version?: number | undefined },
   ) => Promise<FeatureDetail | typeof INVALID_VERSION | undefined>;
   bugs: (query: FeatureQuery) => Promise<BugList>;
@@ -78,11 +78,9 @@ export function featureRoutes(
     if (raw !== undefined && version === undefined) {
       return c.json(invalidVersion(refreshSeconds), 400);
     }
-    const number = numberOf(reference);
     const body: FeatureResponse = await fromDatabase(async () => {
-      if (number === null) return { status: 'not-found', refreshSeconds };
       const feature = await features.detail(
-        { project, number },
+        { project, reference },
         {
           ...query,
           version,

@@ -117,7 +117,7 @@ async function markers() {
 function issue(number: number) {
   return featureDetail(
     app.h().db,
-    { project: 'shop', number },
+    { project: 'shop', reference: String(number) },
     { period: 'all', timeZone: 'UTC', now: NOW },
     { config: DEFAULT_CONFIG, state },
   );

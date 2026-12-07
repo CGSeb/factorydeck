@@ -62,10 +62,10 @@ async function workItems(slug: string): Promise<Record<string, unknown>> {
   return Object.fromEntries(list.sessions.map((row) => [row.id, row.workItem]));
 }
 
-async function featureNumbers(slug: string): Promise<number[]> {
+async function featureNumbers(slug: string): Promise<(number | null)[]> {
   const config = await withProjectRules(db, DEFAULT_CONFIG);
   const list = await listFeatures(db, { ...allTime, project: slug }, config);
-  return list.rows.map((row) => row.number).sort((a, b) => a - b);
+  return list.rows.map((row) => row.number).sort((a, b) => (a ?? 0) - (b ?? 0));
 }
 
 beforeEach(async () => {

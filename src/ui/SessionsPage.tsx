@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import { type ReactElement, useState } from 'react';
 import { Link } from 'react-router';
 import type { IssueKind } from '../git-host/kind.ts';
@@ -51,25 +52,25 @@ export interface SessionsPageProps {
 }
 
 export function IssueNumberLink({
-  workItem,
+  reference,
   issue,
   kind,
   project,
   scope,
 }: {
-  workItem: number | null;
+  reference: string | null;
   issue: WorkItemIssue | null;
   kind: IssueKind | null;
   project: string;
   scope: Pick<LinkScope, 'period'>;
 }): ReactElement {
-  if (workItem === null) return <>{MISSING}</>;
+  if (reference === null) return <>{MISSING}</>;
   return (
     <Link
-      to={issueHref(workItem, project, scope, kind)}
+      to={issueHref(reference, project, scope, kind)}
       title={issue?.status === 'found' ? issue.title : undefined}
     >
-      #{workItem}
+      {displayReference(reference)}
     </Link>
   );
 }
@@ -110,7 +111,7 @@ function SessionRow({
       )}
       <td>
         <IssueNumberLink
-          workItem={row.workItem}
+          reference={row.workItemReference}
           issue={row.issue}
           kind={row.kind}
           project={row.project}

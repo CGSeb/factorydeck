@@ -52,27 +52,27 @@ describe('summaryBlockers', () => {
       ),
     ).toEqual([
       {
-        number: 3,
+        reference: '3',
         title: 'Open one',
         stage: 'working',
         href: '/features/3?project=%2Fhome%2Fdev%2Fexample-app&period=30d',
         done: false,
       },
       {
-        number: 4,
+        reference: '4',
         title: 'Merged one',
         stage: 'merged',
         href: '/features/4?project=%2Fhome%2Fdev%2Fexample-app&period=30d',
         done: true,
       },
       {
-        number: 5,
+        reference: '5',
         title: 'Closed one',
         stage: 'closed',
         href: '/features/5?project=%2Fhome%2Fdev%2Fexample-app&period=30d',
         done: true,
       },
-      { number: 9, title: null },
+      { reference: '9', title: null },
     ]);
   });
 

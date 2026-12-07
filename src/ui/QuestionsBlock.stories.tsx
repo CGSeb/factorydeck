@@ -20,7 +20,7 @@ import {
 import { QuestionsBlock } from './QuestionsBlock.tsx';
 import { useQuestions } from './use-questions.ts';
 
-const ISSUE = { project: '/home/dev/example-app', number: 71 };
+const ISSUE = { project: '/home/dev/example-app', reference: '71' };
 const ISSUE_URL = 'https://github.com/example-org/example-app/issues/71';
 const COMMENT_URL =
   'https://github.com/example-org/example-app/issues/71#issuecomment-902';

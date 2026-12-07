@@ -10,6 +10,7 @@ import {
   finishedJob,
   heldJob,
   heldWithoutRunnerJob,
+  job,
   kindJobs,
   longActionJob,
   queuedJob,
@@ -269,5 +270,26 @@ export const HeldQueued: Story = {
     ).toHaveClass('fd-visually-hidden');
     await expect(canvas.queryByText(/Waiting for a runner/)).toBeNull();
     await expect(canvasElement.querySelector('.fd-job-waiting a')).toBeNull();
+  },
+};
+
+export const KeyReference: Story = {
+  name: 'Key reference',
+  args: {
+    jobs: [
+      job(18, {
+        issue: { number: null, reference: 'ENG-123', title: null },
+        waitingOn: [],
+        waitingOnReferences: ['ENG-124'],
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(cells(canvasElement)[0]).toMatch(/^Build ENG-123/);
+    await expect(canvas.getByText('Waiting on ENG-124')).toBeVisible();
+    await expect(canvas.getByText('Waiting on issue ENG-124')).toHaveClass(
+      'fd-visually-hidden',
+    );
   },
 };

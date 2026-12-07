@@ -5,7 +5,6 @@ import {
   totalTokens,
 } from '../overview/tokens.ts';
 import type { TokenCounts } from '../overview/types.ts';
-import { workItemNumber } from '../issues/reference.ts';
 import { costOf } from '../pricing.ts';
 import {
   MAIN_ROLE,
@@ -60,7 +59,7 @@ export interface SessionUsage {
 
 export interface IssueAccumulator {
   project: string;
-  number: number;
+  reference: string;
   apiCalls: number;
   callShare: number;
   tokens: number;
@@ -145,11 +144,11 @@ export function groupOf(
 
 export function emptyAccumulator(
   project: string,
-  number: number,
+  reference: string,
 ): IssueAccumulator {
   return {
     project,
-    number,
+    reference,
     apiCalls: 0,
     callShare: 0,
     tokens: 0,
@@ -248,38 +247,38 @@ class Allocator {
     };
   }
 
-  issue(project: string, number: number): IssueAccumulator {
-    const key = issueKey(project, number);
+  issue(project: string, reference: string): IssueAccumulator {
+    const key = issueKey(project, reference);
     const issue =
-      this.allocation.issues.get(key) ?? emptyAccumulator(project, number);
+      this.allocation.issues.get(key) ?? emptyAccumulator(project, reference);
     this.allocation.issues.set(key, issue);
     return issue;
   }
 
   noWorkItem(group: CallGroup): void {
-    this.allocation.noWorkItem ??= emptyAccumulator('', 0);
+    this.allocation.noWorkItem ??= emptyAccumulator('', '');
     addGroup(this.allocation.noWorkItem, group, 1, false);
   }
 
   session(groups: CallGroup[]): void {
-    const weights = new Map<number, number>();
+    const weights = new Map<string, number>();
     const pool: CallGroup[] = [];
     for (const group of groups) {
-      const number = workItemNumber(group.workItem);
-      if (number === null) {
+      const { workItem: reference } = group;
+      if (reference === null) {
         if (group.subAgent === '') pool.push(group);
         else this.noWorkItem(group);
         continue;
       }
-      addGroup(this.issue(group.project, number), group, 1, false);
+      addGroup(this.issue(group.project, reference), group, 1, false);
       if (group.subAgent !== '') {
-        weights.set(number, (weights.get(number) ?? 0) + group.tokens);
+        weights.set(reference, (weights.get(reference) ?? 0) + group.tokens);
       }
     }
     this.share(pool, weights);
   }
 
-  share(pool: CallGroup[], weights: Map<number, number>): void {
+  share(pool: CallGroup[], weights: Map<string, number>): void {
     const total = [...weights.values()].reduce((sum, value) => sum + value, 0);
     const shared = [...weights].filter(([, weight]) => weight > 0);
     if (total === 0) {
@@ -289,9 +288,9 @@ class Allocator {
     const [first] = pool;
     if (first === undefined) return;
     for (const group of pool) {
-      for (const [number, weight] of shared) {
+      for (const [reference, weight] of shared) {
         addGroup(
-          this.issue(group.project, number),
+          this.issue(group.project, reference),
           group,
           weight / total,
           true,
@@ -302,7 +301,7 @@ class Allocator {
       unknownPriceCalls: pool
         .filter((group) => group.costUsd === undefined)
         .reduce((sum, group) => sum + group.calls, 0),
-      keys: shared.map(([number]) => issueKey(first.project, number)),
+      keys: shared.map(([reference]) => issueKey(first.project, reference)),
     });
   }
 }

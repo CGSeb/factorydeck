@@ -57,7 +57,7 @@ export function questionsPage({
     >
       <Routes>
         <Route
-          path={`/${kind}s/:number`}
+          path={`/${kind}s/:reference`}
           element={
             <FeaturePage
               kind={kind}

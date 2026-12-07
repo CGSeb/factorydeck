@@ -117,7 +117,7 @@ describe('flow labels of merged issues', () => {
       { added: false, at: AT_T0 },
     ]);
     expect(
-      (await issueDetail(db, root, 1))?.labels.map((label) => label.name),
+      (await issueDetail(db, root, '1'))?.labels.map((label) => label.name),
     ).toEqual(['bug', 'spec']);
     expect(await labelsOf(root, 2)).toEqual(['spec', 'agent:review']);
     expect(await labelsOf(root, 3)).toEqual(['spec', 'agent:review']);

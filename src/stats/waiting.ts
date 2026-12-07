@@ -1,4 +1,4 @@
-import { compareReferences, referenceOf } from '../issues/reference.ts';
+import { compareReferences } from '../issues/reference.ts';
 import type { Database } from '../db/client.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { IssueRow, RequestRow } from '../git-host/query.ts';
@@ -21,7 +21,8 @@ import type { WaitReason, WaitingIssue, WaitingList } from './types.ts';
 
 export interface WaitingFacts {
   project: string;
-  number: number;
+  number: number | null;
+  reference: string;
   title: string;
   kind: IssueKind;
   reasons: WaitReason[];
@@ -81,6 +82,7 @@ export function waitingFacts(
   return {
     project: issue.project,
     number: issue.number,
+    reference: issue.ref,
     title: issue.title,
     kind: kindOf(issue, state.bugLabel),
     reasons,
@@ -94,7 +96,7 @@ export function byLongestWait(left: WaitingFacts, right: WaitingFacts): number {
     return left.since - right.since;
   if (left.since === null && right.since !== null) return 1;
   if (left.since !== null && right.since === null) return -1;
-  return compareReferences(referenceOf(right.number), referenceOf(left.number));
+  return compareReferences(right.reference, left.reference);
 }
 
 export function waitingRows(
@@ -108,7 +110,7 @@ export function waitingRows(
       project: fact.project,
       projectName: label(fact.project),
       number: fact.number,
-      reference: referenceOf(fact.number),
+      reference: fact.reference,
       title: fact.title,
       kind: fact.kind,
       reasons: fact.reasons,

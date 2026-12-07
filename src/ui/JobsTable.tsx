@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
+import { displayReference } from '../issues/reference.ts';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import { AgentTag } from './components/AgentTag.tsx';
 import { DataTable, GroupHeaderRow } from './components/DataTable.tsx';
@@ -39,7 +40,8 @@ function IssueCell({
   project: string | undefined;
 }): ReactElement {
   const note = noteOf(job);
-  const { number, title } = job.issue;
+  const { reference, title } = job.issue;
+  const shown = displayReference(reference);
   return (
     <th scope="row">
       <Link
@@ -48,10 +50,10 @@ function IssueCell({
       >
         {jobAction(job)}{' '}
         {title === null ? (
-          `#${String(number)}`
+          shown
         ) : (
           <>
-            {title} <span className="fd-issue-number">(#{number})</span>
+            {title} <span className="fd-issue-number">({shown})</span>
           </>
         )}
       </Link>

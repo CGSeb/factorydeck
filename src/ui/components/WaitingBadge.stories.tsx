@@ -7,7 +7,7 @@ const meta = {
   title: 'Components/WaitingBadge',
   component: WaitingBadge,
   decorators: [surfaceFrame],
-  args: { waiting: { number: 12, more: 0 } },
+  args: { waiting: { reference: '12', more: 0 } },
 } satisfies Meta<typeof WaitingBadge>;
 
 export default meta;
@@ -30,7 +30,7 @@ export const OneIssue: Story = {
 
 export const ThreeIssues: Story = {
   name: 'Waiting on three issues',
-  args: { waiting: { number: 12, more: 2 } },
+  args: { waiting: { reference: '12', more: 2 } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Waiting on #12 +2')).toHaveAttribute(

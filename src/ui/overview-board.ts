@@ -1,3 +1,4 @@
+import { compareReferences } from '../issues/reference.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
@@ -146,7 +147,7 @@ export function boardOrder(
       stageRank(left, group) - stageRank(right, group) ||
       waitingRank(left, group) - waitingRank(right, group) ||
       latestFirst(allTimeLast(left), allTimeLast(right)) ||
-      right.number - left.number ||
+      compareReferences(right.reference, left.reference) ||
       left.project.localeCompare(right.project),
   );
 }
@@ -240,7 +241,7 @@ function cardOf(
       project: row.project,
       projectName: row.projectName,
       projectColor: colors.get(row.project) ?? 'var(--fd-muted)',
-      number: row.number,
+      reference: row.reference,
       title:
         row.issue.status === 'found'
           ? { status: 'found', title: row.issue.title }
@@ -255,7 +256,7 @@ function cardOf(
     assignees: row.assignees,
     showProject,
     build: {
-      issue: { project: row.project, number: row.number },
+      issue: { project: row.project, reference: row.reference },
       job: row.job,
       action: issueAction(row, row.outcome?.stage),
       waiting: actionWaiting(row, row.outcome?.stage),

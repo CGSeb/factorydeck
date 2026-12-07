@@ -57,7 +57,7 @@ Every figure refreshes without a reload: each page reloads its figures every `FA
 The browser tab reads `<name> · FactoryDeck` (a space, a middle dot and a space), so several FactoryDeck tabs tell apart from the tab strip. The name comes first because browsers cut a long tab text at its end. Nothing else is added: no project, period, filter or count, and the app never cuts a long name itself. The client app sets the title; the served HTML reads `FactoryDeck`.
 
 - **List pages.** The page's name: `Overview` (`/`), `Features`, `Bugs`, `Frictions`, `Sessions`, `Jobs`, `Runners`, `Team`, `Projects`, `Issue trackers` (`/trackers`) and `CLI connections` (`/account/cli`). The Stats views read `Stats` (`/stats`, the sidebar name rather than its `Delivery` pill), `Stats: Skills` and `Stats: Jobs`.
-- **Issue page** (`/features/<n>`, `/bugs/<n>`). `#<n> <title>`, with the issue's title as collected, trimmed of surrounding spaces; the number comes first, unlike the header's `<title> (#<n>)`, so it stays visible in a narrow tab. `#<n>` alone while the issue loads, when its title was not collected, is empty or was not found on the git host, and when the page shows `Issue not found.`
+- **Issue page** (`/features/<reference>`, `/bugs/<reference>`). `<reference> <title>`, the [reference as shown](#issue-references) (`#12`, `ENG-123`) with the issue's title as collected, trimmed of surrounding spaces; the reference comes first, unlike the header's `<title> (#<n>)`, so it stays visible in a narrow tab. The reference alone (`#12`, `ENG-123`) while the issue loads, when its title was not collected, is empty or was not found on the git host, and when the page shows `Issue not found.`; a path that is not a reference reads `#<path>` (`#eng-7` for `/features/eng-7`).
 - **Job page** (`/jobs/<id>`). The text of its [header title](jobs.md#header) (`Build <title> (#<n>)`, `Fix #<n>` …), and `Job` while it loads or when it is not found.
 - **Session page** (`/sessions/<id>`). The session's title as its header shows it, its fallback included, and `Session` while it loads or when the page shows `Session not found.`
 - **Skill page** (`/stats/skills/<name>`). The skill's name as its header shows it, with or without data.
@@ -120,6 +120,12 @@ While no session belongs to a [project](projects.md) ([Data](data.md#project-of-
 - A missing value (model, branch, type, score) shows `—`.
 - **Durations**: `3 h 05 min`, `1 d 4 h`. **Relative times**: `3 min ago`. **Dates**: `18 Nov`, `22 Nov, 17:33`.
 - **Totals agree**: for the same period and project, the token totals of the overview, features, skills and sessions are equal, and every list's rows add up to its total.
+
+## Issue references
+
+An issue is named by its [issue reference](data.md#what-is-stored): a git host issue number, or a tracker key. Wherever a page shows an issue (cards, lists and their groups, the issue, bug, job and session pages, the Jobs table, the needs-a-person list, the stats strips, the `Waiting on` badge, the `Build` tooltip, the frictions and their reports, tab titles, tooltips and accessible names), a number reference shows `#12` and a key reference shows as it is, `ENG-123`, never `#ENG-123`. Where assistive technology reads `issue 12`, it reads `issue ENG-123` (`Waiting on issue ENG-123 and 1 more`). A key reference whose issue was not collected shows as an issue not collected does: the key alone, with no `(not found)`.
+
+Every link to an issue page uses the reference: `/features/12`, `/features/ENG-123`, `/bugs/<reference>`. A path that is not a reference (`/features/012`, `/features/eng-7`) shows `Issue not found.`. The frictions filter keeps `issue=<reference>` in the address (`issue=ENG-7`), and its chip reads `Issue: ENG-7`. The pages call the API with the reference too, the `Build` and `Fix` buttons included (`{ "project", "issue": "<reference>" }`). Lists ordered by issue put number references first, by number, then key references (see [Data](data.md#what-is-stored)); a newest-first order reverses it.
 
 ## Grouped lists
 

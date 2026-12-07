@@ -15,6 +15,7 @@ import {
   roleRows,
 } from './friction-breakdown-fixtures.ts';
 import type { FrictionFilters, LoadFrictions } from './frictions-api.ts';
+import { numberOf } from '../issues/reference.ts';
 
 const FIRST_DAY = Date.UTC(2026, 9, 25);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -169,14 +170,13 @@ function subjectOf(filters: FrictionFilters): FrictionSubject | null {
   }
   if (filters.issue !== undefined) {
     const row = issueRows.find(
-      (issue) =>
-        issue.number === filters.issue && issue.project === filters.project,
+      (r) => r.reference === filters.issue && r.project === filters.project,
     );
     return {
       kind: 'issue',
       project: filters.project ?? '',
-      number: filters.issue,
-      reference: String(filters.issue),
+      number: numberOf(filters.issue),
+      reference: filters.issue,
       issue: row?.issue ?? { status: 'not-found' },
     };
   }

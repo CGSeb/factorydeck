@@ -81,7 +81,7 @@ A sub-agent with no match takes the work item of its main thread at the time of 
 
 The default marker reads a number after `#` (`Work item: #12`) or a key without it (`Work item: ENG-123 (builder)`; `Work item: UTF-8` too, a marker line being explicit), and nothing else (`Work item: 12`, `Work item: #ENG-1`, `Work item: eng-12`). The default `description` and `title` rules read only `#<n>`: a key in a title or an agent description gives no work item, unless a manager adds a rule such as `(ENG-\d+)`. A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
 
-The pages and the answers that feed them (features, bugs, overview, stats, frictions) do not show key references yet: there, a thread whose work item is a key reference counts as a thread with no work item (in `No work item`). The [session](sessions.md#api) and [friction](frictions.md#api) answers carry it as `workItemReference`, with `workItem` `null`. A key reference whose issue was not collected has the issue status `not-collected`, even on a project whose git host collection ran: the collection never reads keys.
+The pages and the answers that feed them (features, bugs, overview, jobs, stats, frictions) count a thread whose work item is a key reference for that issue, never in `No work item`, and show the key as it is (`ENG-123`, see [Issue references](navigation.md#issue-references)). The [session](sessions.md#api) and [friction](frictions.md#api) answers carry it as `workItemReference`, with `workItem` `null`. A key reference whose issue was not collected has the issue status `not-collected`, even on a project whose git host collection ran: the collection never reads keys.
 
 ### Work item rules
 

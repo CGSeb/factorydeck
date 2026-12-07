@@ -225,6 +225,7 @@ describe('waitingRows', () => {
     const fact = (number: number, since: number | null) => ({
       project: APP,
       number,
+      reference: String(number),
       title: `Issue ${String(number)}`,
       kind: 'feature' as const,
       reasons: ['blocked' as const],
@@ -248,6 +249,7 @@ describe('waitingRows', () => {
         {
           project: APP,
           number: 1,
+          reference: '1',
           title: 'Issue 1',
           kind: 'feature',
           reasons: ['below-threshold'],
@@ -257,6 +259,7 @@ describe('waitingRows', () => {
         {
           project: APP,
           number: 2,
+          reference: '2',
           title: 'Issue 2',
           kind: 'feature',
           reasons: ['gates-failed'],

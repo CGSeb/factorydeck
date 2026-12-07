@@ -301,13 +301,19 @@ describe('heldText', () => {
       spoken: 'Waiting on issue 12',
     });
     expect(heldText(queuedJob)).toBeUndefined();
-    expect(heldText({ state: 'running', waitingOn: [12] })).toBeUndefined();
+    expect(
+      heldText({ state: 'running', waitingOnReferences: ['12'] }),
+    ).toBeUndefined();
   });
 
   it('takes the place of the runner line while the job is held', () => {
     expect(waitingText(heldWithoutRunnerJob)).toBeUndefined();
-    expect(waitingText({ ...heldWithoutRunnerJob, waitingOn: [] })).toBe(
-      'Waiting for a runner with codex',
-    );
+    expect(
+      waitingText({
+        ...heldWithoutRunnerJob,
+        waitingOn: [],
+        waitingOnReferences: [],
+      }),
+    ).toBe('Waiting for a runner with codex');
   });
 });

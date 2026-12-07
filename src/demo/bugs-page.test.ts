@@ -42,7 +42,7 @@ describe('demo sessions on the bugs page', () => {
       { period: '7d', timeZone: 'UTC', now: NOW, project: app },
       config,
     );
-    const numbers = (rows: { number: number }[]) =>
+    const numbers = (rows: { number: number | null }[]) =>
       rows.map((row) => row.number);
     expect(list.bugTickets).toBe(true);
     expect(numbers(list.groups.open)).toEqual(expect.arrayContaining([14, 42]));

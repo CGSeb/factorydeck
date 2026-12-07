@@ -294,7 +294,7 @@ export function QuestionsSlot({
   if (!questions.shown) return null;
   return (
     <QuestionsBlock
-      issue={{ project: feature.project, number: feature.number }}
+      issue={{ project: feature.project, reference: feature.reference }}
       questions={questions}
       kind={kind}
       issueUrl={feature.issue.status === 'found' ? feature.issue.url : null}

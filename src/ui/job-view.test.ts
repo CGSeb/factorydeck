@@ -172,7 +172,7 @@ describe('heldLine and waitingLine', () => {
   });
 
   it('shows the runner line again once the job is no longer held', () => {
-    const released = { ...heldJobView, waitingOn: [] };
+    const released = { ...heldJobView, waitingOn: [], waitingOnReferences: [] };
     expect(heldLine(released)).toBeUndefined();
     expect(waitingLine(released)).toBe('Waiting for a runner with codex.');
   });

@@ -287,11 +287,13 @@ async function storedSessionDetail(
     rules: rulesFor(config, text(row['project'])),
     markers,
   });
-  const { project, workItem } = summary;
+  const { project, workItemReference } = summary;
   const [[main], subAgents, detail] = await Promise.all([
     withIssues(db, [summary], () => project),
     withIssues(db, agents, () => project),
-    workItem === null ? null : issueDetail(db, project, workItem),
+    workItemReference === null
+      ? null
+      : issueDetail(db, project, workItemReference),
   ]);
   return {
     ...(main ?? { ...summary, issue: null, kind: null }),

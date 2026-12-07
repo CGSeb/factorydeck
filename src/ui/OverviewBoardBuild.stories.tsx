@@ -77,11 +77,11 @@ export const ReadyCards: Story = {
     );
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: readyRow.project,
-      number: 60,
+      reference: '60',
     });
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: secondReadyRow.project,
-      number: 61,
+      reference: '61',
     });
     await expect(
       await canvas.findByRole('link', { name: 'Queued job of issue #60' }),
@@ -182,7 +182,7 @@ export const FixOnReadyBugCard: Story = {
     await expect(init?.method).toBe('POST');
     await expect(sentBody(init)).toEqual({
       project: readyBugRow.project,
-      issue: 63,
+      issue: '63',
     });
     await expect(
       await within(card).findByRole('link', {
@@ -232,7 +232,7 @@ export const WaitingReadyCard: Story = {
     await userEvent.click(button);
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: waitingRow.project,
-      number: 64,
+      reference: '64',
     });
     await expect(
       await within(card).findByRole('link', {

@@ -226,7 +226,7 @@ export const ClosedAndUnknown: Story = {
   decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
   args: {
     loadFeatures: featuresLoaderOf(
-      boardFeatures.filter((row) => [44, 70, 12].includes(row.number)),
+      boardFeatures.filter((row) => [44, 70, 12].includes(row.number ?? 0)),
     ),
   },
   play: async ({ canvasElement }) => {

@@ -88,9 +88,10 @@ describe('the session and issue parameters', () => {
     ['session=', undefined, undefined],
     ['session=%20abc', ' abc', undefined],
     ['session=a&session=b', 'a', undefined],
-    ['issue=12&project=%2Fwork%2Fapp', undefined, 12],
+    ['issue=12&project=%2Fwork%2Fapp', undefined, '12'],
     ['issue=0012&project=%2Fwork%2Fapp', undefined, undefined],
-    ['issue=ENG-12&project=%2Fwork%2Fapp', undefined, undefined],
+    ['issue=ENG-12&project=%2Fwork%2Fapp', undefined, 'ENG-12'],
+    ['issue=eng-12&project=%2Fwork%2Fapp', undefined, undefined],
     ['issue=12', undefined, undefined],
     ['issue=12&project=', undefined, undefined],
     ['issue=0&project=%2Fwork%2Fapp', undefined, undefined],
@@ -126,7 +127,7 @@ describe('the session and issue parameters', () => {
       frictionsHref({ period: '7d', project: '/work/app', session: 's1' }),
     ).toBe('/frictions?period=7d&project=%2Fwork%2Fapp&session=s1');
     expect(
-      frictionsHref({ period: '30d', project: '/work/app', issue: 12 }),
+      frictionsHref({ period: '30d', project: '/work/app', issue: '12' }),
     ).toBe('/frictions?period=30d&project=%2Fwork%2Fapp&issue=12');
   });
 });
@@ -177,7 +178,7 @@ describe('frictionsLoader', () => {
       period: '7d',
       project: '/work/app',
       kind: undefined,
-      issue: 12,
+      issue: '12',
     });
     await load({
       period: 'all',

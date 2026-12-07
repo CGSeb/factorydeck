@@ -32,10 +32,15 @@ function near(value: number): number {
 
 describe('featureDetail', () => {
   it('splits an issue by role, with its orchestration share and sessions', async () => {
-    const detail = await featureDetail(db, { project: APP, number: 7 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: '7' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail?.issue.status).toBe('found');
     expect(detail?.kind).toBe('feature');
     expect(detail?.detail?.outcome.stage).toBe('merged');
@@ -87,7 +92,7 @@ describe('featureDetail', () => {
 
   it('gives a bug the milestones of its whole version, whatever the period', async () => {
     const context = { config: DEFAULT_CONFIG, state };
-    const key = { project: APP, number: 8 };
+    const key = { project: APP, reference: '8' };
     const recent = await featureDetail(db, key, week, context);
     const all = await featureDetail(db, key, allTime, context);
     expect(
@@ -106,10 +111,15 @@ describe('featureDetail', () => {
   });
 
   it('keeps the calls of a main thread with a work item on it', async () => {
-    const detail = await featureDetail(db, { project: APP, number: 9 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: '9' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail?.roles.map((row) => [row.role, row.tokens])).toEqual([
       ['main', 400_000],
     ]);
@@ -117,10 +127,15 @@ describe('featureDetail', () => {
   });
 
   it('shows a collected issue with no call in the period', async () => {
-    const detail = await featureDetail(db, { project: APP, number: 10 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: '10' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail).toMatchObject({
       roles: [],
       sessions: [],
@@ -130,10 +145,15 @@ describe('featureDetail', () => {
   });
 
   it('knows an issue of a project never collected by its older calls', async () => {
-    const detail = await featureDetail(db, { project: LIB, number: 3 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: LIB, reference: '3' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail).toMatchObject({
       issue: { status: 'not-collected' },
       kind: null,
@@ -143,17 +163,22 @@ describe('featureDetail', () => {
   });
 
   it('gives the kind of a bug from its labels', async () => {
-    const detail = await featureDetail(db, { project: APP, number: 8 }, week, {
-      config: DEFAULT_CONFIG,
-      state,
-    });
+    const detail = await featureDetail(
+      db,
+      { project: APP, reference: '8' },
+      week,
+      {
+        config: DEFAULT_CONFIG,
+        state,
+      },
+    );
     expect(detail?.kind).toBe('bug');
   });
 
   it('does not know an issue with no call and no record', async () => {
     for (const key of [
-      { project: APP, number: 12_345 },
-      { project: '/work/none', number: 7 },
+      { project: APP, reference: '12345' },
+      { project: '/work/none', reference: '7' },
     ]) {
       expect(
         await featureDetail(db, key, allTime, {

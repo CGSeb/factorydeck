@@ -42,7 +42,7 @@ async function pageOf(
 ): Promise<FeatureDetail> {
   const found = await versionDetailOf(
     db,
-    { project: APP, number },
+    { project: APP, reference: String(number) },
     { ...query, version },
     context,
   );
@@ -205,7 +205,7 @@ describe('the page of a bug by version', () => {
       expect(
         await versionDetailOf(
           db,
-          { project: APP, number: 404 },
+          { project: APP, reference: '404' },
           { ...allTime, version },
           context,
         ),
@@ -226,7 +226,7 @@ describe('the page of a bug by version', () => {
       expect(
         await versionDetailOf(
           db,
-          { project: APP, number },
+          { project: APP, reference: String(number) },
           { ...allTime, version },
           context,
         ),

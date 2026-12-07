@@ -1,4 +1,3 @@
-import { referenceOf } from '../issues/reference.ts';
 import { type VersionIssue, versionsOf } from '../bugs/versions.ts';
 import type { Database } from '../db/client.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
@@ -30,7 +29,8 @@ export type BugQuery = Omit<AutonomyQuery, 'kind'>;
 
 export interface BugFacts {
   project: string;
-  number: number;
+  number: number | null;
+  reference: string;
   title: string;
   kind: IssueKind;
   mergedAt: number | null;
@@ -53,6 +53,7 @@ export function bugFacts(
   return {
     project: issue.project,
     number: issue.number,
+    reference: issue.ref,
     title: issue.title,
     kind: kindOf(issue, state.bugLabel),
     mergedAt,
@@ -130,7 +131,7 @@ function stripIssue(issue: Merged): BugStripIssue {
   return {
     project: issue.project,
     number: issue.number,
-    reference: referenceOf(issue.number),
+    reference: issue.reference,
     title: issue.title,
     fixMs: issue.leadMs,
   };

@@ -17,7 +17,7 @@ export type LoadFeatures = (
 ) => Promise<FeatureListResponse | undefined>;
 
 export type LoadFeature = (
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   filters: SkillFilters,
   version?: number,
 ) => Promise<FeatureResponse | undefined>;
@@ -73,12 +73,12 @@ export function featureLoader(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
   timeZone: () => string = browserTimeZone,
 ): LoadFeature {
-  return async ({ project, number }, { period }, version) => {
+  return async ({ project, reference }, { period }, version) => {
     const query = queryOf({ period, project }, timeZone());
     if (version !== undefined) query.set('version', String(version));
     const body = await fetchJson(
       fetchImpl,
-      `/api/features/${String(number)}?${query.toString()}`,
+      `/api/features/${encodeURIComponent(reference)}?${query.toString()}`,
     );
     return isFeatureResponse(body) ? body : undefined;
   };
@@ -91,13 +91,17 @@ export function issuePageBase(kind: IssueKind | null | undefined): string {
 export function featurePath(
   {
     project,
-    number,
+    reference,
     kind,
-  }: { project: string; number: number; kind?: IssueKind | null | undefined },
+  }: {
+    project: string;
+    reference: string;
+    kind?: IssueKind | null | undefined;
+  },
   { period }: Pick<SkillFilters, 'period'>,
 ): string {
   const params = new URLSearchParams({ project, period });
-  return `${issuePageBase(kind)}/${String(number)}?${params.toString()}`;
+  return `${issuePageBase(kind)}/${encodeURIComponent(reference)}?${params.toString()}`;
 }
 
 function listPath(base: string, filters: SkillFilters): string {

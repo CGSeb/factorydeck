@@ -34,7 +34,7 @@ function numbersOf(rows: FeatureRow[], column: number): string[] {
   return (
     boardColumns(featureList(rows), ALL, NOW)[column]?.cards.map(
       (card) =>
-        `${card.issue.project === APP ? 'app' : 'lib'}#${String(card.issue.number)}`,
+        `${card.issue.project === APP ? 'app' : 'lib'}#${card.issue.reference}`,
     ) ?? []
   );
 }
@@ -102,7 +102,7 @@ describe('boardColumns with every issue', () => {
     ];
     const [ready] = boardColumns(featureList(rows), ALL, NOW);
     expect(ready?.count).toBe(7);
-    expect(ready?.cards.map((card) => card.issue.number)).toEqual([
+    expect(ready?.cards.map((card) => Number(card.issue.reference))).toEqual([
       6, 4, 5, 3, 2,
     ]);
     expect(ready?.more.count).toBe(2);

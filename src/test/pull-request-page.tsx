@@ -20,7 +20,7 @@ import {
 import { questionSources } from '../ui/questions-fixtures.ts';
 import { idleFeature } from '../ui/without-sessions-fixtures.ts';
 
-export const KEY = { project: idleFeature.project, number: 71 };
+export const KEY = { project: idleFeature.project, reference: '71' };
 
 export interface PageOptions {
   features?: FeatureDetail[];
@@ -64,7 +64,7 @@ export function page({
     >
       <Routes>
         <Route
-          path={`/${kind}s/:number`}
+          path={`/${kind}s/:reference`}
           element={
             <FeaturePage
               kind={kind}

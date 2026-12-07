@@ -1,6 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { referenceOf } from '../issues/reference.ts';
 import { gitHostIssue, gitHostMilestone, project } from '../db/schema.ts';
 import type {
   GitHostMilestone,
@@ -16,7 +15,7 @@ export interface MilestoneCount extends GitHostMilestone {
 
 export type MilestoneLookup = (key: {
   project: string;
-  number: number;
+  reference: string;
 }) => GitHostMilestone | null;
 
 function milestoneState(value: string): MilestoneState {
@@ -25,7 +24,7 @@ function milestoneState(value: string): MilestoneState {
 
 export async function lookupMilestones(
   db: Database,
-  keys: readonly { project: string; number: number }[],
+  keys: readonly { project: string; reference: string }[],
 ): Promise<MilestoneLookup> {
   if (keys.length === 0) return () => null;
   const rows = await db
@@ -47,7 +46,7 @@ export async function lookupMilestones(
     )
     .where(
       sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
+        keys.map((key) => sql`(${key.project}, ${key.reference})`),
         sql`, `,
       )})`,
     );
@@ -57,8 +56,8 @@ export async function lookupMilestones(
       { title: row.title, state: milestoneState(row.state), dueOn: row.dueOn },
     ]),
   );
-  return ({ project: slug, number }) =>
-    found.get(`${referenceOf(number)} ${slug}`) ?? null;
+  return ({ project: slug, reference }) =>
+    found.get(`${reference} ${slug}`) ?? null;
 }
 
 export async function projectMilestones(
@@ -162,7 +161,7 @@ export function milestoneFilter(value: string | undefined): string | undefined {
 
 export function foundMilestone(
   lookup: MilestoneLookup,
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   issue: WorkItemIssue,
 ): GitHostMilestone | null {
   return issue.status === 'found' ? lookup(key) : null;

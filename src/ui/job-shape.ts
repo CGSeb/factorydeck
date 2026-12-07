@@ -1,5 +1,6 @@
 import { isIssueKind } from '../git-host/kind.ts';
-import { JOB_KINDS, type WaitingFor } from '../runners/job-types.ts';
+import { parseReference } from '../issues/reference.ts';
+import { JOB_KINDS, type Job, type WaitingFor } from '../runners/job-types.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,12 +37,30 @@ export function isWaitingFor(value: unknown): value is WaitingFor | null {
   );
 }
 
-export function isWaitingOn(value: unknown): value is number[] {
+export function isJobIssue(value: unknown): value is Job['issue'] {
+  if (!isRecord(value)) return false;
+  const { number, reference, title } = value;
+  return (
+    (number === null ||
+      (typeof number === 'number' && Number.isInteger(number))) &&
+    typeof reference === 'string' &&
+    parseReference(reference) !== null &&
+    (title === null || typeof title === 'string')
+  );
+}
+
+function isWaitingOn(value: unknown): value is number[] {
   return (
     Array.isArray(value) &&
     (value as unknown[]).every(
       (item) => typeof item === 'number' && Number.isInteger(item),
     )
+  );
+}
+
+export function hasWaitingOn(value: Record<string, unknown>): boolean {
+  return (
+    isWaitingOn(value['waitingOn']) && isTextList(value['waitingOnReferences'])
   );
 }
 

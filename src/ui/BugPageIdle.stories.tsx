@@ -25,7 +25,7 @@ const meta = {
       >
         <Routes>
           <Route
-            path="/bugs/:number"
+            path="/bugs/:reference"
             element={
               <FeaturePage
                 loadFeature={args.loadFeature}

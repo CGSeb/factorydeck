@@ -81,7 +81,7 @@ describe('jobs of the demo issue pages', () => {
   it('gives a bug a running fix and ended ones, and an issue not found a job', async () => {
     const bug = await issueJobLines(db, {
       project: EXAMPLE_APP,
-      number: VERSIONED_BUG,
+      reference: String(VERSIONED_BUG),
     });
     expect(bug.map((line) => line.state)).toEqual([
       'running',
@@ -92,7 +92,7 @@ describe('jobs of the demo issue pages', () => {
     expect(bug.every((line) => line.kind === 'fix')).toBe(true);
     const missing = await issueJobLines(db, {
       project: EXAMPLE_APP,
-      number: MISSING_ISSUE,
+      reference: String(MISSING_ISSUE),
     });
     expect(missing.map((line) => [line.kind, line.state])).toEqual([
       ['build', 'cancelled'],
@@ -104,7 +104,7 @@ describe('failed jobs of the demo', () => {
   it('gives an open bug two failed fixes and no open job', async () => {
     const bug = await issueJobLines(db, {
       project: EXAMPLE_APP,
-      number: FAILING_BUG,
+      reference: String(FAILING_BUG),
     });
     expect(bug.map((line) => [line.kind, line.state])).toEqual([
       ['fix', 'failed'],
@@ -117,7 +117,7 @@ describe('the demo Jobs page', () => {
   it('has a queued job beside the running and ended ones', async () => {
     const queued = await issueJobLines(db, {
       project: EXAMPLE_APP,
-      number: QUEUED_ISSUE,
+      reference: String(QUEUED_ISSUE),
     });
     expect(queued.map((line) => [line.kind, line.state])).toEqual([
       ['build', 'queued'],

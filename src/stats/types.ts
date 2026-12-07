@@ -94,7 +94,7 @@ export interface FlowIssue {
 
 export interface FlowStripIssue extends FlowIssue {
   project: string;
-  number: number;
+  number: number | null;
   reference: string;
   title: string;
 }
@@ -138,7 +138,7 @@ export type WaitReason =
 export interface WaitingIssue {
   project: string;
   projectName: string;
-  number: number;
+  number: number | null;
   reference: string;
   title: string;
   kind: IssueKind;
@@ -175,7 +175,7 @@ export interface BugCounts {
 
 export interface BugStripIssue {
   project: string;
-  number: number;
+  number: number | null;
   reference: string;
   title: string;
   fixMs: number;

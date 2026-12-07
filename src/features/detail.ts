@@ -1,4 +1,4 @@
-import { referenceOf } from '../issues/reference.ts';
+import { numberOf } from '../issues/reference.ts';
 import { sql } from 'drizzle-orm';
 import {
   type BugVersionScope,
@@ -57,7 +57,7 @@ export interface DetailContext {
   state: StateOptions;
 }
 
-type IssueKey = { project: string; number: number };
+type IssueKey = { project: string; reference: string };
 
 function threadOf({
   tokenCounts,
@@ -130,7 +130,7 @@ async function issueUsage(
 }> {
   const issueOf = (found: Row[]): IssueAccumulator | undefined =>
     allocate(config, found, markers).issues.get(
-      issueKey(key.project, key.number),
+      issueKey(key.project, key.reference),
     );
   const [rows, allRows] = await Promise.all([
     bug === undefined
@@ -218,7 +218,7 @@ export async function versionDetailOf(
   const [markers, lookups, detail, names, startAt] = await Promise.all([
     loadMarkers(db, config, { project: key.project }),
     issueLookups(db, key),
-    issueDetail(db, key.project, key.number),
+    issueDetail(db, key.project, key.reference),
     projectNames(db),
     periodStart(db, scoped),
   ]);
@@ -238,8 +238,9 @@ export async function versionDetailOf(
   if (unknownIssue(status, known, jobs)) return undefined;
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
   return {
-    ...key,
-    reference: referenceOf(key.number),
+    project: key.project,
+    number: numberOf(key.reference),
+    reference: key.reference,
     projectName: names.label(key.project),
     issue: status,
     kind,

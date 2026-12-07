@@ -54,7 +54,7 @@ describe('Answering spec questions', () => {
     await press(button);
     expect(answers).toEqual([
       {
-        key: { project: idleFeature.project, number: 71 },
+        key: { project: idleFeature.project, reference: '71' },
         answer: 'No archived rows.',
       },
     ]);

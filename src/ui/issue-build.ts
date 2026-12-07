@@ -4,6 +4,7 @@ import type {
   IssueStage,
   WorkItemIssue,
 } from '../git-host/types.ts';
+import { displayReference } from '../issues/reference.ts';
 import type { IssueJob, JobKind } from '../runners/job-types.ts';
 import type { Tone } from './components/label-styles.ts';
 import { type WaitingOn, waitingOn } from './components/waiting-on.ts';
@@ -41,10 +42,9 @@ export function actionText(action: IssueAction): string {
   return action === 'fix' ? FIX : BUILD;
 }
 
-export function actionLabel(action: IssueAction, number: number): string {
-  return action === 'fix'
-    ? `Fix bug #${String(number)}`
-    : `Build issue #${String(number)}`;
+export function actionLabel(action: IssueAction, reference: string): string {
+  const shown = displayReference(reference);
+  return action === 'fix' ? `Fix bug ${shown}` : `Build issue ${shown}`;
 }
 
 const RUNNING: Record<JobKind, string> = {
@@ -61,6 +61,6 @@ export function jobBadge(job: IssueJob): { label: string; tone: Tone } {
     : { label: 'Queued', tone: 'warning' };
 }
 
-export function jobBadgeLabel(job: IssueJob, number: number): string {
-  return `${jobBadge(job).label} job of issue #${String(number)}`;
+export function jobBadgeLabel(job: IssueJob, reference: string): string {
+  return `${jobBadge(job).label} job of issue ${displayReference(reference)}`;
 }

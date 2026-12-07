@@ -29,8 +29,8 @@ export const NO_BUILDS: Builds = {
   start: () => Promise.resolve(),
 };
 
-function keyOf({ project, number }: BuildKey): string {
-  return `${String(number)} ${project}`;
+function keyOf({ project, reference }: BuildKey): string {
+  return `${reference} ${project}`;
 }
 
 function useGeneration(data: unknown): number {

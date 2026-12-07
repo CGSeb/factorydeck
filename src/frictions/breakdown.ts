@@ -1,8 +1,4 @@
-import {
-  compareReferences,
-  referenceOf,
-  workItemNumber,
-} from '../issues/reference.ts';
+import { compareReferences, numberOf } from '../issues/reference.ts';
 import {
   FRICTION_KINDS,
   type FrictionKind,
@@ -86,13 +82,14 @@ export function distinctThreads(
 
 export interface IssueTally {
   project: string;
-  number: number;
+  number: number | null;
+  reference: string;
   frictions: number;
   repeated: number;
 }
 
-function issueKey(project: string, number: number): string {
-  return `${String(number)} ${project}`;
+function issueKey(project: string, reference: string): string {
+  return `${reference} ${project}`;
 }
 
 export function issueTallies(
@@ -102,12 +99,13 @@ export function issueTallies(
   const tallies = new Map<string, IssueTally>();
   for (const row of ofKind) {
     const { project } = row.thread;
-    const workItem = workItemNumber(row.thread.workItem);
+    const { workItem } = row.thread;
     if (workItem === null) continue;
     const key = issueKey(project, workItem);
     const tally = tallies.get(key) ?? {
       project,
-      number: workItem,
+      number: numberOf(workItem),
+      reference: workItem,
       frictions: 0,
       repeated: 0,
     };
@@ -115,14 +113,14 @@ export function issueTallies(
     tallies.set(key, tally);
   }
   for (const row of repeated) {
-    if (row.workItem === null) continue;
-    const tally = tallies.get(issueKey(row.project, row.workItem));
+    if (row.workItemReference === null) continue;
+    const tally = tallies.get(issueKey(row.project, row.workItemReference));
     if (tally !== undefined) tally.repeated += 1;
   }
   return [...tallies.values()].sort(
     (left, right) =>
       right.frictions - left.frictions ||
-      compareReferences(referenceOf(right.number), referenceOf(left.number)) ||
+      compareReferences(right.reference, left.reference) ||
       left.project.localeCompare(right.project),
   );
 }

@@ -34,8 +34,8 @@ const meta = {
           initialEntries={[typeof at === 'string' ? at : entry('features', 52)]}
         >
           <Routes>
-            <Route path="/features/:number" element={<Story />} />
-            <Route path="/bugs/:number" element={<Story />} />
+            <Route path="/features/:reference" element={<Story />} />
+            <Route path="/bugs/:reference" element={<Story />} />
           </Routes>
         </MemoryRouter>
       );
@@ -161,6 +161,7 @@ export const SeveralEndedJobs: Story = {
 const lostIssue: FeatureDetail = {
   ...exportFeature,
   number: 88,
+  reference: '88',
   issue: { status: 'not-found' },
   kind: null,
   detail: null,

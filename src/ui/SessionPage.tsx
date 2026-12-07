@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { SessionDetail, SubAgentSummary } from '../sessions/types.ts';
@@ -62,7 +63,7 @@ function SubAgentRow({
       </td>
       <td>
         <IssueNumberLink
-          workItem={agent.workItem}
+          reference={agent.workItemReference}
           issue={agent.issue}
           kind={agent.kind}
           project={project}
@@ -209,18 +210,18 @@ function SessionLine({
           ? MISSING
           : session.gitBranches.join(', ')}
       </span>
-      {session.workItem !== null && (
+      {session.workItemReference !== null && (
         <span>
           Work item{' '}
           <Link
             to={issueHref(
-              session.workItem,
+              session.workItemReference,
               session.project,
               scope,
               session.kind,
             )}
           >
-            #{session.workItem}
+            {displayReference(session.workItemReference)}
           </Link>
         </span>
       )}

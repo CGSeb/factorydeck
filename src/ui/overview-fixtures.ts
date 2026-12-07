@@ -74,7 +74,7 @@ const BUG_NUMBERS: ReadonlySet<number> = new Set([
 ]);
 
 export const bugBoardFeatures: FeatureRow[] = fullBoardFeatures.map((row) =>
-  row.project === APP && BUG_NUMBERS.has(row.number) ? asBug(row) : row,
+  row.project === APP && BUG_NUMBERS.has(row.number ?? 0) ? asBug(row) : row,
 );
 
 export const offBoardBugFeatures: FeatureRow[] = [

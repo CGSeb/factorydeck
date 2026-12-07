@@ -471,10 +471,10 @@ Every route answers a job as:
 { "id", "project", "projectName", "issue": { "number", "reference", "title" }, "issueKind", "agent", "kind",
   "runsOn", "auto", "commentUrl", "pullRequest", "model", "effort", "state",
   "createdBy": { "id", "name" } | null, "createdAt", "queuedAt", "startedAt", "finishedAt",
-  "runner", "result", "failure", "cancelRequested", "waitingFor", "waitingOn", "lastAction" }
+  "runner", "result", "failure", "cancelRequested", "waitingFor", "waitingOn", "waitingOnReferences", "lastAction" }
 ```
 
-- `project` is the project's slug and `projectName` its name, as in the features API; `issue.reference` is the job's stored [issue reference](data.md#what-is-stored) (`"12"`), `issue.number` its number, and `issue.title` the collected title, or `null`.
+- `project` is the project's slug and `projectName` its name, as in the features API; `issue.reference` is the job's stored [issue reference](data.md#what-is-stored) (`"12"`), `issue.number` its number (`null` for a key reference), and `issue.title` the collected title, or `null`.
 - `issueKind` is the issue's [kind](outcomes.md#kinds), `"bug"` or `"feature"`, read at each request from the issue's current stored labels and the project's current bug label, or `null` for an issue not collected. It is never stored on the job: a relabel on the git host shows at the next collection, and it can differ from what the job's `kind` was chosen from.
 - `createdBy` is `null` once that account is deleted.
 - `startedAt` and `runner` (the runner's name) come from the job's latest run while it is `running` or ended; they are `null` without a run, and while it is `queued`, even after a Run again. A Run again cancelled while still queued keeps showing the previous run: the job is `cancelled` with its [cancel text](#jobs) in `failure`, its `queuedAt` is later than that `startedAt`, and `lastAction` is `null`.
@@ -484,7 +484,7 @@ Every route answers a job as:
   - when no online runner reports the job's agent, `agent` is that agent, `labels` is empty and `project` is `false`;
   - otherwise, when no online runner reporting the agent is allowed the job's project, it is `{ "agent": null, "labels": [], "project": true }`;
   - otherwise `agent` is `null`, `project` is `false` and `labels` lists the labels of `runs_on` missing on the online runner reporting the agent and allowed the project that misses the fewest (ties: the lowest runner id), sorted by code unit. It is never empty: when each label is held by some runner but no runner holds them all, it still names what the closest runner lacks.
-- `waitingOn` lists, for a queued `build` or `fix` job whose issue is [held](#claiming-a-job), the numbers of its open and unknown blockers, sorted ascending: the issues of its `Waiting on` badge. It is `[]` for any other job (running, ended, `answer` or `changes`) and for a queued job whose issue is not waiting.
+- `waitingOn` lists, for a queued `build` or `fix` job whose issue is [held](#claiming-a-job), the numbers of its open and unknown blockers, sorted ascending: the issues of its `Waiting on` badge. It is `[]` for any other job (running, ended, `answer` or `changes`) and for a queued job whose issue is not waiting. `waitingOnReferences` lists the [references](data.md#what-is-stored) of the same blockers (`"12"`, `"ENG-123"`), number references first; `waitingOn` leaves out a key reference. The `Waiting on` line of the Jobs page reads `waitingOnReferences`.
 - `lastAction` is the message of the latest `action` event of a running job's latest run, else `null`.
 
 #### `POST /api/jobs`
@@ -493,7 +493,7 @@ The body `{ "project": "<slug>", "issue": <n> | "<reference>" }` queues a job fo
 
 1. `400` `{ "error": "Project is required", "field": "project" }` when `project` is not a non-empty string; `400` `{ "error": "Issue must be a positive whole number", "field": "issue" }` when `issue` is neither a JSON number that is a whole number from 1 to 2147483647 (taken as its number reference) nor a string that is an [issue reference](data.md#what-is-stored) as it is, untrimmed (`12` and `"12"` are the same issue, `"ENG-123"` is a key reference; `"012"`, `" 12"`, `12.5` and `0` are refused). A body that is not valid JSON or not an object reads as `{}`; unknown fields are ignored.
 2. `404` `{ "error": "Project not found" }` for an unknown slug, matched exactly as the project select does (not trimmed, letter case kept), and for a project removed while the job is written.
-3. `404` `{ "error": "Issue #<n> was not collected" }` when the collection stores no issue `<n>` for the project. A key reference answers `Issue ENG-123 was not collected`, even when it is stored, as long as key-reference issues stay off the screens. In this and the next messages the issue is `#<n>` for a number reference and the key as it is for a key reference.
+3. `404` `{ "error": "Issue #<n> was not collected" }` when the collection stores no issue `<n>` for the project. A key reference answers `Issue ENG-123 was not collected`, even when it is stored: no job is queued for a key reference yet. In this and the next messages the issue is `#<n>` for a number reference and the key as it is for a key reference.
 4. `409` `{ "error": "Issue #<n> is closed" }` when its stored state is not open.
 5. `409` `{ "error": "Issue #<n> already has a job", "jobId": <id> }` when a job of that issue is queued or running. Of two requests at the same time for one issue (two creations, or a creation and a Run again), one wins and the other gets this answer with the winning job's id.
 

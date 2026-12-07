@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { IssueBlocker, IssueStage } from '../../git-host/types.ts';
 import {
   startsOnceText,
-  waitingOfNumbers,
+  waitingOfReferences,
   waitingOn,
   waitingShortText,
   waitingSpokenText,
@@ -34,18 +34,18 @@ describe('waitingOn', () => {
         blocker(7, 'closed', 'closed'),
         blocker(15, 'open'),
       ]),
-    ).toEqual({ number: 12, more: 2 });
+    ).toEqual({ reference: '12', more: 2 });
   });
 
   it('takes the lowest number whatever the order', () => {
     expect(
       waitingOn('working', [blocker(20, 'open'), blocker(3, 'unknown')]),
-    ).toEqual({ number: 3, more: 1 });
+    ).toEqual({ reference: '3', more: 1 });
   });
 
   it('waits on an unknown blocker alone', () => {
     expect(waitingOn('open', [blocker(9, 'unknown')])).toEqual({
-      number: 9,
+      reference: '9',
       more: 0,
     });
   });
@@ -81,7 +81,7 @@ describe('waitingOn', () => {
     'in-review',
   ])('waits at the open stage %s', (stage) => {
     expect(waitingOn(stage, [blocker(12, 'open')])).toEqual({
-      number: 12,
+      reference: '12',
       more: 0,
     });
   });
@@ -94,30 +94,37 @@ describe('waitingOn', () => {
 
 describe('waiting texts', () => {
   it('shows the lowest blocker, then +k for the others', () => {
-    expect(waitingShortText({ number: 12, more: 0 })).toBe('Waiting on #12');
-    expect(waitingShortText({ number: 12, more: 2 })).toBe('Waiting on #12 +2');
+    expect(waitingShortText({ reference: '12', more: 0 })).toBe(
+      'Waiting on #12',
+    );
+    expect(waitingShortText({ reference: '12', more: 2 })).toBe(
+      'Waiting on #12 +2',
+    );
   });
 
   it('reads the issue number and how many more', () => {
-    expect(waitingSpokenText({ number: 12, more: 0 })).toBe(
+    expect(waitingSpokenText({ reference: '12', more: 0 })).toBe(
       'Waiting on issue 12',
     );
-    expect(waitingSpokenText({ number: 12, more: 2 })).toBe(
+    expect(waitingSpokenText({ reference: '12', more: 2 })).toBe(
       'Waiting on issue 12 and 2 more',
     );
   });
 
   it('tells when a queued job starts', () => {
-    expect(startsOnceText({ number: 12, more: 0 })).toBe(
+    expect(startsOnceText({ reference: '12', more: 0 })).toBe(
       'Starts once #12 is merged or closed',
     );
-    expect(startsOnceText({ number: 12, more: 2 })).toBe(
+    expect(startsOnceText({ reference: '12', more: 2 })).toBe(
       'Starts once #12 +2 is merged or closed',
     );
   });
 
   it('reads job numbers like the badge', () => {
-    expect(waitingOfNumbers([])).toBeNull();
-    expect(waitingOfNumbers([12, 14, 99])).toEqual({ number: 12, more: 2 });
+    expect(waitingOfReferences([])).toBeNull();
+    expect(waitingOfReferences(['12', '14', '99'])).toEqual({
+      reference: '12',
+      more: 2,
+    });
   });
 });

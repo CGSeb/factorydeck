@@ -81,8 +81,10 @@ afterEach(async () => {
   await close();
 });
 
-function callsByIssue(rows: { number: number; apiCalls: number }[]) {
-  return Object.fromEntries(rows.map((row) => [row.number, row.apiCalls]));
+function callsByIssue(rows: { number: number | null; apiCalls: number }[]) {
+  return Object.fromEntries(
+    rows.map((row) => [String(row.number), row.apiCalls]),
+  );
 }
 
 describe('Claude Code and Codex sessions together', () => {

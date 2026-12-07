@@ -9,7 +9,7 @@ function row(overrides: Partial<JobRunRow> = {}): JobRunRow {
   return {
     id: 1,
     slug: 'shop',
-    issue: 4,
+    issue: '4',
     kind: 'build',
     finishedAt: new Date(AT + 3_600_000),
     attempt: 1,

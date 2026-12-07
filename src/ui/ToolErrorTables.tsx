@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import type {
@@ -200,11 +201,11 @@ function RepeatedCells({
         <RoleTag role={row.role} color={color} />
       </td>
       <td>
-        {row.workItem === null ? (
+        {row.workItemReference === null ? (
           MISSING
         ) : (
-          <Link to={issueHref(row.workItem, row.project, scope)}>
-            #{row.workItem}
+          <Link to={issueHref(row.workItemReference, row.project, scope)}>
+            {displayReference(row.workItemReference)}
           </Link>
         )}
       </td>

@@ -258,3 +258,27 @@ export const TitleNotCollected: Story = {
     );
   },
 };
+
+export const KeyReference: Story = {
+  name: 'Key reference',
+  args: {
+    issue: {
+      ...card(0, 'Build the tracker ticket').issue,
+      reference: 'ENG-123',
+      href: '/features/ENG-123',
+    },
+    badge: { kind: 'waiting', waiting: { reference: 'ENG-124', more: 1 } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = canvas.getByRole('link');
+    await expect(link).toHaveAccessibleName('ENG-123 Build the tracker ticket');
+    await expect(link.querySelector('.fd-issue-card-number')).toHaveTextContent(
+      /^ENG-123$/,
+    );
+    await expect(canvas.getByText('Waiting on ENG-124 +1')).toBeVisible();
+    await expect(
+      canvas.getByText('Waiting on issue ENG-124 and 1 more'),
+    ).toBeInTheDocument();
+  },
+};

@@ -97,7 +97,10 @@ export function queuing(): BuildCalls {
 }
 
 export function queuedAnswer(key: BuildKey): BuildOutcome {
-  return { status: 'queued', job: { ...QUEUED_JOB, id: key.number + 100 } };
+  return {
+    status: 'queued',
+    job: { ...QUEUED_JOB, id: Number(key.reference) + 100 },
+  };
 }
 
 export const HAS_JOB: BuildOutcome = {

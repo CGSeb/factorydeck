@@ -158,7 +158,7 @@ export const StageSelected: Story = {
 export const ClosedAndUnknown: Story = {
   args: {
     list: featureList(
-      boardFeatures.filter((row) => [44, 70, 12].includes(row.number)),
+      boardFeatures.filter((row) => [44, 70, 12].includes(row.number ?? 0)),
       null,
     ),
   },
@@ -185,7 +185,9 @@ export const IssueTitleFirst: Story = {
   args: {
     list: featureList(
       [
-        ...boardFeatures.filter((row) => [52, 70, 12].includes(row.number)),
+        ...boardFeatures.filter((row) =>
+          [52, 70, 12].includes(row.number ?? 0),
+        ),
         ...boardFeatures
           .filter((row) => row.number === 52)
           .map((row) => ({ ...row, ...found(APP, 75, LONG_TITLE) })),

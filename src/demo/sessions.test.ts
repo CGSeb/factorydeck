@@ -301,7 +301,7 @@ describe('demo sessions with the git host collected', () => {
     expect(list.noWorkItem).not.toBeNull();
     const detail = await featureDetail(
       db,
-      { project: app, number: 13 },
+      { project: app, reference: '13' },
       query,
       { config, state: { inactiveAfterMinutes: 30, now: NOW } },
     );

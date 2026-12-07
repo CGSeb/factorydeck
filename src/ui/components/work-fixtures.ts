@@ -26,7 +26,7 @@ export function card(
       project: '/work/demo-app',
       projectName: 'demo-app',
       projectColor: projectColor(0),
-      number,
+      reference: String(number),
       title: { status: 'found', title },
       href: `/issues/demo-app/${String(number)}`,
     },

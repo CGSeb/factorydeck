@@ -40,7 +40,7 @@ export function bugsAt(fallback: string): Decorator {
           ),
         }),
         createElement(Route, {
-          path: '/bugs/:number',
+          path: '/bugs/:reference',
           element: createElement(Location),
         }),
       ),

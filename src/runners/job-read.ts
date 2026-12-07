@@ -1,4 +1,4 @@
-import { isNumberReference, referenceNumber } from '../issues/reference-sql.ts';
+import { numberOf } from '../issues/reference.ts';
 import { type SQL, and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -38,7 +38,6 @@ export type Reader = Database | Transaction;
 const jobColumns = {
   id: job.id,
   project: project.slug,
-  issueNumber: referenceNumber(job.issueRef),
   issueRef: job.issueRef,
   title: gitHostIssue.title,
   collected: gitHostIssue.number,
@@ -78,7 +77,7 @@ function jobRows(db: Reader, where: SQL | undefined) {
       ),
     )
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
-    .where(and(isNumberReference(job.issueRef), where));
+    .where(where);
 }
 
 export function projectFilter(slug: string | undefined): SQL | undefined {
@@ -138,23 +137,32 @@ function createdByOf(row: JobRow): Job['createdBy'] {
 function heldKeys(rows: readonly JobRow[]) {
   return rows
     .filter((row) => row.state === 'queued' && holdable(row.kind))
-    .map((row) => ({ project: row.project, number: row.issueNumber }));
+    .map((row) => ({ project: row.project, reference: row.issueRef }));
 }
 
-function waitingOnOf(row: JobRow, held: HeldLookup): number[] {
+function waitingOnOf(row: JobRow, held: HeldLookup): string[] {
   if (row.state !== 'queued' || !holdable(row.kind)) return [];
-  return held({ project: row.project, number: row.issueNumber });
+  return held({ project: row.project, reference: row.issueRef });
 }
 
 function liveFields(
   row: JobRow,
   context: JobContext,
-): Pick<Job, 'cancelRequested' | 'waitingFor' | 'waitingOn' | 'lastAction'> {
+): Pick<
+  Job,
+  | 'cancelRequested'
+  | 'waitingFor'
+  | 'waitingOn'
+  | 'waitingOnReferences'
+  | 'lastAction'
+> {
   const running = row.state === 'running';
+  const waitingOn = waitingOnOf(row, context.held);
   return {
     cancelRequested: running && row.cancelRequestedAt !== null,
     waitingFor: row.state === 'queued' ? waitingFor(row, context.online) : null,
-    waitingOn: waitingOnOf(row, context.held),
+    waitingOn: waitingOn.flatMap((reference) => numberOf(reference) ?? []),
+    waitingOnReferences: waitingOn,
     lastAction: running ? (context.lastAction ?? null) : null,
   };
 }
@@ -166,7 +174,7 @@ function jobOf(row: JobRow, context: JobContext): Job {
     project: row.project,
     projectName: context.projectName,
     issue: {
-      number: row.issueNumber,
+      number: numberOf(row.issueRef),
       reference: row.issueRef,
       title: row.title,
     },

@@ -132,8 +132,8 @@ describe('collection with each project token', () => {
         failures: [],
         missingTokens: [],
       });
-      expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
-      expect((await issueDetail(db, api, 7))?.title).toBe('Add refunds');
+      expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
+      expect((await issueDetail(db, api, '7'))?.title).toBe('Add refunds');
 
       const ghCalls = await cliCalls(app);
       const glabCalls = await cliCalls(api);
@@ -202,13 +202,13 @@ describe('collection with each project token', () => {
     expect(result.missingTokens).toEqual([{ project: app, name: 'app' }]);
     expect(missingTokenLines(result)).toEqual(['No git host token for app']);
     expect(await calls(app)).toHaveLength(callCount);
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
     expect(
       (await db.select().from(gitHostIssue)).filter(
         (row) => row.remote === before[0]?.remote,
       ).length,
     ).toBeGreaterThan(0);
-    expect((await issueDetail(db, api, 7))?.title).toBe('Add refunds');
+    expect((await issueDetail(db, api, '7'))?.title).toBe('Add refunds');
   });
 
   it('fails only the project whose token is refused', async () => {
@@ -222,7 +222,7 @@ describe('collection with each project token', () => {
       'Collected 1 projects: 1 issues and 0 pull or merge requests updated.',
       'Could not read GitHub for app: Bad token.',
     ]);
-    expect((await issueDetail(db, api, 7))?.title).toBe('Add refunds');
+    expect((await issueDetail(db, api, '7'))?.title).toBe('Add refunds');
     expect(await calls(app)).toEqual([]);
   });
 
@@ -261,7 +261,7 @@ describe('a token on an unknown git host', () => {
     ]);
     expect(result.missingTokens).toEqual([]);
     expect(await calls(app)).toEqual([]);
-    expect((await issueDetail(db, api, 7))?.title).toBe('Add refunds');
+    expect((await issueDetail(db, api, '7'))?.title).toBe('Add refunds');
     expect(await collectionStatus(db, { manager: true })).toMatchObject({
       failures: [{ project: app, gitHost: null, reason: 'Unknown git host' }],
       missingTokens: [],

@@ -114,7 +114,7 @@ describe('a collection with a default token', () => {
       failures: [],
       missingTokens: [],
     });
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
     expect(await calls(app)).not.toEqual([]);
   });
 
@@ -132,7 +132,7 @@ describe('a collection with a default token', () => {
 
     expect(result).toMatchObject({ projects: 1, failures: [] });
     expect(result.missingTokens).toEqual([{ project: other, name: 'other' }]);
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
     expect(await calls(other)).toEqual([]);
   });
 
@@ -186,8 +186,8 @@ describe('a collection with a default token', () => {
       failures: [],
       missingTokens: [],
     });
-    expect((await issueDetail(db, api, 1))?.title).toBe('Issue 1');
-    expect((await issueDetail(db, app, 1))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, api, '1'))?.title).toBe('Issue 1');
+    expect((await issueDetail(db, app, '1'))?.title).toBe('Issue 1');
   });
 
   it('stores no failure when the default token it used is removed during the run', async () => {

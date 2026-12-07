@@ -1,4 +1,3 @@
-import { referenceOf } from '../issues/reference.ts';
 import {
   type SQL,
   and,
@@ -37,7 +36,7 @@ function windowFilters(window: JobWindow | undefined): SQL[] {
 
 export async function issueJobLines(
   db: Database,
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   window?: JobWindow,
 ): Promise<IssueJobLine[]> {
   const rows = await db
@@ -55,7 +54,7 @@ export async function issueJobLines(
     .where(
       and(
         eq(project.slug, key.project),
-        eq(job.issueRef, referenceOf(key.number)),
+        eq(job.issueRef, key.reference),
         ...windowFilters(window),
       ),
     )
@@ -73,12 +72,12 @@ export async function issueJobLines(
 
 export type IssueJobLookup = (key: {
   project: string;
-  number: number;
+  reference: string;
 }) => IssueJob | null;
 
 export async function lookupIssueJobs(
   db: Database,
-  keys: readonly { project: string; number: number }[],
+  keys: readonly { project: string; reference: string }[],
 ): Promise<IssueJobLookup> {
   if (keys.length === 0) return () => null;
   const rows = await db
@@ -96,7 +95,7 @@ export async function lookupIssueJobs(
       and(
         inArray(job.state, [...OPEN_STATES]),
         sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
+          keys.map((key) => sql`(${key.project}, ${key.reference})`),
           sql`, `,
         )})`,
       ),
@@ -111,13 +110,13 @@ export async function lookupIssueJobs(
       kind: jobKindOf(row.kind),
     });
   }
-  return ({ project: slug, number }) =>
-    found.get(`${referenceOf(number)} ${slug}`) ?? null;
+  return ({ project: slug, reference }) =>
+    found.get(`${reference} ${slug}`) ?? null;
 }
 
 export function foundJob(
   lookup: IssueJobLookup,
-  key: { project: string; number: number },
+  key: { project: string; reference: string },
   issue: WorkItemIssue,
 ): IssueJob | null {
   return issue.status === 'found' ? lookup(key) : null;
@@ -125,12 +124,12 @@ export function foundJob(
 
 export type FailedJobsLookup = (key: {
   project: string;
-  number: number;
+  reference: string;
 }) => number;
 
 export async function lookupFailedJobs(
   db: Database,
-  keys: readonly { project: string; number: number }[],
+  keys: readonly { project: string; reference: string }[],
 ): Promise<FailedJobsLookup> {
   if (keys.length === 0) return () => 0;
   const rows = await db
@@ -145,7 +144,7 @@ export async function lookupFailedJobs(
       and(
         eq(job.state, 'failed'),
         sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${referenceOf(key.number)})`),
+          keys.map((key) => sql`(${key.project}, ${key.reference})`),
           sql`, `,
         )})`,
       ),
@@ -154,6 +153,6 @@ export async function lookupFailedJobs(
   const found = new Map(
     rows.map((row) => [`${row.ref} ${row.project}`, row.failed]),
   );
-  return ({ project: slug, number }) =>
-    found.get(`${referenceOf(number)} ${slug}`) ?? 0;
+  return ({ project: slug, reference }) =>
+    found.get(`${reference} ${slug}`) ?? 0;
 }

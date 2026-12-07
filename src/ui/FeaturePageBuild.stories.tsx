@@ -25,7 +25,7 @@ const meta = {
         ]}
       >
         <Routes>
-          <Route path="/features/:number" element={<Story />} />
+          <Route path="/features/:reference" element={<Story />} />
         </Routes>
       </MemoryRouter>
     ),
@@ -61,7 +61,7 @@ export const BuildButton: Story = {
     await userEvent.click(button);
     await expect(args.buildIssue).toHaveBeenCalledWith({
       project: idleFeature.project,
-      number: 71,
+      reference: '71',
     });
     const link = await canvas.findByRole('link', { name: 'Queued' });
     await expect(link).toHaveAttribute('href', '/jobs/31');
