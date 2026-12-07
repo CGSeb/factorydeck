@@ -64,6 +64,12 @@ export const h: AuthHarness = {
   set hostCliOptions(value) {
     harness().hostCliOptions = value;
   },
+  get linear() {
+    return harness().linear;
+  },
+  set linear(value) {
+    harness().linear = value;
+  },
   get databaseUp() {
     return harness().databaseUp;
   },

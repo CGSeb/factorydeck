@@ -22,6 +22,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | [Skills](skills.md)                                 | Skill launches and attribution, the Skills view of Stats and the skill page.                                 |
 | [Accounts](accounts.md)                             | Roles, the setup code of a new instance, the first manager and the session cookie.                           |
 | [Projects](projects.md)                             | The projects a manager adds by their git remote, and the admin routes.                                       |
+| [Issue tracker connections](trackers.md)            | The Linear connections a manager declares for the instance, their check and their admin routes.              |
 | [The CLI](cli.md)                                   | The `factorydeck` command, its login from the browser, its token, routes and connections.                    |
 | [Runners and jobs](runners.md)                      | The runner of each connected machine, its heartbeat, the Runners page, and the stored jobs, runs and events. |
 | [Runner and CLI conventions](runner-conventions.md) | The rules the runner and the CLI share: empty values, exit codes, run ends, failure reasons, secrets.        |

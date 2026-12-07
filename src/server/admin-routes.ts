@@ -29,10 +29,11 @@ import {
 } from '../team/git-host-token.ts';
 import type { DefaultTokenStore } from '../team/default-git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
-import { checkToken } from '../team/token-check.ts';
+import { checkToken, isRecord } from '../team/token-check.ts';
 import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
+import { type TrackerSource, trackerRoutes } from './admin-tracker-routes.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
@@ -49,6 +50,7 @@ export interface AdminSource {
   roleRules?: RoleRuleStore | undefined;
   workItemRules?: WorkItemRuleStore | undefined;
   gitHostTokens?: GitHostTokenSource | undefined;
+  trackers?: TrackerSource | undefined;
 }
 
 export type RulesResponse<T> =
@@ -61,10 +63,6 @@ export type WorkItemRulesResponse = RulesResponse<StoredWorkItemRule>;
 type RuleFields<T> =
   | { ok: true; rules: T[] }
   | { ok: false; error: string; field: string; rule?: number };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 const NOT_FOUND = { error: 'Not found' };
 
@@ -257,6 +255,20 @@ function gitHostTokenRoutes(
   return routes;
 }
 
+function mountGitHostTokens(
+  routes: Hono<AuthEnv>,
+  source: GitHostTokenSource,
+  context: ApiContext,
+): void {
+  routes.route('/projects', gitHostTokenRoutes(source, context));
+  const { secretKey, run, defaults } = source;
+  if (defaults === undefined) return;
+  routes.route(
+    '/git-host-tokens',
+    defaultTokenRoutes({ secretKey, run, store: defaults }, context),
+  );
+}
+
 export function adminRoutes(
   admin: AdminSource | undefined,
   context: ApiContext,
@@ -281,14 +293,10 @@ export function adminRoutes(
     );
   }
   if (admin?.gitHostTokens !== undefined) {
-    routes.route('/projects', gitHostTokenRoutes(admin.gitHostTokens, context));
-    const { secretKey, run, defaults } = admin.gitHostTokens;
-    if (defaults !== undefined) {
-      routes.route(
-        '/git-host-tokens',
-        defaultTokenRoutes({ secretKey, run, store: defaults }, context),
-      );
-    }
+    mountGitHostTokens(routes, admin.gitHostTokens, context);
+  }
+  if (admin?.trackers !== undefined) {
+    routes.route('/trackers', trackerRoutes(admin.trackers, context));
   }
   if (admin?.projects !== undefined) {
     const secretKey = admin.gitHostTokens?.secretKey.status === 'ok';

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
@@ -12,6 +13,7 @@ import {
   FAKE_SECRET_KEY,
   fakeCollection as fakeGitHostCollection,
 } from '../src/demo/fake-git-host-token.ts';
+import { DEMO_LINEAR, DEMO_LINEAR_KEY } from '../src/demo/fake-linear.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
 import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
@@ -97,9 +99,17 @@ try {
   await close();
 }
 
+console.log(
+  `Fake Linear: key ${DEMO_LINEAR_KEY}, workspace ${DEMO_LINEAR.organization.urlKey}, teams ${DEMO_LINEAR.teams.map(({ key }) => key).join(' and ')}.`,
+);
+
 const server = spawn(
   process.execPath,
-  [join(ROOT, 'src', 'server', 'main.ts')],
+  [
+    '--import',
+    pathToFileURL(join(ROOT, 'src', 'demo', 'fake-linear-preload.ts')).href,
+    join(ROOT, 'src', 'server', 'main.ts'),
+  ],
   {
     stdio: 'inherit',
     env: {
