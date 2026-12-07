@@ -33,6 +33,30 @@ export type AddTrackerOutcome =
 
 export type AddTracker = (input: TrackerInput) => Promise<AddTrackerOutcome>;
 
+export type TrackerChanges = Partial<TrackerInput>;
+
+export type TrackerRefusal = Extract<
+  AddTrackerOutcome,
+  { status: 'invalid' | 'failed' }
+>;
+
+export type SaveTrackerOutcome =
+  | { status: 'saved'; connection: TrackerConnection }
+  | { status: 'missing' }
+  | TrackerRefusal;
+
+export type SaveTracker = (
+  id: number,
+  changes: TrackerChanges,
+) => Promise<SaveTrackerOutcome>;
+
+export type RemoveTrackerOutcome =
+  | { status: 'removed' }
+  | { status: 'missing' }
+  | { status: 'failed'; message: string };
+
+export type RemoveTracker = (id: number) => Promise<RemoveTrackerOutcome>;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -104,6 +128,7 @@ const FIELD_OF_ERROR: Readonly<Record<string, TrackerField>> = {
   NAME_TAKEN: 'name',
   NO_TEAM: 'team',
   BAD_TOKEN: 'token',
+  KEY_UNREADABLE: 'token',
 };
 
 function fieldOf(
@@ -120,7 +145,7 @@ function fieldOf(
     : undefined;
 }
 
-function refusalOf(status: number, body: unknown): AddTrackerOutcome {
+function refusalOf(status: number, body: unknown): TrackerRefusal {
   if (status === 401 || !isRecord(body)) {
     return { status: 'failed', message: SERVER_UNREACHABLE };
   }
@@ -156,5 +181,58 @@ export function trackerAdder(
       return { status: 'added', connection: body };
     }
     return refusalOf(response.status, body);
+  };
+}
+
+function connectionUrl(id: number): string {
+  return `${TRACKERS_URL}/${String(id)}`;
+}
+
+export function trackerSaver(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): SaveTracker {
+  return async (id, changes) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(connectionUrl(id), {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(changes),
+      });
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    if (response.status === 404) return { status: 'missing' };
+    const body: unknown = await response.json().catch(() => undefined);
+    if (response.status === 200 && isConnection(body)) {
+      return { status: 'saved', connection: body };
+    }
+    return refusalOf(response.status, body);
+  };
+}
+
+async function removalRefusal(response: Response): Promise<string> {
+  if (response.status === 503) return DATABASE_UNREACHABLE;
+  if (response.status !== 409) return SERVER_UNREACHABLE;
+  const body: unknown = await response.json().catch(() => undefined);
+  const message = isRecord(body) ? body['message'] : undefined;
+  return typeof message === 'string' && message !== ''
+    ? message
+    : SERVER_UNREACHABLE;
+}
+
+export function trackerRemover(
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): RemoveTracker {
+  return async (id) => {
+    let response: Response;
+    try {
+      response = await fetchImpl(connectionUrl(id), { method: 'DELETE' });
+    } catch {
+      return { status: 'failed', message: SERVER_UNREACHABLE };
+    }
+    if (response.status === 204) return { status: 'removed' };
+    if (response.status === 404) return { status: 'missing' };
+    return { status: 'failed', message: await removalRefusal(response) };
   };
 }
