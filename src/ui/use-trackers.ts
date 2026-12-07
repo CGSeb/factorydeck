@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRefreshing } from './skills-api.ts';
+import { type During, useFrozen } from './use-tracker-actions.ts';
 import type {
   LoadTrackers,
   TrackerConnection,
@@ -69,8 +70,10 @@ export function useTrackers(loadTrackers: LoadTrackers): {
   added: (connection: TrackerConnection) => void;
   edited: (connection: TrackerConnection) => void;
   removed: (id: number) => void;
+  during: During;
 } {
-  const { loaded, bump } = useVersion(loadTrackers);
+  const { loaded: latest, bump } = useVersion(loadTrackers);
+  const { shown: loaded, during } = useFrozen(latest);
   const [local, setLocal] = useState<readonly TrackerConnection[]>([]);
   const edits = useOverrides<TrackerConnection>();
   const removals = useOverrides<number>();
@@ -98,6 +101,7 @@ export function useTrackers(loadTrackers: LoadTrackers): {
   }, [loaded, local, edits.overrides, removals.overrides]);
   return {
     view,
+    during,
     added: useCallback(
       (connection: TrackerConnection) => {
         setLocal((previous) => [...previous, connection]);

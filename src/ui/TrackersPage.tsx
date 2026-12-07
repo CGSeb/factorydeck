@@ -29,11 +29,7 @@ import {
   kindLabel,
   trackersSummary,
 } from './trackers-view.ts';
-import {
-  type OpenDialog,
-  useFrozenView,
-  useRemoval,
-} from './use-tracker-actions.ts';
+import { type OpenDialog, useRemoval } from './use-tracker-actions.ts';
 import { useTrackers } from './use-trackers.ts';
 import './invitations.css';
 import './projects.css';
@@ -237,7 +233,7 @@ export function TrackersPage({
   removeTracker,
 }: TrackersPageProps): ReactElement {
   const trackers = useTrackers(loadTrackers);
-  const { shown, during } = useFrozenView(trackers.view);
+  const { view, during } = trackers;
   const removal = useRemoval(removeTracker, during, trackers.removed);
   const noKeyId = `${useId()}-no-key`;
   const [open, setOpen] = useState<OpenDialog>();
@@ -249,23 +245,27 @@ export function TrackersPage({
   return (
     <div className="fd-projects-page">
       <TrackersHeader
-        view={shown}
+        view={view}
         noKeyId={noKeyId}
         onAdd={addTracker && (() => setOpen({ kind: 'add' }))}
       />
       <TrackersContent
-        view={shown}
+        view={view}
         noKeyId={noKeyId}
         actions={{
           onEdit:
             saveTracker &&
-            ((connection) => setOpen({ kind: 'edit', connection })),
+            ((connection) =>
+              setOpen({
+                kind: 'edit',
+                connection,
+                secretKey: view?.status !== 'ok' || view.secretKey,
+              })),
           onRemove: removeTracker && removal.ask,
         }}
       />
       <TrackerDialogs
         open={open}
-        secretKey={shown?.status !== 'ok' || shown.secretKey}
         sources={{ addTracker, saveTracker }}
         during={during}
         trackers={trackers}

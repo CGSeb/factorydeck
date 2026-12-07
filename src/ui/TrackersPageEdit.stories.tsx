@@ -163,6 +163,7 @@ export const RefreshKeepsTheEditDialog: Story = {
       heldAfterFirst(refreshGate, (call) => ({
         ...trackersResponse(
           call === 1 ? someConnections : [renamedConnection, addedConnection],
+          call === 1,
         ),
         refreshSeconds: 0,
       })),
@@ -182,6 +183,7 @@ export const RefreshKeepsTheEditDialog: Story = {
     ).toBeVisible();
     await expect(canvas.getByLabelText('Name')).toHaveValue('acme');
     await expect(canvas.getByLabelText('Default team')).toHaveValue('ENG2');
+    await expect(canvas.getByLabelText('API key')).toBeEnabled();
   },
 };
 

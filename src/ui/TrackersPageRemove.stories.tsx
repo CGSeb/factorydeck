@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
-import { heldAfterFirst, storyGate } from './story-gate.ts';
+import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 import { memoryDataRouter } from './story-router.ts';
 import {
+  addedConnection,
   CONNECTION_IN_USE_MESSAGE,
+  deferredRemove,
   pendingRemove,
   removingTracker,
   someConnections,
@@ -36,12 +38,17 @@ function rowNames(canvasElement: HTMLElement): string[] {
   );
 }
 
-async function askRemoval(canvasElement: HTMLElement): Promise<HTMLElement> {
+async function askRemoval(
+  canvasElement: HTMLElement,
+  name = 'acme',
+): Promise<HTMLElement> {
   const canvas = within(canvasElement);
   await userEvent.click(
-    await canvas.findByRole('button', { name: 'Remove acme' }),
+    await canvas.findByRole('button', { name: `Remove ${name}` }),
   );
-  return canvas.findByRole('dialog', { name: 'Remove the connection acme?' });
+  return canvas.findByRole('dialog', {
+    name: `Remove the connection ${name}?`,
+  });
 }
 
 async function confirm(dialog: HTMLElement): Promise<void> {
@@ -171,5 +178,44 @@ export const CancelAndOutside: Story = {
     await expect(canvas.queryByRole('dialog')).toBeNull();
     await confirm(await askRemoval(canvasElement));
     await waitFor(() => expect(args.removeTracker).toHaveBeenCalledTimes(1));
+  },
+};
+
+const overlapping = deferredRemove();
+const overlappingGate = storyGate();
+
+export const CancelledWhileRemoving: Story = {
+  name: 'Remove: after cancelling a running removal, another can be removed and the rows stay until both answer',
+  args: {
+    loadTrackers: fn(
+      heldAfterFirst(overlappingGate, (call) => ({
+        ...trackersResponse(call === 1 ? someConnections : [addedConnection]),
+        refreshSeconds: 0,
+      })),
+    ),
+    removeTracker: fn(overlapping.remove),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const first = await askRemoval(canvasElement);
+    await confirm(first);
+    await within(first).findByRole('button', { name: REMOVING });
+    await userEvent.click(within(first).getByRole('button', { name: CANCEL }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    const second = await askRemoval(canvasElement, 'Support desk');
+    await confirm(second);
+    await expect(
+      await within(second).findByRole('button', { name: REMOVING }),
+    ).toBeDisabled();
+    await expect(args.removeTracker).toHaveBeenLastCalledWith(1);
+    overlapping.answer(2, { status: 'removed' });
+    await waitFor(() =>
+      expect(rowNames(canvasElement)).toEqual(['Support desk']),
+    );
+    overlappingGate.open();
+    await afterRefreshes([args.loadTrackers]);
+    await expect(rowNames(canvasElement)).toEqual(['Support desk']);
+    overlapping.answer(1, { status: 'removed' });
+    await waitFor(() => expect(rowNames(canvasElement)).toEqual(['Mobile']));
   },
 };

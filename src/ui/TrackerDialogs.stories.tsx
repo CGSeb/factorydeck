@@ -17,7 +17,6 @@ const meta = {
   component: TrackerDialogs,
   args: {
     open: undefined,
-    secretKey: true,
     sources: {
       saveTracker: savingTracker({
         status: 'saved',
@@ -43,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 
 export const EditOpen: Story = {
   name: 'The edit dialog of a connection',
-  args: { open: { kind: 'edit', connection } },
+  args: { open: { kind: 'edit', connection, secretKey: true } },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('dialog', { name: 'Edit acme' }),

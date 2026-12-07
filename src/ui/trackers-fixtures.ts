@@ -117,3 +117,19 @@ export function deferredSave(): {
     },
   };
 }
+
+export function deferredRemove(): {
+  remove: RemoveTracker;
+  answer: (id: number, outcome: RemoveTrackerOutcome) => void;
+} {
+  const answers = new Map<number, (outcome: RemoveTrackerOutcome) => void>();
+  return {
+    remove: (id) =>
+      new Promise<RemoveTrackerOutcome>((resolve) => {
+        answers.set(id, resolve);
+      }),
+    answer: (id, outcome) => {
+      answers.get(id)?.(outcome);
+    },
+  };
+}

@@ -1,12 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import type {
-  RemoveTracker,
-  TrackerConnection,
-  TrackersView,
-} from './trackers-api.ts';
+import type { RemoveTracker, TrackerConnection } from './trackers-api.ts';
 
 export type OpenDialog =
-  { kind: 'add' } | { kind: 'edit'; connection: TrackerConnection };
+  | { kind: 'add' }
+  | { kind: 'edit'; connection: TrackerConnection; secretKey: boolean };
 
 export interface Removal {
   connection: TrackerConnection;
@@ -16,20 +13,23 @@ export interface Removal {
 
 export type During = <T>(run: () => Promise<T>) => Promise<T>;
 
-export function useFrozenView(view: TrackersView | undefined): {
-  shown: TrackersView | undefined;
+export function useFrozen<T>(value: T | undefined): {
+  shown: T | undefined;
   during: During;
 } {
-  const [frozen, setFrozen] = useState<TrackersView>();
-  async function during<T>(run: () => Promise<T>): Promise<T> {
-    setFrozen(view);
+  const [frozen, setFrozen] = useState<{ value: T | undefined }>();
+  const inFlight = useRef(0);
+  async function during<R>(run: () => Promise<R>): Promise<R> {
+    if (inFlight.current === 0) setFrozen({ value });
+    inFlight.current += 1;
     try {
       return await run();
     } finally {
-      setFrozen(undefined);
+      inFlight.current -= 1;
+      if (inFlight.current === 0) setFrozen(undefined);
     }
   }
-  return { shown: frozen ?? view, during };
+  return { shown: frozen === undefined ? value : frozen.value, during };
 }
 
 function ofConnection(
@@ -50,20 +50,22 @@ export function useRemoval(
   confirm: (connection: TrackerConnection) => Promise<void>;
 } {
   const [removal, setRemoval] = useState<Removal>();
-  const busy = useRef(false);
+  const inFlight = useRef(new Set<number>());
   const ask = useCallback((connection: TrackerConnection) => {
-    setRemoval({ connection, removing: false, message: undefined });
+    const removing = inFlight.current.has(connection.id);
+    setRemoval({ connection, removing, message: undefined });
   }, []);
   const cancel = useCallback(() => {
     setRemoval(undefined);
   }, []);
   async function confirm(connection: TrackerConnection): Promise<void> {
-    if (removeTracker === undefined || busy.current) return;
-    busy.current = true;
     const { id } = connection;
+    if (removeTracker === undefined || inFlight.current.has(id)) return;
+    inFlight.current.add(id);
     setRemoval({ connection, removing: true, message: undefined });
-    const outcome = await during(() => removeTracker(id));
-    busy.current = false;
+    const outcome = await during(() => removeTracker(id)).finally(() => {
+      inFlight.current.delete(id);
+    });
     if (outcome.status === 'failed') {
       const { message } = outcome;
       setRemoval(ofConnection(id, { connection, removing: false, message }));

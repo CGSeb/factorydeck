@@ -14,7 +14,6 @@ import type { During, OpenDialog, Removal } from './use-tracker-actions.ts';
 
 export interface TrackerDialogsProps {
   open: OpenDialog | undefined;
-  secretKey: boolean;
   sources: {
     addTracker?: AddTracker | undefined;
     saveTracker?: SaveTracker | undefined;
@@ -37,7 +36,6 @@ export interface TrackerDialogsProps {
 
 function FormDialog({
   open,
-  secretKey,
   sources: { addTracker, saveTracker },
   during,
   trackers,
@@ -60,7 +58,7 @@ function FormDialog({
     );
   }
   if (open?.kind !== 'edit' || saveTracker === undefined) return undefined;
-  const { connection } = open;
+  const { connection, secretKey } = open;
   return (
     <EditTrackerDialog
       connection={connection}
