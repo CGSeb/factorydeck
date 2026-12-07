@@ -12,6 +12,7 @@ import { DEFAULT_WORK_ITEM_RULES } from './default-work-items.ts';
 const MIGRATIONS = join(import.meta.dirname, '..', '..', 'drizzle');
 const FIRST_RULE_MIGRATION = '20261128122041_project_rules';
 const WORK_ITEM_RULE_MIGRATION = '20261129102246_default_work_item_rules';
+const REFERENCE_MARKER_MIGRATION = '20261207172555_work-item-reference-marker';
 
 let url: string;
 let drop: () => Promise<void>;
@@ -134,5 +135,53 @@ describe('the work item rules migration', () => {
         where r.kind = 'role' and p.slug = 'store'`,
     );
     expect(roles).toEqual([{ name: 'maker' }]);
+  }, 30_000);
+});
+
+describe('the reference marker migration', () => {
+  it('replaces the old default marker rule and keeps a rule a manager changed', async () => {
+    const oldMarker =
+      '^Work item: #(\\d+)(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$';
+    const changed = '^Issue: #(\\d+)$';
+    await scratch();
+    await migrated(await migrationsBefore(REFERENCE_MARKER_MIGRATION));
+    await query(
+      `insert into project (name, slug, remote, created_at) values
+        ('Shop', 'shop', 'github.com/owner/shop', now()),
+        ('Store', 'store', 'github.com/owner/store', now())`,
+    );
+    await query(
+      `insert into project_rule (project_id, kind, position, source, pattern)
+        select id, 'work_item', 0, 'marker', '${oldMarker}' from project where slug = 'shop'
+        union all
+        select id, 'work_item', 1, 'description', '#(\\d+)' from project where slug = 'shop'
+        union all
+        select id, 'work_item', 0, 'marker', '${changed}' from project where slug = 'store'
+        union all
+        select id, 'work_item', 1, 'branch', '${oldMarker}' from project where slug = 'store'`,
+    );
+    await migrated(MIGRATIONS);
+    const rows = await query<{
+      slug: string;
+      position: number;
+      source: string;
+      pattern: string;
+    }>(
+      `select p.slug, r.position, r.source, r.pattern
+        from project_rule r join project p on p.id = r.project_id
+        where r.kind = 'work_item'
+        order by p.slug, r.position`,
+    );
+    expect(rows).toEqual([
+      {
+        slug: 'shop',
+        position: 0,
+        source: 'marker',
+        pattern: DEFAULT_WORK_ITEM_RULES[0]?.pattern,
+      },
+      { slug: 'shop', position: 1, source: 'description', pattern: '#(\\d+)' },
+      { slug: 'store', position: 0, source: 'marker', pattern: changed },
+      { slug: 'store', position: 1, source: 'branch', pattern: oldMarker },
+    ]);
   }, 30_000);
 });

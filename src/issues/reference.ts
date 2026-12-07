@@ -51,3 +51,7 @@ export function compareReferences(a: string, b: string): number {
   const [prefixB, countB] = keyParts(b);
   return compareText(prefixA, prefixB) || countA - countB;
 }
+
+export function workItemNumber(reference: string | null): number | null {
+  return reference === null ? null : numberOf(reference);
+}

@@ -37,6 +37,7 @@ export interface SessionSummary {
   /** Every git branch of the main thread, in the order it first appeared. */
   gitBranches: string[];
   workItem: number | null;
+  workItemReference: string | null;
   issue: WorkItemIssue | null;
   kind: IssueKind | null;
   state: SessionState;
@@ -70,6 +71,7 @@ export interface SubAgentSummary {
   agentType: string;
   role: string;
   workItem: number | null;
+  workItemReference: string | null;
   issue: WorkItemIssue | null;
   kind: IssueKind | null;
   description: string;

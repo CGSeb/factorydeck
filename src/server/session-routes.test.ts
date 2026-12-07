@@ -39,6 +39,7 @@ const detail: SessionDetail = {
   sentBy: null,
   gitBranches: ['main'],
   workItem: null,
+  workItemReference: null,
   issue: null,
   kind: null,
   issueDetail: null,

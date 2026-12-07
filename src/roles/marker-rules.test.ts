@@ -23,15 +23,15 @@ describe('marker rules', () => {
 
   it('reads the default markers, with and without a role', () => {
     expect(markerOf(DEFAULT_RULES, 'Work item: #88')).toEqual({
-      workItem: 88,
+      workItem: '88',
       role: 'main',
     });
     expect(markerOf(DEFAULT_RULES, 'Work item: #88 (spec-writer)')).toEqual({
-      workItem: 88,
+      workItem: '88',
       role: 'spec-writer',
     });
     expect(markerOf(DEFAULT_RULES, 'work item: #12 (Spec-Writer)')).toEqual({
-      workItem: 12,
+      workItem: '12',
       role: 'spec-writer',
     });
     expect(markerOf(DEFAULT_RULES, 'Work item: #88 (unassigned)')?.role).toBe(
@@ -65,7 +65,7 @@ describe('marker rules', () => {
     const rules = markerRules('^\\[(?<role>[a-z-]+)\\] (?:issue )?#(\\d+)$');
     expect(rules.workItems[0]?.capture).toBe(2);
     expect(markerOf(rules, '[spec-writer] issue #31')).toEqual({
-      workItem: 31,
+      workItem: '31',
       role: 'spec-writer',
     });
     expect(markerOf(rules, '[x] #(3)')).toBeNull();
@@ -95,11 +95,11 @@ describe('markersOf', () => {
       row('2026-01-01T10:05:00Z', 'Nothing to see #4'),
       row('2026-01-01T11:00:00Z', 'Work item: #3'),
     ]).get('s');
-    expect(markers?.map((marker) => marker.workItem)).toEqual([2, 3]);
-    expect(markerAt(markers, '2026-01-01T09:00:00Z')?.workItem).toBe(2);
-    expect(markerAt(markers, '2026-01-01T10:00:00Z')?.workItem).toBe(2);
-    expect(markerAt(markers, '2026-01-01T10:30:00Z')?.workItem).toBe(3);
-    expect(markerAt(markers, '2026-01-01T12:00:00Z')?.workItem).toBe(3);
+    expect(markers?.map((marker) => marker.workItem)).toEqual(['2', '3']);
+    expect(markerAt(markers, '2026-01-01T09:00:00Z')?.workItem).toBe('2');
+    expect(markerAt(markers, '2026-01-01T10:00:00Z')?.workItem).toBe('2');
+    expect(markerAt(markers, '2026-01-01T10:30:00Z')?.workItem).toBe('3');
+    expect(markerAt(markers, '2026-01-01T12:00:00Z')?.workItem).toBe('3');
     expect(markerAt(undefined, '2026-01-01T12:00:00Z')).toBeUndefined();
   });
 });

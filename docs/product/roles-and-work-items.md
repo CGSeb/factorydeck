@@ -60,9 +60,9 @@ A manager edits a project's role rules in the `Role rules` section of its [setti
 
 ## Work items
 
-A work item is an issue number, a positive whole number, shown `#<n>`. It belongs to the session's project: the same number in two projects is two issues.
+A work item is an [issue reference](data.md#what-is-stored): a number reference (`12`, a git host issue, shown `#12`) or a key reference (`ENG-123`, a tracker key). It belongs to the session's project: the same reference in two projects is two issues.
 
-For each thread, the rules are tried in order; the first whose pattern matches its text and captures a positive whole number gives the work item:
+For each thread, the rules are tried in order; the first whose pattern matches its text and whose capture is an issue reference as it is gives the work item. A capture is compared exactly, letter case included: `012`, a number above 2147483647, or `eng-12` (captured by a rule, rules being case-insensitive) is not a reference, and that rule gives no work item. The rules are:
 
 - `marker`: the closing lines of the main thread (below);
 - `description`: the sub-agent's description (skipped for a main thread);
@@ -73,19 +73,23 @@ A sub-agent with no match takes the work item of its main thread at the time of 
 
 **Default work item rules**, in this order:
 
-| `from`        | Pattern                                                 |
-| ------------- | ------------------------------------------------------- |
-| `marker`      | `^Work item: #(\d+)(?: \((?<role>[a-z][a-z0-9-]*)\))?$` |
-| `description` | `#(\d+)`                                                |
-| `title`       | `#(\d+)`                                                |
+| `from`        | Pattern                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `from`        | Pattern                                                                                                          |
+| ------------- | -------                                                                                                          |
+| `marker`      | `^Work item: (?:#(?=\d)\|(?=[A-Z]))(\d+\|[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8})(?: \((?<role>[a-z][a-z0-9-]*)\))?$` |
+| `description` | `#(\d+)`                                                                                                         |
+| `title`       | `#(\d+)`                                                                                                         |
 
-A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
+The default marker reads a number after `#` (`Work item: #12`) or a key without it (`Work item: ENG-123 (builder)`; `Work item: UTF-8` too, a marker line being explicit), and nothing else (`Work item: 12`, `Work item: #ENG-1`, `Work item: eng-12`). The default `description` and `title` rules read only `#<n>`: a key in a title or an agent description gives no work item, unless a manager adds a rule such as `(ENG-\d+)`. A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
+
+The pages and the answers that feed them (features, bugs, overview, stats, frictions) do not show key references yet: there, a thread whose work item is a key reference counts as a thread with no work item (in `No work item`). The [session](sessions.md#api) and [friction](frictions.md#api) answers carry it as `workItemReference`, with `workItem` `null`. A key reference whose issue was not collected has the issue status `not-collected`, even on a project whose git host collection ran: the collection never reads keys.
 
 ### Work item rules
 
 Each project holds its own ordered list of work item rules, in the table `project_rule` (`kind` `work_item`, by `position` from 0, with `source`, the rule's `from`, and `pattern`). Patterns are JavaScript regular expressions, case-insensitive, matched anywhere unless anchored.
 
-- A project added gets the default work item rules above, in their order; the projects that existed before work item rules were stored got them too. A project with no work item rule has none (an empty list), never the defaults: its threads get no work item, and it reads no marker.
+- A project added gets the default work item rules above, in their order; the projects that existed before work item rules were stored got them too. A project whose `marker` rule was exactly the earlier default, `^Work item: #(\d+)(?: \((?<role>[a-z][a-z0-9-]*)\))?$`, got the default above in its place when the database was migrated; a rule a manager changed was kept as it is. A project with no work item rule has none (an empty list), never the defaults: its threads get no work item, and it reads no marker.
 - The rules are read from the database at each request, for the project each session belongs to ([data](data.md)): a saved change applies at once to every page and to every stored thread, without re-ingesting. When two managers save at once, the last save wins.
 - Patterns are stored exactly as typed, without slashes or flags.
 
@@ -114,7 +118,7 @@ A manager edits a project's work item rules in the `Work item rules` section of 
 
 ### Work item marker
 
-An agent ends its work with a closing line such as `Work item: #88 (spec-writer)`, and its session's calls go to issue #88 under the role `spec-writer`, without renaming the session. The `write-spec` and `check-spec` skills of factorydeck-skills write it.
+An agent ends its work with a closing line such as `Work item: #88 (spec-writer)` (or `Work item: ENG-88 (spec-writer)` for a tracker key), and its session's calls go to issue #88 under the role `spec-writer`, without renaming the session. The `write-spec` and `check-spec` skills of factorydeck-skills write it.
 
 - A marker is a closing line (the last line of an assistant reply in the main thread) that a `marker` rule matches. Its pattern has one unnamed capture group, the issue, and may have a named group `role`; the [routes](#work-item-rules) refuse anything else. A list may hold two `marker` rules.
 - When a session has markers, its main-thread calls are split at them, whatever the rule's position: a call goes to the issue of the first marker at or after its time; calls after the last marker go to the last one. The other rules then give the main thread no work item. Two markers at the same time: the later one in the file wins.

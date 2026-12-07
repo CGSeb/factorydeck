@@ -173,14 +173,14 @@ describe('workItemOf', () => {
         branch: '',
         title: 'Work on #7',
       }),
-    ).toBe(12);
+    ).toBe('12');
     expect(
       workItemOf(DEFAULT_RULES, {
         description: 'Explore',
         branch: '',
         title: 'Work on #7',
       }),
-    ).toBe(7);
+    ).toBe('7');
   });
 
   it('skips description rules for a main thread, and has none without a match', () => {
@@ -193,7 +193,7 @@ describe('workItemOf', () => {
     const rules = rulesOf({ from: 'branch', pattern: '^[a-z]+/(\\d+)-' });
     expect(
       workItemOf(rules, { branch: 'feat/52-export', title: 'Fix #9' }),
-    ).toBe(52);
+    ).toBe('52');
   });
 
   it('skips a capture that is not a positive whole number', () => {
@@ -202,6 +202,6 @@ describe('workItemOf', () => {
       { from: 'title', pattern: '#(\\d+)' },
     );
     expect(workItemOf(rules, { branch: '', title: 'issue abc #0' })).toBe(null);
-    expect(workItemOf(rules, { branch: '', title: 'issue abc #5' })).toBe(5);
+    expect(workItemOf(rules, { branch: '', title: 'issue abc #5' })).toBe('5');
   });
 });

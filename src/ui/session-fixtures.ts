@@ -29,6 +29,7 @@ export const workingSession: SessionSummary = {
   projectName: nameOf('/home/dev/example-app'),
   gitBranches: ['main', 'feat/export'],
   workItem: 52,
+  workItemReference: '52',
   issue: {
     status: 'found',
     title: 'Export button',
@@ -51,6 +52,7 @@ export const waitingSession: SessionSummary = {
   projectName: nameOf('/home/dev/example-lib'),
   gitBranches: [],
   workItem: null,
+  workItemReference: null,
   issue: null,
   kind: null,
   state: 'waiting',
@@ -69,6 +71,7 @@ export const inactiveSession: SessionSummary = {
   projectName: nameOf('unassigned'),
   gitBranches: ['main'],
   workItem: null,
+  workItemReference: null,
   issue: null,
   kind: null,
   state: 'inactive',
@@ -186,6 +189,7 @@ export const sessionWithSubAgents: SessionDetail = {
       agentType: 'Explore',
       role: 'Explore',
       workItem: 52,
+      workItemReference: '52',
       issue: {
         status: 'found',
         title: 'Export button',
@@ -205,6 +209,7 @@ export const sessionWithSubAgents: SessionDetail = {
       agentType: 'general-purpose',
       role: 'builder',
       workItem: 53,
+      workItemReference: '53',
       issue: { status: 'not-found' },
       kind: null,
       description: 'Build #53 the export menu',
@@ -220,6 +225,7 @@ export const sessionWithSubAgents: SessionDetail = {
       agentType: '',
       role: 'unassigned',
       workItem: 52,
+      workItemReference: '52',
       issue: {
         status: 'found',
         title: 'Export button',

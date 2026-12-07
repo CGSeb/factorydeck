@@ -1,3 +1,4 @@
+import { workItemNumber } from '../issues/reference.ts';
 import {
   type CategoryRow,
   type CommandRow,
@@ -31,7 +32,7 @@ export interface FrictionRow {
 export interface ThreadInfo {
   role: string;
   project: string;
-  workItem: number | null;
+  workItem: string | null;
 }
 
 function threadKey(row: FrictionRow): string {
@@ -154,7 +155,8 @@ export function repeatedRows<R extends FrictionRow>(
           failures: rows.length,
           role: thread.role,
           project: thread.project,
-          workItem: thread.workItem,
+          workItem: workItemNumber(thread.workItem),
+          workItemReference: thread.workItem,
           sessionId: last.sessionId,
           subAgentId: last.subAgentId,
           commandHash: last.commandHash ?? '',

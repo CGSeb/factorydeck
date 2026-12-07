@@ -218,8 +218,8 @@ async function issueTitles(
   db: Database,
   project: string,
   groups: readonly ReportGroup[],
-): Promise<(number: number) => string | null> {
-  const numbers = [
+): Promise<(reference: string) => string | null> {
+  const references = [
     ...new Set(
       groups.flatMap((group) =>
         group.rows.flatMap((row) =>
@@ -228,13 +228,13 @@ async function issueTitles(
       ),
     ),
   ];
-  if (numbers.length === 0) return () => null;
+  if (references.length === 0) return () => null;
   const issueOf = await lookupIssues(
     db,
-    numbers.map((number) => ({ project, number })),
+    references.map((reference) => ({ project, reference })),
   );
-  return (number) => {
-    const issue = issueOf({ project, number });
+  return (reference) => {
+    const issue = issueOf({ project, reference });
     return issue === null ? null : issueTitleOf(issue);
   };
 }

@@ -60,6 +60,7 @@ const occurrences: FrictionOccurrence[] = [
     role: 'builder',
     project: '/work/app',
     workItem: 12,
+    workItemReference: '12',
     sessionId: 's-1',
     sessionTitle: 'Fix login',
     exitCode: 1,

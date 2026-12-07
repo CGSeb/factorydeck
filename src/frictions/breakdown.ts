@@ -1,4 +1,8 @@
-import { compareReferences, referenceOf } from '../issues/reference.ts';
+import {
+  compareReferences,
+  referenceOf,
+  workItemNumber,
+} from '../issues/reference.ts';
 import {
   FRICTION_KINDS,
   type FrictionKind,
@@ -97,7 +101,8 @@ export function issueTallies(
 ): IssueTally[] {
   const tallies = new Map<string, IssueTally>();
   for (const row of ofKind) {
-    const { project, workItem } = row.thread;
+    const { project } = row.thread;
+    const workItem = workItemNumber(row.thread.workItem);
     if (workItem === null) continue;
     const key = issueKey(project, workItem);
     const tally = tallies.get(key) ?? {

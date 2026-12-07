@@ -166,8 +166,8 @@ describe('collect', () => {
         .at(-1)
         ?.args.slice(0, 3),
     ).toEqual(['pr', 'view', '4']);
-    const lookup = await lookupIssues(db, [{ project: root, number: 1 }]);
-    expect(lookup({ project: root, number: 1 })).toEqual({
+    const lookup = await lookupIssues(db, [{ project: root, reference: '1' }]);
+    expect(lookup({ project: root, reference: '1' })).toEqual({
       status: 'found',
       title: 'Renamed',
       url: 'https://github.com/example-org/example-app/issues/1',
@@ -288,17 +288,17 @@ describe('collect', () => {
     await giveFakeToken(db, root);
     await collectAll();
     const lookup = await lookupIssues(db, [
-      { project: root, number: 1 },
-      { project: root, number: 10 },
-      { project: root, number: 99999999999 },
+      { project: root, reference: '1' },
+      { project: root, reference: '10' },
+      { project: root, reference: 'ENG-7' },
     ]);
-    expect(lookup({ project: root, number: 1 })).toEqual({
+    expect(lookup({ project: root, reference: '1' })).toEqual({
       status: 'not-found',
     });
-    expect(lookup({ project: root, number: 99999999999 })).toEqual({
-      status: 'not-found',
+    expect(lookup({ project: root, reference: 'ENG-7' })).toEqual({
+      status: 'not-collected',
     });
-    expect(lookup({ project: root, number: 10 })).toMatchObject({
+    expect(lookup({ project: root, reference: '10' })).toMatchObject({
       status: 'found',
     });
   });

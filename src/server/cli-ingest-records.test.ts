@@ -202,7 +202,7 @@ describe('POST /api/cli/ingest with skill launches, prompts and closing lines', 
     );
 
     expect(await markers()).toEqual([
-      { at: Date.parse(minutes(20)), workItem: 12, role: 'builder' },
+      { at: Date.parse(minutes(20)), workItem: '12', role: 'builder' },
     ]);
     expect((await sessionDetail(app.h().db, 's-1', state))?.workItem).toBe(12);
 
@@ -246,7 +246,7 @@ describe('POST /api/cli/ingest with skill launches, prompts and closing lines', 
     ];
     await send(batch);
     expect(await markers()).toEqual([
-      { at: Date.parse(minutes(20)), workItem: 12, role: 'main' },
+      { at: Date.parse(minutes(20)), workItem: '12', role: 'main' },
     ]);
   });
 

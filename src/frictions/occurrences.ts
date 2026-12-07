@@ -1,3 +1,4 @@
+import { workItemNumber } from '../issues/reference.ts';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { friction, frictionDetail } from '../db/schema.ts';
@@ -126,7 +127,8 @@ export async function frictionOccurrences(
       at: row.at,
       role: row.thread.role,
       project: row.thread.project,
-      workItem: row.thread.workItem,
+      workItem: workItemNumber(row.thread.workItem),
+      workItemReference: row.thread.workItem,
       sessionId: row.sessionId,
       sessionTitle: row.sessionTitle,
       exitCode: row.exitCode,

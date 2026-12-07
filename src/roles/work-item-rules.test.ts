@@ -202,6 +202,8 @@ describe('work item rules of a project', () => {
     const config = await withProjectRules(db, DEFAULT_CONFIG);
     const rules = rulesFor(config, 'elsewhere');
     expect(rules.workItems).toEqual(DEFAULT_RULES.workItems);
-    expect(workItemOf(rules, { branch: 'feat/9-x', title: 'Fix #4' })).toBe(4);
+    expect(workItemOf(rules, { branch: 'feat/9-x', title: 'Fix #4' })).toBe(
+      '4',
+    );
   });
 });

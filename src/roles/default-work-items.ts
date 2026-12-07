@@ -18,7 +18,8 @@ export interface StoredWorkItemRule {
 export const DEFAULT_WORK_ITEM_RULES: readonly StoredWorkItemRule[] = [
   {
     from: 'marker',
-    pattern: '^Work item: #(\\d+)(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$',
+    pattern:
+      '^Work item: (?:#(?=\\d)|(?=[A-Z]))(\\d+|[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8})(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$',
   },
   { from: 'description', pattern: '#(\\d+)' },
   { from: 'title', pattern: '#(\\d+)' },

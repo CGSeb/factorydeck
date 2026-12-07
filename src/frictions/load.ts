@@ -165,7 +165,7 @@ async function subjectOf(
   const number = numberOf(filter.issue);
   if (number === null) return null;
   const root = project ?? '';
-  const key = { project: root, number };
+  const key = { project: root, reference: filter.issue };
   const issueOf = await lookupIssues(db, [key]);
   return {
     kind: 'issue',

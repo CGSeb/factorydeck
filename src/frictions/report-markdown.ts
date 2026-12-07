@@ -50,7 +50,7 @@ export interface ReportData {
   statuses: ReadonlyMap<string, GroupStatus>;
   notSeen: readonly NotSeenGroup[];
   occurrences: ReadonlyMap<string, ReportOccurrence[]>;
-  issueTitle: (number: number) => string | null;
+  issueTitle: (reference: string) => string | null;
   formatAt: (at: string) => string;
   context: ReportContext | null;
 }
@@ -164,7 +164,7 @@ function talliesText<K>(
 
 export function groupFacts(
   group: ReportGroup,
-  issueTitle: (number: number) => string | null,
+  issueTitle: (reference: string) => string | null,
   formatAt: (at: string) => string,
 ): string[] {
   const codes = exitCodes(group);
@@ -175,7 +175,7 @@ export function groupFacts(
     `- Roles: ${talliesText(roleTallies(group), (role) => role)}`,
     `- Issues: ${talliesText(
       issueTallies(group),
-      (number) => issueLabel(number, issueTitle),
+      (reference) => issueLabel(reference, issueTitle),
       MAX_ISSUES,
     )}`,
     ...(group.shell

@@ -119,6 +119,7 @@ export interface FrictionOccurrence {
   role: string;
   project: string;
   workItem: number | null;
+  workItemReference: string | null;
   sessionId: string;
   sessionTitle: string;
   exitCode: number | null;
