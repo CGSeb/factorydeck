@@ -1,0 +1,959 @@
+{
+  "github": {
+    "full": [
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "repos/example-org/example-app"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "-H",
+          "Accept: application/vnd.github.raw",
+          "repos/example-org/example-app/contents/docs/agents/factory.yml?ref=main"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "issue",
+          "list",
+          "--repo",
+          "example-org/example-app",
+          "--state",
+          "all",
+          "--limit",
+          "100",
+          "--search",
+          "sort:updated-asc",
+          "--json",
+          "number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone,assignees"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($owner: String!, $name: String!, $since: DateTime, $after: String, $events: String) {\n  repository(owner: $owner, name: $name) {\n    issues(first: 100, after: $after, orderBy: {field: UPDATED_AT, direction: ASC}, filterBy: {since: $since}) {\n      nodes {\n        number\n        labelEvents: timelineItems(first: 100, after: $events, itemTypes: [LABELED_EVENT, UNLABELED_EVENT]) {\n  nodes {\n    __typename\n    ... on LabeledEvent { createdAt label { name } }\n    ... on UnlabeledEvent { createdAt label { name } }\n  }\n  pageInfo { hasNextPage endCursor }\n}\n        stateEvents: timelineItems(first: 100, itemTypes: [CLOSED_EVENT, REOPENED_EVENT]) {\n  nodes {\n    __typename\n    ... on ClosedEvent { createdAt }\n    ... on ReopenedEvent { createdAt }\n  }\n}\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "owner=example-org",
+          "-f",
+          "name=example-app"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "pr",
+          "list",
+          "--repo",
+          "example-org/example-app",
+          "--state",
+          "all",
+          "--limit",
+          "100",
+          "--search",
+          "sort:updated-asc",
+          "--json",
+          "number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "repos/example-org/example-app/milestones?state=all&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($owner: String!, $name: String!, $since: DateTime, $after: String) {\n  repository(owner: $owner, name: $name) {\n    id\n    issues(first: 100, after: $after, orderBy: {field: CREATED_AT, direction: ASC}, filterBy: {since: $since}) {\n      nodes {\n        number\n        blockedBy(first: 50) { nodes { number repository { id } } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "owner=example-org",
+          "-f",
+          "name=example-app"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      }
+    ],
+    "incremental": [
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "repos/example-org/example-app"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "-H",
+          "Accept: application/vnd.github.raw",
+          "repos/example-org/example-app/contents/docs/agents/factory.yml?ref=main"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "issue",
+          "list",
+          "--repo",
+          "example-org/example-app",
+          "--state",
+          "all",
+          "--limit",
+          "100",
+          "--search",
+          "sort:updated-asc updated:>=2026-03-03T08:00:00+00:00",
+          "--json",
+          "number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone,assignees"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($owner: String!, $name: String!, $since: DateTime, $after: String, $events: String) {\n  repository(owner: $owner, name: $name) {\n    issues(first: 100, after: $after, orderBy: {field: UPDATED_AT, direction: ASC}, filterBy: {since: $since}) {\n      nodes {\n        number\n        labelEvents: timelineItems(first: 100, after: $events, itemTypes: [LABELED_EVENT, UNLABELED_EVENT]) {\n  nodes {\n    __typename\n    ... on LabeledEvent { createdAt label { name } }\n    ... on UnlabeledEvent { createdAt label { name } }\n  }\n  pageInfo { hasNextPage endCursor }\n}\n        stateEvents: timelineItems(first: 100, itemTypes: [CLOSED_EVENT, REOPENED_EVENT]) {\n  nodes {\n    __typename\n    ... on ClosedEvent { createdAt }\n    ... on ReopenedEvent { createdAt }\n  }\n}\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "owner=example-org",
+          "-f",
+          "name=example-app",
+          "-f",
+          "since=2026-03-03T08:00:00+00:00"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "pr",
+          "list",
+          "--repo",
+          "example-org/example-app",
+          "--state",
+          "all",
+          "--limit",
+          "100",
+          "--search",
+          "sort:updated-asc updated:>=2026-03-03T08:00:00+00:00",
+          "--json",
+          "number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "pr",
+          "view",
+          "4",
+          "--repo",
+          "example-org/example-app",
+          "--json",
+          "number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "repos/example-org/example-app/milestones?state=all&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($owner: String!, $name: String!, $since: DateTime, $after: String) {\n  repository(owner: $owner, name: $name) {\n    id\n    issues(first: 100, after: $after, orderBy: {field: CREATED_AT, direction: ASC}, filterBy: {since: $since}, states: [OPEN]) {\n      nodes {\n        number\n        blockedBy(first: 50) { nodes { number repository { id } } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "owner=example-org",
+          "-f",
+          "name=example-app"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "github-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($owner: String!, $name: String!, $since: DateTime, $after: String) {\n  repository(owner: $owner, name: $name) {\n    id\n    issues(first: 100, after: $after, orderBy: {field: CREATED_AT, direction: ASC}, filterBy: {since: $since}, states: [CLOSED]) {\n      nodes {\n        number\n        blockedBy(first: 50) { nodes { number repository { id } } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "owner=example-org",
+          "-f",
+          "name=example-app",
+          "-f",
+          "since=2026-03-03T08:00:00+00:00"
+        ],
+        "env": [
+          "GH_CONFIG_DIR",
+          "GH_ENTERPRISE_TOKEN",
+          "GH_HOST",
+          "GH_PROMPT_DISABLED",
+          "GH_TOKEN",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      }
+    ]
+  },
+  "gitlab": {
+    "full": [
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/repository/files/docs%2Fagents%2Ffactory.yml/raw?ref=main"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues?order_by=updated_at&sort=asc&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/labels?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/7/resource_state_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/7/resource_label_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/8/resource_state_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/8/resource_label_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests?order_by=updated_at&sort=asc&state=all&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12/closes_issues?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12/notes?order_by=created_at&sort=asc&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13/closes_issues?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13/notes?order_by=created_at&sort=asc&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/milestones?include_ancestors=true&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($path: ID!, $since: Time, $after: String) {\n  project(fullPath: $path) {\n    id\n    issues(first: 100, after: $after, state: all, updatedAfter: $since, sort: CREATED_ASC) {\n      nodes {\n        iid\n        blockedByIssues(first: 50) { nodes { iid projectId } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "path=example-group/example-api"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      }
+    ],
+    "incremental": [
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/repository/files/docs%2Fagents%2Ffactory.yml/raw?ref=main"
+        ],
+        "env": null
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues?order_by=updated_at&sort=asc&updated_after=2026-03-03T08%3A00%3A00.500Z&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/labels?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/7/resource_state_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/7/resource_label_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/8/resource_state_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/issues/8/resource_label_events?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests?order_by=updated_at&sort=asc&updated_after=2026-03-03T08%3A00%3A00.500Z&state=all&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12/closes_issues?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/12/notes?order_by=created_at&sort=asc&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13/closes_issues?per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/merge_requests/13/notes?order_by=created_at&sort=asc&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "projects/example-group%2Fexample-api/milestones?include_ancestors=true&per_page=100&page=1"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($path: ID!, $since: Time, $after: String) {\n  project(fullPath: $path) {\n    id\n    issues(first: 100, after: $after, state: opened, updatedAfter: $since, sort: CREATED_ASC) {\n      nodes {\n        iid\n        blockedByIssues(first: 50) { nodes { iid projectId } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "path=example-group/example-api"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      },
+      {
+        "args": [
+          "api",
+          "--hostname",
+          "gitlab-1.example.test",
+          "graphql",
+          "-f",
+          "query=query($path: ID!, $since: Time, $after: String) {\n  project(fullPath: $path) {\n    id\n    issues(first: 100, after: $after, state: closed, updatedAfter: $since, sort: CREATED_ASC) {\n      nodes {\n        iid\n        blockedByIssues(first: 50) { nodes { iid projectId } }\n      }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n}",
+          "-f",
+          "path=example-group/example-api",
+          "-f",
+          "since=2026-03-03T08:00:00.500Z"
+        ],
+        "env": [
+          "GH_PROMPT_DISABLED",
+          "GITLAB_HOST",
+          "GITLAB_TOKEN",
+          "GLAB_CONFIG_DIR",
+          "HTTPS_PROXY",
+          "NO_COLOR",
+          "PATH",
+          "PWD"
+        ]
+      }
+    ]
+  }
+}

@@ -76,6 +76,16 @@ function withoutHostname(args: string[]): string[] {
   return at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)];
 }
 
+export async function commandLog(
+  root: string,
+): Promise<{ args: string[]; env: string[] | null; token: string | null }[]> {
+  return (await logged(root)).map(({ args, env, token }) => ({
+    args,
+    env: env ?? null,
+    token: token ?? null,
+  }));
+}
+
 export async function calls(root: string): Promise<Call[]> {
   return (await loggedCalls(root, false)).map(({ args, cwd }) => ({
     args: withoutHostname(args),
