@@ -7,11 +7,18 @@ import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { GitHostSection } from './GitHostSection.tsx';
+import { IssueTrackerSlot } from './IssueTrackerSection.tsx';
 import type { RemoveToken, SaveToken } from './git-host-token-api.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { useAnnouncedTokenRemoval } from './layout-outlet.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
+import type { MaybeTrackerSources } from './project-tracker-api.ts';
+import {
+  PROJECTS_PATH,
+  type SettingsContext,
+  settingsContext,
+} from './project-settings-context.ts';
 import {
   SAVE,
   SAVED,
@@ -19,9 +26,7 @@ import {
   type SettingsForm,
   useSettingsForm,
 } from './project-settings-form.ts';
-import { DEFAULT_TOKENS_ID } from './git-host-view.ts';
 import type {
-  DefaultTokensSet,
   ListedProject,
   LoadProjects,
   ProjectsView,
@@ -45,7 +50,7 @@ import { WorkItemRulesSection } from './WorkItemRulesSection.tsx';
 import './invitations.css';
 import './projects.css';
 
-export interface ProjectSettingsPageProps {
+export interface ProjectSettingsPageProps extends MaybeTrackerSources {
   loadProjects: LoadProjects;
   saveProject: SaveProject;
   loadRoleRules?: LoadRoleRules | undefined;
@@ -63,7 +68,6 @@ export type ProjectSettingsSections = Omit<
 >;
 
 const LOADING = 'Loading…';
-const PROJECTS_PATH = '/projects';
 
 function SaveActions({ form }: { form: SettingsForm }): ReactElement {
   return (
@@ -146,14 +150,16 @@ function GeneralSection({
 
 function SettingsContent({
   view,
+  selected,
   slug,
   project,
   section,
 }: {
   view: ProjectsView | undefined;
+  selected: string | undefined;
   slug: string;
   project: ListedProject | undefined;
-  section: (project: ListedProject) => ReactElement;
+  section: (project: ListedProject, context: SettingsContext) => ReactElement;
 }): ReactElement {
   if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'refused') {
@@ -163,51 +169,29 @@ function SettingsContent({
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   if (project === undefined) return <StatusLine>{noProject(slug)}</StatusLine>;
-  return section(project);
-}
-
-interface GitHostContext {
-  secretKey: boolean;
-  defaultTokens: DefaultTokensSet | undefined;
-  defaultTokensHref: string;
-}
-
-function gitHostContext(
-  view: ProjectsView | undefined,
-  selected: string | undefined,
-): GitHostContext {
-  const ok = view?.status === 'ok' ? view : undefined;
-  return {
-    secretKey: ok?.secretKey === true,
-    defaultTokens: ok?.defaultTokens,
-    defaultTokensHref: `${withProject(PROJECTS_PATH, selected)}#${DEFAULT_TOKENS_ID}`,
-  };
+  return section(project, settingsContext(view, selected));
 }
 
 function LaterSections({
   project,
   gitHost,
-  sources: {
-    loadRoleRules,
-    saveRoleRules,
-    loadWorkItemRules,
-    saveWorkItemRules,
-    saveToken,
-    removeToken,
-  },
+  sources,
   onSaved,
   onRulesChanged,
   onWorkItemRulesChanged,
   onGitHostChanged,
 }: {
   project: ListedProject;
-  gitHost: GitHostContext;
+  gitHost: SettingsContext;
   sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
   onSaved: (project: ListedProject) => void;
   onRulesChanged: (changed: boolean) => void;
   onWorkItemRulesChanged: (changed: boolean) => void;
   onGitHostChanged: (changed: boolean) => void;
 }): ReactElement {
+  const { loadRoleRules, saveRoleRules, loadWorkItemRules, saveWorkItemRules } =
+    sources;
+  const { saveToken, removeToken } = sources;
   return (
     <>
       {loadRoleRules !== undefined && saveRoleRules !== undefined && (
@@ -240,6 +224,11 @@ function LaterSections({
           renderLink={renderRouterLink}
         />
       )}
+      <IssueTrackerSlot
+        project={project}
+        refreshSeconds={gitHost.refreshSeconds}
+        sources={sources}
+      />
     </>
   );
 }
@@ -256,7 +245,6 @@ export function ProjectSettingsPage({
   const selected = useProject();
   const { view, project, onSaved } = useSettings(loadProjects, slug);
   useTabItem(project?.name);
-  const gitHost = gitHostContext(view, selected);
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
     <div className="fd-projects-page">
@@ -269,9 +257,10 @@ export function ProjectSettingsPage({
       />
       <SettingsContent
         view={view}
+        selected={selected}
         slug={slug}
         project={project}
-        section={(shown) => (
+        section={(shown, context) => (
           <>
             <GeneralSection
               key={shown.id}
@@ -282,7 +271,7 @@ export function ProjectSettingsPage({
             <LaterSections
               key={`later-${String(shown.id)}`}
               project={shown}
-              gitHost={gitHost}
+              gitHost={context}
               sources={{ ...sources, removeToken: announcedRemoval }}
               onSaved={onSaved}
               {...changes}

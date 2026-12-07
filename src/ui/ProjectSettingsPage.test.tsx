@@ -19,6 +19,7 @@ import type {
   SaveProject,
   SaveProjectOutcome,
 } from './projects-api.ts';
+import { gitHostTracker } from './project-tracker-fixtures.ts';
 import { someProjects } from './projects-list-fixtures.ts';
 import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
 import { memoryDataRouter } from './story-router.ts';
@@ -215,5 +216,44 @@ describe('ProjectSettingsPage under the layout', () => {
     await screen.findByText('The server did not answer');
     expect(reads()).toBe(0);
     expect(screen.getByText(/Could not read GitHub for Atlas/)).toBeTruthy();
+  });
+});
+
+describe('ProjectSettingsPage sections', () => {
+  afterEach(cleanup);
+
+  it('puts Issue tracker right after Git host and before Automation', async () => {
+    const server = heldServer();
+    const trackerIds: number[] = [];
+    render(
+      memoryDataRouter('/projects/atlas', [
+        {
+          path: '/projects/:slug',
+          element: (
+            <ProjectSettingsPage
+              loadProjects={server.loadProjects}
+              saveProject={server.saveProject}
+              saveToken={() => new Promise(() => undefined)}
+              removeToken={() => new Promise(() => undefined)}
+              saveAutomation={() => new Promise(() => undefined)}
+              loadProjectTracker={(id) => {
+                trackerIds.push(id);
+                return Promise.resolve({
+                  status: 'ok',
+                  tracker: gitHostTracker(),
+                });
+              }}
+              loadTrackerOptions={() => new Promise(() => undefined)}
+              switchToGitHost={() => new Promise(() => undefined)}
+            />
+          ),
+        },
+      ]),
+    );
+    await screen.findByText(/^Tickets are the issues of /);
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
+    ).toEqual(['General', 'Git host', 'Issue tracker', 'Automation']);
+    expect(new Set(trackerIds)).toEqual(new Set([atlas.id]));
   });
 });
