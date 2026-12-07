@@ -136,12 +136,94 @@ function checkData(
   };
 }
 
+function paged<T>(
+  items: readonly T[],
+  variables: Record<string, unknown>,
+): {
+  nodes: T[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+} {
+  const first = variables['first'];
+  const size = typeof first === 'number' && first > 0 ? first : 50;
+  const after = variables['after'];
+  const start = typeof after === 'string' ? Number(after) : 0;
+  const end = Math.min(start + size, items.length);
+  return {
+    nodes: items.slice(start, end),
+    pageInfo: {
+      hasNextPage: end < items.length,
+      endCursor: end > start ? String(end) : null,
+    },
+  };
+}
+
+function teamsData(
+  data: FakeLinearData,
+  variables: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    viewer: { id: data.viewer.id },
+    teams: paged(
+      data.teams.map(({ key, name }) => ({ key, name })),
+      variables,
+    ),
+  };
+}
+
+function teamListData(
+  list: (team: FakeLinearData['teams'][number]) => readonly unknown[],
+  field: string,
+) {
+  return (
+    data: FakeLinearData,
+    variables: Record<string, unknown>,
+  ): Record<string, unknown> => ({
+    viewer: { id: data.viewer.id },
+    teams: {
+      nodes: data.teams
+        .filter((team) => team.key === variables['team'])
+        .map((team) => ({
+          key: team.key,
+          [field]: paged(list(team), variables),
+        })),
+    },
+  });
+}
+
+function teamLabelsData(
+  data: FakeLinearData,
+  variables: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    viewer: { id: data.viewer.id },
+    issueLabels: paged(
+      data.labels
+        .filter(({ team }) => team === null || team === variables['team'])
+        .map(({ name }) => ({ name })),
+      variables,
+    ),
+  };
+}
+
 const OPERATIONS = new Map<
   string,
   (data: FakeLinearData, variables: Record<string, unknown>) => unknown
 >([
   ['FactoryDeckCheck', checkData],
   ['FactoryDeckProjectCheck', projectCheckData],
+  ['FactoryDeckTeams', teamsData],
+  [
+    'FactoryDeckTeamProjects',
+    teamListData((team) => team.projects, 'projects'),
+  ],
+  [
+    'FactoryDeckTeamStates',
+    teamListData(
+      (team) => team.states.map(({ name, type }) => ({ name, type })),
+      'states',
+    ),
+  ],
+  ['FactoryDeckTeamLabels', teamLabelsData],
 ]);
 
 export function fakeLinear(data: FakeLinearData): LinearTransport {

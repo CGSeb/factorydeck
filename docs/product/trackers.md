@@ -97,6 +97,24 @@ Refusals of `PUT`, the first that applies winning. Every one is `{ "error": "<CO
 8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`, for the project's own key or the connection's, whichever the project would use.
 9. The check's refusals, below.
 
+### Options read from Linear
+
+`GET /api/admin/projects/<id>/tracker/options?connection=<id>&team=<key>`, for managers only, reads from Linear the lists a manager picks the project's filters from. It answers `200` with `{ "teams": [{ "key", "name" }], "projects": [{ "id", "name" }], "labels": [{ "name" }], "states": [{ "name", "type" }] }`: every team the key reads, and the Linear projects, the issue labels (of the team and of the workspace) and the workflow states (`type` as Linear gives it, such as `started`) of the team. `team` is trimmed and upper-cased; without it, the team is the connection's default team. The key is the one the project would use with that connection: its own key if set, else the connection's. It works for a project not collected yet.
+
+Each list follows Linear's pages of 250, up to 1,000 items, and is cut there without an error; each is sorted by name without letter case. FactoryDeck sends one request per page, each with the connections' 10-second limit. The route only reads: it stores nothing and never changes the project's tracker.
+
+Refusals, the first that applies winning, with the bodies of `PUT`:
+
+1. `403` for a developer.
+2. `404` `{ "error": "Not found" }` for the project.
+3. `400` `INVALID_FIELD`: `connection` missing or empty, `Connection is required`; then `team` with the messages of `PUT` (`Team is required`, `Team must be a team key: …`).
+4. `404` `CONNECTION_NOT_FOUND`, for a `connection` that is not a positive integer or no connection.
+5. `503` `NO_SECRET_KEY`.
+6. `422` `KEY_UNREADABLE` with `"field": "token"`.
+7. `BAD_TOKEN`, `RATE_LIMITED` and `503` `TRACKER_UNREACHABLE`, as for [the check](#the-check), then `NO_TEAM` `Linear has no team QA that this key can read.`
+
+While the database does not answer, the answer is `503` `{ "status": "unreachable", "refreshSeconds": <n> }`.
+
 ### The project check
 
 The check uses the key the project would use: the `token` sent, else its own key, else its connection's. In this order, stopping at the first refusal, each answering `422` unless said otherwise:
