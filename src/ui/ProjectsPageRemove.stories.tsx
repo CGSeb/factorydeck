@@ -189,6 +189,9 @@ export const RemoveFailed: Story = {
     await expect(
       within(dialog).getByRole('button', { name: 'Remove' }),
     ).toBeEnabled();
+    await expect(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    ).toHaveFocus();
     await expect(args.onRemoved).not.toHaveBeenCalled();
     await expect(names(canvasElement)).toEqual(['atlas', 'Billing', 'Website']);
     await expect(canvas.getByRole('dialog')).toBeVisible();
@@ -205,6 +208,9 @@ export const RemoveNotFound: Story = {
     await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Billing is no longer in FactoryDeck.',
     );
+    await expect(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    ).toHaveFocus();
     await expect(args.onRemoved).not.toHaveBeenCalled();
   },
 };

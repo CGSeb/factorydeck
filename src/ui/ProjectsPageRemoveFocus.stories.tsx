@@ -268,3 +268,37 @@ export const FocusAfterCancelledNotFound: Story = {
     await expectAddFocused(canvasElement);
   },
 };
+
+const openGate = storyGate();
+const openNotFound = projectStore(true);
+
+export const FocusAfterNotFoundInOpenDialog: Story = {
+  name: 'Remove focus: a 404 with the dialog open keeps the focus in it until the dialog closes',
+  args: {
+    loadProjects: fn(
+      heldAfterFirst(openGate, () => ({
+        ...projectsResponse(openNotFound.projects()),
+        refreshSeconds: 0,
+      })),
+    ),
+    removeProject: fn(openNotFound.removeProject),
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await removeWithKeyboard(canvasElement);
+    openNotFound.answer('not-found');
+    await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Billing is no longer in FactoryDeck.',
+    );
+    const remove = within(dialog).getByRole('button', { name: 'Remove' });
+    await expect(remove).toHaveFocus();
+    openGate.open();
+    await waitFor(() =>
+      expect(names(canvasElement)).toEqual(['atlas', 'Website']),
+    );
+    await nextTask();
+    await expect(dialog).toBeVisible();
+    await expect(remove).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expectAddFocused(canvasElement);
+  },
+};
