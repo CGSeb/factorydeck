@@ -2,6 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { LINEAR_URL, type LinearTransport } from '../trackers/linear.ts';
 import { FakeLinearSchema, fakeLinear } from './fake-linear.ts';
 
+export const FAKE_LINEAR_FILE = 'FACTORYDECK_FAKE_LINEAR';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

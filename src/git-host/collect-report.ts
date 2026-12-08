@@ -14,7 +14,11 @@ export function collectReport(result: CollectResult): CollectReport {
   const [summary = '', ...failures] = collectSummary(result);
   return {
     stdout: [summary, ...missingTokenLines(result)],
-    stderr: [...failures, ...result.flowLabelFailures],
+    stderr: [
+      ...failures,
+      ...result.flowLabelFailures,
+      ...result.ticketCloseFailures,
+    ],
     exitCode: result.failures.length > 0 ? 1 : 0,
   };
 }

@@ -118,6 +118,7 @@ export interface FactoryTracker {
   label?: string;
   states?: Record<keyof typeof STATUSES, string>;
   bug?: string;
+  done?: string;
 }
 
 export function linearFactory({
@@ -127,6 +128,7 @@ export function linearFactory({
   label,
   states = STATUSES,
   bug,
+  done,
 }: FactoryTracker = {}): string {
   return [
     'version: 2',
@@ -142,6 +144,7 @@ export function linearFactory({
     ...(team === undefined ? [] : [`  team: ${team}`]),
     ...(linearProject === undefined ? [] : [`  project: ${linearProject}`]),
     ...(label === undefined ? [] : [`  label: ${label}`]),
+    ...(done === undefined ? [] : [`  done: "${done}"`]),
     '',
   ].join('\n');
 }
@@ -155,7 +158,7 @@ export interface LinearChoice {
 }
 
 export async function onLinear(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
   root: string,
   choice: LinearChoice = {},
 ): Promise<void> {
@@ -210,7 +213,7 @@ export async function onLinear(
 }
 
 export async function linearProject(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
   factory: FactoryTracker = {},
   choice: LinearChoice = {},
 ): Promise<string> {
@@ -228,7 +231,7 @@ export interface LinearRun {
 }
 
 export async function collectWith(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
   transport: LinearTransport,
   at = T2,
 ): Promise<LinearRun> {
@@ -245,7 +248,7 @@ export async function collectWith(
 }
 
 export async function collectLinear(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
   data: FakeLinearData,
   at = T2,
 ): Promise<LinearRun> {
@@ -255,17 +258,19 @@ export async function collectLinear(
 }
 
 export function operations(calls: readonly LinearRequest[]): string[] {
-  return calls.map(({ query }) => /query\s+(\w+)/.exec(query)?.[1] ?? '');
+  return calls.map(
+    ({ query }) => /(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? '',
+  );
 }
 
 export async function storedTickets(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
 ): Promise<(typeof gitHostIssue.$inferSelect)[]> {
   return ctx.db().select().from(gitHostIssue).orderBy(asc(gitHostIssue.ref));
 }
 
 export async function storedProject(
-  ctx: OutcomeContext,
+  ctx: Pick<OutcomeContext, 'db' | 'work'>,
 ): Promise<typeof gitHostProject.$inferSelect | undefined> {
   const [row] = await ctx.db().select().from(gitHostProject);
   return row;

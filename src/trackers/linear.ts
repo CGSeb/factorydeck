@@ -67,7 +67,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function errorCodes(body: unknown): string[] {
+export function errorCodes(body: unknown): string[] {
   if (!isRecord(body) || !Array.isArray(body['errors'])) return [];
   return body['errors'].flatMap((error: unknown) => {
     if (!isRecord(error) || !isRecord(error['extensions'])) return [];

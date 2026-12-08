@@ -1,8 +1,10 @@
 import { fakeLinear } from './fake-linear.ts';
 import { demoLinear } from './linear-demo.ts';
-import { fakeLinearFile, withFakeLinear } from './fake-linear-fetch.ts';
-
-export const FAKE_LINEAR_FILE = 'FACTORYDECK_FAKE_LINEAR';
+import {
+  FAKE_LINEAR_FILE,
+  fakeLinearFile,
+  withFakeLinear,
+} from './fake-linear-fetch.ts';
 
 const file = process.env[FAKE_LINEAR_FILE];
 
