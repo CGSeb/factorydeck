@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
   LoadProjects,
   RemoveProject,
@@ -47,6 +47,7 @@ export function useRemoval(
   confirm: (removal: Removal) => Promise<void>;
 } {
   const [removal, setRemoval] = useState<Removal>();
+  const inFlight = useRef(new Set<number>());
   function update(
     id: number,
     change: (current: Removal) => Removal | undefined,
@@ -56,7 +57,11 @@ export function useRemoval(
     );
   }
   function open(project: ProjectRow): void {
-    setRemoval({ project, sessions: project.sessions, state: 'idle' });
+    setRemoval({
+      project,
+      sessions: project.sessions,
+      state: inFlight.current.has(project.id) ? 'removing' : 'idle',
+    });
     void countSessions(loadProjects, project.id).then((sessions) => {
       if (sessions !== undefined) {
         update(project.id, (current) => ({ ...current, sessions }));
@@ -64,10 +69,12 @@ export function useRemoval(
     });
   }
   async function confirm(current: Removal): Promise<void> {
-    if (removeProject === undefined) return;
     const { project } = current;
+    if (removeProject === undefined || inFlight.current.has(project.id)) return;
+    inFlight.current.add(project.id);
     setRemoval({ ...current, state: 'removing' });
     const outcome = await removeProject(project);
+    inFlight.current.delete(project.id);
     if (outcome !== 'failed') onGone?.(project.id);
     if (outcome === 'removed') {
       update(project.id, () => undefined);
