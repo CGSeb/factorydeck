@@ -99,3 +99,37 @@ export const UnsavedRulesAndAutomation: Story = {
     ).toBeVisible();
   },
 };
+
+export const UnsavedTracker: Story = {
+  name: 'Unsaved issue tracker, with or without a token: the issue tracker question',
+  args: { unsaved: { tracker: true, gitHost: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('link', { name: 'Projects' }));
+    const dialog = within(
+      await canvas.findByRole('dialog', {
+        name: 'Leave without saving the issue tracker?',
+      }),
+    );
+    await expect(
+      dialog.getByText('Your changes to the issue tracker are lost.'),
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Stay' })).toHaveFocus();
+    await userEvent.click(dialog.getByRole('button', { name: 'Stay' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
+export const UnsavedAutomationAndTracker: Story = {
+  name: 'Unsaved automation and issue tracker: the automation question',
+  args: { unsaved: { automation: true, tracker: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('link', { name: 'Projects' }));
+    await expect(
+      await canvas.findByRole('dialog', {
+        name: 'Leave without saving the automation?',
+      }),
+    ).toBeVisible();
+  },
+};

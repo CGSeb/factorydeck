@@ -4,9 +4,10 @@ import { Dialog } from './components/Dialog.tsx';
 import { LEAVE_TOKEN } from './git-host-view.ts';
 import { useLeaveGuard } from './leave-guard.ts';
 import { LEAVE_QUESTION } from './role-rules-rows.ts';
+import { LEAVE_TRACKER, TRACKER_LOST } from './tracker-form-view.ts';
 
 export type UnsavedSection =
-  'rules' | 'workItemRules' | 'automation' | 'gitHost';
+  'rules' | 'workItemRules' | 'automation' | 'tracker' | 'gitHost';
 
 export type Unsaved = Partial<Record<UnsavedSection, boolean>>;
 
@@ -36,6 +37,9 @@ export function leaveWording(unsaved: Unsaved): LeaveWording | undefined {
   if (rules !== undefined) return rules;
   if (unsaved.automation === true) {
     return { question: LEAVE_AUTOMATION, text: AUTOMATION_LOST };
+  }
+  if (unsaved.tracker === true) {
+    return { question: LEAVE_TRACKER, text: TRACKER_LOST };
   }
   if (unsaved.gitHost !== true) return undefined;
   return {
@@ -76,6 +80,7 @@ export function useUnsaved(): {
   onWorkItemRulesChanged: (changed: boolean) => void;
   onGitHostChanged: (changed: boolean) => void;
   onAutomationChanged: (changed: boolean) => void;
+  onTrackerChanged: (changed: boolean) => void;
 } {
   const [unsaved, setUnsaved] = useState<Unsaved>({});
   const report = useCallback((section: UnsavedSection, changed: boolean) => {
@@ -109,8 +114,15 @@ export function useUnsaved(): {
     },
     [report],
   );
+  const onTrackerChanged = useCallback(
+    (changed: boolean) => {
+      report('tracker', changed);
+    },
+    [report],
+  );
   return {
     unsaved,
+    onTrackerChanged,
     onRulesChanged,
     onWorkItemRulesChanged,
     onGitHostChanged,

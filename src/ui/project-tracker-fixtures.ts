@@ -83,6 +83,10 @@ export const teamStates: LinearOptions['states'] = [
   { name: 'Done', type: 'completed' },
 ];
 
+export const noCompleted = teamStates.filter(
+  ({ type }) => type !== 'completed',
+);
+
 export function trackerLoaderOf(load: TrackerLoad): LoadProjectTracker {
   return () => Promise.resolve(load);
 }
@@ -91,8 +95,25 @@ export function pendingTracker(): LoadProjectTracker {
   return () => new Promise<TrackerLoad>(() => undefined);
 }
 
+export const linearOptions: LinearOptions = {
+  teams: [
+    { key: 'ENG', name: 'Engineering' },
+    { key: 'OPS', name: 'Operations' },
+  ],
+  projects: [
+    { id: 'project-api', name: 'API' },
+    { id: 'project-web', name: 'Web app' },
+  ],
+  labels: [{ name: 'agent' }, { name: 'backend' }],
+  states: teamStates,
+};
+
+export function optionsOf(changes: Partial<LinearOptions> = {}): OptionsLoad {
+  return { status: 'ok', ...linearOptions, ...changes };
+}
+
 export function optionsLoaderOf(
-  load: OptionsLoad = { status: 'ok', states: teamStates },
+  load: OptionsLoad = optionsOf(),
 ): LoadTrackerOptions {
   return () => Promise.resolve(load);
 }

@@ -1,15 +1,18 @@
-import { Fragment, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { Dialog } from './components/Dialog.tsx';
+import type { RenderLink } from './components/link.ts';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { formatDateTime } from './format.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
 import { readOnlyHost } from './git-host-view.ts';
+import {
+  IssueTrackerEdit,
+  type IssueTrackerEditProps,
+} from './IssueTrackerEdit.tsx';
+import { IssueTrackerForm } from './IssueTrackerForm.tsx';
 import type {
-  OptionsLoad,
-  ProjectTracker,
-  ProjectTrackerFactory,
   MaybeTrackerSources,
+  ProjectTracker,
   ProjectTrackerSources,
 } from './project-tracker-api.ts';
 import type { ListedProject } from './projects-api.ts';
@@ -18,27 +21,20 @@ import {
   useProjectTracker,
 } from './project-tracker-state.ts';
 import {
-  ANY,
-  CONNECTION_KEY,
   FROM_FACTORY,
   ISSUE_TRACKER,
   NOT_READ,
-  type StateLine,
   SWITCHING,
   USE_GIT_HOST,
   connectionLine,
-  factoryValues,
   gitHostTickets,
-  missingIn,
-  missingWarning,
-  optionsFailed,
   stateLines,
   switchQuestion,
   switchText,
-  teamLine,
   trackerWarnings,
 } from './project-tracker-view.ts';
-import { formatAddedDate } from './projects-view.ts';
+import { ConnectionLines, FactoryBlock } from './TrackerSummary.tsx';
+import { useTrackerEdit } from './use-tracker-edit.ts';
 import './components/work.css';
 import './projects.css';
 import './setup-page.css';
@@ -49,87 +45,9 @@ export interface IssueTrackerSectionProps extends ProjectTrackerSources {
   project: { id: number; name: string };
   gitHost: GitHostKind | null | undefined;
   refreshSeconds: number;
+  onChanged?: ((changed: boolean) => void) | undefined;
+  renderLink?: RenderLink | undefined;
 }
-
-function OwnKey({ tracker }: { tracker: ProjectTracker }): ReactElement {
-  const own = tracker.ownToken;
-  if (own === null) return <>{CONNECTION_KEY}</>;
-  return (
-    <>
-      Own key set on{' '}
-      <time dateTime={own.setAt} title={formatDateTime(own.setAt)}>
-        {formatAddedDate(own.setAt)}
-      </time>
-      {own.setBy === null ? '' : ` by ${own.setBy.name}`}
-    </>
-  );
-}
-
-function ConnectionLines({
-  tracker,
-  connection,
-}: {
-  tracker: ProjectTracker;
-  connection: string;
-}): ReactElement {
-  return (
-    <dl className="fd-summary-list fd-tracker-lines">
-      <dt>Connection</dt>
-      <dd>{connection}</dd>
-      <dt>Team</dt>
-      <dd>{teamLine(tracker)}</dd>
-      <dt>Linear project</dt>
-      <dd>{tracker.project?.name ?? ANY}</dd>
-      <dt>Label</dt>
-      <dd>{tracker.label ?? ANY}</dd>
-      <dt>Key</dt>
-      <dd>
-        <OwnKey tracker={tracker} />
-      </dd>
-    </dl>
-  );
-}
-
-function FactoryBlock({
-  factory,
-  lines,
-  team,
-  options,
-}: {
-  factory: ProjectTrackerFactory;
-  lines: readonly StateLine[];
-  team: string;
-  options: OptionsLoad | undefined;
-}): ReactElement {
-  const missing = missingWarning(lines, team);
-  return (
-    <>
-      <dl className="fd-summary-list fd-tracker-lines">
-        {factoryValues(factory).map(({ term, value }) => (
-          <Fragment key={term}>
-            <dt>{term}</dt>
-            <dd>{value}</dd>
-          </Fragment>
-        ))}
-      </dl>
-      <ul className="fd-tracker-states">
-        {lines.map(({ key, text, missing }) => (
-          <li key={key}>
-            {text}
-            {missing && (
-              <span className="fd-tracker-missing"> · {missingIn(team)}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {options?.status === 'failed' && (
-        <p className="fd-tracker-warning">{optionsFailed(options.message)}</p>
-      )}
-      {missing !== undefined && <p className="fd-tracker-warning">{missing}</p>}
-    </>
-  );
-}
-
 function SwitchDialog({
   state,
   tracker,
@@ -163,14 +81,48 @@ function SwitchDialog({
   );
 }
 
+type EditSlot = Omit<IssueTrackerEditProps, 'tracker' | 'children'>;
+
+function TrackerActions({
+  tracker,
+  state,
+  edit,
+}: {
+  tracker: ProjectTracker;
+  state: ProjectTrackerState;
+  edit: EditSlot | undefined;
+}): ReactElement | undefined {
+  const back = tracker.connection !== null && (
+    <button
+      type="button"
+      className="fd-control fd-dialog-button"
+      onClick={state.openSwitch}
+    >
+      {USE_GIT_HOST}
+    </button>
+  );
+  if (edit !== undefined) {
+    return (
+      <IssueTrackerEdit tracker={tracker} {...edit}>
+        {back}
+      </IssueTrackerEdit>
+    );
+  }
+  return back === false ? undefined : (
+    <div className="fd-project-settings-actions">{back}</div>
+  );
+}
+
 function TrackerContent({
   tracker,
   state,
   gitHost,
+  edit,
 }: {
   tracker: ProjectTracker;
   state: ProjectTrackerState;
   gitHost: GitHostKind | null | undefined;
+  edit: EditSlot | undefined;
 }): ReactElement {
   const { factory, effectiveTeam } = tracker;
   const team = effectiveTeam ?? '';
@@ -206,29 +158,72 @@ function TrackerContent({
           options={state.options}
         />
       )}
-      {connection !== undefined && (
-        <div className="fd-project-settings-actions">
-          <button
-            type="button"
-            className="fd-control fd-dialog-button"
-            onClick={state.openSwitch}
-          >
-            {USE_GIT_HOST}
-          </button>
-        </div>
-      )}
+      <TrackerActions tracker={tracker} state={state} edit={edit} />
       <SwitchDialog state={state} tracker={tracker} gitHost={gitHost} />
     </div>
   );
 }
 
-export function IssueTrackerSection({
-  project,
-  gitHost,
-  refreshSeconds,
-  ...sources
-}: IssueTrackerSectionProps): ReactElement {
-  const state = useProjectTracker(project, sources, refreshSeconds);
+function SectionBody({
+  props: { project, gitHost, onChanged, renderLink, ...sources },
+  state,
+  tracker,
+}: {
+  props: IssueTrackerSectionProps;
+  state: ProjectTrackerState;
+  tracker: ProjectTracker;
+}): ReactElement {
+  const edit = useTrackerEdit(project.id, sources.loadTrackers);
+  const { saveProjectTracker, loadTrackers } = sources;
+  if (saveProjectTracker === undefined || loadTrackers === undefined) {
+    return (
+      <TrackerContent
+        tracker={tracker}
+        state={state}
+        gitHost={gitHost}
+        edit={undefined}
+      />
+    );
+  }
+  if (edit.editing !== undefined) {
+    return (
+      <IssueTrackerForm
+        project={project}
+        {...edit.editing}
+        loadTrackerOptions={sources.loadTrackerOptions}
+        saveProjectTracker={saveProjectTracker}
+        onSaved={(saved) => {
+          state.showSaved(saved);
+          edit.close();
+        }}
+        onCancel={edit.close}
+        onChanged={onChanged}
+      />
+    );
+  }
+  const slot: EditSlot = {
+    trackers: edit.trackers,
+    opener: edit.opener,
+    onOpen: () => {
+      edit.open(tracker);
+    },
+    renderLink,
+  };
+  return (
+    <TrackerContent
+      tracker={tracker}
+      state={state}
+      gitHost={gitHost}
+      edit={slot}
+    />
+  );
+}
+
+export function IssueTrackerSection(
+  props: IssueTrackerSectionProps,
+): ReactElement {
+  const { project, refreshSeconds } = props;
+  const state = useProjectTracker(project, props, refreshSeconds);
   const { tracker, failure } = state;
   return (
     <Panel heading={ISSUE_TRACKER} headingRef={state.heading}>
@@ -236,7 +231,7 @@ export function IssueTrackerSection({
         <StatusLine>{LOADING}</StatusLine>
       )}
       {tracker !== undefined && (
-        <TrackerContent tracker={tracker} state={state} gitHost={gitHost} />
+        <SectionBody props={props} state={state} tracker={tracker} />
       )}
       {failure !== undefined && (
         <p className="fd-setup-error fd-tracker-failure" role="alert">
@@ -250,11 +245,15 @@ export function IssueTrackerSection({
 export function IssueTrackerSlot({
   project,
   refreshSeconds,
-  sources: { loadProjectTracker, loadTrackerOptions, switchToGitHost },
+  sources: { loadProjectTracker, loadTrackerOptions, switchToGitHost, ...edit },
+  onChanged,
+  renderLink,
 }: {
   project: ListedProject;
   refreshSeconds: number;
   sources: MaybeTrackerSources;
+  onChanged?: ((changed: boolean) => void) | undefined;
+  renderLink?: RenderLink | undefined;
 }): ReactElement | undefined {
   if (
     loadProjectTracker === undefined ||
@@ -271,6 +270,10 @@ export function IssueTrackerSlot({
       loadProjectTracker={loadProjectTracker}
       loadTrackerOptions={loadTrackerOptions}
       switchToGitHost={switchToGitHost}
+      loadTrackers={edit.loadTrackers}
+      saveProjectTracker={edit.saveProjectTracker}
+      onChanged={onChanged}
+      renderLink={renderLink}
     />
   );
 }

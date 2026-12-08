@@ -172,22 +172,23 @@ function SettingsContent({
   return section(project, settingsContext(view, selected));
 }
 
+type SectionChanges = Omit<
+  ReturnType<typeof useUnsaved>,
+  'unsaved' | 'onAutomationChanged'
+>;
+
 function LaterSections({
   project,
   gitHost,
   sources,
   onSaved,
-  onRulesChanged,
-  onWorkItemRulesChanged,
-  onGitHostChanged,
+  changes,
 }: {
   project: ListedProject;
   gitHost: SettingsContext;
   sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
   onSaved: (project: ListedProject) => void;
-  onRulesChanged: (changed: boolean) => void;
-  onWorkItemRulesChanged: (changed: boolean) => void;
-  onGitHostChanged: (changed: boolean) => void;
+  changes: SectionChanges;
 }): ReactElement {
   const { loadRoleRules, saveRoleRules, loadWorkItemRules, saveWorkItemRules } =
     sources;
@@ -200,7 +201,7 @@ function LaterSections({
           project={project}
           loadRoleRules={loadRoleRules}
           saveRoleRules={saveRoleRules}
-          onChanged={onRulesChanged}
+          onChanged={changes.onRulesChanged}
         />
       )}
       {loadWorkItemRules !== undefined && saveWorkItemRules !== undefined && (
@@ -209,7 +210,7 @@ function LaterSections({
           project={project}
           loadWorkItemRules={loadWorkItemRules}
           saveWorkItemRules={saveWorkItemRules}
-          onChanged={onWorkItemRulesChanged}
+          onChanged={changes.onWorkItemRulesChanged}
         />
       )}
       {saveToken !== undefined && removeToken !== undefined && (
@@ -220,7 +221,7 @@ function LaterSections({
           saveToken={saveToken}
           removeToken={removeToken}
           onSaved={onSaved}
-          onChanged={onGitHostChanged}
+          onChanged={changes.onGitHostChanged}
           renderLink={renderRouterLink}
         />
       )}
@@ -228,6 +229,8 @@ function LaterSections({
         project={project}
         refreshSeconds={gitHost.refreshSeconds}
         sources={sources}
+        onChanged={changes.onTrackerChanged}
+        renderLink={renderRouterLink}
       />
     </>
   );
@@ -274,7 +277,7 @@ export function ProjectSettingsPage({
               gitHost={context}
               sources={{ ...sources, removeToken: announcedRemoval }}
               onSaved={onSaved}
-              {...changes}
+              changes={changes}
             />
             {saveAutomation !== undefined && (
               <AutomationSection

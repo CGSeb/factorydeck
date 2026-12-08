@@ -14,8 +14,9 @@ import {
   linearFactory,
   linearTracker,
   optionsLoaderOf,
+  noCompleted,
+  optionsOf,
   switcherOf,
-  teamStates,
   trackerLoaderOf,
 } from './project-tracker-fixtures.ts';
 import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
@@ -261,7 +262,7 @@ export const MarksArrive: Story = {
     loadTrackerOptions: fn<LoadTrackerOptions>(
       async (): Promise<OptionsLoad> => {
         await heldOptions.passed();
-        return { status: 'ok', states: teamStates };
+        return optionsOf();
       },
     ),
   },
@@ -298,12 +299,7 @@ export const NoCompletedStatus: Story = {
     loadProjectTracker: fn(
       trackerLoaderOf({ status: 'ok', tracker: linearTracker() }),
     ),
-    loadTrackerOptions: fn(
-      optionsLoaderOf({
-        status: 'ok',
-        states: teamStates.filter(({ type }) => type !== 'completed'),
-      }),
-    ),
+    loadTrackerOptions: fn(optionsLoaderOf(optionsOf({ states: noCompleted }))),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

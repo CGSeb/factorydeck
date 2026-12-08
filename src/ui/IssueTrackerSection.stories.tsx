@@ -6,9 +6,9 @@ import {
   linearFactory,
   linearTracker,
   optionsLoaderOf,
+  optionsOf,
   pendingTracker,
   switcherOf,
-  teamStates,
   trackerLoaderOf,
 } from './project-tracker-fixtures.ts';
 
@@ -258,9 +258,7 @@ export const MissingStatuses: Story = {
         },
       }),
     ),
-    loadTrackerOptions: fn(
-      optionsLoaderOf({ status: 'ok', states: teamStates }),
-    ),
+    loadTrackerOptions: fn(optionsLoaderOf(optionsOf())),
   },
   play: async ({ canvasElement }) => {
     const canvas = await shows(
