@@ -101,22 +101,15 @@ describe('POST /api/admin/trackers refusals', () => {
     ).toBe(201);
   });
 
-  it('refuses Jira after the fields and before anything else', async () => {
-    const calls = useFakeLinear();
+  it('ignores the site and the email of a Linear connection', async () => {
+    useFakeLinear();
     const cookie = await asManager();
-    await created(cookie, 'Acme');
-    h.secretKey = undefined;
-    expect(await create(cookie, { ...VALID, kind: 'jira', name: '' })).toEqual(
-      invalid('name', 'Name is required'),
-    );
-    expect(await create(cookie, { ...VALID, kind: 'jira' })).toEqual({
-      status: 400,
-      body: {
-        error: 'UNSUPPORTED_KIND',
-        message: 'Jira connections are not available yet',
-      },
+    expect(
+      await create(cookie, { ...VALID, site: 'not a site', email: 3 }),
+    ).toMatchObject({
+      status: 201,
+      body: { kind: 'linear', site: 'example', email: null },
     });
-    expect(calls).toHaveLength(1);
   });
 
   it('refuses a name taken in another letter case before the secret key', async () => {

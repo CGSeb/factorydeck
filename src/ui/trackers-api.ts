@@ -78,6 +78,7 @@ export function isConnection(value: unknown): value is TrackerConnection {
     typeof value['name'] === 'string' &&
     typeof value['site'] === 'string' &&
     typeof value['defaultScope'] === 'string' &&
+    (value['email'] === null || typeof value['email'] === 'string') &&
     typeof value['tokenSetAt'] === 'string' &&
     isAccount(value['tokenSetBy']) &&
     typeof value['createdAt'] === 'string'

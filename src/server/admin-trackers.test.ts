@@ -27,6 +27,7 @@ function connection(id: number, by: number, name = 'Acme Linear') {
     name,
     site: 'example',
     defaultScope: 'ENG',
+    email: null,
     tokenSetAt: START.toISOString(),
     tokenSetBy: { id: by, name: 'Ada' },
     createdAt: START.toISOString(),

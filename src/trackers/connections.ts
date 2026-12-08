@@ -20,12 +20,14 @@ export interface CreatedConnection {
   name: string;
   site: string;
   defaultScope: string;
+  email: string | null;
   by: number;
   ciphertext: (id: number) => string;
 }
 
 export interface ConnectionUpdate {
   name?: string;
+  email?: string;
   defaultScope?: string;
   ciphertext?: string;
   by: number;
@@ -59,6 +61,7 @@ async function rows(
       name: trackerConnection.name,
       site: trackerConnection.site,
       defaultScope: trackerConnection.defaultScope,
+      email: trackerConnection.email,
       tokenCiphertext: trackerConnection.tokenCiphertext,
       tokenSetAt: trackerConnection.tokenSetAt,
       setById: account.id,
@@ -109,6 +112,7 @@ async function create(
           name: connection.name,
           site: connection.site,
           defaultScope: connection.defaultScope,
+          email: connection.email,
           tokenCiphertext: '',
           tokenSetAt: at,
           tokenSetBy: connection.by,
@@ -135,7 +139,7 @@ async function create(
 async function update(
   db: Database,
   id: number,
-  { name, defaultScope, ciphertext, by }: ConnectionUpdate,
+  { name, email, defaultScope, ciphertext, by }: ConnectionUpdate,
   at: Date,
 ): Promise<UpdateResult> {
   try {
@@ -144,6 +148,7 @@ async function update(
         .update(trackerConnection)
         .set({
           ...(name === undefined ? {} : { name }),
+          ...(email === undefined ? {} : { email }),
           ...(defaultScope === undefined ? {} : { defaultScope }),
           ...(ciphertext === undefined
             ? {}
