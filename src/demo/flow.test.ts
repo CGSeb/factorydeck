@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { featureDetail } from '../features/query.ts';
 import { giveDemoTokens } from './projects.ts';
-import { fakeCollectionInProcess } from './fake-git-host-token.ts';
+import { demoCollection } from './linear-demo.ts';
 import { collect } from '../git-host/collect.ts';
 import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
@@ -30,7 +30,7 @@ beforeAll(async () => {
   await writeDemoSessions(folder, NOW, projects);
   await storeAsLocalIngestion(db, folder);
   await giveDemoTokens(db, projects);
-  await collect(db, fakeCollectionInProcess());
+  await collect(db, demoCollection(NOW));
 });
 
 afterAll(async () => {

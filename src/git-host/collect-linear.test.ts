@@ -17,6 +17,12 @@ import { issueDetail } from './query.ts';
 
 const ctx = outcomeContext();
 
+const READ_AFTER = [
+  'FactoryDeckCycles',
+  'FactoryDeckIssueBlockedBy',
+  'FactoryDeckIssueBlocks',
+];
+
 const T3 = '2026-03-08T10:00:00Z';
 
 describe('a project on a Linear connection', () => {
@@ -39,6 +45,7 @@ describe('a project on a Linear connection', () => {
     expect(operations(calls)).toEqual([
       'FactoryDeckTeamStates',
       'FactoryDeckIssues',
+      ...READ_AFTER,
     ]);
     expect(calls.every(({ key }) => key === 'lin_api_demo_factorydeck')).toBe(
       true,
@@ -118,6 +125,7 @@ describe('a project on a Linear connection', () => {
     expect(operations(calls)).toEqual([
       'FactoryDeckTeamStates',
       'FactoryDeckIssues',
+      ...READ_AFTER,
     ]);
     expect((await issueDetail(ctx.db(), root, 'ENG-1'))?.outcome.stage).toBe(
       'ready',

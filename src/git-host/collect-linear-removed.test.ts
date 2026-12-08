@@ -12,6 +12,12 @@ import { outcomeContext } from '../test/outcome.ts';
 
 const ctx = outcomeContext();
 
+const READ_AFTER = [
+  'FactoryDeckCycles',
+  'FactoryDeckIssueBlockedBy',
+  'FactoryDeckIssueBlocks',
+];
+
 const refs = async () => (await storedTickets(ctx)).map(({ ref }) => ref);
 
 describe('an incremental Linear read', () => {
@@ -59,6 +65,7 @@ describe('an incremental Linear read', () => {
       'FactoryDeckTeamStates',
       'FactoryDeckIssues',
       'FactoryDeckIssuesAgain',
+      ...READ_AFTER,
     ]);
     expect(calls[2]?.variables['filter']).toEqual({
       team: { key: { eq: 'ENG' } },
@@ -92,6 +99,7 @@ describe('an incremental Linear read', () => {
     expect(operations(calls)).toEqual([
       'FactoryDeckTeamStates',
       'FactoryDeckIssues',
+      ...READ_AFTER,
     ]);
   });
 });

@@ -1,32 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fakeLinear } from '../demo/fake-linear.ts';
 import { T0, T1, T2 } from '../test/git-host.ts';
-import { operations, ticket, workspace } from '../test/linear-collect.ts';
-import { linearClient } from './linear-client.ts';
-import { type LinearFilters, linearIssueReader } from './linear-issues.ts';
-import type { LinearRequest } from './linear.ts';
-
-const MAPPED = new Set(['Ready for agent']);
-const ENG: LinearFilters = { team: 'ENG', project: null, label: null };
-
-function readerOf(
-  issues: Parameters<typeof workspace>[0],
-  filters: LinearFilters = ENG,
-) {
-  const calls: LinearRequest[] = [];
-  const fake = fakeLinear(workspace(issues));
-  const client = linearClient({
-    transport: (request) => {
-      calls.push(request);
-      return fake(request);
-    },
-    key: 'lin_api_demo_factorydeck',
-  });
-  return {
-    calls,
-    reader: linearIssueReader({ client, filters, mapped: MAPPED }),
-  };
-}
+import { operations, ticket } from '../test/linear-collect.ts';
+import { readerOf } from '../test/linear-reader.ts';
 
 const refs = (rows: { number: number | null; ref?: string }[]) =>
   rows.map((row) => ('ref' in row ? row.ref : String(row.number)));
@@ -161,13 +136,5 @@ describe('linearIssueReader', () => {
         return filter.number.in.length;
       }),
     ).toEqual([50, 50, 20]);
-  });
-
-  it('stores no milestone and no blocker', async () => {
-    const { reader } = readerOf([]);
-    expect(await reader.milestones()).toEqual([]);
-    expect(await reader.blockers({ since: null, closedUpdated: false })).toBe(
-      null,
-    );
   });
 });

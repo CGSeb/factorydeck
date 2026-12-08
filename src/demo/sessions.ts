@@ -30,6 +30,7 @@ import { stateSessions } from './state-sessions.ts';
 import { bugSessions } from './bug-sessions.ts';
 import { demoGitHub } from './git-host.ts';
 import { demoGitLab } from './git-host-gitlab.ts';
+import { EXAMPLE_TICKETS, demoLinearGitHub } from './linear-demo.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -200,7 +201,7 @@ export async function writeDemoSessions(
   { factory = true }: { factory?: boolean } = {},
 ): Promise<void> {
   const clock: Clock = { now: now.getTime(), projects };
-  for (const name of [EXAMPLE_APP, EXAMPLE_API]) {
+  for (const name of [EXAMPLE_APP, EXAMPLE_API, EXAMPLE_TICKETS]) {
     await mkdir(demoProjectRoot(projects, name), { recursive: true });
     if (factory) await installDemoFactory(projects, name);
   }
@@ -212,6 +213,10 @@ export async function writeDemoSessions(
     await installFakeGitHost(
       demoProjectRoot(projects, EXAMPLE_API),
       demoGitLab(now),
+    );
+    await installFakeGitHost(
+      demoProjectRoot(projects, EXAMPLE_TICKETS),
+      demoLinearGitHub(),
     );
     await appendFile(
       factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),

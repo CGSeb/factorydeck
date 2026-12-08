@@ -174,7 +174,7 @@ async function dispatchIssues(
   const { issues, closing } = await openIssues(tx, target);
   const state = { stageLabels: host.stageLabels, autoMerge: host.autoMerge };
   const stages = new Map(
-    numbered(issues).map((issue) => [
+    issues.map((issue) => [
       issue.ref,
       outcomeOf(
         { ...issue, project: target.slug },

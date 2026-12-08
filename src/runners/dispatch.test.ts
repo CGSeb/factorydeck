@@ -85,6 +85,17 @@ describe('the candidates of an automatic dispatch', () => {
     await t.request(10, [6], 'merged');
     expect(await dispatch()).toEqual([4]);
   });
+
+  it('treats a key-reference blocker as a number one: waits on an open or uncollected key, not on a done one', async () => {
+    await t.issue(1, { blockedBy: ['ENG-2'] });
+    await t.issue('ENG-2', { labels: ['working'] });
+    await t.issue(3, { blockedBy: ['ENG-99'] });
+    await t.issue(4, { blockedBy: ['ENG-5'] });
+    await t.issue('ENG-5', { state: 'closed', labels: [] });
+    await t.issue(6, { blockedBy: ['ENG-7'] });
+    await t.issue('ENG-7', { labels: [] });
+    expect(await dispatch()).toEqual([4]);
+  });
 });
 
 describe('the milestone of an automatic dispatch', () => {

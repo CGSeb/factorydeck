@@ -103,6 +103,8 @@ export function ticket(
     labels: [],
     project: null,
     assignee: null,
+    cycle: null,
+    relations: [],
     history: [],
     comments: [],
     ...extra,

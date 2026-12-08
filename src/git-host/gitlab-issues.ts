@@ -1,6 +1,7 @@
 import type { RunCli } from './command.ts';
 import { stateOf } from './state-events.ts';
 import { assigneesOf } from './assignees.ts';
+import { numberBlockers } from './blockers.ts';
 import { gitlabBlockers } from './gitlab-blockers.ts';
 import { type Api, gitlabApi, pages, updatedQuery } from './gitlab-api.ts';
 import {
@@ -162,6 +163,7 @@ export function gitlabIssueReader(
           )
         ).flatMap((row) => gitlabMilestone(row) ?? []),
       ),
-    blockers: (read) => gitlabBlockers(run, repository, read),
+    blockers: async (read) =>
+      numberBlockers(await gitlabBlockers(run, repository, read)),
   };
 }

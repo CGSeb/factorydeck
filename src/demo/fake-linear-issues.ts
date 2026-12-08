@@ -16,6 +16,10 @@ export const FakeLinearIssueSchema = z.object({
   labels: z.array(z.string()).default([]),
   project: z.string().nullable().default(null),
   assignee: PersonSchema.nullable().default(null),
+  cycle: z.number().nullable().default(null),
+  relations: z
+    .array(z.object({ type: z.string(), to: z.string() }))
+    .default([]),
   history: z
     .array(
       z.object({
@@ -60,7 +64,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function at(value: Record<string, unknown>, ...path: string[]): unknown {
+export function at(value: unknown, ...path: string[]): unknown {
   let found: unknown = value;
   for (const key of path) found = isRecord(found) ? found[key] : undefined;
   return found;
@@ -72,8 +76,17 @@ function numberOf(issue: FakeLinearIssue): number {
 
 const FILTERS: Record<
   string,
-  (issue: FakeLinearIssue, filter: Record<string, unknown>) => boolean
+  (
+    issue: FakeLinearIssue,
+    filter: Record<string, unknown>,
+    workspace: FakeWorkspace,
+  ) => boolean
 > = {
+  state: (issue, filter, workspace) => {
+    const types = at(filter, 'state', 'type', 'nin');
+    const type = stateOf(workspace, issue.team, issue.state)?.type;
+    return Array.isArray(types) && !types.includes(type);
+  },
   team: (issue, filter) => issue.team === at(filter, 'team', 'key', 'eq'),
   project: (issue, filter) =>
     issue.project === at(filter, 'project', 'id', 'eq'),
@@ -89,6 +102,7 @@ const FILTERS: Record<
 };
 
 function matching(
+  workspace: FakeWorkspace,
   issues: readonly FakeLinearIssue[],
   variables: Variables,
 ): FakeLinearIssue[] {
@@ -99,7 +113,7 @@ function matching(
     return check;
   });
   return issues.filter((issue) =>
-    checks.every((check) => check(issue, filter)),
+    checks.every((check) => check(issue, filter, workspace)),
   );
 }
 
@@ -171,9 +185,28 @@ function issueNode(
       })),
     },
     assignee: issue.assignee,
+    cycle: issue.cycle === null ? null : { number: issue.cycle },
     history: paged(historyNodes(workspace, issue), {
       first: variables['history'],
     }),
+    relations: paged(
+      issue.relations.map(({ type, to }) => ({
+        type,
+        relatedIssue: { identifier: to },
+      })),
+      {},
+    ),
+    inverseRelations: paged(
+      workspace.issues.flatMap((other) =>
+        other.relations
+          .filter(({ to }) => to === issue.identifier)
+          .map(({ type }) => ({
+            type,
+            issue: { identifier: other.identifier },
+          })),
+      ),
+      {},
+    ),
   };
 }
 
@@ -182,6 +215,7 @@ export function issuesData(
   variables: Variables,
 ): Record<string, unknown> {
   const found = matching(
+    workspace,
     workspace.issues.filter(({ archivedAt }) => archivedAt === null),
     variables,
   ).sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
@@ -198,7 +232,10 @@ export function issuesAgainData(
   workspace: FakeWorkspace,
   variables: Variables,
 ): Record<string, unknown> {
-  const page = paged(matching(workspace.issues, variables), variables);
+  const page = paged(
+    matching(workspace, workspace.issues, variables),
+    variables,
+  );
   return {
     issues: {
       nodes: page.nodes.map((issue) => ({

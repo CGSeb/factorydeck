@@ -1,5 +1,6 @@
 import type { RunCli } from './command.ts';
 import { assigneesOf } from './assignees.ts';
+import { numberBlockers } from './blockers.ts';
 import { githubBlockers } from './github-blockers.ts';
 import { searchAll } from './github-search.ts';
 import { type IssueTimeline, issueTimelines } from './github-timeline.ts';
@@ -108,6 +109,7 @@ export function githubIssueReader(
       );
     },
     milestones: () => milestonesOf(run, repository),
-    blockers: (read) => githubBlockers(run, repository, read),
+    blockers: async (read) =>
+      numberBlockers(await githubBlockers(run, repository, read)),
   };
 }

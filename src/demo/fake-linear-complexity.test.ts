@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHECK_QUERY } from '../trackers/linear.ts';
+import { BLOCKED_BY_QUERY, BLOCKS_QUERY } from '../trackers/linear-blockers.ts';
+import { CYCLES_QUERY } from '../trackers/linear-cycles.ts';
 import { LINEAR_PAGE_SIZE } from '../trackers/linear-client.ts';
 import {
   INLINE_HISTORY_SIZE,
@@ -63,6 +65,9 @@ describe('linearComplexity', () => {
     ['issues', ISSUES_QUERY, PAGE],
     ['issue history', ISSUE_HISTORY_QUERY, PAGE],
     ['issues again', ISSUES_AGAIN_QUERY, PAGE],
+    ['blocked by', BLOCKED_BY_QUERY, PAGE],
+    ['blocks', BLOCKS_QUERY, PAGE],
+    ['cycles', CYCLES_QUERY, PAGE],
     ['check', CHECK_QUERY, {}],
     ['project check', PROJECT_CHECK_QUERY, { withProject: true }],
     ['teams', TEAMS_QUERY, { first: OPTIONS_PAGE_SIZE }],
