@@ -77,6 +77,12 @@ export const someRunners: RunnerItem[] = [
   busyQuietRunner,
 ];
 
+export const removableRunners: RunnerItem[] = [
+  onlineRunner,
+  quietRunner,
+  agentlessRunner,
+];
+
 export function runnersResponse(runners: RunnerItem[]): RunnersView {
   return { status: 'ok', refreshSeconds: 3600, runners };
 }
