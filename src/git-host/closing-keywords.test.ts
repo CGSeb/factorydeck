@@ -8,8 +8,11 @@ const REPOSITORY = 'example-org/example-app';
 
 function github(body: string, closes: number[] = []): number[] {
   return (
-    githubRequest(ghRequest(4, closes, [], { body }), REPOSITORY, NOW)
-      ?.closes ?? []
+    githubRequest(
+      ghRequest(4, closes, [], { body }),
+      REPOSITORY,
+      NOW,
+    )?.closes.map(Number) ?? []
   );
 }
 
@@ -28,7 +31,7 @@ function gitlab(description: string, closes: number[] = []): number[] {
       },
       closes.map((iid) => ({ iid, project_id: 7 })),
       NOW,
-    )?.closes ?? []
+    )?.closes.map(Number) ?? []
   );
 }
 
@@ -98,6 +101,8 @@ describe('closing keywords of a request into any branch', () => {
       () => NOW,
     );
     const changes = { requests: await reader.requests(null) };
-    expect(changes.requests.map((request) => request.closes)).toEqual([[192]]);
+    expect(changes.requests.map((request) => request.closes)).toEqual([
+      ['192'],
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import { numberReferences } from '../issues/reference.ts';
 import { gitlabChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
 import { reportHistory } from './report.ts';
@@ -15,6 +16,7 @@ import {
   text,
   time,
 } from './parse.ts';
+import { ticketCloses } from './ticket-closes.ts';
 import type { RequestRecord, RequestState } from './types.ts';
 
 function requestState(value: unknown): RequestState {
@@ -28,7 +30,7 @@ function closesOf(
   value: unknown,
   projectId: unknown,
   description: unknown,
-): number[] {
+): string[] {
   const numbers = list(value).flatMap((issue) => {
     const number = positive(issue['iid']);
     const otherProject =
@@ -38,14 +40,16 @@ function closesOf(
     return number === undefined || otherProject ? [] : [number];
   });
   const closes = [...new Set(numbers)].sort((a, b) => a - b);
-  return closes.length > 0 ? closes : closedInBody(description);
+  return numberReferences(
+    closes.length > 0 ? closes : closedInBody(description),
+  );
 }
 
 export function gitlabRequest(
   row: Json,
   closes: unknown,
   now: string,
-  notes: unknown = [],
+  { notes = [], team = null }: { notes?: unknown; team?: string | null } = {},
 ): RequestRecord | undefined {
   const number = positive(row['iid']);
   if (number === undefined) return undefined;
@@ -61,11 +65,14 @@ export function gitlabRequest(
     mergedAt: time(row['merged_at']),
     closedAt: time(row['closed_at']),
     updatedAt: requiredTime(row['updated_at'], createdAt),
-    closes: closesOf(
-      closes,
-      row['target_project_id'] ?? row['project_id'],
-      row['description'],
-    ),
+    closes:
+      team === null
+        ? closesOf(
+            closes,
+            row['target_project_id'] ?? row['project_id'],
+            row['description'],
+          )
+        : ticketCloses(team, row['source_branch'], row['description']),
     checks: gitlabChecks(field(row['head_pipeline'], 'status')),
     ...reportsOf(notes),
   };
@@ -86,22 +93,26 @@ function reportsOf(notes: unknown): Pick<RequestRecord, 'report' | 'reports'> {
 async function requestsOf(
   api: Api,
   numbers: number[],
+  team: string | null,
 ): Promise<RequestRecord[]> {
   const found: RequestRecord[] = [];
   for (const iid of numbers) {
     const path = `${api.project}/merge_requests/${String(iid)}`;
     const detail = object(await api.run(['api', path]), 'merge request');
-    const closes = await pages(
-      api,
-      `merge_requests/${String(iid)}/closes_issues`,
-      new URLSearchParams(),
-    );
+    const closes =
+      team === null
+        ? await pages(
+            api,
+            `merge_requests/${String(iid)}/closes_issues`,
+            new URLSearchParams(),
+          )
+        : [];
     const notes = await pages(
       api,
       `merge_requests/${String(iid)}/notes`,
       new URLSearchParams({ order_by: 'created_at', sort: 'asc' }),
     );
-    const record = gitlabRequest(detail, closes, api.now(), notes);
+    const record = gitlabRequest(detail, closes, api.now(), { notes, team });
     if (record !== undefined) found.push(record);
   }
   return found;
@@ -111,6 +122,7 @@ export function gitlabCodeReader(
   run: RunCli,
   repository: string,
   now: () => string = () => new Date().toISOString(),
+  team: string | null = null,
 ): CodeReader {
   const api = gitlabApi(run, repository, now);
   return {
@@ -119,8 +131,8 @@ export function gitlabCodeReader(
       query.set('state', 'all');
       const rows = await pages(api, 'merge_requests', query);
       const numbers = rows.flatMap((row) => positive(row['iid']) ?? []);
-      return byNumber(await requestsOf(api, numbers));
+      return byNumber(await requestsOf(api, numbers, team));
     },
-    pendingRequests: (numbers) => requestsOf(api, numbers),
+    pendingRequests: (numbers) => requestsOf(api, numbers, team),
   };
 }

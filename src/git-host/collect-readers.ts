@@ -9,7 +9,11 @@ import type { SecretKey } from '../team/token-cipher.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { RunCli } from './command.ts';
 import type { Readers } from './collect-changes.ts';
-import { type LinearProject, linearIssues } from './collect-linear.ts';
+import {
+  type LinearProject,
+  effectiveTeamOf,
+  linearIssues,
+} from './collect-linear.ts';
 import { githubCodeReader } from './github-code.ts';
 import { githubIssueReader } from './github-issues.ts';
 import { gitlabCodeReader } from './gitlab-code.ts';
@@ -59,11 +63,13 @@ async function issueReaderFor(
 function codeReaderFor(
   { gitHost, remote }: ReaderTarget,
   runCli: RunCli,
+  linear: LinearProject | undefined,
 ): CodeReader {
   const repository = repositoryPathOf(remote);
+  const team = linear === undefined ? null : effectiveTeamOf(linear);
   return gitHost === 'github'
-    ? githubCodeReader(runCli, repository)
-    : gitlabCodeReader(runCli, repository);
+    ? githubCodeReader(runCli, repository, undefined, team)
+    : gitlabCodeReader(runCli, repository, undefined, team);
 }
 
 export async function readersFor(
@@ -79,7 +85,7 @@ export async function readersFor(
       settings,
       ...(linear === undefined ? {} : { linear }),
     }),
-    code: codeReaderFor(target, runCli),
+    code: codeReaderFor(target, runCli, linear),
   };
 }
 

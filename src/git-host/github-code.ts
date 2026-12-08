@@ -1,3 +1,4 @@
+import { numberReferences } from '../issues/reference.ts';
 import { githubChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
 import { searchAll } from './github-search.ts';
@@ -15,6 +16,7 @@ import {
   text,
   time,
 } from './parse.ts';
+import { ticketCloses } from './ticket-closes.ts';
 import type { RequestRecord, RequestState } from './types.ts';
 
 const REQUEST_FIELDS =
@@ -35,7 +37,7 @@ function sameRepository(reference: Json, repository: string): boolean {
   return `${login}/${name}`.toLowerCase() === repository.toLowerCase();
 }
 
-function closesOf(value: unknown, repository: string, body: unknown): number[] {
+function closesOf(value: unknown, repository: string, body: unknown): string[] {
   const numbers = list(value).flatMap((reference) => {
     const number = positive(reference['number']);
     return number === undefined || !sameRepository(reference, repository)
@@ -43,13 +45,14 @@ function closesOf(value: unknown, repository: string, body: unknown): number[] {
       : [number];
   });
   const closes = [...new Set(numbers)].sort((a, b) => a - b);
-  return closes.length > 0 ? closes : closedInBody(body);
+  return numberReferences(closes.length > 0 ? closes : closedInBody(body));
 }
 
 export function githubRequest(
   row: Json,
   repository: string,
   now: string,
+  team: string | null = null,
 ): RequestRecord | undefined {
   const number = positive(row['number']);
   if (number === undefined) return undefined;
@@ -65,7 +68,10 @@ export function githubRequest(
     mergedAt: time(row['mergedAt']),
     closedAt: time(row['closedAt']),
     updatedAt: requiredTime(row['updatedAt'], createdAt),
-    closes: closesOf(row['closingIssuesReferences'], repository, row['body']),
+    closes:
+      team === null
+        ? closesOf(row['closingIssuesReferences'], repository, row['body'])
+        : ticketCloses(team, row['headRefName'], row['body']),
     checks: githubChecks(row['statusCheckRollup']),
     ...reportsOf(row['comments']),
   };
@@ -87,6 +93,7 @@ export function githubCodeReader(
   run: RunCli,
   repository: string,
   now: () => string = () => new Date().toISOString(),
+  team: string | null = null,
 ): CodeReader {
   async function view(number: number): Promise<RequestRecord | undefined> {
     const args = ['pr', 'view', String(number), '--repo', repository];
@@ -94,7 +101,7 @@ export function githubCodeReader(
       await run([...args, '--json', REQUEST_FIELDS]),
       'pr view',
     );
-    return githubRequest(row, repository, now());
+    return githubRequest(row, repository, now(), team);
   }
 
   return {
@@ -105,7 +112,7 @@ export function githubCodeReader(
         since,
       );
       return byNumber(
-        rows.flatMap((row) => githubRequest(row, repository, at) ?? []),
+        rows.flatMap((row) => githubRequest(row, repository, at, team) ?? []),
       );
     },
     pendingRequests: async (numbers) => {

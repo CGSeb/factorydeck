@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
-import { numberReferences, referenceOf } from '../issues/reference.ts';
+import { referenceOf } from '../issues/reference.ts';
 import { labelChanges } from './label-changes.ts';
 import type { Changes } from './parse.ts';
 
@@ -93,7 +93,6 @@ export async function saveChanges(
       .values(
         chunk.map((request) => ({
           ...request,
-          closes: numberReferences(request.closes),
           remote,
           createdAt: new Date(request.createdAt),
           mergedAt: dateOrNull(request.mergedAt),

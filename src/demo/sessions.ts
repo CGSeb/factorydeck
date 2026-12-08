@@ -216,7 +216,7 @@ export async function writeDemoSessions(
     );
     await installFakeGitHost(
       demoProjectRoot(projects, EXAMPLE_TICKETS),
-      demoLinearGitHub(),
+      demoLinearGitHub(now),
     );
     await appendFile(
       factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),
