@@ -22,6 +22,12 @@ import {
   teamListData,
   teamsData,
 } from './fake-linear-teams.ts';
+import {
+  FakeEntityNotFound,
+  commentCreateData,
+  issueStateData,
+  teamStatusesData,
+} from './fake-linear-writes.ts';
 
 const StateSchema = z.object({
   id: z.string(),
@@ -111,7 +117,7 @@ function graphqlError(status: number, code: string, message: string) {
 }
 
 function operationOf(query: string): string | undefined {
-  return /^\s*query\s+(\w+)/.exec(query)?.[1];
+  return /^\s*(?:query|mutation)\s+(\w+)/.exec(query)?.[1];
 }
 
 function onIssues(
@@ -158,6 +164,7 @@ const OPERATIONS = new Map<
   ['FactoryDeckCycles', cyclesData],
   ['FactoryDeckIssueHistory', onIssues(issueHistoryData)],
   ['FactoryDeckIssueComments', onIssues(issueCommentsData)],
+  ['FactoryDeckTeamStatuses', teamStatusesData],
 ]);
 
 export const FAKE_RATE_LIMITED = 'rate-limited';
@@ -174,12 +181,43 @@ function failed(fail: string): Promise<LinearAnswer> {
   );
 }
 
-function answerOf(
-  data: FakeLinear,
-  operation: string,
-  variables: Record<string, unknown>,
-): LinearAnswer {
-  const answer = OPERATIONS.get(operation);
+const WRITES = new Map<
+  string,
+  (
+    data: FakeLinear,
+    input: FakeLinearData,
+    variables: Record<string, unknown>,
+    now: string,
+  ) => unknown
+>([
+  ['FactoryDeckCommentCreate', commentCreateData],
+  ['FactoryDeckIssueState', issueStateData],
+]);
+
+interface Asked {
+  data: FakeLinear;
+  input: FakeLinearData;
+  operation: string;
+  variables: Record<string, unknown>;
+  now: Date;
+}
+
+function operationAnswer({
+  data,
+  input,
+  operation,
+  variables,
+  now,
+}: Asked): (() => unknown) | undefined {
+  const read = OPERATIONS.get(operation);
+  if (read !== undefined) return () => read(data, variables);
+  const write = WRITES.get(operation);
+  if (write === undefined) return undefined;
+  return () => write(data, input, variables, now.toISOString());
+}
+
+function answerOf(asked: Asked): LinearAnswer {
+  const answer = operationAnswer(asked);
   if (answer === undefined) {
     return graphqlError(400, 'GRAPHQL_VALIDATION_FAILED', 'Unknown query');
   }
@@ -187,9 +225,12 @@ function answerOf(
     return {
       status: 200,
       headers: JSON_HEADERS,
-      body: { data: answer(data, variables) },
+      body: { data: answer() },
     };
   } catch (error) {
+    if (error instanceof FakeEntityNotFound) {
+      return graphqlError(200, 'INVALID_INPUT', error.message);
+    }
     if (!(error instanceof UnknownFilter)) throw error;
     return graphqlError(
       400,
@@ -199,7 +240,10 @@ function answerOf(
   }
 }
 
-export function fakeLinear(input: FakeLinearData): LinearTransport {
+export function fakeLinear(
+  input: FakeLinearData,
+  now: () => Date = () => new Date(),
+): LinearTransport {
   return ({ key, query, variables }) => {
     const data = FakeLinearSchema.parse(input);
     const operation = operationOf(query) ?? '';
@@ -226,6 +270,8 @@ export function fakeLinear(input: FakeLinearData): LinearTransport {
         ),
       );
     }
-    return Promise.resolve(answerOf(data, operation, variables));
+    return Promise.resolve(
+      answerOf({ data, input, operation, variables, now: now() }),
+    );
   };
 }

@@ -11,6 +11,7 @@ import type {
   ReadQuestions,
 } from './questions-api.ts';
 import {
+  LINEAR_SHOWN,
   POSTED,
   POSTED_WITH_WARNING,
   QUESTIONS_NOW,
@@ -26,9 +27,7 @@ const COMMENT_URL =
   'https://github.com/example-org/example-app/issues/71#issuecomment-902';
 const ANSWER = 'No archived rows, and the ISO date format.';
 
-function noReload(): void {
-  return undefined;
-}
+const noReload = (): void => undefined;
 
 function QuestionsHarness({
   readQuestions,
@@ -125,6 +124,16 @@ export const Shown: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Answer and build' }),
     ).toBeDisabled();
+  },
+};
+
+export const LinearTicket: Story = {
+  name: 'Questions of a Linear ticket',
+  args: { readQuestions: reading(LINEAR_SHOWN) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const link = await canvas.findByRole('link', { name: 'Open in Linear ↗' });
+    await expect(link).toHaveAttribute('target', '_blank');
   },
 };
 
@@ -257,7 +266,12 @@ export const JobWorking: Story = {
 export const NoQuestions: Story = {
   name: 'No questions',
   args: {
-    readQuestions: reading({ status: 'ok', questions: null, gitHost: null }),
+    readQuestions: reading({
+      status: 'ok',
+      questions: null,
+      gitHost: null,
+      tracker: null,
+    }),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

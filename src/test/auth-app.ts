@@ -92,12 +92,16 @@ export interface AuthHarness {
 
 function answerSources(
   db: Database,
-  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCliOptions'>,
+  harness: Pick<
+    AuthHarness,
+    'clock' | 'secretKey' | 'hostCliOptions' | 'linear'
+  >,
 ): AnswerSource {
   const answers = () =>
     answerSource(db, {
       secretKey: secretKey(harness.secretKey),
       hostCli: harness.hostCliOptions,
+      linear: (request) => harness.linear(request),
       now: () => harness.clock,
     });
   return {

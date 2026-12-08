@@ -197,13 +197,13 @@ async function checks(
   if (found === undefined) return { status: 'no-project' };
   const number = key.issue;
   if (number === undefined) return { status: 'no-issue' };
-  await lockIssue(tx, found.id, number);
+  await lockIssue(tx, found.id, referenceOf(number));
   if (!(await issueExists(tx, key.project, number))) {
     return { status: 'no-issue' };
   }
   const stored = await storedRequest(tx, key.project, number);
   if (stored === undefined) return { status: 'no-request' };
-  const jobId = await openJob(tx, found.id, number);
+  const jobId = await openJob(tx, found.id, referenceOf(number));
   if (jobId !== undefined) return { status: 'has-job', jobId };
   const opened = await openHost(deps, tx, found);
   if (!opened.ok) return { status: 'no-token', error: opened.error };
@@ -273,7 +273,7 @@ async function changes(
       const commentUrl = comment.value;
       posted(commentUrl);
       const inserted = await insertJob(deps.now, tx, {
-        number,
+        ref: referenceOf(number),
         found,
         by: request.by.id,
         commentUrl,

@@ -57,6 +57,14 @@ export const SHOWN: QuestionsOutcome = {
   status: 'ok',
   questions: questionsComment,
   gitHost: 'github',
+  tracker: null,
+};
+
+export const LINEAR_SHOWN: QuestionsOutcome = {
+  status: 'ok',
+  questions: questionsComment,
+  gitHost: 'github',
+  tracker: 'linear',
 };
 
 export const POSTED: AnswerOutcome = {

@@ -1,4 +1,3 @@
-import { referenceOf } from '../issues/reference.ts';
 import { sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
@@ -7,7 +6,6 @@ import { type IssueCliFactory, issueCli } from '../git-host/issue-cli.ts';
 import {
   type IssueComment,
   type IssueHost,
-  issueHost,
   questionsComment,
 } from '../git-host/issue-host.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
@@ -21,31 +19,38 @@ import {
   type HostCliOptions,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
+import { type LinearTransport, fetchLinear } from '../trackers/linear.ts';
+import {
+  type AnswerTracker,
+  type HostDeps,
+  moveWarning,
+  openHost,
+  reachable,
+} from './answer-host.ts';
 import {
   type AnswerProject,
   answerIssue,
   answerProject,
-  hostAccess,
   lockIssue,
   openJob,
 } from './answer-target.ts';
 
 const UNIQUE_VIOLATION = '23505';
 
-export const LINEAR_ANSWERS_UNAVAILABLE =
-  'Answers on Linear tickets are not available yet';
-
 export type QuestionsResult =
   | { status: 'no-project' }
-  | { status: 'tracker' }
   | { status: 'no-issue' }
   | { status: 'no-token'; error: string }
   | { status: 'refused'; error: string }
-  | { status: 'ok'; questions: IssueComment | null; gitHost: GitHostKind };
+  | {
+      status: 'ok';
+      questions: IssueComment | null;
+      gitHost: GitHostKind | null;
+      tracker: AnswerTracker | null;
+    };
 
 export type AnswerResult =
   | { status: 'no-project' }
-  | { status: 'tracker' }
   | { status: 'no-issue' }
   | { status: 'not-waiting' }
   | { status: 'has-job'; jobId: number; commentUrl?: string }
@@ -55,7 +60,7 @@ export type AnswerResult =
 
 export interface AnswerRequest {
   project: string;
-  issue: number | undefined;
+  reference: string | undefined;
   answer: string;
   by: { id: number; name: string };
 }
@@ -65,8 +70,13 @@ export interface IssueKey {
   issue: number | undefined;
 }
 
+export interface AnswerKey {
+  project: string;
+  reference: string | undefined;
+}
+
 export interface AnswerSource {
-  questions: (key: IssueKey) => Promise<QuestionsResult>;
+  questions: (key: AnswerKey) => Promise<QuestionsResult>;
   answer: (
     request: AnswerRequest,
     posted: (commentUrl: string) => void,
@@ -77,63 +87,39 @@ export interface AnswerOptions {
   secretKey: SecretKey;
   hostCli?: HostCliOptions;
   issueCli?: IssueCliFactory;
+  linear?: LinearTransport;
   now?: () => Date;
 }
 
-interface Deps {
+interface Deps extends HostDeps {
   db: Database;
-  secretKey: SecretKey;
-  cliOf: IssueCliFactory;
-  timeoutMs: number;
   now: () => Date;
 }
 
-type Opened =
-  | { ok: true; host: IssueHost; gitHost: GitHostKind }
-  | { ok: false; error: string };
-
-async function openHost(
-  deps: Deps,
-  db: Database | Transaction,
-  found: AnswerProject,
-  issue: { number: number; url: string },
-): Promise<Opened> {
-  const access = await hostAccess(db, found, deps.secretKey);
-  if (!access.ok) return access;
-  const { target, token } = access;
-  const cli = deps.cliOf({ gitHost: target.gitHost, host: target.host, token });
-  return {
-    ok: true,
-    gitHost: target.gitHost,
-    host: issueHost(
-      cli,
-      { ...target, issue: issue.number, issueUrl: issue.url },
-      deps.timeoutMs,
-    ),
-  };
-}
-
-async function questions(deps: Deps, key: IssueKey): Promise<QuestionsResult> {
+async function questions(deps: Deps, key: AnswerKey): Promise<QuestionsResult> {
   const found = await answerProject(deps.db, key.project);
   if (found === undefined) return { status: 'no-project' };
-  if (found.tracked) return { status: 'tracker' };
-  if (key.issue === undefined) return { status: 'no-issue' };
-  const issue = await answerIssue(deps.db, key.project, key.issue);
-  if (issue === undefined) return { status: 'no-issue' };
-  const opened = await openHost(deps, deps.db, found, {
-    number: key.issue,
-    url: issue.url,
-  });
-  if (!opened.ok) return { status: 'no-token', error: opened.error };
+  const { reference } = key;
+  if (reference === undefined) return { status: 'no-issue' };
+  const issue = await answerIssue(deps.db, key.project, reference);
+  if (!reachable(found, issue)) return { status: 'no-issue' };
+  const opened = await openHost(deps, deps.db, found, { reference, issue });
+  if (!opened.ok) {
+    return opened.missing
+      ? { status: 'no-issue' }
+      : { status: 'no-token', error: opened.error };
+  }
+  const { gitHost, tracker } = opened;
   if (!issue.waiting) {
-    return { status: 'ok', questions: null, gitHost: opened.gitHost };
+    return { status: 'ok', questions: null, gitHost, tracker };
   }
   const comments = await opened.host.comments();
   if (!comments.ok) return { status: 'refused', error: comments.error };
   return {
     status: 'ok',
     questions: questionsComment(comments.value, issue.needsSpec) ?? null,
-    gitHost: opened.gitHost,
+    gitHost,
+    tracker,
   };
 }
 
@@ -142,10 +128,11 @@ export function signedAnswer(answer: string, name: string): string {
 }
 
 interface Checked {
-  number: number;
+  reference: string;
   found: AnswerProject;
   labels: StageLabels;
   host: IssueHost;
+  tracker: AnswerTracker | null;
 }
 
 async function checks(
@@ -155,33 +142,42 @@ async function checks(
 ): Promise<Checked | Exclude<AnswerResult, { status: 'created' }>> {
   const found = await answerProject(tx, request.project);
   if (found === undefined) return { status: 'no-project' };
-  if (found.tracked) return { status: 'tracker' };
-  const number = request.issue;
-  if (number === undefined) return { status: 'no-issue' };
-  await lockIssue(tx, found.id, number);
-  const issue = await answerIssue(tx, request.project, number);
-  if (issue === undefined) return { status: 'no-issue' };
+  const { reference } = request;
+  if (reference === undefined) return { status: 'no-issue' };
+  await lockIssue(tx, found.id, reference);
+  const issue = await answerIssue(tx, request.project, reference);
+  if (!reachable(found, issue)) return { status: 'no-issue' };
   const labels = issue.stageLabels;
   if (!issue.waiting || labels === null) return { status: 'not-waiting' };
-  const jobId = await openJob(tx, found.id, number);
+  const jobId = await openJob(tx, found.id, reference);
   if (jobId !== undefined) return { status: 'has-job', jobId };
-  const opened = await openHost(deps, tx, found, { number, url: issue.url });
-  if (!opened.ok) return { status: 'no-token', error: opened.error };
-  return { number, found, labels, host: opened.host };
+  const opened = await openHost(deps, tx, found, { reference, issue });
+  if (!opened.ok) {
+    return opened.missing
+      ? { status: 'no-issue' }
+      : { status: 'no-token', error: opened.error };
+  }
+  return {
+    reference,
+    found,
+    labels,
+    host: opened.host,
+    tracker: opened.tracker,
+  };
 }
 
 export async function insertJob(
   now: () => Date,
   tx: Transaction,
   {
-    number,
+    ref,
     found,
     by,
     commentUrl,
     kind = 'answer',
     pullRequest = null,
   }: {
-    number: number;
+    ref: string;
     found: AnswerProject;
     by: number;
     commentUrl: string;
@@ -196,7 +192,7 @@ export async function insertJob(
         .insert(job)
         .values({
           projectId: found.id,
-          issueRef: referenceOf(number),
+          issueRef: ref,
           agent: found.agent,
           kind,
           commentUrl,
@@ -216,7 +212,7 @@ export async function insertJob(
     });
   } catch (error) {
     if (errorCode(error) !== UNIQUE_VIOLATION) throw error;
-    const jobId = await openJob(tx, found.id, number);
+    const jobId = await openJob(tx, found.id, ref);
     if (jobId === undefined) throw error;
     return { jobId };
   }
@@ -235,7 +231,7 @@ async function answer(
     await tx.execute(sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`);
     const checked = await checks(deps, tx, request);
     if ('status' in checked) return checked;
-    const { number, found, labels, host } = checked;
+    const { reference, found, labels, host, tracker } = checked;
     const comment = await host.post(
       signedAnswer(request.answer, request.by.name),
     );
@@ -244,7 +240,7 @@ async function answer(
     posted(commentUrl);
     const moved = await host.moveLabels(labels.needs_spec, labels.ready);
     const inserted = await insertJob(deps.now, tx, {
-      number,
+      ref: reference,
       found,
       by: request.by.id,
       commentUrl,
@@ -257,7 +253,7 @@ async function answer(
       : {
           status: 'written',
           id: inserted.id,
-          warning: `Your answer is posted, but the labels could not be changed: ${moved.error}`,
+          warning: moveWarning(tracker, moved.error),
         };
   });
   if (written.status !== 'written') return written;
@@ -274,6 +270,7 @@ export function answerSource(
     secretKey,
     hostCli = {},
     issueCli: cliOf = (target) => issueCli(target, hostCli),
+    linear = fetchLinear(),
     now = () => new Date(),
   }: AnswerOptions,
 ): AnswerSource {
@@ -281,6 +278,7 @@ export function answerSource(
     db,
     secretKey,
     cliOf,
+    linear,
     timeoutMs: hostCli.timeoutMs ?? HOST_CLI_TIMEOUT_MS,
     now,
   };

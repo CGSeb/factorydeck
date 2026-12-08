@@ -1,4 +1,6 @@
 import type { Database } from '../db/client.ts';
+import { TOKEN_UNREADABLE } from '../team/effective-token.ts';
+import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import {
   type SecretKey,
   decryptConnectionToken,
@@ -40,7 +42,7 @@ export interface LinearProject {
 }
 
 export async function linearProjectOf(
-  db: Database,
+  db: Pick<Database, 'select'>,
   projectId: number,
 ): Promise<LinearProject | undefined> {
   const tracker = await findTracker(db, projectId);
@@ -61,6 +63,20 @@ function keyOf(secretKey: SecretKey, { projectId, tracker }: LinearProject) {
         projectId,
         tracker.ownToken.ciphertext,
       );
+}
+
+export type OpenedLinearKey =
+  { ok: true; key: string } | { ok: false; error: string };
+
+export function openLinearKey(
+  secretKey: SecretKey,
+  linear: LinearProject,
+): OpenedLinearKey {
+  if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
+  const key = keyOf(secretKey, linear);
+  return key === undefined
+    ? { ok: false, error: TOKEN_UNREADABLE }
+    : { ok: true, key };
 }
 
 export function effectiveTeamOf({ tracker }: LinearProject): string {

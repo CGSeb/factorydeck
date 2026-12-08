@@ -6,11 +6,14 @@ import type { BuildKey } from './build-api.ts';
 import { isJob } from './job-api.ts';
 import { linkTarget } from './markdown.ts';
 
+export type QuestionsTracker = 'linear';
+
 export type QuestionsOutcome =
   | {
       status: 'ok';
       questions: IssueComment | null;
       gitHost: GitHostKind | null;
+      tracker: QuestionsTracker | null;
     }
   | { status: 'failed'; message: string };
 
@@ -77,6 +80,21 @@ const UNREACHED_READ: QuestionsOutcome = {
   message: SERVER_UNREACHABLE,
 };
 
+function questionsOf(body: Record<string, unknown>): QuestionsOutcome {
+  const questions = body['questions'];
+  const gitHost = body['gitHost'];
+  const tracker = body['tracker'] === 'linear' ? 'linear' : null;
+  if (questions !== null && !isComment(questions)) return UNREACHED_READ;
+  if (isGitHost(gitHost)) {
+    return { status: 'ok', questions, gitHost, tracker };
+  }
+  const noHost =
+    (gitHost === undefined && questions === null) ||
+    (gitHost === null && tracker !== null);
+  if (noHost) return { status: 'ok', questions, gitHost: null, tracker };
+  return UNREACHED_READ;
+}
+
 export function questionsReader(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): ReadQuestions {
@@ -88,23 +106,13 @@ export function questionsReader(
       return UNREACHED_READ;
     }
     if (response.status === 404) {
-      return { status: 'ok', questions: null, gitHost: null };
+      return { status: 'ok', questions: null, gitHost: null, tracker: null };
     }
     if (response.status === 503) {
       return { status: 'failed', message: DATABASE_UNREACHABLE };
     }
     const body = await bodyOf(response);
-    if (response.status === 200) {
-      const questions = body['questions'];
-      const gitHost = body['gitHost'];
-      if ((questions === null || isComment(questions)) && isGitHost(gitHost)) {
-        return { status: 'ok', questions, gitHost };
-      }
-      if (questions === null && gitHost === undefined) {
-        return { status: 'ok', questions, gitHost: null };
-      }
-      return UNREACHED_READ;
-    }
+    if (response.status === 200) return questionsOf(body);
     const error = textOf(body['error']);
     return response.status >= 400 && error !== undefined
       ? { status: 'failed', message: error }

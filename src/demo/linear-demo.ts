@@ -2,13 +2,13 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, trackerConnection } from '../db/schema.ts';
 import { encryptConnectionToken } from '../team/token-cipher.ts';
-import type { FakeGitHostData } from './fake-git-host.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import {
   FAKE_SECRET_KEY,
   fakeCollectionInProcess,
 } from './fake-git-host-token.ts';
 import type { FakeLinearIssue } from './fake-linear-issues.ts';
+import { DEMO_LINEAR_QUESTIONS, questionsOf } from './linear-demo-questions.ts';
 import {
   DEMO_LINEAR,
   DEMO_LINEAR_KEY,
@@ -47,43 +47,6 @@ export const DEMO_LINEAR_FACTORY = [
   '',
 ].join('\n');
 
-export const DEMO_LINEAR_REQUEST_BRANCH = 'feat/eng-103-export';
-
-export function demoLinearGitHub(now: Date): FakeGitHostData {
-  const at = (hours: number) =>
-    new Date(now.getTime() - hours * 3_600_000).toISOString();
-  return {
-    host: 'github',
-    repository: `example-org/${EXAMPLE_TICKETS}`,
-    issues: [],
-    requests: [
-      {
-        number: 1,
-        title: 'Export results to CSV',
-        state: 'OPEN',
-        isDraft: false,
-        headRefName: DEMO_LINEAR_REQUEST_BRANCH,
-        url: `https://github.com/example-org/${EXAMPLE_TICKETS}/pull/1`,
-        createdAt: at(20),
-        mergedAt: null,
-        closedAt: null,
-        updatedAt: at(2),
-        body: '',
-        closingIssuesReferences: [],
-        statusCheckRollup: [
-          {
-            __typename: 'CheckRun',
-            status: 'COMPLETED',
-            conclusion: 'SUCCESS',
-          },
-        ],
-        comments: [],
-      },
-    ],
-    factory: DEMO_LINEAR_FACTORY,
-  };
-}
-
 interface DemoTicket {
   number: number;
   title: string;
@@ -94,6 +57,7 @@ interface DemoTicket {
   outside?: boolean;
   team?: string;
   blocks?: string[];
+  questions?: string;
 }
 
 const FLOW_STATES = [
@@ -141,6 +105,7 @@ const TICKETS: readonly DemoTicket[] = [
     state: 'Needs spec',
     daysAgo: 3,
     cycle: FUTURE_CYCLE,
+    questions: DEMO_LINEAR_QUESTIONS,
   },
   {
     number: 105,
@@ -237,8 +202,9 @@ function demoTicket(now: Date, ticket: DemoTicket): FakeLinearIssue {
     assignee: null,
     cycle: ticket.cycle ?? null,
     relations: (ticket.blocks ?? []).map((to) => ({ type: 'blocks', to })),
-    history: [],
-    comments: [],
+    ...(ticket.questions === undefined
+      ? { history: [], comments: [] }
+      : questionsOf(updatedAt, ticket.questions)),
   };
 }
 

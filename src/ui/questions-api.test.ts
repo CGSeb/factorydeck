@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { queuedJobView } from './job-fixtures.ts';
+import { SERVER_UNREACHABLE } from './auth-api.ts';
 import { questionsAnswerer, questionsReader } from './questions-api.ts';
 import { questionsComment } from './questions-fixtures.ts';
 
@@ -29,6 +30,7 @@ describe('questionsReader', () => {
       status: 'ok',
       questions: questionsComment,
       gitHost: 'gitlab',
+      tracker: null,
     });
     expect(fetchImpl).toHaveBeenCalledWith(
       '/api/features/41/questions?project=%2Fhome%2Fdev%2Fexample-app',
@@ -40,13 +42,54 @@ describe('questionsReader', () => {
       await questionsReader(
         answer(200, { questions: null, gitHost: 'github' }),
       )(KEY),
-    ).toEqual({ status: 'ok', questions: null, gitHost: 'github' });
+    ).toEqual({
+      status: 'ok',
+      questions: null,
+      gitHost: 'github',
+      tracker: null,
+    });
     expect(
       await questionsReader(answer(200, { questions: null }))(KEY),
-    ).toEqual({ status: 'ok', questions: null, gitHost: null });
+    ).toEqual({ status: 'ok', questions: null, gitHost: null, tracker: null });
     expect(
       await questionsReader(answer(404, { error: 'Issue not found' }))(KEY),
-    ).toEqual({ status: 'ok', questions: null, gitHost: null });
+    ).toEqual({ status: 'ok', questions: null, gitHost: null, tracker: null });
+  });
+
+  it('reads the tracker of a Linear ticket, with or without a known git host', async () => {
+    expect(
+      await questionsReader(
+        answer(200, {
+          questions: questionsComment,
+          gitHost: 'github',
+          tracker: 'linear',
+        }),
+      )(KEY),
+    ).toEqual({
+      status: 'ok',
+      questions: questionsComment,
+      gitHost: 'github',
+      tracker: 'linear',
+    });
+    expect(
+      await questionsReader(
+        answer(200, {
+          questions: questionsComment,
+          gitHost: null,
+          tracker: 'linear',
+        }),
+      )(KEY),
+    ).toEqual({
+      status: 'ok',
+      questions: questionsComment,
+      gitHost: null,
+      tracker: 'linear',
+    });
+    expect(
+      await questionsReader(
+        answer(200, { questions: questionsComment, gitHost: null }),
+      )(KEY),
+    ).toEqual({ status: 'failed', message: SERVER_UNREACHABLE });
   });
 
   it('gives the git host message of a 502, the database on a 503, the server otherwise', async () => {
