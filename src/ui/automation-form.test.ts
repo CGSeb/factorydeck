@@ -34,6 +34,9 @@ describe('valuesOf', () => {
       maxRunning: '4',
       runnerLabels: 'gpu, linux',
       priorityLabels: 'P0, needs fix',
+      model: '',
+      modelName: '',
+      effort: '',
     });
     expect(valuesOf(automationOff)).toMatchObject({
       milestone: '',
@@ -91,40 +94,45 @@ describe('automationChanged', () => {
 describe('settingsOf', () => {
   it('sends empty as null, a whole number as that number, and the labels as typed', () => {
     expect(
-      settingsOf(
-        {
-          autoBuild: true,
-          autoFix: false,
-          milestone: '',
-          maxRunning: '',
-          runnerLabels: 'GPU, linux',
-          priorityLabels: ' P0 ,, p0, needs fix,',
-        },
-        { model: 'opus', effort: 'high' },
-      ),
+      settingsOf({
+        autoBuild: true,
+        autoFix: false,
+        milestone: '',
+        maxRunning: '',
+        runnerLabels: 'GPU, linux',
+        priorityLabels: ' P0 ,, p0, needs fix,',
+        model: 'opus',
+        modelName: '',
+        effort: 'high',
+      }),
     ).toEqual({
-      autoBuild: true,
-      autoFix: false,
-      milestone: null,
-      maxRunning: null,
-      runnerLabels: ['GPU', 'linux'],
-      priorityLabels: ['P0', 'needs fix'],
-      model: 'opus',
-      effort: 'high',
+      status: 'ok',
+      settings: {
+        autoBuild: true,
+        autoFix: false,
+        milestone: null,
+        maxRunning: null,
+        runnerLabels: ['GPU', 'linux'],
+        priorityLabels: ['P0', 'needs fix'],
+        model: 'opus',
+        effort: 'high',
+      },
     });
-    expect(
-      settingsOf({ ...valuesOf(saved), maxRunning: '32' }, saved),
-    ).toMatchObject({
-      maxRunning: 32,
-      milestone: '2.1',
+    expect(settingsOf({ ...valuesOf(saved), maxRunning: '32' })).toMatchObject({
+      settings: {
+        maxRunning: 32,
+        milestone: '2.1',
+      },
     });
   });
 
   it('refuses anything else than a whole number from 1 to 32', () => {
     for (const text of ['0', '33', '1.5', 'x', '-2']) {
-      expect(settingsOf({ ...valuesOf(saved), maxRunning: text }, saved)).toBe(
-        undefined,
-      );
+      expect(settingsOf({ ...valuesOf(saved), maxRunning: text })).toEqual({
+        status: 'refused',
+        field: 'maxRunning',
+        message: 'Jobs at once must be a whole number from 1 to 32',
+      });
     }
   });
 });

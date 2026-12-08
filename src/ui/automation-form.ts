@@ -1,6 +1,4 @@
 import { type FormEvent, type RefObject, useRef, useState } from 'react';
-import { MAX_RUNNING_ERROR } from '../team/project-types.ts';
-import { priorityLabels } from '../team/priority-labels.ts';
 import { useSavedFlag } from './project-settings-form.ts';
 import type {
   AutomationField,
@@ -10,6 +8,25 @@ import type {
 } from './automation-api.ts';
 import type { ListedProject, ProjectAutomation } from './projects-api.ts';
 import { noLongerThere } from './projects-view.ts';
+import {
+  type AutomationValues,
+  FIELDS,
+  automationChanged,
+  fieldChanged,
+  settingsOf,
+  valuesOf,
+} from './automation-values.ts';
+import { OTHER_MODEL } from './model-choice.ts';
+
+export {
+  automationChanged,
+  jobsValue,
+  labelPieces,
+  normalLabels,
+  settingsOf,
+  valuesOf,
+} from './automation-values.ts';
+export type { AutomationValues } from './automation-values.ts';
 
 export const AUTOMATION = 'Automation';
 export const SAVE_AUTOMATION = 'Save automation';
@@ -29,126 +46,11 @@ export const NO_RUNNER =
 export const LEAVE_AUTOMATION = 'Leave without saving the automation?';
 export const AUTOMATION_LOST = 'Your changes to the automation are lost.';
 
-const MAX_JOBS = 32;
-
-export interface AutomationValues {
-  autoBuild: boolean;
-  autoFix: boolean;
-  milestone: string;
-  maxRunning: string;
-  runnerLabels: string;
-  priorityLabels: string;
-}
-
 export type AutomationEdits = Partial<AutomationValues>;
 
 export type AutomationErrors = Partial<
-  Record<AutomationField | 'form', string>
+  Record<AutomationField | 'modelName' | 'form', string>
 >;
-
-const FIELDS: readonly (keyof AutomationValues)[] = [
-  'autoBuild',
-  'autoFix',
-  'milestone',
-  'maxRunning',
-  'runnerLabels',
-  'priorityLabels',
-];
-
-export function valuesOf(automation: ProjectAutomation): AutomationValues {
-  return {
-    autoBuild: automation.autoBuild,
-    autoFix: automation.autoFix,
-    milestone: automation.milestone ?? '',
-    maxRunning:
-      automation.maxRunning === null ? '' : String(automation.maxRunning),
-    runnerLabels: automation.runnerLabels.join(', '),
-    priorityLabels: automation.priorityLabels.join(', '),
-  };
-}
-
-export function labelPieces(text: string): string[] {
-  return text.split(/[\s,]+/).filter((piece) => piece !== '');
-}
-
-export function normalLabels(text: string): string[] {
-  return [
-    ...new Set(labelPieces(text).map((piece) => piece.toLowerCase())),
-  ].toSorted();
-}
-
-export function jobsValue(text: string): number | null | undefined {
-  const trimmed = text.trim();
-  if (trimmed === '') return null;
-  return /^[0-9]+$/.test(trimmed) ? Number(trimmed) : undefined;
-}
-
-function sameLabels(
-  left: readonly string[],
-  right: readonly string[],
-): boolean {
-  return (
-    left.length === right.length &&
-    left.every((label, index) => label === right[index])
-  );
-}
-
-function fieldChanged(
-  automation: ProjectAutomation,
-  values: AutomationValues,
-  field: keyof AutomationValues,
-): boolean {
-  if (field === 'milestone') {
-    return (
-      (values.milestone === '' ? null : values.milestone) !==
-      automation.milestone
-    );
-  }
-  if (field === 'maxRunning') {
-    const jobs = jobsValue(values.maxRunning);
-    return jobs === undefined || jobs !== automation.maxRunning;
-  }
-  if (field === 'runnerLabels') {
-    return !sameLabels(
-      normalLabels(values.runnerLabels),
-      automation.runnerLabels,
-    );
-  }
-  if (field === 'priorityLabels') {
-    return !sameLabels(
-      priorityLabels([values.priorityLabels]),
-      automation.priorityLabels,
-    );
-  }
-  return values[field] !== automation[field];
-}
-
-export function automationChanged(
-  automation: ProjectAutomation,
-  values: AutomationValues,
-): boolean {
-  return FIELDS.some((field) => fieldChanged(automation, values, field));
-}
-
-export function settingsOf(
-  values: AutomationValues,
-  kept: Pick<ProjectAutomation, 'model' | 'effort'>,
-): AutomationSettings | undefined {
-  const jobs = jobsValue(values.maxRunning);
-  if (jobs === undefined || (jobs !== null && (jobs < 1 || jobs > MAX_JOBS))) {
-    return undefined;
-  }
-  return {
-    autoBuild: values.autoBuild,
-    autoFix: values.autoFix,
-    milestone: values.milestone === '' ? null : values.milestone,
-    maxRunning: jobs,
-    runnerLabels: labelPieces(values.runnerLabels),
-    priorityLabels: priorityLabels([values.priorityLabels]),
-    model: kept.model,
-    effort: kept.effort,
-  };
-}
 
 export function keptAutomationEdits(
   edits: AutomationEdits,
@@ -194,13 +96,43 @@ export function shownEdits(
   return kept;
 }
 
-function errorsOf(
+export function shownField(
+  field: AutomationField,
+  values: AutomationValues,
+): keyof AutomationValues {
+  return field === 'model' && values.model === OTHER_MODEL
+    ? 'modelName'
+    : field;
+}
+
+interface Refusal {
+  errors: AutomationErrors;
+  focus?: keyof AutomationValues;
+}
+
+function fieldRefusal(focus: keyof AutomationValues, message: string): Refusal {
+  return { errors: { [focus]: message }, focus };
+}
+
+export function refusalOf(
   outcome: Exclude<SaveAutomationOutcome, { status: 'saved' }>,
   name: string,
-): AutomationErrors {
-  if (outcome.status === 'invalid') return { [outcome.field]: outcome.message };
-  if (outcome.status === 'missing') return { form: noLongerThere(name) };
-  return { form: outcome.message };
+  values: AutomationValues,
+): Refusal {
+  if (outcome.status === 'invalid') {
+    return fieldRefusal(shownField(outcome.field, values), outcome.message);
+  }
+  if (outcome.status === 'missing') {
+    return { errors: { form: noLongerThere(name) } };
+  }
+  return { errors: { form: outcome.message } };
+}
+
+export function modelEdits(
+  values: AutomationValues,
+  model: string,
+): AutomationEdits {
+  return model === values.model ? {} : { model, modelName: '' };
 }
 
 export type AutomationInputs = Record<
@@ -218,6 +150,7 @@ export interface AutomationForm {
     field: K,
     value: AutomationValues[K],
   ) => void;
+  changeModel: (model: string) => void;
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
@@ -254,10 +187,9 @@ export function useAutomationForm(
   const busy = useRef(false);
   const values = { ...valuesOf(project.automation), ...fields };
   const changed = automationChanged(project.automation, values);
-  function refuse(next: AutomationErrors, field?: AutomationField): void {
+  function refuse({ errors: next, focus }: Refusal): void {
     setErrors(next);
-    const input = FIELDS.find((name) => name === field);
-    if (input !== undefined) inputs[input].current?.focus();
+    if (focus !== undefined) inputs[focus].current?.focus();
   }
   async function send(settings: AutomationSettings): Promise<void> {
     busy.current = true;
@@ -272,19 +204,15 @@ export function useAutomationForm(
       setSaved(true);
       return;
     }
-    const field = outcome.status === 'invalid' ? outcome.field : undefined;
-    refuse(errorsOf(outcome, project.name), field);
+    refuse(refusalOf(outcome, project.name, values));
   }
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy.current || !changed) return;
     setSaved(false);
-    const settings = settingsOf(values, project.automation);
-    if (settings === undefined) {
-      refuse({ maxRunning: MAX_RUNNING_ERROR }, 'maxRunning');
-      return;
-    }
-    await send(settings);
+    const outcome = settingsOf(values);
+    if (outcome.status === 'ok') await send(outcome.settings);
+    else refuse(fieldRefusal(outcome.field, outcome.message));
   }
   return {
     values,
@@ -294,6 +222,10 @@ export function useAutomationForm(
     saved,
     change: (field, value) => {
       edit({ ...fields, [field]: value });
+      setSaved(false);
+    },
+    changeModel: (model) => {
+      edit({ ...fields, ...modelEdits(values, model) });
       setSaved(false);
     },
     submit,

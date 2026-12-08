@@ -34,6 +34,7 @@ import {
   TextField,
   described,
 } from './automation-fields.tsx';
+import { ModelFields } from './AutomationModel.tsx';
 import { useReportChanged } from './leave-guard.ts';
 import { SAVED, SAVING } from './project-settings-form.ts';
 import type { SaveAutomation } from './automation-api.ts';
@@ -199,6 +200,54 @@ interface Refs {
   maxRunning: RefObject<HTMLInputElement | null>;
   runnerLabels: RefObject<HTMLInputElement | null>;
   priorityLabels: RefObject<HTMLInputElement | null>;
+  model: RefObject<HTMLButtonElement | null>;
+  modelName: RefObject<HTMLInputElement | null>;
+  effort: RefObject<HTMLButtonElement | null>;
+}
+
+function useInputs(): Refs {
+  return {
+    autoBuild: useRef<HTMLInputElement | null>(null),
+    autoFix: useRef<HTMLInputElement | null>(null),
+    milestone: useRef<HTMLButtonElement | null>(null),
+    maxRunning: useRef<HTMLInputElement | null>(null),
+    runnerLabels: useRef<HTMLInputElement | null>(null),
+    priorityLabels: useRef<HTMLInputElement | null>(null),
+    model: useRef<HTMLButtonElement | null>(null),
+    modelName: useRef<HTMLInputElement | null>(null),
+    effort: useRef<HTMLButtonElement | null>(null),
+  };
+}
+
+function ModelSection({
+  id,
+  project,
+  form,
+  inputs,
+}: {
+  id: string;
+  project: ListedProject;
+  form: AutomationForm;
+  inputs: Refs;
+}): ReactElement {
+  return (
+    <ModelFields
+      id={id}
+      agent={project.automation.agent}
+      model={form.values.model}
+      modelName={form.values.modelName}
+      effort={form.values.effort}
+      errors={form.errors}
+      inputs={inputs}
+      onModel={form.changeModel}
+      onModelName={(name) => {
+        form.change('modelName', name);
+      }}
+      onEffort={(effort) => {
+        form.change('effort', effort);
+      }}
+    />
+  );
 }
 
 export function AutomationSection({
@@ -208,14 +257,7 @@ export function AutomationSection({
   onChanged,
 }: AutomationSectionProps): ReactElement {
   const id = useId();
-  const inputs: Refs = {
-    autoBuild: useRef<HTMLInputElement | null>(null),
-    autoFix: useRef<HTMLInputElement | null>(null),
-    milestone: useRef<HTMLButtonElement | null>(null),
-    maxRunning: useRef<HTMLInputElement | null>(null),
-    runnerLabels: useRef<HTMLInputElement | null>(null),
-    priorityLabels: useRef<HTMLInputElement | null>(null),
-  };
+  const inputs = useInputs();
   const form = useAutomationForm(project, saveAutomation, onSaved, inputs);
   useReportChanged(form.changed, onChanged);
   return (
@@ -247,6 +289,7 @@ export function AutomationSection({
           }}
         />
         <JobFields id={id} project={project} form={form} inputs={inputs} />
+        <ModelSection id={id} project={project} form={form} inputs={inputs} />
         <AutomationActions form={form} />
       </form>
     </Panel>
