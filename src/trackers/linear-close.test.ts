@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LINEAR_NO_ANSWER, LINEAR_READ_TIMEOUT_MS } from './linear-client.ts';
 import {
   CloseFailure,
-  LINEAR_MOVE_REFUSED,
   closeAsk,
   moveTicket,
   targetState,
@@ -94,6 +93,6 @@ describe('moveTicket', () => {
         },
         { id: 's-done', name: 'Done', type: 'completed', position: 3 },
       ),
-    ).rejects.toMatchObject({ message: LINEAR_MOVE_REFUSED, stops: false });
+    ).rejects.toMatchObject({ message: LINEAR_NO_ANSWER, stops: false });
   });
 });

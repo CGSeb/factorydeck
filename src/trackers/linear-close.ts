@@ -43,8 +43,6 @@ export function noCompletedStatus(team: string): string {
   return `Linear team ${team} has no completed status.`;
 }
 
-export const LINEAR_MOVE_REFUSED = 'Linear refused the request: not saved.';
-
 export class CloseFailure extends LinearFailure {
   readonly stops: boolean;
 
@@ -197,6 +195,6 @@ export async function moveTicket(
     state: target.id,
   });
   if (field(data['issueUpdate'], 'success') !== true) {
-    throw new CloseFailure(LINEAR_MOVE_REFUSED, false);
+    throw new CloseFailure(LINEAR_NO_ANSWER, false);
   }
 }
