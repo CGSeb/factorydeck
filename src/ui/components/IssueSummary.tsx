@@ -48,6 +48,9 @@ export interface SummaryFrictions {
 
 export const NO_FRICTION = 'None';
 
+export const IGNORED_LABELS_TITLE =
+  'The workflow status sets the flow state of a Linear ticket, so a label named like a status is ignored.';
+
 export { NO_BLOCKER, type SummaryBlocker };
 
 export interface IssueSummaryProps {
@@ -59,6 +62,7 @@ export interface IssueSummaryProps {
   pullRequest: SummaryPullRequest | null;
   checks: ChecksSummary | null;
   labels: string[] | null;
+  ignoredLabels?: readonly string[] | undefined;
   reworked: boolean | null;
   frictions?: SummaryFrictions | undefined;
   assignees?: readonly IssueAssignee[] | null | undefined;
@@ -131,10 +135,30 @@ function PullRequestValue({
   );
 }
 
+function labelRows(
+  labels: string[] | null,
+  ignoredLabels: readonly string[],
+): Row[] {
+  const rows: Row[] = [];
+  if (labels !== null && labels.length > 0) {
+    rows.push({ term: 'Labels', value: labels.join(', ') });
+  }
+  if (ignoredLabels.length > 0) {
+    rows.push({
+      term: 'Ignored labels',
+      value: (
+        <span title={IGNORED_LABELS_TITLE}>{ignoredLabels.join(', ')}</span>
+      ),
+    });
+  }
+  return rows;
+}
+
 type DetailsProps = Pick<
   IssueSummaryProps,
   'pullRequest' | 'checks' | 'labels' | 'reworked' | 'frictions'
 > & {
+  ignoredLabels: readonly string[];
   assignees: readonly IssueAssignee[] | null;
   blockedBy: readonly SummaryBlocker[] | null;
   jobs: readonly SummaryJob[] | null;
@@ -148,6 +172,7 @@ function Details({
   pullRequest,
   checks,
   labels,
+  ignoredLabels,
   reworked,
   frictions,
   renderLink,
@@ -165,9 +190,7 @@ function Details({
   if (checks !== null) {
     rows.push({ term: 'Checks', value: CHECKS_TEXT[checks] });
   }
-  if (labels !== null && labels.length > 0) {
-    rows.push({ term: 'Labels', value: labels.join(', ') });
-  }
+  rows.push(...labelRows(labels, ignoredLabels));
   rows.push(...workRows({ blockedBy, jobs, renderLink }));
   if (reworked !== null) {
     rows.push({ term: 'Reworked', value: reworked ? 'Yes' : 'No' });
@@ -242,6 +265,7 @@ export function IssueSummary({
   pullRequest,
   checks,
   labels,
+  ignoredLabels = [],
   reworked,
   frictions,
   assignees = null,
@@ -276,6 +300,7 @@ export function IssueSummary({
         pullRequest={pullRequest}
         checks={checks}
         labels={labels}
+        ignoredLabels={ignoredLabels}
         reworked={reworked}
         frictions={frictions}
         renderLink={renderLink}

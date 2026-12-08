@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
+import { issueIgnoredLabels } from '../git-host/issue-ignored-labels.ts';
 import { issueDetail } from '../git-host/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
@@ -96,5 +97,21 @@ describe('the demo project on a Linear connection', () => {
       { number: 1, title: 'Export results to CSV', state: 'open' },
     ]);
     expect(detail?.outcome.stage).toBe('in-review');
+  });
+
+  it('stores the label named like the ready status as ignored on a backlog ticket', async () => {
+    const detail = await issueDetail(db, EXAMPLE_TICKETS, 'ENG-107');
+    expect(detail?.labels.map(({ name }) => name)).not.toContain(
+      'Ready for agent',
+    );
+    expect(
+      await issueIgnoredLabels(
+        db,
+        { project: EXAMPLE_TICKETS, reference: 'ENG-107' },
+        detail === null
+          ? { status: 'not-collected' }
+          : { status: 'found', title: '', url: '' },
+      ),
+    ).toEqual(['Ready for agent']);
   });
 });

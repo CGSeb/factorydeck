@@ -134,6 +134,7 @@ export function IssueAside({
       pullRequest={summaryPullRequest(request)}
       checks={request?.checks ?? null}
       labels={detail === null ? null : detail.labels.map(({ name }) => name)}
+      ignoredLabels={feature.ignoredLabels}
       reworked={detail?.outcome.reworked ?? null}
       frictions={{
         count: feature.frictions,

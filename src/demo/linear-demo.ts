@@ -150,7 +150,13 @@ const TICKETS: readonly DemoTicket[] = [
     cycle: CURRENT_CYCLE,
   },
   { number: 106, title: 'Keyboard shortcuts', state: 'Todo', daysAgo: 4 },
-  { number: 107, title: 'Theme settings', state: 'Backlog', daysAgo: 5 },
+  {
+    number: 107,
+    title: 'Theme settings',
+    state: 'Backlog',
+    daysAgo: 5,
+    labels: [DEMO_LINEAR_FLOW.ready],
+  },
   {
     number: 108,
     title: 'Search crashes on an empty query',
