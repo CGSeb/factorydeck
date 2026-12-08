@@ -25,7 +25,7 @@ import {
   firstLine,
 } from './command.ts';
 import { type Target, targets } from './collect-targets.ts';
-import { cleanAfterCollection } from './flow-label-cleanup.ts';
+import { type AfterSave, afterSave } from './after-save.ts';
 import { type IssueCliFactory, issueCli } from './issue-cli.ts';
 import type { Changes } from './parse.ts';
 import { changesOf } from './collect-changes.ts';
@@ -62,6 +62,7 @@ export interface CollectResult {
   failures: CollectionFailure[];
   missingTokens: MissingToken[];
   flowLabelFailures: string[];
+  ticketCloseFailures: string[];
 }
 
 interface TokenProject {
@@ -120,8 +121,7 @@ async function resolve(
 }
 
 type Outcome =
-  | { changes: Changes; flowLabelFailures: string[] }
-  | { failure: CollectionFailure };
+  (AfterSave & { changes: Changes }) | { failure: CollectionFailure };
 
 function reasonOf(error: unknown): string {
   return (
@@ -180,13 +180,11 @@ async function collectProject(
       settings: read.factory.settings,
       trackerChanges: target.trackerChanges,
     });
-    const flowLabelFailures = await cleanAfterCollection(
-      db,
-      run.issueCli,
-      target,
-      { token: read.token, settings: read.factory.settings },
-    );
-    return { changes, flowLabelFailures };
+    const after = await afterSave(run, target, linear, {
+      token: read.token,
+      settings: read.factory.settings,
+    });
+    return { changes, ...after };
   } catch (error) {
     return failed(db, target, error);
   }
@@ -270,6 +268,7 @@ export async function collect(
     failures: [],
     missingTokens: [],
     flowLabelFailures: [],
+    ticketCloseFailures: [],
   };
   const run = runOf(db, options);
   for (const listed of await targets(db)) {
@@ -288,6 +287,7 @@ export async function collect(
       continue;
     }
     result.flowLabelFailures.push(...outcome.flowLabelFailures);
+    result.ticketCloseFailures.push(...outcome.ticketCloseFailures);
     result.projects += 1;
     result.issues += outcome.changes.issues.length;
     result.requests += outcome.changes.requests.length;

@@ -65,7 +65,9 @@ function time(value: string): number {
   return Date.parse(value);
 }
 
-export function mergeTime(requests: readonly RequestRow[]): number | null {
+export function mergeTime(
+  requests: readonly Pick<RequestRow, 'state' | 'mergedAt' | 'updatedAt'>[],
+): number | null {
   let found: number | null = null;
   for (const request of requests) {
     if (request.state !== 'merged') continue;

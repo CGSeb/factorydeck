@@ -89,5 +89,7 @@ export function issueStateData(
   ];
   raw.state = state.name;
   raw.updatedAt = now;
+  if (state.type === 'completed') raw.completedAt = now;
+  if (state.type === 'canceled') raw.canceledAt = now;
   return { issueUpdate: { success: true } };
 }
