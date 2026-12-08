@@ -40,10 +40,9 @@ describe('fakeJira', () => {
     const ask = (path: string) => fake({ ...CREDENTIALS, method: 'GET', path });
     const abc = await ask(PROJECT);
     expect(abc.status).toBe(200);
-    expect(JSON.parse(abc.body)).toEqual({
-      id: '10000',
-      key: 'ABC',
-      name: 'Alpha',
+    expect(JSON.parse(abc.body)).toEqual({ key: 'ABC' });
+    expect(JSON.parse((await ask(MYSELF)).body)).toEqual({
+      accountId: 'account-demo',
     });
     expect((await ask('/rest/api/3/project/OPS')).status).toBe(200);
     expect((await ask('/rest/api/3/project/NOPE')).status).toBe(404);

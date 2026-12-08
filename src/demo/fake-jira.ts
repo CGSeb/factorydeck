@@ -30,7 +30,7 @@ export const FakeJiraSchema = z.object({
   site: z.string(),
   email: z.string(),
   token: z.string(),
-  myself: z.object({ accountId: z.string(), displayName: z.string() }),
+  myself: z.object({ accountId: z.string() }),
   projects: z.array(ProjectSchema),
   answers: z
     .record(
@@ -62,7 +62,7 @@ export const DEMO_JIRA: FakeJira = FakeJiraSchema.parse({
   site: DEMO_JIRA_SITE,
   email: DEMO_JIRA_EMAIL,
   token: DEMO_JIRA_TOKEN,
-  myself: { accountId: 'account-demo', displayName: 'Demo Manager' },
+  myself: { accountId: 'account-demo' },
   projects: [
     {
       id: '10000',
@@ -104,11 +104,7 @@ const PROJECT_PATH = /^\/rest\/api\/3\/project\/([^/]+)$/;
 
 function pathAnswer(data: FakeJira, path: string): JiraAnswer {
   if (path === '/rest/api/3/myself') {
-    return json(200, {
-      accountId: data.myself.accountId,
-      displayName: data.myself.displayName,
-      active: true,
-    });
+    return json(200, { accountId: data.myself.accountId });
   }
   const projectKey = PROJECT_PATH.exec(path)?.[1];
   if (projectKey !== undefined) {
@@ -117,7 +113,7 @@ function pathAnswer(data: FakeJira, path: string): JiraAnswer {
     if (project === undefined) {
       return errorAnswer(404, `No project could be found with key '${key}'.`);
     }
-    return json(200, { id: project.id, key: project.key, name: project.name });
+    return json(200, { key: project.key });
   }
   return errorAnswer(404, 'Not found');
 }
