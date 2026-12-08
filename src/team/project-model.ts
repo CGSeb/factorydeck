@@ -6,6 +6,10 @@ const MODEL_ALIASES: ReadonlyMap<string, readonly string[]> = new Map([
   ['claude-code', ['opus', 'sonnet', 'haiku']],
 ]);
 
+export function modelAliases(agent: string): readonly string[] {
+  return MODEL_ALIASES.get(agent) ?? [];
+}
+
 export function isModelName(value: unknown): value is string {
   return typeof value === 'string' && MODEL_NAME.test(value);
 }
@@ -36,5 +40,5 @@ export function storedModel(
 ): string | null {
   if (model === null) return null;
   const lower = model.toLowerCase();
-  return (MODEL_ALIASES.get(agent) ?? []).includes(lower) ? lower : model;
+  return modelAliases(agent).includes(lower) ? lower : model;
 }
