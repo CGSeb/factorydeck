@@ -63,7 +63,15 @@ export function keptAutomationEdits(
       Object.assign(kept, { [field]: value });
     }
   }
-  return kept;
+  return withModelPair(kept, { ...sent, ...edits });
+}
+
+function withModelPair(
+  kept: AutomationEdits,
+  values: AutomationValues,
+): AutomationEdits {
+  if (kept.model === undefined && kept.modelName === undefined) return kept;
+  return { ...kept, model: values.model, modelName: values.modelName };
 }
 
 export interface PendingEdits {
@@ -93,7 +101,7 @@ export function shownEdits(
       Object.assign(kept, { [field]: edits.fields[field] });
     }
   }
-  return kept;
+  return withModelPair(kept, values);
 }
 
 export function shownField(

@@ -236,6 +236,30 @@ describe('shownEdits with several fields', () => {
   });
 });
 
+describe('shownEdits with the model fields', () => {
+  it('keeps the model with an edited model name once the saved model becomes an alias', () => {
+    const base = { ...saved, model: 'claude-x' };
+    const next = { ...saved, model: 'opus' };
+    const fields = shownEdits(
+      { base, fields: { modelName: 'claude-y' } },
+      next,
+    );
+    expect(fields).toEqual({ model: ':other', modelName: 'claude-y' });
+    expect(automationChanged(next, { ...valuesOf(next), ...fields })).toBe(
+      true,
+    );
+  });
+});
+
+describe('keptAutomationEdits with the model fields', () => {
+  it('keeps the model with a model name edited while the save ran', () => {
+    const sent = { ...valuesOf(saved), model: ':other', modelName: 'OPUS' };
+    expect(
+      keptAutomationEdits({ model: ':other', modelName: 'OPUSX' }, sent),
+    ).toEqual({ model: ':other', modelName: 'OPUSX' });
+  });
+});
+
 describe('milestoneOptions with an edited title', () => {
   it('keeps an option for an edited title no longer in the list', () => {
     expect(milestoneOptions('2.1', [], '2.0').map((o) => o.label)).toEqual([
