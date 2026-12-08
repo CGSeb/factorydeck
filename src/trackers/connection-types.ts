@@ -14,6 +14,7 @@ export interface TrackerConnection {
   name: string;
   site: string;
   defaultScope: string;
+  email: string | null;
   tokenSetAt: string;
   tokenSetBy: { id: number; name: string } | null;
   createdAt: string;
@@ -37,11 +38,6 @@ export interface TrackerRefusal {
 export const NOT_FOUND: TrackerRefusal = {
   error: 'NOT_FOUND',
   message: 'Not found',
-};
-
-export const UNSUPPORTED_KIND: TrackerRefusal = {
-  error: 'UNSUPPORTED_KIND',
-  message: 'Jira connections are not available yet',
 };
 
 export const NO_SECRET_KEY: TrackerRefusal = {
@@ -74,15 +70,21 @@ export interface ProjectRef {
   name: string;
 }
 
+const DEFAULT_SCOPE_NAMES: Record<TrackerKind, string> = {
+  linear: 'default team',
+  jira: 'default Jira project',
+};
+
 export function defaultTeamInUse(
   projects: readonly ProjectRef[],
+  kind: TrackerKind = 'linear',
 ): TrackerRefusal & { projects: ProjectRef[] } {
   const sorted = [...projects].sort((left, right) =>
     left.name.localeCompare(right.name, 'en', { sensitivity: 'base' }),
   );
   return {
     error: 'DEFAULT_TEAM_IN_USE',
-    message: `Projects use the connection's default team: ${sorted.map(({ name }) => name).join(', ')}.`,
+    message: `Projects use the connection's ${DEFAULT_SCOPE_NAMES[kind]}: ${sorted.map(({ name }) => name).join(', ')}.`,
     projects: sorted,
   };
 }

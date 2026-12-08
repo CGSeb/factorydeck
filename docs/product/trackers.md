@@ -1,6 +1,6 @@
 # Issue tracker connections
 
-A manager declares once, for the whole instance, a connection to an issue tracker: a name, the default team and an API key that FactoryDeck checks and keeps encrypted. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees, adds, edits and removes connections on [the Issue trackers page](#the-issue-trackers-page); a project picks its tracker in the [Issue tracker section](projects.md#choosing-or-editing-a-linear-tracker) of its settings page, through the [admin routes](#a-projects-issue-tracker). Only Linear connections can be added: Jira is refused with `UNSUPPORTED_KIND` until it is supported.
+A manager declares once, for the whole instance, a connection to an issue tracker, Linear or Jira Cloud: a name, the default team (a Jira project for Jira) and an API key that FactoryDeck checks and keeps encrypted; a Jira connection also holds its site and the Atlassian account's email. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees, adds, edits and removes connections on [the Issue trackers page](#the-issue-trackers-page); a project picks its tracker in the [Issue tracker section](projects.md#choosing-or-editing-a-linear-tracker) of its settings page, through the [admin routes](#a-projects-issue-tracker). The admin routes accept Linear and [Jira connections](#jira-connections); the page adds and edits Linear connections only.
 
 ## The Issue trackers page
 
@@ -28,7 +28,7 @@ A refusal keeps the dialog open with the fields as typed, and shows the answer's
 - under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`;
 - under `Default team` for `NO_TEAM` and an `INVALID_FIELD` on `team`;
 - under `API key` for `BAD_TOKEN` and an `INVALID_FIELD` on `token`;
-- above the buttons for any other one (`RATE_LIMITED`, `TRACKER_UNREACHABLE`, `NO_SECRET_KEY`, `UNSUPPORTED_KIND`, `OTHER_WORKSPACE`…). A network error, a `401` or an answer without a message shows `Could not reach the server`, and the database's `503` `Database unreachable. Try again in a moment.`
+- above the buttons for any other one (`RATE_LIMITED`, `TRACKER_UNREACHABLE`, `NO_SECRET_KEY`, `OTHER_WORKSPACE`…). A network error, a `401` or an answer without a message shows `Could not reach the server`, and the database's `503` `Database unreachable. Try again in a moment.`
 
 A message under a field moves the focus to that field. `Cancel`, `Escape` or a click outside the dialog close it without asking, dropping what was typed, the API key included. A refresh of the list while the dialog is open changes none of its fields.
 
@@ -60,18 +60,19 @@ Leaving `/trackers` while the add dialog has any field filled, or the edit dialo
 
 ## What a connection holds
 
-- **Kind**: `linear` (or `jira`, later). It never changes.
+- **Kind**: `linear` or `jira`. It never changes.
 - **Name**: 1 to 60 characters, stored trimmed with its letter case kept. Two connections cannot have the same name, whatever the letter case.
-- **Site**: for Linear, the workspace's `urlKey` (such as `acme`), read from Linear when the connection is created. It is never typed and never changes: a key of another workspace is refused with `OTHER_WORKSPACE`. To use another workspace, add another connection.
-- **Default team**: the team a project uses when it names no team of its own. For Linear it is a team key, such as `ENG`: a capital letter, then up to 9 capital letters or digits. It is upper-cased before it is checked and stored.
-- **API key**: trimmed, at most 512 characters, checked with Linear, then stored encrypted. No answer ever carries the key or its ciphertext.
+- **Site**: for Linear, the workspace's `urlKey` (such as `acme`), read from Linear when the connection is created. It is never typed and never changes: a key of another workspace is refused with `OTHER_WORKSPACE`. To use another workspace, add another connection. For Jira, the site's base address, such as `https://acme.atlassian.net` (see [Jira connections](#jira-connections)); it never changes either.
+- **Email**: for Jira, the Atlassian account's email, stored trimmed, lower-cased and in plain text; it may appear in answers to managers, never in a log line. Linear connections have none (`null`).
+- **Default team**: the team a project uses when it names no team of its own. For Linear it is a team key, such as `ENG`: a capital letter, then up to 9 capital letters or digits. For Jira it is a Jira project key, such as `ABC`, with the same pattern (no `_`). It is upper-cased before it is checked and stored.
+- **API key**: trimmed, at most 512 characters, checked with the tracker, then stored encrypted. For Jira it is a classic API token, which works only with the email of the account that created it. No answer, error message or log line ever carries the key or its ciphertext.
 - When the key was set and by whom, and when the connection was created.
 
 A connection is instance-wide: every manager sees and changes every connection, and there is no limit on their number.
 
 ## The key and the secret key
 
-The key is encrypted with `FACTORYDECK_SECRET_KEY` like [the git host tokens](projects.md#the-secret-key) (AES-256-GCM), bound to its connection: a ciphertext copied to another connection, or to a project, does not decrypt. Without a valid secret key, the list and the removal still work, and so does renaming a connection; adding one, or changing its team or its key, answers `503` `NO_SECRET_KEY`. A key that no longer decrypts (the secret key changed) answers `422` `KEY_UNREADABLE` when the team is changed alone: set the key again.
+The key is encrypted with `FACTORYDECK_SECRET_KEY` like [the git host tokens](projects.md#the-secret-key) (AES-256-GCM), bound to its connection: a ciphertext copied to another connection, or to a project, does not decrypt. Without a valid secret key, the list and the removal still work, and so does renaming a connection; adding one, or changing its team, its key or (for Jira) its email, answers `503` `NO_SECRET_KEY`. A key that no longer decrypts (the secret key changed) answers `422` `KEY_UNREADABLE` when the team or the email is changed without a new key: set the key again. A Jira token is stored the same way.
 
 ## The check
 
@@ -87,42 +88,67 @@ Adding a connection, and changing its team or its key, checks the key that will 
 
 Renaming a connection alone, or sending no change, does not call Linear.
 
+## Jira connections
+
+A Jira connection is for a Jira Cloud site only: Jira Data Center, custom domains, OAuth and scoped API tokens are not supported. Its credentials are the Atlassian account's email and a classic API token together, created at `id.atlassian.com` › Security › API tokens; FactoryDeck never compares the email with what Jira answers. Two connections may use the same site and email; only names are unique.
+
+The site is typed in any of these forms, letter case and spaces around it aside: `acme`, `acme.atlassian.net`, `https://acme.atlassian.net` or `https://acme.atlassian.net/`, where the name is 1 to 63 letters, digits or hyphens, starting and ending with a letter or a digit. Each is stored as `https://acme.atlassian.net`. Anything else is refused: `http://`, a port, a path, a query, or another domain such as `jira.acme.com`. The site never changes: to use another site, add another connection.
+
+Adding a Jira connection, and changing its email, its project key or its token, checks the email and the token that will be stored (the new ones, or the stored ones) with the project key that will be stored. FactoryDeck sends, in this order and stopping at the first refusal, each with `Authorization: Basic` (the email and the token) and `Accept: application/json`, following no redirect and waiting at most 10 seconds for each:
+
+1. `GET <site>/rest/api/3/myself`, which passes on `200` with the account's `accountId`;
+2. `GET <site>/rest/api/3/project/<KEY>`, which passes on `200` with that project's `key`.
+
+The check reads only that the account can read the project: an archived project passes. A refused check changes nothing.
+
+| Answer | When                                                                                                                                                | Message                                                     |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `422`  | `BAD_TOKEN`, `"field": "token"`: HTTP 401 on either request, or 403 on `/myself` (a locked account)                                                 | `Jira refused this email and API token.`                    |
+| `422`  | `NO_TEAM`, `"field": "team"`: HTTP 404 or 403 on the project, or a project answering under another key                                              | `Jira has no project ABC that this account can read.`       |
+| `422`  | `RATE_LIMITED`: HTTP 429 on either request; `Retry-After` is not waited for                                                                         | `Jira's rate limit is reached; try again in a few minutes.` |
+| `503`  | `TRACKER_UNREACHABLE`: no answer within 10 seconds, a network error (an unknown site included), a redirect, any other status, or an unexpected body | `Jira did not answer.`                                      |
+
+A mistyped site that Atlassian answers with a redirect, a `404` or an error page is `TRACKER_UNREACHABLE` like any other unexpected answer.
+
+`pnpm demo` answers Jira from a fake: the site `https://example.atlassian.net`, the email `demo@example.com` and the token `jira_api_demo_factorydeck` (any other pair is `BAD_TOKEN`, any other site `TRACKER_UNREACHABLE`), with the projects `ABC` and `OPS`. The demo seeds no Jira connection.
+
 `pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`, each with the statuses `Backlog`, `Todo`, `In Progress`, `In Review`, `Done` and `Canceled`, `ENG` also with `Needs spec`, `Ready for agent` and `Blocked`, the project `project-web` (`Web app`) in `ENG`, the workspace label `factory` and the label `web` of `ENG`. `ENG` has three cycles: `Kickoff`, completed a week ago, the current `Search sprint`, and a future one without a name (`Cycle 3`). Its ticket `ENG-104` (`Bulk edit`) is at `Needs spec`, with a questions comment of `factory-agent` and a reply after it. The fake keeps what FactoryDeck writes while the demo runs: an answer adds a comment to the ticket and moves it to `Ready for agent`, and the next collection reads them.
 
 The demo has the project `Example Tickets` (`github.com/example-org/example-tickets`), with its code on GitHub and its tickets on the connection `Example Linear` (team `ENG`, label `factory`). Its tickets are in each flow status and in unmapped ones, one is a bug, `ENG-110` waits on the open `ENG-102`, `ENG-111` is blocked by the done `ENG-109`, and the blockers of `ENG-112`, a ticket without the label and a ticket of `OPS`, are outside its filters and dropped. Its open pull request on `feat/eng-103-export`, with no closing line, shows on `ENG-103`.
 
 ## Admin routes
 
-All under `/api/admin/trackers`, for managers only. The shared answers keep their bodies: `401` without a session, `403` `{ "error": "Managers only" }` for a developer, `413` for a body too large and `415` for a body that is not JSON. Every other refusal is `{ "error": "<CODE>", "message": "…" }`, with `"field"` for a field; a body that is not a JSON object is read as `{}`, and unknown fields are ignored. While the database does not answer, at any step, the answer is `503` `{ "status": "unreachable", "refreshSeconds": <n> }` and nothing is stored, even after Linear accepted the key.
+All under `/api/admin/trackers`, for managers only. The shared answers keep their bodies: `401` without a session, `403` `{ "error": "Managers only" }` for a developer, `413` for a body too large and `415` for a body that is not JSON. Every other refusal is `{ "error": "<CODE>", "message": "…" }`, with `"field"` for a field; a body that is not a JSON object is read as `{}`, and unknown fields are ignored, among them `site` and `email` in a Linear `POST`. While the database does not answer, at any step, the answer is `503` `{ "status": "unreachable", "refreshSeconds": <n> }` and nothing is stored, even after the tracker accepted the key.
 
-A connection is answered as `{ "id", "kind", "name", "site", "defaultScope", "tokenSetAt", "tokenSetBy": { "id", "name" } | null, "createdAt" }`, the times in ISO 8601; `tokenSetBy` is `null` once the account that set the key is deleted.
+A connection is answered as `{ "id", "kind", "name", "site", "defaultScope", "email", "tokenSetAt", "tokenSetBy": { "id", "name" } | null, "createdAt" }`, `email` being `null` for Linear, the times in ISO 8601; `tokenSetBy` is `null` once the account that set the key is deleted.
 
 - `GET /api/admin/trackers` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "secretKey": <boolean>, "connections": [...] }`, every connection, sorted by name without letter case.
-- `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }` checks the key, stores the connection with the workspace's `urlKey` as its site, and answers `201` with it.
-- `PATCH /api/admin/trackers/<id>` with any of `name`, `team` and `token` changes only those and answers `200` with the connection. `{}` answers it unchanged. A new key also updates when the key was set and by whom.
+- `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }` checks the key, stores the connection with the workspace's `urlKey` as its site, and answers `201` with it. With `{ "kind": "jira", "name", "site", "email", "team", "token" }`, `team` being the Jira project key, it [checks the credentials](#jira-connections), stores the site's base address and the email, and answers `201`.
+- `PATCH /api/admin/trackers/<id>` with any of `name`, `team` and `token` (and `email` for Jira) changes only those and answers `200` with the connection. `{}` answers it unchanged. A new key also updates when the key was set and by whom. A `site`, for either kind and whatever its value, is refused.
 - `DELETE /api/admin/trackers/<id>` removes the connection and answers `204`. A connection that a project uses is kept and answers `409` `CONNECTION_IN_USE` `Projects use this connection: <names>.` with `"projects": [{ "slug", "name" }]`, sorted by name without letter case; the database refuses it too when a project chooses it during the removal.
 
 Refusals, the first that applies winning:
 
 1. `403` for a developer.
 2. `404` `NOT_FOUND` `Not found` for an unknown id or one that is not a positive integer (`PATCH`, `DELETE`).
-3. `400` `INVALID_FIELD` with its `field`, for the first invalid field in the order `kind`, `name`, `team`, `token`:
+3. `400` `INVALID_FIELD` with its `field`, for the first invalid field in the order `kind`, `name`, `site`, `email`, `team`, `token` (`site` and `email` read only for Jira, and `site` refused in any `PATCH`):
    - `kind`: `Kind is required`, `Kind must be linear or jira` (`POST`); `The kind of a connection cannot change` for any `kind` in a `PATCH`.
    - `name`: `Name is required` (not a string, or empty once trimmed), `Name must be at most 60 characters`, `Name cannot contain a null character`.
-   - `team`: `Team is required`, `Team must be a team key: a capital letter, then up to 9 capital letters or digits`.
+   - `site` (Jira): `Site is required` (not a string, or empty once trimmed), `Site must be a Jira Cloud site, such as acme.atlassian.net`; `The site of a connection cannot change` for any `site` in a `PATCH`.
+   - `email` (Jira): `Email is required`, `Email must be at most 254 characters`, `Email must have one @ with text on both sides`.
+   - `team`: `Team is required`, `Team must be a team key: a capital letter, then up to 9 capital letters or digits`. For Jira: `Project key is required`, `Jira project keys with an underscore are not supported` (a key holding `_`), `Project key must be a Jira project key, such as ABC`. A key Jira cannot have, such as `A`, passes this step and is refused by the check as `NO_TEAM`.
    - `token`: `Token is required`, `Token must be at most 512 characters`, `Token must hold only visible ASCII characters, without spaces` (a key no HTTP header can carry is refused before Linear is called).
-4. `400` `UNSUPPORTED_KIND` `Jira connections are not available yet`.
-5. `409` `NAME_TAKEN` `Another connection is already named <name>.`, also when two saves race.
-6. `409` `DEFAULT_TEAM_IN_USE` `Projects use the connection's default team: <names>.` with `"projects": [{ "slug", "name" }]` sorted by name, (those projects only), for a team that differs from the stored one, once trimmed and upper-cased, while projects use the connection without a team of their own; nothing changes. A change of team is allowed when every project that uses the connection names its own team.
-7. `503` `NO_SECRET_KEY` `No secret key: set FACTORYDECK_SECRET_KEY`, only when a key must be encrypted or decrypted, before Linear is called.
-8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`.
-9. The [check's refusals](#the-check), then `OTHER_WORKSPACE`.
+4. `409` `NAME_TAKEN` `Another connection is already named <name>.`, also when two saves race.
+5. `409` `DEFAULT_TEAM_IN_USE` `Projects use the connection's default team: <names>.` (`Projects use the connection's default Jira project: <names>.` for Jira) with `"projects": [{ "slug", "name" }]` sorted by name, (those projects only), for a team that differs from the stored one, once trimmed and upper-cased, while projects use the connection without a team of their own; nothing changes. A change of team is allowed when every project that uses the connection names its own team.
+6. `503` `NO_SECRET_KEY` `No secret key: set FACTORYDECK_SECRET_KEY`, only when a key must be encrypted or decrypted (a `POST`, a `PATCH` with `team` or `token`, or `email` for Jira), before the tracker is called.
+7. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`, when a `PATCH` without `token` finds a stored key that does not decrypt.
+8. The [check's refusals](#the-check) (or [Jira's](#jira-connections)), then `OTHER_WORKSPACE` for Linear.
 
 A connection removed while its check runs answers `404`, and nothing is stored.
 
 ## How a connection is stored
 
-The table `tracker_connection` holds `id`, `kind` (`linear` or `jira`), `name` (unique without letter case), `site`, `default_scope`, `email` (empty for Linear; the Jira account's e-mail later), `token_ciphertext`, `token_set_at`, `token_set_by`, `created_at` and `created_by`; the two accounts are emptied if that account is ever deleted. When a connection is created, its key was set at its creation, by its creator.
+The table `tracker_connection` holds `id`, `kind` (`linear` or `jira`), `name` (unique without letter case), `site`, `default_scope`, `email` (empty for Linear; the Jira account's email, in plain text), `token_ciphertext`, `token_set_at`, `token_set_by`, `created_at` and `created_by`; the two accounts are emptied if that account is ever deleted. When a connection is created, its key was set at its creation, by its creator.
 
 ## A project's issue tracker
 

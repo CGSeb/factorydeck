@@ -113,7 +113,6 @@ describe('trackerAdder', () => {
     [422, 'RATE_LIMITED', undefined],
     [503, 'TRACKER_UNREACHABLE', undefined],
     [503, 'NO_SECRET_KEY', undefined],
-    [400, 'UNSUPPORTED_KIND', undefined],
     [400, 'INVALID_FIELD', 'kind'],
     [422, 'OTHER_WORKSPACE', 'name'],
   ])('puts a %s %s above the buttons', async (status, error, field) => {

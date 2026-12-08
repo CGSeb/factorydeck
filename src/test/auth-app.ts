@@ -42,6 +42,7 @@ import { secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
 import { projectTrackerStore } from '../trackers/project-trackers.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { SessionSource } from '../server/session-routes.ts';
 import { type ScratchOptions, createTestDatabase } from './postgres.ts';
@@ -81,6 +82,7 @@ export interface AuthHarness {
   hostCli: RunHostCli;
   hostCliOptions: HostCliOptions;
   linear: LinearTransport;
+  jira: JiraTransport;
   databaseUp: () => boolean;
   app: (up?: boolean) => Server;
   addAccount: (
@@ -129,7 +131,10 @@ function pullRequestSources(
 
 function adminSource(
   db: Database,
-  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCli' | 'linear'>,
+  harness: Pick<
+    AuthHarness,
+    'clock' | 'secretKey' | 'hostCli' | 'linear' | 'jira'
+  >,
 ): AdminSource {
   return {
     projects: projectStore(db, () => harness.clock),
@@ -145,6 +150,7 @@ function adminSource(
       secretKey: secretKey(harness.secretKey),
       store: trackerConnectionStore(db, () => harness.clock),
       linear: (request) => harness.linear(request),
+      jira: (request) => harness.jira(request),
       projects: projectTrackerStore(db, () => harness.clock),
     },
   };
@@ -162,6 +168,7 @@ function accountSources(
     | 'hostCli'
     | 'hostCliOptions'
     | 'linear'
+    | 'jira'
   >,
 ): Pick<
   AppOptions,
@@ -223,6 +230,7 @@ export async function authHarness(
     hostCli: () => Promise.reject(new Error('Not used')),
     hostCliOptions: {},
     linear: () => Promise.reject(new Error('Not used')),
+    jira: () => Promise.reject(new Error('Not used')),
     databaseUp: () => true,
     close,
     app: (up = true) =>
