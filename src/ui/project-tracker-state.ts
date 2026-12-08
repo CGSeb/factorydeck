@@ -131,6 +131,7 @@ export function useProjectTracker(
   const { saves, response } = useTrackerResponse(id, sources, refreshSeconds);
   const [held, setHeld] = useHeld(response);
   const [switching, setSwitching] = useState<SwitchState>();
+  const inFlight = useRef(false);
   const [focusRequest, setFocusRequest] = useState(0);
   useEffect(() => {
     if (focusRequest > 0) heading.current?.focus();
@@ -154,14 +155,17 @@ export function useProjectTracker(
     heading,
     showSaved,
     openSwitch: () => {
-      setSwitching({ state: 'open' });
+      setSwitching({ state: inFlight.current ? 'switching' : 'open' });
     },
     closeSwitch: () => {
       setSwitching(undefined);
     },
     confirmSwitch: async () => {
+      if (inFlight.current) return;
+      inFlight.current = true;
       setSwitching({ state: 'switching' });
       const outcome = await sources.switchToGitHost(id);
+      inFlight.current = false;
       if (outcome.status === 'saved') {
         showSaved(outcome.tracker);
         setSwitching(undefined);

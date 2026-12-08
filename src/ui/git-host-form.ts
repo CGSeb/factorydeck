@@ -109,10 +109,13 @@ function useRemoval(
   onRemoved: () => void,
 ) {
   const [removal, setRemoval] = useState<TokenRemoval>();
+  const inFlight = useRef(false);
   async function confirmRemoval(): Promise<void> {
-    if (removal?.state === 'removing') return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setRemoval({ state: 'removing' });
     const outcome = await removeToken(latest.current.id);
+    inFlight.current = false;
     if (outcome.status === 'removed') {
       setRemoval(undefined);
       onSaved(withoutToken(latest.current));
@@ -131,7 +134,7 @@ function useRemoval(
   return {
     removal,
     openRemoval: () => {
-      setRemoval({ state: 'idle' });
+      setRemoval({ state: inFlight.current ? 'removing' : 'idle' });
     },
     closeRemoval: () => {
       setRemoval(undefined);

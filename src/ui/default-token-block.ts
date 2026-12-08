@@ -84,11 +84,14 @@ function useBlockRemoval(
   afterRemoval: () => void,
 ): BlockRemovalControl {
   const [removal, setRemoval] = useState<BlockRemoval>();
+  const inFlight = useRef(false);
   const { host } = block;
   async function confirm(): Promise<void> {
-    if (removal === undefined || removal.state === 'removing') return;
+    if (removal === undefined || inFlight.current) return;
+    inFlight.current = true;
     setRemoval({ state: 'removing', projects: removal.projects });
     const outcome = await removeDefaultToken(host);
+    inFlight.current = false;
     if (outcome.status === 'removed') {
       setRemoval(undefined);
       onRemoved(host);
@@ -104,7 +107,10 @@ function useBlockRemoval(
   return {
     removal,
     open: () => {
-      setRemoval({ state: 'idle', projects: block.entry?.projects ?? 0 });
+      setRemoval({
+        state: inFlight.current ? 'removing' : 'idle',
+        projects: block.entry?.projects ?? 0,
+      });
       void countProjects(host).then((projects) => {
         if (projects === undefined) return;
         setRemoval((current) => current && { ...current, projects });
