@@ -23,6 +23,7 @@ export function CheckField({
   checked,
   error,
   input,
+  disabled = false,
   onChange,
 }: {
   id: string;
@@ -30,6 +31,7 @@ export function CheckField({
   checked: boolean;
   error: string | undefined;
   input: Ref<HTMLInputElement>;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }): ReactElement {
   return (
@@ -40,6 +42,7 @@ export function CheckField({
           id={id}
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           {...described(id, error, false)}
           onChange={(event) => {
             onChange(event.currentTarget.checked);

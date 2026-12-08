@@ -199,6 +199,9 @@ export const Saving: Story = {
     await expect(canvas.getByLabelText('Own API key')).toHaveAttribute(
       'readonly',
     );
+    await expect(
+      canvas.getByLabelText("Remove the project's key"),
+    ).toBeDisabled();
     await expect(canvas.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     await expect(args.saveProjectTracker).toHaveBeenCalledWith(1, {
       connection: 2,

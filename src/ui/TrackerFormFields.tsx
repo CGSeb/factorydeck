@@ -179,6 +179,7 @@ export function KeyFields({
           checked={form.values.removeKey}
           error={undefined}
           input={null}
+          disabled={form.saving}
           onChange={(removeKey) => {
             form.change({ removeKey, token: '' });
           }}
