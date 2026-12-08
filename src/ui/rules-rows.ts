@@ -47,6 +47,16 @@ export function rulesOfRowsOf<Rule, F extends string>(
   return rows.map((row) => shape.ruleOf(row));
 }
 
+function sameRuleOf<Rule, F extends string>(
+  shape: RuleShape<Rule, F>,
+  row: Cells<F>,
+  rule: Rule | undefined,
+): boolean {
+  if (rule === undefined) return false;
+  const cells = shape.cellsOf(rule);
+  return shape.fields.every((field) => row[field] === cells[field]);
+}
+
 export function sameRulesOf<Rule, F extends string>(
   shape: RuleShape<Rule, F>,
   rows: readonly RuleRow<F>[],
@@ -54,13 +64,35 @@ export function sameRulesOf<Rule, F extends string>(
 ): boolean {
   return (
     rows.length === rules.length &&
-    rows.every((row, index) => {
-      const rule = rules[index];
-      if (rule === undefined) return false;
-      const cells = shape.cellsOf(rule);
-      return shape.fields.every((field) => row[field] === cells[field]);
-    })
+    rows.every((row, index) => sameRuleOf(shape, row, rules[index]))
   );
+}
+
+export function sameRuleListsOf<Rule, F extends string>(
+  shape: RuleShape<Rule, F>,
+  first: readonly Rule[],
+  second: readonly Rule[],
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((rule, index) =>
+      sameRuleOf(shape, shape.cellsOf(rule), second[index]),
+    )
+  );
+}
+
+export function rowsWithNewDefaults<Rule, F extends string>(
+  shape: RuleShape<Rule, F>,
+  rows: readonly RuleRow<F>[],
+  before: readonly Rule[],
+  after: readonly Rule[],
+): RuleRow<F>[] {
+  if (before.length !== after.length) return [...rows];
+  return rows.map((row) => {
+    const at = before.findIndex((rule) => sameRuleOf(shape, row, rule));
+    const next = after[at];
+    return next === undefined ? row : { ...shape.cellsOf(next), key: row.key };
+  });
 }
 
 export function movedRows<Row>(

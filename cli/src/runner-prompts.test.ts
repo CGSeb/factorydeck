@@ -12,23 +12,40 @@ const CONTINUE =
 const URL = 'https://git.example.test/acme/widgets/issues/12#issuecomment-7';
 
 const TASKS: [string, Task, string][] = [
-  ['build', { kind: 'build', issue: 12, bug: false }, NOBODY],
-  ['fix', { kind: 'fix', issue: 12, bug: true }, NOBODY],
+  [
+    'build',
+    { kind: 'build', reference: '12', tracker: null, bug: false },
+    NOBODY,
+  ],
+  ['fix', { kind: 'fix', reference: '12', tracker: null, bug: true }, NOBODY],
   [
     'answer, a feature',
-    { kind: 'answer', issue: 12, bug: false, commentUrl: URL },
+    {
+      kind: 'answer',
+      reference: '12',
+      tracker: null,
+      bug: false,
+      commentUrl: URL,
+    },
     NOBODY_A_SKILL,
   ],
   [
     'answer, a bug',
-    { kind: 'answer', issue: 12, bug: true, commentUrl: URL },
+    {
+      kind: 'answer',
+      reference: '12',
+      tracker: null,
+      bug: true,
+      commentUrl: URL,
+    },
     NOBODY_A_SKILL,
   ],
   [
     'changes, a feature',
     {
       kind: 'changes',
-      issue: 12,
+      reference: '12',
+      tracker: null,
       bug: false,
       commentUrl: URL,
       pullRequest: 34,
@@ -37,7 +54,14 @@ const TASKS: [string, Task, string][] = [
   ],
   [
     'changes, a bug',
-    { kind: 'changes', issue: 12, bug: true, commentUrl: URL, pullRequest: 34 },
+    {
+      kind: 'changes',
+      reference: '12',
+      tracker: null,
+      bug: true,
+      commentUrl: URL,
+      pullRequest: 34,
+    },
     NOBODY,
   ],
 ];

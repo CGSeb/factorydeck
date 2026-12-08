@@ -133,6 +133,7 @@ describe('deploy/runner/.env.example', () => {
           'GIT_USER_EMAIL',
         ],
       ],
+      ['Issue tracker', ['LINEAR_API_KEY']],
       [
         'Agents',
         ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'],

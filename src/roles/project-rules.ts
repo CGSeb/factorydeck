@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { project, projectRule } from '../db/schema.ts';
+import { project, projectRule, trackerConnection } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import {
   type RoleRule,
@@ -18,6 +18,7 @@ import {
   DEFAULT_WORK_ITEM_RULES,
   type StoredWorkItemRule,
   compiledWorkItemRule,
+  defaultWorkItemRules,
 } from './default-work-items.ts';
 
 export const ROLE_KIND = 'role';
@@ -26,6 +27,7 @@ export const WORK_ITEM_KIND = 'work_item';
 export interface RuleStore<T> {
   rules: (projectId: number) => Promise<T[] | undefined>;
   replace: (projectId: number, rules: readonly T[]) => Promise<T[] | undefined>;
+  defaults?: (projectId: number) => Promise<T[]>;
 }
 
 export type RoleRuleStore = RuleStore<StoredRoleRule>;
@@ -162,8 +164,42 @@ export function roleRuleStore(db: Database): RoleRuleStore {
   return ruleStore(db, ROLE_RULES);
 }
 
+export async function rulesWithDefaults<T>(
+  store: RuleStore<T>,
+  projectId: number,
+): Promise<{ rules: T[]; defaults?: T[] } | undefined> {
+  const rules = await store.rules(projectId);
+  if (rules === undefined) return undefined;
+  const defaults = await store.defaults?.(projectId);
+  return { rules, ...(defaults === undefined ? {} : { defaults }) };
+}
+
+async function effectiveTeam(
+  db: Database,
+  projectId: number,
+): Promise<string | null> {
+  const [found] = await db
+    .select({
+      team: project.trackerTeam,
+      defaultScope: trackerConnection.defaultScope,
+    })
+    .from(project)
+    .leftJoin(
+      trackerConnection,
+      eq(trackerConnection.id, project.trackerConnectionId),
+    )
+    .where(eq(project.id, projectId))
+    .limit(1);
+  if (found?.defaultScope === null || found === undefined) return null;
+  return found.team ?? found.defaultScope;
+}
+
 export function workItemRuleStore(db: Database): WorkItemRuleStore {
-  return ruleStore(db, WORK_ITEM_RULES);
+  return {
+    ...ruleStore(db, WORK_ITEM_RULES),
+    defaults: async (projectId) =>
+      defaultWorkItemRules(await effectiveTeam(db, projectId)),
+  };
 }
 
 export interface ProjectRules {

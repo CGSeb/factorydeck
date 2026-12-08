@@ -4,7 +4,7 @@ import { PROJECTS_URL } from './projects-api.ts';
 const MISSING_RETRY_SECONDS = 10;
 
 export type RulesView<Rule> =
-  | { status: 'ok'; refreshSeconds: number; rules: Rule[] }
+  | { status: 'ok'; refreshSeconds: number; rules: Rule[]; defaults?: Rule[] }
   | { status: 'unreachable'; refreshSeconds: number }
   | { status: 'missing'; refreshSeconds: number };
 
@@ -45,8 +45,9 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 function rulesOf<Rule>(
   endpoint: RulesEndpoint<Rule, string>,
   body: unknown,
+  field = 'rules',
 ): Rule[] | undefined {
-  const rules = isRecord(body) ? body['rules'] : undefined;
+  const rules = isRecord(body) ? body[field] : undefined;
   if (!Array.isArray(rules)) return undefined;
   const read: Rule[] = [];
   for (const value of rules) {
@@ -97,7 +98,13 @@ export function rulesLoader<Rule>(
       }
       const rules = rulesOf(endpoint, body);
       if (body['status'] !== 'ok' || rules === undefined) return undefined;
-      return { status: 'ok', refreshSeconds, rules };
+      const defaults = rulesOf(endpoint, body, 'defaults');
+      return {
+        status: 'ok',
+        refreshSeconds,
+        rules,
+        ...(defaults === undefined ? {} : { defaults }),
+      };
     } catch {
       return undefined;
     }

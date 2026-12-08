@@ -39,6 +39,19 @@ describe('workItemRulesLoader', () => {
     expect(workItemRulesUrl(7)).toBe(seen.url);
   });
 
+  it('reads the defaults of the project, and ignores malformed ones', async () => {
+    const defaults = [{ from: 'title', pattern: 'ENG-(\\d+)' }];
+    const body = { status: 'ok', refreshSeconds: 30, rules, defaults };
+    await expect(workItemRulesLoader(answering(200, body))(7)).resolves.toEqual(
+      body,
+    );
+    await expect(
+      workItemRulesLoader(
+        answering(200, { ...body, defaults: [{ from: 'commit' }] }),
+      )(7),
+    ).resolves.toEqual({ status: 'ok', refreshSeconds: 30, rules });
+  });
+
   it('keeps only from and pattern of each rule', async () => {
     const body = {
       status: 'ok',

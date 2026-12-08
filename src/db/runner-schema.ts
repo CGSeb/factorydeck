@@ -71,6 +71,10 @@ export const runner = pgTable(
     version: text().notNull(),
     agents: text().array().notNull(),
     labels: text().array().notNull(),
+    trackers: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     slots: integer().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),

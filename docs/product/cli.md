@@ -295,7 +295,7 @@ Starts a [runner](runners.md) on this machine: it tells the instance at `<url>` 
 
 **Agents.** Without `--agent`, at start, it looks for `claude` and `codex` on its `PATH` the way the shell does: empty entries are ignored, a relative entry is read from the current folder, and only a regular file with the execute bit counts (a folder, a broken link or a file that cannot be executed counts as not found, and the search goes on). Found, the runner reports the agent `claude-code` for `claude` and `codex` for `codex`, in that order (`Agents: claude-code, codex`). It reports no other agent: only those the CLI has an adapter for. The agents are looked for once: installing one needs a restart of the runner. With no agent (none found, or `--agent none`) it still connects, with `Agents: none`, and takes no job.
 
-**Start.** Once the usage errors and the credentials are checked, it prints the warning above on stderr, then sends its first [heartbeat](runners.md#the-heartbeat) at once, with a random `instance` id made at start (24 characters, base64url), the CLI version, the agents, the labels and the slots. Its heartbeats carry `"start": true` until the first one that answers `200`, retries included; the later ones carry no `start`. After the first `200` it prints on stdout:
+**Start.** Once the usage errors and the credentials are checked, it prints the warning above on stderr, then sends its first [heartbeat](runners.md#the-heartbeat) at once, with a random `instance` id made at start (24 characters, base64url), the CLI version, the agents, the labels, the trackers (`["linear"]` when `LINEAR_API_KEY` is set and not empty once trimmed, else `[]`) and the slots. Its heartbeats carry `"start": true` until the first one that answers `200`, retries included; the later ones carry no `start`. After the first `200` it prints on stdout:
 
 ```
 Runner ada-laptop connected to https://deck.example.test
@@ -303,7 +303,7 @@ Agents: claude-code · Slots: 1 · Labels: arm64, gpu
 Waiting for jobs.
 ```
 
-`ada-laptop` is the machine of the login in `credentials.json`, or the runner name with a runner token. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. A `200` whose body cannot be read still counts as connected.
+`ada-laptop` is the machine of the login in `credentials.json`, or the runner name with a runner token. The second line reads `Agents: none` when it found no agent, and has no `· Labels: …` without labels; several agents or labels are separated by `, `. With `LINEAR_API_KEY` set, it ends with `· Trackers: linear` after the labels (`Agents: claude-code · Slots: 1 · Trackers: linear`), and has nothing of it without the key. A `200` whose body cannot be read still counts as connected.
 
 **Next heartbeats.** Each next heartbeat goes `heartbeatSeconds` of the last answer after that answer arrived (an integer from 5 to 300; anything else counts as 30). It never sends one while another waits for its answer, and gives each request 15 seconds. Each heartbeat lists in `runs` the runs it is executing or whose completion it has not yet seen accepted; it stops the runs the answer lists in `cancel` and `drop`.
 
@@ -319,9 +319,9 @@ Waiting for jobs.
 | no answer, a network error, a `408`, a `429` or a `5xx`        | skips that claim, under the single `Could not reach <origin>, retrying.` of the outage                      |
 | any other answer                                               | skips that claim, prints `Unexpected answer from <origin> (HTTP <status>).` on stderr once per runner start |
 
-A body is not a job when `run` is missing, its `id`, `jobId` or `attempt` is not a positive whole number, its `project` has no `slug` or `remote`, its `issue` is not a number, its `agent` is empty, or its `kind` is there and not a string. The other checks of a job (its [kind and what it acts on](runners.md#kinds-of-jobs)) complete its run `failed` instead.
+A body is not a job when `run` is missing, its `id`, `jobId` or `attempt` is not a positive whole number, its `project` has no `slug` or `remote`, its `agent` is empty, or its `kind` is there and not a string. The other checks of a job (its [kind and what it acts on](runners.md#kinds-of-jobs)) complete its run `failed` instead.
 
-**Jobs.** For each job it prints on stdout `#<n> <slug> (<kind>): started`, then `#<n> <slug> (<kind>): succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `<n>` is the issue, `<slug>` the project and `<kind>` the job's kind (`build` for a claim without `kind`; an unknown kind shown as in [its failure](runners.md#kinds-of-jobs)).
+**Jobs.** For each job it prints on stdout `#<n> <slug> (<kind>): started`, then `#<n> <slug> (<kind>): succeeded`, `failed: <failure>`, `cancelled` or `idle`, where `#<n>` is the job's reference as shown on screen (`#12`, or `ENG-123` for a key: `ENG-123 acme (build): started`), `<slug>` the project and `<kind>` the job's kind (`build` for a claim without `kind`; an unknown kind shown as in [its failure](runners.md#kinds-of-jobs)).
 
 A job whose project has a [test stack](runners.md#how-a-runner-runs-a-job) prints `#<n> <slug> (<kind>): could not remove the test stack: <reason>` on stderr when the stack's `down` fails. Before its first claim, a runner started without `DOCKER_HOST` removes the `fd-run-<n>` Compose projects an earlier runner left on its Docker daemon, and prints `fd-run-<n>: could not remove the test stack: <reason>` on stderr for each one whose `down` fails or does not end within 2 minutes (`<reason>` is then `down did not end within 2 min`).
 

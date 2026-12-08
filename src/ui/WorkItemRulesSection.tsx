@@ -17,6 +17,7 @@ export interface WorkItemRulesSectionProps {
   loadWorkItemRules: LoadWorkItemRules;
   saveWorkItemRules: SaveWorkItemRules;
   onChanged?: ((changed: boolean) => void) | undefined;
+  reload?: number | undefined;
 }
 
 const COLUMNS: readonly RuleColumn<WorkItemRuleField>[] = [
@@ -29,6 +30,7 @@ export function WorkItemRulesSection({
   loadWorkItemRules,
   saveWorkItemRules,
   onChanged,
+  reload,
 }: WorkItemRulesSectionProps): ReactElement {
   return (
     <RulesSection
@@ -40,6 +42,7 @@ export function WorkItemRulesSection({
       loadRules={loadWorkItemRules}
       saveRules={saveWorkItemRules}
       onChanged={onChanged}
+      reload={reload}
     />
   );
 }

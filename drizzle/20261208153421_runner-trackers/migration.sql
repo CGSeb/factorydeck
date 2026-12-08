@@ -1,0 +1,1 @@
+ALTER TABLE "runner" ADD COLUMN "trackers" text[] DEFAULT '{}'::text[] NOT NULL;

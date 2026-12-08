@@ -166,9 +166,10 @@ describe('the runner start script', () => {
       ...ENV,
       GH_TOKEN: 'ghp_example_value',
       ANTHROPIC_API_KEY: 'sk-ant-example-value',
+      LINEAR_API_KEY: 'lin_api_example_value',
     });
     expect(run.stdout + run.stderr).not.toMatch(
-      /ghp_example_value|sk-ant-example-value|fdr_example-token/,
+      /ghp_example_value|sk-ant-example-value|fdr_example-token|lin_api_example_value/,
     );
   });
 });

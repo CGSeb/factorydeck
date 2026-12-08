@@ -1,8 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { project, projectRule } from '../db/schema.ts';
+import { project, projectRule, trackerConnection } from '../db/schema.ts';
 import { DEFAULT_ROLE_RULES } from '../roles/default-roles.ts';
-import { DEFAULT_WORK_ITEM_RULES } from '../roles/default-work-items.ts';
+import {
+  DEFAULT_WORK_ITEM_RULES,
+  defaultWorkItemRules,
+} from '../roles/default-work-items.ts';
 import {
   type AuthHarness,
   authHarness,
@@ -43,6 +46,7 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       status: 'ok',
       refreshSeconds: 10,
       rules: DEFAULT_WORK_ITEM_RULES,
+      defaults: DEFAULT_WORK_ITEM_RULES,
     });
     const rows = await h.db
       .select({ kind: projectRule.kind, source: projectRule.source })
@@ -55,6 +59,40 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
         source: from,
       })),
     );
+  });
+
+  it('answers the defaults of the effective team of a Linear project', async () => {
+    const cookie = await manager();
+    const id = await added(cookie);
+    const [connection] = await h.db
+      .insert(trackerConnection)
+      .values({
+        kind: 'linear',
+        name: 'Example Linear',
+        site: 'example',
+        defaultScope: 'ENG',
+        tokenCiphertext: 'v1:unused',
+        tokenSetAt: new Date(),
+        createdAt: new Date(),
+      })
+      .returning({ id: trackerConnection.id });
+    await h.db
+      .update(project)
+      .set({ trackerConnectionId: connection?.id ?? null })
+      .where(eq(project.id, id));
+    const engAnswer = await get(h.app(), path(id), cookie);
+    expect(await engAnswer.json()).toMatchObject({
+      rules: DEFAULT_WORK_ITEM_RULES,
+      defaults: defaultWorkItemRules('ENG'),
+    });
+    await h.db
+      .update(project)
+      .set({ trackerTeam: 'OPS' })
+      .where(eq(project.id, id));
+    const opsAnswer = await get(h.app(), path(id), cookie);
+    expect(await opsAnswer.json()).toMatchObject({
+      defaults: defaultWorkItemRules('OPS'),
+    });
   });
 
   it('answers an empty list for a project with no work item row', async () => {

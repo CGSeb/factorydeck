@@ -19,6 +19,7 @@ export const JOB_VARIABLES = [
   'CLAUDE_CODE_OAUTH_TOKEN',
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
+  'LINEAR_API_KEY',
   'PLAYWRIGHT_WS_ENDPOINT',
   'own_session',
   'runner_only',

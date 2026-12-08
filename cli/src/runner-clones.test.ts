@@ -61,46 +61,46 @@ describe('the clones of a project on one runner', () => {
     const pool = new ClonePool(3);
     const numbers = [];
     for (const issue of [1, 2, 3]) {
-      numbers.push((await pool.take(where(), issue, issue))?.number);
+      numbers.push((await pool.take(where(), String(issue), issue))?.number);
     }
     expect(numbers).toEqual([1, 2, 3]);
-    expect(await pool.take(where(), 4, 4)).toBeUndefined();
+    expect(await pool.take(where(), '4', 4)).toBeUndefined();
   });
 
   it('takes the free clone of an earlier run of the same issue, the most recent first', async () => {
     const pool = new ClonePool(3);
-    const a = await pool.take(where(), 7, 10);
-    const b = await pool.take(where(), 7, 20);
-    const c = await pool.take(where(), 8, 30);
+    const a = await pool.take(where(), '7', 10);
+    const b = await pool.take(where(), '7', 20);
+    const c = await pool.take(where(), '8', 30);
     expect([a?.number, b?.number, c?.number]).toEqual([1, 2, 3]);
     for (const clone of [a, b, c]) {
       if (clone !== undefined) pool.release('widgets', clone);
     }
-    expect((await pool.take(where(), 7, 40))?.number).toBe(2);
-    expect((await pool.take(where(), 7, 50))?.number).toBe(1);
-    expect((await pool.take(where(), 7, 60))?.number).toBe(3);
+    expect((await pool.take(where(), '7', 40))?.number).toBe(2);
+    expect((await pool.take(where(), '7', 50))?.number).toBe(1);
+    expect((await pool.take(where(), '7', 60))?.number).toBe(3);
   });
 
   it('starts from the lowest free clone when the earlier clone is busy with another issue', async () => {
     const pool = new ClonePool(2);
-    const first = await pool.take(where(), 7, 10);
+    const first = await pool.take(where(), '7', 10);
     expect(first?.number).toBe(1);
     if (first !== undefined) pool.release('widgets', first);
-    expect((await pool.take(where(), 9, 20))?.number).toBe(1);
-    expect((await pool.take(where(), 7, 30))?.number).toBe(2);
+    expect((await pool.take(where(), '9', 20))?.number).toBe(1);
+    expect((await pool.take(where(), '7', 30))?.number).toBe(2);
   });
 
   it('remembers across a restart, and ignores a clone above its slots', async () => {
     const before = new ClonePool(3);
-    await before.take(where(), 1, 1);
-    await before.take(where(), 2, 2);
-    await before.take(where(), 7, 3);
+    await before.take(where(), '1', 1);
+    await before.take(where(), '2', 2);
+    await before.take(where(), '7', 3);
     const after = new ClonePool(3);
-    expect((await after.take(where(), 7, 4))?.number).toBe(3);
+    expect((await after.take(where(), '7', 4))?.number).toBe(3);
     const fewer = new ClonePool(2);
-    expect((await fewer.take(where(), 7, 5))?.number).toBe(1);
+    expect((await fewer.take(where(), '7', 5))?.number).toBe(1);
     const single = new ClonePool(1);
-    expect((await single.take(where(), 7, 6))?.number).toBe(1);
+    expect((await single.take(where(), '7', 6))?.number).toBe(1);
   });
 
   it('counts an unreadable or invalid memory as empty and rewrites it', async () => {
@@ -108,7 +108,7 @@ describe('the clones of a project on one runner', () => {
     for (const content of ['', '{', '[]', '{"issues":{"1":[{"clone":"x"}]}}']) {
       await writeFile(path.join(project(), MEMORY_FILE), content);
       const pool = new ClonePool(2);
-      expect((await pool.take(where(), 1, 5))?.number).toBe(1);
+      expect((await pool.take(where(), '1', 5))?.number).toBe(1);
       expect(
         JSON.parse(await readFile(path.join(project(), MEMORY_FILE), 'utf8')),
       ).toEqual({ issues: { '1': [{ clone: 1, at: 5 }] } });
@@ -119,14 +119,14 @@ describe('the clones of a project on one runner', () => {
     await mkdir(project(), { recursive: true });
     await mkdir(path.join(project(), MEMORY_FILE));
     const pool = new ClonePool(2);
-    expect((await pool.take(where(), 1, 5))?.number).toBe(1);
+    expect((await pool.take(where(), '1', 5))?.number).toBe(1);
     expect(await readdir(project())).toEqual([MEMORY_FILE]);
   });
 
   it('keeps only the most recently recorded issues', async () => {
     const pool = new ClonePool(1);
     for (let issue = 1; issue <= REMEMBERED_ISSUES + 5; issue += 1) {
-      const clone = await pool.take(where(), issue, issue);
+      const clone = await pool.take(where(), String(issue), issue);
       if (clone !== undefined) pool.release('widgets', clone);
     }
     const memory = JSON.parse(

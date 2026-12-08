@@ -79,7 +79,12 @@ A sub-agent with no match takes the work item of its main thread at the time of 
 | `description` | `#(\d+)`                                                                                                         |
 | `title`       | `#(\d+)`                                                                                                         |
 
-The default marker reads a number after `#` (`Work item: #12`) or a key without it (`Work item: ENG-123 (builder)`; `Work item: UTF-8` too, a marker line being explicit), and nothing else (`Work item: 12`, `Work item: #ENG-1`, `Work item: eng-12`). The default `description` and `title` rules read only `#<n>`: a key in a title or an agent description gives no work item, unless a manager adds a rule such as `(ENG-\d+)`. A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
+The default marker reads a number after `#` (`Work item: #12`) or a key without it (`Work item: ENG-123 (builder)`; `Work item: UTF-8` too, a marker line being explicit), and nothing else (`Work item: 12`, `Work item: #ENG-1`, `Work item: eng-12`). On a project whose tracker is the git host, the default `description` and `title` rules read only `#<n>`: a key in a title or an agent description gives no work item, unless a manager adds a rule such as `(ENG-\d+)`.
+
+**Defaults of a Linear project.** For a project with a [tracker connection](trackers.md) whose effective team is `<TEAM>` (the project's own team, else the connection's default team), the default `description` and `title` rules are `(?:#(?=\d)|\b(?=<TEAM>-))(\d+|<TEAM>-[1-9][0-9]{0,8}(?![0-9]))`, `<TEAM>` coming from the project's tracker settings. For `ENG`, a sub-agent described `Worker for ENG-123` and a session titled `ENG-123 export` both give the work item `ENG-123`; `#12` still gives `12`; `OPS-4`, `eng-123` (captured, not a reference) and `ENG-0` give none. The `marker` rule is the same for every project.
+
+- When a project's effective team changes through `PUT /api/admin/projects/<id>/tracker` (from the git host to a connection, between teams, or back to the git host), each of its `description` or `title` rules whose pattern is exactly the default for the old team (`#(\d+)` for the git host) becomes the default for the new team, in the same transaction; any other rule is kept as it is. A change of connection that keeps the same team changes no rule.
+- The database migration of this version did the same for each project that already had a tracker connection: its `description` and `title` rules that were exactly `#(\d+)` became the default of its team. A branch rule such as `^[a-z]+/(\d+)-` (for `feat/52-export`) fits teams that name branches after issues.
 
 The pages and the answers that feed them (features, bugs, overview, jobs, stats, frictions) count a thread whose work item is a key reference for that issue, never in `No work item`, and show the key as it is (`ENG-123`, see [Issue references](navigation.md#issue-references)). The [session](sessions.md#api) and [friction](frictions.md#api) answers carry it as `workItemReference`, with `workItem` `null`. A key reference whose issue was not collected has the issue status `not-collected`, even on a project whose git host collection ran: the collection never reads keys.
 
@@ -91,7 +96,7 @@ Each project holds its own ordered list of work item rules, in the table `projec
 - The rules are read from the database at each request, for the project each session belongs to ([data](data.md)): a saved change applies at once to every page and to every stored thread, without re-ingesting. When two managers save at once, the last save wins.
 - Patterns are stored exactly as typed, without slashes or flags.
 
-`GET /api/admin/projects/<id>/rules/work_item` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "rules": [{ "from", "pattern" }] }` in order; `503` with `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable.
+`GET /api/admin/projects/<id>/rules/work_item` answers `200` with `{ "status": "ok", "refreshSeconds": <n>, "rules": [{ "from", "pattern" }], "defaults": [{ "from", "pattern" }] }`, both in order, `defaults` being the default rules for the project's current tracker (above); `503` with `{ "status": "unreachable", "refreshSeconds": <n> }` while the database is unreachable.
 
 `PUT /api/admin/projects/<id>/rules/work_item` with `{ "rules": [{ "from", "pattern" }] }` replaces the project's work item rules and answers `200` with `{ "rules": [...] }` in the same shape. Other fields of a rule are ignored. Lengths count UTF-16 code units.
 
@@ -109,10 +114,11 @@ A manager edits a project's work item rules in the `Work item rules` section of 
 
 - **Rows**: one row per rule, in order, with `From` (a select of `marker`, `description`, `branch` and `title`, in that order) and `Pattern` (in a monospace font), then `Move up` (↑), `Move down` (↓) and `Delete`. Assistive technology reads `From of rule 2` and `Pattern of rule 2`.
 - **No rule**: `No work item rule: threads have no work item.` in place of the rows.
-- `Add rule` appends a rule from `description` with an empty pattern and focuses its `From`; `Reset to defaults` fills the section with the [default work item rules](#work-items), without confirmation.
+- `Add rule` appends a rule from `description` with an empty pattern and focuses its `From`; `Reset to defaults` fills the section with the [default work item rules](#work-items) of the project's current tracker, the `defaults` of the last answer, without confirmation.
 - **Save rules** sends the whole list, every pattern as typed (an empty pattern is sent empty, and refused with `Pattern is required`).
 - **Refusals**: a `400` shows its message under the `From` or `Pattern` of the rule at its `rule` index, and the focus moves there; a `400` on `rules` shows under the section.
 - **Leaving with unsaved changes** asks `Leave without saving the rules?`, `Your changes to the work item rules are lost.`; the page asks once whichever rules sections have unsaved changes. Saving one rules section leaves the other's edits alone, and the refresh keeps a section with unsaved changes as it is.
+- **After `Use the git host`** in the [Issue tracker section](projects.md#the-issue-tracker-section) of the same page, the section loads its rules and defaults again at once. In unsaved changes, a row that is exactly a default of the old tracker becomes the same default of the new tracker, as the saved rules do; every other row stays as typed.
 
 ### Work item marker
 

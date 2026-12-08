@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fa88d529-3cb0-425e-9988-40a2ba023c0c",
+  "prevIds": [
+    "ed01c575-8870-4fe4-b9de-9343f9c30c0e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "runner",
+        "trackers"
+      ],
+      "writes": [
+        "s|col|public.runner.trackers",
+        "n|col|public.runner.trackers",
+        "e|col|public.runner.trackers"
+      ],
+      "reads": [
+        "n|tbl|public.runner",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runner",
+        "name": "trackers",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

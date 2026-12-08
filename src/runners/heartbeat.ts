@@ -3,6 +3,9 @@ import { agentName } from './agent-name.ts';
 export const HEARTBEAT_SECONDS = 30;
 const INSTANCE = /^[A-Za-z0-9_-]{16,64}$/;
 const LABEL = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+const TRACKER = /^[a-z]{1,20}$/;
+export const TRACKERS_ERROR = 'Trackers must be a list of tracker names';
+const MAX_TRACKERS = 10;
 export const LABELS_ERROR =
   'Labels must be at most 20 names of letters, digits, ., _ or -';
 const MAX_VERSION = 40;
@@ -20,6 +23,7 @@ export interface Heartbeat {
   version: string;
   agents: string[];
   labels: string[];
+  trackers: string[];
   slots: number;
   runs: number[];
 }
@@ -53,6 +57,12 @@ export function labelName(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const label = value.trim().toLowerCase();
   return LABEL.test(label) ? label : undefined;
+}
+
+function trackerName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const tracker = value.trim().toLowerCase();
+  return TRACKER.test(tracker) ? tracker : undefined;
 }
 
 function versionOf(value: unknown): string | undefined {
@@ -113,7 +123,14 @@ function capacityOf(
 export function checkHeartbeat(
   body: Record<string, unknown>,
 ): CheckedHeartbeat {
-  const { instance, start = false, version, agents, labels = [] } = body;
+  const {
+    instance,
+    start = false,
+    version,
+    agents,
+    labels = [],
+    trackers = [],
+  } = body;
   if (!isInstance(instance)) return refused('instance', INSTANCE_ERROR);
   if (typeof start !== 'boolean') {
     return refused('start', 'Start must be true or false');
@@ -130,6 +147,10 @@ export function checkHeartbeat(
   if (labelNames === undefined) {
     return refused('labels', LABELS_ERROR);
   }
+  const trackerNames = names(trackers, MAX_TRACKERS, trackerName);
+  if (trackerNames === undefined) {
+    return refused('trackers', TRACKERS_ERROR);
+  }
   const capacity = capacityOf(body);
   if ('field' in capacity) return { ok: false, ...capacity };
   const { runs, slots } = capacity;
@@ -141,6 +162,7 @@ export function checkHeartbeat(
       version: trimmedVersion,
       agents: agentNames,
       labels: labelNames.toSorted(),
+      trackers: trackerNames.toSorted(),
       slots,
       runs,
     },

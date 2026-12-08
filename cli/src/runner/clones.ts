@@ -53,16 +53,16 @@ function latest(runs: Memory['issues'][string]): number {
 
 function recorded(
   memory: Memory,
-  issue: number,
+  reference: string,
   number: number,
   at: number,
 ): Memory {
-  const runs = (memory.issues[String(issue)] ?? []).filter(
+  const runs = (memory.issues[reference] ?? []).filter(
     (run) => run.clone !== number,
   );
   const issues = {
     ...memory.issues,
-    [String(issue)]: [...runs, { clone: number, at }],
+    [reference]: [...runs, { clone: number, at }],
   };
   const kept = Object.entries(issues)
     .filter(([, list]) => list.length > 0)
@@ -93,10 +93,10 @@ export class ClonePool {
 
   take(
     where: CloneWhere,
-    issue: number,
+    reference: string,
     now: number,
   ): Promise<Clone | undefined> {
-    const result = this.#turn.then(() => this.#choose(where, issue, now));
+    const result = this.#turn.then(() => this.#choose(where, reference, now));
     this.#turn = result.catch(() => undefined);
     return result;
   }
@@ -107,7 +107,7 @@ export class ClonePool {
 
   async #choose(
     where: CloneWhere,
-    issue: number,
+    reference: string,
     now: number,
   ): Promise<Clone | undefined> {
     const busy = this.#busy.get(where.slug) ?? new Set<number>();
@@ -119,7 +119,7 @@ export class ClonePool {
     const memory = await readMemory(file);
     const free = (number: number): boolean =>
       number >= 1 && number <= this.#slots && !busy.has(number);
-    const earlier = (memory.issues[String(issue)] ?? [])
+    const earlier = (memory.issues[reference] ?? [])
       .filter((run) => free(run.clone))
       .sort((a, b) => b.at - a.at || a.clone - b.clone)[0]?.clone;
     let number = earlier;
@@ -128,7 +128,7 @@ export class ClonePool {
     }
     if (number === undefined) return undefined;
     busy.add(number);
-    await writeMemory(file, recorded(memory, issue, number, now));
+    await writeMemory(file, recorded(memory, reference, number, now));
     return { number, workspace: cloneWorkspace(where, number) };
   }
 }

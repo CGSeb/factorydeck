@@ -46,6 +46,10 @@ function failureOf(runner: Runner, status: number, body: unknown): string {
   return `Unexpected answer from ${origin} (HTTP ${String(status)}).`;
 }
 
+export function trackersOf(env: Record<string, string | undefined>): string[] {
+  return (env['LINEAR_API_KEY'] ?? '').trim() === '' ? [] : ['linear'];
+}
+
 function connectedLines(runner: Runner): string[] {
   const { agents, options } = runner;
   const agentList = agents.length === 0 ? 'none' : agents.join(', ');
@@ -53,9 +57,11 @@ function connectedLines(runner: Runner): string[] {
     options.labels.length === 0
       ? ''
       : ` · Labels: ${options.labels.join(', ')}`;
+  const found = trackersOf(runner.context.env);
+  const trackers = found.length === 0 ? '' : ` · Trackers: ${found.join(', ')}`;
   return [
     `Runner ${runner.login.machine} connected to ${runner.origin}`,
-    `Agents: ${agentList} · Slots: ${String(options.slots)}${labels}`,
+    `Agents: ${agentList} · Slots: ${String(options.slots)}${labels}${trackers}`,
     'Waiting for jobs.',
   ];
 }
@@ -74,6 +80,7 @@ function heartbeat(runner: Runner): Promise<Answer> {
       version: CLI_VERSION,
       agents: runner.agents,
       labels: options.labels,
+      trackers: trackersOf(context.env),
       slots: options.slots,
       runs: [...runner.jobs.keys()],
     },

@@ -18,6 +18,7 @@ import {
   jobRun,
   project,
   runner,
+  trackerConnection,
 } from '../db/schema.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
@@ -40,6 +41,12 @@ export interface Claim {
 export type CheckedClaim =
   { ok: true; claim: Claim } | { ok: false; error: string; field: keyof Claim };
 
+export interface ClaimedTracker {
+  kind: string;
+  site: string;
+  team: string;
+}
+
 export interface ClaimedRun {
   id: number;
   jobId: number;
@@ -54,6 +61,7 @@ export interface ClaimedRun {
   issueKind: IssueKind | null;
   model: string | null;
   effort: string | null;
+  tracker: ClaimedTracker | null;
 }
 
 export type ClaimResult =
@@ -88,6 +96,7 @@ export function checkClaim(body: Record<string, unknown>): CheckedClaim {
 interface Taker {
   agents: string[];
   labels: string[];
+  trackers: string[];
   projects: Projects;
 }
 
@@ -108,11 +117,16 @@ async function takerOf(
   return { ...stored, projects: selection.get(stored.id)?.allowed ?? 'all' };
 }
 
+function trackerFilter(trackers: string[]): SQL {
+  return sql`(${project.trackerConnectionId} is null or exists (select 1 from ${trackerConnection} where ${trackerConnection.id} = ${project.trackerConnectionId} and ${trackerConnection.kind} = any(${new Param(trackers)}::text[])))`;
+}
+
 function takerFilter(taker: Taker, exclude: string[]): SQL | undefined {
   return and(
     eq(job.state, 'queued'),
     inArray(job.agent, taker.agents),
     sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
+    trackerFilter(taker.trackers),
     exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
     projectsFilter(taker.projects),
   );
@@ -167,6 +181,11 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
       remote: project.remote,
       labels: gitHostIssue.labels,
       bugLabel: gitHostProject.bugLabel,
+      trackerKind: trackerConnection.kind,
+      trackerSite: trackerConnection.site,
+      trackerTeam: sql<
+        string | null
+      >`coalesce(${project.trackerTeam}, ${trackerConnection.defaultScope})`,
     })
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
@@ -178,6 +197,10 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
       ),
     )
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+    .leftJoin(
+      trackerConnection,
+      eq(trackerConnection.id, project.trackerConnectionId),
+    )
     .where(
       and(
         takerFilter(taker, exclude),
@@ -195,6 +218,14 @@ type FoundJob = NonNullable<Awaited<ReturnType<typeof nextJob>>>;
 function numberField(reference: string): { issue?: number } {
   const number = numberOf(reference);
   return number === null ? {} : { issue: number };
+}
+
+function trackerOf(found: FoundJob): ClaimedTracker | null {
+  const { trackerKind, trackerSite, trackerTeam } = found;
+  if (trackerKind === null || trackerSite === null || trackerTeam === null) {
+    return null;
+  }
+  return { kind: trackerKind, site: trackerSite, team: trackerTeam };
 }
 
 function claimedRun(
@@ -218,6 +249,7 @@ function claimedRun(
         : kindOf({ labels: found.labels }, found.bugLabel),
     model: found.model,
     effort: found.effort,
+    tracker: trackerOf(found),
   };
 }
 
@@ -234,6 +266,7 @@ export async function claimJob(
       instance: runner.instance,
       agents: runner.agents,
       labels: runner.labels,
+      trackers: runner.trackers,
       slots: runner.slots,
       tokenId: runner.tokenId,
       ownProjects: runner.ownProjects,

@@ -7,7 +7,9 @@ export interface ClaimedRun {
   jobId: number;
   attempt: number;
   project: { slug: string; remote: string };
-  issue: number;
+  issue?: unknown;
+  reference?: unknown;
+  tracker?: unknown;
   agent: string;
   kind: string;
   issueKind?: unknown;

@@ -1,10 +1,11 @@
 import { type Context, Hono } from 'hono';
 import type { StoredRoleRule } from '../roles/default-roles.ts';
 import type { StoredWorkItemRule } from '../roles/default-work-items.ts';
-import type {
-  RoleRuleStore,
-  RuleStore,
-  WorkItemRuleStore,
+import {
+  type RoleRuleStore,
+  type RuleStore,
+  type WorkItemRuleStore,
+  rulesWithDefaults,
 } from '../roles/project-rules.ts';
 import { roleRuleFields, workItemRuleFields } from '../roles/rule-fields.ts';
 import {
@@ -55,7 +56,7 @@ export interface AdminSource {
 }
 
 export type RulesResponse<T> =
-  | { status: 'ok'; refreshSeconds: number; rules: T[] }
+  | { status: 'ok'; refreshSeconds: number; rules: T[]; defaults?: T[] }
   | { status: 'unreachable'; refreshSeconds: number };
 
 export type RoleRulesResponse = RulesResponse<StoredRoleRule>;
@@ -163,10 +164,10 @@ function ruleRoutes<T>(
   routes.get(`/:id/rules/${kind}`, async (c) => {
     const id = pathId(c.req.param('id'));
     if (id === undefined) return c.json(NOT_FOUND, 404);
-    const rules = await fromDatabase(() => store.rules(id));
-    if (rules === undefined) return c.json(NOT_FOUND, 404);
-    if ('status' in rules) return c.json(rules, 503);
-    const body: RulesResponse<T> = { status: 'ok', refreshSeconds, rules };
+    const found = await fromDatabase(() => rulesWithDefaults(store, id));
+    if (found === undefined) return c.json(NOT_FOUND, 404);
+    if ('status' in found) return c.json(found, 503);
+    const body: RulesResponse<T> = { status: 'ok', refreshSeconds, ...found };
     return c.json(body, 200);
   });
   routes.put(`/:id/rules/${kind}`, async (c) => {

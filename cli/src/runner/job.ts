@@ -2,7 +2,8 @@ import type { Http } from '../http.ts';
 import { outageWaitSeconds } from './backoff.ts';
 import type { Adapter, AgentStream } from './adapters.ts';
 import { type Running, startAgent } from './agent-process.ts';
-import { promptFor, shownKind } from './job-kinds.ts';
+import { displayReference } from '../../../src/issues/reference.ts';
+import { jobReference, promptFor, shownKind } from './job-kinds.ts';
 import { type ClaimedRun, type Plan, planOf } from './job-plan.ts';
 import { EventPump } from './event-pump.ts';
 import { EventQueue } from './event-queue.ts';
@@ -82,8 +83,15 @@ export class Job {
   }
 
   get label(): string {
-    const { issue, project, kind } = this.run;
-    return `#${String(issue)} ${project.slug} (${shownKind(kind)})`;
+    const { project, kind } = this.run;
+    return `${this.#shownReference()} ${project.slug} (${shownKind(kind)})`;
+  }
+
+  #shownReference(): string {
+    const reference = jobReference(this.run);
+    if (reference !== undefined) return displayReference(reference);
+    const { issue } = this.run;
+    return typeof issue === 'number' ? `#${String(issue)}` : '#?';
   }
 
   stop(reason: StopReason, leaving = false): void {
@@ -178,7 +186,7 @@ export class Job {
         origin: this.#deps.origin,
         slug: project.slug,
       },
-      this.run.issue,
+      planned.plan.task.reference,
       this.#deps.now(),
     );
     if (clone === undefined) {
