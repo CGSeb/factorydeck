@@ -106,6 +106,20 @@ function useTrackerResponse(
   return { saves, response };
 }
 
+function failedSwitch(
+  outcome: Exclude<
+    Awaited<ReturnType<ProjectTrackerSources['switchToGitHost']>>,
+    { status: 'saved' }
+  >,
+  name: string,
+): SwitchState {
+  return {
+    state: 'failed',
+    message:
+      outcome.status === 'missing' ? noLongerThere(name) : outcome.message,
+  };
+}
+
 export function useProjectTracker(
   project: { id: number; name: string },
   sources: ProjectTrackerSources,
@@ -155,11 +169,7 @@ export function useProjectTracker(
         setFocusRequest((previous) => previous + 1);
         return;
       }
-      const failed: SwitchState = {
-        state: 'failed',
-        message:
-          outcome.status === 'missing' ? noLongerThere(name) : outcome.message,
-      };
+      const failed = failedSwitch(outcome, name);
       setSwitching((current) => (current === undefined ? undefined : failed));
     },
   };
