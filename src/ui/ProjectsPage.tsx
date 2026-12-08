@@ -25,7 +25,12 @@ import {
   addRemoteValue,
   projectsSummary,
 } from './projects-view.ts';
-import { type ProjectRow, useRemoval } from './project-removal.ts';
+import {
+  type ProjectRow,
+  useFocusedRemoval,
+  type useRemoval,
+} from './project-removal.ts';
+import type { RemovalFocus } from './removal-focus.ts';
 import { RemoveProjectDialog } from './RemoveProjectDialog.tsx';
 import { RemotesNotAdded } from './RemotesNotAdded.tsx';
 import { type ListView, useProjects } from './use-projects.ts';
@@ -196,14 +201,17 @@ function ListSections({
 
 function ProjectsHeader({
   view,
+  focus,
   onAdd,
 }: {
   view: ListView | undefined;
+  focus: RemovalFocus;
   onAdd: (() => void) | undefined;
 }): ReactElement {
   return (
     <PageHeader
       title="Projects"
+      titleRef={focus.title}
       {...(view?.status === 'ok'
         ? {
             summary: projectsSummary(view.projects, view.pendingRemotes.length),
@@ -214,6 +222,7 @@ function ProjectsHeader({
         ? {
             slot: (
               <button
+                ref={focus.addButton}
                 type="button"
                 className="fd-control fd-invite-button"
                 onClick={onAdd}
@@ -237,10 +246,15 @@ export function ProjectsPage({
   ...tokenSources
 }: ProjectsPageProps): ReactElement {
   const { view, added, removed, reload } = useProjects(loadProjects);
-  const removal = useRemoval(loadProjects, removeProject, (project) => {
-    removed(project);
-    onRemoved?.(project.slug);
-  });
+  const { removal, focus } = useFocusedRemoval(
+    loadProjects,
+    removeProject,
+    view?.status === 'ok' ? view.projects : [],
+    (project) => {
+      removed(project);
+      onRemoved?.(project.slug);
+    },
+  );
   const now = useNow(fixedNow);
   const [adding, setAdding] = useState<string | undefined>(undefined);
   const close = useCallback(() => {
@@ -251,12 +265,8 @@ export function ProjectsPage({
     <div className="fd-projects-page">
       <ProjectsHeader
         view={view}
-        onAdd={
-          onAdd &&
-          (() => {
-            onAdd('');
-          })
-        }
+        focus={focus}
+        onAdd={onAdd && (() => onAdd(''))}
       />
       <ProjectsContent view={view} onRemove={removal.open} />
       {view?.status === 'ok' && (

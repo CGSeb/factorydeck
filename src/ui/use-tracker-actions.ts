@@ -1,5 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import type { RemoveTracker, TrackerConnection } from './trackers-api.ts';
+import {
+  type RemovalFocus,
+  useFocusAfterRemoval,
+  useRemovalFocus,
+} from './removal-focus.ts';
+import type {
+  RemoveTracker,
+  TrackerConnection,
+  TrackersView,
+} from './trackers-api.ts';
 
 export type OpenDialog =
   | { kind: 'add' }
@@ -75,4 +84,26 @@ export function useRemoval(
     removed(id);
   }
   return { removal, ask, cancel, confirm };
+}
+
+export function useFocusedRemoval(
+  removeTracker: RemoveTracker | undefined,
+  trackers: {
+    view: TrackersView | undefined;
+    during: During;
+    removed: (id: number) => void;
+  },
+): { removal: ReturnType<typeof useRemoval>; focus: RemovalFocus } {
+  const focus = useRemovalFocus();
+  const { view, during, removed } = trackers;
+  const removal = useRemoval(removeTracker, during, (id) => {
+    removed(id);
+    focus.answered(id);
+  });
+  useFocusAfterRemoval(
+    focus,
+    view?.status === 'ok' ? view.connections : [],
+    removal.removal?.connection.id,
+  );
+  return { removal, focus };
 }

@@ -110,6 +110,9 @@ export const InUse: Story = {
     await expect(
       within(dialog).getByRole('button', { name: REMOVE }),
     ).toBeEnabled();
+    await expect(
+      within(dialog).getByRole('button', { name: REMOVE }),
+    ).toHaveFocus();
     await expect(rowNames(canvasElement)).toEqual(['acme', 'Support desk']);
   },
 };
@@ -127,6 +130,9 @@ export const DatabaseDown: Story = {
     await expect(
       await within(dialog).findByText(DATABASE_UNREACHABLE),
     ).toBeVisible();
+    await expect(
+      within(dialog).getByRole('button', { name: REMOVE }),
+    ).toHaveFocus();
   },
 };
 
