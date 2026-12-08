@@ -14,6 +14,7 @@ import {
   lookupAssignees,
 } from '../git-host/issue-assignees.ts';
 import { foundBlockers, lookupBlockers } from '../git-host/issue-blockers.ts';
+import { issueIgnoredLabels } from '../git-host/issue-ignored-labels.ts';
 import {
   foundMilestone,
   lookupMilestones,
@@ -225,16 +226,18 @@ export async function versionDetailOf(
   const [outcomeOf, milestoneOf, assigneesOf, blockersOf, jobOf] = lookups;
   const { issue: status, kind } = outcomeOf(key);
   const bug = kind === 'bug' ? await bugVersion(db, key, version) : undefined;
-  const [{ issue, whole, known }, frictions, jobs] = await Promise.all([
-    issueUsage(db, key, { query: scoped, bug }, { config, markers }),
-    issueFrictionCount(
-      db,
-      config,
-      key,
-      bug === undefined ? { startAt } : versionWindow(bug.version),
-    ),
-    versionJobs(db, key, bug),
-  ]);
+  const [{ issue, whole, known }, frictions, jobs, ignoredLabels] =
+    await Promise.all([
+      issueUsage(db, key, { query: scoped, bug }, { config, markers }),
+      issueFrictionCount(
+        db,
+        config,
+        key,
+        bug === undefined ? { startAt } : versionWindow(bug.version),
+      ),
+      versionJobs(db, key, bug),
+      issueIgnoredLabels(db, key, status),
+    ]);
   if (unknownIssue(status, known, jobs)) return undefined;
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
   return {
@@ -247,6 +250,7 @@ export async function versionDetailOf(
     milestone: foundMilestone(milestoneOf, key, status),
     assignees: foundAssignees(assigneesOf, key, status),
     blockedBy: foundBlockers(blockersOf, key, status),
+    ignoredLabels,
     fix: bug?.fix ?? null,
     version: bug?.version ?? null,
     detail:

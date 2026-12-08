@@ -34,6 +34,7 @@ const EXCLUDED_ISSUE = {
   ready: sql`excluded.ready`,
   milestone: sql`excluded.milestone`,
   assignees: sql`excluded.assignees`,
+  ignoredLabels: sql`excluded.ignored_labels`,
 };
 
 const EXCLUDED_REQUEST = {
@@ -65,6 +66,7 @@ export async function saveChanges(
         chunk.map(({ labelEvents, ...issue }) => ({
           ...issue,
           ref: issue.number === null ? issue.ref : referenceOf(issue.number),
+          ignoredLabels: issue.number === null ? issue.ignoredLabels : [],
           needsSpec: labelChanges(labelEvents, labels.needs_spec),
           ready: labelChanges(labelEvents, labels.ready),
           remote,

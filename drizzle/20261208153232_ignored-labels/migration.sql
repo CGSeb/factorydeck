@@ -1,0 +1,1 @@
+ALTER TABLE "git_host_issue" ADD COLUMN "ignored_labels" jsonb DEFAULT '[]' NOT NULL;

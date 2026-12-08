@@ -79,6 +79,7 @@ describe('linearTicket', () => {
       labelEvents: [],
       milestone: null,
       assignees: [{ login: 'ada', name: 'Ada Lovelace' }],
+      ignoredLabels: [],
     });
   });
 
@@ -100,6 +101,71 @@ describe('linearTicket', () => {
     expect(
       linearTicket(node(s('ready for agent')), [], MAPPED, NOW)?.labels,
     ).toEqual([{ name: 'spec', color: '#26b5ce' }]);
+  });
+
+  const labelled = (state: LinearState, names: string[]) =>
+    linearTicket(
+      node(state, {
+        labels: {
+          nodes: names.map((name) => ({ name, color: '#bec2c8' })),
+        },
+      }),
+      [],
+      MAPPED,
+      NOW,
+    );
+
+  it('drops a Linear label named like a mapped status, in any case and with spaces around, and lists it as Linear spells it', () => {
+    expect(
+      labelled(TODO, [
+        'Ready for agent',
+        'factory',
+        'needs SPEC',
+        ' In Progress ',
+        'Ready for agent',
+        'ready for agent',
+      ]),
+    ).toMatchObject({
+      labels: [{ name: 'factory', color: '#bec2c8' }],
+      ignoredLabels: [
+        'Ready for agent',
+        'needs SPEC',
+        ' In Progress ',
+        'ready for agent',
+      ],
+      labelEvents: [],
+    });
+  });
+
+  it('keeps one label with the colour of the mapped status a ticket is in, and still lists the label', () => {
+    expect(labelled(READY, ['ready for agent'])).toMatchObject({
+      labels: [{ name: 'Ready for agent', color: '#4ea7fc' }],
+      ignoredLabels: ['ready for agent'],
+    });
+    expect(
+      linearTicket(
+        node(READY, {
+          state: { ...READY, color: null },
+          labels: { nodes: [{ name: 'Ready for agent', color: '#ff0000' }] },
+        }),
+        [],
+        MAPPED,
+        NOW,
+      ),
+    ).toMatchObject({
+      labels: [{ name: 'Ready for agent', color: null }],
+      ignoredLabels: ['Ready for agent'],
+    });
+  });
+
+  it('keeps a label named like a status no flow state maps to', () => {
+    expect(labelled(TODO, ['Todo', 'Ready for agents'])).toMatchObject({
+      labels: [
+        { name: 'Todo', color: '#bec2c8' },
+        { name: 'Ready for agents', color: '#bec2c8' },
+      ],
+      ignoredLabels: [],
+    });
   });
 
   it.each([

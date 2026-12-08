@@ -64,22 +64,35 @@ export function inHistoryOrder(
   return [...entries].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
+function flowName(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+interface TicketLabels {
+  labels: IssueLabel[];
+  ignoredLabels: string[];
+}
+
 function labelsOf(
   node: Json,
   state: LinearState | null,
   mapped: ReadonlySet<string>,
-): IssueLabel[] {
+): TicketLabels {
+  const flow = new Set([...mapped].map(flowName));
   const labels = new Map<string, IssueLabel>();
+  const ignored = new Set<string>();
   for (const label of list(field(node['labels'], 'nodes'))) {
     const name = text(label['name']);
-    if (name !== '' && !labels.has(name)) {
+    if (name === '') continue;
+    if (flow.has(flowName(name))) ignored.add(name);
+    else if (!labels.has(name)) {
       labels.set(name, { name, color: labelColor(label['color']) });
     }
   }
   if (state !== null && mapped.has(state.name) && !labels.has(state.name)) {
     labels.set(state.name, { name: state.name, color: state.color });
   }
-  return [...labels.values()];
+  return { labels: [...labels.values()], ignoredLabels: [...ignored] };
 }
 
 function assigneesOf(value: unknown): IssueAssignee[] {
@@ -164,7 +177,7 @@ export function linearTicket(
     number: null,
     title: text(node['title']),
     state: isClosed(state) ? 'closed' : 'open',
-    labels: labelsOf(node, state, mapped),
+    ...labelsOf(node, state, mapped),
     url: text(node['url']),
     createdAt,
     closedAt: closedAtOf(node, state, ordered, createdAt),

@@ -147,6 +147,7 @@ export interface FeatureDetail {
   milestone: GitHostMilestone | null;
   assignees: IssueAssignee[];
   blockedBy: IssueBlocker[];
+  ignoredLabels: string[];
   fix: BugFix | null;
   version: BugVersionSpan | null;
   detail: IssueDetail | null;

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e0c6d6ce-e838-438e-992c-f659adcb20ff",
+  "prevIds": [
+    "ed01c575-8870-4fe4-b9de-9343f9c30c0e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_issue",
+        "ignored_labels"
+      ],
+      "writes": [
+        "s|col|public.git_host_issue.ignored_labels",
+        "n|col|public.git_host_issue.ignored_labels",
+        "e|col|public.git_host_issue.ignored_labels"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_issue",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_issue",
+        "name": "ignored_labels",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

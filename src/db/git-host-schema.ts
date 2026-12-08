@@ -46,6 +46,10 @@ export const gitHostIssue = pgTable(
     assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
     blockedBy: jsonb('blocked_by').$type<string[]>().notNull().default([]),
     ready: jsonb().$type<LabelChange[]>().notNull().default([]),
+    ignoredLabels: jsonb('ignored_labels')
+      .$type<string[]>()
+      .notNull()
+      .default([]),
   },
   (table) => [
     primaryKey({ columns: [table.remote, table.ref] }),
