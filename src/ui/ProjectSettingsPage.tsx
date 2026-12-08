@@ -1,8 +1,9 @@
-import { type ReactElement, useId, useRef } from 'react';
+import { type ReactElement, useId, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Field } from './AddProjectDialog.tsx';
 import type { SaveAutomation } from './automation-api.ts';
 import { AutomationSection } from './AutomationSection.tsx';
+import { ProjectRuleSections } from './ProjectRuleSections.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -38,7 +39,6 @@ import {
   projectSummary,
 } from './projects-view.ts';
 import type { LoadRoleRules, SaveRoleRules } from './role-rules-api.ts';
-import { RoleRulesSection } from './RoleRulesSection.tsx';
 import { SettingsLeavePrompt, useUnsaved } from './SettingsLeavePrompt.tsx';
 import { useSettings } from './project-settings-load.ts';
 import type {
@@ -46,7 +46,6 @@ import type {
   SaveWorkItemRules,
 } from './work-item-rules-api.ts';
 import { useTabItem } from './tab-title.ts';
-import { WorkItemRulesSection } from './WorkItemRulesSection.tsx';
 import './invitations.css';
 import './projects.css';
 
@@ -190,29 +189,17 @@ function LaterSections({
   onSaved: (project: ListedProject) => void;
   changes: SectionChanges;
 }): ReactElement {
-  const { loadRoleRules, saveRoleRules, loadWorkItemRules, saveWorkItemRules } =
-    sources;
   const { saveToken, removeToken } = sources;
+  const [trackerSwitches, setTrackerSwitches] = useState(0);
   return (
     <>
-      {loadRoleRules !== undefined && saveRoleRules !== undefined && (
-        <RoleRulesSection
-          key={`rules-${String(project.id)}`}
-          project={project}
-          loadRoleRules={loadRoleRules}
-          saveRoleRules={saveRoleRules}
-          onChanged={changes.onRulesChanged}
-        />
-      )}
-      {loadWorkItemRules !== undefined && saveWorkItemRules !== undefined && (
-        <WorkItemRulesSection
-          key={`work-item-rules-${String(project.id)}`}
-          project={project}
-          loadWorkItemRules={loadWorkItemRules}
-          saveWorkItemRules={saveWorkItemRules}
-          onChanged={changes.onWorkItemRulesChanged}
-        />
-      )}
+      <ProjectRuleSections
+        project={project}
+        sources={sources}
+        reload={trackerSwitches}
+        onRulesChanged={changes.onRulesChanged}
+        onWorkItemRulesChanged={changes.onWorkItemRulesChanged}
+      />
       {saveToken !== undefined && removeToken !== undefined && (
         <GitHostSection
           key={`git-host-${String(project.id)}`}
@@ -228,6 +215,9 @@ function LaterSections({
       <IssueTrackerSlot
         project={project}
         refreshSeconds={gitHost.refreshSeconds}
+        onSwitched={() => {
+          setTrackerSwitches((count) => count + 1);
+        }}
         sources={sources}
         onChanged={changes.onTrackerChanged}
         renderLink={renderRouterLink}

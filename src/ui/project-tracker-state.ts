@@ -110,6 +110,7 @@ export function useProjectTracker(
   project: { id: number; name: string },
   sources: ProjectTrackerSources,
   refreshSeconds: number,
+  onSwitched?: () => void,
 ): ProjectTrackerState {
   const { id, name } = project;
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -150,6 +151,7 @@ export function useProjectTracker(
       if (outcome.status === 'saved') {
         showSaved(outcome.tracker);
         setSwitching(undefined);
+        onSwitched?.();
         setFocusRequest((previous) => previous + 1);
         return;
       }

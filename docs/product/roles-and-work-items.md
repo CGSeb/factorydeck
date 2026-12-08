@@ -118,6 +118,7 @@ A manager edits a project's work item rules in the `Work item rules` section of 
 - **Save rules** sends the whole list, every pattern as typed (an empty pattern is sent empty, and refused with `Pattern is required`).
 - **Refusals**: a `400` shows its message under the `From` or `Pattern` of the rule at its `rule` index, and the focus moves there; a `400` on `rules` shows under the section.
 - **Leaving with unsaved changes** asks `Leave without saving the rules?`, `Your changes to the work item rules are lost.`; the page asks once whichever rules sections have unsaved changes. Saving one rules section leaves the other's edits alone, and the refresh keeps a section with unsaved changes as it is.
+- **After `Use the git host`** in the [Issue tracker section](projects.md#the-issue-tracker-section) of the same page, the section loads its rules and defaults again at once. In unsaved changes, a row that is exactly a default of the old tracker becomes the same default of the new tracker, as the saved rules do; every other row stays as typed.
 
 ### Work item marker
 

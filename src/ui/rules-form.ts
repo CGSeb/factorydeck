@@ -13,7 +13,9 @@ import {
   movedFocus,
   movedRows,
   rowsOfRules,
+  rowsWithNewDefaults,
   rulesOfRowsOf,
+  sameRuleListsOf,
   sameRulesOf,
 } from './rules-rows.ts';
 import { useRefreshing } from './skills-api.ts';
@@ -39,11 +41,12 @@ function useRulesView<Rule>(
   scope: string,
   project: ListedProject,
   loadRules: LoadRules<Rule>,
+  reload: number,
 ) {
   const saves = useRef(0);
   const [version, setVersion] = useState(0);
   const loaded = useRefreshing(
-    `${scope}:${String(project.id)}:${String(version)}`,
+    `${scope}:${String(project.id)}:${String(version)}:${String(reload)}`,
     async () => {
       const view = await loadRules(project.id);
       return view && { view, version, refreshSeconds: view.refreshSeconds };
@@ -74,6 +77,29 @@ function withDefaults<Rule, F extends string>(
   defaults: readonly Rule[] | undefined,
 ): RulesKind<Rule, F> {
   return defaults === undefined ? kind : { ...kind, defaults };
+}
+
+function useEditsFollowDefaults<Rule, F extends string>(
+  kind: RulesKind<Rule, F>,
+  defaults: readonly Rule[] | undefined,
+  setEdits: (
+    update: (previous: RuleRow<F>[] | undefined) => RuleRow<F>[] | undefined,
+  ) => void,
+): void {
+  const [seen, setSeen] = useState(defaults);
+  if (defaults === seen) return;
+  setSeen(defaults);
+  if (
+    seen === undefined ||
+    defaults === undefined ||
+    sameRuleListsOf(kind, seen, defaults)
+  ) {
+    return;
+  }
+  setEdits(
+    (previous) =>
+      previous && rowsWithNewDefaults(kind, previous, seen, defaults),
+  );
 }
 
 function useNewKey(): () => string {
@@ -190,18 +216,25 @@ export interface RulesForm<Rule, F extends string> {
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
+export interface RulesSources<Rule, F extends string> {
+  loadRules: LoadRules<Rule>;
+  saveRules: SaveRules<Rule, F>;
+  reload?: number | undefined;
+}
+
 export function useRulesForm<Rule, F extends string>(
   kind: RulesKind<Rule, F>,
   project: ListedProject,
-  loadRules: LoadRules<Rule>,
-  saveRules: SaveRules<Rule, F>,
+  { loadRules, saveRules, reload = 0 }: RulesSources<Rule, F>,
 ): RulesForm<Rule, F> {
   const { view, rules, defaults, onSaved } = useRulesView(
     kind.scope,
     project,
     loadRules,
+    reload,
   );
   const [edits, setEdits] = useState<RuleRow<F>[]>();
+  useEditsFollowDefaults(kind, defaults, setEdits);
   const [saved, setSaved] = useSavedFlag();
   const [focus, setFocus] = useState<RuleFocus<F>>();
   const newKey = useNewKey();

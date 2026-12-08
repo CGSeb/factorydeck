@@ -26,6 +26,7 @@ export interface RulesSectionProps<Rule, F extends string> {
   loadRules: LoadRules<Rule>;
   saveRules: SaveRules<Rule, F>;
   onChanged?: ((changed: boolean) => void) | undefined;
+  reload?: number | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -172,8 +173,13 @@ export function RulesSection<Rule, F extends string>({
   loadRules,
   saveRules,
   onChanged,
+  reload,
 }: RulesSectionProps<Rule, F>): ReactElement {
-  const form = useRulesForm(kind, project, loadRules, saveRules);
+  const form = useRulesForm(kind, project, {
+    loadRules,
+    saveRules,
+    reload,
+  });
   useReportChanged(form.changed, onChanged);
   return (
     <Panel heading={heading}>
