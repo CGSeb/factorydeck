@@ -10,6 +10,7 @@ import {
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { versionedBugLoader } from './bug-detail-fixtures.ts';
 import { APP } from './feature-fixtures.ts';
+import { IGNORED_TITLE } from './ignored-labels-fixtures.ts';
 import type { LoadFeature } from './features-api.ts';
 import { FeaturePage } from './FeaturePage.tsx';
 import { NO_FIX_TEXT } from './FixBlock.tsx';
@@ -206,6 +207,13 @@ export const AtVersionOne: Story = {
     await expect(versionValue(canvasElement, 'Started')).toMatch(/^Opened /);
     await expect(versionValue(canvasElement, 'Ended')).toMatch(/^Reopened /);
     await expect(firstTimelineItem(canvasElement)).not.toMatch(/^Reopened/);
+    const ignored = canvas.getByText('Ignored labels', { selector: 'dt' });
+    await expect(ignored.nextElementSibling).toHaveTextContent(
+      'Ready for agent',
+    );
+    await expect(
+      ignored.nextElementSibling?.querySelector('span'),
+    ).toHaveAttribute('title', IGNORED_TITLE);
     await userEvent.click(stepButton(canvasElement, 'Previous version'));
     await expect(address(canvasElement)).toHaveTextContent(/&version=1$/);
   },

@@ -149,6 +149,7 @@ function versionOf(
     fix,
     version,
     threads,
+    ignoredLabels: ['Ready for agent'],
     detail: {
       ...mergedByPersonIssue,
       number: VERSIONED_NUMBER,
