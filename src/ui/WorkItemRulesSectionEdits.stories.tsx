@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { defaultWorkItemRules as defaultsOfTeam } from '../roles/default-work-items.ts';
 import { chooseOption } from './components/select-test.ts';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -111,6 +112,32 @@ export const ResetToDefaults: Story = {
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeEnabled();
+  },
+};
+
+const linearDefaults = defaultsOfTeam('ENG');
+const resettingLinear = recordingWorkItemSave();
+
+export const ResetToLinearDefaults: Story = {
+  args: {
+    loadWorkItemRules: workItemRulesLoaderOf({
+      status: 'ok',
+      refreshSeconds: 3600,
+      rules: customWorkItemRules,
+      defaults: linearDefaults,
+    }),
+    saveWorkItemRules: resettingLinear.save,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table');
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Reset to defaults' }),
+    );
+    await expect(workItemCells(canvasElement)).toEqual(
+      linearDefaults.map((rule) => [rule.from, rule.pattern]),
+    );
+    await expect(resettingLinear.sent).toEqual([]);
   },
 };
 

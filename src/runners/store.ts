@@ -147,8 +147,16 @@ async function record(
   return db.transaction(async (tx): Promise<HeartbeatResult> => {
     const fresh = await lockOwner(tx, owner, at);
     if (fresh === undefined) return { status: 'connection-gone' };
-    const { instance, start, version, agents, labels, slots } = heartbeat;
-    const reported = { version, agents, labels, slots, lastSeenAt: at };
+    const { instance, start, version, agents, labels, trackers, slots } =
+      heartbeat;
+    const reported = {
+      version,
+      agents,
+      labels,
+      trackers,
+      slots,
+      lastSeenAt: at,
+    };
     const [stored] = await tx
       .select({ id: runner.id, instance: runner.instance })
       .from(runner)

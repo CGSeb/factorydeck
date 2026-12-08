@@ -37,6 +37,7 @@ export const SECRET_VARIABLES = [
   'CLAUDE_CODE_OAUTH_TOKEN',
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
+  'LINEAR_API_KEY',
 ] as const;
 export const MIN_SECRET_VALUE = 8;
 let secretValues: string[] = [];

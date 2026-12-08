@@ -154,6 +154,7 @@ describe('factorydeck runner start: the heartbeats', () => {
       version: packageJson.version,
       agents: ['claude-code', 'codex'],
       labels: ['arm64', 'gpu'],
+      trackers: [],
       slots: 3,
       runs: [],
     };
@@ -169,10 +170,42 @@ describe('factorydeck runner start: the heartbeats', () => {
       'version',
       'agents',
       'labels',
+      'trackers',
       'slots',
       'runs',
     ]);
   });
+
+  it('advertises linear when LINEAR_API_KEY is set, after the labels of its connected line', async () => {
+    t.context.env = { ...t.context.env, LINEAR_API_KEY: ' lin_api_example ' };
+    beats(t, [OK]);
+    expect(
+      await runIn(t.context, ['runner', 'start', '--label', 'gpu']),
+    ).toEqual({
+      code: 0,
+      stdout: [
+        ...connected(
+          t.server.origin,
+          'Agents: none · Slots: 1 · Labels: gpu · Trackers: linear',
+        ),
+        'Runner stopped.',
+      ],
+      stderr: [WARNING],
+    });
+    expect(heartbeats(t)[0]?.body).toMatchObject({ trackers: ['linear'] });
+  });
+
+  it.each(['', '   '])(
+    'advertises no tracker with LINEAR_API_KEY %j',
+    async (value) => {
+      t.context.env = { ...t.context.env, LINEAR_API_KEY: value };
+      beats(t, [OK]);
+      expect(await runIn(t.context, ['runner', 'start'])).toMatchObject({
+        stdout: [...connected(t.server.origin), 'Runner stopped.'],
+      });
+      expect(heartbeats(t)[0]?.body).toMatchObject({ trackers: [] });
+    },
+  );
 
   it('makes a new instance at each start', async () => {
     beats(t, [OK]);

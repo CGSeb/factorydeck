@@ -114,6 +114,17 @@ describe('the runner setup: git host', () => {
     expect(gitCalls().some((call) => call.includes('user.email'))).toBe(false);
   });
 
+  it('masks the Linear API key in its error lines', async () => {
+    t.env['GH_TOKEN'] = 'ghp_example_token_value';
+    t.env['LINEAR_API_KEY'] = ' lin_api_example_value ';
+    t.env['GIT_USER_NAME'] = 'Factory Bot';
+    t.reply('gh api user', failed('HTTP 401: saw lin_api_example_value'));
+    await setup([], t.context());
+    expect(t.out).toContain(
+      'Could not read the git host account: HTTP 401: saw [secret]',
+    );
+  });
+
   it('counts a host that does not answer in time as a failure', async () => {
     t.env['GH_TOKEN'] = 'ghp_example';
     let timeout: number | undefined;

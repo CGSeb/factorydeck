@@ -50,6 +50,7 @@ describe('POST /api/cli/runner/claim', () => {
           issueKind: null,
           model: 'claude-opus-5-5',
           effort: 'high',
+          tracker: null,
         },
       },
     });

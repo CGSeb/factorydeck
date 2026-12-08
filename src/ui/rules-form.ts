@@ -25,12 +25,14 @@ export interface RulesKind<Rule, F extends string> extends RuleShape<Rule, F> {
   firstField: F;
 }
 
+type LoadedRules<Rule> = Extract<RulesView<Rule>, { status: 'ok' }>;
+
 function useLastRules<Rule>(
   view: RulesView<Rule> | undefined,
-): Rule[] | undefined {
-  const [last, setLast] = useState<Rule[]>();
-  if (view?.status === 'ok' && view.rules !== last) setLast(view.rules);
-  return view?.status === 'ok' ? view.rules : last;
+): LoadedRules<Rule> | undefined {
+  const [last, setLast] = useState<LoadedRules<Rule>>();
+  if (view?.status === 'ok' && view !== last) setLast(view);
+  return view?.status === 'ok' ? view : last;
 }
 
 function useRulesView<Rule>(
@@ -58,13 +60,28 @@ function useRulesView<Rule>(
     answered !== undefined &&
     (loaded === undefined || loaded.version < answered.version)
       ? answered.rules
-      : last;
+      : last?.rules;
   const onSaved = (saved: Rule[]): void => {
     saves.current += 1;
     setAnswered({ version: saves.current, rules: saved });
     setVersion(saves.current);
   };
-  return { view, rules, onSaved };
+  return { view, rules, defaults: last?.defaults, onSaved };
+}
+
+function withDefaults<Rule, F extends string>(
+  kind: RulesKind<Rule, F>,
+  defaults: readonly Rule[] | undefined,
+): RulesKind<Rule, F> {
+  return defaults === undefined ? kind : { ...kind, defaults };
+}
+
+function useNewKey(): () => string {
+  const fresh = useRef(0);
+  return () => {
+    fresh.current += 1;
+    return `new-${String(fresh.current)}`;
+  };
 }
 
 type RuleActions<Rule, F extends string> = Pick<
@@ -179,15 +196,15 @@ export function useRulesForm<Rule, F extends string>(
   loadRules: LoadRules<Rule>,
   saveRules: SaveRules<Rule, F>,
 ): RulesForm<Rule, F> {
-  const { view, rules, onSaved } = useRulesView(kind.scope, project, loadRules);
+  const { view, rules, defaults, onSaved } = useRulesView(
+    kind.scope,
+    project,
+    loadRules,
+  );
   const [edits, setEdits] = useState<RuleRow<F>[]>();
   const [saved, setSaved] = useSavedFlag();
   const [focus, setFocus] = useState<RuleFocus<F>>();
-  const fresh = useRef(0);
-  const newKey = (): string => {
-    fresh.current += 1;
-    return `new-${String(fresh.current)}`;
-  };
+  const newKey = useNewKey();
   const shown =
     edits ??
     (rules === undefined
@@ -222,7 +239,7 @@ export function useRulesForm<Rule, F extends string>(
     saving,
     saved,
     focus,
-    ...ruleActions(kind, shown ?? [], edit, newKey),
+    ...ruleActions(withDefaults(kind, defaults), shown ?? [], edit, newKey),
     submit,
   };
 }

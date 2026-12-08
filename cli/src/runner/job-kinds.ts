@@ -1,3 +1,7 @@
+import {
+  displayReference,
+  parseReference,
+} from '../../../src/issues/reference.ts';
 import { cut, masked } from './texts.ts';
 
 export const INCOMPLETE_JOB = 'The job sent by the instance is incomplete.';
@@ -6,19 +10,28 @@ const MAX_ID = 2_147_483_647;
 const MAX_COMMENT_URL = 500;
 const CONTROL = /\p{Cc}/gu;
 const UNSAFE_IN_URL = /[\s\p{Cc}]/u;
+const LINEAR_ROOT = 'https://linear.app/';
 
 export interface JobOrder {
   kind: string;
-  issue: number;
+  issue?: unknown;
+  reference?: unknown;
+  tracker?: unknown;
   issueKind?: unknown;
   commentUrl?: unknown;
   pullRequest?: unknown;
   remote: string;
 }
 
+export interface JobTracker {
+  kind: string;
+  site: string;
+}
+
 interface Base {
-  issue: number;
+  reference: string;
   bug: boolean;
+  tracker: JobTracker | null;
 }
 
 export type Task =
@@ -42,6 +55,33 @@ function isId(value: unknown): value is number {
   );
 }
 
+export function jobReference(order: {
+  issue?: unknown;
+  reference?: unknown;
+}): string | undefined {
+  const { issue, reference } = order;
+  if (reference !== undefined && reference !== null) {
+    return typeof reference === 'string'
+      ? (parseReference(reference) ?? undefined)
+      : undefined;
+  }
+  return isId(issue) ? String(issue) : undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function trackerOf(value: unknown): JobTracker | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) return undefined;
+  const { kind, site } = value;
+  if (typeof kind !== 'string' || typeof site !== 'string' || site === '') {
+    return undefined;
+  }
+  return { kind, site };
+}
+
 // GitHub and GitLab ignore letter case in repository paths, and the instance
 // sends the remote in lower case while their comment URLs keep the real one.
 function underRemote(url: string, remote: string): boolean {
@@ -60,9 +100,25 @@ function underRemote(url: string, remote: string): boolean {
   );
 }
 
+export interface LinearTicket {
+  site: string;
+  reference: string;
+}
+
+function onLinearTicket(url: string, { site, reference }: LinearTicket) {
+  if (url.slice(0, LINEAR_ROOT.length).toLowerCase() !== LINEAR_ROOT) {
+    return false;
+  }
+  const parsed = URL.parse(url);
+  if (parsed === null) return false;
+  const ticket = `/${site}/issue/${reference}`;
+  return parsed.pathname === ticket || parsed.pathname.startsWith(`${ticket}/`);
+}
+
 export function isSafeCommentUrl(
   value: unknown,
   remote: string,
+  linear?: LinearTicket,
 ): value is string {
   if (typeof value !== 'string') return false;
   if (value.length > MAX_COMMENT_URL || UNSAFE_IN_URL.test(value)) {
@@ -70,15 +126,30 @@ export function isSafeCommentUrl(
   }
   const parsed = URL.parse(value);
   if (parsed === null || parsed.protocol !== 'https:') return false;
-  return underRemote(value, remote);
+  return linear === undefined
+    ? underRemote(value, remote)
+    : onLinearTicket(value, linear);
 }
 
 function incomplete(): TaskRead {
   return { status: 'failed', failure: INCOMPLETE_JOB };
 }
 
+function answerUrlSafe(
+  commentUrl: unknown,
+  remote: string,
+  base: Base,
+): commentUrl is string {
+  const { tracker, reference } = base;
+  if (tracker === null) return isSafeCommentUrl(commentUrl, remote);
+  return (
+    tracker.kind === 'linear' &&
+    isSafeCommentUrl(commentUrl, remote, { site: tracker.site, reference })
+  );
+}
+
 export function taskOf(order: JobOrder): TaskRead {
-  const { kind, issue, remote } = order;
+  const { kind } = order;
   if (
     kind !== 'build' &&
     kind !== 'fix' &&
@@ -90,20 +161,29 @@ export function taskOf(order: JobOrder): TaskRead {
       failure: `This runner cannot run ${shownKind(kind)} jobs: update the factorydeck CLI.`,
     };
   }
-  if (!isId(issue)) return incomplete();
-  const bug = order.issueKind === 'bug';
+  const reference = jobReference(order);
+  const tracker = trackerOf(order.tracker);
+  if (reference === undefined || tracker === undefined) return incomplete();
+  const base: Base = { reference, bug: order.issueKind === 'bug', tracker };
   if (kind === 'build' || kind === 'fix') {
-    return { status: 'ok', task: { kind, issue, bug } };
+    return { status: 'ok', task: { kind, ...base } };
   }
-  const { commentUrl, pullRequest } = order;
+  return kind === 'answer' ? answerTask(order, base) : changesTask(order, base);
+}
+
+function answerTask(order: JobOrder, base: Base): TaskRead {
+  const { commentUrl, remote } = order;
+  if (!answerUrlSafe(commentUrl, remote, base)) return incomplete();
+  return { status: 'ok', task: { kind: 'answer', ...base, commentUrl } };
+}
+
+function changesTask(order: JobOrder, base: Base): TaskRead {
+  const { commentUrl, pullRequest, remote } = order;
   if (!isSafeCommentUrl(commentUrl, remote)) return incomplete();
-  if (kind === 'answer') {
-    return { status: 'ok', task: { kind, issue, bug, commentUrl } };
-  }
   if (!isId(pullRequest)) return incomplete();
   return {
     status: 'ok',
-    task: { kind, issue, bug, commentUrl, pullRequest },
+    task: { kind: 'changes', ...base, commentUrl, pullRequest },
   };
 }
 
@@ -113,46 +193,53 @@ const NOBODY = (who: 'the skill' | 'a skill'): string =>
 const CONTINUE =
   'If an earlier attempt left a branch or a worktree for this issue, continue from it rather than failing to create it.';
 
-function answerPrompt(n: string, url: string, bug: boolean): string {
+type AnswerTask = Extract<Task, { kind: 'answer' }>;
+type ChangesTask = Extract<Task, { kind: 'changes' }>;
+
+function answerPrompt(n: string, task: AnswerTask): string {
+  const { bug, commentUrl: url } = task;
+  const states = task.tracker !== null;
   const record = bug
-    ? `the bug report of issue #${n} as the check-bug skill does with the person`
-    : `the spec of issue #${n} as the check-spec skill does with the person`;
+    ? `the bug report of issue ${n} as the check-bug skill does with the person`
+    : `the spec of issue ${n} as the check-spec skill does with the person`;
   const work = bug
-    ? `fix bug #${n} with the fix-bug skill, only that bug`
-    : `build issue #${n} with the build-feature skill, only that issue`;
+    ? `fix bug ${n} with the fix-bug skill, only that bug`
+    : `build issue ${n} with the build-feature skill, only that issue`;
   const ask = bug
     ? 'as the check-bug skill does before a fix'
     : 'as the check-spec skill does before a build';
   const without = bug ? 'without fixing' : 'without building';
-  return `A person answered the spec questions of issue #${n} in this comment: ${url}. Read it. If issue #${n} is closed, change nothing and say so in your final report. If issue #${n} still has the needs-spec label, move its labels from the needs-spec label to the ready label. Write each answer into ${record}. If every question is now settled, add its checked line, then ${work}; if an earlier attempt left a branch or a worktree for this issue, continue from it. Otherwise post the questions still open on the issue ${ask}, move the issue's labels from the ready label to the needs-spec label, hand the issue to the person, and stop ${without}. ${NOBODY('a skill')}`;
+  const toReady = states
+    ? `If issue ${n} is still in the needs-spec state, move it from the needs-spec state to the ready state.`
+    : `If issue ${n} still has the needs-spec label, move its labels from the needs-spec label to the ready label.`;
+  const toNeedsSpec = states
+    ? 'move the issue from the ready state to the needs-spec state'
+    : "move the issue's labels from the ready label to the needs-spec label";
+  return `A person answered the spec questions of issue ${n} in this comment: ${url}. Read it. If issue ${n} is closed, change nothing and say so in your final report. ${toReady} Write each answer into ${record}. If every question is now settled, add its checked line, then ${work}; if an earlier attempt left a branch or a worktree for this issue, continue from it. Otherwise post the questions still open on the issue ${ask}, ${toNeedsSpec}, hand the issue to the person, and stop ${without}. ${NOBODY('a skill')}`;
 }
 
-function changesPrompt(
-  n: string,
-  url: string,
-  p: string,
-  bug: boolean,
-): string {
+function changesPrompt(n: string, task: ChangesTask): string {
+  const { bug, commentUrl: url } = task;
+  const p = String(task.pullRequest);
+  const states = task.tracker !== null;
   const skill = bug ? 'fix-bug skill' : 'build-feature skill';
   const builder = bug ? 'as its debugger does' : 'as its worker does';
-  return `A person reviewed pull request #${p} of issue #${n} and asked for changes in this comment: ${url}. Read it. If pull request #${p} is no longer open, change nothing and say so in your final report. Otherwise move the labels of issue #${n} from the review label to the working label, then address that comment as a follow-up of the ${skill}: work on pull request #${p}'s head branch as it is on the git host, in a worktree beside the clone (reuse the one already there for that branch after bringing it to the git host's state), make the change ${builder}, have it reviewed, ship it as an update of pull request #${p}, then score it and merge it or hand it to the person as the skill does. Work only on pull request #${p}. ${NOBODY('the skill')}`;
+  const toWorking = states
+    ? `move issue ${n} from the review state to the working state`
+    : `move the labels of issue ${n} from the review label to the working label`;
+  return `A person reviewed pull request #${p} of issue ${n} and asked for changes in this comment: ${url}. Read it. If pull request #${p} is no longer open, change nothing and say so in your final report. Otherwise ${toWorking}, then address that comment as a follow-up of the ${skill}: work on pull request #${p}'s head branch as it is on the git host, in a worktree beside the clone (reuse the one already there for that branch after bringing it to the git host's state), make the change ${builder}, have it reviewed, ship it as an update of pull request #${p}, then score it and merge it or hand it to the person as the skill does. Work only on pull request #${p}. ${NOBODY('the skill')}`;
 }
 
 export function promptFor(task: Task): string {
-  const n = String(task.issue);
+  const n = displayReference(task.reference);
   switch (task.kind) {
     case 'build':
-      return `Build issue #${n} with the build-feature skill. Build only issue #${n}; take no other issue of the queue. ${CONTINUE} ${NOBODY('the skill')}`;
+      return `Build issue ${n} with the build-feature skill. Build only issue ${n}; take no other issue of the queue. ${CONTINUE} ${NOBODY('the skill')}`;
     case 'fix':
-      return `Fix bug #${n} with the fix-bug skill. Fix only bug #${n}; take no other bug of the queue. If issue #${n} is closed, change nothing and say so in your final report. ${CONTINUE} ${NOBODY('the skill')}`;
+      return `Fix bug ${n} with the fix-bug skill. Fix only bug ${n}; take no other bug of the queue. If issue ${n} is closed, change nothing and say so in your final report. ${CONTINUE} ${NOBODY('the skill')}`;
     case 'answer':
-      return answerPrompt(n, task.commentUrl, task.bug);
+      return answerPrompt(n, task);
     case 'changes':
-      return changesPrompt(
-        n,
-        task.commentUrl,
-        String(task.pullRequest),
-        task.bug,
-      );
+      return changesPrompt(n, task);
   }
 }

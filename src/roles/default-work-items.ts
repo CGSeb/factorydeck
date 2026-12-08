@@ -15,15 +15,32 @@ export interface StoredWorkItemRule {
   pattern: string;
 }
 
-export const DEFAULT_WORK_ITEM_RULES: readonly StoredWorkItemRule[] = [
-  {
-    from: 'marker',
-    pattern:
-      '^Work item: (?:#(?=\\d)|(?=[A-Z]))(\\d+|[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8})(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$',
-  },
-  { from: 'description', pattern: '#(\\d+)' },
-  { from: 'title', pattern: '#(\\d+)' },
-];
+const MARKER_RULE: StoredWorkItemRule = {
+  from: 'marker',
+  pattern:
+    '^Work item: (?:#(?=\\d)|(?=[A-Z]))(\\d+|[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8})(?: \\((?<role>[a-z][a-z0-9-]*)\\))?$',
+};
+
+export const GIT_HOST_PATTERN = '#(\\d+)';
+
+export function threadPattern(team: string | null): string {
+  if (team === null) return GIT_HOST_PATTERN;
+  return `(?:#(?=\\d)|\\b(?=${team}-))(\\d+|${team}-[1-9][0-9]{0,8}(?![0-9]))`;
+}
+
+export function defaultWorkItemRules(
+  team: string | null,
+): StoredWorkItemRule[] {
+  const pattern = threadPattern(team);
+  return [
+    { ...MARKER_RULE },
+    { from: 'description', pattern },
+    { from: 'title', pattern },
+  ];
+}
+
+export const DEFAULT_WORK_ITEM_RULES: readonly StoredWorkItemRule[] =
+  defaultWorkItemRules(null);
 
 export function compiledWorkItemRule(rule: StoredWorkItemRule): WorkItemRule {
   const pattern = new RegExp(rule.pattern, 'i');

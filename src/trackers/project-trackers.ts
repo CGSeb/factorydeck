@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import {
@@ -6,10 +6,13 @@ import {
   gitHostMilestone,
   gitHostProject,
   project,
+  projectRule,
   trackerConnection,
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { threadPattern } from '../roles/default-work-items.ts';
+import { WORK_ITEM_KIND } from '../roles/project-rules.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import type { ProjectRef } from './connection-types.ts';
 import {
@@ -123,6 +126,26 @@ async function settingTo(
   };
 }
 
+async function followTeam(
+  tx: Transaction,
+  id: number,
+  from: string | null,
+  to: string | null,
+): Promise<void> {
+  if (from === to) return;
+  await tx
+    .update(projectRule)
+    .set({ pattern: threadPattern(to) })
+    .where(
+      and(
+        eq(projectRule.projectId, id),
+        eq(projectRule.kind, WORK_ITEM_KIND),
+        inArray(projectRule.source, ['description', 'title']),
+        eq(projectRule.pattern, threadPattern(from)),
+      ),
+    );
+}
+
 const CHANGED = {
   trackerChanges: sql`${project.trackerChanges} + 1`,
   autoMilestone: null,
@@ -140,12 +163,14 @@ async function saveTracker(
   if (stored === undefined) return 'missing';
   const next = await settingTo(tx, tracker);
   if (next === undefined) return 'connection-missing';
-  const changed = trackerChanged(settingOf(stored), next);
+  const before = settingOf(stored);
+  const changed = trackerChanged(before, next);
   if (changed && (await hasOpenJobs(tx, id))) return 'jobs-running';
   await tx
     .update(project)
     .set({ ...columnsOf(tracker, at), ...(changed ? CHANGED : {}) })
     .where(eq(project.id, id));
+  await followTeam(tx, id, before.effectiveTeam, next.effectiveTeam);
   if (changed) await forgetTrackerData(tx, stored.remote);
   return 'saved';
 }

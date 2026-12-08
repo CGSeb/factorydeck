@@ -155,7 +155,7 @@ describe('factorydeck runner start: claiming jobs', () => {
     claims(t, [
       { status: 200, body: { run: { id: 'x' } } },
       { status: 200, body: 'nonsense' },
-      { status: 200, body: { run: { ...RUN, issue: '12' } } },
+      { status: 200, body: { run: { ...RUN, agent: '' } } },
       { status: 200, body: { run: { ...RUN, kind: 5 } } },
       { status: 200, body: { run: { ...RUN, kind: null } } },
     ]);
