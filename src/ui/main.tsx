@@ -101,6 +101,7 @@ import {
   projectTrackerLoader,
   trackerOptionsLoader,
 } from './project-tracker-api.ts';
+import { projectTrackerSaver } from './project-tracker-save.ts';
 import { activeChanger } from './account-status-api.ts';
 import { roleRulesLoader, roleRulesSaver } from './role-rules-api.ts';
 import {
@@ -165,6 +166,7 @@ const removeTracker = trackerRemover(gate.fetch);
 const loadProjectTracker = projectTrackerLoader(gate.fetch);
 const loadTrackerOptions = trackerOptionsLoader(gate.fetch);
 const switchToGitHost = gitHostTrackerSetter(gate.fetch);
+const saveProjectTracker = projectTrackerSaver(gate.fetch);
 const loadRoleRules = roleRulesLoader(gate.fetch);
 const saveRoleRules = roleRulesSaver(gate.fetch);
 const loadWorkItemRules = workItemRulesLoader(gate.fetch);
@@ -269,6 +271,7 @@ if (root) {
       loadProjectTracker={loadProjectTracker}
       loadTrackerOptions={loadTrackerOptions}
       switchToGitHost={switchToGitHost}
+      saveProjectTracker={saveProjectTracker}
       loadCliConnections={loadCliConnections}
       disconnectCliConnection={disconnectCliConnection}
       loadJobs={loadJobs}

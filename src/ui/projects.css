@@ -258,3 +258,24 @@
 .fd-tracker-failure {
   margin-top: var(--fd-space-3);
 }
+
+.fd-tracker-form-checks,
+.fd-tracker-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-2);
+  margin: var(--fd-space-2) 0;
+}
+
+.fd-tracker-form-checks > p,
+.fd-tracker-edit > p {
+  margin: 0;
+}
+
+.fd-tracker-in {
+  color: var(--fd-muted);
+}
+
+.fd-tracker-no-connection {
+  font-size: var(--fd-text-sm);
+}

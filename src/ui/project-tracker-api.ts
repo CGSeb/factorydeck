@@ -5,6 +5,8 @@ import type {
   ProjectTrackerFactory,
 } from '../trackers/project-tracker-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import type { SaveProjectTracker } from './project-tracker-save.ts';
+import type { LoadTrackers } from './trackers-api.ts';
 
 export type { FlowState, LinearOptions, ProjectTracker, ProjectTrackerFactory };
 
@@ -19,8 +21,7 @@ export type TrackerLoad =
 export type LoadProjectTracker = (id: number) => Promise<TrackerLoad>;
 
 export type OptionsLoad =
-  | { status: 'ok'; states: LinearOptions['states'] }
-  | { status: 'failed'; message: string };
+  ({ status: 'ok' } & LinearOptions) | { status: 'failed'; message: string };
 
 export type LoadTrackerOptions = (
   id: number,
@@ -39,6 +40,8 @@ export interface ProjectTrackerSources {
   loadProjectTracker: LoadProjectTracker;
   loadTrackerOptions: LoadTrackerOptions;
   switchToGitHost: SwitchToGitHost;
+  loadTrackers?: LoadTrackers | undefined;
+  saveProjectTracker?: SaveProjectTracker | undefined;
 }
 
 export function trackerUrl(id: number): string {
@@ -147,19 +150,36 @@ export function projectTrackerLoader(
   };
 }
 
-function isStates(value: unknown): value is LinearOptions['states'] {
+function listOf(value: unknown, keys: readonly string[]): boolean {
   return (
     Array.isArray(value) &&
     value.every(
-      (state) =>
-        isRecord(state) &&
-        typeof state['name'] === 'string' &&
-        typeof state['type'] === 'string',
+      (item) =>
+        isRecord(item) && keys.every((key) => typeof item[key] === 'string'),
     )
   );
 }
 
-function optionsFailure(status: number, body: unknown): string {
+function isLinearOptions(value: unknown): value is LinearOptions {
+  return (
+    isRecord(value) &&
+    listOf(value['teams'], ['key', 'name']) &&
+    listOf(value['projects'], ['id', 'name']) &&
+    listOf(value['labels'], ['name']) &&
+    listOf(value['states'], ['name', 'type'])
+  );
+}
+
+function optionsOf({
+  teams,
+  projects,
+  labels,
+  states,
+}: LinearOptions): LinearOptions {
+  return { teams, projects, labels, states };
+}
+
+export function answerMessage(status: number, body: unknown): string {
   if (!isRecord(body)) return SERVER_UNREACHABLE;
   if (status === 503 && body['status'] === 'unreachable') {
     return DATABASE_UNREACHABLE;
@@ -184,10 +204,10 @@ export function trackerOptionsLoader(
       return { status: 'failed', message: SERVER_UNREACHABLE };
     }
     const body = await bodyOf(response);
-    if (response.status === 200 && isRecord(body) && isStates(body['states'])) {
-      return { status: 'ok', states: body['states'] };
+    if (response.status === 200 && isLinearOptions(body)) {
+      return { status: 'ok', ...optionsOf(body) };
     }
-    return { status: 'failed', message: optionsFailure(response.status, body) };
+    return { status: 'failed', message: answerMessage(response.status, body) };
   };
 }
 

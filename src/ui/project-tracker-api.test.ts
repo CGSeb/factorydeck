@@ -86,7 +86,7 @@ describe('trackerOptionsLoader', () => {
     const body = { teams: [], projects: [], labels: [], states: teamStates };
     await expect(
       trackerOptionsLoader(answering(200, body, calls))(7, 2, 'ENG'),
-    ).resolves.toEqual({ status: 'ok', states: teamStates });
+    ).resolves.toEqual({ status: 'ok', ...body });
     expect(calls.map(({ url }) => url)).toEqual([
       '/api/admin/projects/7/tracker/options?connection=2&team=ENG',
     ]);

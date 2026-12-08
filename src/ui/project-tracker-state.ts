@@ -20,6 +20,7 @@ export interface ProjectTrackerState {
   options: OptionsLoad | undefined;
   switching: SwitchState | undefined;
   heading: RefObject<HTMLHeadingElement | null>;
+  showSaved: (tracker: ProjectTracker) => void;
   openSwitch: () => void;
   closeSwitch: () => void;
   confirmSwitch: () => Promise<void>;
@@ -126,12 +127,17 @@ export function useProjectTracker(
   const tracker = fresh ?? held?.tracker;
   const failure = held?.saved === true ? undefined : failureOf(response, name);
   const options = useOptions(id, tracker, sources);
+  const showSaved = (saved: ProjectTracker) => {
+    saves.current += 1;
+    setHeld({ tracker: saved, saved: true, since: saves.current });
+  };
   return {
     tracker,
     failure,
     options,
     switching,
     heading,
+    showSaved,
     openSwitch: () => {
       setSwitching({ state: 'open' });
     },
@@ -142,12 +148,7 @@ export function useProjectTracker(
       setSwitching({ state: 'switching' });
       const outcome = await sources.switchToGitHost(id);
       if (outcome.status === 'saved') {
-        saves.current += 1;
-        setHeld({
-          tracker: outcome.tracker,
-          saved: true,
-          since: saves.current,
-        });
+        showSaved(outcome.tracker);
         setSwitching(undefined);
         setFocusRequest((previous) => previous + 1);
         return;
