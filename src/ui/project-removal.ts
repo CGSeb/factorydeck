@@ -7,6 +7,11 @@ import type {
 } from './projects-api.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
 import type { RemoveDialogState } from './RemoveProjectDialog.tsx';
+import {
+  type RemovalFocus,
+  useFocusAfterRemoval,
+  useRemovalFocus,
+} from './removal-focus.ts';
 
 export type ProjectRow = TeamProject & {
   sessions?: number;
@@ -34,6 +39,7 @@ export function useRemoval(
   loadProjects: LoadProjects,
   removeProject: RemoveProject | undefined,
   onRemoved: (project: TeamProject) => void,
+  onGone?: (id: number) => void,
 ): {
   removal: Removal | undefined;
   open: ((project: ProjectRow) => void) | undefined;
@@ -62,6 +68,7 @@ export function useRemoval(
     const { project } = current;
     setRemoval({ ...current, state: 'removing' });
     const outcome = await removeProject(project);
+    if (outcome !== 'failed') onGone?.(project.id);
     if (outcome === 'removed') {
       update(project.id, () => undefined);
       onRemoved(project);
@@ -77,4 +84,21 @@ export function useRemoval(
     },
     confirm,
   };
+}
+
+export function useFocusedRemoval(
+  loadProjects: LoadProjects,
+  removeProject: RemoveProject | undefined,
+  shown: readonly ProjectRow[],
+  onRemoved: (project: TeamProject) => void,
+): { removal: ReturnType<typeof useRemoval>; focus: RemovalFocus } {
+  const focus = useRemovalFocus();
+  const removal = useRemoval(
+    loadProjects,
+    removeProject,
+    onRemoved,
+    focus.answered,
+  );
+  useFocusAfterRemoval(focus, shown, removal.removal?.project.id);
+  return { removal, focus };
 }

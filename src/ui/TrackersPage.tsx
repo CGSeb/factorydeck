@@ -7,6 +7,7 @@ import { formatDateTime } from './format.ts';
 import { useLeaveGuard } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
+import type { RemovalFocus } from './removal-focus.ts';
 import { TrackerDialogs, TrackerLeavePrompt } from './TrackerDialogs.tsx';
 import type {
   AddTracker,
@@ -29,7 +30,7 @@ import {
   kindLabel,
   trackersSummary,
 } from './trackers-view.ts';
-import { type OpenDialog, useRemoval } from './use-tracker-actions.ts';
+import { type OpenDialog, useFocusedRemoval } from './use-tracker-actions.ts';
 import { useTrackers } from './use-trackers.ts';
 import './invitations.css';
 import './projects.css';
@@ -193,16 +194,19 @@ function TrackersContent({
 function TrackersHeader({
   view,
   noKeyId,
+  focus,
   onAdd,
 }: {
   view: TrackersView | undefined;
   noKeyId: string;
+  focus: RemovalFocus;
   onAdd: (() => void) | undefined;
 }): ReactElement {
   const ok = view?.status === 'ok' ? view : undefined;
   return (
     <PageHeader
       title={TRACKERS_TITLE}
+      titleRef={focus.title}
       {...(ok === undefined
         ? {}
         : { summary: trackersSummary(ok.connections.length) })}
@@ -211,6 +215,7 @@ function TrackersHeader({
         ? {
             slot: (
               <button
+                ref={focus.addButton}
                 type="button"
                 className="fd-control fd-invite-button"
                 disabled={!ok.secretKey}
@@ -234,7 +239,7 @@ export function TrackersPage({
 }: TrackersPageProps): ReactElement {
   const trackers = useTrackers(loadTrackers);
   const { view, during } = trackers;
-  const removal = useRemoval(removeTracker, during, trackers.removed);
+  const { removal, focus } = useFocusedRemoval(removeTracker, trackers);
   const noKeyId = `${useId()}-no-key`;
   const [open, setOpen] = useState<OpenDialog>();
   const [unsaved, setUnsaved] = useState(false);
@@ -247,6 +252,7 @@ export function TrackersPage({
       <TrackersHeader
         view={view}
         noKeyId={noKeyId}
+        focus={focus}
         onAdd={addTracker && (() => setOpen({ kind: 'add' }))}
       />
       <TrackersContent
@@ -288,22 +294,13 @@ export interface TrackersSources {
 
 export function trackersRoute({
   loadTrackers,
-  addTracker,
-  saveTracker,
-  removeTracker,
+  ...sources
 }: TrackersSources): ReactElement | undefined {
   if (loadTrackers === undefined) return undefined;
   return (
     <Route
       path="trackers"
-      element={
-        <TrackersPage
-          loadTrackers={loadTrackers}
-          addTracker={addTracker}
-          saveTracker={saveTracker}
-          removeTracker={removeTracker}
-        />
-      }
+      element={<TrackersPage loadTrackers={loadTrackers} {...sources} />}
     />
   );
 }
