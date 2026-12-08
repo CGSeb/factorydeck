@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
+import { issueDetail } from '../git-host/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
@@ -87,5 +88,13 @@ describe('the demo project on a Linear connection', () => {
         ({ milestone }) => milestone?.title === CURRENT_CYCLE_NAME,
       ),
     ).toBe(true);
+  });
+
+  it('ties a pull request to the ticket its branch names', async () => {
+    const detail = await issueDetail(db, EXAMPLE_TICKETS, 'ENG-103');
+    expect(detail?.requests).toMatchObject([
+      { number: 1, title: 'Export results to CSV', state: 'open' },
+    ]);
+    expect(detail?.outcome.stage).toBe('in-review');
   });
 });

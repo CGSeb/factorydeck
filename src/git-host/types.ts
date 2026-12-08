@@ -126,7 +126,7 @@ export interface RequestRecord {
   mergedAt: string | null;
   closedAt: string | null;
   updatedAt: string;
-  closes: number[];
+  closes: string[];
   checks: ChecksSummary;
   report: SerenityReport | null;
   reports: SerenityReport[];

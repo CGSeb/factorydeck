@@ -63,7 +63,7 @@ function keyOf(secretKey: SecretKey, { projectId, tracker }: LinearProject) {
       );
 }
 
-function effectiveTeamOf({ tracker }: LinearProject): string {
+export function effectiveTeamOf({ tracker }: LinearProject): string {
   return tracker.team ?? tracker.connection.defaultScope;
 }
 
