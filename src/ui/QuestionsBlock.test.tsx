@@ -130,7 +130,12 @@ describe('Questions block', () => {
 
   it('says when the questions are not found, with the issue link and no text area', async () => {
     questionsPage({
-      read: () => ({ status: 'ok', questions: null, gitHost: null }),
+      read: () => ({
+        status: 'ok',
+        questions: null,
+        gitHost: null,
+        tracker: null,
+      }),
     });
     const text = await screen.findByText(
       'The questions were not found on the issue.',

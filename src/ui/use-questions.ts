@@ -8,6 +8,7 @@ import type {
   AnswerOutcome,
   QuestionsOutcome,
   QuestionsSources,
+  QuestionsTracker,
   ReadQuestions,
 } from './questions-api.ts';
 
@@ -17,6 +18,7 @@ export type QuestionsView =
       state: 'ok';
       questions: IssueComment | null;
       gitHost: GitHostKind | null;
+      tracker: QuestionsTracker | null;
     }
   | { state: 'failed'; message: string };
 
@@ -105,7 +107,12 @@ type Update = (
 
 function viewOf(outcome: QuestionsOutcome): QuestionsView {
   return outcome.status === 'ok'
-    ? { state: 'ok', questions: outcome.questions, gitHost: outcome.gitHost }
+    ? {
+        state: 'ok',
+        questions: outcome.questions,
+        gitHost: outcome.gitHost,
+        tracker: outcome.tracker,
+      }
     : { state: 'failed', message: outcome.message };
 }
 

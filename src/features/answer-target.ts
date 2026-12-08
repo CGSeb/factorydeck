@@ -1,5 +1,3 @@
-import { numbered } from '../issues/numbered.ts';
-import { referenceOf } from '../issues/reference.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -51,6 +49,7 @@ export interface AnswerProject {
 
 export interface AnswerIssue {
   url: string;
+  number: number | null;
   needsSpec: LabelChange[];
   waiting: boolean;
   stageLabels: StageLabels | null;
@@ -98,9 +97,8 @@ export async function answerProject(
 export async function answerIssue(
   db: Reader,
   slug: string,
-  number: number,
+  ref: string,
 ): Promise<AnswerIssue | undefined> {
-  const ref = referenceOf(number);
   const [rows, [state], requests] = await Promise.all([
     db
       .select()
@@ -123,7 +121,7 @@ export async function answerIssue(
         ),
       ),
   ]);
-  const [issue] = numbered(rows);
+  const [issue] = rows;
   if (issue === undefined) return undefined;
   const stageLabels = state?.stageLabels ?? null;
   const outcome = outcomeOf(issue, requests, {
@@ -132,6 +130,7 @@ export async function answerIssue(
   });
   return {
     url: issue.url,
+    number: issue.number,
     needsSpec: issue.needsSpec,
     waiting: outcome.stage === 'needs-spec',
     stageLabels,
@@ -141,7 +140,7 @@ export async function answerIssue(
 export async function openJob(
   db: Reader,
   projectId: number,
-  issue: number,
+  ref: string,
 ): Promise<number | undefined> {
   const [open] = await db
     .select({ id: job.id })
@@ -149,7 +148,7 @@ export async function openJob(
     .where(
       and(
         eq(job.projectId, projectId),
-        eq(job.issueRef, referenceOf(issue)),
+        eq(job.issueRef, ref),
         inArray(job.state, [...OPEN_STATES]),
       ),
     );
@@ -159,10 +158,10 @@ export async function openJob(
 export async function lockIssue(
   tx: Transaction,
   projectId: number,
-  issue: number,
+  ref: string,
 ): Promise<void> {
   await tx.execute(
-    sql`select pg_advisory_xact_lock(${ISSUE_LOCK}, hashtext(${`${String(projectId)}:${String(issue)}`}))`,
+    sql`select pg_advisory_xact_lock(${ISSUE_LOCK}, hashtext(${`${String(projectId)}:${ref}`}))`,
   );
 }
 

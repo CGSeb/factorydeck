@@ -4,7 +4,6 @@ import type { IssueComment } from '../git-host/issue-host.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { FeatureDetail } from '../features/types.ts';
 import type { IssueJob } from '../runners/job-types.ts';
-import type { GitHostKind } from '../team/host-cli.ts';
 import { Markdown } from './components/Markdown.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -17,7 +16,6 @@ import { jobPath } from './jobs-view.ts';
 import {
   BLOCK_LEVEL,
   COMMENT_LABEL,
-  HOST_LINK,
   JOB_WORKING,
   LOADING_QUESTIONS,
   OPEN_THE_ISSUE,
@@ -31,6 +29,7 @@ import {
   TRY_AGAIN,
   YOUR_ANSWER,
   answerButtonText,
+  commentLink,
   postedText,
 } from './questions-view.ts';
 import type { AnswerRefusal, Questions } from './use-questions.ts';
@@ -48,11 +47,11 @@ export interface QuestionsBlockProps {
 
 function Meta({
   comment,
-  gitHost,
+  link,
   now,
 }: {
   comment: IssueComment;
-  gitHost: GitHostKind | null;
+  link: string | null;
   now: Date;
 }): ReactElement {
   return (
@@ -66,9 +65,9 @@ function Meta({
           {formatActivity(comment.createdAt, now)}
         </time>
       </span>
-      {gitHost === null ? null : (
+      {link === null ? null : (
         <a href={comment.url} target="_blank" rel="noreferrer">
-          {HOST_LINK[gitHost]}
+          {link}
         </a>
       )}
     </p>
@@ -250,7 +249,7 @@ function Content({
   }
   return (
     <>
-      <Meta comment={view.questions} gitHost={view.gitHost} now={now} />
+      <Meta comment={view.questions} link={commentLink(view)} now={now} />
       <div
         className="fd-questions-comment"
         role="region"

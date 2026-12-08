@@ -1,5 +1,6 @@
 import type { IssueKind } from '../git-host/kind.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
+import type { QuestionsTracker } from './questions-api.ts';
 
 export const QUESTIONS_ID = 'questions';
 export const QUESTIONS_HEADING = 'Questions';
@@ -21,6 +22,19 @@ export const HOST_LINK: Record<GitHostKind, string> = {
   github: 'Open on GitHub ↗',
   gitlab: 'Open on GitLab ↗',
 };
+
+export const LINEAR_LINK = 'Open in Linear ↗';
+
+export function commentLink({
+  gitHost,
+  tracker,
+}: {
+  gitHost: GitHostKind | null;
+  tracker: QuestionsTracker | null;
+}): string | null {
+  if (tracker === 'linear') return LINEAR_LINK;
+  return gitHost === null ? null : HOST_LINK[gitHost];
+}
 
 export function answerButtonText(kind: IssueKind): string {
   return kind === 'bug' ? 'Answer and fix' : 'Answer and build';

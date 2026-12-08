@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { LINEAR_URL, type LinearTransport } from '../trackers/linear.ts';
 import { FakeLinearSchema, fakeLinear } from './fake-linear.ts';
 
@@ -38,6 +38,10 @@ export function fakeLinearFile(path: string): LinearTransport {
     const data = FakeLinearSchema.parse(
       JSON.parse(await readFile(path, 'utf8')),
     );
-    return fakeLinear(data)(request);
+    const before = JSON.stringify(data);
+    const answer = await fakeLinear(data)(request);
+    const after = JSON.stringify(data);
+    if (after !== before) await writeFile(path, after);
+    return answer;
   };
 }

@@ -30,7 +30,8 @@ import { stateSessions } from './state-sessions.ts';
 import { bugSessions } from './bug-sessions.ts';
 import { demoGitHub } from './git-host.ts';
 import { demoGitLab } from './git-host-gitlab.ts';
-import { EXAMPLE_TICKETS, demoLinearGitHub } from './linear-demo.ts';
+import { EXAMPLE_TICKETS } from './linear-demo.ts';
+import { demoLinearGitHub } from './linear-demo-github.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

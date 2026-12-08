@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
+import { answerSource } from '../features/answers.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
 import { issueIgnoredLabels } from '../git-host/issue-ignored-labels.ts';
@@ -7,11 +8,16 @@ import { issueDetail } from '../git-host/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
+import { secretKey } from '../team/token-cipher.ts';
+import { FAKE_SECRET_KEY } from './fake-git-host-token.ts';
+import { fakeLinear } from './fake-linear.ts';
 import {
   CURRENT_CYCLE_NAME,
   EXAMPLE_TICKETS,
   demoCollection,
+  demoLinear,
 } from './linear-demo.ts';
+import { DEMO_LINEAR_QUESTIONS } from './linear-demo-questions.ts';
 import { addDemoProjects, recordDemoRemotes } from './projects.ts';
 import { writeDemoSessions } from './sessions.ts';
 
@@ -113,5 +119,22 @@ describe('the demo project on a Linear connection', () => {
           : { status: 'found', title: '', url: '' },
       ),
     ).toEqual(['Ready for agent']);
+  });
+
+  it('has a ticket in Needs spec whose questions come from its Linear comments', async () => {
+    const answers = answerSource(db, {
+      secretKey: secretKey(FAKE_SECRET_KEY),
+      linear: fakeLinear(demoLinear(NOW)),
+    });
+    expect(
+      await answers.questions({
+        project: EXAMPLE_TICKETS,
+        reference: 'ENG-104',
+      }),
+    ).toMatchObject({
+      status: 'ok',
+      tracker: 'linear',
+      questions: { author: 'factory-agent', body: DEMO_LINEAR_QUESTIONS },
+    });
   });
 });

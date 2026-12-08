@@ -36,6 +36,7 @@ export const FakeLinearIssueSchema = z.object({
         body: z.string(),
         createdAt: z.string(),
         user: PersonSchema.nullable().default(null),
+        parent: z.string().optional(),
       }),
     )
     .default([]),

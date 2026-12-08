@@ -56,6 +56,7 @@ describe('GET /api/features/<n>/questions', () => {
           body: 'Which colour?',
         },
         gitHost: 'github',
+        tracker: null,
       },
     });
     const calls = await t.fake.calls();
@@ -113,6 +114,7 @@ describe('GET /api/features/<n>/questions', () => {
           body: 'x'.repeat(65_536),
         },
         gitHost: 'gitlab',
+        tracker: null,
       },
     });
     const [call] = await t.fake.calls();
@@ -135,7 +137,10 @@ describe('GET /api/features/<n>/questions', () => {
     for (const issue of [3, 4]) {
       expect(
         await t.get(`/api/features/${String(issue)}/questions?project=shop`),
-      ).toEqual({ status: 200, body: { questions: null, gitHost: 'github' } });
+      ).toEqual({
+        status: 200,
+        body: { questions: null, gitHost: 'github', tracker: null },
+      });
     }
     await t.waiting(SHOP, 5);
     await t.h.db
@@ -144,7 +149,7 @@ describe('GET /api/features/<n>/questions', () => {
       .where(eq(gitHostProject.remote, SHOP));
     expect(await t.get('/api/features/5/questions?project=shop')).toEqual({
       status: 200,
-      body: { questions: null, gitHost: 'github' },
+      body: { questions: null, gitHost: 'github', tracker: null },
     });
     expect(await t.fake.calls()).toEqual([]);
   });
@@ -157,7 +162,7 @@ describe('GET /api/features/<n>/questions', () => {
     });
     expect(await t.get('/api/features/12/questions?project=shop')).toEqual({
       status: 200,
-      body: { questions: null, gitHost: 'github' },
+      body: { questions: null, gitHost: 'github', tracker: null },
     });
   });
 
@@ -251,6 +256,7 @@ describe('GET /api/features/<n>/questions', () => {
       body: {
         questions: expect.objectContaining({ body: 'old' }) as unknown,
         gitHost: 'github',
+        tracker: null,
       },
     });
     const pages = (await t.hostCalls()).map((args) => args.at(-1));
