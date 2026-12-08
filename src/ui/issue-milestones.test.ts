@@ -52,6 +52,7 @@ function feature(
     milestone: null,
     assignees: [],
     blockedBy: [],
+    ignoredLabels: [],
     fix: null,
     version: null,
     detail: null,

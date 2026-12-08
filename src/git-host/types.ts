@@ -89,6 +89,7 @@ export interface IssueRecord {
 export interface TicketRecord extends Omit<IssueRecord, 'number'> {
   ref: string;
   number: null;
+  ignoredLabels: string[];
 }
 
 export type CollectedIssue = IssueRecord | TicketRecord;

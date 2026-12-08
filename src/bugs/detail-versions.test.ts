@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
@@ -111,6 +112,19 @@ describe('the page of a bug by version', () => {
       report: null,
     });
     expect(first.detail?.requests).toEqual([]);
+  });
+
+  it("gives every version the issue's current ignored labels", async () => {
+    await db
+      .update(gitHostIssue)
+      .set({ ignoredLabels: ['Ready for agent'] })
+      .where(eq(gitHostIssue.ref, '10'));
+    for (const version of [undefined, 1, 2]) {
+      expect((await pageOf(10, version)).ignoredLabels).toEqual([
+        'Ready for agent',
+      ]);
+    }
+    expect((await pageOf(11)).ignoredLabels).toEqual([]);
   });
 
   it('gives the version that a merge fixed its merged stage', async () => {

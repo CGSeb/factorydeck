@@ -117,6 +117,7 @@ export interface FactoryTracker {
   project?: string;
   label?: string;
   states?: Record<keyof typeof STATUSES, string>;
+  bug?: string;
 }
 
 export function linearFactory({
@@ -125,6 +126,7 @@ export function linearFactory({
   project: linearProject,
   label,
   states = STATUSES,
+  bug,
 }: FactoryTracker = {}): string {
   return [
     'version: 2',
@@ -134,6 +136,7 @@ export function linearFactory({
     '  labels:',
     '    spec: spec',
     ...Object.entries(states).map(([key, name]) => `    ${key}: "${name}"`),
+    ...(bug === undefined ? [] : ['bugs:', `  label: "${bug}"`]),
     'tracker:',
     `  kind: ${kind}`,
     ...(team === undefined ? [] : [`  team: ${team}`]),
