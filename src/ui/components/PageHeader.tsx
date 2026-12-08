@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 import { type RenderLink, renderAnchor } from './link.ts';
 import './layout.css';
 
@@ -18,6 +18,7 @@ export interface PageHeaderProps {
   /** Keeps the summary line's height while the summary is still loading. */
   pending?: boolean;
   renderLink?: RenderLink;
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
 }
 
 export function PageHeader({
@@ -29,6 +30,7 @@ export function PageHeader({
   variant = 'plain',
   pending = false,
   renderLink = renderAnchor,
+  titleRef,
 }: PageHeaderProps): ReactElement {
   const sticky = slot !== undefined || controls !== undefined;
   return (
@@ -41,7 +43,13 @@ export function PageHeader({
               className: 'fd-back',
               children: `← ${back.label}`,
             })}
-          <h1 className="fd-page-title">{title}</h1>
+          <h1
+            ref={titleRef}
+            className="fd-page-title"
+            tabIndex={titleRef === undefined ? undefined : -1}
+          >
+            {title}
+          </h1>
           {summary !== undefined ? (
             <p className="fd-page-summary">{summary}</p>
           ) : (
