@@ -27,6 +27,7 @@ repository:
 
 agents:
   # Coding agents that work on this repository: claude-code, codex, copilot, gemini-cli, cursor, or another name.
+  # FactoryDeck runners use only the first one for the jobs they run; the others are for the skills (see models).
   used: [claude-code]
   instructions_file: AGENTS.md
   skills_folder: .claude/skills/
