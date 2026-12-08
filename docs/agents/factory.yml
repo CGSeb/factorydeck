@@ -34,8 +34,8 @@ agents:
   # With several agents, map each one to its model: { claude-code: haiku, codex: <model> }.
   models:
     spec_check: opus
-    worker: session-default
-    reviewer: session-default
+    worker: opus
+    reviewer: opus
     shipper: haiku
 
 people:
