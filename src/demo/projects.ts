@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, rootRemote } from '../db/schema.ts';
 import { fakeGitHostToken } from './fake-git-host.ts';
@@ -18,6 +18,11 @@ import {
   EXAMPLE_APP_NAME,
   demoProjectRoot,
 } from './sessions.ts';
+import {
+  EXAMPLE_TICKETS,
+  EXAMPLE_TICKETS_NAME,
+  linkDemoLinear,
+} from './linear-demo.ts';
 
 export const DEMO_PROJECTS = [
   {
@@ -31,6 +36,12 @@ export const DEMO_PROJECTS = [
     name: EXAMPLE_API,
     slug: EXAMPLE_API,
     remote: `gitlab.com/example-group/${EXAMPLE_API}`,
+  },
+  {
+    folder: EXAMPLE_TICKETS,
+    name: EXAMPLE_TICKETS_NAME,
+    slug: EXAMPLE_TICKETS,
+    remote: `github.com/example-org/${EXAMPLE_TICKETS}`,
   },
 ] as const;
 
@@ -85,16 +96,28 @@ export async function addDemoProjects(
       await insertDefaultRoleRules(db, id);
       await insertDefaultWorkItemRules(db, id);
     }
+    if (slug === EXAMPLE_TICKETS) await linkDemoLinear(db, now, slug);
   }
   if (projects !== undefined) await giveDemoTokens(db, projects);
+}
+
+async function hasProject(db: Database, root: string): Promise<boolean> {
+  const [linked] = await db
+    .select({ id: project.id })
+    .from(rootRemote)
+    .innerJoin(project, eq(project.remote, rootRemote.remote))
+    .where(eq(rootRemote.root, root));
+  return linked !== undefined;
 }
 
 export async function giveDemoTokens(
   db: Database,
   projects: string,
 ): Promise<void> {
-  for (const name of [EXAMPLE_APP, EXAMPLE_API]) {
+  for (const name of [EXAMPLE_APP, EXAMPLE_API, EXAMPLE_TICKETS]) {
     const root = demoProjectRoot(projects, name);
-    if (existsSync(fakeGitHostToken(root))) await giveFakeToken(db, root);
+    if (existsSync(fakeGitHostToken(root)) && (await hasProject(db, root))) {
+      await giveFakeToken(db, root);
+    }
   }
 }

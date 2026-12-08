@@ -13,7 +13,12 @@ import {
   FAKE_SECRET_KEY,
   fakeCollection as fakeGitHostCollection,
 } from '../src/demo/fake-git-host-token.ts';
-import { DEMO_LINEAR, DEMO_LINEAR_KEY } from '../src/demo/fake-linear.ts';
+import {
+  DEMO_LINEAR,
+  DEMO_LINEAR_KEY,
+  fakeLinear,
+} from '../src/demo/fake-linear.ts';
+import { demoLinear } from '../src/demo/linear-demo.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
 import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
@@ -93,7 +98,12 @@ try {
     );
   }
   console.log(
-    collectSummary(await collect(db, { ...fakeCollection })).join('\n'),
+    collectSummary(
+      await collect(db, {
+        ...fakeCollection,
+        linear: fakeLinear(demoLinear(now)),
+      }),
+    ).join('\n'),
   );
 } finally {
   await close();

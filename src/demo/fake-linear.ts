@@ -13,8 +13,15 @@ import {
   issueHistoryData,
   issuesAgainData,
   issuesData,
-  paged,
 } from './fake-linear-issues.ts';
+import {
+  checkData,
+  cyclesData,
+  projectCheckData,
+  teamLabelsData,
+  teamListData,
+  teamsData,
+} from './fake-linear-teams.ts';
 
 const StateSchema = z.object({
   id: z.string(),
@@ -29,6 +36,16 @@ const TeamSchema = z.object({
   name: z.string(),
   states: z.array(StateSchema),
   projects: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  cycles: z
+    .array(
+      z.object({
+        number: z.number(),
+        name: z.string().nullable().default(null),
+        endsAt: z.string(),
+        completedAt: z.string().nullable().default(null),
+      }),
+    )
+    .default([]),
 });
 
 const LabelSchema = z.object({
@@ -48,7 +65,7 @@ export const FakeLinearSchema = z.object({
   log: z.string().optional(),
 });
 
-type FakeLinear = z.output<typeof FakeLinearSchema>;
+export type FakeLinear = z.output<typeof FakeLinearSchema>;
 
 export type FakeLinearData = z.input<typeof FakeLinearSchema>;
 
@@ -97,118 +114,6 @@ function operationOf(query: string): string | undefined {
   return /^\s*query\s+(\w+)/.exec(query)?.[1];
 }
 
-function stringsOf(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
-}
-
-function projectCheckData(
-  data: FakeLinear,
-  variables: Record<string, unknown>,
-): Record<string, unknown> {
-  const wanted = stringsOf(variables['states']);
-  return {
-    viewer: { id: data.viewer.id },
-    teams: {
-      nodes: data.teams
-        .filter((team) => team.key === variables['team'])
-        .map((team) => ({
-          key: team.key,
-          ...(variables['withProject'] === true
-            ? {
-                projects: {
-                  nodes: team.projects.filter(
-                    ({ id }) => id === variables['project'],
-                  ),
-                },
-              }
-            : {}),
-          states: {
-            nodes: team.states
-              .filter(({ name }) => wanted.includes(name))
-              .map(({ name }) => ({ name })),
-          },
-        })),
-    },
-    ...(variables['withLabel'] === true
-      ? {
-          issueLabels: {
-            nodes: data.labels
-              .filter(({ name }) => name === variables['label'])
-              .map(({ name, team }) => ({
-                name,
-                team: team === null ? null : { key: team },
-              })),
-          },
-        }
-      : {}),
-  };
-}
-
-function checkData(
-  data: FakeLinear,
-  variables: Record<string, unknown>,
-): Record<string, unknown> {
-  return {
-    viewer: { id: data.viewer.id },
-    organization: { urlKey: data.organization.urlKey },
-    teams: {
-      nodes: data.teams
-        .filter((candidate) => candidate.key === variables['team'])
-        .map(({ key: teamKey }) => ({ key: teamKey })),
-    },
-  };
-}
-
-function teamsData(
-  data: FakeLinear,
-  variables: Record<string, unknown>,
-): Record<string, unknown> {
-  return {
-    viewer: { id: data.viewer.id },
-    teams: paged(
-      data.teams.map(({ key, name }) => ({ key, name })),
-      variables,
-    ),
-  };
-}
-
-function teamListData(
-  list: (team: FakeLinear['teams'][number]) => readonly unknown[],
-  field: string,
-) {
-  return (
-    data: FakeLinear,
-    variables: Record<string, unknown>,
-  ): Record<string, unknown> => ({
-    viewer: { id: data.viewer.id },
-    teams: {
-      nodes: data.teams
-        .filter((team) => team.key === variables['team'])
-        .map((team) => ({
-          key: team.key,
-          [field]: paged(list(team), variables),
-        })),
-    },
-  });
-}
-
-function teamLabelsData(
-  data: FakeLinear,
-  variables: Record<string, unknown>,
-): Record<string, unknown> {
-  return {
-    viewer: { id: data.viewer.id },
-    issueLabels: paged(
-      data.labels
-        .filter(({ team }) => team === null || team === variables['team'])
-        .map(({ name }) => ({ name })),
-      variables,
-    ),
-  };
-}
-
 function onIssues(
   read: (
     workspace: FakeWorkspace,
@@ -248,6 +153,9 @@ const OPERATIONS = new Map<
   ['FactoryDeckTeamLabels', teamLabelsData],
   ['FactoryDeckIssues', onIssues(issuesData)],
   ['FactoryDeckIssuesAgain', onIssues(issuesAgainData)],
+  ['FactoryDeckIssueBlockedBy', onIssues(issuesData)],
+  ['FactoryDeckIssueBlocks', onIssues(issuesData)],
+  ['FactoryDeckCycles', cyclesData],
   ['FactoryDeckIssueHistory', onIssues(issueHistoryData)],
   ['FactoryDeckIssueComments', onIssues(issueCommentsData)],
 ]);

@@ -9,7 +9,7 @@ import {
 } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { featureDetail, listFeatures } from '../features/query.ts';
-import { fakeCollectionInProcess } from './fake-git-host-token.ts';
+import { demoCollection } from './linear-demo.ts';
 import { collect } from '../git-host/collect.ts';
 import { createDemoManager } from './account.ts';
 import { pushDemoSessions } from './push.ts';
@@ -193,13 +193,13 @@ describe('demo sessions with the git host collected', () => {
 
   beforeAll(async () => {
     await openDemo();
-    collected = await collect(db, fakeCollectionInProcess());
+    collected = await collect(db, demoCollection(NOW));
   });
 
   afterAll(closeDemo);
 
   it('cover issues and requests of a GitHub and a GitLab project', async () => {
-    expect(collected).toMatchObject({ projects: 2, failures: [] });
+    expect(collected).toMatchObject({ projects: 3, failures: [] });
     const options = { inactiveAfterMinutes: 30, now: NOW };
     const app = await sessionDetail(db, 'demo-app-2', options);
     expect(app?.issueDetail).toMatchObject({

@@ -6,15 +6,22 @@ import {
   text,
 } from '../git-host/parse.ts';
 import type { TicketRecord } from '../git-host/types.ts';
+import { LINEAR_PAGE_SIZE, type LinearClient } from './linear-client.ts';
+import { linearBlockers } from './linear-blockers.ts';
+import { teamCycles } from './linear-cycles.ts';
 import {
-  LINEAR_NO_ANSWER,
-  LINEAR_PAGE_SIZE,
-  type LinearClient,
-  LinearFailure,
-} from './linear-client.ts';
+  type LinearFilters,
+  PAGE_INFO,
+  allPages,
+  chunks,
+  filterOf,
+  keyNumbers,
+  pageOf,
+} from './linear-pages.ts';
 import { historyEntryOf, linearTicket } from './linear-ticket.ts';
 
-const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
+export type { LinearFilters } from './linear-pages.ts';
+
 export const INLINE_HISTORY_SIZE = 20;
 const LABELS_SIZE = 50;
 const HISTORY_FIELDS = `nodes { createdAt fromState { name type color } toState { name type color } } ${PAGE_INFO}`;
@@ -25,6 +32,7 @@ export const ISSUES_QUERY = [
   '    nodes {',
   '      id identifier title url createdAt updatedAt completedAt canceledAt',
   '      state { name type color }',
+  '      cycle { number }',
   `      labels(first: ${LABELS_SIZE}) { nodes { name color } }`,
   '      assignee { name displayName }',
   `      history(first: $history) { ${HISTORY_FIELDS} }`,
@@ -49,66 +57,11 @@ export const ISSUES_AGAIN_QUERY = [
   '}',
 ].join('\n');
 
-export interface LinearFilters {
-  team: string;
-  project: string | null;
-  label: string | null;
-}
-
 export interface LinearIssueReaderOptions {
   client: LinearClient;
   filters: LinearFilters;
   mapped: ReadonlySet<string>;
   now?: () => string;
-}
-
-interface Page {
-  nodes: Json[];
-  next: string | null;
-}
-
-function pageOf(connection: unknown): Page {
-  if (!Array.isArray(field(connection, 'nodes'))) {
-    throw new LinearFailure(LINEAR_NO_ANSWER);
-  }
-  const info = field(connection, 'pageInfo');
-  const cursor = field(info, 'endCursor');
-  return {
-    nodes: list(field(connection, 'nodes')),
-    next:
-      field(info, 'hasNextPage') === true && typeof cursor === 'string'
-        ? cursor
-        : null,
-  };
-}
-
-function filterOf({ team, project, label }: LinearFilters, extra: Json): Json {
-  return {
-    team: { key: { eq: team } },
-    ...(project === null ? {} : { project: { id: { eq: project } } }),
-    ...(label === null ? {} : { labels: { some: { name: { eq: label } } } }),
-    ...extra,
-  };
-}
-
-async function allPages(
-  client: LinearClient,
-  query: string,
-  variables: Json,
-): Promise<Json[]> {
-  const nodes: Json[] = [];
-  let after: string | null = null;
-  do {
-    const data = await client.ask(query, {
-      ...variables,
-      first: LINEAR_PAGE_SIZE,
-      after,
-    });
-    const page = pageOf(data['issues']);
-    nodes.push(...page.nodes);
-    after = page.next;
-  } while (after !== null);
-  return nodes;
 }
 
 async function historyOf(client: LinearClient, node: Json): Promise<Json[]> {
@@ -146,22 +99,13 @@ function stillMatches(node: Json, filters: LinearFilters): boolean {
   );
 }
 
-function numberOfKey(ref: string, team: string): number | undefined {
-  const prefix = `${team}-`;
-  if (!ref.startsWith(prefix)) return undefined;
-  const number = Number(ref.slice(prefix.length));
-  return Number.isSafeInteger(number) && number > 0 ? number : undefined;
-}
-
 async function removedTickets(
   client: LinearClient,
   filters: LinearFilters,
   refs: readonly string[],
 ): Promise<string[]> {
   const kept = new Set<string>();
-  const numbers = refs.flatMap((ref) => numberOfKey(ref, filters.team) ?? []);
-  for (let index = 0; index < numbers.length; index += LINEAR_PAGE_SIZE) {
-    const chunk = numbers.slice(index, index + LINEAR_PAGE_SIZE);
+  for (const chunk of chunks(keyNumbers(refs, filters.team))) {
     const nodes = await allPages(client, ISSUES_AGAIN_QUERY, {
       filter: { team: { key: { eq: filters.team } }, number: { in: chunk } },
     });
@@ -178,6 +122,7 @@ export function linearIssueReader({
   mapped,
   now = () => new Date().toISOString(),
 }: LinearIssueReaderOptions): IssueReader {
+  let returnedClosed: string[] = [];
   return {
     issues: async (since) => {
       const at = now();
@@ -196,10 +141,14 @@ export function linearIssueReader({
         const ticket = linearTicket(node, history, mapped, at);
         if (ticket !== undefined) tickets.set(ticket.ref, ticket);
       }
+      returnedClosed = [...tickets.values()]
+        .filter((ticket) => ticket.state === 'closed')
+        .map((ticket) => ticket.ref);
       return [...tickets.values()];
     },
     removedIssues: (refs) => removedTickets(client, filters, refs),
-    milestones: () => Promise.resolve([]),
-    blockers: () => Promise.resolve(null),
+    milestones: () => teamCycles(client, filters.team),
+    blockers: ({ since }) =>
+      linearBlockers(client, filters, { since, returnedClosed }),
   };
 }

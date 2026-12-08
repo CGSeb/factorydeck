@@ -11,7 +11,7 @@ import {
 import { LOCK_KEY } from '../ingest/lock.ts';
 import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { saveBlockers } from './blocker-store.ts';
-import type { Blockers } from './blockers.ts';
+import type { ReadBlockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { replaceMilestones } from './milestone-store.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
@@ -150,7 +150,7 @@ export interface Success {
   replace: boolean;
   changes: Changes;
   milestones: MilestoneRecord[];
-  blockers: Blockers | null;
+  blockers: ReadBlockers | null;
   settings: ProjectOutcomeSettings;
   trackerChanges?: number;
 }

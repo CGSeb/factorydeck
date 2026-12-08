@@ -4,7 +4,7 @@ import { collect } from '../git-host/collect.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
 import { storeAsLocalIngestion } from '../test/local-ingestion.ts';
-import { fakeCollectionInProcess } from './fake-git-host-token.ts';
+import { demoCollection } from './linear-demo.ts';
 import { giveDemoTokens } from './projects.ts';
 import { writeDemoSessions } from './sessions.ts';
 
@@ -28,7 +28,7 @@ describe('demo flow labels', () => {
     await writeDemoSessions(folder, NOW, projects);
     await storeAsLocalIngestion(db, folder);
     await giveDemoTokens(db, projects);
-    const fake = fakeCollectionInProcess();
+    const fake = demoCollection(NOW);
     const writes: string[][] = [];
 
     const result = await collect(db, {

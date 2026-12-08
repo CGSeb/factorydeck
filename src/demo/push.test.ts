@@ -15,6 +15,7 @@ import { sessionsFolder } from '../test/session-logs.ts';
 import { createDemoManager } from './account.ts';
 import { writeDemoCodexSessions } from './codex-sessions.ts';
 import { DEMO_PROJECTS } from './projects.ts';
+import { EXAMPLE_TICKETS } from './linear-demo.ts';
 import { DEMO_MACHINE, pushDemoSessions } from './push.ts';
 import { EXAMPLE_APP, demoProjectRoot, writeDemoSessions } from './sessions.ts';
 
@@ -92,7 +93,9 @@ describe('the demo sessions sent as factorydeck push sends them', () => {
       .from(session)
       .orderBy(session.remote);
     expect(remotes.map((row) => row.remote)).toEqual(
-      DEMO_PROJECTS.map((row) => row.remote).sort(),
+      DEMO_PROJECTS.filter((row) => row.slug !== EXAMPLE_TICKETS)
+        .map((row) => row.remote)
+        .sort(),
     );
     expect(await rowsOf(ingestFile)).toBeGreaterThan(58);
   });

@@ -23,21 +23,26 @@ async function collected(): Promise<void> {
 }
 
 async function issue(
-  number: number,
+  reference: number | string,
   {
     blockedBy = [],
     state = 'open',
     labels = ['ready'],
-  }: { blockedBy?: number[]; state?: string; labels?: string[] } = {},
+  }: {
+    blockedBy?: (number | string)[];
+    state?: string;
+    labels?: string[];
+  } = {},
 ): Promise<void> {
+  const ref = String(reference);
   await t.h.db.insert(gitHostIssue).values({
     remote: SHOP,
-    ref: String(number),
-    number,
-    title: `Issue ${String(number)}`,
+    ref,
+    number: typeof reference === 'number' ? reference : null,
+    title: `Issue ${ref}`,
     state,
     labels: labels.map((name) => ({ name, color: null })),
-    url: `https://${SHOP}/issues/${String(number)}`,
+    url: `https://${SHOP}/issues/${ref}`,
     createdAt: START,
     updatedAt: START,
     blockedBy: blockedBy.map(String),
@@ -107,6 +112,27 @@ describe('a claim and the issues a job waits on', () => {
     await mergedRequest(10, [1]);
     await setIssue(1, { state: 'closed' });
     expect(await claimed(token, instance)).toEqual({ issue: 3, kind: 'build' });
+  });
+
+  it('holds a job on an open or uncollected key-reference blocker, not on a done one', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue('ENG-1', { labels: ['working'] });
+    await issue('ENG-2', { state: 'closed', labels: [] });
+    await issue(3, { blockedBy: ['ENG-1'] });
+    await issue(4, { blockedBy: ['ENG-99'] });
+    await issue(5, { blockedBy: ['ENG-2'] });
+    await t.addJob({ issueNumber: 3, queuedAt: at(1_000) });
+    await t.addJob({ issueNumber: 4, queuedAt: at(2_000) });
+    await t.addJob({ issueNumber: 5, queuedAt: at(3_000) });
+    expect(await claimed(token, instance)).toEqual({ issue: 5, kind: 'build' });
+    expect(await claimed(token, instance)).toBeUndefined();
+    await t.h.db
+      .update(gitHostIssue)
+      .set({ state: 'closed' })
+      .where(eq(gitHostIssue.ref, 'ENG-1'));
+    expect(await claimed(token, instance)).toEqual({ issue: 3, kind: 'build' });
+    expect(await claimed(token, instance)).toBeUndefined();
   });
 
   it('keeps a job held on an unknown blocker', async () => {

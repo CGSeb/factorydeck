@@ -85,7 +85,9 @@ Adding a connection, and changing its team or its key, checks the key that will 
 
 Renaming a connection alone, or sending no change, does not call Linear.
 
-`pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`, each with the statuses `Backlog`, `Todo`, `In Progress`, `In Review`, `Done` and `Canceled`, the project `project-web` (`Web app`) in `ENG`, the workspace label `factory` and the label `web` of `ENG`.
+`pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`, each with the statuses `Backlog`, `Todo`, `In Progress`, `In Review`, `Done` and `Canceled`, `ENG` also with `Needs spec`, `Ready for agent` and `Blocked`, the project `project-web` (`Web app`) in `ENG`, the workspace label `factory` and the label `web` of `ENG`. `ENG` has three cycles: `Kickoff`, completed a week ago, the current `Search sprint`, and a future one without a name (`Cycle 3`).
+
+The demo has the project `Example Tickets` (`github.com/example-org/example-tickets`), with its code on GitHub and its tickets on the connection `Example Linear` (team `ENG`, label `factory`). Its tickets are in each flow status and in unmapped ones, one is a bug, `ENG-110` waits on the open `ENG-102`, `ENG-111` is blocked by the done `ENG-109`, and the blockers of `ENG-112`, a ticket without the label and a ticket of `OPS`, are outside its filters and dropped.
 
 ## Admin routes
 
@@ -193,7 +195,7 @@ A connection a project uses cannot be removed (`CONNECTION_IN_USE`), and its def
 
 ### Reading Linear tickets
 
-A project on a Linear connection is collected from Linear: its tickets show on every page as issues do, with their identifier (`ENG-123`) as reference and their mapped Linear status as flow label. [Data and collection](data.md#linear-tickets) says what is read, how a status becomes a flow state, the settings drift that fails a run, and the banner line of a failed read.
+A project on a Linear connection is collected from Linear: its tickets show on every page as issues do, with their identifier (`ENG-123`) as reference, their mapped Linear status as flow label, their cycle as milestone and their `blocks` relations as blockers (the `Waiting on` badge and the `Blocked by` line). [Data and collection](data.md#linear-tickets) says what is read, how a status becomes a flow state, how cycles and blockers are read, the settings drift that fails a run, and the banner line of a failed read.
 
 Until answers can be written to Linear, `GET /api/features/<reference>/questions` answers `200` `{ "questions": null }` for a project on a connection, and `POST /api/features/<reference>/answer` answers `409` `{ "error": "Answers on Linear tickets are not available yet" }`; neither calls the git host. The [Questions block](features.md#answer-spec-questions) of a ticket at `Needs spec` then reads `The questions were not found on the issue.` with `Open the issue ↗` to the Linear ticket.
 

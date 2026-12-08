@@ -36,7 +36,7 @@ export interface IssueOptions {
   state?: string;
   labels?: string[];
   milestone?: number | null;
-  blockedBy?: number[];
+  blockedBy?: (number | string)[];
   ready?: LabelChange[];
   createdAt?: Date;
 }
@@ -45,7 +45,7 @@ export interface DispatchTest {
   readonly db: Database;
   readonly projectId: number;
   readonly personId: number;
-  issue: (number: number, options?: IssueOptions) => Promise<void>;
+  issue: (reference: number | string, options?: IssueOptions) => Promise<void>;
   milestone: (id: number, title: string, state?: string) => Promise<void>;
   request: (number: number, closes: number[], state: string) => Promise<void>;
   addJob: (
@@ -62,15 +62,16 @@ export interface DispatchTest {
 
 type Db = () => Database;
 
-function issueRow(number: number, options: IssueOptions) {
+function issueRow(reference: number | string, options: IssueOptions) {
+  const ref = String(reference);
   return {
     remote: SHOP,
-    ref: String(number),
-    number,
-    title: options.title ?? `Issue ${String(number)}`,
+    ref,
+    number: typeof reference === 'number' ? reference : null,
+    title: options.title ?? `Issue ${ref}`,
     state: options.state ?? 'open',
     labels: (options.labels ?? [READY]).map((name) => ({ name, color: null })),
-    url: `https://${SHOP}/issues/${String(number)}`,
+    url: `https://${SHOP}/issues/${ref}`,
     createdAt: options.createdAt ?? T0,
     updatedAt: T0,
     milestone: options.milestone ?? null,
@@ -100,8 +101,8 @@ function gitHostData(
   db: Db,
 ): Pick<DispatchTest, 'issue' | 'milestone' | 'request' | 'setHost'> {
   return {
-    issue: async (number, options = {}) => {
-      await db().insert(gitHostIssue).values(issueRow(number, options));
+    issue: async (reference, options = {}) => {
+      await db().insert(gitHostIssue).values(issueRow(reference, options));
     },
     milestone: async (id, title, state = 'open') => {
       await db()

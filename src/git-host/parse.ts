@@ -1,4 +1,4 @@
-import type { BlockerRead, Blockers } from './blockers.ts';
+import type { BlockerRead, ReadBlockers } from './blockers.ts';
 import type {
   CollectedIssue,
   MilestoneRecord,
@@ -19,7 +19,7 @@ export interface IssueReader {
   issues: (since: Date | null) => Promise<CollectedIssue[]>;
   removedIssues?: (openRefs: readonly string[]) => Promise<string[]>;
   milestones: () => Promise<MilestoneRecord[]>;
-  blockers: (read: BlockerRead) => Promise<Blockers | null>;
+  blockers: (read: BlockerRead) => Promise<ReadBlockers | null>;
 }
 
 export interface CodeReader {

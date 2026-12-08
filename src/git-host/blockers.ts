@@ -1,3 +1,4 @@
+import { numberReferences, referenceOf } from '../issues/reference.ts';
 import { PAGE_SIZE, type Json, field, list, object, text } from './parse.ts';
 
 export const MAX_BLOCKERS = 50;
@@ -5,6 +6,24 @@ export const MAX_BLOCKERS = 50;
 export const BLOCKER_PAGE = PAGE_SIZE;
 
 export type Blockers = Map<number, number[]>;
+
+export interface ReadBlockers {
+  blockedBy: Map<string, string[]>;
+  storedOnly: boolean;
+}
+
+export function numberBlockers(blockers: Blockers | null): ReadBlockers | null {
+  if (blockers === null) return null;
+  return {
+    blockedBy: new Map(
+      [...blockers].map(([number, blockedBy]) => [
+        referenceOf(number),
+        numberReferences(blockedBy),
+      ]),
+    ),
+    storedOnly: false,
+  };
+}
 
 export interface BlockerRead {
   since: Date | null;

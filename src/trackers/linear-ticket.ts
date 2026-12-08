@@ -3,6 +3,7 @@ import {
   field,
   labelColor,
   list,
+  positive,
   requiredTime,
   text,
   time,
@@ -170,7 +171,7 @@ export function linearTicket(
     updatedAt: requiredTime(node['updatedAt'], createdAt),
     ...stateOf(events.stateEvents),
     labelEvents: events.labelEvents,
-    milestone: null,
+    milestone: positive(field(node['cycle'], 'number')) ?? null,
     assignees: assigneesOf(node['assignee']),
   };
 }
