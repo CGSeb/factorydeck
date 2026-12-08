@@ -12,8 +12,7 @@ import {
   workspace,
 } from '../test/linear-collect.ts';
 import { githubData, outcomeContext } from '../test/outcome.ts';
-import { kindOf } from './kind.ts';
-import { issueDetail } from './query.ts';
+import { issueDetail, lookupOutcomes } from './query.ts';
 
 const ctx = outcomeContext();
 
@@ -22,6 +21,11 @@ const T3 = '2026-03-08T10:00:00Z';
 describe('a Linear label named like a mapped status', () => {
   const stageOf = async (root: string, ref: string) =>
     (await issueDetail(ctx.db(), root, ref))?.outcome.stage;
+  const kindOn = async (root: string, reference: string) =>
+    (await lookupOutcomes(ctx.db(), [{ project: root, reference }]))({
+      project: root,
+      reference,
+    }).kind;
 
   it('is dropped and listed for each of the five mapped statuses, on a ticket in an unmapped status', async () => {
     const root = await linearProject(ctx);
@@ -113,7 +117,7 @@ describe('a Linear label named like a mapped status', () => {
   });
 
   it('keeps the other labels with their colour, the spec and bug labels included', async () => {
-    const root = await linearProject(ctx);
+    const root = await linearProject(ctx, { bug: 'bug' });
     await collectLinear(
       ctx,
       workspace([
@@ -130,7 +134,7 @@ describe('a Linear label named like a mapped status', () => {
       ],
       ignoredLabels: [],
     });
-    expect(kindOf(stored ?? { labels: [] }, 'bug')).toBe('bug');
+    expect(await kindOn(root, 'ENG-1')).toBe('bug');
     expect(await stageOf(root, 'ENG-1')).toBe('open');
   });
 
@@ -159,6 +163,29 @@ describe('a Linear label named like a mapped status', () => {
       ignoredLabels: ['spec'],
     });
     expect(await stageOf(root, 'ENG-1')).toBe('open');
+  });
+
+  it('drops a label equal to a mapped status even when it is also the bug label', async () => {
+    const root = await linearProject(ctx, { bug: 'blocked' });
+    await collectLinear(
+      ctx,
+      workspace([
+        ticket(1, { state: 'Backlog', labels: ['spec', 'Blocked'] }),
+        ticket(2, { state: 'Blocked', labels: ['Blocked'] }),
+      ]),
+    );
+    const [unmapped, mapped] = await storedTickets(ctx);
+    expect(unmapped).toMatchObject({
+      labels: [{ name: 'spec', color: '#26b5ce' }],
+      ignoredLabels: ['Blocked'],
+    });
+    expect(mapped).toMatchObject({
+      labels: [{ name: 'Blocked', color: '#95a2b3' }],
+      ignoredLabels: ['Blocked'],
+    });
+    expect(await kindOn(root, 'ENG-1')).toBe('feature');
+    expect(await stageOf(root, 'ENG-1')).toBe('open');
+    expect(await stageOf(root, 'ENG-2')).toBe('blocked');
   });
 
   it('replaces the ignored labels on each read, and empties them once the label is gone', async () => {
