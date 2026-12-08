@@ -33,10 +33,31 @@ describe('hasKindFields', () => {
 describe('isWaitingFor', () => {
   it('reads an agent or a list of labels, or nothing', () => {
     expect(isWaitingFor(null)).toBe(true);
-    expect(isWaitingFor({ agent: 'codex', labels: [], project: false })).toBe(
-      true,
+    expect(
+      isWaitingFor({
+        agent: 'codex',
+        labels: [],
+        project: false,
+        tracker: null,
+      }),
+    ).toBe(true);
+    expect(
+      isWaitingFor({ agent: null, labels: [], project: true, tracker: null }),
+    ).toBe(true);
+    expect(
+      isWaitingFor({
+        agent: null,
+        labels: [],
+        project: false,
+        tracker: 'linear',
+      }),
+    ).toBe(true);
+    expect(
+      isWaitingFor({ agent: null, labels: [], project: false, tracker: 'x' }),
+    ).toBe(false);
+    expect(isWaitingFor({ agent: null, labels: ['gpu'], project: false })).toBe(
+      false,
     );
-    expect(isWaitingFor({ agent: null, labels: [], project: true })).toBe(true);
     expect(isWaitingFor({ agent: null, labels: ['gpu'] })).toBe(false);
     expect(isWaitingFor({ agent: 'codex' })).toBe(false);
     expect(isWaitingFor({ agent: 1, labels: [] })).toBe(false);
@@ -47,11 +68,19 @@ describe('isWaitingFor', () => {
 describe('waitingSubject', () => {
   it('names the agent, or the labels joined by a comma', () => {
     expect(
-      waitingSubject({ agent: 'codex', labels: [], project: false }, 'Atlas'),
+      waitingSubject(
+        { agent: 'codex', labels: [], project: false, tracker: null },
+        'Atlas',
+      ),
     ).toBe('Waiting for a runner with codex');
     expect(
       waitingSubject(
-        { agent: null, labels: ['gpu', 'linux'], project: false },
+        {
+          agent: null,
+          labels: ['gpu', 'linux'],
+          project: false,
+          tracker: null,
+        },
         'Atlas',
       ),
     ).toBe('Waiting for a runner with the labels gpu, linux');
@@ -59,7 +88,19 @@ describe('waitingSubject', () => {
 
   it('names the project when no runner that reports the agent is allowed it', () => {
     expect(
-      waitingSubject({ agent: null, labels: [], project: true }, 'Atlas'),
+      waitingSubject(
+        { agent: null, labels: [], project: true, tracker: null },
+        'Atlas',
+      ),
     ).toBe('Waiting for a runner that takes Atlas');
+  });
+
+  it('names the tracker whose API key no runner holds', () => {
+    expect(
+      waitingSubject(
+        { agent: null, labels: [], project: false, tracker: 'linear' },
+        'Atlas',
+      ),
+    ).toBe('Waiting for a runner with a Linear API key');
   });
 });

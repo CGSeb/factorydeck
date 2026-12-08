@@ -3,9 +3,9 @@ import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
 import { account, trackerConnection } from '../db/schema.ts';
 import {
-  TRACKER_KINDS,
   type TrackerConnection,
   type TrackerKind,
+  trackerKindOf,
 } from './connection-types.ts';
 import { byConnectionName } from './connection-order.ts';
 
@@ -48,12 +48,6 @@ export interface TrackerConnectionStore {
   remove: (id: number) => Promise<boolean>;
 }
 
-function kindOf(value: string): TrackerKind {
-  const kind = TRACKER_KINDS.find((known) => known === value);
-  if (kind === undefined) throw new Error(`Unknown tracker kind ${value}`);
-  return kind;
-}
-
 async function rows(
   db: Pick<Database, 'select'>,
   id?: number,
@@ -76,7 +70,7 @@ async function rows(
     .where(id === undefined ? undefined : eq(trackerConnection.id, id));
   return found.map(({ setById, setByName, createdAt, ...row }) => ({
     ...row,
-    kind: kindOf(row.kind),
+    kind: trackerKindOf(row.kind),
     tokenSetAt: row.tokenSetAt.toISOString(),
     tokenSetBy:
       setById === null || setByName === null

@@ -1,5 +1,6 @@
 import type { IssueKind } from '../git-host/kind.ts';
 import type { Effort } from '../team/project-types.ts';
+import type { TrackerKind } from '../trackers/connection-types.ts';
 
 export const JOB_STATES = [
   'queued',
@@ -31,6 +32,7 @@ export interface WaitingFor {
   agent: string | null;
   labels: string[];
   project: boolean;
+  tracker: TrackerKind | null;
 }
 
 export const JOB_FILTERS = ['queued', 'running', 'ended'] as const;

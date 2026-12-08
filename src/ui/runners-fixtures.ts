@@ -23,6 +23,7 @@ function runner(
     lastSeenAt: '2026-03-12T09:59:40Z',
     agents: ['claude-code'],
     labels: [],
+    trackers: [],
     slots: 2,
     busy: 0,
     version: '2.2.0',

@@ -10,7 +10,7 @@ import {
 import type { StageLabels } from '../git-host/outcome.ts';
 import { OPEN_STATES } from '../runners/job-types.ts';
 import { NO_FACTORY_TRACKER } from './factory-tracker.ts';
-import { TRACKER_KINDS, type TrackerKind } from './connection-types.ts';
+import { type TrackerKind, trackerKindOf } from './connection-types.ts';
 import type {
   ProjectTracker,
   ProjectTrackerFactory,
@@ -43,12 +43,6 @@ export interface TrackerSetting {
   effectiveTeam: string | null;
   project: string | null;
   label: string | null;
-}
-
-function kindOf(value: string): TrackerKind {
-  const kind = TRACKER_KINDS.find((known) => known === value);
-  if (kind === undefined) throw new Error(`Unknown tracker kind ${value}`);
-  return kind;
 }
 
 export function settingOf(stored: StoredProjectTracker): TrackerSetting {
@@ -195,7 +189,7 @@ export async function findTracker(
     connection:
       connection === null
         ? null
-        : { ...connection, kind: kindOf(connection.kind) },
+        : { ...connection, kind: trackerKindOf(connection.kind) },
     team: row.team,
     project:
       row.projectId === null || row.projectName === null

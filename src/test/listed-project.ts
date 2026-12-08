@@ -10,7 +10,12 @@ export const DEFAULT_AUTOMATION = {
     effort: null,
     agent: 'claude-code',
     parallelWorkers: null,
-    waitingFor: { agent: 'claude-code', labels: [], project: false },
+    waitingFor: {
+      agent: 'claude-code',
+      labels: [],
+      project: false,
+      tracker: null,
+    },
   },
   milestones: [],
 };

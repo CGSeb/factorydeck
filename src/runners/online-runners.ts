@@ -16,6 +16,7 @@ export async function onlineRunners(
       id: runner.id,
       agents: runner.agents,
       labels: runner.labels,
+      trackers: runner.trackers,
       tokenId: runner.tokenId,
       ownProjects: runner.ownProjects,
     })
@@ -27,10 +28,11 @@ export async function onlineRunners(
       ),
     );
   const selections = await runnerSelections(db, rows);
-  return rows.map(({ id, agents, labels }) => ({
+  return rows.map(({ id, agents, labels, trackers }) => ({
     id,
     agents,
     labels,
+    trackers,
     projects: selections.get(id)?.allowed ?? 'all',
   }));
 }

@@ -1,6 +1,8 @@
 import { isIssueKind } from '../git-host/kind.ts';
 import { parseReference } from '../issues/reference.ts';
 import { JOB_KINDS, type Job, type WaitingFor } from '../runners/job-types.ts';
+import { TRACKER_KINDS } from '../trackers/connection-types.ts';
+import { kindLabel } from './trackers-view.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -29,11 +31,12 @@ export function hasKindFields(value: Record<string, unknown>): boolean {
 export function isWaitingFor(value: unknown): value is WaitingFor | null {
   if (value === null) return true;
   if (!isRecord(value)) return false;
-  const { agent } = value;
+  const { agent, tracker } = value;
   return (
     (agent === null || typeof agent === 'string') &&
     isTextList(value['labels']) &&
-    typeof value['project'] === 'boolean'
+    typeof value['project'] === 'boolean' &&
+    (tracker === null || TRACKER_KINDS.some((kind) => kind === tracker))
   );
 }
 
@@ -69,6 +72,9 @@ export function waitingSubject(
   projectName: string,
 ): string {
   if (waiting.project) return `Waiting for a runner that takes ${projectName}`;
+  if (waiting.tracker !== null) {
+    return `Waiting for a runner with a ${kindLabel(waiting.tracker)} API key`;
+  }
   return waiting.agent === null
     ? `Waiting for a runner with the labels ${waiting.labels.join(', ')}`
     : `Waiting for a runner with ${waiting.agent}`;

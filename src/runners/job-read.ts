@@ -26,8 +26,9 @@ import {
   jobKindOf,
   jobStateOf,
 } from './job-types.ts';
-import { type OnlineRunner, waitingFor } from './waiting-for.ts';
+import { type OnlineRunner, queuedWaiting } from './waiting-for.ts';
 import { onlineRunners } from './online-runners.ts';
+import { projectTrackerKind } from './project-tracker-kind.ts';
 import { storedEffort } from '../team/project-model.ts';
 import { type HeldLookup, lookupHeld, mayBeHeld } from './held.ts';
 
@@ -44,6 +45,7 @@ const jobColumns = {
   labels: gitHostIssue.labels,
   bugLabel: gitHostProject.bugLabel,
   projectId: job.projectId,
+  trackerKind: projectTrackerKind,
   agent: job.agent,
   model: job.model,
   effort: job.effort,
@@ -160,7 +162,7 @@ function liveFields(
   const waitingOn = waitingOnOf(row, context.held);
   return {
     cancelRequested: running && row.cancelRequestedAt !== null,
-    waitingFor: row.state === 'queued' ? waitingFor(row, context.online) : null,
+    waitingFor: queuedWaiting(row, context.online),
     waitingOn: waitingOn.flatMap((reference) => numberOf(reference) ?? []),
     waitingOnReferences: waitingOn,
     lastAction: running ? (context.lastAction ?? null) : null,

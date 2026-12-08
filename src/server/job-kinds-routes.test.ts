@@ -162,7 +162,7 @@ describe('waitingFor', () => {
     });
     await addRunner('claude-box', ['claude-code'], ['big', 'gpu', 'linux']);
     expect(await jobOf(id)).toMatchObject({
-      waitingFor: { agent: 'codex', labels: [], project: false },
+      waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
     });
     await addRunner('bare-box', ['codex'], []);
     expect(await jobOf(id)).toMatchObject({
@@ -170,12 +170,18 @@ describe('waitingFor', () => {
         agent: null,
         labels: ['big', 'gpu', 'linux'],
         project: false,
+        tracker: null,
       },
     });
     await addRunner('gpu-box', ['codex'], ['gpu']);
     await addRunner('linux-box', ['codex'], ['linux']);
     expect(await jobOf(id)).toMatchObject({
-      waitingFor: { agent: null, labels: ['big', 'linux'], project: false },
+      waitingFor: {
+        agent: null,
+        labels: ['big', 'linux'],
+        project: false,
+        tracker: null,
+      },
     });
     await addRunner('full-box', ['codex'], ['big', 'gpu', 'linux', 'x']);
     expect(await jobOf(id)).toMatchObject({ waitingFor: null });

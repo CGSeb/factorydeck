@@ -47,7 +47,7 @@ export const waitingJob = job(2, {
   issue: { number: 42, reference: '42', title: 'Show the cost per stage' },
   agent: 'codex',
   queuedAt: '2026-03-12T09:55:00Z',
-  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
 });
 
 export const waitingForLabelsJob = job(7, {
@@ -58,13 +58,24 @@ export const waitingForLabelsJob = job(7, {
   },
   runsOn: ['gpu', 'linux'],
   queuedAt: '2026-03-12T09:57:00Z',
-  waitingFor: { agent: null, labels: ['gpu', 'linux'], project: false },
+  waitingFor: {
+    agent: null,
+    labels: ['gpu', 'linux'],
+    project: false,
+    tracker: null,
+  },
 });
 
 export const waitingForProjectJob = job(8, {
   issue: { number: 48, reference: '48', title: 'Publish the weekly digest' },
   queuedAt: '2026-03-12T09:58:00Z',
-  waitingFor: { agent: null, labels: [], project: true },
+  waitingFor: { agent: null, labels: [], project: true, tracker: null },
+});
+
+export const waitingForTrackerJob = job(18, {
+  issue: { number: null, reference: 'ENG-12', title: 'Sync the ticket states' },
+  queuedAt: '2026-03-12T09:58:30Z',
+  waitingFor: { agent: null, labels: [], project: false, tracker: 'linear' },
 });
 
 export const heldJob = job(16, {
@@ -77,7 +88,7 @@ export const heldJob = job(16, {
 export const heldWithoutRunnerJob = job(17, {
   issue: { number: 50, reference: '50', title: 'Name the slowest stage' },
   queuedAt: '2026-03-12T09:56:30Z',
-  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
   waitingOn: [12],
   waitingOnReferences: ['12'],
 });

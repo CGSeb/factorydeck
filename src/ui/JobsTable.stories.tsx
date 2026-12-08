@@ -19,6 +19,7 @@ import {
   untitledKindJobs,
   waitingForLabelsJob,
   waitingForProjectJob,
+  waitingForTrackerJob,
   waitingJob,
 } from './jobs-fixtures.ts';
 import { writeGroupFolds } from './group-folds.ts';
@@ -118,6 +119,18 @@ export const WaitingForProject: Story = {
     await expect(
       canvas.getByText('Waiting for a runner that takes Example App'),
     ).toBeVisible();
+  },
+};
+
+export const WaitingForTracker: Story = {
+  name: 'Queued, waiting for a runner with a Linear API key',
+  args: { jobs: [waitingForTrackerJob] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('Waiting for a runner with a Linear API key'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/with the labels/)).toBeNull();
   },
 };
 

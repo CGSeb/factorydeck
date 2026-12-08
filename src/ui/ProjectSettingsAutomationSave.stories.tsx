@@ -204,7 +204,12 @@ export const RefreshKeepsEdits: Story = {
       listOf(
         () =>
           withAutomation({
-            waitingFor: { agent: 'codex', labels: [], project: false },
+            waitingFor: {
+              agent: 'codex',
+              labels: [],
+              project: false,
+              tracker: null,
+            },
           }),
         0.05,
       ),
