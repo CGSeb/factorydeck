@@ -12,6 +12,7 @@ export interface RunnerItem {
   lastSeenAt: string;
   agents: string[];
   labels: string[];
+  trackers: string[];
   slots: number;
   busy: number;
   version: string;

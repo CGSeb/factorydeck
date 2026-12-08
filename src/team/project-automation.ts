@@ -1,5 +1,10 @@
 import { eq, inArray } from 'drizzle-orm';
-import { gitHostMilestone, gitHostProject, project } from '../db/schema.ts';
+import {
+  gitHostMilestone,
+  gitHostProject,
+  project,
+  trackerConnection,
+} from '../db/schema.ts';
 import { compareMilestones } from '../git-host/issue-milestones.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
@@ -7,6 +12,10 @@ import { LABELS_ERROR, MAX_LABELS, labelName } from '../runners/heartbeat.ts';
 import type { Reader } from '../runners/job-read.ts';
 import { onlineRunners } from '../runners/online-runners.ts';
 import { type OnlineRunner, waitingFor } from '../runners/waiting-for.ts';
+import {
+  type TrackerKind,
+  trackerKindOf,
+} from '../trackers/connection-types.ts';
 import {
   type AutomationField,
   type AutomationFields,
@@ -120,6 +129,7 @@ export function automationFields(
 export interface AutomationRow {
   id: number;
   remote: string;
+  trackerConnectionId: number | null;
   autoBuild: boolean;
   autoFix: boolean;
   autoMilestone: string | null;
@@ -139,6 +149,7 @@ export interface AutomationContext {
   remotes: Map<string, RemoteSettings>;
   milestones: Map<string, ProjectMilestone[]>;
   online: OnlineRunner[];
+  trackers: Map<number, TrackerKind>;
 }
 
 function milestoneState(value: string): ProjectMilestone['state'] {
@@ -151,7 +162,12 @@ export async function automationContext(
   at: Date,
 ): Promise<AutomationContext> {
   if (remotes.length === 0) {
-    return { remotes: new Map(), milestones: new Map(), online: [] };
+    return {
+      remotes: new Map(),
+      milestones: new Map(),
+      online: [],
+      trackers: new Map(),
+    };
   }
   const settings = await db
     .select({
@@ -171,6 +187,9 @@ export async function automationContext(
     .from(gitHostMilestone)
     .where(inArray(gitHostMilestone.remote, [...remotes]));
   const online = await onlineRunners(db, at);
+  const connections = await db
+    .select({ id: trackerConnection.id, kind: trackerConnection.kind })
+    .from(trackerConnection);
   const milestones = new Map<string, ProjectMilestone[]>();
   for (const { remote, title, state, dueOn } of milestoneRows) {
     milestones.set(remote, [
@@ -183,7 +202,19 @@ export async function automationContext(
     remotes: new Map(settings.map(({ remote, ...rest }) => [remote, rest])),
     milestones,
     online,
+    trackers: new Map(
+      connections.map(({ id, kind }) => [id, trackerKindOf(kind)]),
+    ),
   };
+}
+
+function trackerOf(
+  row: AutomationRow,
+  context: AutomationContext,
+): TrackerKind | null {
+  const { trackerConnectionId } = row;
+  if (trackerConnectionId === null) return null;
+  return context.trackers.get(trackerConnectionId) ?? null;
 }
 
 export function automationOf(
@@ -204,7 +235,12 @@ export function automationOf(
     agent,
     parallelWorkers: settings?.parallelWorkers ?? null,
     waitingFor: waitingFor(
-      { agent, runsOn: row.runnerLabels, projectId: row.id },
+      {
+        agent,
+        runsOn: row.runnerLabels,
+        projectId: row.id,
+        tracker: trackerOf(row, context),
+      },
       context.online,
     ),
   };

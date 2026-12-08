@@ -10,6 +10,7 @@ import {
   jobLoaderOf,
   okView,
   waitingForProjectJobView,
+  waitingForTrackerJobView,
 } from './job-fixtures.ts';
 import { JobPage } from './JobPage.tsx';
 
@@ -43,6 +44,18 @@ export const WaitingForProject: Story = {
     await expect(
       await canvas.findByText('Waiting for a runner that takes Example App.'),
     ).toBeVisible();
+  },
+};
+
+export const WaitingForTracker: Story = {
+  name: 'Queued, waiting for a runner with a Linear API key',
+  args: { loadJob: jobLoaderOf(okView(waitingForTrackerJobView)) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText('Waiting for a runner with a Linear API key.'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/with the labels/)).toBeNull();
   },
 };
 

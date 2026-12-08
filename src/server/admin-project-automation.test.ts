@@ -107,7 +107,12 @@ describe('PUT /api/admin/projects/:id/automation', () => {
       effort: 'high',
       agent: 'claude-code',
       parallelWorkers: 4,
-      waitingFor: { agent: 'claude-code', labels: [], project: false },
+      waitingFor: {
+        agent: 'claude-code',
+        labels: [],
+        project: false,
+        tracker: null,
+      },
     });
     expect(await stored(id)).toEqual({
       autoBuild: true,

@@ -208,7 +208,12 @@ export const NoRunner: Story = {
       withAutomation({
         autoFix: true,
         runnerLabels: ['gpu'],
-        waitingFor: { agent: null, labels: ['gpu'], project: false },
+        waitingFor: {
+          agent: null,
+          labels: ['gpu'],
+          project: false,
+          tracker: null,
+        },
       }),
     ),
   },

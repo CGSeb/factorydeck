@@ -98,12 +98,14 @@ describe('waitingFor with the allowed projects', () => {
       agent: null,
       labels: ['gpu'],
       project: false,
+      tracker: null,
     });
     await put(`${TOKENS}/${String(id)}/projects`, { projects: [t.storeId] });
     expect(await waiting(job)).toEqual({
       agent: null,
       labels: [],
       project: true,
+      tracker: null,
     });
     await put(`${TOKENS}/${String(id)}/projects`, { projects: 'all' });
     await t.tokenRunner(token, 'box', { labels: ['gpu'] });
@@ -119,6 +121,7 @@ describe('waitingFor with the allowed projects', () => {
       agent: 'claude-code',
       labels: [],
       project: false,
+      tracker: null,
     });
   });
 
@@ -137,6 +140,7 @@ describe('waitingFor with the allowed projects', () => {
       agent: null,
       labels: [],
       project: true,
+      tracker: null,
     });
     expect(store?.automation.waitingFor).toBeNull();
   });

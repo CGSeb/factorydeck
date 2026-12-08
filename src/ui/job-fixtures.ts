@@ -69,7 +69,7 @@ export const queuedJobView = job(1, {
 export const waitingJobView = job(2, {
   issue: { number: 42, reference: '42', title: 'Show the cost per stage' },
   agent: 'codex',
-  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
 });
 
 export const waitingForLabelsJobView = job(7, {
@@ -79,17 +79,27 @@ export const waitingForLabelsJobView = job(7, {
     title: 'Render the charts on a GPU box',
   },
   runsOn: ['gpu', 'linux'],
-  waitingFor: { agent: null, labels: ['gpu', 'linux'], project: false },
+  waitingFor: {
+    agent: null,
+    labels: ['gpu', 'linux'],
+    project: false,
+    tracker: null,
+  },
 });
 
 export const waitingForProjectJobView = job(8, {
   issue: { number: 48, reference: '48', title: 'Publish the weekly digest' },
-  waitingFor: { agent: null, labels: [], project: true },
+  waitingFor: { agent: null, labels: [], project: true, tracker: null },
+});
+
+export const waitingForTrackerJobView = job(18, {
+  issue: { number: null, reference: 'ENG-12', title: 'Sync the ticket states' },
+  waitingFor: { agent: null, labels: [], project: false, tracker: 'linear' },
 });
 
 export const heldJobView = job(16, {
   issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
-  waitingFor: { agent: 'codex', labels: [], project: false },
+  waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
   waitingOn: [12, 14],
   waitingOnReferences: ['12', '14'],
 });

@@ -2,6 +2,12 @@ export const TRACKER_KINDS = ['linear', 'jira'] as const;
 
 export type TrackerKind = (typeof TRACKER_KINDS)[number];
 
+export function trackerKindOf(value: string): TrackerKind {
+  const kind = TRACKER_KINDS.find((known) => known === value);
+  if (kind === undefined) throw new Error(`Unknown tracker kind ${value}`);
+  return kind;
+}
+
 export interface TrackerConnection {
   id: number;
   kind: TrackerKind;

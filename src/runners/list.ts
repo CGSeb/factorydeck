@@ -44,8 +44,8 @@ function byPageOrder(left: RunnerItem, right: RunnerItem): number {
   return left.id - right.id;
 }
 
-async function list(db: Database, at: Date): Promise<RunnerItem[]> {
-  const rows = await db
+function runnerRows(db: Database, at: Date) {
+  return db
     .select({
       id: runner.id,
       name: runner.name,
@@ -56,6 +56,7 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       lastSeenAt: runner.lastSeenAt,
       agents: runner.agents,
       labels: runner.labels,
+      trackers: runner.trackers,
       slots: runner.slots,
       busy: openRuns,
       version: runner.version,
@@ -72,15 +73,28 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       ),
     )
     .where(runnerAlive(at));
+}
+
+async function list(db: Database, at: Date): Promise<RunnerItem[]> {
+  const rows = await runnerRows(db, at);
   const selections = await runnerSelections(db, rows);
   const names = await projectNamesById(db);
   return rows
     .map(
-      ({ accountId, accountName, tokenId, tokenName, lastSeenAt, ...row }) => {
+      ({
+        accountId,
+        accountName,
+        tokenId,
+        tokenName,
+        lastSeenAt,
+        trackers,
+        ...row
+      }) => {
         const selection = selections.get(row.id);
         const own = selection?.own ?? null;
         return {
           ...row,
+          trackers: trackers.toSorted(),
           ownProjects: own === null ? null : namedList(own, names),
           allowedProjects: namedList(selection?.allowed ?? 'all', names),
           account: { id: accountId, name: accountName },

@@ -36,6 +36,7 @@ describe('GET /api/runners', () => {
             lastSeenAt: START.toISOString(),
             agents: ['claude-code', 'codex'],
             labels: ['gpu'],
+            trackers: [],
             slots: 3,
             busy: 1,
             version: '2.2.0',

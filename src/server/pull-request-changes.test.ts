@@ -63,7 +63,12 @@ describe('POST /api/features/<n>/changes', () => {
         result: null,
         failure: null,
         cancelRequested: false,
-        waitingFor: { agent: 'codex', labels: [], project: false },
+        waitingFor: {
+          agent: 'codex',
+          labels: [],
+          project: false,
+          tracker: null,
+        },
         waitingOn: [],
         waitingOnReferences: [],
         lastAction: null,

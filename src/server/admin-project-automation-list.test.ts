@@ -120,7 +120,12 @@ describe('GET /api/admin/projects automation', () => {
         effort: null,
         agent: 'claude-code',
         parallelWorkers: null,
-        waitingFor: { agent: 'claude-code', labels: [], project: false },
+        waitingFor: {
+          agent: 'claude-code',
+          labels: [],
+          project: false,
+          tracker: null,
+        },
       },
       milestones: [],
     });
@@ -137,7 +142,7 @@ describe('GET /api/admin/projects automation', () => {
       ...SETTINGS,
       agent: 'codex',
       parallelWorkers: 6,
-      waitingFor: { agent: 'codex', labels: [], project: false },
+      waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
     });
   });
 
@@ -156,6 +161,7 @@ describe('GET /api/admin/projects automation', () => {
       agent: null,
       labels: ['linux'],
       project: false,
+      tracker: null,
     });
 
     await addRunner('full-box', ['claude-code'], ['gpu', 'linux', 'x']);
