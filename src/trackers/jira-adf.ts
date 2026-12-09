@@ -75,10 +75,25 @@ function inline(node: Node, depth: number): string {
 
 function container(node: Node, depth: number): string {
   const children = childrenOf(node);
-  return children.length > 0 &&
-    children.every((child) => isBlock(child, depth + 1))
-    ? blocks(children, depth + 1).join('\n\n')
-    : inline(node, depth);
+  if (!children.some((child) => isBlock(child, depth + 1))) {
+    return inline(node, depth);
+  }
+  const runs: unknown[][] = [];
+  let run: unknown[] = [];
+  for (const child of children) {
+    if (isBlock(child, depth + 1)) {
+      if (run.length > 0) runs.push(run);
+      runs.push([child]);
+      run = [];
+    } else {
+      run.push(child);
+    }
+  }
+  if (run.length > 0) runs.push(run);
+  return runs
+    .map((each) => blocks(each, depth + 1).join(''))
+    .filter((each) => each !== '')
+    .join('\n\n');
 }
 
 function textOf(node: Node): string {

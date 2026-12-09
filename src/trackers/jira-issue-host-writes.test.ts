@@ -91,6 +91,36 @@ describe('moving a Jira ticket', () => {
     expect(limits).toEqual([30_000, 30_000, 30_000]);
   });
 
+  it('gives up after 30 seconds on each of the three requests', async () => {
+    const transitions = ok({
+      transitions: [{ id: '21', name: 'Ready', to: { name: 'Ready' } }],
+    });
+    for (const replies of [
+      ['hang' as const],
+      [status('Needs spec'), 'hang' as const],
+      [status('Needs spec'), transitions, 'hang' as const],
+    ]) {
+      const limits: number[] = [];
+      const clock: JiraClock = (ms) => {
+        limits.push(ms);
+        return {
+          elapsed:
+            limits.length === replies.length
+              ? Promise.resolve()
+              : new Promise(() => undefined),
+          clear: () => undefined,
+        };
+      };
+      const { calls, host: jira } = host([...replies], clock);
+      expect(await jira.moveLabels('Needs spec', 'Ready')).toEqual({
+        ok: false,
+        error: 'Jira did not answer.',
+      });
+      expect(calls).toHaveLength(replies.length);
+      expect(limits).toEqual(replies.map(() => 30_000));
+    }
+  });
+
   it('sends nothing more when the ticket already has the status', async () => {
     const { calls, host: jira } = host([status('Ready')]);
     expect(await jira.moveLabels('Needs spec', 'Ready')).toEqual({
