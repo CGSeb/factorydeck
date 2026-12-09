@@ -144,6 +144,8 @@ describe('the comment link of a Jira job', () => {
     ['the default port', 'https://acme.atlassian.net:443/browse/ABC-45'],
     ['user info', 'https://x@acme.atlassian.net/browse/ABC-45'],
     ['a percent-encoded path', `${SITE}/%62rowse/ABC-45`],
+    ['a path in capitals', `${SITE}/BROWSE/ABC-45`],
+    ['a path in mixed case', `${SITE}/Browse/ABC-45`],
     ['a percent-encoded reference', `${SITE}/browse/ABC%2D45`],
     ['another path', `${SITE}/jira/browse/ABC-45`],
     ['a space', `${TICKET}?a b`],
@@ -159,7 +161,8 @@ describe('the comment link of a Jira job', () => {
     ['an http site', 'http://acme.atlassian.net'],
     ['a site with a trailing slash', `${SITE}/`],
     ['a site with a path', `${SITE}/jira`],
-    ['a site with a port', 'https://acme.atlassian.net:443'],
+    ['a site with the default port', 'https://acme.atlassian.net:443'],
+    ['a site with a port', 'https://acme.atlassian.net:8443'],
     ['a site with a query', `${SITE}?x=1`],
     ['a site with user info', 'https://x@acme.atlassian.net'],
   ])('refuses every link when the tracker has %s', (_, site) => {

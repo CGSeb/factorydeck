@@ -127,15 +127,19 @@ function isJiraSite(site: string): boolean {
   return (
     parsed !== null &&
     parsed.protocol === 'https:' &&
+    parsed.port === '' &&
     parsed.origin === site.toLowerCase()
   );
 }
 
 function onJiraTicket(url: string, { site, reference }: JiraTicket) {
   if (!isJiraSite(site)) return false;
-  const root = `${site}/browse/`.toLowerCase();
-  if (url.slice(0, root.length).toLowerCase() !== root) return false;
-  const rest = url.slice(root.length);
+  if (url.slice(0, site.length).toLowerCase() !== site.toLowerCase()) {
+    return false;
+  }
+  const path = url.slice(site.length);
+  if (!path.startsWith('/browse/')) return false;
+  const rest = path.slice('/browse/'.length);
   return (
     rest === reference ||
     rest.startsWith(`${reference}?`) ||
