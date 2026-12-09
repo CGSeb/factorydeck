@@ -23,7 +23,9 @@ import {
   DEMO_JIRA_EMAIL,
   DEMO_JIRA_SITE,
   DEMO_JIRA_TOKEN,
+  fakeJira,
 } from '../src/demo/fake-jira.ts';
+import { demoJira } from '../src/demo/jira-demo.ts';
 import { demoLinear } from '../src/demo/linear-demo.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
@@ -108,6 +110,7 @@ try {
       await collect(db, {
         ...fakeCollection,
         linear: fakeLinear(demoLinear(now)),
+        jira: fakeJira(demoJira(now), () => now),
       }),
     ).join('\n'),
   );

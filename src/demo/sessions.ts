@@ -32,6 +32,7 @@ import { demoGitHub } from './git-host.ts';
 import { demoGitLab } from './git-host-gitlab.ts';
 import { EXAMPLE_TICKETS } from './linear-demo.ts';
 import { demoLinearGitHub } from './linear-demo-github.ts';
+import { EXAMPLE_JIRA, demoJiraGitHub } from './jira-demo.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -195,6 +196,29 @@ export async function installDemoFactory(
   await writeFile(join(folder, 'factory.yml'), 'version: 2\n');
 }
 
+async function installDemoGitHosts(projects: string, now: Date) {
+  await installFakeGitHost(
+    demoProjectRoot(projects, EXAMPLE_APP),
+    demoGitHub(now),
+  );
+  await installFakeGitHost(
+    demoProjectRoot(projects, EXAMPLE_API),
+    demoGitLab(now),
+  );
+  await installFakeGitHost(
+    demoProjectRoot(projects, EXAMPLE_TICKETS),
+    demoLinearGitHub(now),
+  );
+  await installFakeGitHost(
+    demoProjectRoot(projects, EXAMPLE_JIRA),
+    demoJiraGitHub(),
+  );
+  await appendFile(
+    factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),
+    'bugs:\n  label: bug\n',
+  );
+}
+
 export async function writeDemoSessions(
   folder: string,
   now: Date,
@@ -202,28 +226,16 @@ export async function writeDemoSessions(
   { factory = true }: { factory?: boolean } = {},
 ): Promise<void> {
   const clock: Clock = { now: now.getTime(), projects };
-  for (const name of [EXAMPLE_APP, EXAMPLE_API, EXAMPLE_TICKETS]) {
+  for (const name of [
+    EXAMPLE_APP,
+    EXAMPLE_API,
+    EXAMPLE_TICKETS,
+    EXAMPLE_JIRA,
+  ]) {
     await mkdir(demoProjectRoot(projects, name), { recursive: true });
     if (factory) await installDemoFactory(projects, name);
   }
-  if (factory) {
-    await installFakeGitHost(
-      demoProjectRoot(projects, EXAMPLE_APP),
-      demoGitHub(now),
-    );
-    await installFakeGitHost(
-      demoProjectRoot(projects, EXAMPLE_API),
-      demoGitLab(now),
-    );
-    await installFakeGitHost(
-      demoProjectRoot(projects, EXAMPLE_TICKETS),
-      demoLinearGitHub(now),
-    );
-    await appendFile(
-      factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),
-      'bugs:\n  label: bug\n',
-    );
-  }
+  if (factory) await installDemoGitHosts(projects, now);
   for (const session of DEMO_SESSIONS) {
     const dir = join(folder, session.folder);
     await mkdir(dir, { recursive: true });

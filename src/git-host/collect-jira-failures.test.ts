@@ -28,6 +28,7 @@ import { failureMessage } from './types.ts';
 const ctx = outcomeContext();
 
 const SEARCH = '/rest/api/3/search/jql';
+const VERSIONS = '/rest/api/3/project/ABC/version';
 const MOVED = jiraSite([jiraTicket(1, { summary: 'Moved', updated: T2 })]);
 
 async function failedRun(transport: JiraTransport): Promise<string> {
@@ -212,6 +213,31 @@ describe('a Jira read that fails', () => {
       (t) => answering(t, SEARCH, body(404, { errorMessages: ['Gone.'] })),
       'Jira refused the request: Gone.',
     ],
+    [
+      'answers 404 on the versions',
+      (t) =>
+        answering(
+          t,
+          VERSIONS,
+          body(404, { errorMessages: ['No project could be found.'] }),
+        ),
+      'Jira refused the request: No project could be found.',
+    ],
+    [
+      'answers versions without their list',
+      (t) => answering(t, VERSIONS, body(200, { isLast: true })),
+      'Jira did not answer.',
+    ],
+    [
+      'answers versions without a boolean isLast',
+      (t) => answering(t, VERSIONS, body(200, { values: [], isLast: 'yes' })),
+      'Jira did not answer.',
+    ],
+    [
+      'answers a 5xx on the versions',
+      { answers: { [VERSIONS]: 503 } },
+      'Jira did not answer.',
+    ],
   ])('fails when Jira %s', async (_case, change, reason) => {
     await collectedOnce();
     const transport =
@@ -253,6 +279,30 @@ describe('a Jira read that fails', () => {
         : fakeJira(MOVED)(request);
     const { calls } = await collectJiraWith(ctx, endless, T2);
     expect(calls).toHaveLength(400);
+    expect(await failedRun(endless)).toBe(
+      'Jira has more tickets than one collection reads (400 requests); add a Jira label filter.',
+    );
+  });
+
+  it('counts the versions requests in the 400 requests of a run', async () => {
+    await collectedOnce();
+    const endless: JiraTransport = (request) =>
+      request.path === VERSIONS
+        ? Promise.resolve(
+            body(200, {
+              values: [{ id: request.query?.['startAt'] ?? '', name: 'v' }],
+              isLast: false,
+            }),
+          )
+        : fakeJira(MOVED, () => new Date(T2))(request);
+    const { calls } = await collectJiraWith(ctx, endless, T2);
+    const versions = calls.filter(({ path }) => path === VERSIONS);
+    expect(calls).toHaveLength(400);
+    expect(versions).toHaveLength(396);
+    expect(versions.slice(0, 2).map(({ query }) => query)).toEqual([
+      { startAt: '0', maxResults: '50', orderBy: 'sequence' },
+      { startAt: '1', maxResults: '50', orderBy: 'sequence' },
+    ]);
     expect(await failedRun(endless)).toBe(
       'Jira has more tickets than one collection reads (400 requests); add a Jira label filter.',
     );

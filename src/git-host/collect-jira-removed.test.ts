@@ -47,7 +47,7 @@ describe('an incremental Jira read', () => {
     expect(bodiesOf(calls, BULK)).toEqual([
       {
         issueIdsOrKeys: ['ABC-2', 'ABC-3', 'ABC-4', 'ABC-5'],
-        fields: ['project', 'labels'],
+        fields: ['project', 'labels', 'issuelinks', 'fixVersions'],
       },
     ]);
     expect(await refs()).toEqual(['ABC-1', 'ABC-2']);

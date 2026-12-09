@@ -2,12 +2,15 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, trackerConnection } from '../db/schema.ts';
 import { encryptConnectionToken } from '../team/token-cipher.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import {
   FAKE_SECRET_KEY,
   fakeCollectionInProcess,
 } from './fake-git-host-token.ts';
+import { fakeJira } from './fake-jira.ts';
 import type { FakeLinearIssue } from './fake-linear-issues.ts';
+import { demoJira } from './jira-demo.ts';
 import { DEMO_LINEAR_QUESTIONS, questionsOf } from './linear-demo-questions.ts';
 import {
   DEMO_LINEAR,
@@ -269,11 +272,15 @@ export async function linkDemoLinear(
     .where(eq(project.slug, slug));
 }
 
-export function demoCollection(
-  now: Date,
-): ReturnType<typeof fakeCollectionInProcess> & { linear: LinearTransport } {
+export function demoCollection(now: Date): ReturnType<
+  typeof fakeCollectionInProcess
+> & {
+  linear: LinearTransport;
+  jira: JiraTransport;
+} {
   return {
     ...fakeCollectionInProcess(),
     linear: fakeLinear(demoLinear(now)),
+    jira: fakeJira(demoJira(now), () => now),
   };
 }

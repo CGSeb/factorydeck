@@ -14,6 +14,7 @@ import type {
   StateEvent,
   TicketRecord,
 } from '../git-host/types.ts';
+import { fixVersionMilestone } from './jira-versions.ts';
 
 export const JIRA_DONE = 'done';
 
@@ -201,7 +202,7 @@ export function jiraTicket(
     updatedAt,
     ...stateOf(events.stateEvents),
     labelEvents: events.labelEvents,
-    milestone: null,
+    milestone: fixVersionMilestone(fields['fixVersions']),
     assignees: assigneesOf(fields['assignee']),
   };
 }

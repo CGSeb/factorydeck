@@ -9,15 +9,22 @@ export type Json = Record<string, unknown>;
 
 export const PAGE_SIZE = 100;
 
+export interface MovedMilestone {
+  ref: string;
+  milestone: number | null;
+}
+
 export interface Changes {
   issues: CollectedIssue[];
   requests: RequestRecord[];
   removedIssues?: string[];
+  movedMilestones?: MovedMilestone[];
 }
 
 export interface IssueReader {
   issues: (since: Date | null) => Promise<CollectedIssue[]>;
   removedIssues?: (openRefs: readonly string[]) => Promise<string[]>;
+  movedMilestones?: () => MovedMilestone[];
   milestones: () => Promise<MilestoneRecord[]>;
   blockers: (read: BlockerRead) => Promise<ReadBlockers | null>;
   skipped?: () => string[];

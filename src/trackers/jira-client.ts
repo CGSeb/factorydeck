@@ -66,6 +66,7 @@ export function jiraReadFailure(
 export interface JiraRead {
   method: 'GET' | 'POST';
   path: string;
+  query?: Record<string, string>;
   body?: unknown;
   notFound?: string;
 }
@@ -91,7 +92,7 @@ export function jiraClient({
 }: JiraClientOptions): JiraClient {
   let sent = 0;
   return {
-    read: async ({ method, path, body, notFound }) => {
+    read: async ({ method, path, query, body, notFound }) => {
       if (sent >= limit) throw new JiraReadFailure(JIRA_TOO_MANY_REQUESTS);
       sent += 1;
       const answer = await askJira(
@@ -100,6 +101,7 @@ export function jiraClient({
           ...credentials,
           method,
           path,
+          ...(query === undefined ? {} : { query }),
           ...(body === undefined ? {} : { body }),
         },
         clock,

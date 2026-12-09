@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { isJson } from '../git-host/parse.ts';
 import type { FakeJira } from './fake-jira.ts';
+import {
+  FakeJiraLinkSchema,
+  fixVersionsJson,
+  linksJson,
+} from './fake-jira-links.ts';
 
 const ChangeItemSchema = z.object({
   fieldId: z.string().default('status'),
@@ -37,6 +42,8 @@ export const FakeJiraTicketSchema = z.object({
   statusCategoryChanged: z.string().nullable().default(null),
   changelog: z.array(ChangeSchema).default([]),
   comments: z.array(CommentSchema).default([]),
+  links: z.array(FakeJiraLinkSchema).default([]),
+  fixVersions: z.array(z.string()).default([]),
 });
 
 export type FakeJiraTicket = z.output<typeof FakeJiraTicketSchema>;
@@ -105,6 +112,11 @@ function issueJson(
     updated: ticket.updated,
     statuscategorychangedate: ticket.statusCategoryChanged,
     project: { key: ticket.project },
+    issuelinks: linksJson(ticket.id, ticket.links),
+    fixVersions: fixVersionsJson(
+      ticket.fixVersions,
+      projectOf(data, ticket.project),
+    ),
   };
   const picked = Object.entries(all).filter(
     ([name]) => fields === undefined || fields.includes(name),

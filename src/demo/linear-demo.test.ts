@@ -42,7 +42,7 @@ afterAll(async () => {
 
 describe('the demo project on a Linear connection', () => {
   it('is collected with the other demo projects', () => {
-    expect(collected).toMatchObject({ projects: 3, failures: [] });
+    expect(collected).toMatchObject({ projects: 4, failures: [] });
   });
 
   it('cover a project on a Linear connection, with its blockers and cycles', async () => {

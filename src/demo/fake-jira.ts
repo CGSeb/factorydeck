@@ -10,6 +10,7 @@ import {
   FakeJiraTicketSchema,
   ticketsAnswer,
 } from './fake-jira-tickets.ts';
+import { FakeJiraVersionSchema, versionJson } from './fake-jira-links.ts';
 
 const StatusSchema = z.object({
   id: z.string(),
@@ -30,6 +31,7 @@ const ProjectSchema = z.object({
   formerKeys: z.array(z.string()).default([]),
   name: z.string(),
   issueTypes: z.array(IssueTypeSchema),
+  versions: z.array(FakeJiraVersionSchema).default([]),
 });
 
 export const FAKE_JIRA_HANG = 'hang';
@@ -133,8 +135,10 @@ function never(signal: AbortSignal | undefined): Promise<JiraAnswer> {
   });
 }
 
-const PROJECT_PATH = /^\/rest\/api\/3\/project\/([^/]+?)(\/statuses)?$/;
+const PROJECT_PATH =
+  /^\/rest\/api\/3\/project\/([^/]+?)(\/statuses|\/version)?$/;
 const PROJECT_PAGE = 100;
+const VERSION_PAGE = 50;
 const LABEL_PAGE = 1000;
 
 type Project = FakeJira['projects'][number];
@@ -188,7 +192,8 @@ function statusesOf(project: Project): unknown[] {
 function projectAnswer(
   data: FakeJira,
   encoded: string,
-  statuses: boolean,
+  part: string | undefined,
+  query: Record<string, string>,
 ): JiraAnswer {
   const key = decodeURIComponent(encoded).toUpperCase();
   const project = data.projects.find(
@@ -197,7 +202,17 @@ function projectAnswer(
   if (project === undefined) {
     return errorAnswer(404, `No project could be found with key '${key}'.`);
   }
-  return json(200, statuses ? statusesOf(project) : { key: project.key });
+  if (part === '/version') {
+    return page(
+      project.versions.map((version) => versionJson(version, project.id)),
+      query,
+      VERSION_PAGE,
+    );
+  }
+  return json(
+    200,
+    part === undefined ? { key: project.key } : statusesOf(project),
+  );
 }
 
 function pathAnswer(
@@ -216,7 +231,7 @@ function pathAnswer(
   if (path === '/rest/api/3/label') return page(data.labels, query, LABEL_PAGE);
   const project = PROJECT_PATH.exec(path);
   if (project?.[1] !== undefined) {
-    return projectAnswer(data, project[1], project[2] !== undefined);
+    return projectAnswer(data, project[1], project[2], query);
   }
   return errorAnswer(404, 'Not found');
 }

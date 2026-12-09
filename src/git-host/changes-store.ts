@@ -87,6 +87,11 @@ export async function saveChanges(
         and(eq(gitHostIssue.remote, remote), inArray(gitHostIssue.ref, chunk)),
       ),
   );
+  await inChunks(changes.movedMilestones ?? [], (chunk) =>
+    tx.execute(
+      sql`update ${gitHostIssue} set milestone = v.milestone from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(ref text, milestone integer) where ${gitHostIssue.remote} = ${remote} and ${gitHostIssue.ref} = v.ref`,
+    ),
+  );
   await inChunks(changes.requests, (chunk) =>
     tx
       .insert(gitHostRequest)
