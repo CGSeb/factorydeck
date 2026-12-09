@@ -177,6 +177,7 @@ export function gitHostAnswer(factory: unknown): Record<string, unknown> {
     label: null,
     ownToken: null,
     factory,
+    unclosed: [],
   };
 }
 

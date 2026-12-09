@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, trackerConnection } from '../db/schema.ts';
 import { encryptConnectionToken } from '../team/token-cipher.ts';
-import type { FakeGitHostData } from './fake-git-host.ts';
 import { FAKE_SECRET_KEY } from './fake-git-host-token.ts';
 import {
   DEMO_JIRA,
@@ -55,6 +54,9 @@ const FLOW_STATUSES: FakeJira['projects'][number]['issueTypes'][number]['statuse
     { id: 'abc-blocked', name: 'Blocked', category: 'indeterminate' },
   ];
 
+export const DEMO_JIRA_UNCLOSABLE_TYPE = 'Request';
+export const DEMO_JIRA_UNCLOSABLE = 'ABC-13';
+
 export const DEMO_JIRA_RELEASED = '1.0';
 export const DEMO_JIRA_UNRELEASED = '1.1';
 export const DEMO_JIRA_ARCHIVED = '0.9';
@@ -74,6 +76,7 @@ interface DemoTicket {
   blocks?: string[];
   fixVersions?: string[];
   questions?: boolean;
+  issueType?: string;
 }
 
 const TICKETS: readonly DemoTicket[] = [
@@ -147,6 +150,13 @@ const TICKETS: readonly DemoTicket[] = [
     fixVersions: [RELEASED_ID, UNRELEASED_ID],
   },
   {
+    number: 13,
+    title: 'Filter feedback form',
+    status: 'In Review',
+    daysAgo: 1,
+    issueType: DEMO_JIRA_UNCLOSABLE_TYPE,
+  },
+  {
     number: 3,
     title: 'Search cluster upgrade',
     status: 'In Progress',
@@ -169,6 +179,7 @@ function demoTicket(now: Date, ticket: DemoTicket): FakeJiraTicketData {
     key: `${project}-${String(ticket.number)}`,
     project,
     summary: ticket.title,
+    issueType: ticket.issueType ?? null,
     status: ticket.status,
     labels: ticket.labels ?? [],
     created: at(ticket.daysAgo + 6),
@@ -213,64 +224,42 @@ function versions(now: Date): FakeJiraVersion[] {
   ];
 }
 
+type DemoProject = FakeJira['projects'][number];
+type DemoProjectData = NonNullable<FakeJiraData['projects']>[number];
+
+function demoProject(found: DemoProject, now: Date): DemoProjectData {
+  const statuses = [...(found.issueTypes[0]?.statuses ?? []), ...FLOW_STATUSES];
+  return {
+    ...found,
+    issueTypes: [
+      ...found.issueTypes.map((type) => ({
+        ...type,
+        statuses: [...type.statuses, ...FLOW_STATUSES],
+      })),
+      {
+        id: '10003',
+        name: DEMO_JIRA_UNCLOSABLE_TYPE,
+        subtask: false,
+        statuses,
+        workflow: everyWay(
+          statuses
+            .filter(({ category }) => category !== 'done')
+            .map(({ name }) => name),
+        ),
+      },
+    ],
+    versions: versions(now),
+    workflow: everyWay(statuses.map(({ name }) => name)),
+  };
+}
+
 export function demoJira(now: Date): FakeJiraData {
   return {
     ...DEMO_JIRA,
     projects: DEMO_JIRA.projects.map((found) =>
-      found.key === DEMO_JIRA_KEY
-        ? {
-            ...found,
-            issueTypes: found.issueTypes.map((type) => ({
-              ...type,
-              statuses: [...type.statuses, ...FLOW_STATUSES],
-            })),
-            versions: versions(now),
-            workflow: everyWay(
-              [...(found.issueTypes[0]?.statuses ?? []), ...FLOW_STATUSES].map(
-                ({ name }) => name,
-              ),
-            ),
-          }
-        : found,
+      found.key === DEMO_JIRA_KEY ? demoProject(found, now) : found,
     ),
     tickets: TICKETS.map((ticket) => demoTicket(now, ticket)),
-  };
-}
-
-export const DEMO_JIRA_REQUEST_BRANCH = 'feat/abc-12-export';
-
-export function demoJiraGitHub(now: Date): FakeGitHostData {
-  const at = (hours: number) =>
-    new Date(now.getTime() - hours * 3_600_000).toISOString();
-  return {
-    host: 'github',
-    repository: `example-org/${EXAMPLE_JIRA}`,
-    issues: [],
-    requests: [
-      {
-        number: 1,
-        title: 'Search filters',
-        state: 'OPEN',
-        isDraft: false,
-        headRefName: DEMO_JIRA_REQUEST_BRANCH,
-        url: `https://github.com/example-org/${EXAMPLE_JIRA}/pull/1`,
-        createdAt: at(20),
-        mergedAt: null,
-        closedAt: null,
-        updatedAt: at(2),
-        body: '',
-        closingIssuesReferences: [],
-        statusCheckRollup: [
-          {
-            __typename: 'CheckRun',
-            status: 'COMPLETED',
-            conclusion: 'SUCCESS',
-          },
-        ],
-        comments: [],
-      },
-    ],
-    factory: DEMO_JIRA_FACTORY,
   };
 }
 

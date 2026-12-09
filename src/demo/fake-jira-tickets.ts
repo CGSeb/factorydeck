@@ -34,6 +34,7 @@ export const FakeJiraTicketSchema = z.object({
   key: z.string(),
   formerKeys: z.array(z.string()).default([]),
   project: z.string(),
+  issueType: z.string().nullable().default(null),
   summary: z.string().default(''),
   status: z.string(),
   labels: z.array(z.string()).default([]),
@@ -110,7 +111,7 @@ export function statusOf(
   };
 }
 
-function issueJson(
+export function issueJson(
   data: FakeJira,
   ticket: FakeJiraTicket,
   fields: readonly string[] | undefined,

@@ -100,7 +100,7 @@ async function forgetTrackerData(tx: Transaction, remote: string) {
   await tx.delete(gitHostMilestone).where(eq(gitHostMilestone.remote, remote));
   await tx
     .update(gitHostProject)
-    .set({ syncedFrom: null })
+    .set({ syncedFrom: null, trackerUnclosed: [] })
     .where(eq(gitHostProject.remote, remote));
 }
 

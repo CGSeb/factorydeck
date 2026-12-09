@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f8dc272-c749-4198-87a3-d6088c43214e",
+  "prevIds": [
+    "73d5820a-78d7-402b-b16a-14de952d3d56",
+    "e0c6d6ce-e838-438e-992c-f659adcb20ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "git_host_project",
+        "tracker_unclosed"
+      ],
+      "writes": [
+        "s|col|public.git_host_project.tracker_unclosed",
+        "n|col|public.git_host_project.tracker_unclosed",
+        "e|col|public.git_host_project.tracker_unclosed"
+      ],
+      "reads": [
+        "n|tbl|public.git_host_project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "git_host_project",
+        "name": "tracker_unclosed",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

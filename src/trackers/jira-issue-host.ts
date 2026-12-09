@@ -81,11 +81,14 @@ function projectKeyOf(reference: string): string {
   return dash < 0 ? reference : reference.slice(0, dash);
 }
 
-function failureOf(target: JiraTicketTarget, answer: JiraAnswer): string {
+export function jiraTicketFailure(
+  reference: string,
+  answer: JiraAnswer,
+): string {
   const { status } = answer;
   if (status === 401) return JIRA_TICKET_CREDENTIALS_REFUSED;
-  if (status === 403) return jiraCannotWrite(projectKeyOf(target.reference));
-  if (status === 404) return jiraNoTicket(target.reference);
+  if (status === 403) return jiraCannotWrite(projectKeyOf(reference));
+  if (status === 404) return jiraNoTicket(reference);
   if (status === 429) return JIRA_RATE_LIMITED;
   if (status < 400 || status >= 500) return JIRA_UNREACHABLE;
   return jiraRefused(jiraRefusal(answer));
@@ -115,7 +118,7 @@ async function send(
   }
   if (answer === undefined) throw new JiraTicketFailure(JIRA_UNREACHABLE);
   if (answer.status < 200 || answer.status >= 300) {
-    throw new JiraTicketFailure(failureOf(target, answer));
+    throw new JiraTicketFailure(jiraTicketFailure(target.reference, answer));
   }
   return answer;
 }

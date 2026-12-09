@@ -6,7 +6,11 @@ import {
   hostCliRunner,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
-import { type JiraTransport, fetchJira } from '../trackers/jira.ts';
+import {
+  type JiraClock,
+  type JiraTransport,
+  fetchJira,
+} from '../trackers/jira.ts';
 import { JiraReadFailure } from '../trackers/jira-client.ts';
 import { LinearFailure } from '../trackers/linear-client.ts';
 import { type LinearTransport, fetchLinear } from '../trackers/linear.ts';
@@ -45,6 +49,7 @@ export interface CollectOptions {
   issueCli?: IssueCliFactory;
   linear?: LinearTransport;
   jira?: JiraTransport;
+  jiraClock?: JiraClock;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -79,6 +84,7 @@ interface Run {
   issueCli: IssueCliFactory;
   linear: LinearTransport;
   jira: JiraTransport;
+  jiraClock?: JiraClock;
 }
 
 async function collectProject(
@@ -199,9 +205,11 @@ function runOf(
     issueCli: cliOf = (target) => issueCli(target, { ...hostCli, timeoutMs }),
     linear = fetchLinear(),
     jira = fetchJira(),
+    jiraClock,
   }: CollectOptions,
 ): Run {
   return {
+    ...(jiraClock === undefined ? {} : { jiraClock }),
     db,
     secretKey,
     runHostCli,

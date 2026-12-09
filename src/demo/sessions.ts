@@ -32,7 +32,8 @@ import { demoGitHub } from './git-host.ts';
 import { demoGitLab } from './git-host-gitlab.ts';
 import { EXAMPLE_TICKETS } from './linear-demo.ts';
 import { demoLinearGitHub } from './linear-demo-github.ts';
-import { EXAMPLE_JIRA, demoJiraGitHub } from './jira-demo.ts';
+import { EXAMPLE_JIRA } from './jira-demo.ts';
+import { demoJiraGitHub } from './jira-demo-github.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

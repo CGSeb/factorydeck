@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
+import { gitHostProject, project } from '../db/schema.ts';
 import { answerSource } from '../features/answers.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
@@ -13,6 +15,7 @@ import { fakeJira } from './fake-jira.ts';
 import {
   DEMO_JIRA_ARCHIVED,
   DEMO_JIRA_RELEASED,
+  DEMO_JIRA_UNCLOSABLE,
   DEMO_JIRA_UNRELEASED,
   EXAMPLE_JIRA,
   demoJira,
@@ -64,6 +67,7 @@ describe('the demo project on a Jira connection', () => {
         'ready',
         'working',
         'in-review',
+        'merged',
         'needs-spec',
         'blocked',
         'open',
@@ -109,6 +113,16 @@ describe('the demo project on a Jira connection', () => {
       unreleased.rows.find(({ reference }) => reference === 'ABC-12')
         ?.milestone,
     ).toMatchObject({ title: DEMO_JIRA_UNRELEASED, state: 'open' });
+  });
+
+  it('lists the merged ticket whose workflow offers no transition to a done status', async () => {
+    expect(collected.ticketCloseFailures).toEqual([]);
+    const [row] = await db
+      .select({ unclosed: gitHostProject.trackerUnclosed })
+      .from(project)
+      .innerJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
+      .where(eq(project.slug, EXAMPLE_JIRA));
+    expect(row?.unclosed).toEqual([DEMO_JIRA_UNCLOSABLE]);
   });
 
   it('ties a pull request to the ticket its branch names', async () => {

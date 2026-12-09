@@ -1,7 +1,10 @@
 import type { Database } from '../db/client.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
+import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
+import { closeMergedJiraTickets } from './close-jira-tickets.ts';
 import { closeMergedTickets } from './close-tickets.ts';
+import { isJiraProject } from './collect-jira.ts';
 import type { LinearProject } from './collect-linear.ts';
 import {
   type CollectedProject,
@@ -15,6 +18,8 @@ export interface AfterSaveRun {
   secretKey: SecretKey;
   issueCli: IssueCliFactory;
   linear: LinearTransport;
+  jira: JiraTransport;
+  jiraClock?: JiraClock;
 }
 
 export interface SavedProject extends CollectedProject {
@@ -41,6 +46,22 @@ export async function afterSave(
         read,
       ),
       ticketCloseFailures: [],
+    };
+  }
+  if (isJiraProject(linear)) {
+    return {
+      flowLabelFailures: [],
+      ticketCloseFailures: await closeMergedJiraTickets({
+        db: run.db,
+        secretKey: run.secretKey,
+        transport: run.jira,
+        jira: linear,
+        slug: saved.slug,
+        remote: saved.remote,
+        trackerChanges: saved.trackerChanges,
+        done: read.settings.tracker.done,
+        ...(run.jiraClock === undefined ? {} : { clock: run.jiraClock }),
+      }),
     };
   }
   return {
