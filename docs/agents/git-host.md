@@ -8,6 +8,8 @@ Issues, pull requests and CI for this repository live on GitHub. Every operation
 
 Pass multi-line text as a file (`--body-file <file>`); with a Windows `gh.exe` under WSL, convert the path with `wslpath -w` first.
 
+A runner on native Linux has no `gh.exe`: when `command -v gh.exe` finds nothing, run every command below with `gh` instead.
+
 ## Issues
 
 - **List the queue**: `gh.exe issue list --repo CGSeb/factorydeck --label <spec> --label <ready> --state open --json number,title --jq 'sort_by(.title)'`
