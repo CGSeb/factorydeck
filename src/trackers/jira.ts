@@ -117,7 +117,7 @@ export type JiraCheck =
     }
   | { status: 'unreachable'; error: 'TRACKER_UNREACHABLE'; message: string };
 
-type JiraFailure = Exclude<JiraCheck, { status: 'ok' }>;
+export type JiraFailure = Exclude<JiraCheck, { status: 'ok' }>;
 
 export const BAD_JIRA_TOKEN = 'Jira refused this email and API token.';
 export const JIRA_RATE_LIMITED =
@@ -128,7 +128,7 @@ export function noJiraProject(key: string): string {
   return `Jira has no project ${key} that this account can read.`;
 }
 
-const UNREACHABLE: JiraFailure = {
+export const UNREACHABLE: JiraFailure = {
   status: 'unreachable',
   error: 'TRACKER_UNREACHABLE',
   message: JIRA_UNREACHABLE,
@@ -147,13 +147,42 @@ const RATE_LIMITED: JiraFailure = {
   message: JIRA_RATE_LIMITED,
 };
 
-function jsonObject(body: string): Record<string, unknown> | undefined {
+export function jsonOf(body: string): unknown {
   try {
-    const parsed: unknown = JSON.parse(body);
-    return isRecord(parsed) ? parsed : undefined;
+    return JSON.parse(body) as unknown;
   } catch {
     return undefined;
   }
+}
+
+function jsonObject(body: string): Record<string, unknown> | undefined {
+  const parsed = jsonOf(body);
+  return isRecord(parsed) ? parsed : undefined;
+}
+
+export function noJiraProjectFailure(key: string): JiraFailure {
+  return {
+    status: 'refused',
+    error: 'NO_TEAM',
+    message: noJiraProject(key),
+    field: 'team',
+  };
+}
+
+export function answerFailure(
+  answer: JiraAnswer | undefined,
+  projectKey?: string,
+): JiraFailure | undefined {
+  if (answer === undefined) return UNREACHABLE;
+  if (answer.status === 401) return BAD_TOKEN;
+  if (
+    projectKey !== undefined &&
+    (answer.status === 403 || answer.status === 404)
+  ) {
+    return noJiraProjectFailure(projectKey);
+  }
+  if (answer.status === 429) return RATE_LIMITED;
+  return answer.status === 200 ? undefined : UNREACHABLE;
 }
 
 function myselfFailure(
@@ -171,20 +200,11 @@ function projectFailure(
   answer: JiraAnswer | undefined,
   key: string,
 ): JiraFailure | undefined {
-  const noProject: JiraFailure = {
-    status: 'refused',
-    error: 'NO_TEAM',
-    message: noJiraProject(key),
-    field: 'team',
-  };
-  if (answer === undefined) return UNREACHABLE;
-  if (answer.status === 401) return BAD_TOKEN;
-  if (answer.status === 403 || answer.status === 404) return noProject;
-  if (answer.status === 429) return RATE_LIMITED;
-  if (answer.status !== 200) return UNREACHABLE;
+  const failure = answerFailure(answer, key);
+  if (failure !== undefined || answer === undefined) return failure;
   const found = jsonObject(answer.body)?.['key'];
   if (typeof found !== 'string') return UNREACHABLE;
-  return found === key ? undefined : noProject;
+  return found === key ? undefined : noJiraProjectFailure(key);
 }
 
 export async function checkJiraCredentials(

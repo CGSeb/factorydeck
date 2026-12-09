@@ -81,6 +81,21 @@ export const FACTORY_NOT_LINEAR: TrackerRefusal = {
   message: `${FACTORY_FILE} does not set tracker.kind to linear.`,
 };
 
+export const JIRA_PROJECT_FIELD = 'Jira trackers have no project filter';
+export const JIRA_LABEL_SPACES = 'Jira labels cannot contain spaces';
+export const JIRA_TOKEN_FIELD =
+  "Jira trackers use their connection's email and API token";
+
+export const FACTORY_NOT_JIRA: TrackerRefusal = {
+  error: 'FACTORY_NOT_JIRA',
+  message: `${FACTORY_FILE} does not set tracker.kind to jira.`,
+};
+
+export const JIRA_PROJECT_MISMATCH: TrackerRefusal = {
+  error: 'PROJECT_MISMATCH',
+  message: `${FACTORY_FILE} sets tracker.project, which Jira trackers do not use.`,
+};
+
 export function teamMismatch(written: string, team: string): TrackerRefusal {
   return {
     error: 'TEAM_MISMATCH',
@@ -122,11 +137,12 @@ export function noLabel(label: string): TrackerRefusal {
 export function missingStates(
   team: string,
   missing: MissingState[],
+  scope = 'Linear team',
 ): TrackerRefusal & { missing: MissingState[] } {
   const names = [...new Set(missing.map(({ name }) => name))];
   return {
     error: 'MISSING_STATES',
-    message: `Linear team ${team} has no status for: ${names.join(', ')}.`,
+    message: `${scope} ${team} has no status for: ${names.join(', ')}.`,
     missing,
   };
 }
