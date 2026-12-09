@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import type { JiraRequest, JiraTransport } from '../trackers/jira.ts';
 import { FakeJiraSchema, fakeJira } from './fake-jira.ts';
 
@@ -7,7 +7,11 @@ export const FAKE_JIRA_FILE = 'FACTORYDECK_FAKE_JIRA';
 export function fakeJiraFile(path: string): JiraTransport {
   return async (request) => {
     const data = FakeJiraSchema.parse(JSON.parse(await readFile(path, 'utf8')));
-    return fakeJira(data)(request);
+    const before = JSON.stringify(data);
+    const answer = await fakeJira(data)(request);
+    const after = JSON.stringify(data);
+    if (after !== before) await writeFile(path, after);
+    return answer;
   };
 }
 

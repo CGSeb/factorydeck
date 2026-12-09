@@ -179,29 +179,6 @@ describe('questions of a Linear ticket', () => {
   });
 });
 
-describe('a ticket of a project on a Jira connection', () => {
-  it('has no questions and takes no answer yet, without calling the git host or a tracker', async () => {
-    await onLinear();
-    await t.h.db.update(trackerConnection).set({ kind: 'jira' });
-    let trackerCalls = 0;
-    t.h.linear = () => {
-      trackerCalls += 1;
-      return Promise.reject(new Error('No tracker call expected'));
-    };
-    expect(await t.get(QUESTIONS_PATH)).toEqual({
-      status: 200,
-      body: { questions: null },
-    });
-    expect(await t.post(ANSWER_PATH, { answer: 'Blue.' })).toEqual({
-      status: 409,
-      body: { error: 'Answers on Jira tickets are not available yet' },
-    });
-    expect(trackerCalls).toBe(0);
-    expect(await t.hostCalls()).toEqual([]);
-    expect(await t.jobs()).toEqual([]);
-  });
-});
-
 describe('answers on a Linear ticket', () => {
   it('posts the answer as a Linear comment, moves the ticket to Ready and queues the job', async () => {
     const data = await onLinear();

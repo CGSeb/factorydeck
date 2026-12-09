@@ -6,7 +6,7 @@ import type { BuildKey } from './build-api.ts';
 import { isJob } from './job-api.ts';
 import { linkTarget } from './markdown.ts';
 
-export type QuestionsTracker = 'linear';
+export type QuestionsTracker = 'linear' | 'jira';
 
 export type QuestionsOutcome =
   | {
@@ -80,10 +80,14 @@ const UNREACHED_READ: QuestionsOutcome = {
   message: SERVER_UNREACHABLE,
 };
 
+function trackerOf(value: unknown): QuestionsTracker | null {
+  return value === 'linear' || value === 'jira' ? value : null;
+}
+
 function questionsOf(body: Record<string, unknown>): QuestionsOutcome {
   const questions = body['questions'];
   const gitHost = body['gitHost'];
-  const tracker = body['tracker'] === 'linear' ? 'linear' : null;
+  const tracker = trackerOf(body['tracker']);
   if (questions !== null && !isComment(questions)) return UNREACHED_READ;
   if (isGitHost(gitHost)) {
     return { status: 'ok', questions, gitHost, tracker };
