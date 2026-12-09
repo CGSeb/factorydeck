@@ -17,6 +17,7 @@ import {
   hiddenLine,
   jobFacts,
   jobIdOf,
+  jobLead,
   keepLast,
   runFigures,
   runTabs,
@@ -175,5 +176,25 @@ describe('heldLine and waitingLine', () => {
     const released = { ...heldJobView, waitingOn: [], waitingOnReferences: [] };
     expect(heldLine(released)).toBeUndefined();
     expect(waitingLine(released)).toBe('Waiting for a runner with codex.');
+  });
+});
+
+describe('jobLead', () => {
+  it('names the model and the effort the job asked for, between the agent and the project', () => {
+    expect(jobLead({ ...queuedJobView, model: 'opus', effort: 'medium' })).toBe(
+      'Claude Code · opus · medium · Example App',
+    );
+  });
+
+  it('leaves out an empty model or effort', () => {
+    expect(jobLead({ ...queuedJobView, model: 'claude-opus-5-5' })).toBe(
+      'Claude Code · claude-opus-5-5 · Example App',
+    );
+    expect(jobLead({ ...queuedJobView, model: '', effort: 'high' })).toBe(
+      'Claude Code · high · Example App',
+    );
+    expect(jobLead({ ...queuedJobView, model: null, effort: null })).toBe(
+      'Claude Code · Example App',
+    );
   });
 });

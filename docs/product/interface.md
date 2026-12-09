@@ -36,6 +36,17 @@ Charts are plain HTML and CSS, with no chart library and no canvas. They size to
 - From 1024 px wide nothing scrolls horizontally; tables scroll inside their box. From 360 px no page scrolls horizontally.
 - Fold and unfold are not animated under `prefers-reduced-motion: reduce`.
 
+## Focus after a removal
+
+Once a row is removed, the focus goes to one of two places, by page:
+
+- **The add button**: on the [Issue trackers](trackers.md#removing-a-connection) and [Projects](projects.md#removing-a-project) pages, and for the [pending invitations](accounts.md#invitations) of the Team page. The focus moves only when it would be lost, nowhere without a usable add button, and to the page title when the add button leaves the page.
+- **The row's place**: on the [Runners](runners.md#removing-a-runner) page, for `Remove` and for [`Revoke`](runners.md#the-runner-tokens-section). The focus goes to the `Remove` or `Revoke` button of the row that took the removed row's place, and to the page itself when that row has no such button or no row is left.
+
+A runner is never added by hand (it registers itself), so the runners table has no add button to land on. A person who cleans up the Runners page removes or revokes several rows in a row: staying at the same place in the list keeps the keyboard where they were.
+
+A new management page follows the add-button rule, unless its rows are removed in a series like the Runners page's. The page's own product document says which rule it follows.
+
 ## Browser storage
 
 Only per-browser comfort settings, never sent to the server: the sidebar fold (`factorydeck.sidebar`), the theme (`factorydeck.theme`), and the last project and milestone chosen (`factorydeck.project`, `factorydeck.milestone`), which a list page whose URL names none puts back into its URL (see [Project select](navigation.md#project-select)). Every read and write survives a `localStorage` that throws. Everything else that a page shows is in its URL.

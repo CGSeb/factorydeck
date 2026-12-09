@@ -6,6 +6,14 @@ import {
   DEMO_LINEAR_KEY,
   fakeLinear,
 } from '../demo/fake-linear.ts';
+import {
+  DEMO_JIRA,
+  DEMO_JIRA_EMAIL,
+  DEMO_JIRA_TOKEN,
+  type FakeJiraData,
+  fakeJira,
+} from '../demo/fake-jira.ts';
+import type { JiraRequest } from '../trackers/jira.ts';
 import type { LinearRequest } from '../trackers/linear.ts';
 import { signedIn } from './auth-app.ts';
 import { h } from './team-status.ts';
@@ -29,6 +37,40 @@ export function useFakeLinear(): LinearRequest[] {
     return fake(request);
   };
   return calls;
+}
+
+export const JIRA_EMAIL = DEMO_JIRA_EMAIL;
+export const JIRA_TOKEN = DEMO_JIRA_TOKEN;
+
+export const JIRA = {
+  kind: 'jira',
+  name: 'Acme Jira',
+  site: 'Example',
+  email: JIRA_EMAIL,
+  team: 'ABC',
+  token: JIRA_TOKEN,
+};
+
+export function useFakeJira(data: FakeJiraData = DEMO_JIRA): JiraRequest[] {
+  const calls: JiraRequest[] = [];
+  const fake = fakeJira(data);
+  h.secretKey = SECRET;
+  h.jira = (request) => {
+    calls.push(request);
+    return fake(request);
+  };
+  return calls;
+}
+
+export async function createdJira(
+  cookie: string,
+  fields: Record<string, unknown> = {},
+): Promise<number> {
+  const answer = await create(cookie, { ...JIRA, ...fields });
+  if (answer.status !== 201) {
+    throw new Error(`Not created: ${JSON.stringify(answer)}`);
+  }
+  return z.object({ id: z.number() }).parse(answer.body).id;
 }
 
 export async function asManager(): Promise<string> {

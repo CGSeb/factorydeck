@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { LinearAnswer, LinearTransport } from '../trackers/linear.ts';
+import { closeStatesData, closeTicketsData } from './fake-linear-close.ts';
 import {
   LINEAR_MAX_COMPLEXITY,
   linearComplexity,
@@ -157,6 +158,8 @@ const OPERATIONS = new Map<
     ),
   ],
   ['FactoryDeckTeamLabels', teamLabelsData],
+  ['FactoryDeckCloseStates', closeStatesData],
+  ['FactoryDeckCloseTickets', closeTicketsData],
   ['FactoryDeckIssues', onIssues(issuesData)],
   ['FactoryDeckIssuesAgain', onIssues(issuesAgainData)],
   ['FactoryDeckIssueBlockedBy', onIssues(issuesData)],

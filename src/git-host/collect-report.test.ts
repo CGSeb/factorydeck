@@ -13,11 +13,27 @@ function result(extra: Partial<CollectResult> = {}): CollectResult {
     failures: [],
     missingTokens: [],
     flowLabelFailures: [],
+    ticketCloseFailures: [],
     ...extra,
   };
 }
 
+const CLOSE_LINE =
+  "Could not close ENG-12 of app: Linear refused the project's API key.";
+
 describe('collectReport', () => {
+  it('prints a ticket close line on stderr and keeps the exit code at 0', () => {
+    expect(
+      collectReport(result({ ticketCloseFailures: [CLOSE_LINE] })),
+    ).toEqual({
+      stdout: [
+        'Collected 1 projects: 2 issues and 3 pull or merge requests updated.',
+      ],
+      stderr: [CLOSE_LINE],
+      exitCode: 0,
+    });
+  });
+
   it('prints a flow label line on stderr and keeps the exit code at 0', () => {
     expect(collectReport(result({ flowLabelFailures: [FLOW_LINE] }))).toEqual({
       stdout: [

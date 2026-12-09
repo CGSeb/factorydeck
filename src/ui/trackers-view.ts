@@ -1,26 +1,35 @@
 import { byConnectionName } from '../trackers/connection-order.ts';
-import type { TrackerKind } from '../trackers/connection-types.ts';
+import {
+  TRACKER_KINDS,
+  type TrackerKind,
+} from '../trackers/connection-types.ts';
+import type { SelectOption } from './components/Select.tsx';
 import { formatCount } from './format.ts';
-import type {
-  TrackerChanges,
-  TrackerField,
-  TrackerConnection,
-  TrackerInput,
+import {
+  TRACKER_INPUT_FIELDS,
+  type TrackerChanges,
+  type TrackerField,
+  type TrackerConnection,
+  type TrackerInput,
 } from './trackers-api.ts';
 
 export const TRACKERS_TITLE = 'Issue trackers';
 export const TRACKERS_REFUSED = 'Only managers can manage issue trackers.';
 export const NO_TRACKER =
-  'No issue tracker yet. Add a connection to collect tickets from Linear.';
+  'No issue tracker yet. Add a connection to collect tickets from Linear or Jira.';
 export const NO_SECRET_KEY_MESSAGE =
   'Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.';
 export const ADD_CONNECTION = 'Add a connection';
 export const LINEAR_KEY_HINT =
   'Linear: create a personal API key in Settings › Security & access.';
+export const JIRA_TOKEN_HINT =
+  'Jira: create an API token at id.atlassian.com › Security › API tokens, signed in with this email.';
 export const SAVE = 'Save';
 export const CHECKING_WITH_LINEAR = 'Checking with Linear…';
+export const CHECKING_WITH_JIRA = 'Checking with Jira…';
 export const CANCEL = 'Cancel';
 export const REMOVED_ACCOUNT = 'a removed account';
+export const KIND = 'Kind';
 
 const KIND_LABELS: Readonly<Record<TrackerKind, string>> = {
   linear: 'Linear',
@@ -29,6 +38,40 @@ const KIND_LABELS: Readonly<Record<TrackerKind, string>> = {
 
 export function kindLabel(kind: TrackerKind): string {
   return KIND_LABELS[kind];
+}
+
+export const KIND_OPTIONS: readonly SelectOption<TrackerKind>[] =
+  TRACKER_KINDS.map((kind) => ({ value: kind, label: kindLabel(kind) }));
+
+const KEY_LINES: Readonly<Record<TrackerKind, string>> = {
+  linear: LINEAR_KEY_HINT,
+  jira: JIRA_TOKEN_HINT,
+};
+
+export function keyLine(kind: TrackerKind): string {
+  return KEY_LINES[kind];
+}
+
+const CHECKING: Readonly<Record<TrackerKind, string>> = {
+  linear: CHECKING_WITH_LINEAR,
+  jira: CHECKING_WITH_JIRA,
+};
+
+export function checkingWith(kind: TrackerKind): string {
+  return CHECKING[kind];
+}
+
+export function siteText({ site }: TrackerConnection): string {
+  return site.replace(/^https:\/\//, '');
+}
+
+export function siteLine(connection: TrackerConnection): string {
+  return `Site: ${siteText(connection)}`;
+}
+
+export function keyOwnerText({ kind, email }: TrackerConnection): string {
+  if (kind === 'linear') return 'Key';
+  return email === null ? 'API token' : `API token of ${email}`;
 }
 
 export function trackersSummary(count: number): string {
@@ -40,8 +83,33 @@ export function keySetByName({ tokenSetBy }: TrackerConnection): string {
   return tokenSetBy === null ? REMOVED_ACCOUNT : tokenSetBy.name;
 }
 
-export function canSave({ name, team, token }: TrackerInput): boolean {
-  return [name, team, token].every((value) => value.trim() !== '');
+const REQUIRED: Readonly<Record<TrackerKind, readonly TrackerField[]>> = {
+  linear: ['name', 'team', 'token'],
+  jira: ['name', 'site', 'email', 'team', 'token'],
+};
+
+function filled(value: string): boolean {
+  return value.trim() !== '';
+}
+
+export function canSave(values: TrackerInput): boolean {
+  return REQUIRED[values.kind].every((field) => filled(values[field]));
+}
+
+export const EMPTY_TRACKER: TrackerInput = {
+  kind: 'linear',
+  name: '',
+  site: '',
+  email: '',
+  team: '',
+  token: '',
+};
+
+export function withKind(
+  values: TrackerInput,
+  kind: TrackerKind,
+): TrackerInput {
+  return { ...EMPTY_TRACKER, kind, name: values.name };
 }
 
 export function withAddedConnections(
@@ -66,6 +134,16 @@ export function notListedYet(
 export const EDIT = 'Edit';
 export const SAVING = 'Saving…';
 export const KEEP_KEY_HINT = 'Leave empty to keep the current key';
+export const KEEP_TOKEN_HINT = 'Leave empty to keep the current token';
+
+const KEEP_HINTS: Readonly<Record<TrackerKind, string>> = {
+  linear: KEEP_KEY_HINT,
+  jira: KEEP_TOKEN_HINT,
+};
+
+export function keepKeyHint(kind: TrackerKind): string {
+  return KEEP_HINTS[kind];
+}
 export const REMOVE = 'Remove';
 export const REMOVING = 'Removing…';
 export const REMOVE_TEXT =
@@ -83,17 +161,34 @@ export function removeTitle(name: string): string {
 }
 
 export function connectionValues(connection: TrackerConnection): TrackerInput {
-  return { name: connection.name, team: connection.defaultScope, token: '' };
+  return {
+    ...EMPTY_TRACKER,
+    kind: connection.kind,
+    name: connection.name,
+    email: connection.email ?? '',
+    team: connection.defaultScope,
+  };
+}
+
+function emailChange(
+  connection: TrackerConnection,
+  email: string,
+): TrackerChanges {
+  if (connection.kind !== 'jira') return {};
+  return email.trim().toLowerCase() === (connection.email ?? '')
+    ? {}
+    : { email };
 }
 
 export function trackerChanges(
   connection: TrackerConnection,
-  { name, team, token }: TrackerInput,
+  { name, email, team, token }: TrackerInput,
 ): TrackerChanges {
   return {
     ...(name.trim() === connection.name ? {} : { name }),
+    ...emailChange(connection, email),
     ...(team.trim().toUpperCase() === connection.defaultScope ? {} : { team }),
-    ...(token.trim() === '' ? {} : { token }),
+    ...(filled(token) ? { token } : {}),
   };
 }
 
@@ -101,12 +196,16 @@ export function hasChanges(changes: TrackerChanges): boolean {
   return Object.keys(changes).length > 0;
 }
 
-export function checksWithLinear(changes: TrackerChanges): boolean {
-  return changes.team !== undefined || changes.token !== undefined;
+export function checksWithTracker(changes: TrackerChanges): boolean {
+  return (
+    changes.email !== undefined ||
+    changes.team !== undefined ||
+    changes.token !== undefined
+  );
 }
 
-export function anyTyped({ name, team, token }: TrackerInput): boolean {
-  return [name, team, token].some((value) => value.trim() !== '');
+export function anyTyped(values: TrackerInput): boolean {
+  return TRACKER_INPUT_FIELDS.some((field) => filled(values[field]));
 }
 
 export function withChangedConnections(
@@ -127,13 +226,20 @@ export function withChangedConnections(
 export interface TrackerFieldSpec {
   field: TrackerField;
   label: string;
-  type: 'text' | 'password';
+  type: 'text' | 'email' | 'password';
   autoComplete: string;
   placeholder?: string;
 }
 
-export const TRACKER_FIELDS: readonly TrackerFieldSpec[] = [
-  { field: 'name', label: 'Name', type: 'text', autoComplete: 'off' },
+const NAME_FIELD: TrackerFieldSpec = {
+  field: 'name',
+  label: 'Name',
+  type: 'text',
+  autoComplete: 'off',
+};
+
+const LINEAR_FIELDS: readonly TrackerFieldSpec[] = [
+  NAME_FIELD,
   {
     field: 'team',
     label: 'Default team',
@@ -148,3 +254,40 @@ export const TRACKER_FIELDS: readonly TrackerFieldSpec[] = [
     autoComplete: 'new-password',
   },
 ];
+
+const JIRA_SITE_FIELD: TrackerFieldSpec = {
+  field: 'site',
+  label: 'Site',
+  type: 'text',
+  autoComplete: 'off',
+  placeholder: 'acme.atlassian.net',
+};
+
+const JIRA_FIELDS: readonly TrackerFieldSpec[] = [
+  NAME_FIELD,
+  JIRA_SITE_FIELD,
+  { field: 'email', label: 'Email', type: 'email', autoComplete: 'off' },
+  {
+    field: 'team',
+    label: 'Default project',
+    type: 'text',
+    autoComplete: 'off',
+    placeholder: 'ABC',
+  },
+  {
+    field: 'token',
+    label: 'API token',
+    type: 'password',
+    autoComplete: 'new-password',
+  },
+];
+
+export function trackerFields(
+  kind: TrackerKind,
+  editing: boolean,
+): readonly TrackerFieldSpec[] {
+  if (kind === 'linear') return LINEAR_FIELDS;
+  return editing
+    ? JIRA_FIELDS.filter((spec) => spec !== JIRA_SITE_FIELD)
+    : JIRA_FIELDS;
+}

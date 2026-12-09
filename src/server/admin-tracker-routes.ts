@@ -19,23 +19,19 @@ import {
   type TrackerConnectionsResponse,
   type ProjectRef,
   type TrackerRefusal,
-  UNSUPPORTED_KIND,
   defaultTeamInUse,
   nameTaken,
-  otherWorkspace,
 } from '../trackers/connection-types.ts';
 import type {
   StoredConnection,
   TrackerConnectionStore,
   UpdateResult,
 } from '../trackers/connections.ts';
-import {
-  type LinearCheck,
-  type LinearTransport,
-  checkLinearKey,
-} from '../trackers/linear.ts';
+import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { LinearTransport } from '../trackers/linear.ts';
 import { connectionInUse } from '../trackers/project-tracker-types.ts';
 import type { ProjectTrackerStore } from '../trackers/project-trackers.ts';
+import { checkNew, checkStored } from './admin-tracker-checks.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
@@ -44,6 +40,8 @@ export interface TrackerSource {
   secretKey: SecretKey;
   store: TrackerConnectionStore;
   linear: LinearTransport;
+  jira: JiraTransport;
+  jiraClock?: JiraClock;
   projects: ProjectTrackerStore;
 }
 
@@ -58,14 +56,6 @@ async function jsonObject(c: Context): Promise<Record<string, unknown>> {
 
 function invalid({ field, message }: FieldError): TrackerRefusal {
   return { error: 'INVALID_FIELD', message, field };
-}
-
-function refused(
-  c: Context<AuthEnv>,
-  check: Exclude<LinearCheck, { status: 'ok' }>,
-): Response {
-  const body: TrackerRefusal = { error: check.error, message: check.message };
-  return c.json(body, check.status === 'refused' ? 422 : 503);
 }
 
 async function takenAnswer(
@@ -98,18 +88,18 @@ async function create(
   const fields = newConnectionFields(await jsonObject(c));
   if (!fields.ok) return c.json(invalid(fields), 400);
   const { kind, name, team, token } = fields.value;
-  if (kind !== 'linear') return c.json(UNSUPPORTED_KIND, 400);
   const taken = await takenAnswer(c, t, name);
   if (taken !== undefined) return taken;
   const { secretKey } = t;
   if (secretKey.status !== 'ok') return c.json(NO_SECRET_KEY, 503);
-  const check = await checkLinearKey(t.linear, token, team);
-  if (check.status !== 'ok') return refused(c, check);
+  const check = await checkNew(t, fields.value);
+  if (check.status !== 'ok') return c.json(check.body, check.status);
   const created = await t.fromDatabase(() =>
     t.store.create({
       kind,
       name,
-      site: check.urlKey,
+      site: check.site,
+      email: check.email,
       defaultScope: team,
       by: c.get('account').id,
       ciphertext: (id) => encryptConnectionToken(secretKey.key, id, token),
@@ -124,7 +114,7 @@ async function checkedChange(
   c: Context<AuthEnv>,
   t: TrackerContext,
   found: StoredConnection,
-  { name, team, token }: ConnectionChanges,
+  { name, email, team, token }: ConnectionChanges,
 ): Promise<Response> {
   const { secretKey } = t;
   if (secretKey.status !== 'ok') return c.json(NO_SECRET_KEY, 503);
@@ -132,14 +122,16 @@ async function checkedChange(
     token ??
     decryptConnectionToken(secretKey.key, found.id, found.tokenCiphertext);
   if (key === undefined) return c.json(KEY_UNREADABLE, 422);
-  const check = await checkLinearKey(t.linear, key, team ?? found.defaultScope);
-  if (check.status !== 'ok') return refused(c, check);
-  if (check.urlKey !== found.site) {
-    return c.json(otherWorkspace(check.urlKey, found.site), 422);
-  }
+  const refusal = await checkStored(t, found, {
+    email: email ?? found.email ?? '',
+    token: key,
+    team: team ?? found.defaultScope,
+  });
+  if (refusal !== undefined) return c.json(refusal.body, refusal.status);
   const saved = await t.fromDatabase(() =>
     t.store.update(found.id, {
       ...(name === undefined ? {} : { name }),
+      ...(email === undefined ? {} : { email }),
       ...(team === undefined ? {} : { defaultScope: team }),
       ...(token === undefined
         ? {}
@@ -161,7 +153,9 @@ async function defaultTeamAnswer(
   if (team === undefined || team === found.defaultScope) return undefined;
   const users = await t.fromDatabase(() => t.projects.onDefaultTeam(found.id));
   if ('status' in users) return c.json(users, 503);
-  if (users.length > 0) return c.json(defaultTeamInUse(users), 409);
+  if (users.length > 0) {
+    return c.json(defaultTeamInUse(users, found.kind), 409);
+  }
   return undefined;
 }
 
@@ -187,12 +181,12 @@ async function change(
   const found = await t.fromDatabase(() => t.store.find(id));
   if (found === undefined) return c.json(NOT_FOUND, 404);
   if ('status' in found) return c.json(found, 503);
-  const fields = connectionChanges(await jsonObject(c));
+  const fields = connectionChanges(await jsonObject(c), found.kind);
   if (!fields.ok) return c.json(invalid(fields), 400);
-  const { name, team, token } = fields.value;
+  const { name, email, team, token } = fields.value;
   const conflict = await conflictAnswer(c, t, found, fields.value);
   if (conflict !== undefined) return conflict;
-  if (team !== undefined || token !== undefined) {
+  if (email !== undefined || team !== undefined || token !== undefined) {
     return checkedChange(c, t, found, fields.value);
   }
   if (name === undefined) {

@@ -7,6 +7,7 @@ import type {
   SaveTracker,
   SaveTrackerOutcome,
   TrackerConnection,
+  TrackerInput,
   TrackersView,
 } from './trackers-api.ts';
 
@@ -17,6 +18,7 @@ export const someConnections: TrackerConnection[] = [
     name: 'acme',
     site: 'acme',
     defaultScope: 'ENG',
+    email: null,
     tokenSetAt: '2026-02-03T09:00:00Z',
     tokenSetBy: { id: 1, name: 'Ada' },
     createdAt: '2026-02-03T09:00:00Z',
@@ -27,6 +29,7 @@ export const someConnections: TrackerConnection[] = [
     name: 'Support desk',
     site: 'example',
     defaultScope: 'OPS',
+    email: null,
     tokenSetAt: '2026-01-15T14:20:00Z',
     tokenSetBy: null,
     createdAt: '2026-01-15T14:20:00Z',
@@ -39,10 +42,51 @@ export const addedConnection: TrackerConnection = {
   name: 'Mobile',
   site: 'example',
   defaultScope: 'ENG',
+  email: null,
   tokenSetAt: '2026-03-12T10:00:00Z',
   tokenSetBy: { id: 1, name: 'Ada' },
   createdAt: '2026-03-12T10:00:00Z',
 };
+
+export const jiraConnection: TrackerConnection = {
+  id: 4,
+  kind: 'jira',
+  name: 'Jira desk',
+  site: 'https://acme.atlassian.net',
+  defaultScope: 'ABC',
+  email: 'ada@example.com',
+  tokenSetAt: '2026-03-20T08:30:00Z',
+  tokenSetBy: null,
+  createdAt: '2026-03-20T08:30:00Z',
+};
+
+export const addedJiraConnection: TrackerConnection = {
+  ...jiraConnection,
+  id: 5,
+  name: 'Helpdesk',
+  tokenSetBy: { id: 1, name: 'Ada' },
+};
+
+export const JIRA_INPUT = {
+  kind: 'jira',
+  name: 'Helpdesk',
+  site: 'acme.atlassian.net',
+  email: 'ada@example.com',
+  team: 'ABC',
+  token: 'jira_api_example',
+} as const satisfies TrackerInput;
+
+export const LINEAR_INPUT = {
+  kind: 'linear',
+  name: 'Mobile',
+  site: '',
+  email: '',
+  team: 'ENG',
+  token: 'lin_api_example',
+} as const satisfies TrackerInput;
+
+export const JIRA_DEFAULT_PROJECT_IN_USE_MESSAGE =
+  "Projects use the connection's default Jira project: Web app.";
 
 export function trackersResponse(
   connections: TrackerConnection[],
@@ -89,6 +133,7 @@ export const renamedConnection: TrackerConnection = {
   name: 'Zeta',
   site: 'acme',
   defaultScope: 'ENG',
+  email: null,
   tokenSetAt: '2026-02-03T09:00:00Z',
   tokenSetBy: { id: 1, name: 'Ada' },
   createdAt: '2026-02-03T09:00:00Z',

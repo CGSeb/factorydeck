@@ -17,4 +17,13 @@ describe('defaultTeamInUse', () => {
       ],
     });
   });
+
+  it("names a Jira connection's default Jira project", () => {
+    expect(
+      defaultTeamInUse([{ slug: 'shop', name: 'Shop' }], 'jira'),
+    ).toMatchObject({
+      error: 'DEFAULT_TEAM_IN_USE',
+      message: "Projects use the connection's default Jira project: Shop.",
+    });
+  });
 });

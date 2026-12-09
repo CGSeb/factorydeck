@@ -70,6 +70,12 @@ export const h: AuthHarness = {
   set linear(value) {
     harness().linear = value;
   },
+  get jira() {
+    return harness().jira;
+  },
+  set jira(value) {
+    harness().jira = value;
+  },
   get databaseUp() {
     return harness().databaseUp;
   },

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { TRACKERS_URL, trackerRemover, trackerSaver } from './trackers-api.ts';
-import { renamedConnection } from './trackers-fixtures.ts';
+import { jiraConnection, renamedConnection } from './trackers-fixtures.ts';
+import { connectionValues, trackerChanges } from './trackers-view.ts';
 
 function answering(status: number, body?: unknown): typeof fetch {
   return () =>
@@ -43,6 +44,25 @@ describe('trackerSaver', () => {
     });
   });
 
+  it('patches the changed Jira fields, never the site', async () => {
+    const calls: Call[] = [];
+    const save = trackerSaver(recording(calls, answering(200, jiraConnection)));
+    const changes = trackerChanges(jiraConnection, {
+      ...connectionValues(jiraConnection),
+      site: 'other.atlassian.net',
+      email: 'Bob@Example.com',
+      team: 'ops',
+      token: 'jira_new',
+    });
+    await save(jiraConnection.id, changes);
+    const body = calls[0]?.[1]?.body;
+    expect(JSON.parse(typeof body === 'string' ? body : '')).toEqual({
+      email: 'Bob@Example.com',
+      team: 'ops',
+      token: 'jira_new',
+    });
+  });
+
   it('reads a 404 as a connection removed meanwhile', async () => {
     await expect(
       trackerSaver(
@@ -59,6 +79,8 @@ describe('trackerSaver', () => {
     [422, 'BAD_TOKEN', undefined, 'token'],
     [422, 'KEY_UNREADABLE', 'token', 'token'],
     [400, 'INVALID_FIELD', 'token', 'token'],
+    [400, 'INVALID_FIELD', 'email', 'email'],
+    [422, 'NO_TEAM', 'team', 'team'],
   ])(
     'puts a %s %s (field %s) under %s',
     async (status, error, field, expected) => {
@@ -79,6 +101,7 @@ describe('trackerSaver', () => {
     [422, 'RATE_LIMITED'],
     [503, 'TRACKER_UNREACHABLE'],
     [503, 'NO_SECRET_KEY'],
+    [400, 'INVALID_FIELD'],
   ])('puts a %s %s above the buttons', async (status, error) => {
     const body = { error, message: 'Refused.' };
     await expect(

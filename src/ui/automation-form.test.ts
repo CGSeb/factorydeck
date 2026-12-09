@@ -34,6 +34,9 @@ describe('valuesOf', () => {
       maxRunning: '4',
       runnerLabels: 'gpu, linux',
       priorityLabels: 'P0, needs fix',
+      model: '',
+      modelName: '',
+      effort: '',
     });
     expect(valuesOf(automationOff)).toMatchObject({
       milestone: '',
@@ -91,40 +94,45 @@ describe('automationChanged', () => {
 describe('settingsOf', () => {
   it('sends empty as null, a whole number as that number, and the labels as typed', () => {
     expect(
-      settingsOf(
-        {
-          autoBuild: true,
-          autoFix: false,
-          milestone: '',
-          maxRunning: '',
-          runnerLabels: 'GPU, linux',
-          priorityLabels: ' P0 ,, p0, needs fix,',
-        },
-        { model: 'opus', effort: 'high' },
-      ),
+      settingsOf({
+        autoBuild: true,
+        autoFix: false,
+        milestone: '',
+        maxRunning: '',
+        runnerLabels: 'GPU, linux',
+        priorityLabels: ' P0 ,, p0, needs fix,',
+        model: 'opus',
+        modelName: '',
+        effort: 'high',
+      }),
     ).toEqual({
-      autoBuild: true,
-      autoFix: false,
-      milestone: null,
-      maxRunning: null,
-      runnerLabels: ['GPU', 'linux'],
-      priorityLabels: ['P0', 'needs fix'],
-      model: 'opus',
-      effort: 'high',
+      status: 'ok',
+      settings: {
+        autoBuild: true,
+        autoFix: false,
+        milestone: null,
+        maxRunning: null,
+        runnerLabels: ['GPU', 'linux'],
+        priorityLabels: ['P0', 'needs fix'],
+        model: 'opus',
+        effort: 'high',
+      },
     });
-    expect(
-      settingsOf({ ...valuesOf(saved), maxRunning: '32' }, saved),
-    ).toMatchObject({
-      maxRunning: 32,
-      milestone: '2.1',
+    expect(settingsOf({ ...valuesOf(saved), maxRunning: '32' })).toMatchObject({
+      settings: {
+        maxRunning: 32,
+        milestone: '2.1',
+      },
     });
   });
 
   it('refuses anything else than a whole number from 1 to 32', () => {
     for (const text of ['0', '33', '1.5', 'x', '-2']) {
-      expect(settingsOf({ ...valuesOf(saved), maxRunning: text }, saved)).toBe(
-        undefined,
-      );
+      expect(settingsOf({ ...valuesOf(saved), maxRunning: text })).toEqual({
+        status: 'refused',
+        field: 'maxRunning',
+        message: 'Jobs at once must be a whole number from 1 to 32',
+      });
     }
   });
 });
@@ -225,6 +233,30 @@ describe('shownEdits with several fields', () => {
         next,
       ),
     ).toEqual({ maxRunning: '6' });
+  });
+});
+
+describe('shownEdits with the model fields', () => {
+  it('keeps the model with an edited model name once the saved model becomes an alias', () => {
+    const base = { ...saved, model: 'claude-x' };
+    const next = { ...saved, model: 'opus' };
+    const fields = shownEdits(
+      { base, fields: { modelName: 'claude-y' } },
+      next,
+    );
+    expect(fields).toEqual({ model: ':other', modelName: 'claude-y' });
+    expect(automationChanged(next, { ...valuesOf(next), ...fields })).toBe(
+      true,
+    );
+  });
+});
+
+describe('keptAutomationEdits with the model fields', () => {
+  it('keeps the model with a model name edited while the save ran', () => {
+    const sent = { ...valuesOf(saved), model: ':other', modelName: 'OPUS' };
+    expect(
+      keptAutomationEdits({ model: ':other', modelName: 'OPUSX' }, sent),
+    ).toEqual({ model: ':other', modelName: 'OPUSX' });
   });
 });
 

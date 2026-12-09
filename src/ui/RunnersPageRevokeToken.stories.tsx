@@ -172,6 +172,25 @@ export const RevokedLast: Story = {
   },
 };
 
+export const RevokedLastOfSeveral: Story = {
+  name: 'Revoked the last of several tokens',
+  play: async ({ canvasElement }) => {
+    const dialog = await askToRevoke(canvasElement, 'spare');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Revoke' }),
+    );
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(tokenNames(canvasElement)).toEqual(['build-fleet', 'nightly']),
+    );
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('button', { name: 'Revoke nightly' }),
+      ).toHaveFocus(),
+    );
+  },
+};
+
 export const RevokeRefused: Story = {
   name: 'Revoke refused',
   args: {

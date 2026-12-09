@@ -1,3 +1,4 @@
+import { agentLabel } from '../sessions/types.ts';
 import { ENDED_STATES, OPEN_STATES } from '../runners/job-types.ts';
 import {
   MISSING,
@@ -67,6 +68,12 @@ export function issueHref(job: Job): string {
 export function backHref(project: string | undefined): string {
   if (project === undefined) return JOBS_PATH;
   return `${JOBS_PATH}?${new URLSearchParams({ project }).toString()}`;
+}
+
+export function jobLead(job: Job): string {
+  return [agentLabel(job.agent), job.model, job.effort, job.projectName]
+    .filter((part) => part !== null && part !== '')
+    .join(' · ');
 }
 
 export function startedBy(job: Job): string {

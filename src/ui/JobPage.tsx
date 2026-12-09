@@ -1,6 +1,5 @@
 import { type ReactElement, useId } from 'react';
 import { Link, Route, useParams } from 'react-router';
-import { agentLabel } from '../sessions/types.ts';
 import { pillStyle } from './components/label-styles.ts';
 import type { RenderLink } from './components/link.ts';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -23,6 +22,7 @@ import {
   issueHref,
   jobIdOf,
   runTabs,
+  jobLead,
   startedBy,
   summaryRun,
 } from './job-view.ts';
@@ -77,7 +77,7 @@ function JobLine({ job, now }: { job: Job; now: Date }): ReactElement {
         {badge.label}
       </span>
       <span>
-        {agentLabel(job.agent)} · {job.projectName} · {startedBy(job)} ·{' '}
+        {jobLead(job)} · {startedBy(job)} ·{' '}
         <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
           {formatActivity(job.createdAt, now)}
         </time>

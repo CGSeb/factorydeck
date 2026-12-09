@@ -18,6 +18,12 @@ import {
   DEMO_LINEAR_KEY,
   fakeLinear,
 } from '../src/demo/fake-linear.ts';
+import {
+  DEMO_JIRA,
+  DEMO_JIRA_EMAIL,
+  DEMO_JIRA_SITE,
+  DEMO_JIRA_TOKEN,
+} from '../src/demo/fake-jira.ts';
 import { demoLinear } from '../src/demo/linear-demo.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
@@ -110,6 +116,9 @@ try {
 }
 
 console.log(
+  `Fake Jira: site ${DEMO_JIRA_SITE}, email ${DEMO_JIRA_EMAIL}, token ${DEMO_JIRA_TOKEN}, projects ${DEMO_JIRA.projects.map(({ key }) => key).join(' and ')}.`,
+);
+console.log(
   `Fake Linear: key ${DEMO_LINEAR_KEY}, workspace ${DEMO_LINEAR.organization.urlKey}, teams ${DEMO_LINEAR.teams.map(({ key }) => key).join(' and ')}.`,
 );
 
@@ -118,6 +127,8 @@ const server = spawn(
   [
     '--import',
     pathToFileURL(join(ROOT, 'src', 'demo', 'fake-linear-preload.ts')).href,
+    '--import',
+    pathToFileURL(join(ROOT, 'src', 'demo', 'fake-jira-preload.ts')).href,
     join(ROOT, 'src', 'server', 'main.ts'),
   ],
   {

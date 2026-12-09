@@ -26,8 +26,10 @@ import {
   TRACKERS_REFUSED,
   TRACKERS_TITLE,
   editTitle,
+  keyOwnerText,
   keySetByName,
   kindLabel,
+  siteText,
   trackersSummary,
 } from './trackers-view.ts';
 import { type OpenDialog, useFocusedRemoval } from './use-tracker-actions.ts';
@@ -57,8 +59,8 @@ function KeyCell({
 }): ReactElement {
   const at = connection.tokenSetAt;
   return (
-    <td>
-      Key set on{' '}
+    <td className="fd-tracker-key">
+      {keyOwnerText(connection)} set on{' '}
       <time dateTime={at} title={formatDateTime(at)}>
         {formatAddedDate(at)}
       </time>{' '}
@@ -130,8 +132,8 @@ function TrackersTable({
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Kind</th>
-            <th scope="col">Workspace</th>
-            <th scope="col">Default team</th>
+            <th scope="col">Site</th>
+            <th scope="col">Default team or project</th>
             <th scope="col">Key</th>
             {withActions && (
               <th scope="col">
@@ -145,7 +147,7 @@ function TrackersTable({
             <tr key={connection.id}>
               <th scope="row">{connection.name}</th>
               <td>{kindLabel(connection.kind)}</td>
-              <td>{connection.site}</td>
+              <td>{siteText(connection)}</td>
               <td>{connection.defaultScope}</td>
               <KeyCell connection={connection} />
               {withActions && (

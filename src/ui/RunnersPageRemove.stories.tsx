@@ -7,6 +7,7 @@ import {
   RUNNERS_ORIGIN,
   pendingRemove,
   quietRunner,
+  removableRunners,
   removeAnswer,
   runnersLoaderOf,
   runnersResponse,
@@ -131,6 +132,51 @@ export const RemovedLast: Story = {
       await canvas.findByRole('region', { name: 'No runner yet.' }),
     ).toBeVisible();
     await expect(canvas.getByText('0 online · 0 runners')).toBeVisible();
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.fd-runners-page')).toHaveFocus(),
+    );
+  },
+};
+
+export const RemovedLastOfSeveral: Story = {
+  name: 'Removed the last of several runners',
+  args: { loadRunners: runnersLoaderOf(runnersResponse(removableRunners)) },
+  play: async ({ canvasElement }) => {
+    const dialog = await askToRemove(canvasElement, 'spare-vm');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    );
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(rowNames(canvasElement)).toEqual(['build-box', 'old-box']),
+    );
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('button', { name: 'Remove old-box' }),
+      ).toHaveFocus(),
+    );
+  },
+};
+
+export const RemovedBeforeBusyRunner: Story = {
+  name: 'Removed a runner before one with no Remove button',
+  play: async ({ canvasElement }) => {
+    const dialog = await askToRemove(canvasElement, 'spare-vm');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    );
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(rowNames(canvasElement)).toEqual([
+        'build-box',
+        'ci-vm',
+        'old-box',
+        'stuck-vm',
+      ]),
+    );
+    await expect(
+      canvas.queryByRole('button', { name: 'Remove stuck-vm' }),
+    ).toBeNull();
     await waitFor(() =>
       expect(canvasElement.querySelector('.fd-runners-page')).toHaveFocus(),
     );

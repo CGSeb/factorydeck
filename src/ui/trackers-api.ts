@@ -1,4 +1,7 @@
-import type { TrackerConnection } from '../trackers/connection-types.ts';
+import type {
+  TrackerConnection,
+  TrackerKind,
+} from '../trackers/connection-types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { REFUSED_RETRY_SECONDS } from './team-api.ts';
 
@@ -19,12 +22,23 @@ export type TrackersView =
 export type LoadTrackers = () => Promise<TrackersView | undefined>;
 
 export interface TrackerInput {
+  kind: TrackerKind;
   name: string;
+  site: string;
+  email: string;
   team: string;
   token: string;
 }
 
-export type TrackerField = keyof TrackerInput;
+export type TrackerField = Exclude<keyof TrackerInput, 'kind'>;
+
+export const TRACKER_INPUT_FIELDS: readonly TrackerField[] = [
+  'name',
+  'site',
+  'email',
+  'team',
+  'token',
+];
 
 export type AddTrackerOutcome =
   | { status: 'added'; connection: TrackerConnection }
@@ -33,7 +47,9 @@ export type AddTrackerOutcome =
 
 export type AddTracker = (input: TrackerInput) => Promise<AddTrackerOutcome>;
 
-export type TrackerChanges = Partial<TrackerInput>;
+export type TrackerChanges = Partial<
+  Pick<TrackerInput, 'name' | 'email' | 'team' | 'token'>
+>;
 
 export type TrackerRefusal = Extract<
   AddTrackerOutcome,
@@ -78,6 +94,7 @@ export function isConnection(value: unknown): value is TrackerConnection {
     typeof value['name'] === 'string' &&
     typeof value['site'] === 'string' &&
     typeof value['defaultScope'] === 'string' &&
+    (value['email'] === null || typeof value['email'] === 'string') &&
     typeof value['tokenSetAt'] === 'string' &&
     isAccount(value['tokenSetBy']) &&
     typeof value['createdAt'] === 'string'
@@ -140,9 +157,7 @@ function fieldOf(
   if (known !== undefined) return known;
   const field = body['field'];
   if (status !== 400 || error !== 'INVALID_FIELD') return undefined;
-  return field === 'name' || field === 'team' || field === 'token'
-    ? field
-    : undefined;
+  return TRACKER_INPUT_FIELDS.find((name) => name === field);
 }
 
 function refusalOf(status: number, body: unknown): TrackerRefusal {
@@ -162,16 +177,29 @@ function refusalOf(status: number, body: unknown): TrackerRefusal {
     : { status: 'invalid', field, message };
 }
 
+export function addedBody({
+  kind,
+  name,
+  site,
+  email,
+  team,
+  token,
+}: TrackerInput): Record<string, string> {
+  return kind === 'jira'
+    ? { kind, name, site, email, team, token }
+    : { kind, name, team, token };
+}
+
 export function trackerAdder(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): AddTracker {
-  return async ({ name, team, token }) => {
+  return async (input) => {
     let response: Response;
     try {
       response = await fetchImpl(TRACKERS_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind: 'linear', name, team, token }),
+        body: JSON.stringify(addedBody(input)),
       });
     } catch {
       return { status: 'failed', message: SERVER_UNREACHABLE };

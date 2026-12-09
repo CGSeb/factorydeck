@@ -221,7 +221,7 @@ On `201`, the same dialog shows the link: the title `Invitation link`, the line 
 The section lists each pending invitation with its email, its role (`Manager` or `Dev`), who invited (the inviter's name, or `—` when that account no longer exists) and when it expires, as an exact date (`29 Nov, 17:33`). It is sorted by soonest expiry, then by email, with no limit and no paging; long values wrap.
 
 - `New link` replaces the invitation with a new one, same email and role, sent by the manager who clicked, valid 7 days from then, and shows its link in the dialog above.
-- `Revoke` deletes the invitation at once, without a confirmation; the row leaves the list. After `Revoke` or `New link` succeeds, the focus moves to `Invite`, since the row it was on is gone.
+- `Revoke` deletes the invitation at once, without a confirmation; the row leaves the list. After `Revoke` or `New link` succeeds, the focus moves to `Invite`, since the row it was on is gone (see [Focus after a removal](interface.md#focus-after-a-removal)).
 - An error of either shows beside the row (`Invitation not found` for one accepted, expired or revoked meanwhile); the next refresh drops a row that is gone.
 
 ### Team invitation routes

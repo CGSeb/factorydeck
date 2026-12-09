@@ -3,6 +3,7 @@ import type {
   SaveAutomationOutcome,
 } from './automation-api.ts';
 import { priorityLabels } from '../team/priority-labels.ts';
+import { storedModel } from '../team/project-model.ts';
 import { someMilestones } from './automation-fixtures.ts';
 import { githubWithToken } from './git-host-token-fixtures.ts';
 import type {
@@ -63,6 +64,7 @@ export function automationServer(start: ListedProject): {
           ...new Set(settings.runnerLabels.map((label) => label.toLowerCase())),
         ].toSorted(),
         priorityLabels: priorityLabels(settings.priorityLabels),
+        model: storedModel(settings.model, current.automation.agent),
       };
       current = { ...current, automation };
       return Promise.resolve({ status: 'saved', automation });

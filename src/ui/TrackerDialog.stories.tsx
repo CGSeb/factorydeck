@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { TrackerDialog } from './TrackerDialog.tsx';
-import { anyTyped, canSave } from './trackers-view.ts';
+import { EMPTY_TRACKER, anyTyped, canSave } from './trackers-view.ts';
 
 const meta = {
   component: TrackerDialog<string>,
   args: {
     title: 'A connection',
-    initial: { name: 'acme', team: 'ENG', token: '' },
+    initial: { ...EMPTY_TRACKER, name: 'acme', team: 'ENG' },
     ready: canSave,
     changed: anyTyped,
     sendingLabel: () => 'Sending…',

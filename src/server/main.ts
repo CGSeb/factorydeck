@@ -50,6 +50,7 @@ import { projectStore } from '../team/projects.ts';
 import { type SecretKey, secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
+import { fetchJira } from '../trackers/jira.ts';
 import { fetchLinear } from '../trackers/linear.ts';
 import { projectTrackerStore } from '../trackers/project-trackers.ts';
 import { type AppOptions, createApp } from './app.ts';
@@ -77,7 +78,12 @@ function startCollection(
   return startCollectLoop({
     run: thenDispatch(async () => {
       const result = await collect(db, { secretKey: key });
-      for (const line of result.flowLabelFailures) console.error(line);
+      for (const line of [
+        ...result.flowLabelFailures,
+        ...result.ticketCloseFailures,
+      ]) {
+        console.error(line);
+      }
     }, collected),
     intervalMs: intervalMinutes * 60_000,
     onError: (error) => {
@@ -156,6 +162,7 @@ function accountSources(
         secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
         store: trackerConnectionStore(db),
         linear: fetchLinear(),
+        jira: fetchJira(),
         projects: projectTrackerStore(db),
       },
     },
