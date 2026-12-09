@@ -4,6 +4,7 @@ import type {
   ProjectTracker,
 } from './project-tracker-api.ts';
 import {
+  jiraTracker,
   linearFactory,
   linearTracker,
   optionsOf,
@@ -66,6 +67,23 @@ export function trackerFromBody(body: TrackerBody): ProjectTracker {
     effectiveTeam: body.team ?? 'ENG',
     project:
       body.project === null ? null : { id: body.project, name: 'Web app' },
+    label: body.label,
+  });
+}
+
+export const JIRA_BAD_TOKEN = 'Jira refused this email and API token.';
+export const CHECKING_JIRA = 'Checking with Jira…';
+
+export function jiraTrackerFromBody(body: TrackerBody): ProjectTracker {
+  return jiraTracker({
+    connection: {
+      id: body.connection,
+      name: 'Jira desk',
+      kind: 'jira',
+      site: 'https://acme.atlassian.net',
+    },
+    team: body.team,
+    effectiveTeam: body.team ?? 'ABC',
     label: body.label,
   });
 }

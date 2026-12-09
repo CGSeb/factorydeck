@@ -31,6 +31,7 @@ import {
   stateLines,
   switchQuestion,
   switchText,
+  trackerKind,
   trackerWarnings,
 } from './project-tracker-view.ts';
 import { ConnectionLines, FactoryBlock } from './TrackerSummary.tsx';
@@ -129,7 +130,8 @@ function TrackerContent({
   const team = effectiveTeam ?? '';
   const states =
     state.options?.status === 'ok' ? state.options.states : undefined;
-  const lines = factory === null ? [] : stateLines(factory, states);
+  const kind = trackerKind(tracker);
+  const lines = factory === null ? [] : stateLines(factory, states, kind);
   const warnings = trackerWarnings(tracker);
   const connection = connectionLine(tracker);
   return (
@@ -157,6 +159,7 @@ function TrackerContent({
           lines={lines}
           team={team}
           options={state.options}
+          kind={kind}
         />
       )}
       <TrackerActions tracker={tracker} state={state} edit={edit} />

@@ -121,3 +121,67 @@ export function optionsLoaderOf(
 export function switcherOf(outcome: SwitchOutcome): SwitchToGitHost {
   return () => Promise.resolve(outcome);
 }
+
+export const jiraFactory: ProjectTrackerFactory = {
+  kind: 'jira',
+  team: null,
+  project: null,
+  label: null,
+  done: null,
+  states: {
+    ready: 'To Do',
+    working: 'In Progress',
+    needs_spec: 'Needs spec',
+    review: 'In Review',
+    blocked: 'Blocked',
+  },
+};
+
+export function jiraTracker(
+  overrides: Partial<ProjectTracker> = {},
+): ProjectTracker {
+  return {
+    status: 'ok',
+    refreshSeconds: 3600,
+    connection: {
+      id: 4,
+      name: 'Jira desk',
+      kind: 'jira',
+      site: 'https://acme.atlassian.net',
+    },
+    team: null,
+    effectiveTeam: 'ABC',
+    project: null,
+    label: null,
+    ownToken: null,
+    factory: jiraFactory,
+    ...overrides,
+  };
+}
+
+export const jiraStates: LinearOptions['states'] = [
+  { name: 'Blocked', type: 'indeterminate' },
+  { name: 'Done', type: 'done' },
+  { name: 'In Progress', type: 'indeterminate' },
+  { name: 'In Review', type: 'indeterminate' },
+  { name: 'Needs spec', type: 'new' },
+  { name: 'To Do', type: 'new' },
+];
+
+export const noDoneCategory = jiraStates.filter(({ type }) => type !== 'done');
+
+export const jiraOptions: LinearOptions = {
+  teams: [
+    { key: 'ABC', name: 'Alpha' },
+    { key: 'OPS', name: 'Operations' },
+  ],
+  projects: [],
+  labels: [{ name: 'agent' }, { name: 'backend' }],
+  states: jiraStates,
+};
+
+export function jiraOptionsOf(
+  changes: Partial<LinearOptions> = {},
+): OptionsLoad {
+  return { status: 'ok', ...jiraOptions, ...changes };
+}

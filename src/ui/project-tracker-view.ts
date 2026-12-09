@@ -1,3 +1,4 @@
+import type { TrackerKind } from '../trackers/connection-types.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
 import { HOST_LABELS } from './git-host-view.ts';
 import type {
@@ -16,13 +17,25 @@ export const NOT_SET = 'Not set';
 export const ANY = 'Any';
 export const FIRST_COMPLETED = "The team's first completed status";
 export const CONNECTION_KEY = "Uses the connection's key";
+export const DONE_CATEGORY = 'A status of the Done category';
+export const JIRA_CREDENTIALS = "Uses the connection's email and API token";
+export const JIRA_PROJECT = 'Jira project';
 export const USE_GIT_HOST = 'Use the git host';
 export const SWITCHING = 'Switching…';
 export const REMOVES_TICKETS =
   'Collected Linear tickets are removed from FactoryDeck.';
+export const REMOVES_JIRA_TICKETS =
+  'Collected Jira tickets are removed from FactoryDeck.';
 export const REMOVES_OWN_KEY = "The project's own Linear key is removed.";
 export const FACTORY_NOT_LINEAR = `${FACTORY_FILE} does not set tracker.kind to linear.`;
 export const FACTORY_LINEAR_ON_GIT_HOST = `${FACTORY_FILE} sets tracker.kind to linear, but this project reads its git host's issues.`;
+export const FACTORY_NOT_JIRA = `${FACTORY_FILE} does not set tracker.kind to jira.`;
+export const FACTORY_JIRA_ON_GIT_HOST = `${FACTORY_FILE} sets tracker.kind to jira, but this project reads its git host's issues.`;
+export const JIRA_HAS_NO_PROJECT = `${FACTORY_FILE} sets tracker.project, which Jira trackers do not use.`;
+
+export function trackerKind(tracker: ProjectTracker): TrackerKind {
+  return tracker.connection?.kind ?? 'linear';
+}
 
 export function gitHostTickets(host: GitHostKind | null | undefined): string {
   const where =
@@ -41,6 +54,7 @@ export function switchQuestion(host: GitHostKind | null | undefined): string {
 }
 
 export function switchText(tracker: ProjectTracker): string {
+  if (trackerKind(tracker) === 'jira') return REMOVES_JIRA_TICKETS;
   return tracker.ownToken === null
     ? REMOVES_TICKETS
     : `${REMOVES_TICKETS} ${REMOVES_OWN_KEY}`;
@@ -96,7 +110,9 @@ function lineOf(
 export function stateLines(
   factory: ProjectTrackerFactory,
   states: LinearOptions['states'] | undefined,
+  kind: TrackerKind = 'linear',
 ): StateLine[] {
+  const doneType = kind === 'jira' ? 'done' : 'completed';
   const names =
     states === undefined ? undefined : new Set(states.map(({ name }) => name));
   const lines = FLOW_ORDER.map((key) =>
@@ -106,11 +122,11 @@ export function stateLines(
     lines.push(lineOf('done', 'Done', factory.done, names));
   } else if (
     states !== undefined &&
-    !states.some(({ type }) => type === 'completed')
+    !states.some(({ type }) => type === doneType)
   ) {
     lines.push({
       key: 'done',
-      text: `Done → ${FIRST_COMPLETED}`,
+      text: `Done → ${kind === 'jira' ? DONE_CATEGORY : FIRST_COMPLETED}`,
       missing: true,
     });
   }
@@ -121,17 +137,35 @@ export function missingIn(team: string): string {
   return `Missing in ${team}`;
 }
 
-export function addStatuses(team: string): string {
-  return `Add these statuses to the Linear team ${team}, or change ${FACTORY_FILE}.`;
+export function teamOf(kind: TrackerKind, team: string): string {
+  return kind === 'jira' ? `Jira project ${team}` : `Linear team ${team}`;
 }
 
-export function optionsFailed(message: string): string {
-  return `Could not check the statuses with Linear: ${message}`;
+export function addStatuses(
+  team: string,
+  kind: TrackerKind = 'linear',
+): string {
+  return `Add these statuses to the ${teamOf(kind, team)}, or change ${FACTORY_FILE}.`;
+}
+
+export function optionsFailed(
+  message: string,
+  kind: TrackerKind = 'linear',
+): string {
+  return `Could not check the statuses with ${kindLabel(kind)}: ${message}`;
 }
 
 export function factoryValues(
   factory: ProjectTrackerFactory,
+  kind: TrackerKind = 'linear',
 ): { term: string; value: string }[] {
+  if (kind === 'jira') {
+    return [
+      { term: JIRA_PROJECT, value: factory.team ?? NOT_SET },
+      { term: 'Label', value: factory.label ?? NOT_SET },
+      { term: 'Done status', value: factory.done ?? DONE_CATEGORY },
+    ];
+  }
   return [
     { term: 'Team', value: factory.team ?? NOT_SET },
     { term: 'Linear project', value: factory.project ?? NOT_SET },
@@ -150,10 +184,34 @@ function mismatch(
   return [`${FACTORY_FILE} sets tracker.${key} to ${written}, not ${chosen}.`];
 }
 
+function jiraWarnings(
+  tracker: ProjectTracker,
+  factory: ProjectTrackerFactory,
+): string[] {
+  const team = tracker.effectiveTeam ?? '';
+  return [
+    ...(factory.kind === 'jira' ? [] : [FACTORY_NOT_JIRA]),
+    ...mismatch(
+      'team',
+      factory.team,
+      team,
+      factory.team?.toUpperCase() === team.toUpperCase(),
+    ),
+    ...(factory.project === null ? [] : [JIRA_HAS_NO_PROJECT]),
+    ...mismatch(
+      'label',
+      factory.label,
+      tracker.label ?? 'any label',
+      factory.label === tracker.label,
+    ),
+  ];
+}
+
 function linkedWarnings(
   tracker: ProjectTracker,
   factory: ProjectTrackerFactory,
 ): string[] {
+  if (trackerKind(tracker) === 'jira') return jiraWarnings(tracker, factory);
   const team = tracker.effectiveTeam ?? '';
   const project = tracker.project?.name ?? null;
   return [
@@ -183,7 +241,8 @@ export function trackerWarnings(tracker: ProjectTracker): string[] {
   const { factory } = tracker;
   if (factory === null) return [];
   if (tracker.connection === null) {
-    return factory.kind === 'linear' ? [FACTORY_LINEAR_ON_GIT_HOST] : [];
+    if (factory.kind === 'linear') return [FACTORY_LINEAR_ON_GIT_HOST];
+    return factory.kind === 'jira' ? [FACTORY_JIRA_ON_GIT_HOST] : [];
   }
   return linkedWarnings(tracker, factory);
 }
@@ -191,8 +250,11 @@ export function trackerWarnings(tracker: ProjectTracker): string[] {
 export function missingWarning(
   lines: readonly StateLine[],
   team: string,
+  kind: TrackerKind = 'linear',
 ): string | undefined {
-  return lines.some(({ missing }) => missing) ? addStatuses(team) : undefined;
+  return lines.some(({ missing }) => missing)
+    ? addStatuses(team, kind)
+    : undefined;
 }
 
 export function optionsKey(id: number, tracker: ProjectTracker): string {

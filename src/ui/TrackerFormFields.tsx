@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { CheckField, described } from './automation-fields.tsx';
 import { Select, type SelectOption } from './components/Select.tsx';
 import type { LinearOptions } from './project-tracker-api.ts';
+import { JIRA_PROJECT } from './project-tracker-view.ts';
 import type { TrackerFormField } from './project-tracker-save.ts';
 import {
   KEEP_PROJECT_KEY,
@@ -89,9 +90,14 @@ function ConnectionAndTeam({
       <SelectField
         id={id}
         field="team"
-        label="Team"
+        label={form.kind === 'jira' ? JIRA_PROJECT : 'Team'}
         form={form}
-        options={teamOptions(values, input.connections, shown)}
+        options={teamOptions(
+          values,
+          input.connections,
+          shown,
+          form.kind === 'jira' ? input.tracker : undefined,
+        )}
         value={values.team}
         disabled={form.options.state.status === 'loading'}
         onChange={form.changeTeam}
@@ -107,18 +113,20 @@ export function TrackerSelects(props: FieldsProps): ReactElement {
   return (
     <>
       <ConnectionAndTeam {...props} />
-      <SelectField
-        id={id}
-        field="project"
-        label="Linear project"
-        form={form}
-        options={projectOptions(input.tracker, shown)}
-        value={values.project}
-        disabled={disabled}
-        onChange={(project) => {
-          form.change({ project });
-        }}
-      />
+      {form.kind === 'linear' && (
+        <SelectField
+          id={id}
+          field="project"
+          label="Linear project"
+          form={form}
+          options={projectOptions(input.tracker, shown)}
+          value={values.project}
+          disabled={disabled}
+          onChange={(project) => {
+            form.change({ project });
+          }}
+        />
+      )}
       <SelectField
         id={id}
         field="label"
@@ -143,7 +151,8 @@ export function KeyFields({
   id: string;
   form: TrackerFormState;
   ownKey: boolean;
-}): ReactElement {
+}): ReactElement | undefined {
+  if (form.kind === 'jira') return undefined;
   const fieldId = `${id}-token`;
   const error = form.error?.field === 'token' ? form.error.message : undefined;
   return (

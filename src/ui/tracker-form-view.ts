@@ -1,11 +1,13 @@
+import type { TrackerKind } from '../trackers/connection-types.ts';
 import type { SelectOption } from './components/Select.tsx';
 import type {
   LinearOptions,
   ProjectTracker,
   ProjectTrackerFactory,
 } from './project-tracker-api.ts';
-import { ANY } from './project-tracker-view.ts';
+import { ANY, REMOVES_OWN_KEY } from './project-tracker-view.ts';
 import type { TrackerConnection } from './trackers-api.ts';
+import { kindLabel } from './trackers-view.ts';
 
 export const USE_CONNECTION = 'Use a tracker connection';
 export const EDIT = 'Edit';
@@ -18,6 +20,7 @@ export const COLLECT_FIRST =
   'Collect the project once before choosing its tracker.';
 export const SAVE = 'Save';
 export const CHECKING_LINEAR = 'Checking with Linear…';
+export const CHECKING_JIRA = 'Checking with Jira…';
 export const OWN_KEY = 'Own API key';
 export const REMOVE_KEY = "Remove the project's key";
 export const USE_CONNECTION_KEY = "Leave empty to use the connection's key";
@@ -25,6 +28,8 @@ export const KEEP_PROJECT_KEY = "Leave empty to keep the project's key";
 export const CONFIRM_TITLE = "Change the project's issue tracker?";
 export const CONFIRM_TEXT =
   "The project's collected tickets will be read again from Linear. Collected issues of the old tracker are removed from FactoryDeck.";
+export const CONFIRM_JIRA_TEXT =
+  "The project's collected tickets will be read again from Jira. Collected issues of the old tracker are removed from FactoryDeck.";
 export const SAVE_AND_READ = 'Save and read again';
 export const LEAVE_TRACKER = 'Leave without saving the issue tracker?';
 export const TRACKER_LOST = 'Your changes to the issue tracker are lost.';
@@ -57,6 +62,32 @@ export function connectionOf(
   return connections.find((connection) => connection.id === id);
 }
 
+export function formKind(
+  values: Pick<TrackerFormValues, 'connection'>,
+  connections: readonly TrackerConnection[],
+  tracker: ProjectTracker,
+): TrackerKind {
+  const listed = connectionOf(connections, values.connection);
+  if (listed !== undefined) return listed.kind;
+  return tracker.connection?.id === values.connection
+    ? tracker.connection.kind
+    : 'linear';
+}
+
+export function checkingLabel(kind: TrackerKind): string {
+  return kind === 'jira' ? CHECKING_JIRA : CHECKING_LINEAR;
+}
+
+export function confirmText(
+  kind: TrackerKind,
+  tracker: ProjectTracker,
+): string {
+  if (kind !== 'jira') return CONFIRM_TEXT;
+  return tracker.ownToken === null
+    ? CONFIRM_JIRA_TEXT
+    : `${CONFIRM_JIRA_TEXT} ${REMOVES_OWN_KEY}`;
+}
+
 export function effectiveTeam(
   values: TrackerFormValues,
   connections: readonly TrackerConnection[],
@@ -69,21 +100,42 @@ export function connectionOptions(
   connections: readonly TrackerConnection[],
   tracker: ProjectTracker,
 ): Option[] {
-  const listed = connections.map(({ id, name }) => ({
+  const listed = connections.map(({ id, name, kind }) => ({
     value: String(id),
-    label: name,
+    label: `${name} · ${kindLabel(kind)}`,
   }));
   const stored = tracker.connection;
   if (stored === null || connectionOf(connections, stored.id) !== undefined) {
     return listed;
   }
-  return [{ value: String(stored.id), label: stored.name }, ...listed];
+  return [
+    {
+      value: String(stored.id),
+      label: `${stored.name} · ${kindLabel(stored.kind)}`,
+    },
+    ...listed,
+  ];
+}
+
+function missingKeys(
+  values: TrackerFormValues,
+  tracker: ProjectTracker,
+  teams: readonly Option[],
+): Option[] {
+  const stored =
+    tracker.connection?.id === values.connection ? tracker.team : null;
+  const wanted = [values.team, stored, tracker.factory?.team?.toUpperCase()];
+  return [...new Set(wanted)]
+    .filter((key): key is string => typeof key === 'string' && key !== '')
+    .filter((key) => !teams.some(({ value }) => value === key))
+    .map((key) => notFound(key, key));
 }
 
 export function teamOptions(
   values: TrackerFormValues,
   connections: readonly TrackerConnection[],
   options: LinearOptions | undefined,
+  jira?: ProjectTracker,
 ): Option[] {
   const scope = connectionOf(connections, values.connection)?.defaultScope;
   const teams = (options?.teams ?? []).map(({ key, name }) => ({
@@ -94,9 +146,11 @@ export function teamOptions(
   const listed = teams.some(({ value }) => value === chosen);
   const plain = { value: chosen, label: chosen };
   const extra: Option[] =
-    chosen === '' || listed
-      ? []
-      : [options === undefined ? plain : notFound(chosen, chosen)];
+    options !== undefined && jira !== undefined
+      ? missingKeys(values, jira, teams)
+      : chosen === '' || listed
+        ? []
+        : [options === undefined ? plain : notFound(chosen, chosen)];
   return [
     { value: '', label: `Connection default (${scope ?? ''})` },
     ...extra,
@@ -191,6 +245,28 @@ export function projectName(
   return values.project;
 }
 
+function firstConnection(
+  tracker: ProjectTracker,
+  connections: readonly TrackerConnection[],
+): number {
+  const kind = tracker.factory?.kind;
+  const first =
+    connections.find((connection) => connection.kind === kind) ??
+    connections[0];
+  return first?.id ?? 0;
+}
+
+export function connectionReset(
+  connection: number,
+  connections: readonly TrackerConnection[],
+  tracker: ProjectTracker,
+): Partial<TrackerFormValues> {
+  const reset = { connection, team: '', project: '', label: '' };
+  return formKind({ connection }, connections, tracker) === 'jira'
+    ? { ...reset, token: '', removeKey: false }
+    : reset;
+}
+
 export function startValues(
   tracker: ProjectTracker,
   connections: readonly TrackerConnection[],
@@ -206,7 +282,7 @@ export function startValues(
     };
   }
   return {
-    connection: connections[0]?.id ?? 0,
+    connection: firstConnection(tracker, connections),
     team: tracker.factory?.team?.toUpperCase() ?? '',
     project: '',
     label: '',

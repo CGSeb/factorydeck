@@ -80,7 +80,10 @@ export const OptionsFailing: Story = {
     await expect(canvas.getByLabelText('Linear project')).toBeDisabled();
     await expect(canvas.getByLabelText('Label')).toBeDisabled();
     await expect(canvas.getByRole('button', SAVE)).toBeDisabled();
-    await chooseOption(canvas.getByLabelText('Connection'), 'Support desk');
+    await chooseOption(
+      canvas.getByLabelText('Connection'),
+      'Support desk · Linear',
+    );
     await waitFor(() =>
       expect(args.loadTrackerOptions).toHaveBeenLastCalledWith(1, 1, 'OPS'),
     );
