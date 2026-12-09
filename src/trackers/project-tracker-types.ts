@@ -42,6 +42,7 @@ export interface ProjectTracker {
     setBy: { id: number; name: string } | null;
   } | null;
   factory: ProjectTrackerFactory | null;
+  unclosed: string[];
 }
 
 export type ProjectTrackerResponse =

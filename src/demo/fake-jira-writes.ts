@@ -6,6 +6,7 @@ import {
   type FakeJiraTicketData,
   failure,
   findTicket,
+  issueJson,
   projectOf,
   record,
   statusOf,
@@ -23,6 +24,7 @@ export const FakeJiraWorkflowSchema = z
 
 export type FakeJiraWorkflow = z.input<typeof FakeJiraWorkflowSchema>;
 
+const ISSUE_PATH = /^\/rest\/api\/3\/issue\/([^/]+)$/;
 const TICKET_PATH = /^\/rest\/api\/3\/issue\/([^/]+)\/(comment|transitions)$/;
 const COMMENT_PAGE = 100;
 const FIRST_ID = 10_000;
@@ -122,32 +124,39 @@ function postComment(
   return { status: 201, body: { id, created, body: adf } };
 }
 
+function workflowOf(data: FakeJira, ticket: FakeJiraTicket) {
+  const project = projectOf(data, ticket.project);
+  const type = project?.issueTypes.find(
+    ({ name }) => name === ticket.issueType,
+  );
+  return type?.workflow ?? project?.workflow ?? {};
+}
+
 function transitionsFrom(data: FakeJira, ticket: FakeJiraTicket) {
   const project = projectOf(data, ticket.project);
   const statuses = project?.issueTypes.flatMap((type) => type.statuses) ?? [];
-  return (project?.workflow[ticket.status] ?? []).flatMap((transition) => {
-    const to = statuses.find(({ name }) => name === transition.to);
-    return to === undefined ? [] : [{ ...transition, status: to }];
-  });
+  return (workflowOf(data, ticket)[ticket.status] ?? []).flatMap(
+    (transition) => {
+      const to = statuses.find(({ name }) => name === transition.to);
+      return to === undefined ? [] : [{ ...transition, status: to }];
+    },
+  );
+}
+
+function transitionsJson(data: FakeJira, ticket: FakeJiraTicket): unknown[] {
+  return transitionsFrom(data, ticket).map(({ id, name, status }) => ({
+    id,
+    name,
+    to: {
+      id: status.id,
+      name: status.name,
+      statusCategory: { key: status.category },
+    },
+  }));
 }
 
 function transitionsAnswer(data: FakeJira, ticket: FakeJiraTicket) {
-  return {
-    status: 200,
-    body: {
-      transitions: transitionsFrom(data, ticket).map(
-        ({ id, name, status }) => ({
-          id,
-          name,
-          to: {
-            id: status.id,
-            name: status.name,
-            statusCategory: { key: status.category },
-          },
-        }),
-      ),
-    },
-  };
+  return { status: 200, body: { transitions: transitionsJson(data, ticket) } };
 }
 
 function postTransition(
@@ -228,4 +237,30 @@ export function ticketWriteAnswer(
   return comment
     ? postComment(data, input, ticket, request)
     : postTransition(data, input, ticket, request);
+}
+
+export function ticketReadAnswer(
+  data: FakeJira,
+  request: Pick<FakeWrite, 'method' | 'path' | 'query'>,
+): FakeAnswer | undefined {
+  const matched = ISSUE_PATH.exec(request.path);
+  if (request.method !== 'GET' || matched?.[1] === undefined) {
+    return undefined;
+  }
+  const ticket = findTicket(data, decodeURIComponent(matched[1]));
+  if (ticket === undefined) {
+    return failure(
+      404,
+      'Issue does not exist or you do not have permission to see it.',
+    );
+  }
+  const fields = request.query['fields']?.split(',');
+  const expand = request.query['expand']?.split(',') ?? [];
+  const issue = record(issueJson(data, ticket, fields));
+  return {
+    status: 200,
+    body: expand.includes('transitions')
+      ? { ...issue, transitions: transitionsJson(data, ticket) }
+      : issue,
+  };
 }

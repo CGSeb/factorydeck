@@ -45,7 +45,7 @@ export interface ClosingRequest {
   closes: readonly string[];
 }
 
-export function ticketsToClose(
+export function mergedTicketsInOrder(
   tickets: readonly StoredTicket[],
   requests: readonly ClosingRequest[],
   team: string,
@@ -69,7 +69,6 @@ export function ticketsToClose(
       return later ? [] : [{ ref: ticket.ref, mergedAt }];
     })
     .sort((a, b) => b.mergedAt - a.mergedAt || compareReferences(b.ref, a.ref))
-    .slice(0, MAX_CLOSED_TICKETS)
     .map(({ ref }) => ref);
 }
 
@@ -93,7 +92,7 @@ export interface ClosePass {
   timeoutMs?: number;
 }
 
-async function storedToClose(
+export async function storedInOrder(
   db: Database,
   remote: string,
   team: string,
@@ -124,7 +123,7 @@ async function storedToClose(
         ),
       ),
   ]);
-  return ticketsToClose(tickets, requests, team);
+  return mergedTicketsInOrder(tickets, requests, team);
 }
 
 async function unchanged(pass: ClosePass): Promise<boolean> {
@@ -221,7 +220,10 @@ export function closePassLine(project: string, message: string): string {
 
 async function closeAll(pass: ClosePass, key: string, fail: Fail) {
   const team = effectiveTeamOf(pass.linear);
-  const refs = await storedToClose(pass.db, pass.remote, team);
+  const refs = (await storedInOrder(pass.db, pass.remote, team)).slice(
+    0,
+    MAX_CLOSED_TICKETS,
+  );
   if (refs.length === 0 || !(await unchanged(pass))) return;
   const ask = closeAsk(pass.transport, key, pass.timeoutMs);
   const live = await readLive(ask, team, refs, pass.done).catch(

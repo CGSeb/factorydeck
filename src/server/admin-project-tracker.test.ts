@@ -12,6 +12,7 @@ import {
   managerId,
   putTracker,
 } from '../test/project-tracker.ts';
+import { setFactory } from '../test/project-tracker-jira.ts';
 import { h, useHarness } from '../test/team-status.ts';
 import {
   GOOD_KEY,
@@ -32,6 +33,7 @@ describe('GET /api/admin/projects/<id>/tracker', () => {
       label: 'factory',
     });
     h.secretKey = undefined;
+    await setFactory({ trackerUnclosed: ['ENG-3'] });
     expect(await getTracker(cookie, id)).toEqual({
       status: 200,
       body: gitHostAnswer({
@@ -83,6 +85,7 @@ describe('GET /api/admin/projects/<id>/tracker', () => {
         token: GOOD_KEY,
       }),
     ).toMatchObject({ status: 200 });
+    await setFactory({ trackerUnclosed: ['ENG-3'] });
     const answer = await getTracker(cookie, id);
     expect(answer).toEqual({
       status: 200,
@@ -104,6 +107,7 @@ describe('GET /api/admin/projects/<id>/tracker', () => {
           setBy: { id: await managerId(), name: 'Ada' },
         },
         factory: FACTORY,
+        unclosed: [],
       },
     });
     expect(JSON.stringify(answer)).not.toContain('v1:');

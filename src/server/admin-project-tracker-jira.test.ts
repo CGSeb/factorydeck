@@ -64,6 +64,7 @@ describe('PUT /api/admin/projects/<id>/tracker with a Jira connection', () => {
         label: 'factory',
         ownToken: null,
         factory: JIRA_FACTORY,
+        unclosed: [],
       },
     });
     expect(pathsOf(calls)).toEqual([STATUSES]);
@@ -83,6 +84,18 @@ describe('PUT /api/admin/projects/<id>/tracker with a Jira connection', () => {
       trackerTokenCiphertext: null,
       trackerTokenSetAt: null,
       trackerTokenSetBy: null,
+    });
+  });
+
+  it('answers the tickets FactoryDeck could not close as unclosed', async () => {
+    const { cookie, id, connection } = await setUpJira();
+    expect(
+      await putTracker(cookie, id, { connection, token: null }),
+    ).toMatchObject({ status: 200, body: { unclosed: [] } });
+    await setFactory({ trackerUnclosed: ['ABC-3', 'ABC-12'] });
+    expect(await getTracker(cookie, id)).toMatchObject({
+      status: 200,
+      body: { unclosed: ['ABC-3', 'ABC-12'] },
     });
   });
 

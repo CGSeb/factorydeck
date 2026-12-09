@@ -27,6 +27,7 @@ export interface StoredProjectTracker {
     email: string | null;
     defaultScope: string;
     tokenCiphertext: string;
+    tokenSetAt: Date;
   } | null;
   team: string | null;
   project: { id: string; name: string } | null;
@@ -37,6 +38,7 @@ export interface StoredProjectTracker {
     setBy: { id: number; name: string } | null;
   } | null;
   factory: ProjectTrackerFactory | null;
+  unclosed: string[];
 }
 
 export interface TrackerSetting {
@@ -95,6 +97,7 @@ export function projectTrackerOf(
         ? null
         : { setAt: ownToken.setAt.toISOString(), setBy: ownToken.setBy },
     factory: stored.factory,
+    unclosed: connection?.kind === 'jira' ? stored.unclosed : [],
   };
 }
 
@@ -117,8 +120,10 @@ const COLUMNS = {
     email: trackerConnection.email,
     defaultScope: trackerConnection.defaultScope,
     tokenCiphertext: trackerConnection.tokenCiphertext,
+    tokenSetAt: trackerConnection.tokenSetAt,
   },
   stageLabels: gitHostProject.stageLabels,
+  unclosed: gitHostProject.trackerUnclosed,
   factory: {
     kind: gitHostProject.trackerKind,
     team: gitHostProject.trackerTeam,
@@ -200,6 +205,7 @@ export async function findTracker(
     label: row.label,
     ownToken: ownTokenOf(row),
     factory: factoryOf(row),
+    unclosed: row.unclosed ?? [],
   };
 }
 

@@ -53,6 +53,7 @@ export function gitHostTracker(
     label: null,
     ownToken: null,
     factory,
+    unclosed: [],
   };
 }
 
@@ -69,6 +70,7 @@ export function linearTracker(
     label: null,
     ownToken: null,
     factory: linearFactory,
+    unclosed: [],
     ...overrides,
   };
 }
@@ -155,6 +157,7 @@ export function jiraTracker(
     label: null,
     ownToken: null,
     factory: jiraFactory,
+    unclosed: [],
     ...overrides,
   };
 }

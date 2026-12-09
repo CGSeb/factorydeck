@@ -12,7 +12,9 @@ import {
 } from './fake-jira-tickets.ts';
 import { FakeJiraVersionSchema, versionJson } from './fake-jira-links.ts';
 import {
+  FakeJiraTransitionSchema,
   FakeJiraWorkflowSchema,
+  ticketReadAnswer,
   ticketWriteAnswer,
 } from './fake-jira-writes.ts';
 
@@ -27,6 +29,7 @@ const IssueTypeSchema = z.object({
   name: z.string(),
   subtask: z.boolean().default(false),
   statuses: z.array(StatusSchema),
+  workflow: z.record(z.string(), z.array(FakeJiraTransitionSchema)).optional(),
 });
 
 const ProjectSchema = z.object({
@@ -241,6 +244,8 @@ function pathAnswer(
     now,
   });
   if (write !== undefined) return json(write.status, write.body);
+  const read = ticketReadAnswer(data, { method, path, query });
+  if (read !== undefined) return json(read.status, read.body);
   const tickets = ticketsAnswer(data, { path, body }, now);
   if (tickets !== undefined) return json(tickets.status, tickets.body);
   if (path === '/rest/api/3/myself') {

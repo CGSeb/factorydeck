@@ -127,6 +127,7 @@ export const gitHostProject = pgTable(
     trackerProject: text('tracker_project'),
     trackerLabel: text('tracker_label'),
     trackerDone: text('tracker_done'),
+    trackerUnclosed: text('tracker_unclosed').array().notNull().default([]),
     errorTracker: text('error_tracker'),
   },
   (table) => [
