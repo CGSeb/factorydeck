@@ -14,6 +14,7 @@ import {
 } from './fake-jira.ts';
 import type { FakeJiraVersion } from './fake-jira-links.ts';
 import type { FakeJiraTicketData } from './fake-jira-tickets.ts';
+import { everyWay, jiraQuestionsOf } from './jira-demo-questions.ts';
 
 export const EXAMPLE_JIRA = 'example-jira';
 export const EXAMPLE_JIRA_NAME = 'Example Jira';
@@ -72,6 +73,7 @@ interface DemoTicket {
   blockedBy?: string[];
   blocks?: string[];
   fixVersions?: string[];
+  questions?: boolean;
 }
 
 const TICKETS: readonly DemoTicket[] = [
@@ -91,7 +93,13 @@ const TICKETS: readonly DemoTicket[] = [
     blocks: ['ABC-9'],
   },
   { number: 3, title: 'Share a filter', status: 'In Review', daysAgo: 2 },
-  { number: 4, title: 'Filter presets', status: 'Needs spec', daysAgo: 3 },
+  {
+    number: 4,
+    title: 'Filter presets',
+    status: 'Needs spec',
+    daysAgo: 3,
+    questions: true,
+  },
   { number: 5, title: 'Filter API limits', status: 'Blocked', daysAgo: 2 },
   { number: 6, title: 'Dark mode', status: 'To Do', daysAgo: 4 },
   {
@@ -153,8 +161,11 @@ function demoTicket(now: Date, ticket: DemoTicket): FakeJiraTicketData {
   const at = (days: number) =>
     new Date(now.getTime() - days * DAY).toISOString();
   const updated = at(ticket.daysAgo);
+  const id = String(
+    (project === DEMO_JIRA_KEY ? 20_000 : 30_000) + ticket.number,
+  );
   return {
-    id: String((project === DEMO_JIRA_KEY ? 20_000 : 30_000) + ticket.number),
+    id,
     key: `${project}-${String(ticket.number)}`,
     project,
     summary: ticket.title,
@@ -168,6 +179,7 @@ function demoTicket(now: Date, ticket: DemoTicket): FakeJiraTicketData {
       ...(ticket.blocks ?? []).map((outward) => ({ type: 'Blocks', outward })),
     ],
     fixVersions: ticket.fixVersions ?? [],
+    ...(ticket.questions === true ? jiraQuestionsOf(id, updated) : {}),
   };
 }
 
@@ -213,6 +225,11 @@ export function demoJira(now: Date): FakeJiraData {
               statuses: [...type.statuses, ...FLOW_STATUSES],
             })),
             versions: versions(now),
+            workflow: everyWay(
+              [...(found.issueTypes[0]?.statuses ?? []), ...FLOW_STATUSES].map(
+                ({ name }) => name,
+              ),
+            ),
           }
         : found,
     ),

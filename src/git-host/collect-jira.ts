@@ -1,3 +1,5 @@
+import { TOKEN_UNREADABLE } from '../team/effective-token.ts';
+import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import {
   type SecretKey,
   decryptConnectionToken,
@@ -5,6 +7,7 @@ import {
 import {
   JIRA_UNREACHABLE,
   type JiraClock,
+  type JiraCredentials,
   type JiraTransport,
   noJiraProject,
 } from '../trackers/jira.ts';
@@ -56,6 +59,27 @@ function tokenOf(secretKey: SecretKey, { tracker }: LinearProject) {
     tracker.connection.id,
     tracker.connection.tokenCiphertext,
   );
+}
+
+export type OpenedJiraCredentials =
+  { ok: true; credentials: JiraCredentials } | { ok: false; error: string };
+
+export function openJiraCredentials(
+  secretKey: SecretKey,
+  jira: LinearProject,
+): OpenedJiraCredentials {
+  if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
+  const token = tokenOf(secretKey, jira);
+  if (token === undefined) return { ok: false, error: TOKEN_UNREADABLE };
+  const { connection } = jira.tracker;
+  return {
+    ok: true,
+    credentials: {
+      site: connection.site,
+      email: connection.email ?? '',
+      token,
+    },
+  };
 }
 
 function factoryDrift(

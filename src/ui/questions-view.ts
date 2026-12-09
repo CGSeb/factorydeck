@@ -25,6 +25,8 @@ export const HOST_LINK: Record<GitHostKind, string> = {
 
 export const LINEAR_LINK = 'Open in Linear ↗';
 
+export const JIRA_LINK = 'Open in Jira ↗';
+
 export function commentLink({
   gitHost,
   tracker,
@@ -33,6 +35,7 @@ export function commentLink({
   tracker: QuestionsTracker | null;
 }): string | null {
   if (tracker === 'linear') return LINEAR_LINK;
+  if (tracker === 'jira') return JIRA_LINK;
   return gitHost === null ? null : HOST_LINK[gitHost];
 }
 

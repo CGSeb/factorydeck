@@ -11,6 +11,10 @@ import {
   ticketsAnswer,
 } from './fake-jira-tickets.ts';
 import { FakeJiraVersionSchema, versionJson } from './fake-jira-links.ts';
+import {
+  FakeJiraWorkflowSchema,
+  ticketWriteAnswer,
+} from './fake-jira-writes.ts';
 
 const StatusSchema = z.object({
   id: z.string(),
@@ -32,6 +36,7 @@ const ProjectSchema = z.object({
   name: z.string(),
   issueTypes: z.array(IssueTypeSchema),
   versions: z.array(FakeJiraVersionSchema).default([]),
+  workflow: FakeJiraWorkflowSchema,
 });
 
 export const FAKE_JIRA_HANG = 'hang';
@@ -43,7 +48,10 @@ export const FakeJiraSchema = z.object({
   site: z.string(),
   email: z.string(),
   token: z.string(),
-  myself: z.object({ accountId: z.string() }),
+  myself: z.object({
+    accountId: z.string(),
+    displayName: z.string().default('FactoryDeck'),
+  }),
   projects: z.array(ProjectSchema),
   labels: z.array(z.string()).default([]),
   tickets: z.array(FakeJiraTicketSchema).default([]),
@@ -103,7 +111,11 @@ export const DEMO_JIRA: FakeJira = FakeJiraSchema.parse({
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 function json(status: number, body: unknown): JiraAnswer {
-  return { status, headers: JSON_HEADERS, body: JSON.stringify(body) };
+  return {
+    status,
+    headers: JSON_HEADERS,
+    body: body === undefined ? '' : JSON.stringify(body),
+  };
 }
 
 function errorAnswer(status: number, message: string): JiraAnswer {
@@ -217,9 +229,18 @@ function projectAnswer(
 
 function pathAnswer(
   data: FakeJira,
-  { path, query = {}, body }: JiraRequest,
+  input: FakeJiraData,
+  { method, path, query = {}, body }: JiraRequest,
   now: Date,
 ): JiraAnswer {
+  const write = ticketWriteAnswer(data, input, {
+    method,
+    path,
+    query,
+    body,
+    now,
+  });
+  if (write !== undefined) return json(write.status, write.body);
   const tickets = ticketsAnswer(data, { path, body }, now);
   if (tickets !== undefined) return json(tickets.status, tickets.body);
   if (path === '/rest/api/3/myself') {
@@ -265,6 +286,6 @@ export function fakeJira(
         errorAnswer(forced, `Forced status ${String(forced)}`),
       );
     }
-    return Promise.resolve(pathAnswer(data, request, now()));
+    return Promise.resolve(pathAnswer(data, input, request, now()));
   };
 }

@@ -38,7 +38,7 @@ function firstText(values: readonly unknown[]): string | undefined {
   return undefined;
 }
 
-function refusalOf({ status, body }: JiraAnswer): string {
+export function jiraRefusal({ status, body }: JiraAnswer): string {
   const parsed = jsonOf(body);
   const messages = isJson(parsed) ? parsed['errorMessages'] : undefined;
   const errors = isJson(parsed) ? parsed['errors'] : undefined;
@@ -60,7 +60,7 @@ export function jiraReadFailure(
   if (status === 404 && notFound !== undefined) return notFound;
   if (status === 429) return JIRA_READ_RATE_LIMITED;
   if (status >= 500) return JIRA_UNREACHABLE;
-  return jiraRefused(refusalOf(answer));
+  return jiraRefused(jiraRefusal(answer));
 }
 
 export interface JiraRead {

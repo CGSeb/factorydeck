@@ -96,7 +96,7 @@ function answerSources(
   db: Database,
   harness: Pick<
     AuthHarness,
-    'clock' | 'secretKey' | 'hostCliOptions' | 'linear'
+    'clock' | 'secretKey' | 'hostCliOptions' | 'linear' | 'jira'
   >,
 ): AnswerSource {
   const answers = () =>
@@ -104,6 +104,7 @@ function answerSources(
       secretKey: secretKey(harness.secretKey),
       hostCli: harness.hostCliOptions,
       linear: (request) => harness.linear(request),
+      jira: (request) => harness.jira(request),
       now: () => harness.clock,
     });
   return {

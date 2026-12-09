@@ -67,6 +67,25 @@ export const LINEAR_SHOWN: QuestionsOutcome = {
   tracker: 'linear',
 };
 
+export const JIRA_QUESTIONS_BODY = [
+  'Two questions before building filter presets (see the filters guide (https://example.com/docs/filters)):',
+  '',
+  '1. Are presets shared with the whole team, or kept per person?',
+  '2. How many presets can one person save?',
+].join('\n');
+
+export const JIRA_SHOWN: QuestionsOutcome = {
+  status: 'ok',
+  questions: {
+    url: 'https://example.atlassian.net/browse/ABC-4?focusedCommentId=200041',
+    author: 'Factory Agent',
+    createdAt: '2026-11-24T09:40:00.000Z',
+    body: JIRA_QUESTIONS_BODY,
+  },
+  gitHost: 'github',
+  tracker: 'jira',
+};
+
 export const POSTED: AnswerOutcome = {
   status: 'posted',
   jobId: 170,

@@ -1,17 +1,23 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
+import { answerSource } from '../features/answers.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
 import { issueDetail } from '../git-host/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
+import { secretKey } from '../team/token-cipher.ts';
+import { FAKE_SECRET_KEY } from './fake-git-host-token.ts';
+import { fakeJira } from './fake-jira.ts';
 import {
   DEMO_JIRA_ARCHIVED,
   DEMO_JIRA_RELEASED,
   DEMO_JIRA_UNRELEASED,
   EXAMPLE_JIRA,
+  demoJira,
 } from './jira-demo.ts';
+import { DEMO_JIRA_AGENT, DEMO_JIRA_QUESTIONS } from './jira-demo-questions.ts';
 import { demoCollection } from './linear-demo.ts';
 import { addDemoProjects, recordDemoRemotes } from './projects.ts';
 import { writeDemoSessions } from './sessions.ts';
@@ -110,5 +116,23 @@ describe('the demo project on a Jira connection', () => {
     expect(detail?.requests).toMatchObject([
       { number: 1, title: 'Search filters', state: 'open' },
     ]);
+  });
+
+  it('has a ticket in Needs spec whose questions come from an ADF comment with a list and a link', async () => {
+    const answers = answerSource(db, {
+      secretKey: secretKey(FAKE_SECRET_KEY),
+      jira: fakeJira(demoJira(NOW), () => NOW),
+    });
+    expect(
+      await answers.questions({ project: EXAMPLE_JIRA, reference: 'ABC-4' }),
+    ).toMatchObject({
+      status: 'ok',
+      tracker: 'jira',
+      questions: {
+        url: 'https://example.atlassian.net/browse/ABC-4?focusedCommentId=200041',
+        author: DEMO_JIRA_AGENT,
+        body: DEMO_JIRA_QUESTIONS,
+      },
+    });
   });
 });

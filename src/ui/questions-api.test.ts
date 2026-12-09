@@ -92,6 +92,33 @@ describe('questionsReader', () => {
     ).toEqual({ status: 'failed', message: SERVER_UNREACHABLE });
   });
 
+  it('reads the tracker of a Jira ticket', async () => {
+    expect(
+      await questionsReader(
+        answer(200, {
+          questions: questionsComment,
+          gitHost: 'github',
+          tracker: 'jira',
+        }),
+      )(KEY),
+    ).toEqual({
+      status: 'ok',
+      questions: questionsComment,
+      gitHost: 'github',
+      tracker: 'jira',
+    });
+    expect(
+      await questionsReader(
+        answer(200, { questions: null, gitHost: null, tracker: 'jira' }),
+      )(KEY),
+    ).toEqual({
+      status: 'ok',
+      questions: null,
+      gitHost: null,
+      tracker: 'jira',
+    });
+  });
+
   it('gives the git host message of a 502, the database on a 503, the server otherwise', async () => {
     expect(
       await questionsReader(answer(502, { error: 'Bad token' }))(KEY),

@@ -23,7 +23,8 @@ const ChangeSchema = z.object({
 
 const CommentSchema = z.object({
   id: z.string(),
-  author: z.string(),
+  author: z.string().nullable(),
+  accountType: z.enum(['atlassian', 'app', 'customer']).default('atlassian'),
   created: z.string(),
   body: z.unknown(),
 });
@@ -64,11 +65,11 @@ export const COLOR_NAMES: Record<string, string> = {
   done: 'green',
 };
 
-function failure(status: number, message: string): FakeAnswer {
+export function failure(status: number, message: string): FakeAnswer {
   return { status, body: { errorMessages: [message], errors: {} } };
 }
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   return isJson(value) ? value : {};
 }
 
@@ -78,13 +79,25 @@ function strings(value: unknown): string[] | undefined {
     : undefined;
 }
 
-function projectOf(data: FakeJira, key: string) {
+export function projectOf(
+  data: FakeJira,
+  key: string,
+): FakeJira['projects'][number] | undefined {
   return data.projects.find(
     (project) => project.key === key || project.formerKeys.includes(key),
   );
 }
 
-function statusOf(data: FakeJira, ticket: FakeJiraTicket) {
+export interface FakeStatusJson {
+  id: string;
+  name: string;
+  statusCategory: { key: string; colorName: string | undefined };
+}
+
+export function statusOf(
+  data: FakeJira,
+  ticket: FakeJiraTicket,
+): FakeStatusJson {
   const statuses = projectOf(data, ticket.project)?.issueTypes.flatMap(
     (type) => type.statuses,
   );
@@ -202,7 +215,7 @@ function searchAnswer(
   };
 }
 
-function findTicket(
+export function findTicket(
   data: FakeJira,
   idOrKey: string,
 ): FakeJiraTicket | undefined {
