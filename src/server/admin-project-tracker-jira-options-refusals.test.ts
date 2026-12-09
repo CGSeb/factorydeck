@@ -133,7 +133,7 @@ describe('GET tracker options refusals with a Jira connection', () => {
     }
   });
 
-  it('answers TRACKER_UNREACHABLE for a network error or a 200 that is not a page', async () => {
+  it('answers TRACKER_UNREACHABLE for a network error or a 200 that is not a page or holds a malformed item', async () => {
     const { cookie, id, connection } = await setUpJira();
     const fake = fakeJira(JIRA_DATA);
     const UNREACHABLE = refused(
@@ -153,6 +153,9 @@ describe('GET tracker options refusals with a Jira connection', () => {
       [SEARCH, undefined],
       [SEARCH, '{"values":[]}'],
       [SEARCH, '{"isLast":true}'],
+      [SEARCH, '{"values":[{"key":"ABC"}],"isLast":true}'],
+      [SEARCH, '{"values":["ABC"],"isLast":true}'],
+      [LABELS, '{"values":["backend",7],"isLast":true}'],
       [LABELS, 'not json'],
       [STATUSES, '[{"statuses":[{"name":"Ready"}]}]'],
       [STATUSES, '{}'],

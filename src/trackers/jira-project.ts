@@ -89,7 +89,7 @@ export interface JiraList<T> {
   path: string;
   pageSize: number;
   query: Record<string, string>;
-  itemOf: (value: unknown) => T | undefined;
+  itemOf: (value: unknown) => T | null | undefined;
 }
 
 interface JiraPage {
@@ -124,7 +124,9 @@ export async function readJiraList<T>(
     }
     const page = pageOf(answer.body);
     if (page === undefined) return UNREACHABLE;
-    items.push(...page.values.flatMap((value) => itemOf(value) ?? []));
+    const read = page.values.map((value) => itemOf(value));
+    if (read.includes(undefined)) return UNREACHABLE;
+    items.push(...read.flatMap((item) => item ?? []));
     const done =
       page.isLast ||
       page.values.length === 0 ||

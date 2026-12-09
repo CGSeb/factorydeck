@@ -15,11 +15,11 @@ export const JIRA_LABEL_PAGE = 1_000;
 
 type Team = LinearOptions['teams'][number];
 
-function teamOf(value: unknown): Team | undefined {
+function teamOf(value: unknown): Team | null | undefined {
   if (!isRecord(value)) return undefined;
   const { key, name } = value;
   if (typeof key !== 'string' || typeof name !== 'string') return undefined;
-  return TEAM_KEY.test(key) ? { key, name } : undefined;
+  return TEAM_KEY.test(key) ? { key, name } : null;
 }
 
 function labelOf(value: unknown): { name: string } | undefined {

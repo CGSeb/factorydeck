@@ -252,7 +252,7 @@ The check never looks a label up: Jira labels exist only once a ticket carries o
 
 The requests go in that order, stopping at the first refusal. Each paged list follows Jira's pages until `isLast`, moving `startAt` by the number of items received, up to 1,000 items, cut there without an error. The refusals are `BAD_TOKEN`, `RATE_LIMITED` and `TRACKER_UNREACHABLE` as in the check (a `403` or `404` of a list is `TRACKER_UNREACHABLE`), then `NO_TEAM` for the statuses.
 
-Until FactoryDeck reads Jira tickets, a project on a Jira connection is collected the Linear way, which fails its run with `docs/agents/factory.yml does not set tracker.kind to linear.`
+Until FactoryDeck reads Jira tickets, a project on a Jira connection fails its collection with `This project's tracker is not a Linear connection, and FactoryDeck does not read its tickets yet.`, before any request to a tracker: whatever `factory.yml` says, the connection's Jira API token is never sent to Linear.
 
 ### A tracker change
 
