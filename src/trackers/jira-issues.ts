@@ -266,6 +266,9 @@ export function jiraIssueReader({
       if (renamed !== undefined) {
         throw new JiraReadFailure(jiraRenamed(filters.key, renamed));
       }
+      if (nodes.some(({ projectKey }) => projectKey === null)) {
+        throw new JiraReadFailure(JIRA_UNREACHABLE);
+      }
       const read = new Map<string, JiraTicketNode>();
       for (const node of nodes) {
         if (isJiraKey(node.key)) read.set(node.key, node);
