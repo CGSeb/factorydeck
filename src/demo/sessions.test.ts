@@ -199,7 +199,7 @@ describe('demo sessions with the git host collected', () => {
   afterAll(closeDemo);
 
   it('cover issues and requests of a GitHub and a GitLab project', async () => {
-    expect(collected).toMatchObject({ projects: 3, failures: [] });
+    expect(collected).toMatchObject({ projects: 4, failures: [] });
     const options = { inactiveAfterMinutes: 30, now: NOW };
     const app = await sessionDetail(db, 'demo-app-2', options);
     expect(app?.issueDetail).toMatchObject({

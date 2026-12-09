@@ -35,9 +35,11 @@ export async function changesOf(
   const pending = (await pendingRequests(db, remote)).filter(
     (number) => !updated.has(number),
   );
+  const moved = readers.issues.movedMilestones?.();
   return {
     issues,
     requests: [...requests, ...(await readers.code.pendingRequests(pending))],
     ...(removed === undefined ? {} : { removedIssues: removed }),
+    ...(moved === undefined ? {} : { movedMilestones: moved }),
   };
 }

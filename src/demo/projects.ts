@@ -23,6 +23,7 @@ import {
   EXAMPLE_TICKETS_NAME,
   linkDemoLinear,
 } from './linear-demo.ts';
+import { EXAMPLE_JIRA, EXAMPLE_JIRA_NAME, linkDemoJira } from './jira-demo.ts';
 
 export const DEMO_PROJECTS = [
   {
@@ -42,6 +43,12 @@ export const DEMO_PROJECTS = [
     name: EXAMPLE_TICKETS_NAME,
     slug: EXAMPLE_TICKETS,
     remote: `github.com/example-org/${EXAMPLE_TICKETS}`,
+  },
+  {
+    folder: EXAMPLE_JIRA,
+    name: EXAMPLE_JIRA_NAME,
+    slug: EXAMPLE_JIRA,
+    remote: `github.com/example-org/${EXAMPLE_JIRA}`,
   },
 ] as const;
 
@@ -97,6 +104,7 @@ export async function addDemoProjects(
       await insertDefaultWorkItemRules(db, id);
     }
     if (slug === EXAMPLE_TICKETS) await linkDemoLinear(db, now, slug);
+    if (slug === EXAMPLE_JIRA) await linkDemoJira(db, now, slug);
   }
   if (projects !== undefined) await giveDemoTokens(db, projects);
 }
@@ -114,7 +122,12 @@ export async function giveDemoTokens(
   db: Database,
   projects: string,
 ): Promise<void> {
-  for (const name of [EXAMPLE_APP, EXAMPLE_API, EXAMPLE_TICKETS]) {
+  for (const name of [
+    EXAMPLE_APP,
+    EXAMPLE_API,
+    EXAMPLE_TICKETS,
+    EXAMPLE_JIRA,
+  ]) {
     const root = demoProjectRoot(projects, name);
     if (existsSync(fakeGitHostToken(root)) && (await hasProject(db, root))) {
       await giveFakeToken(db, root);

@@ -27,6 +27,7 @@ const FIRST_READ = [
   'GET /rest/api/3/project/ABC/statuses',
   `POST ${SEARCH}`,
   'POST /rest/api/3/changelog/bulkfetch',
+  'GET /rest/api/3/project/ABC/version',
 ];
 
 describe('a project on a Jira connection', () => {
@@ -67,6 +68,8 @@ describe('a project on a Jira connection', () => {
           'updated',
           'statuscategorychangedate',
           'project',
+          'issuelinks',
+          'fixVersions',
         ],
         maxResults: 100,
       },

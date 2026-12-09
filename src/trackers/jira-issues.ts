@@ -1,19 +1,21 @@
 import {
   type IssueReader,
   type Json,
+  type MovedMilestone,
   field,
   isJson,
   list,
   text,
 } from '../git-host/parse.ts';
 import type { TicketRecord } from '../git-host/types.ts';
-import { parseReference } from '../issues/reference.ts';
 import { JIRA_UNREACHABLE } from './jira.ts';
 import {
   type JiraClient,
   JiraReadFailure,
   jiraRenamed,
 } from './jira-client.ts';
+import { isJiraKey, jiraBlockedBy } from './jira-links.ts';
+import { fixVersionMilestone, projectVersions } from './jira-versions.ts';
 import {
   type JiraTicketContext,
   type JiraTicketNode,
@@ -37,6 +39,15 @@ export const JIRA_TICKET_FIELDS = [
   'updated',
   'statuscategorychangedate',
   'project',
+  'issuelinks',
+  'fixVersions',
+];
+
+export const JIRA_REREAD_FIELDS = [
+  'project',
+  'labels',
+  'issuelinks',
+  'fixVersions',
 ];
 
 export const SEARCH_PATH = '/rest/api/3/search/jql';
@@ -57,6 +68,7 @@ export interface JiraIssueReaderOptions extends JiraTicketContext {
 export interface JiraIssueReader extends IssueReader {
   issues: (since: Date | null) => Promise<TicketRecord[]>;
   skipped: () => string[];
+  movedMilestones: () => MovedMilestone[];
 }
 
 function quoted(value: string): string {
@@ -116,11 +128,6 @@ function nodesOf(items: readonly unknown[]): JiraTicketNode[] {
     if (node === undefined) throw new JiraReadFailure(JIRA_UNREACHABLE);
     return node;
   });
-}
-
-function isKey(key: string): boolean {
-  const ref = parseReference(key);
-  return ref !== null && !/^[0-9]/.test(ref);
 }
 
 async function search(
@@ -210,27 +217,37 @@ function stillMatches(value: unknown, filters: JiraFilters): string | null {
   return Array.isArray(labels) && labels.includes(filters.label) ? key : null;
 }
 
-async function removedTickets(
+interface Reread {
+  blockedBy: string[];
+  milestone: number | null;
+}
+
+async function rereadTickets(
   client: JiraClient,
   filters: JiraFilters,
   refs: readonly string[],
-): Promise<string[]> {
-  const kept = new Set<string>();
+): Promise<Map<string, Reread>> {
+  const kept = new Map<string, Reread>();
   for (const batch of batches(refs)) {
     const page = pageOf(
       await client.read({
         method: 'POST',
         path: BULK_ISSUES_PATH,
-        body: { issueIdsOrKeys: batch, fields: ['project', 'labels'] },
+        body: { issueIdsOrKeys: batch, fields: JIRA_REREAD_FIELDS },
       }),
       'issues',
     );
     for (const issue of page.items) {
       const key = stillMatches(issue, filters);
-      if (key !== null) kept.add(key);
+      if (key === null) continue;
+      const fields = field(issue, 'fields');
+      kept.set(key, {
+        blockedBy: jiraBlockedBy(field(fields, 'issuelinks'), key),
+        milestone: fixVersionMilestone(field(fields, 'fixVersions')),
+      });
     }
   }
-  return refs.filter((ref) => !kept.has(ref));
+  return kept;
 }
 
 export function jiraIssueReader({
@@ -240,6 +257,8 @@ export function jiraIssueReader({
   ...context
 }: JiraIssueReaderOptions): JiraIssueReader {
   let skipped: string[] = [];
+  const blockedBy = new Map<string, string[]>();
+  let moved: MovedMilestone[] = [];
   return {
     issues: async (since) => {
       const nodes = await search(client, jiraJql(filters, since, startedAt));
@@ -248,20 +267,39 @@ export function jiraIssueReader({
         throw new JiraReadFailure(jiraRenamed(filters.key, renamed));
       }
       const read = new Map<string, JiraTicketNode>();
-      for (const node of nodes) if (isKey(node.key)) read.set(node.key, node);
+      for (const node of nodes) {
+        if (isJiraKey(node.key)) read.set(node.key, node);
+      }
       skipped = [
         ...new Set(
-          nodes.filter(({ key }) => !isKey(key)).map(({ key }) => key),
+          nodes.filter(({ key }) => !isJiraKey(key)).map(({ key }) => key),
         ),
       ];
+      blockedBy.clear();
+      for (const node of read.values()) {
+        blockedBy.set(
+          node.key,
+          jiraBlockedBy(node.fields['issuelinks'], node.key),
+        );
+      }
       const changes = await changelogs(client, [...read.values()]);
       return [...read.values()].map((node): TicketRecord =>
         jiraTicket(node, changes.get(node.id) ?? [], context),
       );
     },
-    removedIssues: (refs) => removedTickets(client, filters, refs),
-    milestones: () => Promise.resolve([]),
-    blockers: () => Promise.resolve(null),
+    removedIssues: async (refs) => {
+      const kept = await rereadTickets(client, filters, refs);
+      moved = [];
+      for (const [ref, ticket] of kept) {
+        blockedBy.set(ref, ticket.blockedBy);
+        moved.push({ ref, milestone: ticket.milestone });
+      }
+      return refs.filter((ref) => !kept.has(ref));
+    },
+    movedMilestones: () => moved,
+    milestones: () => projectVersions(client, filters.key),
+    blockers: () =>
+      Promise.resolve({ blockedBy: new Map(blockedBy), storedOnly: true }),
     skipped: () => skipped,
   };
 }
