@@ -73,7 +73,8 @@ export function waitingSubject(
 ): string {
   if (waiting.project) return `Waiting for a runner that takes ${projectName}`;
   if (waiting.tracker !== null) {
-    return `Waiting for a runner with a ${kindLabel(waiting.tracker)} API key`;
+    const secret = waiting.tracker === 'jira' ? 'API token' : 'API key';
+    return `Waiting for a runner with a ${kindLabel(waiting.tracker)} ${secret}`;
   }
   return waiting.agent === null
     ? `Waiting for a runner with the labels ${waiting.labels.join(', ')}`

@@ -97,6 +97,11 @@ export const waitingForTrackerJobView = job(18, {
   waitingFor: { agent: null, labels: [], project: false, tracker: 'linear' },
 });
 
+export const waitingForJiraJobView = job(19, {
+  issue: { number: null, reference: 'ABC-45', title: 'Export the tickets' },
+  waitingFor: { agent: null, labels: [], project: false, tracker: 'jira' },
+});
+
 export const heldJobView = job(16, {
   issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
   waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },

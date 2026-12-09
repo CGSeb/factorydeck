@@ -26,6 +26,16 @@ describe('the trackers of a heartbeat', () => {
     expect(await storedTrackers()).toEqual([[]]);
   });
 
+  it('stores the jira and linear of a runner with Jira and Linear variables', async () => {
+    const token = await t.connect(t.cookie);
+    const response = await t.beat(token, {
+      ...BEAT,
+      trackers: ['jira', 'linear'],
+    });
+    expect(response.status).toBe(200);
+    expect(await storedTrackers()).toEqual([['jira', 'linear']]);
+  });
+
   it('trims, lower-cases, keeps once and sorts the names, an unknown one included', async () => {
     const token = await t.connect(t.cookie);
     const response = await t.beat(token, {

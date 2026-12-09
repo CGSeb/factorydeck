@@ -103,4 +103,13 @@ describe('waitingSubject', () => {
       ),
     ).toBe('Waiting for a runner with a Linear API key');
   });
+
+  it('names the Jira API token no runner holds', () => {
+    expect(
+      waitingSubject(
+        { agent: null, labels: [], project: false, tracker: 'jira' },
+        'Atlas',
+      ),
+    ).toBe('Waiting for a runner with a Jira API token');
+  });
 });

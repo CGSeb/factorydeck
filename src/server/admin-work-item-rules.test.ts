@@ -95,6 +95,41 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
     });
   });
 
+  it('answers the defaults of the effective Jira project key of a Jira project', async () => {
+    const cookie = await manager();
+    const id = await added(cookie);
+    const [connection] = await h.db
+      .insert(trackerConnection)
+      .values({
+        kind: 'jira',
+        name: 'Acme Jira',
+        site: 'https://acme.atlassian.net',
+        defaultScope: 'ABC',
+        email: 'bot@example.test',
+        tokenCiphertext: 'v1:unused',
+        tokenSetAt: new Date(),
+        createdAt: new Date(),
+      })
+      .returning({ id: trackerConnection.id });
+    await h.db
+      .update(project)
+      .set({ trackerConnectionId: connection?.id ?? null })
+      .where(eq(project.id, id));
+    const abcAnswer = await get(h.app(), path(id), cookie);
+    expect(await abcAnswer.json()).toMatchObject({
+      rules: DEFAULT_WORK_ITEM_RULES,
+      defaults: defaultWorkItemRules('ABC'),
+    });
+    await h.db
+      .update(project)
+      .set({ trackerTeam: 'AB2' })
+      .where(eq(project.id, id));
+    const ab2Answer = await get(h.app(), path(id), cookie);
+    expect(await ab2Answer.json()).toMatchObject({
+      defaults: defaultWorkItemRules('AB2'),
+    });
+  });
+
   it('answers an empty list for a project with no work item row', async () => {
     const cookie = await manager();
     const [row] = await h.db

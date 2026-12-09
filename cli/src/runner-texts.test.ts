@@ -35,17 +35,19 @@ describe('runner texts', () => {
       ANTHROPIC_API_KEY: 'anthropic-5',
       OPENAI_API_KEY: 'openai-value-6',
       LINEAR_API_KEY: ' lin_api_value-8 ',
+      JIRA_API_TOKEN: ' atlassian-value-9 ',
+      JIRA_EMAIL: 'bot@example.test',
       OTHER_VALUE: 'not-a-secret-7',
       SHORT: 'short',
     });
     try {
       expect(
         sendable(
-          'runner-value-1 plainvalue2 glvalue3x claude-value-4 anthropic-5 openai-value-6 lin_api_value-8 not-a-secret-7',
+          'runner-value-1 plainvalue2 glvalue3x claude-value-4 anthropic-5 openai-value-6 lin_api_value-8 atlassian-value-9 bot@example.test not-a-secret-7',
           4000,
         ),
       ).toBe(
-        '[secret] [secret] [secret] [secret] [secret] [secret] [secret] not-a-secret-7',
+        '[secret] [secret] [secret] [secret] [secret] [secret] [secret] [secret] bot@example.test not-a-secret-7',
       );
       useSecretValues({ GH_TOKEN: 'seven77', OPENAI_API_KEY: '' });
       expect(sendable('seven77', 4000)).toBe('seven77');
