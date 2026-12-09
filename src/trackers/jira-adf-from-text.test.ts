@@ -46,10 +46,10 @@ describe('adfFromText', () => {
       text(', ('),
       linked('https://x.io/b'),
       text('). <'),
-      linked('http://y.io>'),
-      text(' "'),
-      linked('https://z.io"'),
-      text('! '),
+      linked('http://y.io'),
+      text('> "'),
+      linked('https://z.io'),
+      text('"! '),
       linked('https://x.io'),
       text(').'),
     ]);
@@ -63,12 +63,29 @@ describe('adfFromText', () => {
       text('https://a.io', [link('https://a.io')]),
       { type: 'hardBreak' },
       text('['),
-      text('https://b.io]', [link('https://b.io]')]),
-      text(" '"),
+      text('https://b.io', [link('https://b.io')]),
+      text("] '"),
       text('https://c.io', [link('https://c.io')]),
       { type: 'hardBreak' },
       text('xhttps://d.io'),
     ]);
+  });
+
+  it('keeps the closing brackets the URL itself opens', () => {
+    const hrefs = (value: string) =>
+      adfFromText(value).content[0]?.content.flatMap((node) =>
+        node.type === 'text' ? (node.marks ?? []) : [],
+      );
+    for (const [written, url] of [
+      ['https://x.io/(a)', 'https://x.io/(a)'],
+      ['(https://x.io/(a)).', 'https://x.io/(a)'],
+      ['https://x.io/?f[0]', 'https://x.io/?f[0]'],
+      ['[https://x.io/?f[0]]', 'https://x.io/?f[0]'],
+      ["'https://x.io/a'", 'https://x.io/a'],
+      ['<https://x.io/(a)>', 'https://x.io/(a)'],
+    ] as const) {
+      expect(hrefs(written)).toEqual([link(url)]);
+    }
   });
 
   it('keeps a scheme with nothing after it as text', () => {

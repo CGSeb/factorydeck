@@ -225,7 +225,7 @@ export function adfToText(doc: unknown): string {
 
 const URL_START = /https?:\/\//g;
 const BEFORE_URL = /[\s(<["']/;
-const URL_END = /[.,;:!?)]$/;
+const URL_END = /[.,;:!?>"']/;
 
 export interface AdfText {
   type: 'text';
@@ -241,10 +241,29 @@ export interface AdfDocument {
   content: { type: 'paragraph'; content: AdfInline[] }[];
 }
 
+function count(value: string, character: string): number {
+  return value.split(character).length - 1;
+}
+
+function trimUrl(url: string): string {
+  const unopened = new Map([
+    [')', count(url, ')') - count(url, '(')],
+    [']', count(url, ']') - count(url, '[')],
+  ]);
+  let end = url.length;
+  while (end > 0) {
+    const last = url.charAt(end - 1);
+    const extra = unopened.get(last);
+    if (extra === undefined ? !URL_END.test(last) : extra <= 0) break;
+    if (extra !== undefined) unopened.set(last, extra - 1);
+    end -= 1;
+  }
+  return url.slice(0, end);
+}
+
 function urlAt(line: string, start: number): string | undefined {
   if (start > 0 && !BEFORE_URL.test(line[start - 1] ?? '')) return undefined;
-  let url = /^\S+/.exec(line.slice(start))?.[0] ?? '';
-  while (URL_END.test(url)) url = url.slice(0, -1);
+  const url = trimUrl(/^\S+/.exec(line.slice(start))?.[0] ?? '');
   const after = url.indexOf('//') + 2;
   return url.length > after ? url : undefined;
 }
