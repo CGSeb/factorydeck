@@ -71,7 +71,9 @@ export const FromGitHostPreset: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = await openForm(canvasElement);
     await expect(canvas.getByLabelText('Connection')).toHaveFocus();
-    await expect(canvas.getByLabelText('Connection')).toHaveTextContent('acme');
+    await expect(canvas.getByLabelText('Connection')).toHaveTextContent(
+      'acme · Linear',
+    );
     await expect(canvas.getByLabelText('Team')).toHaveTextContent(
       'OPS · Operations',
     );

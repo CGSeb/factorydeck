@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { TrackerKind } from '../trackers/connection-types.ts';
 import type {
   LinearOptions,
   LoadTrackerOptions,
@@ -19,7 +20,9 @@ import { noLongerThere } from './projects-view.ts';
 import { trackerBody } from './tracker-form-checks.ts';
 import {
   type TrackerFormValues,
+  connectionReset,
   effectiveTeam,
+  formKind,
   fromFactory,
   keptLabel,
   startValues,
@@ -54,6 +57,7 @@ export interface TrackerFormState {
   values: TrackerFormValues;
   initial: TrackerFormValues;
   team: string;
+  kind: TrackerKind;
   options: TrackerOptions;
   saving: boolean;
   error: SaveError | undefined;
@@ -136,6 +140,7 @@ export function useTrackerForm(input: TrackerFormInput): TrackerFormState {
   const { initial, values, setValues, settle, onLoaded } =
     useSettledValues(input);
   const team = effectiveTeam(values, connections);
+  const kind = formKind(values, connections, input.tracker);
   const request = { project: project.id, connection: values.connection, team };
   const options = useTrackerOptions(
     request,
@@ -156,6 +161,7 @@ export function useTrackerForm(input: TrackerFormInput): TrackerFormState {
     values,
     initial,
     team,
+    kind,
     options,
     saving,
     error,
@@ -163,7 +169,7 @@ export function useTrackerForm(input: TrackerFormInput): TrackerFormState {
     change,
     changeConnection: (connection) => {
       settle.current = undefined;
-      change({ connection, team: '', project: '', label: '' });
+      change(connectionReset(connection, connections, input.tracker));
     },
     changeTeam: (next) => {
       const scope = effectiveTeam({ ...values, team: next }, connections);
@@ -178,7 +184,7 @@ export function useTrackerForm(input: TrackerFormInput): TrackerFormState {
       setError(undefined);
       const outcome = await input.saveProjectTracker(
         project.id,
-        trackerBody(values),
+        trackerBody(values, kind),
       );
       setSaving(false);
       if (outcome.status === 'saved') {

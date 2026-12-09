@@ -40,7 +40,9 @@ export const FromEdit: Story = {
   name: 'From « Edit »: a project, a label and an own key',
   play: async ({ canvasElement, args }) => {
     const canvas = await ready(canvasElement);
-    await expect(canvas.getByLabelText('Connection')).toHaveTextContent('acme');
+    await expect(canvas.getByLabelText('Connection')).toHaveTextContent(
+      'acme · Linear',
+    );
     await expect(canvas.getByLabelText('Team')).toHaveTextContent(
       'ENG · Engineering',
     );
@@ -72,7 +74,10 @@ export const ChangeConnection: Story = {
   name: 'Changing the connection resets the team, the project and the label',
   play: async ({ canvasElement, args }) => {
     const canvas = await ready(canvasElement);
-    await chooseOption(canvas.getByLabelText('Connection'), 'Support desk');
+    await chooseOption(
+      canvas.getByLabelText('Connection'),
+      'Support desk · Linear',
+    );
     await expect(canvas.getByLabelText('Team')).toHaveTextContent(
       'Connection default (OPS)',
     );

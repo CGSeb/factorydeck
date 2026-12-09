@@ -86,8 +86,8 @@ describe('select options', () => {
 
   it('lists the connections in the list order', () => {
     expect(connectionOptions(someConnections, edited)).toEqual([
-      { value: '2', label: 'acme' },
-      { value: '1', label: 'Support desk' },
+      { value: '2', label: 'acme · Linear' },
+      { value: '1', label: 'Support desk · Linear' },
     ]);
   });
 

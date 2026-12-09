@@ -2,12 +2,14 @@ import { type ReactElement, useEffect, useId, useState } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { useReportChanged } from './leave-guard.ts';
 import { type FormChecks, trackerFormChecks } from './tracker-form-checks.ts';
+import type { ProjectTracker } from './project-tracker-api.ts';
+import type { TrackerKind } from '../trackers/connection-types.ts';
 import {
-  CHECKING_LINEAR,
-  CONFIRM_TEXT,
   CONFIRM_TITLE,
   SAVE,
   SAVE_AND_READ,
+  checkingLabel,
+  confirmText,
   differs,
   projectName,
 } from './tracker-form-view.ts';
@@ -67,10 +69,12 @@ function Checks({
 function FormActions({
   saving,
   blocked,
+  kind,
   onCancel,
 }: {
   saving: boolean;
   blocked: boolean;
+  kind: TrackerKind;
   onCancel: () => void;
 }): ReactElement {
   return (
@@ -81,7 +85,7 @@ function FormActions({
         data-primary="true"
         disabled={blocked}
       >
-        {saving ? CHECKING_LINEAR : SAVE}
+        {saving ? checkingLabel(kind) : SAVE}
       </button>
       <button
         type="button"
@@ -96,16 +100,20 @@ function FormActions({
 }
 
 function ConfirmDialog({
+  kind,
+  tracker,
   onCancel,
   onConfirm,
 }: {
+  kind: TrackerKind;
+  tracker: ProjectTracker;
   onCancel: () => void;
   onConfirm: () => void;
 }): ReactElement {
   return (
     <Dialog
       title={CONFIRM_TITLE}
-      text={CONFIRM_TEXT}
+      text={confirmText(kind, tracker)}
       cancelLabel="Cancel"
       onCancel={onCancel}
       danger={{ label: SAVE_AND_READ, onClick: onConfirm }}
@@ -122,14 +130,22 @@ function viewOf(form: TrackerFormState, input: TrackerFormInput) {
     states: state.status === 'ok' ? state.options.states : undefined,
     project: projectName(input.tracker, form.values, shown),
     refused: form.error?.missing ?? [],
+    kind: form.kind,
   });
   return {
     shown,
     checks,
     blocked: form.saving || state.status !== 'ok' || checks.blocked,
     failed: state.status === 'failed' ? state.message : undefined,
-    message: form.error?.field === undefined ? form.error?.message : undefined,
+    message: formMessage(form),
   };
+}
+
+function formMessage({ kind, error }: TrackerFormState): string | undefined {
+  if (error === undefined) return undefined;
+  const hidden =
+    kind === 'jira' && (error.field === 'project' || error.field === 'token');
+  return error.field === undefined || hidden ? error.message : undefined;
 }
 
 export function IssueTrackerForm({
@@ -171,11 +187,14 @@ export function IssueTrackerForm({
         <FormActions
           saving={form.saving}
           blocked={view.blocked}
+          kind={form.kind}
           onCancel={onCancel}
         />
       </form>
       {confirming && (
         <ConfirmDialog
+          kind={form.kind}
+          tracker={input.tracker}
           onCancel={() => {
             setConfirming(false);
           }}

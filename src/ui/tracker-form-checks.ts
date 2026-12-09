@@ -1,3 +1,4 @@
+import type { TrackerKind } from '../trackers/connection-types.ts';
 import type {
   FlowState,
   LinearOptions,
@@ -7,10 +8,13 @@ import type {
 import type { MissingKey, TrackerBody } from './project-tracker-save.ts';
 import {
   FACTORY_FILE,
+  FACTORY_NOT_JIRA,
   FACTORY_NOT_LINEAR,
   FLOW_LABELS,
+  JIRA_HAS_NO_PROJECT,
   NOT_SET,
   missingIn,
+  teamOf,
 } from './project-tracker-view.ts';
 import type { TrackerFormValues } from './tracker-form-view.ts';
 
@@ -38,8 +42,11 @@ export function inTeam(team: string): string {
   return `In ${team}`;
 }
 
-export function addStatusesToTeam(team: string): string {
-  return `Add these statuses to the Linear team ${team}, or change issues.labels in ${FACTORY_FILE}.`;
+export function addStatusesToTeam(
+  team: string,
+  kind: TrackerKind = 'linear',
+): string {
+  return `Add these statuses to the ${teamOf(kind, team)}, or change issues.labels in ${FACTORY_FILE}.`;
 }
 
 function lineOf(
@@ -89,44 +96,68 @@ export function formStateLines(
   return lines;
 }
 
+function teamMismatch(written: string | null, team: string): string[] {
+  if (written === null || written.toUpperCase() === team.toUpperCase()) {
+    return [];
+  }
+  return [`${FACTORY_FILE} sets tracker.team to ${written}, not ${team}.`];
+}
+
+function labelMismatch(written: string | null, label: string | null): string[] {
+  if (written === null || written === label) return [];
+  return [
+    `${FACTORY_FILE} sets tracker.label to ${written}, not ${label ?? 'no label'}.`,
+  ];
+}
+
+function jiraRefusals(
+  factory: ProjectTrackerFactory,
+  { team, label }: Chosen,
+): string[] {
+  if (factory.kind !== 'jira') return [FACTORY_NOT_JIRA];
+  return [
+    ...teamMismatch(factory.team, team),
+    ...labelMismatch(factory.label, label),
+    ...(factory.project === null ? [] : [JIRA_HAS_NO_PROJECT]),
+  ];
+}
+
 export function factoryRefusals(
   factory: ProjectTrackerFactory,
-  { team, project, label }: Chosen,
+  chosen: Chosen,
+  kind: TrackerKind = 'linear',
 ): string[] {
+  if (kind === 'jira') return jiraRefusals(factory, chosen);
+  const { team, project, label } = chosen;
   if (factory.kind !== 'linear') return [FACTORY_NOT_LINEAR];
-  const refusals: string[] = [];
-  if (
-    factory.team !== null &&
-    factory.team.toUpperCase() !== team.toUpperCase()
-  ) {
-    refusals.push(
-      `${FACTORY_FILE} sets tracker.team to ${factory.team}, not ${team}.`,
-    );
-  }
-  if (factory.project !== null && factory.project !== project) {
-    refusals.push(
-      `${FACTORY_FILE} sets tracker.project to ${factory.project}, not ${project ?? 'no project'}.`,
-    );
-  }
-  if (factory.label !== null && factory.label !== label) {
-    refusals.push(
-      `${FACTORY_FILE} sets tracker.label to ${factory.label}, not ${label ?? 'no label'}.`,
-    );
-  }
-  return refusals;
+  const projectDiffers =
+    factory.project !== null && factory.project !== project;
+  return [
+    ...teamMismatch(factory.team, team),
+    ...(projectDiffers
+      ? [
+          `${FACTORY_FILE} sets tracker.project to ${factory.project}, not ${project ?? 'no project'}.`,
+        ]
+      : []),
+    ...labelMismatch(factory.label, label),
+  ];
 }
 
 function orNull(value: string): string | null {
   return value === '' ? null : value;
 }
 
-export function trackerBody(values: TrackerFormValues): TrackerBody {
+export function trackerBody(
+  values: TrackerFormValues,
+  kind: TrackerKind = 'linear',
+): TrackerBody {
   const body: TrackerBody = {
     connection: values.connection,
     team: orNull(values.team),
-    project: orNull(values.project),
+    project: kind === 'jira' ? null : orNull(values.project),
     label: orNull(values.label),
   };
+  if (kind === 'jira') return body;
   if (values.removeKey) return { ...body, token: null };
   const token = values.token.trim();
   return token === '' ? body : { ...body, token };
@@ -158,13 +189,14 @@ export interface CheckedForm {
   states: LinearOptions['states'] | undefined;
   project: string | null;
   refused: readonly MissingKey[];
+  kind?: TrackerKind | undefined;
 }
 
 export function trackerFormChecks(
   tracker: ProjectTracker,
   form: CheckedForm,
 ): FormChecks {
-  const { values, team } = form;
+  const { values, team, kind = 'linear' } = form;
   const changes = changesTracker(tracker, values, team);
   const { factory } = tracker;
   if (factory === null) {
@@ -173,12 +205,12 @@ export function trackerFormChecks(
   const lines = formStateLines(factory, team, form.states, form.refused);
   const missing = lines.some(({ mark }) => mark?.missing === true);
   const refusals = [
-    ...factoryRefusals(factory, {
-      team,
-      project: form.project,
-      label: orNull(values.label),
-    }),
-    ...(missing ? [addStatusesToTeam(team)] : []),
+    ...factoryRefusals(
+      factory,
+      { team, project: form.project, label: orNull(values.label) },
+      kind,
+    ),
+    ...(missing ? [addStatusesToTeam(team, kind)] : []),
   ];
   return {
     lines,
