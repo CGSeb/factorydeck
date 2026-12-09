@@ -109,6 +109,10 @@ function isProject(value: unknown): boolean {
   );
 }
 
+function isKeyList(value: unknown): boolean {
+  return Array.isArray(value) && value.every((key) => typeof key === 'string');
+}
+
 export function isProjectTracker(value: unknown): value is ProjectTracker {
   return (
     isRecord(value) &&
@@ -120,7 +124,8 @@ export function isProjectTracker(value: unknown): value is ProjectTracker {
     isProject(value['project']) &&
     isText(value['label']) &&
     isOwnToken(value['ownToken']) &&
-    isFactory(value['factory'])
+    isFactory(value['factory']) &&
+    isKeyList(value['unclosed'])
   );
 }
 

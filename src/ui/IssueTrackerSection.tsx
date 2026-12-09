@@ -34,7 +34,11 @@ import {
   trackerKind,
   trackerWarnings,
 } from './project-tracker-view.ts';
-import { ConnectionLines, FactoryBlock } from './TrackerSummary.tsx';
+import {
+  ConnectionLines,
+  FactoryBlock,
+  UnclosedLine,
+} from './TrackerSummary.tsx';
 import { useTrackerEdit } from './use-tracker-edit.ts';
 import './components/work.css';
 import './projects.css';
@@ -162,6 +166,7 @@ function TrackerContent({
           kind={kind}
         />
       )}
+      <UnclosedLine tracker={tracker} />
       <TrackerActions tracker={tracker} state={state} edit={edit} />
       <SwitchDialog state={state} tracker={tracker} gitHost={gitHost} />
     </div>
