@@ -24,6 +24,7 @@ import {
   type AnswerTracker,
   type HostDeps,
   moveWarning,
+  onJira,
   openHost,
   reachable,
 } from './answer-host.ts';
@@ -40,6 +41,7 @@ const UNIQUE_VIOLATION = '23505';
 export type QuestionsResult =
   | { status: 'no-project' }
   | { status: 'no-issue' }
+  | { status: 'jira' }
   | { status: 'no-token'; error: string }
   | { status: 'refused'; error: string }
   | {
@@ -53,6 +55,7 @@ export type AnswerResult =
   | { status: 'no-project' }
   | { status: 'no-issue' }
   | { status: 'not-waiting' }
+  | { status: 'jira' }
   | { status: 'has-job'; jobId: number; commentUrl?: string }
   | { status: 'no-token'; error: string }
   | { status: 'refused'; error: string }
@@ -103,6 +106,7 @@ async function questions(deps: Deps, key: AnswerKey): Promise<QuestionsResult> {
   if (reference === undefined) return { status: 'no-issue' };
   const issue = await answerIssue(deps.db, key.project, reference);
   if (!reachable(found, issue)) return { status: 'no-issue' };
+  if (await onJira(deps.db, found)) return { status: 'jira' };
   const opened = await openHost(deps, deps.db, found, { reference, issue });
   if (!opened.ok) {
     return opened.missing
@@ -147,6 +151,7 @@ async function checks(
   await lockIssue(tx, found.id, reference);
   const issue = await answerIssue(tx, request.project, reference);
   if (!reachable(found, issue)) return { status: 'no-issue' };
+  if (await onJira(tx, found)) return { status: 'jira' };
   const labels = issue.stageLabels;
   if (!issue.waiting || labels === null) return { status: 'not-waiting' };
   const jobId = await openJob(tx, found.id, reference);

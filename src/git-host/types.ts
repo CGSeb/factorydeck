@@ -220,9 +220,12 @@ export interface CollectionFailure {
   reason: string;
 }
 
-export type TrackerName = 'linear';
+export type TrackerName = 'linear' | 'jira';
 
-export const TRACKER_LABELS: Record<TrackerName, string> = { linear: 'Linear' };
+export const TRACKER_LABELS: Record<TrackerName, string> = {
+  linear: 'Linear',
+  jira: 'Jira',
+};
 
 export interface MissingToken {
   project: string;
@@ -238,6 +241,10 @@ export interface CollectionStatus {
 export type CollectionResponse =
   | ({ status: 'ok'; refreshSeconds: number } & CollectionStatus)
   | { status: 'unreachable'; refreshSeconds: number };
+
+export function trackerNameOf(value: string | null): TrackerName | null {
+  return value === 'linear' || value === 'jira' ? value : null;
+}
 
 export function failureMessage({
   name,

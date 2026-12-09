@@ -3,6 +3,7 @@ import {
   linearProjectOf,
   openLinearKey,
 } from '../git-host/collect-linear.ts';
+import { isJiraProject } from '../git-host/collect-jira.ts';
 import type { IssueCliFactory } from '../git-host/issue-cli.ts';
 import { type IssueHost, issueHost } from '../git-host/issue-host.ts';
 import type { Database } from '../db/client.ts';
@@ -18,6 +19,17 @@ import {
 } from './answer-target.ts';
 
 export type AnswerTracker = 'linear';
+
+export const JIRA_ANSWERS_UNAVAILABLE =
+  'Answers on Jira tickets are not available yet';
+
+export async function onJira(
+  db: Database | Transaction,
+  found: AnswerProject,
+): Promise<boolean> {
+  if (!found.tracked) return false;
+  return isJiraProject(await linearProjectOf(db, found.id));
+}
 
 export interface HostDeps {
   secretKey: SecretKey;
