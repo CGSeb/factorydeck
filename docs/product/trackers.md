@@ -116,7 +116,7 @@ The check reads only that the account can read the project: an archived project 
 
 A mistyped site that Atlassian answers with a redirect, a `404` or an error page is `TRACKER_UNREACHABLE` like any other unexpected answer.
 
-`pnpm demo` answers Jira from a fake: the site `https://example.atlassian.net`, the email `demo@example.com` and the token `jira_api_demo_factorydeck` (any other pair is `BAD_TOKEN`, any other site `TRACKER_UNREACHABLE`), with the projects `ABC` and `OPS`. The demo seeds no Jira connection.
+`pnpm demo` answers Jira from a fake: the site `https://example.atlassian.net`, the email `demo@example.com` and the token `jira_api_demo_factorydeck` (any other pair is `BAD_TOKEN`, any other site `TRACKER_UNREACHABLE`), with the projects `ABC` (`Alpha`) and `OPS` (`Operations`), whose issue types have the statuses `To Do`, `In Progress` and `Done`, and the site labels `backend` and `factory`. The demo seeds no Jira connection.
 
 `pnpm demo` answers Linear from a fake: the key `lin_api_demo_factorydeck` is accepted (any other is `BAD_TOKEN`), in the workspace `example`, with the teams `ENG` and `OPS`, each with the statuses `Backlog`, `Todo`, `In Progress`, `In Review`, `Done` and `Canceled`, `ENG` also with `Needs spec`, `Ready for agent` and `Blocked`, the project `project-web` (`Web app`) in `ENG`, the workspace label `factory` and the label `web` of `ENG`. `ENG` has three cycles: `Kickoff`, completed a week ago, the current `Search sprint`, and a future one without a name (`Cycle 3`). Its ticket `ENG-104` (`Bulk edit`) is at `Needs spec`, with a questions comment of `factory-agent` and a reply after it. The fake keeps what FactoryDeck writes while the demo runs: an answer adds a comment to the ticket and moves it to `Ready for agent`, and the next collection reads them.
 
@@ -158,7 +158,7 @@ The table `tracker_connection` holds `id`, `kind` (`linear` or `jira`), `name` (
 
 ## A project's issue tracker
 
-Each project has a tracker: its git host, as before, or a Linear connection. With a connection, the project names its own filters: a team (a team key; without one, the connection's default team, called the **effective team**), a Linear project of that team (stored by id, with its name as Linear gives it) and an issue label name (1 to 80 characters, stored trimmed). It may also hold its own API key, which it uses instead of the connection's: trimmed, at most 512 characters, stored encrypted and bound to the project, with when and by whom it was set. The [Issue tracker section](projects.md#the-issue-tracker-section) of the project's settings page shows it, warns when it disagrees with `factory.yml`, switches the project to a Linear connection or [edits its settings](projects.md#choosing-or-editing-a-linear-tracker), and switches it back to its git host, through the routes below. For Jira later, the team is a Jira project key, the label a Jira label, and there is no Linear project.
+Each project has a tracker: its git host, as before, a Linear connection or a [Jira connection](#a-jira-tracker). With a connection, the project names its own filters: a team (a team key; without one, the connection's default team, called the **effective team**), a Linear project of that team (stored by id, with its name as Linear gives it) and an issue label name (1 to 80 characters, stored trimmed). It may also hold its own API key, which it uses instead of the connection's: trimmed, at most 512 characters, stored encrypted and bound to the project, with when and by whom it was set. The [Issue tracker section](projects.md#the-issue-tracker-section) of the project's settings page shows it, warns when it disagrees with `factory.yml`, switches the project to a Linear connection or [edits its settings](projects.md#choosing-or-editing-a-linear-tracker), and switches it back to its git host, through the routes below. With a Jira connection, the team is a Jira project key, the label a Jira label, and there is no project filter and no own key; the project page does not offer Jira yet.
 
 The project's `docs/agents/factory.yml` says which tracker its agents use, in the `tracker` keys the collection [stores](data.md#factory-settings) (`kind`, `team`, `project`, `label`, `done`), and maps each flow state to a Linear status by name with the same `issues.labels` keys as for git host labels (`ready`, `working`, `needs_spec`, `review`, `blocked`). Two flow states may name the same status. The spec and bug labels (`issues.labels.spec`, `bugs.label`) stay Linear issue labels and are not checked.
 
@@ -174,7 +174,7 @@ Refusals of `PUT`, the first that applies winning. Every one is `{ "error": "<CO
 
 1. `403` for a developer.
 2. `404` `{ "error": "Not found" }` for the project.
-3. `400` `INVALID_FIELD` with its `field`, in the order `connection`, `team`, `project`, `label`, `token` (a body that is not a JSON object has no `connection`):
+3. `400` `INVALID_FIELD` with its `field`, in the order `connection`, `team`, `project`, `label`, `token` (a body that is not a JSON object has no `connection`). When `connection` is the id of a Jira connection, `team`, `project`, `label` and `token` follow [the Jira rules](#a-jira-tracker) instead; otherwise, even for an id that names no connection:
    - `connection`: `Connection must be null or the id of a connection` (missing, or neither `null` nor a positive integer).
    - `team`: `Team must be text or null`, `Team is required` (empty once trimmed), `Team must be a team key: a capital letter, then up to 9 capital letters or digits`.
    - `project`: `Project must be the id of a Linear project, of 1 to 200 characters, or null`.
@@ -184,7 +184,7 @@ Refusals of `PUT`, the first that applies winning. Every one is `{ "error": "<CO
 5. `409` `NOT_COLLECTED` `Collect the project once before choosing its tracker.`, when no `factory.yml` is stored yet.
 6. `409` `JOBS_RUNNING` `Wait for the project's queued and running jobs to end.`, when the tracker would change while the project has a queued or running job. It is checked again when saving, under the collection lock, so a job queued during the check is seen. It is the only refusal of `{ "connection": null }` besides `403`, `404` and `400`.
 7. `503` `NO_SECRET_KEY` `No secret key: set FACTORYDECK_SECRET_KEY`.
-8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`, for the project's own key or the connection's, whichever the project would use.
+8. `422` `KEY_UNREADABLE` `The API key cannot be decrypted: set it again.` with `"field": "token"`, for the project's own key or the connection's, whichever the project would use (always the connection's for a Jira connection).
 9. The check's refusals, below.
 
 ### Options read from Linear
@@ -197,7 +197,7 @@ Refusals, the first that applies winning, with the bodies of `PUT`:
 
 1. `403` for a developer.
 2. `404` `{ "error": "Not found" }` for the project.
-3. `400` `INVALID_FIELD`: `connection` missing or empty, `Connection is required`; then `team` with the messages of `PUT` (`Team is required`, `Team must be a team key: …`).
+3. `400` `INVALID_FIELD`: `connection` missing or empty, `Connection is required`; then `team` with the messages of `PUT` (`Team is required`, `Team must be a team key: …`, or the Jira messages when `connection` is the id of a Jira connection).
 4. `404` `CONNECTION_NOT_FOUND`, for a `connection` that is not a positive integer or no connection.
 5. `503` `NO_SECRET_KEY`.
 6. `422` `KEY_UNREADABLE` with `"field": "token"`.
@@ -220,6 +220,39 @@ The check uses the key the project would use: the `token` sent, else its own key
 9. Each flow state's status name, and `tracker.done` when set, is a status of the team, named exactly so, else `MISSING_STATES` `Linear team ENG has no status for: Needs spec, Blocked.` (each name once) with `"missing": [{ "key", "name" }]`, `key` being the flow state's key or `done`.
 
 A refused check changes nothing.
+
+### A Jira tracker
+
+A project on a Jira connection stores no new column: `tracker_team` holds a Jira project key (empty for the connection's default Jira project, its `default_scope`), `tracker_label` a Jira label, and `tracker_project_id`, `tracker_project_name` and the own key's three columns stay empty. FactoryDeck reads Jira with the connection's email and API token only; to read Jira as another account, add another connection. Saving a Jira tracker removes the own key the project kept from a Linear tracker. Switching between a Linear and a Jira connection is a [tracker change](#a-tracker-change).
+
+`PUT` with `{ "connection": <id of a Jira connection>, "team"?, "label"? }` reads the body with these `400` `INVALID_FIELD` messages, the first invalid field winning in the order `connection`, `team`, `project`, `label`, `token`:
+
+- `team`: `Team must be text or null`; once trimmed and upper-cased, `Project key is required` (empty), `Jira project keys with an underscore are not supported`, `Project key must be a Jira project key, such as ABC`. A key Jira cannot have, such as `A`, passes here and is refused by the check as `NO_TEAM`.
+- `project`: anything but `null` or absent, `Jira trackers have no project filter`.
+- `label`: `Label must be text of 1 to 80 characters, or null`, then `Jira labels cannot contain spaces` (any whitespace once trimmed).
+- `token`: `Token must be text or null`, and any text `Jira trackers use their connection's email and API token`.
+
+The check of a Jira tracker, in this order, stopping at the first refusal, each answering `422` unless said otherwise:
+
+1. `factory.yml` sets `tracker.kind` to `jira`, else `FACTORY_NOT_JIRA` `docs/agents/factory.yml does not set tracker.kind to jira.`
+2. When `factory.yml` sets `tracker.team`, it is the effective Jira project key, both upper-cased, else `TEAM_MISMATCH` `docs/agents/factory.yml sets tracker.team to OPS, not ABC.`
+3. When `factory.yml` sets `tracker.label`, the chosen label is exactly that label, else `LABEL_MISMATCH` (as for Linear).
+4. When `factory.yml` sets `tracker.project`, `PROJECT_MISMATCH` `docs/agents/factory.yml sets tracker.project, which Jira trackers do not use.`
+5. FactoryDeck sends `GET <site>/rest/api/3/project/<KEY>/statuses` (the effective key, upper-cased and URL-encoded), as the [Jira connections](#jira-connections) send their requests. A `404` or a `403` is `NO_TEAM` `Jira has no project ABC that this account can read.`; a `401` `BAD_TOKEN`, a `429` `RATE_LIMITED`, and no answer within 10 seconds, a network error, a redirect, any other status or a body that is not a list of issue types with their statuses `503` `TRACKER_UNREACHABLE`, with the Jira connections' messages.
+6. Each flow state's status name, and `tracker.done` when set, is a status of the Jira project for at least one of its issue types (sub-tasks included), named exactly so, else `MISSING_STATES` `Jira project ABC has no status for: Needs spec, Blocked.` with `"missing": [{ "key", "name" }]`. Without `tracker.done`, no done status is looked for: a ticket counts as done when its status is of Jira's `done` category.
+
+The check never looks a label up: Jira labels exist only once a ticket carries one, so a label no ticket carries yet saves, and there is no `NO_LABEL` for Jira. The spec and bug labels are not checked either.
+
+`GET /api/admin/projects/<id>/tracker/options` with a Jira connection answers the same shape, read with the connection's email and API token (never an own key the project still stores):
+
+- `teams`: the Jira projects the account can read, from `GET <site>/rest/api/3/project/search?startAt=<n>&maxResults=100&orderBy=key` (live projects only, not archived or trashed ones), as `{ "key", "name" }`; a key with an underscore is left out, since `PUT` would refuse it. Two projects with the same name are ordered by key.
+- `projects`: always `[]`.
+- `labels`: the site's labels, from `GET <site>/rest/api/3/label?startAt=<n>&maxResults=1000`, as `{ "name" }`.
+- `states`: the statuses of the Jira project `team` names (default: the connection's default Jira project), from its `/statuses` request above, as `{ "name", "type" }`, `type` being the status category's key (`new`, `indeterminate` or `done`). A status of several issue types is listed once, with the category of its first appearance.
+
+The requests go in that order, stopping at the first refusal. Each paged list follows Jira's pages until `isLast`, moving `startAt` by the number of items received, up to 1,000 items, cut there without an error. The refusals are `BAD_TOKEN`, `RATE_LIMITED` and `TRACKER_UNREACHABLE` as in the check (a `403` or `404` of a list is `TRACKER_UNREACHABLE`), then `NO_TEAM` for the statuses.
+
+Until FactoryDeck reads Jira tickets, a project on a Jira connection fails its collection with `This project's tracker is not a Linear connection, and FactoryDeck does not read its tickets yet.`, before any request to a tracker: whatever `factory.yml` says, the connection's Jira API token is never sent to Linear.
 
 ### A tracker change
 

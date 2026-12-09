@@ -3,7 +3,7 @@ import { TRACKER_KINDS, type TrackerKind } from './connection-types.ts';
 
 const MAX_NAME = 60;
 const MAX_TOKEN = 512;
-const TEAM_KEY = /^[A-Z][A-Z0-9]{0,9}$/;
+export const TEAM_KEY = /^[A-Z][A-Z0-9]{0,9}$/;
 const VISIBLE_ASCII = /^[!-~]+$/;
 const SITE_FORMS = [
   /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/,

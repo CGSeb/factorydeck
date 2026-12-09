@@ -50,8 +50,12 @@ export async function linearProjectOf(
   return { projectId, tracker: { ...tracker, connection: tracker.connection } };
 }
 
+export const NOT_A_LINEAR_CONNECTION =
+  "This project's tracker is not a Linear connection, and FactoryDeck does not read its tickets yet.";
+
 function keyOf(secretKey: SecretKey, { projectId, tracker }: LinearProject) {
   if (secretKey.status !== 'ok') return undefined;
+  if (tracker.connection.kind !== 'linear') return undefined;
   return tracker.ownToken === null
     ? decryptConnectionToken(
         secretKey.key,
@@ -73,6 +77,9 @@ export function openLinearKey(
   linear: LinearProject,
 ): OpenedLinearKey {
   if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
+  if (linear.tracker.connection.kind !== 'linear') {
+    return { ok: false, error: NOT_A_LINEAR_CONNECTION };
+  }
   const key = keyOf(secretKey, linear);
   return key === undefined
     ? { ok: false, error: TOKEN_UNREADABLE }
@@ -143,6 +150,9 @@ export async function linearIssues(
     settings: ProjectOutcomeSettings;
   },
 ): Promise<IssueReader> {
+  if (linear.tracker.connection.kind !== 'linear') {
+    throw new LinearFailure(NOT_A_LINEAR_CONNECTION);
+  }
   const key = keyOf(secretKey, linear);
   if (key === undefined) throw new LinearFailure(LINEAR_KEY_UNREADABLE);
   const drift = factoryDrift(linear, settings);

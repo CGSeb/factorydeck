@@ -14,6 +14,7 @@ const StatusSchema = z.object({
 const IssueTypeSchema = z.object({
   id: z.string(),
   name: z.string(),
+  subtask: z.boolean().default(false),
   statuses: z.array(StatusSchema),
 });
 
@@ -32,6 +33,7 @@ export const FakeJiraSchema = z.object({
   token: z.string(),
   myself: z.object({ accountId: z.string() }),
   projects: z.array(ProjectSchema),
+  labels: z.array(z.string()).default([]),
   answers: z
     .record(
       z.string(),
@@ -80,6 +82,7 @@ export const DEMO_JIRA: FakeJira = FakeJiraSchema.parse({
       issueTypes: [{ id: '10011', name: 'Task', statuses: statuses('ops') }],
     },
   ],
+  labels: ['backend', 'factory'],
 });
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
@@ -100,20 +103,83 @@ function never(signal: AbortSignal | undefined): Promise<JiraAnswer> {
   });
 }
 
-const PROJECT_PATH = /^\/rest\/api\/3\/project\/([^/]+)$/;
+const PROJECT_PATH = /^\/rest\/api\/3\/project\/([^/]+?)(\/statuses)?$/;
+const PROJECT_PAGE = 100;
+const LABEL_PAGE = 1000;
 
-function pathAnswer(data: FakeJira, path: string): JiraAnswer {
+type Project = FakeJira['projects'][number];
+
+function count(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return value !== undefined && Number.isSafeInteger(parsed) && parsed >= 0
+    ? parsed
+    : fallback;
+}
+
+function page(
+  items: readonly unknown[],
+  query: Record<string, string>,
+  cap: number,
+): JiraAnswer {
+  const startAt = count(query['startAt'], 0);
+  const maxResults = Math.min(count(query['maxResults'], cap), cap);
+  const values = items.slice(startAt, startAt + maxResults);
+  return json(200, {
+    startAt,
+    maxResults,
+    total: items.length,
+    isLast: startAt + values.length >= items.length,
+    values,
+  });
+}
+
+function projectsByKey(data: FakeJira): unknown[] {
+  return [...data.projects]
+    .sort((left, right) => left.key.localeCompare(right.key, 'en'))
+    .map(({ id, key, name }) => ({ id, key, name }));
+}
+
+function statusesOf(project: Project): unknown[] {
+  return project.issueTypes.map(({ id, name, subtask, statuses }) => ({
+    id,
+    name,
+    subtask,
+    statuses: statuses.map((status) => ({
+      id: status.id,
+      name: status.name,
+      statusCategory: { key: status.category },
+    })),
+  }));
+}
+
+function projectAnswer(
+  data: FakeJira,
+  encoded: string,
+  statuses: boolean,
+): JiraAnswer {
+  const key = decodeURIComponent(encoded).toUpperCase();
+  const project = data.projects.find((known) => known.key === key);
+  if (project === undefined) {
+    return errorAnswer(404, `No project could be found with key '${key}'.`);
+  }
+  return json(200, statuses ? statusesOf(project) : { key: project.key });
+}
+
+function pathAnswer(
+  data: FakeJira,
+  path: string,
+  query: Record<string, string>,
+): JiraAnswer {
   if (path === '/rest/api/3/myself') {
     return json(200, { accountId: data.myself.accountId });
   }
-  const projectKey = PROJECT_PATH.exec(path)?.[1];
-  if (projectKey !== undefined) {
-    const key = decodeURIComponent(projectKey).toUpperCase();
-    const project = data.projects.find((known) => known.key === key);
-    if (project === undefined) {
-      return errorAnswer(404, `No project could be found with key '${key}'.`);
-    }
-    return json(200, { key: project.key });
+  if (path === '/rest/api/3/project/search') {
+    return page(projectsByKey(data), query, PROJECT_PAGE);
+  }
+  if (path === '/rest/api/3/label') return page(data.labels, query, LABEL_PAGE);
+  const project = PROJECT_PATH.exec(path);
+  if (project?.[1] !== undefined) {
+    return projectAnswer(data, project[1], project[2] !== undefined);
   }
   return errorAnswer(404, 'Not found');
 }
@@ -139,6 +205,6 @@ export function fakeJira(input: FakeJiraData): JiraTransport {
         errorAnswer(forced, `Forced status ${String(forced)}`),
       );
     }
-    return Promise.resolve(pathAnswer(data, request.path));
+    return Promise.resolve(pathAnswer(data, request.path, request.query ?? {}));
   };
 }

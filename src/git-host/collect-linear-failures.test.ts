@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { project } from '../db/schema.ts';
+import { project, trackerConnection } from '../db/schema.ts';
 import { writeFakeGitHostData } from '../demo/fake-git-host.ts';
 import { fakeCollectionInProcess } from '../demo/fake-git-host-token.ts';
 import {
@@ -25,6 +25,7 @@ import {
 import { githubData, outcomeContext } from '../test/outcome.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { collect } from './collect.ts';
+import { NOT_A_LINEAR_CONNECTION } from './collect-linear.ts';
 import { collectionStatus } from './query.ts';
 import { failureMessage } from './types.ts';
 
@@ -148,6 +149,19 @@ describe('a Linear read that fails', () => {
   ])('fails when Linear %s', async (_case, change, reason) => {
     await collectedOnce();
     expect(await failedRun(fakeLinear({ ...MOVED, ...change }))).toBe(reason);
+  });
+
+  it('fails on a Jira connection before any Linear call, even when factory.yml says linear', async () => {
+    await collectedOnce();
+    await ctx.db().update(trackerConnection).set({ kind: 'jira' });
+    const { result, calls } = await collectWith(ctx, fakeLinear(MOVED), T2);
+    expect(result.failures.map(({ reason }) => reason)).toEqual([
+      NOT_A_LINEAR_CONNECTION,
+    ]);
+    expect(calls).toEqual([]);
+    expect((await storedTickets(ctx)).map(({ title }) => title)).toEqual([
+      'Ticket 1',
+    ]);
   });
 
   it('fails when the key cannot be decrypted', async () => {

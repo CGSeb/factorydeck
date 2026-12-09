@@ -10,6 +10,7 @@ import { type FakeLinearData, fakeLinear } from '../demo/fake-linear.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import { START } from '../test/auth-app.ts';
 import { LABELS, SHOP, answersTest } from '../test/answers.ts';
+import { NOT_A_LINEAR_CONNECTION } from '../git-host/collect-linear.ts';
 import { KEY } from '../test/git-host-token.ts';
 import { encryptConnectionToken } from '../team/token-cipher.ts';
 
@@ -175,6 +176,20 @@ describe('questions of a Linear ticket', () => {
       status: 409,
       body: { error: 'No secret key: set FACTORYDECK_SECRET_KEY' },
     });
+    expect(await t.jobs()).toEqual([]);
+  });
+});
+
+describe('a Jira connection on a Linear ticket', () => {
+  it('is refused before any Linear call, for the questions and the answer', async () => {
+    await onLinear();
+    await t.h.db.update(trackerConnection).set({ kind: 'jira' });
+    const refused = {
+      status: 409,
+      body: { error: NOT_A_LINEAR_CONNECTION },
+    };
+    expect(await t.get(QUESTIONS_PATH)).toEqual(refused);
+    expect(await t.post(ANSWER_PATH, { answer: 'Blue.' })).toEqual(refused);
     expect(await t.jobs()).toEqual([]);
   });
 });

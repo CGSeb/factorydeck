@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { project } from '../db/schema.ts';
+import { project, trackerConnection } from '../db/schema.ts';
 import {
   FAKE_SECRET_KEY,
   fakeCollectionInProcess,
@@ -99,6 +99,16 @@ describe('closing Linear tickets after the merge, when something fails or change
     expect(result.ticketCloseFailures.join('\n')).not.toContain(
       String(calls[0]?.key),
     );
+  });
+
+  it('closes nothing on a Jira connection', async () => {
+    await linearWith([merged(20, 'ENG-12')]);
+    await ctx.db().update(trackerConnection).set({ kind: 'jira' });
+    const data = workspace([ticket(12, { state: 'In Review' })]);
+    const { result, calls } = await collectWith(ctx, fake(data));
+    expect(result.ticketCloseFailures).toEqual([]);
+    expect(moves(calls)).toEqual([]);
+    expect(stateOf(data, 'ENG-12')).toBe('In Review');
   });
 
   it('stops the pass when Linear does not answer', async () => {

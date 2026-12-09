@@ -1,6 +1,14 @@
-import { teamField, tokenField } from './connection-fields.ts';
+import type { TrackerKind } from './connection-types.ts';
+import {
+  jiraProjectField,
+  teamField,
+  tokenField,
+} from './connection-fields.ts';
 import {
   CONNECTION_FIELD,
+  JIRA_LABEL_SPACES,
+  JIRA_PROJECT_FIELD,
+  JIRA_TOKEN_FIELD,
   LABEL_FIELD,
   PROJECT_FIELD,
   TEAM_TYPE,
@@ -45,13 +53,6 @@ function connectionOf(body: Record<string, unknown>): Read<number | null> {
   return refused('connection', CONNECTION_FIELD);
 }
 
-function teamOf(value: unknown): Read<string | null> {
-  if (value === undefined || value === null) return { ok: true, value: null };
-  if (typeof value !== 'string') return refused('team', TEAM_TYPE);
-  const team = teamField(value);
-  return team.ok ? team : refused('team', team.message);
-}
-
 function textOf(
   field: 'project' | 'label',
   value: unknown,
@@ -68,28 +69,56 @@ function textOf(
   return { ok: true, value: text };
 }
 
-function tokenOf(value: unknown): Read<string | null | undefined> {
+export function connectionIdOf(body: Record<string, unknown>): number | null {
+  const connection = connectionOf(body);
+  return connection.ok ? connection.value : null;
+}
+
+function teamOf(value: unknown, kind: TrackerKind): Read<string | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== 'string') return refused('team', TEAM_TYPE);
+  const team = kind === 'jira' ? jiraProjectField(value) : teamField(value);
+  return team.ok ? team : refused('team', team.message);
+}
+
+function projectOf(value: unknown, kind: TrackerKind): Read<string | null> {
+  if (kind !== 'jira')
+    return textOf('project', value, MAX_PROJECT, PROJECT_FIELD);
+  return value === undefined || value === null
+    ? { ok: true, value: null }
+    : refused('project', JIRA_PROJECT_FIELD);
+}
+
+function labelOf(value: unknown, kind: TrackerKind): Read<string | null> {
+  const label = textOf('label', value, MAX_LABEL, LABEL_FIELD);
+  if (!label.ok || kind !== 'jira' || label.value === null) return label;
+  return /\s/u.test(label.value) ? refused('label', JIRA_LABEL_SPACES) : label;
+}
+
+function tokenOf(
+  value: unknown,
+  kind: TrackerKind,
+): Read<string | null | undefined> {
   if (value === undefined || value === null) return { ok: true, value };
   if (typeof value !== 'string') return refused('token', TOKEN_TYPE);
+  if (kind === 'jira') return refused('token', JIRA_TOKEN_FIELD);
   const token = tokenField(value);
   return token.ok ? token : refused('token', token.message);
 }
 
-export function trackerFields(body: Record<string, unknown>): TrackerFields {
+export function trackerFields(
+  body: Record<string, unknown>,
+  kind: TrackerKind = 'linear',
+): TrackerFields {
   const connection = connectionOf(body);
   if (!connection.ok) return connection;
-  const team = teamOf(body['team']);
+  const team = teamOf(body['team'], kind);
   if (!team.ok) return team;
-  const project = textOf(
-    'project',
-    body['project'],
-    MAX_PROJECT,
-    PROJECT_FIELD,
-  );
+  const project = projectOf(body['project'], kind);
   if (!project.ok) return project;
-  const label = textOf('label', body['label'], MAX_LABEL, LABEL_FIELD);
+  const label = labelOf(body['label'], kind);
   if (!label.ok) return label;
-  const token = tokenOf(body['token']);
+  const token = tokenOf(body['token'], kind);
   if (!token.ok) return token;
   if (connection.value === null)
     return { ok: true, value: { connection: null } };

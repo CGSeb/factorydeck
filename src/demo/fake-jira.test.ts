@@ -93,3 +93,96 @@ describe('fakeJira', () => {
     ).toThrow(/category/);
   });
 });
+
+describe('fakeJira lists', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const key = `P${String(index).padStart(4, '0')}`;
+      return { id: String(index), key, name: `Project ${key}`, issueTypes: [] };
+    });
+
+  function asker(data: Parameters<typeof fakeJira>[0]) {
+    const fake = fakeJira(data);
+    return async (path: string, query: Record<string, string> = {}) => {
+      const answer = await fake({ ...CREDENTIALS, method: 'GET', path, query });
+      return {
+        status: answer.status,
+        body: JSON.parse(answer.body) as unknown,
+      };
+    };
+  }
+
+  it('pages the projects by key, at most 100 a page', async () => {
+    const ask = asker({ ...DEMO_JIRA, projects: many(150) });
+    const first = await ask('/rest/api/3/project/search', {
+      startAt: '0',
+      maxResults: '500',
+      orderBy: 'key',
+    });
+    expect(first).toMatchObject({
+      status: 200,
+      body: { startAt: 0, maxResults: 100, total: 150, isLast: false },
+    });
+    const second = await ask('/rest/api/3/project/search', {
+      startAt: '100',
+      maxResults: '100',
+    });
+    expect(second).toMatchObject({
+      body: {
+        isLast: true,
+        values: expect.arrayContaining([
+          { id: '149', key: 'P0149', name: 'Project P0149' },
+        ]) as unknown,
+      },
+    });
+    expect(await asker(DEMO_JIRA)('/rest/api/3/project/search')).toMatchObject({
+      body: {
+        isLast: true,
+        values: [
+          { id: '10000', key: 'ABC', name: 'Alpha' },
+          { id: '10010', key: 'OPS', name: 'Operations' },
+        ],
+      },
+    });
+  });
+
+  it('pages the site labels, at most 1,000 a page', async () => {
+    const labels = Array.from(
+      { length: 1_200 },
+      (_, index) => `l${String(index)}`,
+    );
+    const ask = asker({ ...DEMO_JIRA, labels });
+    expect(
+      await ask('/rest/api/3/label', { startAt: '0', maxResults: '5000' }),
+    ).toMatchObject({ body: { maxResults: 1000, isLast: false } });
+    expect(
+      await ask('/rest/api/3/label', { startAt: '1000', maxResults: '1000' }),
+    ).toMatchObject({ body: { isLast: true, total: 1200 } });
+    expect(await asker(DEMO_JIRA)('/rest/api/3/label')).toMatchObject({
+      body: { isLast: true, values: ['backend', 'factory'] },
+    });
+  });
+
+  it("answers a project's statuses grouped by issue type, 404 for another key", async () => {
+    const ask = asker(DEMO_JIRA);
+    const answer = await ask('/rest/api/3/project/abc/statuses');
+    expect(answer.status).toBe(200);
+    expect(answer.body).toEqual([
+      expect.objectContaining({ name: 'Task', subtask: false }),
+      expect.objectContaining({ name: 'Bug', subtask: false }),
+    ]);
+    expect(answer.body).toMatchObject([
+      {
+        statuses: [
+          { name: 'To Do', statusCategory: { key: 'new' } },
+          { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+          { name: 'Done', statusCategory: { key: 'done' } },
+        ],
+      },
+      {},
+    ]);
+    expect(await ask('/rest/api/3/project/QA/statuses')).toMatchObject({
+      status: 404,
+    });
+  });
+});

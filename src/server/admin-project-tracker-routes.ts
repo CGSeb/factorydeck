@@ -1,15 +1,24 @@
 import { type Context, Hono } from 'hono';
 import { isRecord } from '../team/token-check.ts';
-import { encryptProjectTrackerToken } from '../team/token-cipher.ts';
+import {
+  decryptConnectionToken,
+  encryptProjectTrackerToken,
+} from '../team/token-cipher.ts';
 import {
   KEY_UNREADABLE,
   NO_SECRET_KEY,
+  type TrackerKind,
   type TrackerRefusal,
 } from '../trackers/connection-types.ts';
 import type { StoredConnection } from '../trackers/connections.ts';
-import { checkProjectTracker } from '../trackers/project-check.ts';
+import { checkJiraProjectTracker } from '../trackers/jira-project-check.ts';
+import {
+  type ProjectCheck,
+  checkProjectTracker,
+} from '../trackers/project-check.ts';
 import {
   type TrackerChoice,
+  connectionIdOf,
   trackerFields,
 } from '../trackers/project-tracker-fields.ts';
 import {
@@ -94,6 +103,11 @@ async function jobsRunning(
   return t.fromDatabase(() => t.projects.hasOpenJobs(stored.id));
 }
 
+interface Chosen {
+  stored: StoredProjectTracker;
+  choice: TrackerChoice;
+}
+
 interface Ready {
   connection: StoredConnection;
   factory: ProjectTrackerFactory;
@@ -102,14 +116,10 @@ interface Ready {
 async function ready(
   c: Context<AuthEnv>,
   t: TrackerContext,
-  stored: StoredProjectTracker,
-  choice: TrackerChoice,
+  { stored, choice }: Chosen,
+  connection: StoredConnection | undefined,
 ): Promise<Ready | Response> {
-  const connection = await t.fromDatabase(() =>
-    t.store.find(choice.connection),
-  );
   if (connection === undefined) return c.json(CONNECTION_NOT_FOUND, 404);
-  if ('status' in connection) return c.json(connection, 503);
   const { factory } = stored;
   if (factory === null) return c.json(NOT_COLLECTED, 409);
   const running = await jobsRunning(t, stored, connection, choice);
@@ -118,12 +128,14 @@ async function ready(
   return { connection, factory };
 }
 
+type TokenChange = { ciphertext: string; by: number } | null | 'keep';
+
 function newToken(
   c: Context<AuthEnv>,
   key: Buffer,
   id: number,
   token: string | null | undefined,
-): { ciphertext: string; by: number } | null | 'keep' {
+): TokenChange {
   if (token === undefined) return 'keep';
   if (token === null) return null;
   return {
@@ -132,17 +144,53 @@ function newToken(
   };
 }
 
-async function choose(
+interface Checked {
+  check: ProjectCheck;
+  token: TokenChange;
+}
+
+async function jiraChecked(
+  t: TrackerContext,
+  key: Buffer,
+  { connection, factory }: Ready,
+  choice: TrackerChoice,
+): Promise<Checked | undefined> {
+  const token = decryptConnectionToken(
+    key,
+    connection.id,
+    connection.tokenCiphertext,
+  );
+  if (token === undefined) return undefined;
+  const { site, email } = connection;
+  const reader = {
+    transport: t.jira,
+    credentials: { site, email: email ?? '', token },
+    ...(t.jiraClock === undefined ? {} : { clock: t.jiraClock }),
+  };
+  const check = await checkJiraProjectTracker(reader, factory, {
+    team: choice.team ?? connection.defaultScope,
+    label: choice.label,
+  });
+  return { check, token: null };
+}
+
+async function checked(
   c: Context<AuthEnv>,
   t: TrackerContext,
-  stored: StoredProjectTracker,
-  choice: TrackerChoice,
-): Promise<Response> {
-  const found = await ready(c, t, stored, choice);
-  if (found instanceof Response) return found;
-  const { connection, factory } = found;
+  { connection, factory }: Ready,
+  { stored, choice }: Chosen,
+): Promise<Checked | Response> {
   const { secretKey } = t;
   if (secretKey.status !== 'ok') return c.json(NO_SECRET_KEY, 503);
+  if (connection.kind === 'jira') {
+    const jira = await jiraChecked(
+      t,
+      secretKey.key,
+      { connection, factory },
+      choice,
+    );
+    return jira ?? c.json(KEY_UNREADABLE, 422);
+  }
   const key = keyOf(secretKey.key, stored, connection, choice.token);
   if (key === undefined) return c.json(KEY_UNREADABLE, 422);
   const check = await checkProjectTracker(t.linear, key, factory, {
@@ -150,15 +198,44 @@ async function choose(
     project: choice.project,
     label: choice.label,
   });
+  return { check, token: newToken(c, secretKey.key, stored.id, choice.token) };
+}
+
+async function choose(
+  c: Context<AuthEnv>,
+  t: TrackerContext,
+  chosen: Chosen,
+  found: StoredConnection | undefined,
+): Promise<Response> {
+  const isReady = await ready(c, t, chosen, found);
+  if (isReady instanceof Response) return isReady;
+  const result = await checked(c, t, isReady, chosen);
+  if (result instanceof Response) return result;
+  const { check, token } = result;
   if (check.status === 'refused') return c.json(check.refusal, 422);
   if (check.status === 'unreachable') return c.json(check.refusal, 503);
-  return saved(c, t, stored.id, {
-    connection: connection.id,
+  const { choice } = chosen;
+  return saved(c, t, chosen.stored.id, {
+    connection: isReady.connection.id,
     team: choice.team,
     project: check.project,
     label: choice.label,
-    token: newToken(c, secretKey.key, stored.id, choice.token),
+    token,
   });
+}
+
+async function connectionFor(
+  t: TrackerContext,
+  id: number | null,
+): Promise<StoredConnection | undefined | Unreachable> {
+  if (id === null) return undefined;
+  return t.fromDatabase(() => t.store.find(id));
+}
+
+function kindOf(
+  found: StoredConnection | undefined | Unreachable,
+): TrackerKind {
+  return found === undefined || 'status' in found ? 'linear' : found.kind;
 }
 
 async function put(c: Context<AuthEnv>, t: TrackerContext): Promise<Response> {
@@ -167,17 +244,24 @@ async function put(c: Context<AuthEnv>, t: TrackerContext): Promise<Response> {
   const stored = await t.fromDatabase(() => t.projects.find(id));
   if (stored === undefined) return c.json(NOT_FOUND, 404);
   if ('status' in stored) return c.json(stored, 503);
-  const fields = trackerFields(await jsonObject(c));
+  const body = await jsonObject(c);
+  const found = await connectionFor(t, connectionIdOf(body));
+  const fields = trackerFields(body, kindOf(found));
   if (!fields.ok) {
     const { field, message } = fields;
-    const body: TrackerRefusal = { error: 'INVALID_FIELD', message, field };
-    return c.json(body, 400);
+    const refusal: TrackerRefusal = { error: 'INVALID_FIELD', message, field };
+    return c.json(refusal, 400);
   }
   const choice = fields.value;
   if (choice.connection === null) {
     return saved(c, t, id, { connection: null });
   }
-  return choose(c, t, stored, { ...choice, connection: choice.connection });
+  if (found !== undefined && 'status' in found) return c.json(found, 503);
+  const chosen = {
+    stored,
+    choice: { ...choice, connection: choice.connection },
+  };
+  return choose(c, t, chosen, found);
 }
 
 export function projectTrackerRoutes(
