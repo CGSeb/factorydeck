@@ -78,6 +78,12 @@ export const waitingForTrackerJob = job(18, {
   waitingFor: { agent: null, labels: [], project: false, tracker: 'linear' },
 });
 
+export const waitingForJiraJob = job(19, {
+  issue: { number: null, reference: 'ABC-45', title: 'Export the tickets' },
+  queuedAt: '2026-03-12T09:58:40Z',
+  waitingFor: { agent: null, labels: [], project: false, tracker: 'jira' },
+});
+
 export const heldJob = job(16, {
   issue: { number: 49, reference: '49', title: 'Chart the time per stage' },
   queuedAt: '2026-03-12T09:56:00Z',

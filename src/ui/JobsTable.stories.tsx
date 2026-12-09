@@ -17,6 +17,7 @@ import {
   runningJob,
   someJobs,
   untitledKindJobs,
+  waitingForJiraJob,
   waitingForLabelsJob,
   waitingForProjectJob,
   waitingForTrackerJob,
@@ -129,6 +130,18 @@ export const WaitingForTracker: Story = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByText('Waiting for a runner with a Linear API key'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/with the labels/)).toBeNull();
+  },
+};
+
+export const WaitingForJira: Story = {
+  name: 'Queued, waiting for a runner with a Jira API token',
+  args: { jobs: [waitingForJiraJob] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText('Waiting for a runner with a Jira API token'),
     ).toBeVisible();
     await expect(canvas.queryByText(/with the labels/)).toBeNull();
   },

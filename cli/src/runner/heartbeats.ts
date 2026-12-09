@@ -46,8 +46,27 @@ function failureOf(runner: Runner, status: number, body: unknown): string {
   return `Unexpected answer from ${origin} (HTTP ${String(status)}).`;
 }
 
-export function trackersOf(env: Record<string, string | undefined>): string[] {
-  return (env['LINEAR_API_KEY'] ?? '').trim() === '' ? [] : ['linear'];
+type Env = Record<string, string | undefined>;
+
+function isSet(env: Env, name: string): boolean {
+  return (env[name] ?? '').trim() !== '';
+}
+
+export function trackersOf(env: Env): string[] {
+  const jira = isSet(env, 'JIRA_EMAIL') && isSet(env, 'JIRA_API_TOKEN');
+  return [
+    ...(jira ? ['jira'] : []),
+    ...(isSet(env, 'LINEAR_API_KEY') ? ['linear'] : []),
+  ];
+}
+
+export function halfSetJira(env: Env): string | undefined {
+  const email = isSet(env, 'JIRA_EMAIL');
+  const token = isSet(env, 'JIRA_API_TOKEN');
+  if (email === token) return undefined;
+  return email
+    ? 'JIRA_EMAIL is set without JIRA_API_TOKEN: this runner takes no Jira jobs.'
+    : 'JIRA_API_TOKEN is set without JIRA_EMAIL: this runner takes no Jira jobs.';
 }
 
 function connectedLines(runner: Runner): string[] {

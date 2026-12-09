@@ -125,6 +125,21 @@ describe('the runner setup: git host', () => {
     );
   });
 
+  it('masks the Jira API token in its error lines, not the Jira email', async () => {
+    t.env['GH_TOKEN'] = 'ghp_example_token_value';
+    t.env['JIRA_EMAIL'] = 'bot@example.test';
+    t.env['JIRA_API_TOKEN'] = ' atlassian_example_value ';
+    t.env['GIT_USER_NAME'] = 'Factory Bot';
+    t.reply(
+      'gh api user',
+      failed('HTTP 401: saw atlassian_example_value for bot@example.test'),
+    );
+    await setup([], t.context());
+    expect(t.out).toContain(
+      'Could not read the git host account: HTTP 401: saw [secret] for bot@example.test',
+    );
+  });
+
   it('counts a host that does not answer in time as a failure', async () => {
     t.env['GH_TOKEN'] = 'ghp_example';
     let timeout: number | undefined;

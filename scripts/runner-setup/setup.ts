@@ -18,6 +18,7 @@ export const SECRET_VARIABLES = [
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
   'LINEAR_API_KEY',
+  'JIRA_API_TOKEN',
 ] as const;
 const MIN_SECRET_VALUE = 8;
 const SECRET = '[secret]';

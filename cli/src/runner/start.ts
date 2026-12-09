@@ -6,7 +6,7 @@ import { runnerTokenSetup, urlOrigin } from '../runner-token.ts';
 import { findAgents } from './agents.ts';
 import { ClonePool } from './clones.ts';
 import { claims } from './claims.ts';
-import { heartbeats } from './heartbeats.ts';
+import { halfSetJira, heartbeats } from './heartbeats.ts';
 import type { RunnerOptions } from './options.ts';
 import { type Runner, type RunnerLogin, stopJobs } from './runner-state.ts';
 import { useSecretValues } from './texts.ts';
@@ -149,5 +149,7 @@ export async function runnerStart(
   const agents = given ?? (await findAgents(context.env['PATH'], context.cwd));
   useSecretValues(context.env);
   context.output.err(RUNNER_WARNING);
+  const jira = halfSetJira(context.env);
+  if (jira !== undefined) context.output.err(jira);
   return runUntilStopped(newRunner(login, { agents, options }, context, halt));
 }

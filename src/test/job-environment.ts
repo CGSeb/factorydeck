@@ -20,6 +20,8 @@ export const JOB_VARIABLES = [
   'ANTHROPIC_API_KEY',
   'OPENAI_API_KEY',
   'LINEAR_API_KEY',
+  'JIRA_EMAIL',
+  'JIRA_API_TOKEN',
   'PLAYWRIGHT_WS_ENDPOINT',
   'own_session',
   'runner_only',

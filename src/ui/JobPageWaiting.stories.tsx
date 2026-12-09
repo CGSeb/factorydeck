@@ -9,6 +9,7 @@ import {
   someEvents,
   jobLoaderOf,
   okView,
+  waitingForJiraJobView,
   waitingForProjectJobView,
   waitingForTrackerJobView,
 } from './job-fixtures.ts';
@@ -54,6 +55,18 @@ export const WaitingForTracker: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByText('Waiting for a runner with a Linear API key.'),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/with the labels/)).toBeNull();
+  },
+};
+
+export const WaitingForJira: Story = {
+  name: 'Queued, waiting for a runner with a Jira API token',
+  args: { loadJob: jobLoaderOf(okView(waitingForJiraJobView)) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText('Waiting for a runner with a Jira API token.'),
     ).toBeVisible();
     await expect(canvas.queryByText(/with the labels/)).toBeNull();
   },

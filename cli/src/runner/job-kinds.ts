@@ -101,6 +101,13 @@ function underRemote(url: string, remote: string): boolean {
 }
 
 export interface LinearTicket {
+  kind?: 'linear';
+  site: string;
+  reference: string;
+}
+
+export interface JiraTicket {
+  kind: 'jira';
   site: string;
   reference: string;
 }
@@ -115,10 +122,35 @@ function onLinearTicket(url: string, { site, reference }: LinearTicket) {
   return parsed.pathname === ticket || parsed.pathname.startsWith(`${ticket}/`);
 }
 
+function isJiraSite(site: string): boolean {
+  const parsed = URL.parse(site);
+  return (
+    parsed !== null &&
+    parsed.protocol === 'https:' &&
+    parsed.port === '' &&
+    parsed.origin === site.toLowerCase()
+  );
+}
+
+function onJiraTicket(url: string, { site, reference }: JiraTicket) {
+  if (!isJiraSite(site)) return false;
+  if (url.slice(0, site.length).toLowerCase() !== site.toLowerCase()) {
+    return false;
+  }
+  const path = url.slice(site.length);
+  if (!path.startsWith('/browse/')) return false;
+  const rest = path.slice('/browse/'.length);
+  return (
+    rest === reference ||
+    rest.startsWith(`${reference}?`) ||
+    rest.startsWith(`${reference}#`)
+  );
+}
+
 export function isSafeCommentUrl(
   value: unknown,
   remote: string,
-  linear?: LinearTicket,
+  ticket?: LinearTicket | JiraTicket,
 ): value is string {
   if (typeof value !== 'string') return false;
   if (value.length > MAX_COMMENT_URL || UNSAFE_IN_URL.test(value)) {
@@ -126,9 +158,10 @@ export function isSafeCommentUrl(
   }
   const parsed = URL.parse(value);
   if (parsed === null || parsed.protocol !== 'https:') return false;
-  return linear === undefined
-    ? underRemote(value, remote)
-    : onLinearTicket(value, linear);
+  if (ticket === undefined) return underRemote(value, remote);
+  return ticket.kind === 'jira'
+    ? onJiraTicket(value, ticket)
+    : onLinearTicket(value, ticket);
 }
 
 function incomplete(): TaskRead {
@@ -142,10 +175,9 @@ function answerUrlSafe(
 ): commentUrl is string {
   const { tracker, reference } = base;
   if (tracker === null) return isSafeCommentUrl(commentUrl, remote);
-  return (
-    tracker.kind === 'linear' &&
-    isSafeCommentUrl(commentUrl, remote, { site: tracker.site, reference })
-  );
+  const { kind, site } = tracker;
+  if (kind !== 'linear' && kind !== 'jira') return false;
+  return isSafeCommentUrl(commentUrl, remote, { kind, site, reference });
 }
 
 export function taskOf(order: JobOrder): TaskRead {

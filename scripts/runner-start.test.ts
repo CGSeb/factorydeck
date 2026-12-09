@@ -10,7 +10,7 @@ const setupMain = path.join(import.meta.dirname, 'runner-setup', 'main.ts');
 const stubs: Record<string, string> = {
   factorydeck: [
     'echo "factorydeck $* NAME=${FACTORYDECK_RUNNER_NAME-unset} GH=${GH_TOKEN-unset} GHE=${GH_ENTERPRISE_TOKEN-unset}" >> "$FAKE/calls"',
-    'if [ "$1" = runner ]; then exit "${FAKE_RUNNER_EXIT:-0}"; fi',
+    'if [ "$1" = runner ]; then echo "JIRA_EMAIL=${JIRA_EMAIL-unset} JIRA_API_TOKEN=${JIRA_API_TOKEN-unset}" > "$FAKE/jira"; exit "${FAKE_RUNNER_EXIT:-0}"; fi',
   ].join('\n'),
   gh: 'echo "gh $*" >> "$FAKE/calls"; [ "$1" != api ] || echo \'{"id":1,"login":"octo"}\'',
   git: 'echo "git $*" >> "$FAKE/calls"',
@@ -167,9 +167,32 @@ describe('the runner start script', () => {
       GH_TOKEN: 'ghp_example_value',
       ANTHROPIC_API_KEY: 'sk-ant-example-value',
       LINEAR_API_KEY: 'lin_api_example_value',
+      JIRA_API_TOKEN: 'atlassian_example_value',
     });
     expect(run.stdout + run.stderr).not.toMatch(
-      /ghp_example_value|sk-ant-example-value|fdr_example-token|lin_api_example_value/,
+      /ghp_example_value|sk-ant-example-value|fdr_example-token|lin_api_example_value|atlassian_example_value/,
     );
   });
+
+  it.each([
+    [
+      'trims',
+      { JIRA_EMAIL: ' bot@example.test ', JIRA_API_TOKEN: '\tatlassian_x ' },
+      'JIRA_EMAIL=bot@example.test JIRA_API_TOKEN=atlassian_x',
+    ],
+    [
+      'unsets when blank',
+      { JIRA_EMAIL: '   ', JIRA_API_TOKEN: '' },
+      'JIRA_EMAIL=unset JIRA_API_TOKEN=unset',
+    ],
+  ])(
+    '%s the Jira variables before the runner reads them',
+    async (_, jira, seen) => {
+      const run = await start([], { ...ENV, ...jira });
+      expect(run.code).toBe(0);
+      expect((await readFile(path.join(fake, 'jira'), 'utf8')).trim()).toBe(
+        seen,
+      );
+    },
+  );
 });
