@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { REFUSED_RETRY_SECONDS } from './team-api.ts';
 import { TRACKERS_URL, trackerAdder, trackersLoader } from './trackers-api.ts';
-import { addedConnection, someConnections } from './trackers-fixtures.ts';
+import {
+  JIRA_INPUT,
+  LINEAR_INPUT,
+  addedConnection,
+  addedJiraConnection,
+  someConnections,
+} from './trackers-fixtures.ts';
 
 function answering(status: number, body: unknown): typeof fetch {
   return () =>
@@ -16,7 +22,26 @@ function answering(status: number, body: unknown): typeof fetch {
 
 const failing: typeof fetch = () => Promise.reject(new Error('offline'));
 
-const input = { name: 'Mobile', team: 'ENG', token: 'lin_api_example' };
+const input = LINEAR_INPUT;
+
+function posting(answer: unknown): {
+  calls: [string, RequestInit | undefined][];
+  fetchImpl: typeof fetch;
+} {
+  const calls: [string, RequestInit | undefined][] = [];
+  return {
+    calls,
+    fetchImpl: (url, init) => {
+      calls.push([url instanceof Request ? url.url : url.toString(), init]);
+      return answering(201, answer)(url, init);
+    },
+  };
+}
+
+function sentBody(calls: [string, RequestInit | undefined][]): unknown {
+  const body = calls[0]?.[1]?.body;
+  return JSON.parse(typeof body === 'string' ? body : '');
+}
 
 describe('trackersLoader', () => {
   it('reads the connections and whether the secret key is set', async () => {
@@ -84,7 +109,42 @@ describe('trackerAdder', () => {
     const body = calls[0]?.[1]?.body;
     expect(JSON.parse(typeof body === 'string' ? body : '')).toEqual({
       kind: 'linear',
+      name: 'Mobile',
+      team: 'ENG',
+      token: 'lin_api_example',
+    });
+  });
+
+  it('posts no site or email for Linear, even when typed', async () => {
+    const { calls, fetchImpl } = posting(addedConnection);
+    await trackerAdder(fetchImpl)({
       ...input,
+      site: 'acme.atlassian.net',
+      email: 'ada@example.com',
+    });
+    expect(sentBody(calls)).toEqual({
+      kind: 'linear',
+      name: 'Mobile',
+      team: 'ENG',
+      token: 'lin_api_example',
+    });
+  });
+
+  it('posts a Jira connection as typed, the project key as team', async () => {
+    const { calls, fetchImpl } = posting(addedJiraConnection);
+    await expect(trackerAdder(fetchImpl)(JIRA_INPUT)).resolves.toEqual({
+      status: 'added',
+      connection: addedJiraConnection,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]?.method).toBe('POST');
+    expect(sentBody(calls)).toEqual({
+      kind: 'jira',
+      name: 'Helpdesk',
+      site: 'acme.atlassian.net',
+      email: 'ada@example.com',
+      team: 'ABC',
+      token: 'jira_api_example',
     });
   });
 
@@ -95,6 +155,10 @@ describe('trackerAdder', () => {
     [400, 'INVALID_FIELD', 'team', 'team'],
     [422, 'BAD_TOKEN', undefined, 'token'],
     [400, 'INVALID_FIELD', 'token', 'token'],
+    [400, 'INVALID_FIELD', 'site', 'site'],
+    [400, 'INVALID_FIELD', 'email', 'email'],
+    [422, 'NO_TEAM', 'team', 'team'],
+    [422, 'BAD_TOKEN', 'token', 'token'],
   ])(
     'puts a %s %s (field %s) under %s',
     async (status, error, field, expected) => {
@@ -114,6 +178,8 @@ describe('trackerAdder', () => {
     [503, 'TRACKER_UNREACHABLE', undefined],
     [503, 'NO_SECRET_KEY', undefined],
     [400, 'INVALID_FIELD', 'kind'],
+    [400, 'INVALID_FIELD', 'other'],
+    [422, 'RATE_LIMITED', 'site'],
     [422, 'OTHER_WORKSPACE', 'name'],
   ])('puts a %s %s above the buttons', async (status, error, field) => {
     const body = { error, message: 'Refused.', field };

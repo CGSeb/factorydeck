@@ -6,14 +6,15 @@ import type {
   TrackerInput,
 } from './trackers-api.ts';
 import {
-  CHECKING_WITH_LINEAR,
-  KEEP_KEY_HINT,
   NO_SECRET_KEY_MESSAGE,
   SAVING,
-  checksWithLinear,
+  checkingWith,
+  checksWithTracker,
   connectionValues,
   editTitle,
   hasChanges,
+  keepKeyHint,
+  siteLine,
   trackerChanges,
 } from './trackers-view.ts';
 
@@ -58,10 +59,13 @@ export function EditTrackerDialog({
     <TrackerDialog
       title={editTitle(connection.name)}
       initial={connectionValues(connection)}
+      site={connection.kind === 'jira' ? siteLine(connection) : undefined}
       ready={changed}
       changed={changed}
       sendingLabel={(values) =>
-        checksWithLinear(changes(values)) ? CHECKING_WITH_LINEAR : SAVING
+        checksWithTracker(changes(values))
+          ? checkingWith(connection.kind)
+          : SAVING
       }
       send={send}
       onDone={(saved) => {
@@ -71,7 +75,7 @@ export function EditTrackerDialog({
       onClose={onClose}
       onChanged={onChanged}
       keyField={{
-        hint: secretKey ? KEEP_KEY_HINT : NO_SECRET_KEY_MESSAGE,
+        hint: secretKey ? keepKeyHint(connection.kind) : NO_SECRET_KEY_MESSAGE,
         disabled: !secretKey,
       }}
       paused={paused}
