@@ -8,75 +8,15 @@ import {
   jiraTicket,
   statusId,
 } from '../test/jira-collect.ts';
-import type { JiraAnswer, JiraRequest, JiraTransport } from './jira.ts';
-import { jiraClient } from './jira-client.ts';
+import { JIRA_UNREACHABLE } from './jira.ts';
+import { JiraReadFailure } from './jira-client.ts';
+import { issue, ok, readerOn } from '../test/jira-issues.ts';
 import {
   CHANGELOG_PATH,
   SEARCH_PATH,
-  jiraIssueReader,
   jiraJql,
   searchMinutes,
 } from './jira-issues.ts';
-
-const CREDENTIALS = {
-  site: 'https://example.atlassian.net',
-  email: 'demo@example.com',
-  token: 'jira_api_demo_factorydeck',
-};
-
-const MAPPED = new Set(['Ready for agent', 'Needs spec', 'Blocked']);
-const CATEGORIES = new Map([
-  ['1', 'new'],
-  ['2', 'new'],
-  ['3', 'new'],
-  ['4', 'indeterminate'],
-  ['6', 'indeterminate'],
-  ['7', 'done'],
-  ['8', 'done'],
-]);
-
-function readerOn(transport: JiraTransport, label: string | null = null) {
-  const calls: JiraRequest[] = [];
-  const reader = jiraIssueReader({
-    client: jiraClient({
-      transport: (request) => {
-        calls.push(request);
-        return transport(request);
-      },
-      credentials: CREDENTIALS,
-    }),
-    filters: { key: 'ABC', label },
-    startedAt: new Date(T2),
-    site: CREDENTIALS.site,
-    mapped: MAPPED,
-    categories: CATEGORIES,
-  });
-  return { reader, calls };
-}
-
-function ok(body: unknown): Promise<JiraAnswer> {
-  return Promise.resolve({
-    status: 200,
-    headers: {},
-    body: JSON.stringify(body),
-  });
-}
-
-function issue(number: number, status = 'To Do') {
-  return {
-    id: String(number),
-    key: `ABC-${String(number)}`,
-    fields: {
-      status: {
-        id: statusId(status),
-        name: status,
-        statusCategory: { key: 'new' },
-      },
-      created: T0,
-      project: { key: 'ABC' },
-    },
-  };
-}
 
 const byRef = (tickets: TicketRecord[], ref: string) =>
   tickets.find((ticket) => ticket.ref === ref);
@@ -265,5 +205,78 @@ describe('a Jira issue reader', () => {
       { label: 'Blocked', added: false, at: new Date(T1).toISOString() },
       { label: 'Ready for agent', added: true, at: new Date(T1).toISOString() },
     ]);
+  });
+});
+
+describe('a Jira search answer with a ticket without a project key', () => {
+  const inProject = (number: number, project: unknown) => ({
+    ...issue(number),
+    fields: { ...issue(number).fields, project },
+  });
+  const withoutKey = inProject(2, undefined);
+  const other = inProject(3, { key: 'ABD' });
+
+  async function failure(pages: unknown[]): Promise<string> {
+    let page = 0;
+    const { reader } = readerOn((request) =>
+      request.path === SEARCH_PATH
+        ? ok(pages[page++])
+        : ok({ issueChangeLogs: [] }),
+    );
+    const error = await reader.issues(null).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(JiraReadFailure);
+    return (error as Error).message;
+  }
+
+  it.each([
+    ['a missing project', withoutKey],
+    ['a null project key', inProject(2, { key: null })],
+    ['an empty project key', inProject(2, { key: '' })],
+    ['a number as project key', inProject(2, { key: 7 })],
+  ])('fails with the unreadable reason for %s', async (_name, ticket) => {
+    expect(await failure([{ issues: [issue(1), ticket] }])).toBe(
+      JIRA_UNREACHABLE,
+    );
+  });
+
+  it('fails when it is the only ticket, or on a later page', async () => {
+    expect(await failure([{ issues: [withoutKey] }])).toBe(JIRA_UNREACHABLE);
+    expect(
+      await failure([
+        { issues: [issue(1)], nextPageToken: 'second' },
+        { issues: [withoutKey] },
+      ]),
+    ).toBe(JIRA_UNREACHABLE);
+  });
+
+  it('counts a key of only spaces as a key', async () => {
+    const message = await failure([{ issues: [inProject(1, { key: ' ' })] }]);
+    expect(message).toMatch(/^Jira project ABC is now /);
+  });
+
+  it('fails as a renamed project when another project ticket is also there', async () => {
+    const renamed = /^Jira project ABC is now ABD: /;
+    expect(await failure([{ issues: [withoutKey, other] }])).toMatch(renamed);
+    expect(
+      await failure([
+        { issues: [withoutKey], nextPageToken: 'second' },
+        { issues: [other] },
+      ]),
+    ).toMatch(renamed);
+    expect(
+      await failure([
+        { issues: [other], nextPageToken: 'second' },
+        { issues: [withoutKey] },
+      ]),
+    ).toMatch(renamed);
+  });
+
+  it('reads an answer whose tickets all carry the key', async () => {
+    const { reader } = readerOn((request) =>
+      request.path === SEARCH_PATH
+        ? ok({ issues: [issue(1), issue(2)] })
+        : ok({ issueChangeLogs: [] }),
+    );
+    expect(await reader.issues(null)).toHaveLength(2);
   });
 });
