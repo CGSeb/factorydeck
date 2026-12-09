@@ -24,6 +24,7 @@ export interface StoredProjectTracker {
     name: string;
     kind: TrackerKind;
     site: string;
+    email: string | null;
     defaultScope: string;
     tokenCiphertext: string;
   } | null;
@@ -113,6 +114,7 @@ const COLUMNS = {
     name: trackerConnection.name,
     kind: trackerConnection.kind,
     site: trackerConnection.site,
+    email: trackerConnection.email,
     defaultScope: trackerConnection.defaultScope,
     tokenCiphertext: trackerConnection.tokenCiphertext,
   },

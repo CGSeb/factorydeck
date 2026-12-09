@@ -1,4 +1,5 @@
 import { type Context, Hono } from 'hono';
+import { JIRA_ANSWERS_UNAVAILABLE } from '../features/answer-host.ts';
 import type { AnswerResult, AnswerSource } from '../features/answers.ts';
 import {
   displayReference,
@@ -72,6 +73,8 @@ function answered(c: Context, result: AnswerResult, issue: string) {
         },
         409,
       );
+    case 'jira':
+      return c.json({ error: JIRA_ANSWERS_UNAVAILABLE }, 409);
     case 'no-token':
       return c.json({ error: result.error }, 409);
     case 'refused':
@@ -101,6 +104,8 @@ export function answerRoutes(
         return c.json(PROJECT_NOT_FOUND, 404);
       case 'no-issue':
         return c.json(ISSUE_NOT_FOUND, 404);
+      case 'jira':
+        return c.json({ questions: null }, 200);
       case 'no-token':
         return c.json({ error: result.error }, 409);
       case 'refused':

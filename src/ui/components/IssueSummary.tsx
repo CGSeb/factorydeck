@@ -49,7 +49,7 @@ export interface SummaryFrictions {
 export const NO_FRICTION = 'None';
 
 export const IGNORED_LABELS_TITLE =
-  'The workflow status sets the flow state of a Linear ticket, so a label named like a status is ignored.';
+  'The workflow status sets the flow state of a Linear or Jira ticket, so a label named like a status is ignored.';
 
 export { NO_BLOCKER, type SummaryBlocker };
 

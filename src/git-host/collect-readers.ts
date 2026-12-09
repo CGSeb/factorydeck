@@ -6,9 +6,11 @@ import type {
   SandboxTarget,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
+import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { RunCli } from './command.ts';
 import type { Readers } from './collect-changes.ts';
+import { isJiraProject, jiraIssues } from './collect-jira.ts';
 import {
   type LinearProject,
   effectiveTeamOf,
@@ -26,6 +28,8 @@ export interface ReaderContext {
   secretKey: SecretKey;
   readerCli: (target: SandboxTarget) => RunCli;
   linear: LinearTransport;
+  jira: JiraTransport;
+  jiraClock?: JiraClock;
 }
 
 export interface ReaderTarget {
@@ -36,6 +40,7 @@ export interface ReaderTarget {
 export interface ReadAccess {
   token: string;
   settings: ProjectOutcomeSettings;
+  startedAt?: Date;
 }
 
 async function issueReaderFor(
@@ -44,9 +49,19 @@ async function issueReaderFor(
   runCli: RunCli,
   {
     settings,
+    startedAt = new Date(),
     linear,
-  }: { settings: ProjectOutcomeSettings; linear?: LinearProject },
+  }: Omit<ReadAccess, 'token'> & { linear?: LinearProject },
 ): Promise<IssueReader> {
+  if (linear !== undefined && isJiraProject(linear)) {
+    return jiraIssues(linear, {
+      secretKey: context.secretKey,
+      transport: context.jira,
+      settings,
+      startedAt,
+      ...(context.jiraClock === undefined ? {} : { clock: context.jiraClock }),
+    });
+  }
   if (linear !== undefined) {
     return linearIssues(linear, {
       secretKey: context.secretKey,
@@ -66,7 +81,10 @@ function codeReaderFor(
   linear: LinearProject | undefined,
 ): CodeReader {
   const repository = repositoryPathOf(remote);
-  const team = linear === undefined ? null : effectiveTeamOf(linear);
+  const team =
+    linear === undefined || isJiraProject(linear)
+      ? null
+      : effectiveTeamOf(linear);
   return gitHost === 'github'
     ? githubCodeReader(runCli, repository, undefined, team)
     : gitlabCodeReader(runCli, repository, undefined, team);
@@ -75,14 +93,14 @@ function codeReaderFor(
 export async function readersFor(
   context: ReaderContext,
   target: ReaderTarget,
-  { token, settings }: ReadAccess,
+  { token, ...access }: ReadAccess,
   linear: LinearProject | undefined,
 ): Promise<Readers> {
   const { gitHost, remote } = target;
   const runCli = context.readerCli({ gitHost, host: hostOf(remote), token });
   return {
     issues: await issueReaderFor(context, target, runCli, {
-      settings,
+      ...access,
       ...(linear === undefined ? {} : { linear }),
     }),
     code: codeReaderFor(target, runCli, linear),

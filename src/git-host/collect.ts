@@ -1,21 +1,13 @@
-import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { defaultGitHostToken, project } from '../db/schema.ts';
 import {
-  type StoredToken,
-  defaultTokenColumns,
-  defaultTokenOfProject,
-  effectiveToken,
-} from '../team/effective-token.ts';
-import { gitHostOf } from '../team/git-host-token.ts';
-import {
-  type GitHostKind,
   type HostCliOptions,
   type RunHostCli,
   type SandboxTarget,
   hostCliRunner,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
+import { type JiraTransport, fetchJira } from '../trackers/jira.ts';
+import { JiraReadFailure } from '../trackers/jira-client.ts';
 import { LinearFailure } from '../trackers/linear-client.ts';
 import { type LinearTransport, fetchLinear } from '../trackers/linear.ts';
 import {
@@ -24,7 +16,7 @@ import {
   cliRunner,
   firstLine,
 } from './command.ts';
-import { type Target, targets } from './collect-targets.ts';
+import { targets } from './collect-targets.ts';
 import { type AfterSave, afterSave } from './after-save.ts';
 import { type IssueCliFactory, issueCli } from './issue-cli.ts';
 import type { Changes } from './parse.ts';
@@ -34,12 +26,13 @@ import { linearProjectOf } from './collect-linear.ts';
 import { flowMappingChanged, readsInFull } from './reads-in-full.ts';
 import { projectState, saveRunFinished, saveSuccess } from './store.ts';
 import { saveFailure } from './failure-store.ts';
+import type { SkippedTickets } from './collect-summary.ts';
+import type { CollectionFailure, MissingToken } from './types.ts';
 import {
-  type CollectionFailure,
-  type MissingToken,
-  failureMessage,
-  missingTokenMessage,
-} from './types.ts';
+  type TokenProject,
+  type UnknownHost,
+  resolve,
+} from './collect-resolve.ts';
 
 export const UNKNOWN_GIT_HOST = 'Unknown git host';
 
@@ -51,6 +44,7 @@ export interface CollectOptions {
   readerCli?: (target: SandboxTarget) => RunCli;
   issueCli?: IssueCliFactory;
   linear?: LinearTransport;
+  jira?: JiraTransport;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -63,65 +57,12 @@ export interface CollectResult {
   missingTokens: MissingToken[];
   flowLabelFailures: string[];
   ticketCloseFailures: string[];
-}
-
-interface TokenProject {
-  id: number;
-  slug: string;
-  name: string;
-  remote: string;
-  gitHost: GitHostKind;
-  token: StoredToken;
-  tokenRemovals: number;
-  trackerChanges: number;
-}
-
-interface UnknownHost {
-  slug: string;
-  name: string;
-  remote: string;
-  gitHost: null;
-  tokenRemovals: number;
-}
-
-type Resolved = TokenProject | UnknownHost | { missing: MissingToken };
-
-async function resolve(
-  db: Database,
-  { id, slug, name }: Target,
-): Promise<Resolved | undefined> {
-  const [row] = await db
-    .select({
-      remote: project.remote,
-      storedGitHost: project.gitHost,
-      ciphertext: project.tokenCiphertext,
-      tokenRemovals: project.tokenRemovals,
-      trackerChanges: project.trackerChanges,
-      ...defaultTokenColumns,
-    })
-    .from(project)
-    .leftJoin(defaultGitHostToken, defaultTokenOfProject)
-    .where(eq(project.id, id));
-  if (row === undefined) return undefined;
-  const { remote, tokenRemovals, trackerChanges } = row;
-  const token = effectiveToken({ id, ...row });
-  if (token === undefined) return { missing: { project: slug, name } };
-  const gitHost = gitHostOf(remote, row.storedGitHost);
-  if (gitHost === null) return { slug, name, remote, gitHost, tokenRemovals };
-  return {
-    id,
-    slug,
-    name,
-    remote,
-    gitHost,
-    token,
-    tokenRemovals,
-    trackerChanges,
-  };
+  skipped: SkippedTickets[];
 }
 
 type Outcome =
-  (AfterSave & { changes: Changes }) | { failure: CollectionFailure };
+  | (AfterSave & { changes: Changes; skipped: string[] })
+  | { failure: CollectionFailure };
 
 function reasonOf(error: unknown): string {
   return (
@@ -137,6 +78,7 @@ interface Run {
   readerCli: (target: SandboxTarget) => RunCli;
   issueCli: IssueCliFactory;
   linear: LinearTransport;
+  jira: JiraTransport;
 }
 
 async function collectProject(
@@ -160,7 +102,7 @@ async function collectProject(
     const readers = await readersFor(
       run,
       target,
-      { token: read.token, settings: read.factory.settings },
+      { token: read.token, settings: read.factory.settings, startedAt },
       linear,
     );
     const changes = await changesOf(db, target.remote, readers, since);
@@ -184,7 +126,7 @@ async function collectProject(
       token: read.token,
       settings: read.factory.settings,
     });
-    return { changes, ...after };
+    return { changes, skipped: readers.issues.skipped?.() ?? [], ...after };
   } catch (error) {
     return failed(db, target, error);
   }
@@ -197,7 +139,12 @@ async function failed(
 ): Promise<Outcome> {
   const { gitHost } = target;
   const reason = reasonOf(error);
-  const tracker = error instanceof LinearFailure ? 'linear' : null;
+  const tracker =
+    error instanceof LinearFailure
+      ? 'linear'
+      : error instanceof JiraReadFailure
+        ? 'jira'
+        : null;
   await saveFailure(db, target.remote, {
     gitHost,
     tracker,
@@ -251,9 +198,33 @@ function runOf(
     readerCli = (target) => cliRunner(target, { ...hostCli, timeoutMs }),
     issueCli: cliOf = (target) => issueCli(target, { ...hostCli, timeoutMs }),
     linear = fetchLinear(),
+    jira = fetchJira(),
   }: CollectOptions,
 ): Run {
-  return { db, secretKey, runHostCli, readerCli, issueCli: cliOf, linear };
+  return {
+    db,
+    secretKey,
+    runHostCli,
+    readerCli,
+    issueCli: cliOf,
+    linear,
+    jira,
+  };
+}
+
+function counted(
+  result: CollectResult,
+  { slug, name }: { slug: string; name: string },
+  outcome: Exclude<Outcome, { failure: CollectionFailure }>,
+): void {
+  result.flowLabelFailures.push(...outcome.flowLabelFailures);
+  result.ticketCloseFailures.push(...outcome.ticketCloseFailures);
+  if (outcome.skipped.length > 0) {
+    result.skipped.push({ project: slug, name, keys: outcome.skipped });
+  }
+  result.projects += 1;
+  result.issues += outcome.changes.issues.length;
+  result.requests += outcome.changes.requests.length;
 }
 
 export async function collect(
@@ -269,6 +240,7 @@ export async function collect(
     missingTokens: [],
     flowLabelFailures: [],
     ticketCloseFailures: [],
+    skipped: [],
   };
   const run = runOf(db, options);
   for (const listed of await targets(db)) {
@@ -286,23 +258,10 @@ export async function collect(
       result.failures.push(outcome.failure);
       continue;
     }
-    result.flowLabelFailures.push(...outcome.flowLabelFailures);
-    result.ticketCloseFailures.push(...outcome.ticketCloseFailures);
-    result.projects += 1;
-    result.issues += outcome.changes.issues.length;
-    result.requests += outcome.changes.requests.length;
+    counted(result, target, outcome);
   }
   await saveRunFinished(db, now());
   return result;
 }
 
-export function collectSummary(result: CollectResult): string[] {
-  return [
-    `Collected ${String(result.projects)} projects: ${String(result.issues)} issues and ${String(result.requests)} pull or merge requests updated.`,
-    ...result.failures.map(failureMessage),
-  ];
-}
-
-export function missingTokenLines(result: CollectResult): string[] {
-  return result.missingTokens.map(missingTokenMessage);
-}
+export { collectSummary, missingTokenLines } from './collect-summary.ts';

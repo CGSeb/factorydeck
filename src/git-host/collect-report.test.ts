@@ -14,6 +14,7 @@ function result(extra: Partial<CollectResult> = {}): CollectResult {
     missingTokens: [],
     flowLabelFailures: [],
     ticketCloseFailures: [],
+    skipped: [],
     ...extra,
   };
 }
@@ -22,6 +23,34 @@ const CLOSE_LINE =
   "Could not close ENG-12 of app: Linear refused the project's API key.";
 
 describe('collectReport', () => {
+  it('prints the skipped Jira keys after the failures, on stderr, and keeps the exit code at 0', () => {
+    const keys = Array.from(
+      { length: 11 },
+      (_, index) => `AB_C-${String(index + 1)}`,
+    );
+    expect(
+      collectReport(
+        result({
+          skipped: [
+            { project: 'desk', name: 'Desk', keys: ['AB_C-1'] },
+            { project: 'ops', name: 'Ops', keys },
+          ],
+          ticketCloseFailures: [CLOSE_LINE],
+        }),
+      ),
+    ).toEqual({
+      stdout: [
+        'Collected 1 projects: 2 issues and 3 pull or merge requests updated.',
+      ],
+      stderr: [
+        'Skipped 1 Jira ticket of Desk whose keys FactoryDeck cannot read: AB_C-1.',
+        `Skipped 11 Jira tickets of Ops whose keys FactoryDeck cannot read: ${keys.slice(0, 10).join(', ')} and 1 more.`,
+        CLOSE_LINE,
+      ],
+      exitCode: 0,
+    });
+  });
+
   it('prints a ticket close line on stderr and keeps the exit code at 0', () => {
     expect(
       collectReport(result({ ticketCloseFailures: [CLOSE_LINE] })),

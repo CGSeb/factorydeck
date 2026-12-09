@@ -115,6 +115,14 @@ export const linearFailure: CollectionFailure = {
   reason: "Linear refused the project's API key.",
 };
 
+export const jiraFailure: CollectionFailure = {
+  project: '/home/dev/example-desk',
+  name: 'example-desk',
+  gitHost: 'github',
+  tracker: 'jira',
+  reason: "Jira refused the connection's email and API token.",
+};
+
 export const apiFailure: CollectionFailure = {
   project: '/home/dev/example-api',
   name: 'example-api',

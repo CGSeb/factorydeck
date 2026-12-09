@@ -32,6 +32,7 @@ import type {
   MissingToken,
   WorkItemIssue,
 } from './types.ts';
+import { trackerNameOf } from './types.ts';
 
 function issueState(value: string): IssueState {
   return value === 'closed' ? 'closed' : 'open';
@@ -276,7 +277,7 @@ export async function collectionStatus(
       project: row.project,
       name: names.label(row.project),
       gitHost: gitHostOf(row.errorGitHost) ?? gitHostOf(row.gitHost),
-      tracker: row.errorTracker === 'linear' ? 'linear' : null,
+      tracker: trackerNameOf(row.errorTracker),
       reason: row.error,
     });
   }

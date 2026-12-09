@@ -20,6 +20,7 @@ export interface IssueReader {
   removedIssues?: (openRefs: readonly string[]) => Promise<string[]>;
   milestones: () => Promise<MilestoneRecord[]>;
   blockers: (read: BlockerRead) => Promise<ReadBlockers | null>;
+  skipped?: () => string[];
 }
 
 export interface CodeReader {

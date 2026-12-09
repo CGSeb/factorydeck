@@ -1,9 +1,15 @@
+import { appendFileSync } from 'node:fs';
 import { z } from 'zod';
 import type {
   JiraAnswer,
   JiraRequest,
   JiraTransport,
 } from '../trackers/jira.ts';
+import {
+  COLOR_NAMES,
+  FakeJiraTicketSchema,
+  ticketsAnswer,
+} from './fake-jira-tickets.ts';
 
 const StatusSchema = z.object({
   id: z.string(),
@@ -21,11 +27,15 @@ const IssueTypeSchema = z.object({
 const ProjectSchema = z.object({
   id: z.string(),
   key: z.string(),
+  formerKeys: z.array(z.string()).default([]),
   name: z.string(),
   issueTypes: z.array(IssueTypeSchema),
 });
 
 export const FAKE_JIRA_HANG = 'hang';
+export const FAKE_JIRA_UNREACHABLE = 'unreachable';
+export const FAKE_JIRA_RATE_LIMITED = 'rate-limited';
+export const FAKE_JIRA_RETRY_AFTER = '30';
 
 export const FakeJiraSchema = z.object({
   site: z.string(),
@@ -34,6 +44,9 @@ export const FakeJiraSchema = z.object({
   myself: z.object({ accountId: z.string() }),
   projects: z.array(ProjectSchema),
   labels: z.array(z.string()).default([]),
+  tickets: z.array(FakeJiraTicketSchema).default([]),
+  fail: z.string().optional(),
+  log: z.string().optional(),
   answers: z
     .record(
       z.string(),
@@ -92,7 +105,24 @@ function json(status: number, body: unknown): JiraAnswer {
 }
 
 function errorAnswer(status: number, message: string): JiraAnswer {
-  return json(status, { errorMessages: [message], errors: {} });
+  const answer = json(status, { errorMessages: [message], errors: {} });
+  return status === 429
+    ? {
+        ...answer,
+        headers: { ...answer.headers, 'retry-after': FAKE_JIRA_RETRY_AFTER },
+      }
+    : answer;
+}
+
+function failed(fail: string): Promise<JiraAnswer> {
+  if (fail === FAKE_JIRA_UNREACHABLE) {
+    return Promise.reject(new TypeError('fetch failed'));
+  }
+  return Promise.resolve(
+    fail === FAKE_JIRA_RATE_LIMITED
+      ? errorAnswer(429, 'Rate limit exceeded.')
+      : errorAnswer(400, fail),
+  );
 }
 
 function never(signal: AbortSignal | undefined): Promise<JiraAnswer> {
@@ -147,7 +177,10 @@ function statusesOf(project: Project): unknown[] {
     statuses: statuses.map((status) => ({
       id: status.id,
       name: status.name,
-      statusCategory: { key: status.category },
+      statusCategory: {
+        key: status.category,
+        colorName: COLOR_NAMES[status.category],
+      },
     })),
   }));
 }
@@ -158,7 +191,9 @@ function projectAnswer(
   statuses: boolean,
 ): JiraAnswer {
   const key = decodeURIComponent(encoded).toUpperCase();
-  const project = data.projects.find((known) => known.key === key);
+  const project = data.projects.find(
+    (known) => known.key === key || known.formerKeys.includes(key),
+  );
   if (project === undefined) {
     return errorAnswer(404, `No project could be found with key '${key}'.`);
   }
@@ -167,9 +202,11 @@ function projectAnswer(
 
 function pathAnswer(
   data: FakeJira,
-  path: string,
-  query: Record<string, string>,
+  { path, query = {}, body }: JiraRequest,
+  now: Date,
 ): JiraAnswer {
+  const tickets = ticketsAnswer(data, { path, body }, now);
+  if (tickets !== undefined) return json(tickets.status, tickets.body);
   if (path === '/rest/api/3/myself') {
     return json(200, { accountId: data.myself.accountId });
   }
@@ -184,9 +221,16 @@ function pathAnswer(
   return errorAnswer(404, 'Not found');
 }
 
-export function fakeJira(input: FakeJiraData): JiraTransport {
+export function fakeJira(
+  input: FakeJiraData,
+  now: () => Date = () => new Date(),
+): JiraTransport {
   return (request: JiraRequest) => {
     const data = FakeJiraSchema.parse(input);
+    if (data.log !== undefined) {
+      const { method, path, body } = request;
+      appendFileSync(data.log, `${JSON.stringify({ method, path, body })}\n`);
+    }
     if (request.site !== data.site) {
       return Promise.reject(new TypeError('fetch failed'));
     }
@@ -198,6 +242,7 @@ export function fakeJira(input: FakeJiraData): JiraTransport {
         ),
       );
     }
+    if (data.fail !== undefined) return failed(data.fail);
     const forced = data.answers[request.path];
     if (forced === FAKE_JIRA_HANG) return never(request.signal);
     if (forced !== undefined) {
@@ -205,6 +250,6 @@ export function fakeJira(input: FakeJiraData): JiraTransport {
         errorAnswer(forced, `Forced status ${String(forced)}`),
       );
     }
-    return Promise.resolve(pathAnswer(data, request.path, request.query ?? {}));
+    return Promise.resolve(pathAnswer(data, request, now()));
   };
 }

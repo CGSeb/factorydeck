@@ -25,7 +25,7 @@ import {
 import { githubData, outcomeContext } from '../test/outcome.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { collect } from './collect.ts';
-import { NOT_A_LINEAR_CONNECTION } from './collect-linear.ts';
+import { FACTORY_NOT_JIRA } from '../trackers/project-tracker-types.ts';
 import { collectionStatus } from './query.ts';
 import { failureMessage } from './types.ts';
 
@@ -151,13 +151,13 @@ describe('a Linear read that fails', () => {
     expect(await failedRun(fakeLinear({ ...MOVED, ...change }))).toBe(reason);
   });
 
-  it('fails on a Jira connection before any Linear call, even when factory.yml says linear', async () => {
+  it('reads a Jira connection as Jira, with no Linear call, when factory.yml says linear', async () => {
     await collectedOnce();
     await ctx.db().update(trackerConnection).set({ kind: 'jira' });
     const { result, calls } = await collectWith(ctx, fakeLinear(MOVED), T2);
-    expect(result.failures.map(({ reason }) => reason)).toEqual([
-      NOT_A_LINEAR_CONNECTION,
-    ]);
+    expect(
+      result.failures.map(({ tracker, reason }) => [tracker, reason]),
+    ).toEqual([['jira', FACTORY_NOT_JIRA.message]]);
     expect(calls).toEqual([]);
     expect((await storedTickets(ctx)).map(({ title }) => title)).toEqual([
       'Ticket 1',
