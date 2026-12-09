@@ -18,6 +18,7 @@ import {
 import {
   ADD_CONNECTION,
   CANCEL,
+  KIND,
   REMOVE,
   REMOVING,
   TRACKERS_TITLE,
@@ -200,14 +201,14 @@ export const FocusStaysInAnotherDialog: Story = {
       await removeWithKeyboard(canvasElement),
     );
     await userEvent.click(canvas.getByRole('button', { name: ADD_CONNECTION }));
-    const name = await canvas.findByRole('textbox', { name: 'Name' });
-    await waitFor(() => expect(name).toHaveFocus());
+    const kind = await canvas.findByRole('combobox', { name: KIND });
+    await waitFor(() => expect(kind).toHaveFocus());
     inDialog.answer({ status: 'removed' });
     await waitFor(() =>
       expect(rowNames(canvasElement)).toEqual(['Support desk']),
     );
     await nextTask();
-    await expect(name).toHaveFocus();
+    await expect(kind).toHaveFocus();
   },
 };
 

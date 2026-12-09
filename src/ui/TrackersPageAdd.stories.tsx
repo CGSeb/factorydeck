@@ -14,6 +14,7 @@ import {
   ADD_CONNECTION,
   CANCEL,
   CHECKING_WITH_LINEAR,
+  EMPTY_TRACKER,
   SAVE,
 } from './trackers-view.ts';
 import { TrackersPage } from './TrackersPage.tsx';
@@ -72,6 +73,7 @@ export const AddChecking: Story = {
     );
     await expect(args.addTracker).toHaveBeenCalledTimes(1);
     await expect(args.addTracker).toHaveBeenCalledWith({
+      ...EMPTY_TRACKER,
       name: 'Mobile',
       team: 'ENG',
       token: 'lin_api_example',

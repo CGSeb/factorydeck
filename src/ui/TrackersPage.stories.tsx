@@ -88,7 +88,7 @@ export const TwoConnections: Story = {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Name', 'Kind', 'Workspace', 'Default team', 'Key']);
+    ).toEqual(['Name', 'Kind', 'Site', 'Default team or project', 'Key']);
     await expect(rowTexts(canvasElement)).toEqual([
       ['acme', 'Linear', 'acme', 'ENG', 'Key set on 3 Feb 2026 by Ada'],
       [

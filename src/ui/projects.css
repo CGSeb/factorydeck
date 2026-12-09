@@ -209,8 +209,14 @@
   color: var(--fd-warning);
 }
 
-.fd-tracker-kind {
+.fd-dialog-text.fd-tracker-site {
   margin-top: var(--fd-space-3);
+}
+
+.fd-projects-table .fd-tracker-key {
+  min-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fd-tracker-section {

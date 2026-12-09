@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { AddTrackerDialog } from './AddTrackerDialog.tsx';
+import { optionTexts } from './components/select-test.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import type { TrackerField } from './trackers-api.ts';
 import {
@@ -12,6 +13,8 @@ import {
   ADD_CONNECTION,
   CANCEL,
   CHECKING_WITH_LINEAR,
+  EMPTY_TRACKER,
+  KIND,
   LINEAR_KEY_HINT,
   SAVE,
 } from './trackers-view.ts';
@@ -31,7 +34,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const LABELS: Record<TrackerField, string> = {
+const LABELS: Partial<Record<TrackerField, string>> = {
   name: 'Name',
   team: 'Default team',
   token: 'API key',
@@ -59,7 +62,7 @@ async function expectUnder(
   field: TrackerField,
   message: string,
 ): Promise<void> {
-  const input = within(canvasElement).getByLabelText(LABELS[field]);
+  const input = within(canvasElement).getByLabelText(LABELS[field] ?? field);
   await waitFor(() => expect(input).toHaveAccessibleDescription(message));
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(input).toHaveFocus();
@@ -97,7 +100,13 @@ export const AddForm: Story = {
     const canvas = within(canvasElement);
     const dialog = canvas.getByRole('dialog', { name: ADD_CONNECTION });
     await expect(dialog).toHaveAccessibleDescription(LINEAR_KEY_HINT);
-    await waitFor(() => expect(canvas.getByLabelText('Name')).toHaveFocus());
+    const kind = canvas.getByRole('combobox', { name: KIND });
+    await waitFor(() => expect(kind).toHaveFocus());
+    await expect(kind).toHaveTextContent('Linear');
+    await expect(await optionTexts(kind)).toEqual(['Linear', 'Jira']);
+    await expect(
+      [...dialog.querySelectorAll('label')].map((label) => label.textContent),
+    ).toEqual(['Kind', 'Name', 'Default team', 'API key']);
     const key = canvas.getByLabelText('API key');
     await expect(key).toHaveAttribute('type', 'password');
     await expect(key).toHaveAttribute('autocomplete', 'new-password');
@@ -112,6 +121,7 @@ export const AddForm: Story = {
       expect(args.onAdded).toHaveBeenCalledWith(addedConnection),
     );
     await expect(args.addTracker).toHaveBeenCalledWith({
+      ...EMPTY_TRACKER,
       name: 'Mobile',
       team: 'ENG',
       token: '   lin_api_example',

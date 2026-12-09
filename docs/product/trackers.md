@@ -1,6 +1,6 @@
 # Issue tracker connections
 
-A manager declares once, for the whole instance, a connection to an issue tracker, Linear or Jira Cloud: a name, the default team (a Jira project for Jira) and an API key that FactoryDeck checks and keeps encrypted; a Jira connection also holds its site and the Atlassian account's email. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees, adds, edits and removes connections on [the Issue trackers page](#the-issue-trackers-page); a project picks its tracker in the [Issue tracker section](projects.md#choosing-or-editing-a-linear-tracker) of its settings page, through the [admin routes](#a-projects-issue-tracker). The admin routes accept Linear and [Jira connections](#jira-connections); the page adds and edits Linear connections only.
+A manager declares once, for the whole instance, a connection to an issue tracker, Linear or Jira Cloud: a name, the default team (a Jira project for Jira) and an API key that FactoryDeck checks and keeps encrypted; a Jira connection also holds its site and the Atlassian account's email. A project picks a connection as [its issue tracker](#a-projects-issue-tracker) instead of giving its own key. A manager sees, adds, edits and removes connections on [the Issue trackers page](#the-issue-trackers-page); a project picks its tracker in the [Issue tracker section](projects.md#choosing-or-editing-a-linear-tracker) of its settings page, through the [admin routes](#a-projects-issue-tracker). The page and the admin routes take Linear and [Jira connections](#jira-connections).
 
 ## The Issue trackers page
 
@@ -9,8 +9,8 @@ A manager declares once, for the whole instance, a connection to an issue tracke
 The page reads [`GET /api/admin/trackers`](#admin-routes) and reads it again every `refreshSeconds`. Until the first answer, the header's summary is held in place and the content reads `Loading…`. Then:
 
 - The header summary reads `2 connections`, `1 connection` or `No connection`.
-- The connections are a table with the columns `Name`, `Kind`, `Workspace`, `Default team` and `Key`, one row per connection, every connection with no paging, in the answer's order (by name, without letter case). `Kind` reads `Linear` or `Jira`. `Workspace` is the connection's site as plain text (`acme`), not a link. `Default team` is the team key (`ENG`). `Key` reads `Key set on 3 Feb 2026 by Ada`, with the date and time in the date's tooltip, or `Key set on 3 Feb 2026 by a removed account` once that account is deleted. The key itself is never shown, not even in part.
-- With no connection, the table is replaced by `No issue tracker yet. Add a connection to collect tickets from Linear.`
+- The connections are a table with the columns `Name`, `Kind`, `Site`, `Default team or project` and `Key`, one row per connection, every connection with no paging, in the answer's order (by name, without letter case). `Kind` reads `Linear` or `Jira`. `Site` is the connection's site as plain text, not a link: the Linear workspace (`acme`), or the Jira site without `https://` (`acme.atlassian.net`). `Default team or project` is the Linear team key (`ENG`) or the Jira project key (`ABC`). `Key` reads `Key set on 3 Feb 2026 by Ada` for Linear and `API token of ada@example.com set on 3 Feb 2026 by Ada` for Jira (`API token set on 3 Feb 2026 by Ada` for a Jira connection without an email), with the date and time in the date's tooltip, and `by a removed account` once that account is deleted. The Jira email wraps inside its cell, never cut; on a narrow screen the table scrolls sideways. The key and the token are never shown, not even in part.
+- With no connection, the table is replaced by `No issue tracker yet. Add a connection to collect tickets from Linear or Jira.`
 - `Database unreachable. Try again in a moment.` replaces the list while the database does not answer (`503`).
 - A developer who opens `/trackers` reads `Only managers can manage issue trackers.` in place of the list, without the `Add a connection` button.
 - A `401`, a network error or any other answer keeps the last data on screen, or `Loading…` before the first answer.
@@ -19,30 +19,36 @@ The `Add a connection` button sits on the right of the header once the list has 
 
 ### Adding a connection
 
-`Add a connection` opens a dialog for a Linear connection (the kind is fixed), with the line `Linear: create a personal API key in Settings › Security & access.` and three fields: `Name`, `Default team` (a team key, such as `ENG`) and `API key` (a password field). The focus starts on `Name`. `Save` is enabled once the three fields are filled, spaces aside; the dialog checks nothing else, the server's [refusals](#admin-routes) do.
+`Add a connection` opens a dialog whose first field is `Kind`, a list with `Linear` and `Jira`, `Linear` chosen when it opens; the focus starts on `Kind`.
 
-`Save` sends `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }`. While Linear checks the key, `Save` reads `Checking with Linear…` and is disabled, the fields are read-only, and a second click sends nothing; the rows keep their place, even when a refresh lands meanwhile, until the answer lands. On `201` the dialog closes, the API key is dropped, and the new row shows at once at its place in the name order, before the next refresh.
+- With `Linear`, the dialog reads `Linear: create a personal API key in Settings › Security & access.` and has three more fields: `Name`, `Default team` (a team key, such as `ENG`) and `API key` (a password field).
+- With `Jira`, it reads `Jira: create an API token at id.atlassian.com › Security › API tokens, signed in with this email.` and has five more fields: `Name`, `Site` (such as `acme.atlassian.net`), `Email` (the Atlassian account's), `Default project` (a Jira project key, such as `ABC`) and `API token` (a password field).
+
+Choosing another kind keeps `Name`, empties every other field and clears every message shown; the focus stays on `Kind`. `Save` is enabled once the kind's fields are all filled, spaces aside; the dialog checks nothing else, and keeps what is typed as it is: the server's [refusals](#admin-routes) check the site, the email and the keys, and the server normalises them.
+
+`Save` sends `POST /api/admin/trackers` with `{ "kind": "linear", "name", "team", "token" }`, or `{ "kind": "jira", "name", "site", "email", "team", "token" }` with the project key as `team`. While the tracker checks it, `Save` reads `Checking with Linear…` or `Checking with Jira…` and is disabled, `Kind` is disabled, the fields are read-only, and a second click sends nothing; the rows keep their place, even when a refresh lands meanwhile, until the answer lands. On `201` the dialog closes, the API key is dropped, and the new row shows at once at its place in the name order, before the next refresh.
 
 A refusal keeps the dialog open with the fields as typed, and shows the answer's message:
 
 - under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`;
-- under `Default team` for `NO_TEAM` and an `INVALID_FIELD` on `team`;
-- under `API key` for `BAD_TOKEN` and an `INVALID_FIELD` on `token`;
-- above the buttons for any other one (`RATE_LIMITED`, `TRACKER_UNREACHABLE`, `NO_SECRET_KEY`, `OTHER_WORKSPACE`…). A network error, a `401` or an answer without a message shows `Could not reach the server`, and the database's `503` `Database unreachable. Try again in a moment.`
+- under `Site` and `Email` (Jira) for an `INVALID_FIELD` on `site` and on `email`;
+- under `Default team` (`Default project` for Jira) for `NO_TEAM` and an `INVALID_FIELD` on `team`;
+- under `API key` (`API token` for Jira) for `BAD_TOKEN` and an `INVALID_FIELD` on `token`;
+- above the buttons for any other one (`RATE_LIMITED`, `TRACKER_UNREACHABLE`, `NO_SECRET_KEY`, `OTHER_WORKSPACE`, an `INVALID_FIELD` on `kind`…). A network error, a `401` or an answer without a message shows `Could not reach the server`, and the database's `503` `Database unreachable. Try again in a moment.`
 
-A message under a field moves the focus to that field. `Cancel`, `Escape` or a click outside the dialog close it without asking, dropping what was typed, the API key included. A refresh of the list while the dialog is open changes none of its fields.
+A message under a field moves the focus to that field. `Cancel`, `Escape` or a click outside the dialog close it without asking, dropping what was typed, the API key included. The key or token field is emptied after every save and on every change of kind. A refresh of the list while the dialog is open changes none of its fields.
 
 Each row ends with two buttons, `Edit` and `Remove`, whose accessible names carry the connection's name (`Edit acme`, `Remove acme`). Both work without `FACTORYDECK_SECRET_KEY`.
 
 ### Editing a connection
 
-`Edit` opens the same dialog, titled `Edit <name>`, with `Name` and `Default team` filled from the row and `API key` empty, with the hint `Leave empty to keep the current key`. The focus starts on `Name`. A field counts as changed when the value the server would store differs from the row's: the name trimmed, the team trimmed and upper-cased, the key once it holds more than spaces. A name that only gains spaces around it, or `eng` for `ENG`, is no change. With nothing changed, `Save` is disabled.
+`Edit` opens the same dialog, titled `Edit <name>`, without `Kind`: the kind of a connection never changes. For Linear, `Name` and `Default team` are filled from the row and `API key` is empty, with the hint `Leave empty to keep the current key`. For Jira, the dialog reads the Jira line, then `Site: acme.atlassian.net` as plain text (the site cannot be edited: add another connection for another site); `Name`, `Email` and `Default project` are filled from the row and `API token` is empty, with the hint `Leave empty to keep the current token`. The focus starts on `Name`. A field counts as changed when the value the server would store differs from the row's: the name trimmed, the email trimmed and lower-cased, the team or project key trimmed and upper-cased, the key or token once it holds more than spaces. A name that only gains spaces around it, `eng` for `ENG` or `Ada@Example.com` for `ada@example.com`, is no change. With nothing changed, `Save` is disabled.
 
-`Save` sends `PATCH /api/admin/trackers/<id>` with only the changed fields (`name`, `team`, `token`), as typed; the server trims and upper-cases them. While it runs the fields are read-only, a second click sends nothing, and `Save` reads `Checking with Linear…` when the team or the key is sent, `Saving…` when only the name is (a rename alone does not call Linear). The rows keep their place until the answer lands. On `200` the dialog closes, the API key is dropped, and the row shows the answer at once, at its place in the name order, before the next refresh.
+`Save` sends `PATCH /api/admin/trackers/<id>` with only the changed fields (`name`, `team`, `token`, and `email` for Jira; never `site`), as typed; the server normalises them. While it runs the fields are read-only, a second click sends nothing, and `Save` reads `Checking with Linear…` (`Checking with Jira…`) when the team, the email or the key is sent, `Saving…` when only the name is (a rename alone does not call the tracker). The rows keep their place until the answer lands. On `200` the dialog closes, the API key is dropped, and the row shows the answer at once, at its place in the name order, before the next refresh.
 
-A refusal keeps the dialog open with the fields as typed, and shows the answer's message as for adding: under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`, under `Default team` for `NO_TEAM` and an `INVALID_FIELD` on `team`, under `API key` for `BAD_TOKEN`, `KEY_UNREADABLE` and an `INVALID_FIELD` on `token`, the field taking the focus; above the buttons for any other one, among them `DEFAULT_TEAM_IN_USE` (`Projects use the connection's default team: <names>.`), `OTHER_WORKSPACE`, `RATE_LIMITED`, `TRACKER_UNREACHABLE` and `NO_SECRET_KEY`, `Could not reach the server` (a network error, a `401`) and `Database unreachable. Try again in a moment.` (the database's `503`).
+A refusal keeps the dialog open with the fields as typed, and shows the answer's message as for adding: under `Name` for `NAME_TAKEN` and an `INVALID_FIELD` on `name`, under `Email` for an `INVALID_FIELD` on `email`, under `Default team` (`Default project`) for `NO_TEAM` and an `INVALID_FIELD` on `team`, under `API key` (`API token`) for `BAD_TOKEN`, `KEY_UNREADABLE` and an `INVALID_FIELD` on `token`, the field taking the focus; above the buttons for any other one, among them `DEFAULT_TEAM_IN_USE` (`Projects use the connection's default team: <names>.`, or `default Jira project` for Jira), `OTHER_WORKSPACE`, `RATE_LIMITED`, `TRACKER_UNREACHABLE` and `NO_SECRET_KEY`, `Could not reach the server` (a network error, a `401`) and `Database unreachable. Try again in a moment.` (the database's `503`).
 
-Without `FACTORYDECK_SECRET_KEY`, `Edit` stays enabled; `API key` is disabled, with `Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.` in place of its hint and as its description. A rename alone saves; a change of team answers `NO_SECRET_KEY`, shown above the buttons.
+Without `FACTORYDECK_SECRET_KEY`, `Edit` stays enabled; `API key` (`API token`) is disabled, with `Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.` in place of its hint and as its description. A rename alone saves; a change of team, project or email answers `NO_SECRET_KEY`, shown above the buttons.
 
 ### Removing a connection
 
@@ -56,7 +62,7 @@ When the save or the removal answers `404` (another manager removed the connecti
 
 ### Leaving with unsaved changes
 
-Leaving `/trackers` while the add dialog has any field filled, or the edit dialog has a changed field (as above), asks `Leave without saving the connection?` with `The connection you are editing is not saved.`, `Stay` and `Leave`, as on a [project's settings page](projects.md#project-settings): for an in-app link or the browser's back button, and through the browser's own prompt for a reload or a closed tab. `Stay` and `Escape` keep the dialog as it was. `Cancel` and `Escape` in the dialog itself close it without asking.
+Leaving `/trackers` while the add dialog has any field filled (`Kind` aside), or the edit dialog has a changed field (as above), asks `Leave without saving the connection?` with `The connection you are editing is not saved.`, `Stay` and `Leave`, as on a [project's settings page](projects.md#project-settings): for an in-app link or the browser's back button, and through the browser's own prompt for a reload or a closed tab. `Stay` and `Escape` keep the dialog as it was. `Cancel` and `Escape` in the dialog itself close it without asking.
 
 ## What a connection holds
 

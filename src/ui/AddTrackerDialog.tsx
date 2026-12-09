@@ -3,9 +3,10 @@ import { TrackerDialog } from './TrackerDialog.tsx';
 import type { AddTracker, TrackerConnection } from './trackers-api.ts';
 import {
   ADD_CONNECTION,
-  CHECKING_WITH_LINEAR,
+  EMPTY_TRACKER,
   anyTyped,
   canSave,
+  checkingWith,
 } from './trackers-view.ts';
 
 export interface AddTrackerDialogProps {
@@ -15,8 +16,6 @@ export interface AddTrackerDialogProps {
   onChanged?: ((changed: boolean) => void) | undefined;
   paused?: boolean | undefined;
 }
-
-const EMPTY = { name: '', team: '', token: '' };
 
 export function AddTrackerDialog({
   addTracker,
@@ -28,10 +27,11 @@ export function AddTrackerDialog({
   return (
     <TrackerDialog
       title={ADD_CONNECTION}
-      initial={EMPTY}
+      initial={EMPTY_TRACKER}
+      chooseKind
       ready={canSave}
       changed={anyTyped}
-      sendingLabel={() => CHECKING_WITH_LINEAR}
+      sendingLabel={({ kind }) => checkingWith(kind)}
       send={async (values) => {
         const outcome = await addTracker(values);
         return outcome.status === 'added'
