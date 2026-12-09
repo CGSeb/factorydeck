@@ -257,6 +257,53 @@ export function missingWarning(
     : undefined;
 }
 
+export const UNCLOSED_NAMED = 5;
+export const A_DONE_STATUS = 'a done status';
+
+export interface UnclosedWarning {
+  target: string;
+  keys: { key: string; href: string }[];
+  more: number;
+  plural: boolean;
+}
+
+export function browseUrl(site: string, key: string): string {
+  return `${site.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}`;
+}
+
+export function unclosedWarning(
+  tracker: ProjectTracker,
+): UnclosedWarning | undefined {
+  const { connection, unclosed, factory } = tracker;
+  if (connection?.kind !== 'jira' || unclosed.length === 0) return undefined;
+  const named = unclosed.slice(0, UNCLOSED_NAMED);
+  return {
+    target: factory?.done ?? A_DONE_STATUS,
+    keys: named.map((key) => ({ key, href: browseUrl(connection.site, key) })),
+    more: unclosed.length - named.length,
+    plural: unclosed.length > 1,
+  };
+}
+
+export function unclosedLead({ target }: UnclosedWarning): string {
+  return `No Jira transition leads to ${target} for `;
+}
+
+export function unclosedMore({ more }: UnclosedWarning): string {
+  return more > 0 ? ` and ${String(more)} more` : '';
+}
+
+export function unclosedTail({ plural }: UnclosedWarning): string {
+  const stays = plural
+    ? 'these merged tickets stay open. Add the transition to their workflow'
+    : 'this merged ticket stays open. Add the transition to its workflow';
+  return `: ${stays}; FactoryDeck tries again after each collection.`;
+}
+
+export function unclosedText(warning: UnclosedWarning): string {
+  return `${unclosedLead(warning)}${warning.keys.map(({ key }) => key).join(', ')}${unclosedMore(warning)}${unclosedTail(warning)}`;
+}
+
 export function optionsKey(id: number, tracker: ProjectTracker): string {
   const { connection, factory, effectiveTeam } = tracker;
   if (connection === null || factory === null || effectiveTeam === null) {

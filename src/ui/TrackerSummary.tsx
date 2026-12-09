@@ -17,6 +17,10 @@ import {
   optionsFailed,
   teamLine,
   trackerKind,
+  unclosedLead,
+  unclosedMore,
+  unclosedTail,
+  unclosedWarning,
 } from './project-tracker-view.ts';
 import type { TrackerKind } from '../trackers/connection-types.ts';
 import { formatAddedDate } from './projects-view.ts';
@@ -116,5 +120,29 @@ export function FactoryBlock({
       )}
       {missing !== undefined && <p className="fd-tracker-warning">{missing}</p>}
     </>
+  );
+}
+
+export function UnclosedLine({
+  tracker,
+}: {
+  tracker: ProjectTracker;
+}): ReactElement | undefined {
+  const warning = unclosedWarning(tracker);
+  if (warning === undefined) return undefined;
+  return (
+    <p className="fd-tracker-warning fd-tracker-unclosed">
+      {unclosedLead(warning)}
+      {warning.keys.map(({ key, href }, index) => (
+        <Fragment key={key}>
+          {index > 0 && ', '}
+          <a href={href} target="_blank" rel="noreferrer">
+            {key}
+          </a>
+        </Fragment>
+      ))}
+      {unclosedMore(warning)}
+      {unclosedTail(warning)}
+    </p>
   );
 }

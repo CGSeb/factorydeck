@@ -8,6 +8,7 @@ import {
 } from './project-tracker-api.ts';
 import {
   gitHostTracker,
+  jiraTracker,
   linearTracker,
   teamStates,
 } from './project-tracker-fixtures.ts';
@@ -77,6 +78,18 @@ describe('projectTrackerLoader', () => {
     await expect(
       projectTrackerLoader(answering(200, { status: 'ok' }))(7),
     ).resolves.toEqual({ status: 'failed', message: SERVER_UNREACHABLE });
+  });
+
+  it('reads the unclosed keys, and refuses an answer whose list is not one of keys', async () => {
+    const tracker = jiraTracker({ unclosed: ['ABC-12', 'ABC-15'] });
+    await expect(
+      projectTrackerLoader(answering(200, tracker))(7),
+    ).resolves.toEqual({ status: 'ok', tracker });
+    for (const unclosed of [undefined, null, 'ABC-12', [12]]) {
+      await expect(
+        projectTrackerLoader(answering(200, { ...tracker, unclosed }))(7),
+      ).resolves.toEqual({ status: 'failed', message: SERVER_UNREACHABLE });
+    }
   });
 });
 
