@@ -118,6 +118,7 @@ function KindField({
         disabled={form.sending}
         onChange={form.changeKind}
       />
+      <p className="fd-setup-error" />
     </div>
   );
 }

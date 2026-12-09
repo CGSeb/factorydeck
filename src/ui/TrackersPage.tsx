@@ -59,7 +59,7 @@ function KeyCell({
 }): ReactElement {
   const at = connection.tokenSetAt;
   return (
-    <td className={connection.kind === 'jira' ? 'fd-tracker-key' : undefined}>
+    <td className="fd-tracker-key">
       {keyOwnerText(connection)} set on{' '}
       <time dateTime={at} title={formatDateTime(at)}>
         {formatAddedDate(at)}
