@@ -220,12 +220,39 @@ export function demoJira(now: Date): FakeJiraData {
   };
 }
 
-export function demoJiraGitHub(): FakeGitHostData {
+export const DEMO_JIRA_REQUEST_BRANCH = 'feat/abc-12-export';
+
+export function demoJiraGitHub(now: Date): FakeGitHostData {
+  const at = (hours: number) =>
+    new Date(now.getTime() - hours * 3_600_000).toISOString();
   return {
     host: 'github',
     repository: `example-org/${EXAMPLE_JIRA}`,
     issues: [],
-    requests: [],
+    requests: [
+      {
+        number: 1,
+        title: 'Search filters',
+        state: 'OPEN',
+        isDraft: false,
+        headRefName: DEMO_JIRA_REQUEST_BRANCH,
+        url: `https://github.com/example-org/${EXAMPLE_JIRA}/pull/1`,
+        createdAt: at(20),
+        mergedAt: null,
+        closedAt: null,
+        updatedAt: at(2),
+        body: '',
+        closingIssuesReferences: [],
+        statusCheckRollup: [
+          {
+            __typename: 'CheckRun',
+            status: 'COMPLETED',
+            conclusion: 'SUCCESS',
+          },
+        ],
+        comments: [],
+      },
+    ],
     factory: DEMO_JIRA_FACTORY,
   };
 }

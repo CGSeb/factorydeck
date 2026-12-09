@@ -211,7 +211,7 @@ async function installDemoGitHosts(projects: string, now: Date) {
   );
   await installFakeGitHost(
     demoProjectRoot(projects, EXAMPLE_JIRA),
-    demoJiraGitHub(),
+    demoJiraGitHub(now),
   );
   await appendFile(
     factoryFile(demoProjectRoot(projects, EXAMPLE_APP)),

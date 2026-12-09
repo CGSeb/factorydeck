@@ -81,10 +81,7 @@ function codeReaderFor(
   linear: LinearProject | undefined,
 ): CodeReader {
   const repository = repositoryPathOf(remote);
-  const team =
-    linear === undefined || isJiraProject(linear)
-      ? null
-      : effectiveTeamOf(linear);
+  const team = linear === undefined ? null : effectiveTeamOf(linear);
   return gitHost === 'github'
     ? githubCodeReader(runCli, repository, undefined, team)
     : gitlabCodeReader(runCli, repository, undefined, team);

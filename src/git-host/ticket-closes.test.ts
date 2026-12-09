@@ -66,6 +66,47 @@ describe('the ticket keys of a body', () => {
   });
 });
 
+describe('the ticket keys of a Jira project key', () => {
+  it.each([
+    ['ABC', 'feat/ABC-123-export', '', ['ABC-123']],
+    ['ABC', 'alice/abc-123-export', '', ['ABC-123']],
+    ['ABC', 'abc-123', '', ['ABC-123']],
+    ['ABC', 'fix/ABC-7', '', ['ABC-7']],
+    ['ABC', 'feat/ABC-1-ABC-2', '', ['ABC-1', 'ABC-2']],
+    ['ABC', 'feat/ABC-1234x', '', []],
+    ['ABC', 'feat/xABC-12', '', []],
+    ['ABC', 'feat/abc-0123-x', '', []],
+    ['ABC', 'fix/ABC-0', '', []],
+    ['ABC', 'feat/ABC-1234567890', '', []],
+    ['ABC', 'feat/OPS-3', '', []],
+    ['AB2', 'feat/ab2-5', '', ['AB2-5']],
+    ['AB2', 'main', 'Closes AB2-5', ['AB2-5']],
+    ['AB', 'feat/ABC-12', 'Closes ABC-12', []],
+    ['ABC', 'feat/AB-12', 'Closes AB-12', []],
+    ['ABC', 'main', 'Closes ABC-123', ['ABC-123']],
+    ['ABC', 'main', 'fixes: ABC-9', ['ABC-9']],
+    ['ABC', 'main', 'RESOLVED ABC-4', ['ABC-4']],
+    ['ABC', 'main', 'Closes ABC-1, closes ABC-2', ['ABC-1', 'ABC-2']],
+    ['ABC', 'main', 'Closes ABC-1, ABC-2', ['ABC-1']],
+    ['ABC', 'main', 'Closes OPS-3', []],
+    ['ABC', 'main', 'Closes https://acme.atlassian.net/browse/ABC-12', []],
+    ['ABC', 'main', 'Closes [ABC-12](https://acme.atlassian.net)', []],
+    ['ABC', 'feat/ABC-3', 'Closes ABC-1\nFixes ABC-3', ['ABC-3', 'ABC-1']],
+  ])('with the key %j, reads %j and %j as %j', (key, name, text, keys) => {
+    expect(ticketCloses(key, name, text)).toEqual(keys);
+  });
+
+  it('keeps at most 50 keys', () => {
+    const lines = Array.from(
+      { length: 60 },
+      (_, index) => `Closes ABC-${String(index + 1)}`,
+    ).join('\n');
+    const keys = ticketCloses('ABC', 'feat/ABC-100', lines);
+    expect(keys).toHaveLength(MAX_TICKET_CLOSES);
+    expect(keys[0]).toBe('ABC-100');
+  });
+});
+
 describe('the closes list of a ticket project', () => {
   it('puts the branch keys first, keeps each key once and reads only the team', () => {
     expect(

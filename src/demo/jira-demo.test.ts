@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import { listFeatures } from '../features/query.ts';
 import { collect } from '../git-host/collect.ts';
+import { issueDetail } from '../git-host/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { sessionsFolder } from '../test/session-logs.ts';
@@ -102,5 +103,12 @@ describe('the demo project on a Jira connection', () => {
       unreleased.rows.find(({ reference }) => reference === 'ABC-12')
         ?.milestone,
     ).toMatchObject({ title: DEMO_JIRA_UNRELEASED, state: 'open' });
+  });
+
+  it('ties a pull request to the ticket its branch names', async () => {
+    const detail = await issueDetail(db, EXAMPLE_JIRA, 'ABC-12');
+    expect(detail?.requests).toMatchObject([
+      { number: 1, title: 'Search filters', state: 'open' },
+    ]);
   });
 });
