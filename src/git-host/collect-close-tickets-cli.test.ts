@@ -61,6 +61,8 @@ function pnpmCollect(): Promise<{ code: number | null; stderr: string }> {
       [
         '--import',
         pathToFileURL(join(ROOT, 'src', 'demo', 'fake-linear-preload.ts')).href,
+        '--import',
+        pathToFileURL(join(ROOT, 'src', 'demo', 'fake-jira-preload.ts')).href,
         join(ROOT, 'src', 'git-host', 'cli.ts'),
       ],
       {
