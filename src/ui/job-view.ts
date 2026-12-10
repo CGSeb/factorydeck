@@ -15,6 +15,7 @@ import {
   type HeldText,
   JOBS_PATH,
   heldText,
+  resumeText,
 } from './jobs-view.ts';
 
 export const JOB_NOT_FOUND = 'Job not found.';
@@ -85,6 +86,13 @@ export function heldLine(job: Job): HeldText | undefined {
   const held = heldText(job);
   if (held === undefined) return undefined;
   return { shown: `${held.shown}.`, spoken: `${held.spoken}.` };
+}
+
+export function pausedLine(job: Job): string | undefined {
+  const resume = resumeText(job);
+  return resume === undefined
+    ? undefined
+    : `Paused on a usage limit. ${resume}.`;
 }
 
 export function waitingLine(job: Job): string | undefined {

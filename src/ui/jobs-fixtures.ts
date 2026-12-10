@@ -129,6 +129,25 @@ export const cancellingJob = job(5, {
   lastAction: 'git rebase origin/main',
 });
 
+export const PAUSED_UNTIL = '2026-03-12T11:10:00Z';
+
+export const pausedJob = job(21, {
+  issue: { number: 61, reference: '61', title: 'Chart the queue length' },
+  state: 'running',
+  queuedAt: '2026-03-12T09:20:00Z',
+  startedAt: '2026-03-12T09:21:00Z',
+  runner: 'build-box',
+  lastAction: 'pnpm check',
+  pausedUntil: PAUSED_UNTIL,
+});
+
+export const pausedCancellingJob = job(22, {
+  ...pausedJob,
+  id: 22,
+  issue: { number: 62, reference: '62', title: 'Sort runners by name' },
+  cancelRequested: true,
+});
+
 export const finishedJob = job(6, {
   issue: { number: 46, reference: '46', title: 'Show the runner version' },
   state: 'succeeded',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { jobsLoader, jobsUrl, stateOf } from './jobs-api.ts';
-import { countsOf, queuedJob, someJobs } from './jobs-fixtures.ts';
+import { countsOf, pausedJob, queuedJob, someJobs } from './jobs-fixtures.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import { sectionLinks } from './section-links.ts';
 import { projectTarget } from './project-param.ts';
@@ -42,6 +42,18 @@ describe('jobsLoader', () => {
     expect(paths).toEqual(['/api/jobs?project=example-app&state=ended']);
   });
 
+  it('reads the resume time of a paused job', async () => {
+    const body = countsOf([pausedJob]);
+    const { fetchImpl } = answering(200, body);
+    const view = await jobsLoader(fetchImpl)({
+      project: undefined,
+      state: undefined,
+    });
+    expect(view?.status === 'ok' ? view.jobs[0]?.pausedUntil : null).toBe(
+      pausedJob.pausedUntil,
+    );
+  });
+
   it('sends neither for every project and every state', async () => {
     const { fetchImpl, paths } = answering(200, countsOf([]));
     await jobsLoader(fetchImpl)({ project: undefined, state: undefined });
@@ -65,6 +77,13 @@ describe('jobsLoader', () => {
       answering(200, {
         ...countsOf([]),
         jobs: [{ ...queuedJob, state: 'paused' }],
+      }).fetchImpl,
+    ],
+    [
+      'a malformed resume time',
+      answering(200, {
+        ...countsOf([]),
+        jobs: [{ ...pausedJob, pausedUntil: 1 }],
       }).fetchImpl,
     ],
     [

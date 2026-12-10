@@ -116,14 +116,32 @@ export interface Badge {
   tone: Tone;
 }
 
-export function stateBadge(job: Pick<Job, 'state' | 'cancelRequested'>): Badge {
+export const PAUSED = 'Paused';
+
+export type PauseFields = Pick<
+  Job,
+  'state' | 'cancelRequested' | 'pausedUntil'
+>;
+
+export function pausedUntilOf(job: PauseFields): string | undefined {
+  if (job.state !== 'running' || job.cancelRequested) return undefined;
+  return job.pausedUntil ?? undefined;
+}
+
+export function resumeText(job: PauseFields): string | undefined {
+  const until = pausedUntilOf(job);
+  return until === undefined ? undefined : `Resumes ${formatDateTime(until)}`;
+}
+
+export function stateBadge(job: PauseFields): Badge {
   switch (job.state) {
     case 'queued':
       return { label: 'Queued', tone: 'warning' };
     case 'running':
-      return job.cancelRequested
-        ? { label: 'Cancelling…', tone: 'danger' }
-        : { label: 'Running', tone: 'info' };
+      if (job.cancelRequested) return { label: 'Cancelling…', tone: 'danger' };
+      return pausedUntilOf(job) === undefined
+        ? { label: 'Running', tone: 'info' }
+        : { label: PAUSED, tone: 'warning' };
     case 'succeeded':
       return { label: 'Finished', tone: 'success' };
     case 'failed':

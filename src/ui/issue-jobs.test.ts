@@ -84,6 +84,26 @@ describe('summaryJobs', () => {
     });
   });
 
+  it('reads a paused running job as Paused, and Cancelling… once cancelled', () => {
+    const pausedUntil = '2026-11-20T16:10:00.000Z';
+    const jobs = [
+      line({ id: 4, state: 'running', endedAt: null, pausedUntil }),
+      line({
+        id: 3,
+        state: 'running',
+        endedAt: null,
+        pausedUntil,
+        cancelRequested: true,
+      }),
+    ];
+    expect(
+      summaryJobs({ issue: FOUND, jobs }, NOW)?.map((job) => job.badge),
+    ).toEqual([
+      { label: 'Paused', tone: 'warning' },
+      { label: 'Cancelling…', tone: 'danger' },
+    ]);
+  });
+
   it('keeps the order the server gives and every state label', () => {
     const states = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
     const jobs = states.map((state, index) =>

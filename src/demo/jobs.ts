@@ -2,6 +2,7 @@ import { referenceOf } from '../issues/reference.ts';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
+import { addPausedJob } from './paused-job.ts';
 import { DEMO_SESSIONS, EXAMPLE_APP } from './sessions.ts';
 
 const MINUTE = 60_000;
@@ -242,6 +243,7 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
   if (found === undefined) return;
   await addIssuePageJobs(db, found.id, now);
   await addQueuedJob(db, found.id, now);
+  await addPausedJob(db, found.id, now);
   let number = 100;
   for (const [index, run] of demoRuns().entries()) {
     const runner = runnerOf(index);

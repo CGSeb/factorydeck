@@ -28,6 +28,12 @@ export const CANCELLING_JOB: IssueJob = {
   pausedUntil: null,
 };
 
+export const PAUSED_JOB: IssueJob = {
+  ...RUNNING_JOB,
+  id: 37,
+  pausedUntil: '2026-01-07T10:30:00.000Z',
+};
+
 export const FIXING_JOB: IssueJob = { ...RUNNING_JOB, id: 34, kind: 'fix' };
 
 export const ANSWERING_JOB: IssueJob = {
@@ -66,6 +72,10 @@ export const waitingRow = boardRow(64, 'Group by day', 'ready', {
 });
 export const buildingRow = boardRow(65, 'Pick a runner', 'working', {
   job: RUNNING_JOB,
+});
+
+export const pausedRow = boardRow(68, 'Retry the runner', 'working', {
+  job: PAUSED_JOB,
 });
 
 export const fixingBugRow = asBug(

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { gitHostProject } from '../db/schema.ts';
+import { asc, eq } from 'drizzle-orm';
+import { gitHostProject, job, jobEvent, jobRun } from '../db/schema.ts';
 import { jobStats } from '../stats/jobs.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import { issueJobLines } from '../runners/issue-jobs.ts';
@@ -11,6 +12,7 @@ import {
   VERSIONED_BUG,
   addDemoJobs,
 } from './jobs.ts';
+import { PAUSED_ISSUE } from './paused-job.ts';
 import { EXAMPLE_APP } from './sessions.ts';
 
 const NOW = new Date('2026-03-12T15:30:00Z');
@@ -109,6 +111,40 @@ describe('failed jobs of the demo', () => {
     expect(bug.map((line) => [line.kind, line.state])).toEqual([
       ['fix', 'failed'],
       ['fix', 'failed'],
+    ]);
+  });
+});
+
+describe('the paused job of the demo', () => {
+  it('pauses a running job on another issue than the running fix', async () => {
+    const paused = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      reference: String(PAUSED_ISSUE),
+    });
+    expect(paused.map((line) => [line.state, line.pausedUntil])).toEqual([
+      ['running', '2026-03-12T16:40:00.000Z'],
+    ]);
+    const running = await issueJobLines(db, {
+      project: EXAMPLE_APP,
+      reference: String(VERSIONED_BUG),
+    });
+    expect(running[0]).toMatchObject({ state: 'running', pausedUntil: null });
+  });
+
+  it('ends its output with the rate limit and pause notices', async () => {
+    const events = await db
+      .select({ kind: jobEvent.kind, message: jobEvent.message })
+      .from(jobEvent)
+      .innerJoin(jobRun, eq(jobRun.id, jobEvent.runId))
+      .innerJoin(job, eq(job.id, jobRun.jobId))
+      .where(eq(job.issueRef, String(PAUSED_ISSUE)))
+      .orderBy(asc(jobEvent.sequence));
+    expect(events.slice(-2)).toEqual([
+      {
+        kind: 'notice',
+        message: 'Hit the 5-hour rate limit, resets at 2026-03-12 16:40 UTC',
+      },
+      { kind: 'notice', message: 'Paused until 2026-03-12 16:40 UTC' },
     ]);
   });
 });

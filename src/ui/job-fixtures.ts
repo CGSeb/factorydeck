@@ -7,7 +7,7 @@ import type {
   LoadRunEvents,
   RunEventItem,
 } from './job-api.ts';
-import { job } from './jobs-fixtures.ts';
+import { PAUSED_UNTIL, job } from './jobs-fixtures.ts';
 
 export const JOB_NOW = new Date('2026-03-12T10:00:00Z');
 
@@ -117,6 +117,12 @@ export const runningJob: Job = job(3, {
   startedAt: '2026-03-12T09:31:00Z',
   runner: 'build-box',
 });
+
+export const pausedJobView: Job = {
+  ...runningJob,
+  id: 21,
+  pausedUntil: PAUSED_UNTIL,
+};
 
 export const finishedJob: Job = job(6, {
   issue: { number: 46, reference: '46', title: 'Show the runner version' },

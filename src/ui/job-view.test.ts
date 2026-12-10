@@ -6,6 +6,7 @@ import {
   failedJob,
   failedRun,
   heldJobView,
+  pausedJobView,
   queuedJobView,
   run,
   runningJob,
@@ -19,6 +20,7 @@ import {
   jobIdOf,
   jobLead,
   keepLast,
+  pausedLine,
   runFigures,
   runTabs,
   selectedTab,
@@ -176,6 +178,21 @@ describe('heldLine and waitingLine', () => {
     const released = { ...heldJobView, waitingOn: [], waitingOnReferences: [] };
     expect(heldLine(released)).toBeUndefined();
     expect(waitingLine(released)).toBe('Waiting for a runner with codex.');
+  });
+});
+
+describe('pausedLine', () => {
+  it('says the job is paused and when it resumes', () => {
+    expect(pausedLine(pausedJobView)).toMatch(
+      /^Paused on a usage limit\. Resumes 12 Mar, \d\d:\d\d\.$/,
+    );
+  });
+
+  it('says nothing once a cancel is requested or without a pause', () => {
+    expect(
+      pausedLine({ ...pausedJobView, cancelRequested: true }),
+    ).toBeUndefined();
+    expect(pausedLine(runningJob)).toBeUndefined();
   });
 });
 

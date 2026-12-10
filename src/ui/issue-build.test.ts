@@ -120,6 +120,31 @@ describe('jobBadge', () => {
     });
   });
 
+  it.each(['build', 'fix', 'answer', 'changes'] as const)(
+    'reads a paused %s job as Paused',
+    (kind) => {
+      expect(
+        jobBadge({
+          ...JOB,
+          state: 'running',
+          kind,
+          pausedUntil: '2026-01-07T10:30:00.000Z',
+        }),
+      ).toEqual({ label: 'Paused', tone: 'warning' });
+    },
+  );
+
+  it('reads a paused job with a cancel requested as Cancelling…', () => {
+    expect(
+      jobBadge({
+        ...JOB,
+        state: 'running',
+        cancelRequested: true,
+        pausedUntil: '2026-01-07T10:30:00.000Z',
+      }),
+    ).toEqual({ label: 'Cancelling…', tone: 'danger' });
+  });
+
   it('reads Queued and Cancelling… whatever the kind', () => {
     expect(jobBadge({ ...JOB, kind: 'fix' }).label).toBe('Queued');
     expect(
