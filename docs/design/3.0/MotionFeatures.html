@@ -55,6 +55,19 @@ a{color:#8FD6BE}
 .swbar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:swsweep 1.1s ease-in-out infinite}
 @keyframes swsweep{from{background-position:-40% 0}to{background-position:140% 0}}
 @media (prefers-reduced-motion: reduce){.thumb,.sw{transition-duration:1ms!important}.swbar{animation:none}}
+.fsel{position:relative;display:inline-flex}
+.fbtn{display:inline-flex;align-items:center;gap:10px;min-width:170px;justify-content:space-between;font:600 13px 'Albert Sans',sans-serif;padding:9px 12px;border:1px solid #3A4B45;border-radius:10px;background:#1F2D29;color:#E4EEEA;cursor:pointer;transition:border-color 120ms ease,background-color 120ms ease}
+.fbtn:hover{border-color:#4A5D56}.fbtn:focus-visible{outline:3px solid #2F66C8;outline-offset:1px}
+.fbtn svg{transition:transform 200ms ease}
+.flist{position:absolute;top:calc(100% + 6px);right:0;z-index:5;min-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid #3A4B45;border-radius:10px;background:#263531;box-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.5)}
+.flist.in{animation:listin 180ms cubic-bezier(.2,.7,.2,1) both}.flist.out{animation:listout 120ms ease both}
+@keyframes listin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes listout{to{opacity:0}}
+.fopt{display:flex;align-items:center;justify-content:space-between;gap:16px;height:36px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:#E4EEEA;font:500 13px 'Albert Sans',sans-serif;text-align:left;cursor:pointer;white-space:nowrap;transition:background-color 120ms ease}
+.fopt:hover,.fopt:focus-visible{background:#32433D;outline:none}
+.fopt[aria-selected="true"]{font-weight:800}
+.fopt[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion: reduce){.flist.in,.flist.out{animation:none}.fbtn svg{transition:none}}
 </style>
 </helmet>
 <div style="min-height: 1300px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
@@ -96,6 +109,22 @@ a{color:#8FD6BE}
           </sc-for>
         </div>
       </sc-if>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <div role="group" aria-label="Kind" class="seg2"><span aria-hidden="true" class="thumb" style="left: 4px; width: calc((100% - 8px) / 3); background: #1F2D29"></span><button class="sw" aria-pressed="true" style="color: #E4EEEA">All</button><button class="sw" aria-pressed="false" style="color: #A9BDB6">Features</button><button class="sw" aria-pressed="false" style="color: #A9BDB6">Bugs</button></div>
+        <sc-for list="{{ selects }}" as="s" hint-placeholder-count="2">
+          <div class="{{ s.wrap }}" style="{{ s.wrapCss }}">
+            <span style="{{ s.labCss }}">{{ s.lab }}</span>
+            <div class="fsel">
+              <button class="fbtn" aria-haspopup="listbox" aria-expanded="{{ s.expanded }}" aria-label="{{ s.aria }}" onClick="{{ s.toggle }}"><span>{{ s.value }}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="{{ s.chev }}"><path d="M6 9l6 6 6-6"></path></svg></button>
+              <sc-if value="{{ s.show }}" hint-placeholder-val="{{ false }}">
+                <div role="listbox" aria-label="{{ s.aria }}" class="{{ s.listCls }}">
+                  <sc-for list="{{ s.opts }}" as="o" hint-placeholder-count="6"><button class="fopt" role="option" aria-selected="{{ o.sel }}" aria-disabled="{{ o.dis }}" onClick="{{ o.pick }}"><span>{{ o.label }}</span><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FD6BE" stroke-width="3"><path d="M5 12l5 5 9-10"></path></svg></sc-if></button></sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
     </section>
     <div style="{{ dim }}">
 
@@ -228,11 +257,30 @@ class Component extends DCLogic {
       css: 'display: grid; grid-template-columns: minmax(0, 1fr) 90px 80px 110px; gap: 12px; align-items: center; padding: ' + (i === 0 || i === 3 || i === 6 ? '22px' : '14px') + ' 8px 14px; border-top: 1px solid #32433D',
       a: 'height: 16px; width: ' + [62, 48, 70, 55, 66, 44, 58, 50][i] + '%'
     }));
+    const SEL = [
+      { key: 'milestone', aria: 'Milestone', lab: '', options: ['All milestones', 'v2.1 (9)', 'v2.2 (5)', 'No milestone (3)', 'v1.9 (0)'], disabled: [4] },
+      { key: 'sort', aria: 'Sort', lab: 'Sort', options: ['Last activity', 'Tokens', 'Sessions', 'Review rounds', 'Serenity', 'Issue number'], disabled: [] }
+    ];
+    const menu = st.menu || '', leaving = st.menuOut || '', pick = st.pick || { milestone: 0, sort: 0 };
+    const closeMenu = (k, then) => { this.setState({ menuOut: k }); setTimeout(() => this.setState(Object.assign({ menu: '', menuOut: '' }, then || {})), 120); };
+    const selects = SEL.map((s, i) => {
+      const open = menu === s.key;
+      return {
+        wrap: '', wrapCss: 'display: flex; gap: 8px; align-items: center' + (i === 1 ? '; margin-left: auto' : ''),
+        lab: s.lab, labCss: s.lab ? 'font-size: 13px; color: #A9BDB6' : 'display: none',
+        aria: s.aria, value: s.options[pick[s.key]], expanded: open ? 'true' : 'false', show: open,
+        chev: 'transform: rotate(' + (open && leaving !== s.key ? '180' : '0') + 'deg)',
+        listCls: 'flist ' + (leaving === s.key ? 'out' : 'in'),
+        toggle: () => { if (leaving) return; if (open) closeMenu(s.key); else this.setState({ menu: s.key }); },
+        opts: s.options.map((label, j) => ({ label, sel: pick[s.key] === j ? 'true' : 'false', on: pick[s.key] === j, dis: s.disabled.includes(j) ? 'true' : 'false',
+          pick: () => { if (s.disabled.includes(j) || leaving) return; closeMenu(s.key, { pick: Object.assign({}, pick, { [s.key]: j }) }); } }))
+      };
+    });
     const summaries = ['25 issues · 3.2M tokens · 86 sessions', '63 issues · 11.8M tokens · 301 sessions', '129 issues · 27.4M tokens · 655 sessions'];
     return {
       loading: st.loading, ready: !st.loading, refreshing: st.refreshing,
       busy: st.loading || st.refreshing ? 'true' : 'false',
-      summary: summaries[st.period], periods, periodThumb: 'left: calc(4px + (100% - 8px) * ' + st.sel + ' / 3); width: calc((100% - 8px) / 3)', dim: 'display: flex; flex-direction: column; gap: inherit; transition: opacity 240ms ease; opacity: ' + (st.sel !== st.period ? '0.55' : '1'), segs, groups, skRows,
+      summary: summaries[st.period], periods, periodThumb: 'left: calc(4px + (100% - 8px) * ' + st.sel + ' / 3); width: calc((100% - 8px) / 3)', selects, dim: 'display: flex; flex-direction: column; gap: inherit; transition: opacity 240ms ease; opacity: ' + (st.sel !== st.period ? '0.55' : '1'), segs, groups, skRows,
       simLabel: st.moved ? 'Undo the update' : 'Simulate a live update',
       simulate: () => this.setState({ moved: !st.moved }),
       replay: () => { this.setState({ loading: true, intro: true }); this.boot(); }
