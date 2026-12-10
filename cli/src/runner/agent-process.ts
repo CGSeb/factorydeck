@@ -8,6 +8,7 @@ export interface AgentStart {
   env: Record<string, string | undefined>;
   prompt: string;
   choice: ModelChoice;
+  resume?: string;
   onLine: (line: string | undefined) => void;
 }
 
@@ -25,7 +26,8 @@ export async function startAgent(
   adapter: Adapter,
   start: AgentStart,
 ): Promise<Started> {
-  const group = startGroup(adapter.program, agentArgs(adapter, start.choice), {
+  const args = agentArgs(adapter, start.choice, start.resume);
+  const group = startGroup(adapter.program, args, {
     cwd: start.cwd,
     env: start.env,
     stdout: 'pipe',

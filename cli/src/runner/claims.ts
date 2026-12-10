@@ -7,6 +7,7 @@ import { removeLeftStacks } from './left-stacks.ts';
 import { stackRecords } from './stack-records.ts';
 import {
   type Runner,
+  blockedAgents,
   cannotReach,
   haltRunner,
   refusedLogin,
@@ -50,6 +51,7 @@ function claimable(runner: Runner): boolean {
 
 function claim(runner: Runner): Promise<Answer> {
   const { context } = runner;
+  const skipAgents = blockedAgents(runner);
   return request(
     { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs },
     `${runner.origin}${CLAIM_PATH}`,
@@ -58,7 +60,10 @@ function claim(runner: Runner): Promise<Answer> {
       token: runner.login.token,
       runner: runner.login.runnerName,
       signal: runner.halt.signal,
-      body: { instance: runner.instance },
+      body: {
+        instance: runner.instance,
+        ...(skipAgents.length === 0 ? {} : { skipAgents }),
+      },
     },
   );
 }

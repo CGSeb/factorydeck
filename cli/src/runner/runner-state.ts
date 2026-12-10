@@ -31,6 +31,7 @@ export interface Runner {
   woken: boolean;
   shown: Set<string>;
   clones: ClonePool;
+  blocked: Map<string, number>;
 }
 
 export function untilAborted(signal: AbortSignal): Promise<void> {
@@ -43,6 +44,24 @@ export function untilAborted(signal: AbortSignal): Promise<void> {
 export function wakeClaims(runner: Runner): void {
   runner.woken = true;
   runner.wake.abort();
+}
+
+export function blockClaims(
+  runner: Runner,
+  agent: string,
+  until: number,
+): void {
+  if (until > (runner.blocked.get(agent) ?? -Infinity)) {
+    runner.blocked.set(agent, until);
+  }
+}
+
+export function blockedAgents(runner: Runner): string[] {
+  const now = runner.context.now();
+  return [...runner.blocked]
+    .filter(([, until]) => until > now)
+    .map(([agent]) => agent)
+    .sort();
 }
 
 export function haltRunner(runner: Runner, fatal: string): void {
@@ -92,6 +111,7 @@ export function startJob(runner: Runner, run: ClaimedRun): void {
     now: context.now,
     sleep: context.sleep,
     startPush: () => startPush(runner.origin, context),
+    blockClaims: (agent, until) => blockClaims(runner, agent, until),
     out: context.output.out,
     err: context.output.err,
   });

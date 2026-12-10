@@ -7,6 +7,7 @@ const TYPE_NAMES = new Map([
   ['seven_day', 'weekly'],
   ['seven_day_opus', 'weekly Opus'],
 ]);
+const ACCOUNT_TYPES = new Set(['five_hour', 'seven_day']);
 const MILLISECONDS_FROM = 100_000_000_000;
 
 function isItem(value: unknown): value is Item {
@@ -24,11 +25,20 @@ function typeName(info: Item): string {
   return TYPE_NAMES.get(raw) ?? raw;
 }
 
-function resetTime(value: unknown): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 'unknown';
+export function resetMs(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
   const ms = value < MILLISECONDS_FROM ? value * 1000 : value;
+  return Number.isNaN(new Date(ms).getTime()) ? undefined : ms;
+}
+
+export function minuteTime(ms: number): string {
   const iso = new Date(ms).toISOString();
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+}
+
+function resetTime(value: unknown): string {
+  const ms = resetMs(value);
+  return ms === undefined ? 'unknown' : minuteTime(ms);
 }
 
 function used(value: unknown): string {
@@ -56,4 +66,43 @@ export function rateLimitNotice(record: Item): AgentEvent[] {
     ];
   }
   return [];
+}
+
+function laterOf(a: number | null, b: number | undefined): number | null {
+  if (b === undefined) return a;
+  return a === null || b > a ? b : a;
+}
+
+export class RateLimits {
+  readonly #rejected = new Map<string, number | undefined>();
+  #accountReset: number | null = null;
+
+  see(record: Item): void {
+    const info = infoOf(record);
+    const type = info['rateLimitType'];
+    const key = typeof type === 'string' ? type : '';
+    const { status } = info;
+    if (status === 'allowed' || status === 'allowed_warning') {
+      this.#rejected.delete(key);
+      return;
+    }
+    if (status !== 'rejected') return;
+    const reset = resetMs(info['resetsAt']);
+    this.#rejected.set(key, reset);
+    if (ACCOUNT_TYPES.has(key)) {
+      this.#accountReset = laterOf(this.#accountReset, reset);
+    }
+  }
+
+  get stoppedUntil(): number | null {
+    let latest: number | null = null;
+    for (const reset of this.#rejected.values()) {
+      latest = laterOf(latest, reset);
+    }
+    return latest;
+  }
+
+  get accountUntil(): number | null {
+    return this.#accountReset;
+  }
 }
