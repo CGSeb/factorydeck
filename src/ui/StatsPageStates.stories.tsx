@@ -67,7 +67,12 @@ export const NoPersonSteppedIn: Story = {
   args: {
     loadAutonomy: autonomyLoaderOf(
       autonomyOf({
-        current: { ...monthCounts, mergedWithoutPerson: 24 },
+        current: {
+          ...monthCounts,
+          mergedWithoutPerson: 24,
+          mergedAfterPerson: 0,
+          mergedByPerson: 0,
+        },
         reasons: noReasons,
       }),
     ),

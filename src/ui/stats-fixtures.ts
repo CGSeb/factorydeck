@@ -82,6 +82,8 @@ export const noReasons: AutonomyReasons = {
 export const monthCounts: AutonomyCounts = {
   merged: 24,
   mergedWithoutPerson: 18,
+  mergedAfterPerson: 4,
+  mergedByPerson: 2,
   mergedAfterQuestion: 6,
   stopWaitsMs: [2, 3, 3.1, 5, 7, 28].map((hours) => hours * HOUR),
 };
@@ -89,6 +91,8 @@ export const monthCounts: AutonomyCounts = {
 export const previousMonthCounts: AutonomyCounts = {
   merged: 20,
   mergedWithoutPerson: 11,
+  mergedAfterPerson: 6,
+  mergedByPerson: 3,
   mergedAfterQuestion: 7,
   stopWaitsMs: [4, 6, 9, 26, 30].map((hours) => hours * HOUR),
 };
@@ -96,6 +100,8 @@ export const previousMonthCounts: AutonomyCounts = {
 export const noCounts: AutonomyCounts = {
   merged: 0,
   mergedWithoutPerson: 0,
+  mergedAfterPerson: 0,
+  mergedByPerson: 0,
   mergedAfterQuestion: 0,
   stopWaitsMs: [],
 };

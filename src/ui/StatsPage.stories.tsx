@@ -136,6 +136,8 @@ export const BelowMinimumSample: Story = {
         current: {
           merged: 3,
           mergedWithoutPerson: 2,
+          mergedAfterPerson: 1,
+          mergedByPerson: 0,
           mergedAfterQuestion: 1,
           stopWaitsMs: [3_600_000],
         },

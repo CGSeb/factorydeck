@@ -9,6 +9,8 @@ export type TrendUnit = 'hour' | 'day' | 'week' | 'month' | 'year';
 export interface AutonomyCounts {
   merged: number;
   mergedWithoutPerson: number;
+  mergedAfterPerson: number;
+  mergedByPerson: number;
   mergedAfterQuestion: number;
   stopWaitsMs: number[];
 }

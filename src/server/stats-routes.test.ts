@@ -33,6 +33,8 @@ const autonomy: AutonomyStats = {
   current: {
     merged: 4,
     mergedWithoutPerson: 3,
+    mergedAfterPerson: 1,
+    mergedByPerson: 0,
     mergedAfterQuestion: 1,
     stopWaitsMs: [3_600_000],
   },

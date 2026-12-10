@@ -27,7 +27,12 @@ describe('stats view', () => {
   });
 
   it('sums up the merged issues', () => {
-    const counts = { mergedAfterQuestion: 0, stopWaitsMs: [] };
+    const counts = {
+      mergedAfterPerson: 0,
+      mergedByPerson: 0,
+      mergedAfterQuestion: 0,
+      stopWaitsMs: [],
+    };
     expect(
       autonomySummary({ ...counts, merged: 1, mergedWithoutPerson: 1 }),
     ).toBe('1 issue merged · 1 without a person');
@@ -44,6 +49,8 @@ describe('stats view', () => {
       autonomyFigures({
         merged: 4,
         mergedWithoutPerson: 3,
+        mergedAfterPerson: 1,
+        mergedByPerson: 0,
         mergedAfterQuestion: 1,
         stopWaitsMs: [HOUR, 3 * HOUR],
       }),
@@ -52,6 +59,8 @@ describe('stats view', () => {
       autonomyFigures({
         merged: 0,
         mergedWithoutPerson: 0,
+        mergedAfterPerson: 0,
+        mergedByPerson: 0,
         mergedAfterQuestion: 0,
         stopWaitsMs: [],
       }),
@@ -60,6 +69,8 @@ describe('stats view', () => {
       autonomyFigures({
         merged: 0,
         mergedWithoutPerson: 0,
+        mergedAfterPerson: 0,
+        mergedByPerson: 0,
         mergedAfterQuestion: 0,
         stopWaitsMs: [1, 2, 3, 4, 5].map((hours) => hours * HOUR),
       }).waiting,
