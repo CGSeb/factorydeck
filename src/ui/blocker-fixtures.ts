@@ -1,42 +1,54 @@
-import type { FeatureRow } from '../features/types.ts';
-import type { IssueBlocker, IssueOutcome } from '../git-host/types.ts';
+import type { FeatureBlocker, FeatureRow } from '../features/types.ts';
+import type { IssueOutcome, IssueStage } from '../git-host/types.ts';
 import { APP, found, withoutCall } from './feature-fixtures.ts';
 
-export const openBlocker = (number: number): IssueBlocker => ({
+export const openBlocker = (number: number): FeatureBlocker => ({
   number,
   reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'open',
   stage: 'working',
+  kind: 'feature',
+  job: null,
+  waitingOn: [],
 });
 
-export const mergedBlocker = (number: number): IssueBlocker => ({
+export const mergedBlocker = (number: number): FeatureBlocker => ({
   number,
   reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'merged',
   stage: 'merged',
+  kind: 'feature',
+  job: null,
+  waitingOn: [],
 });
 
-export const closedBlocker = (number: number): IssueBlocker => ({
+export const closedBlocker = (number: number): FeatureBlocker => ({
   number,
   reference: String(number),
   title: `Blocker ${String(number)}`,
   state: 'closed',
   stage: 'closed',
+  kind: 'feature',
+  job: null,
+  waitingOn: [],
 });
 
-export const unknownBlocker = (number: number): IssueBlocker => ({
+export const unknownBlocker = (number: number): FeatureBlocker => ({
   number,
   reference: String(number),
   title: null,
   state: 'unknown',
   stage: null,
+  kind: null,
+  job: null,
+  waitingOn: [],
 });
 
 export interface BlockedRowOptions {
   stage: IssueOutcome['stage'];
-  blockedBy: IssueBlocker[];
+  blockedBy: FeatureBlocker[];
   lastAt?: string | null;
 }
 
@@ -80,3 +92,23 @@ export const mergedWithOpenBlocker = blockedRow(83, 'Archive old sessions', {
   blockedBy: [openBlocker(12)],
   lastAt: '2026-01-06T10:00:00.000Z',
 });
+
+export function blockerAt(
+  number: number,
+  stage: IssueStage,
+  extra: Partial<Pick<FeatureBlocker, 'kind' | 'job' | 'waitingOn'>> & {
+    title?: string;
+  } = {},
+): FeatureBlocker {
+  return {
+    number,
+    reference: String(number),
+    title: `Blocker ${String(number)}`,
+    state: 'open',
+    stage,
+    kind: 'feature',
+    job: null,
+    waitingOn: [],
+    ...extra,
+  };
+}

@@ -74,16 +74,18 @@ function IssueName({ row }: { row: FeatureRow }): ReactElement {
 function IssueCell({
   row,
   filters,
+  builds,
 }: {
   row: FeatureRow;
   filters: SkillFilters;
+  builds: Builds;
 }): ReactElement {
   return (
     <th scope="row">
       <Link className="fd-issue-link" to={featurePath(row, filters)}>
         <IssueName row={row} />
       </Link>
-      <IssueRowBadges row={row} />
+      <IssueRowBadges row={row} period={filters.period} builds={builds} />
       <AssigneeList assignees={row.assignees} className="fd-issue-assignees" />
       {neverWorkedOn(row) && (
         <span className="fd-issue-no-session">No session yet</span>
@@ -196,7 +198,7 @@ function IssueRow({
   const rounds = row.outcome?.report?.rounds ?? null;
   return (
     <tr>
-      <IssueCell row={row} filters={filters} />
+      <IssueCell row={row} filters={filters} builds={builds} />
       {projectColor !== undefined && (
         <td>
           <ProjectTag

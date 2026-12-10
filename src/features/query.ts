@@ -8,10 +8,10 @@ import {
   lookupAssignees,
 } from '../git-host/issue-assignees.ts';
 import {
-  type BlockerLookup,
-  foundBlockers,
-  lookupBlockers,
-} from '../git-host/issue-blockers.ts';
+  type FeatureBlockerLookup,
+  foundFeatureBlockers,
+  lookupFeatureBlockers,
+} from './blockers.ts';
 import {
   type MilestoneLookup,
   foundMilestone,
@@ -145,7 +145,7 @@ interface RowSources {
   outcomeOf: OutcomeLookup;
   milestoneOf: MilestoneLookup;
   assigneesOf: AssigneeLookup;
-  blockersOf: BlockerLookup;
+  blockersOf: FeatureBlockerLookup;
   jobOf: IssueJobLookup;
   failedJobsOf: FailedJobsLookup;
   names: ProjectNames;
@@ -176,7 +176,7 @@ function featureRows(
         ...outcome,
         milestone: foundMilestone(milestoneOf, issue, outcome.issue),
         assignees: foundAssignees(assigneesOf, issue, outcome.issue),
-        blockedBy: foundBlockers(blockersOf, issue, outcome.issue),
+        blockedBy: foundFeatureBlockers(blockersOf, issue, outcome.issue),
         ...usageOf(issue),
         lastAt: issue.lastAt,
         roles: roleShares(issue),
@@ -254,7 +254,7 @@ export async function listFeatures(
     lookupOutcomes(db, issues),
     lookupMilestones(db, issues),
     lookupAssignees(db, issues),
-    lookupBlockers(db, issues),
+    lookupFeatureBlockers(db, issues),
     jobLookups(db, issues),
     projectMilestones(db, query.project),
     window.startAt === null

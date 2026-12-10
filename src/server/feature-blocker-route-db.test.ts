@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
-import { gitHostIssue } from '../db/schema.ts';
+import { gitHostIssue, job, project } from '../db/schema.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
 import type {
   FeatureListResponse,
@@ -23,6 +23,7 @@ import { createApp } from './app.ts';
 
 let db: Database;
 let close: () => Promise<void>;
+let jobId: number;
 
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
@@ -31,7 +32,29 @@ beforeAll(async () => {
   await update(APP, 2, { blockedBy: ['77', '4', '3', '1'] });
   await update(APP, 6, { blockedBy: ['2'] });
   await update(LIB, 1, { blockedBy: ['2'] });
+  jobId = await addJob(APP, '4');
 });
+
+async function addJob(slug: string, reference: string): Promise<number> {
+  const [owner] = await db
+    .select({ id: project.id })
+    .from(project)
+    .where(eq(project.slug, slug));
+  if (owner === undefined) throw new Error(`No project ${slug}`);
+  const now = new Date();
+  const [row] = await db
+    .insert(job)
+    .values({
+      projectId: owner.id,
+      issueRef: reference,
+      agent: 'claude-code',
+      state: 'queued',
+      createdAt: now,
+      queuedAt: now,
+    })
+    .returning({ id: job.id });
+  return row?.id ?? 0;
+}
 
 async function update(
   root: string,
@@ -101,30 +124,61 @@ function rowOf(rows: readonly FeatureRow[], root: string, number: number) {
   return found;
 }
 
-const APP_BLOCKERS = [
-  {
-    number: 1,
-    reference: '1',
-    title: 'Issue 1',
-    state: 'merged',
-    stage: 'merged',
-  },
-  {
-    number: 3,
-    reference: '3',
-    title: 'Issue 3',
-    state: 'closed',
-    stage: 'closed',
-  },
-  { number: 4, reference: '4', title: 'Issue 4', state: 'open', stage: 'open' },
-  { number: 77, reference: '77', title: null, state: 'unknown', stage: null },
-];
+function appBlockers() {
+  return [
+    {
+      number: 1,
+      reference: '1',
+      title: 'Issue 1',
+      state: 'merged',
+      stage: 'merged',
+      kind: 'feature',
+      job: null,
+      waitingOn: [],
+    },
+    {
+      number: 3,
+      reference: '3',
+      title: 'Issue 3',
+      state: 'closed',
+      stage: 'closed',
+      kind: 'feature',
+      job: null,
+      waitingOn: [],
+    },
+    {
+      number: 4,
+      reference: '4',
+      title: 'Issue 4',
+      state: 'open',
+      stage: 'open',
+      kind: 'feature',
+      job: {
+        id: jobId,
+        state: 'queued',
+        cancelRequested: false,
+        kind: 'build',
+      },
+      waitingOn: [],
+    },
+    {
+      number: 77,
+      reference: '77',
+      title: null,
+      state: 'unknown',
+      stage: null,
+      kind: null,
+      job: null,
+      waitingOn: [],
+    },
+  ];
+}
 
 describe('/api/features with git host blockers', () => {
   it('gives each issue row its blockers sorted by number, or an empty list', async () => {
     const { rows } = await features('');
     expect(rowOf(rows, APP, 2)).toMatchObject({ number: 2, reference: '2' });
-    expect(rowOf(rows, APP, 2).blockedBy).toEqual(APP_BLOCKERS);
+    expect(rowOf(rows, APP, 2).blockedBy).toEqual(appBlockers());
     expect(rowOf(rows, APP, 6).blockedBy).toEqual([
       {
         number: 2,
@@ -132,6 +186,9 @@ describe('/api/features with git host blockers', () => {
         title: 'Issue 2',
         state: 'open',
         stage: 'open',
+        kind: 'bug',
+        job: null,
+        waitingOn: ['4', '77'],
       },
     ]);
     expect(rowOf(rows, LIB, 1).blockedBy).toEqual([
@@ -141,6 +198,9 @@ describe('/api/features with git host blockers', () => {
         title: 'Issue 2',
         state: 'open',
         stage: 'open',
+        kind: 'bug',
+        job: null,
+        waitingOn: [],
       },
     ]);
     expect(rowOf(rows, APP, 4).blockedBy).toEqual([]);
@@ -163,7 +223,10 @@ describe('/api/features/<n> with git host blockers', () => {
 
   it('gives the blockers of the issue with each state, or an empty list', async () => {
     expect(await detail(2)).toMatchObject({ number: 2, reference: '2' });
-    expect((await detail(2)).blockedBy).toEqual(APP_BLOCKERS);
+    expect((await detail(2)).blockedBy).toEqual(appBlockers());
+    expect((await detail(6)).blockedBy).toMatchObject([
+      { reference: '2', kind: 'bug', job: null, waitingOn: ['4', '77'] },
+    ]);
     expect((await detail(4)).blockedBy).toEqual([]);
     expect(await detail(77)).toMatchObject({
       issue: { status: 'not-found' },

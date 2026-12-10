@@ -5,6 +5,7 @@ import {
   waitingOfReferences,
   waitingOn,
   waitingShortText,
+  waitingHeading,
   waitingSpokenText,
 } from './waiting-on.ts';
 
@@ -126,5 +127,12 @@ describe('waiting texts', () => {
       reference: '12',
       more: 2,
     });
+  });
+});
+
+describe('waitingHeading', () => {
+  it('counts the issues waited on', () => {
+    expect(waitingHeading(1)).toBe('Waiting on 1 issue');
+    expect(waitingHeading(3)).toBe('Waiting on 3 issues');
   });
 });

@@ -45,6 +45,12 @@ export interface FeatureAllTime {
   lastAt: string | null;
 }
 
+export type FeatureBlocker = IssueBlocker & {
+  kind: IssueKind | null;
+  job: IssueJob | null;
+  waitingOn: string[];
+};
+
 export interface FeatureRow extends FeatureUsage {
   project: string;
   projectName: string;
@@ -54,7 +60,7 @@ export interface FeatureRow extends FeatureUsage {
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
   assignees: IssueAssignee[];
-  blockedBy: IssueBlocker[];
+  blockedBy: FeatureBlocker[];
   outcome: IssueOutcome | null;
   lastAt: string | null;
   roles: FeatureRoleShare[];
@@ -146,7 +152,7 @@ export interface FeatureDetail {
   kind: IssueKind | null;
   milestone: GitHostMilestone | null;
   assignees: IssueAssignee[];
-  blockedBy: IssueBlocker[];
+  blockedBy: FeatureBlocker[];
   ignoredLabels: string[];
   fix: BugFix | null;
   version: BugVersionSpan | null;

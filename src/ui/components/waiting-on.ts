@@ -39,3 +39,9 @@ export function waitingSpokenText({ reference, more }: WaitingOn): string {
 export function startsOnceText(waiting: WaitingOn): string {
   return `Starts once ${waitingRef(waiting)} is merged or closed`;
 }
+
+export const NOT_COLLECTED = 'Not collected';
+
+export function waitingHeading(count: number): string {
+  return `Waiting on ${String(count)} ${count === 1 ? 'issue' : 'issues'}`;
+}
