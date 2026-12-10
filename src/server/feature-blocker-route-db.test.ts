@@ -158,6 +158,7 @@ function appBlockers() {
         state: 'queued',
         cancelRequested: false,
         kind: 'build',
+        pausedUntil: null,
       },
       waitingOn: [],
     },

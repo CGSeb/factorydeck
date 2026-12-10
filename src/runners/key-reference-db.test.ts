@@ -131,6 +131,7 @@ describe('a key reference stored beside number references', () => {
               state: 'running',
               cancelRequested: false,
               kind: 'build',
+              pausedUntil: null,
             },
             waitingOn: [],
           },
