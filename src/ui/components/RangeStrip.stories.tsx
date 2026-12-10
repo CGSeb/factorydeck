@@ -110,7 +110,7 @@ export const FoldedStack: Story = {
       '#17 Add period pills',
       '2.0M',
     ]);
-    await expect(pill?.style.boxShadow).toContain('var(--fd-accent)');
+    await expect(pill?.style.boxShadow).toContain('var(--fd-focus)');
   },
 };
 
@@ -175,19 +175,19 @@ export const FocusedDot: Story = {
     ]);
     await expect(
       focused instanceof HTMLElement ? focused.style.boxShadow : '',
-    ).toContain('var(--fd-accent)');
+    ).toContain('var(--fd-focus)');
     const other = within(canvasElement).getAllByRole('link')[4];
     if (other === undefined) throw new Error('No dot');
     await userEvent.hover(other);
     await expect(tooltip(canvasElement)[0]).toBe('#13 Show serenity reports');
     await expect(
       focused instanceof HTMLElement ? focused.style.boxShadow : '',
-    ).toContain('var(--fd-accent)');
+    ).toContain('var(--fd-focus)');
     await userEvent.unhover(other);
     await expect(tooltip(canvasElement)[0]).toBe('#15 Link sessions to issues');
     await expect(
       focused instanceof HTMLElement ? focused.style.boxShadow : '',
-    ).toContain('var(--fd-accent)');
+    ).toContain('var(--fd-focus)');
   },
 };
 

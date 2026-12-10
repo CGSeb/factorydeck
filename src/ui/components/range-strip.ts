@@ -192,7 +192,7 @@ export const small: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-export const ring = '0 0 0 2px var(--fd-surface), 0 0 0 4px var(--fd-accent)';
+export const ring = '0 0 0 2px var(--fd-surface), 0 0 0 4px var(--fd-focus)';
 
 export function dotStyle(dot: PlacedDot, active: boolean): CSSProperties {
   if (dot.folded) return visuallyHidden;

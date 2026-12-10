@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WHITE, contrastRatio } from '../colors.ts';
@@ -99,6 +99,21 @@ describe('dark theme tokens', () => {
       ).toBeGreaterThanOrEqual(3);
     },
   );
+
+  it('draws every outline and box-shadow ring of src/ui with --fd-focus, never --fd-accent', () => {
+    const uiRoot = join(ROOT, 'src', 'ui');
+    const sources = readdirSync(uiRoot, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(css|tsx?)$/.test(file))
+      .filter((file) => !/\.(test|stories)\.tsx?$/.test(file));
+    const rings = sources.flatMap((file) =>
+      readFileSync(join(uiRoot, file), 'utf8')
+        .split('\n')
+        .filter((line) => /outline:|0 0 0 \d+px/.test(line))
+        .filter((line) => line.includes('var(--fd-')),
+    );
+    expect(rings.length).toBeGreaterThan(0);
+    expect(rings.filter((line) => /--fd-accent\b/.test(line))).toEqual([]);
+  });
 
   it('keeps the backlog stage dot at 3:1 on the surface', () => {
     expect(
