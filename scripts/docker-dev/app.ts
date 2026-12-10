@@ -2,6 +2,14 @@ import { type Server, type Socket, connect, createServer } from 'node:net';
 
 export const PUBLISHED_PORTS = [5173, 4318, 6006] as const;
 
+export const INSTALL = [
+  'install',
+  '--frozen-lockfile',
+  '--prefer-offline',
+  '--ignore-scripts',
+  '--config.confirm-modules-purge=false',
+];
+
 export function forwarderPort(port: number): number {
   return port + 10_000;
 }

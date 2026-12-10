@@ -10,6 +10,7 @@ import {
 import { constants } from 'node:os';
 import { join } from 'node:path';
 import {
+  INSTALL,
   PUBLISHED_PORTS,
   type Owner,
   childIdentity,
@@ -24,14 +25,6 @@ const PNPM = '/usr/local/bin/pnpm';
 const FILE_MODE_MASK = 0o022;
 const DEPENDENCY_FOLDERS = ['node_modules', join('cli', 'node_modules')];
 const HOME = process.env['HOME'] ?? '/home/dev';
-const INSTALL = [
-  'install',
-  '--frozen-lockfile',
-  '--prefer-offline',
-  '--ignore-scripts',
-  '--config.confirm-modules-purge=false',
-];
-
 let child: ChildProcess | undefined;
 
 function ownerOf(path: string): Owner {

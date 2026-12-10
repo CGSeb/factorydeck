@@ -181,7 +181,7 @@ A runner takes the jobs you queue on the instance and builds each issue with a c
 
 ## Contributing
 
-Development setup, checks and conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). What each page shows and what each figure means is in the [product documentation](docs/product/README.md).
+Development setup, checks and conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). With Docker only, `docker compose up -d` runs the dev server and every development command: see [In Docker](CONTRIBUTING.md#in-docker). What each page shows and what each figure means is in the [product documentation](docs/product/README.md).
 
 ## License
 

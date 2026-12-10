@@ -20,6 +20,8 @@ At each start, the server brings the database schema up to date: it applies the 
 
 While it runs, the server collects from the git host every few minutes; you can also run `pnpm collect` by hand. The server reads no session log: sessions come from [the CLI](product/cli.md) on each developer's machine.
 
+To work on FactoryDeck itself with Docker only, without Node.js or pnpm on your machine, follow [In Docker](../CONTRIBUTING.md#in-docker) of the contributing guide: `docker compose up -d` runs the dev server, and every development command runs in its container.
+
 ## Send sessions
 
 On each developer's machine (Node.js 22 or later):
