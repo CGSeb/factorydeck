@@ -9,7 +9,6 @@ import type {
   IssueAssignee,
   IssueDetail,
   IssueMilestone,
-  RefusalReason,
 } from '../git-host/types.ts';
 import type { ChartSegment } from './components/chart-math.ts';
 import type {
@@ -25,6 +24,7 @@ import type { TokenCounts } from './components/token-amount.ts';
 import { roleColors } from './design/palette.ts';
 import { MISSING, formatDateTime, formatDay, formatTime } from './format.ts';
 import { sessionPath, sessionTitle } from './session-links.ts';
+import { reportText } from './timeline-report.ts';
 
 export const ORCHESTRATION_DETAIL = 'Share of the orchestrating sessions';
 
@@ -247,12 +247,6 @@ export function summaryAssignees(
   return feature.issue.status === 'found' ? feature.assignees : null;
 }
 
-const REASON_TEXT: Record<RefusalReason, string> = {
-  'below-threshold': 'below threshold',
-  'gates-failed': 'gates failed',
-  'auto-merge-off': 'auto-merge off',
-};
-
 export function milestoneText(
   milestone: IssueMilestone,
 ): Omit<TimelineMilestone, 'id' | 'afterStep'> {
@@ -266,18 +260,7 @@ export function milestoneText(
           : `answered ${formatDateTime(milestone.removedAt)}`,
     };
   }
-  const verdict = milestone.refused
-    ? `merge refused: ${milestone.reasons.map((reason) => REASON_TEXT[reason]).join(', ')}`
-    : 'merge allowed';
-  return {
-    tone: milestone.refused ? 'warning' : 'success',
-    title: `Serenity ${String(milestone.score)}/100 (threshold ${String(milestone.threshold)}) · ${verdict}`,
-    detail: formatDateTime(milestone.at),
-    link: {
-      href: milestone.request.url,
-      text: `#${String(milestone.request.number)}`,
-    },
-  };
+  return reportText(milestone);
 }
 
 export function issueMilestones(feature: FeatureDetail): TimelineMilestone[] {
