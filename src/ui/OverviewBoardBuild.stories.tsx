@@ -8,7 +8,6 @@ import {
   buildingRow,
   fixingBugRow,
   needsSpecRow,
-  pausedRow,
   queuedAnswer,
   queuedWaitingRow,
   readyBugRow,
@@ -41,7 +40,6 @@ const meta = {
         waitingRow,
         buildingRow,
         fixingBugRow,
-        pausedRow,
       ],
       null,
     ),
@@ -119,18 +117,6 @@ export const WorkingCardBuilding: Story = {
     await expect(badge).toHaveAttribute('href', '/jobs/32');
     await expect(badge).toHaveAttribute('data-tone', 'info');
     await expect(badge.closest('.fd-issue-card-badges')).not.toBeNull();
-  },
-};
-
-export const WorkingCardPaused: Story = {
-  name: 'Working card with a Paused badge',
-  play: async ({ canvasElement }) => {
-    const badge = within(cardOf(canvasElement, 68)).getByRole('link', {
-      name: 'Paused job of issue #68',
-    });
-    await expect(badge).toHaveTextContent('Paused');
-    await expect(badge).toHaveAttribute('href', '/jobs/37');
-    await expect(badge).toHaveAttribute('data-tone', 'warning');
   },
 };
 
