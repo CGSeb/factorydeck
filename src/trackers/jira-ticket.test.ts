@@ -11,8 +11,19 @@ const T0 = '2026-03-01T10:00:00.000Z';
 const T1 = '2026-03-02T10:00:00.000Z';
 const T2 = '2026-03-05T10:00:00.000Z';
 
+const IDS: Record<string, string> = {
+  'To Do': '1',
+  'Needs spec': '2',
+  'Ready for agent': '3',
+  'In Review': '5',
+  Done: '7',
+  Closed: '8',
+  Shipped: '9',
+};
+
 const CONTEXT = {
   site: 'https://example.atlassian.net',
+  names: new Map(Object.entries(IDS).map(([name, id]) => [id, name])),
   mapped: new Set(['Ready for agent', 'Needs spec', 'In Review', 'Shipped']),
   categories: new Map([
     ['1', 'new'],
@@ -23,16 +34,6 @@ const CONTEXT = {
     ['8', 'done'],
     ['9', 'undefined'],
   ]),
-};
-
-const IDS: Record<string, string> = {
-  'To Do': '1',
-  'Needs spec': '2',
-  'Ready for agent': '3',
-  'In Review': '5',
-  Done: '7',
-  Closed: '8',
-  Shipped: '9',
 };
 
 function node(
@@ -179,6 +180,38 @@ describe('a Jira ticket', () => {
       ],
       reopened: true,
     });
+  });
+
+  it('reads a history time given in milliseconds, as Jira Cloud answers it', () => {
+    const changes = statusChangesOf([
+      { ...entry('30', T1, 'To Do', 'Needs spec'), created: Date.parse(T1) },
+      { ...entry('31', T2, 'Needs spec', 'To Do'), created: Number.NaN },
+    ]);
+    expect(changes.map(({ at }) => at)).toEqual([T1]);
+    expect(
+      jiraTicket(node({}, 'Needs spec'), changes, CONTEXT).labelEvents,
+    ).toEqual([{ label: 'Needs spec', added: true, at: T1 }]);
+  });
+
+  it('names each status of the history as the statuses request names it, whatever name the history gives', () => {
+    const french = {
+      ...CONTEXT,
+      mapped: new Set(['À faire', 'Spec à préciser']),
+      names: new Map([
+        ['1', 'À faire'],
+        ['2', 'Spec à préciser'],
+      ]),
+    };
+    const ticket = jiraTicket(
+      node({}, 'Spec à préciser'),
+      statusChangesOf([entry('30', T1, 'To Do', 'Needs spec')]),
+      french,
+    );
+    expect(ticket.labelEvents).toEqual([
+      { label: 'À faire', added: true, at: T0 },
+      { label: 'À faire', added: false, at: T1 },
+      { label: 'Spec à préciser', added: true, at: T1 },
+    ]);
   });
 
   it('applies the entries at the same time by their numeric id, then in changelog order', () => {

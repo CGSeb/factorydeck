@@ -134,7 +134,9 @@ describe('the fake Jira tickets', () => {
       issueChangeLogs: [
         {
           issueId: '20003',
-          changeHistories: [expect.objectContaining({ id: '10', created: T1 })],
+          changeHistories: [
+            expect.objectContaining({ id: '10', created: Date.parse(T1) }),
+          ],
         },
       ],
       nextPageToken: 'page-1',

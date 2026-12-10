@@ -119,12 +119,17 @@ async function checkProject(client: JiraClient, key: string): Promise<void> {
 
 interface ProjectStatuses {
   categories: Map<string, string>;
+  byId: Map<string, string>;
   names: Set<string>;
 }
 
 function statusesOf(types: unknown): ProjectStatuses {
   if (!Array.isArray(types)) throw new JiraReadFailure(JIRA_UNREACHABLE);
-  const found: ProjectStatuses = { categories: new Map(), names: new Set() };
+  const found: ProjectStatuses = {
+    categories: new Map(),
+    byId: new Map(),
+    names: new Set(),
+  };
   for (const type of types) {
     const statuses = field(type, 'statuses');
     if (!isJson(type) || !Array.isArray(statuses)) {
@@ -132,6 +137,7 @@ function statusesOf(types: unknown): ProjectStatuses {
     }
     for (const status of list(statuses)) {
       found.names.add(text(status['name']));
+      found.byId.set(text(status['id']), text(status['name']));
       found.categories.set(
         text(status['id']),
         text(field(status['statusCategory'], 'key')),
@@ -145,8 +151,8 @@ async function readStatuses(
   client: JiraClient,
   key: string,
   settings: ProjectOutcomeSettings,
-): Promise<Map<string, string>> {
-  const { categories, names } = statusesOf(
+): Promise<Pick<ProjectStatuses, 'categories' | 'byId'>> {
+  const { categories, byId, names } = statusesOf(
     await client.read({
       method: 'GET',
       path: `${projectPath(key)}/statuses`,
@@ -162,7 +168,7 @@ async function readStatuses(
       missingStates(key, missing, 'Jira project').message,
     );
   }
-  return categories;
+  return { categories, byId };
 }
 
 export async function jiraIssues(
@@ -188,7 +194,11 @@ export async function jiraIssues(
     label: jira.tracker.label,
   };
   await checkProject(client, filters.key);
-  const categories = await readStatuses(client, filters.key, settings);
+  const { categories, byId } = await readStatuses(
+    client,
+    filters.key,
+    settings,
+  );
   return jiraIssueReader({
     client,
     filters,
@@ -196,5 +206,6 @@ export async function jiraIssues(
     site: connection.site,
     mapped: mappedStatuses(settings.labels),
     categories,
+    names: byId,
   });
 }

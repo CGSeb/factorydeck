@@ -9,7 +9,7 @@ import {
   type JiraIssueReader,
 } from '../trackers/jira-issues.ts';
 import { T0, T2 } from './git-host.ts';
-import { statusId } from './jira-collect.ts';
+import { STATUS_NAMES, statusId } from './jira-collect.ts';
 
 export const CREDENTIALS = {
   site: 'https://example.atlassian.net',
@@ -52,6 +52,7 @@ export function readerOn(
     site: CREDENTIALS.site,
     mapped: MAPPED,
     categories: CATEGORIES,
+    names: STATUS_NAMES,
   });
   return { reader, calls };
 }
