@@ -158,6 +158,19 @@ describe('UI', () => {
     expect(await response.text()).toContain('<title>FactoryDeck</title>');
   });
 
+  it.each(['/', '/index.html', '/sessions/42'])(
+    'asks browsers to revalidate the index page at %s',
+    async (path) => {
+      const response = await app.request(path);
+      expect(response.headers.get('cache-control')).toBe('no-cache');
+    },
+  );
+
+  it('leaves the cache of built assets to the browser', async () => {
+    const response = await app.request('/assets/app.js');
+    expect(response.headers.get('cache-control')).toBeNull();
+  });
+
   it('answers a plain-text hint when the UI was never built', async () => {
     const response = await createApp({
       checkDatabase: up,

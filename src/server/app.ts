@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
+import { type Context, Hono, type Next } from 'hono';
 import type { OverviewQuery } from '../overview/query.ts';
 import type { JobStore } from '../runners/job-types.ts';
 import {
@@ -145,6 +145,14 @@ function mountSections(
   mountAccounts(app, options, context);
 }
 
+/** Makes browsers check the HTML page on every load, so it always names the current hashed bundles. */
+async function revalidateHtml(c: Context, next: Next): Promise<void> {
+  await next();
+  if (c.res.headers.get('Content-Type')?.startsWith('text/html') === true) {
+    c.res.headers.set('Cache-Control', 'no-cache');
+  }
+}
+
 /** The FactoryDeck HTTP app: the JSON API under `/api/`, the UI everywhere else. */
 export function createApp(options: AppOptions): Hono<AuthEnv> {
   const { checkDatabase, uiDir, overview } = options;
@@ -198,6 +206,7 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
     app.get('*', (c) => c.text('UI not built. Run pnpm build.'));
     return app;
   }
+  app.use('*', revalidateHtml);
   app.use('*', serveStatic({ root: uiDir }));
   app.get('*', serveStatic({ root: uiDir, path: 'index.html' }));
   return app;
