@@ -11,6 +11,7 @@ const REMOTE = 'github.com/example-org/shop';
 
 interface RunValues {
   reference: string;
+  runId?: number;
   startedAt?: Date;
   kind?: 'build' | 'fix' | 'answer' | 'changes';
   state?: string;
@@ -83,6 +84,7 @@ async function addRun(
   const [run] = await t.h.db
     .insert(jobRun)
     .values({
+      ...(values.runId === undefined ? {} : { id: values.runId }),
       jobId,
       attempt: 1,
       runnerId,
@@ -118,15 +120,17 @@ describe('GET /api/runners running jobs', () => {
     const { id } = await r.startRunner('build-box');
     await addIssue(12, 'Add the export button');
     const late = await addRun(id, { reference: '12', startedAt: at(2000) });
-    const first = await addRun(id, {
-      reference: '14',
-      startedAt: at(1000),
-      kind: 'fix',
-    });
     const tied = await addRun(id, {
       reference: '13',
+      runId: 902,
       startedAt: at(1000),
       kind: 'answer',
+    });
+    const first = await addRun(id, {
+      reference: '14',
+      runId: 901,
+      startedAt: at(1000),
+      kind: 'fix',
     });
     const runner = await runnerOf(id);
     expect(runner?.busy).toBe(3);
@@ -165,7 +169,7 @@ describe('GET /api/runners running jobs', () => {
         cancelRequested: false,
       },
     ]);
-    expect(first.runId).toBeLessThan(tied.runId);
+    expect([first.runId, tied.runId]).toEqual([901, 902]);
   });
 
   it('gives the same project and issue as the jobs list, for a key reference too', async () => {
