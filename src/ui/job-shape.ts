@@ -1,6 +1,11 @@
 import { isIssueKind } from '../git-host/kind.ts';
 import { parseReference } from '../issues/reference.ts';
-import { JOB_KINDS, type Job, type WaitingFor } from '../runners/job-types.ts';
+import {
+  JOB_KINDS,
+  type Job,
+  type JobKind,
+  type WaitingFor,
+} from '../runners/job-types.ts';
 import { TRACKER_KINDS } from '../trackers/connection-types.ts';
 import { kindLabel } from './trackers-view.ts';
 
@@ -15,10 +20,14 @@ function isTextList(value: unknown): value is string[] {
   );
 }
 
+export function isJobKind(value: unknown): value is JobKind {
+  return (JOB_KINDS as readonly unknown[]).includes(value);
+}
+
 export function hasKindFields(value: Record<string, unknown>): boolean {
   const { commentUrl, pullRequest, issueKind } = value;
   return (
-    (JOB_KINDS as readonly unknown[]).includes(value['kind']) &&
+    isJobKind(value['kind']) &&
     (issueKind === null || isIssueKind(issueKind)) &&
     isTextList(value['runsOn']) &&
     typeof value['auto'] === 'boolean' &&

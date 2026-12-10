@@ -26,6 +26,7 @@ function runner(
     trackers: [],
     slots: 2,
     busy: 0,
+    runningJobs: [],
     version: '2.2.0',
     ownProjects: null,
     allowedProjects: 'all',

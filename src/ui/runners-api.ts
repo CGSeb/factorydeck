@@ -1,5 +1,10 @@
-import type { RunnerItem, RunnersResponse } from '../runners/types.ts';
+import type {
+  RunnerItem,
+  RunnersResponse,
+  RunningJob,
+} from '../runners/types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { isJobIssue, isJobKind } from './job-shape.ts';
 import { isProjectList } from './runner-projects-api.ts';
 
 export type { RunnerItem };
@@ -47,6 +52,36 @@ function hasProjects(value: Record<string, unknown>): boolean {
   );
 }
 
+function isWholeNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value);
+}
+
+function isRunningJob(value: unknown): value is RunningJob {
+  if (!isRecord(value)) return false;
+  const { pausedUntil } = value;
+  return (
+    isWholeNumber(value['id']) &&
+    isWholeNumber(value['runId']) &&
+    isJobKind(value['kind']) &&
+    typeof value['project'] === 'string' &&
+    typeof value['projectName'] === 'string' &&
+    isJobIssue(value['issue']) &&
+    typeof value['startedAt'] === 'string' &&
+    (pausedUntil === null || typeof pausedUntil === 'string') &&
+    typeof value['cancelRequested'] === 'boolean'
+  );
+}
+
+function hasLoad(value: Record<string, unknown>): boolean {
+  const jobs = value['runningJobs'];
+  return (
+    typeof value['slots'] === 'number' &&
+    typeof value['busy'] === 'number' &&
+    Array.isArray(jobs) &&
+    jobs.every(isRunningJob)
+  );
+}
+
 function isRunner(value: unknown): value is RunnerItem {
   return (
     isRecord(value) &&
@@ -57,8 +92,7 @@ function isRunner(value: unknown): value is RunnerItem {
     typeof value['lastSeenAt'] === 'string' &&
     isTextList(value['agents']) &&
     isTextList(value['labels']) &&
-    typeof value['slots'] === 'number' &&
-    typeof value['busy'] === 'number' &&
+    hasLoad(value) &&
     typeof value['version'] === 'string' &&
     hasProjects(value)
   );

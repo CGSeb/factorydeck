@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
-import { quietRunner, someRunners, tokenRunner } from './runners-fixtures.ts';
+import {
+  onlineRunner,
+  quietRunner,
+  someRunners,
+  tokenRunner,
+} from './runners-fixtures.ts';
 import { removable, runnersSummary, slotsText } from './runners-view.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import { sectionLinks } from './section-links.ts';
@@ -41,6 +46,45 @@ describe('runnersLoader', () => {
     expect(
       await runnersLoader(answering(200, bad).fetchImpl)(),
     ).toBeUndefined();
+  });
+
+  it('reads the running jobs of a runner and rejects a malformed one', async () => {
+    const running = {
+      id: 7,
+      runId: 11,
+      kind: 'build',
+      project: 'atlas',
+      projectName: 'Atlas',
+      issue: { number: null, reference: 'ENG-123', title: null },
+      startedAt: '2026-03-12T09:50:00.000Z',
+      pausedUntil: '2026-03-12T11:00:00.000Z',
+      cancelRequested: true,
+    };
+    const withJobs = (runningJobs: unknown) => ({
+      status: 'ok',
+      refreshSeconds: 10,
+      runners: [{ ...onlineRunner, runningJobs }],
+    });
+    const body = withJobs([running, { ...running, id: 8, runId: 12 }]);
+    expect(await runnersLoader(answering(200, body).fetchImpl)()).toEqual(body);
+    const { runningJobs: _dropped, ...missing } = onlineRunner;
+    const malformed = [
+      { status: 'ok', refreshSeconds: 10, runners: [missing] },
+      withJobs(null),
+      withJobs([{ ...running, kind: 'deploy' }]),
+      withJobs([{ ...running, issue: { number: 12, reference: '#12' } }]),
+      withJobs([{ ...running, issue: null }]),
+      withJobs([{ ...running, runId: '11' }]),
+      withJobs([{ ...running, pausedUntil: undefined }]),
+      withJobs([{ ...running, cancelRequested: 'yes' }]),
+      withJobs([{ ...running, startedAt: null }]),
+      withJobs([{ ...running, projectName: undefined }]),
+    ];
+    for (const bad of malformed) {
+      expect(
+        await runnersLoader(answering(200, bad).fetchImpl)(),
+      ).toBeUndefined();
+    }
   });
 
   it('reads the runners', async () => {
