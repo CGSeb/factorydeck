@@ -18,6 +18,7 @@ import {
   jobGroups,
   jobPath,
   noteOf,
+  resumeText,
   stateBadge,
   starterName,
   waitingText,
@@ -70,6 +71,7 @@ function StateCell({ job }: { job: Job }): ReactElement {
   const badge = stateBadge(job);
   const waiting = waitingText(job);
   const held = heldText(job);
+  const resume = resumeText(job);
   return (
     <td>
       <div className="fd-job-state">
@@ -78,6 +80,9 @@ function StateCell({ job }: { job: Job }): ReactElement {
         </span>
         {waiting !== undefined && (
           <span className="fd-job-waiting">{waiting}</span>
+        )}
+        {resume !== undefined && (
+          <span className="fd-job-waiting">{resume}</span>
         )}
         {held !== undefined && (
           <span className="fd-job-waiting">

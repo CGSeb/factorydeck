@@ -8,6 +8,7 @@ import { displayReference } from '../issues/reference.ts';
 import type { IssueJob, JobKind } from '../runners/job-types.ts';
 import type { Tone } from './components/label-styles.ts';
 import { type WaitingOn, waitingOn } from './components/waiting-on.ts';
+import { PAUSED } from './jobs-view.ts';
 
 export const BUILD = 'Build';
 
@@ -62,9 +63,10 @@ const RUNNING: Record<JobKind, string> = {
 
 export function jobBadge(job: IssueJob): { label: string; tone: Tone } {
   if (job.cancelRequested) return { label: 'Cancelling…', tone: 'danger' };
-  return job.state === 'running'
+  if (job.state !== 'running') return { label: 'Queued', tone: 'warning' };
+  return job.pausedUntil === null
     ? { label: RUNNING[job.kind], tone: 'info' }
-    : { label: 'Queued', tone: 'warning' };
+    : { label: PAUSED, tone: 'warning' };
 }
 
 export function jobBadgeLabel(job: IssueJob, reference: string): string {

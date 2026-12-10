@@ -7,6 +7,7 @@ import {
   heldLine,
   isEnded,
   jobFacts,
+  pausedLine,
   runFigures,
   waitingLine,
 } from './job-view.ts';
@@ -48,8 +49,10 @@ export function JobDetails({
   const now = useTicking(fixed, live);
   const waiting = waitingLine(job);
   const held = heldLine(job);
+  const paused = pausedLine(job);
   return (
     <Panel heading="Details">
+      {paused !== undefined && <p className="fd-job-waiting-line">{paused}</p>}
       {waiting !== undefined && (
         <p className="fd-job-waiting-line">{waiting}</p>
       )}

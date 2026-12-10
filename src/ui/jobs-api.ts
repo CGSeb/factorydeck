@@ -72,6 +72,12 @@ function hasJobIdentity(value: Record<string, unknown>): boolean {
   );
 }
 
+function hasRunFields(value: Record<string, unknown>): boolean {
+  return (
+    isTextOrNull(value['lastAction']) && isTextOrNull(value['pausedUntil'])
+  );
+}
+
 function isJob(value: unknown): value is Job {
   return (
     isRecord(value) &&
@@ -85,7 +91,7 @@ function isJob(value: unknown): value is Job {
     isWaitingFor(value['waitingFor']) &&
     hasWaitingOn(value) &&
     hasKindFields(value) &&
-    isTextOrNull(value['lastAction'])
+    hasRunFields(value)
   );
 }
 

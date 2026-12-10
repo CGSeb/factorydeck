@@ -7,6 +7,7 @@ import {
   buildingRow,
   fixingBugRow,
   needsSpecRow,
+  pausedRow,
   queuedAnswer,
   queuedWaitingRow,
   readyBugRow,
@@ -28,6 +29,7 @@ const ROWS: FeatureRow[] = [
   buildingRow,
   fixingBugRow,
   queuedWaitingRow,
+  pausedRow,
 ];
 
 function queueing(): {
@@ -142,6 +144,19 @@ export const JobBadges: Story = {
         tone,
       );
     }
+  },
+};
+
+export const PausedRow: Story = {
+  name: 'Paused badge on a row',
+  play: async ({ canvasElement }) => {
+    const cell = jobCellOf(await rowOf(canvasElement, 68));
+    const badge = within(cell).getByRole('link', {
+      name: 'Paused job of issue #68',
+    });
+    await expect(badge).toHaveTextContent('Paused');
+    await expect(badge).toHaveAttribute('href', '/jobs/37');
+    await expect(badge).toHaveAttribute('data-tone', 'warning');
   },
 };
 
