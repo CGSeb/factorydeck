@@ -91,6 +91,28 @@ describe('the usage limit a Claude Code process stopped on', () => {
     ).toBeNull();
   });
 
+  it('keeps the latest resetsAt of a type rejected again without one or with an earlier one', () => {
+    expect(
+      claude(
+        limit('rejected', 'five_hour', RESET),
+        limit('rejected', 'five_hour'),
+      ).limitResetsAt,
+    ).toBe(RESET);
+    expect(
+      claude(
+        limit('rejected', 'five_hour', RESET + 1000),
+        limit('rejected', 'five_hour', RESET),
+      ).limitResetsAt,
+    ).toBe(RESET + 1000);
+    expect(
+      claude(
+        limit('rejected', 'five_hour', RESET),
+        limit('rejected', 'five_hour'),
+        limit('allowed', 'five_hour'),
+      ).limitResetsAt,
+    ).toBeNull();
+  });
+
   it('stays when the allowed event is of another type', () => {
     expect(
       claude(

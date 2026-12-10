@@ -12,7 +12,7 @@ export class PauseReport {
   readonly #target: PauseTarget;
   readonly #halt: AbortSignal;
   readonly #over: AbortSignal;
-  #wanted: { until: string | null } | undefined;
+  readonly #queue: (string | null)[] = [];
   #sending = false;
 
   constructor(target: PauseTarget, halt: AbortSignal, over: AbortSignal) {
@@ -22,30 +22,27 @@ export class PauseReport {
   }
 
   send(until: string | null): void {
-    this.#wanted = { until };
+    this.#queue.push(until);
     if (this.#sending) return;
     this.#sending = true;
-    void this.#sendWanted();
+    void this.#sendQueued();
   }
 
-  async #sendWanted(): Promise<void> {
+  async #sendQueued(): Promise<void> {
     const { link, runId, sleep } = this.#target;
     const stopped = AbortSignal.any([this.#halt, this.#over]);
     let outages = 0;
-    for (;;) {
-      const wanted = this.#wanted;
-      if (wanted === undefined || this.#over.aborted) {
-        this.#sending = false;
-        return;
-      }
-      const sent = await sendPause(link, runId, wanted.until, this.#over);
-      const current = this.#wanted === wanted;
+    while (this.#queue.length > 0 && !this.#over.aborted) {
+      const [until = null] = this.#queue;
+      const sent = await sendPause(link, runId, until, this.#over);
       if (sent.status !== 'outage' || this.#halt.aborted) {
-        if (current) this.#wanted = undefined;
-      } else if (current) {
+        this.#queue.shift();
+        outages = 0;
+      } else {
         await sleep(outageWaitSeconds(outages) * 1000, stopped);
         outages += 1;
       }
     }
+    this.#sending = false;
   }
 }

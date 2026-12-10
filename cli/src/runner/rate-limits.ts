@@ -74,7 +74,7 @@ function laterOf(a: number | null, b: number | undefined): number | null {
 }
 
 export class RateLimits {
-  readonly #rejected = new Map<string, number | undefined>();
+  readonly #rejected = new Map<string, number>();
   #accountReset: number | null = null;
 
   see(record: Item): void {
@@ -88,7 +88,8 @@ export class RateLimits {
     }
     if (status !== 'rejected') return;
     const reset = resetMs(info['resetsAt']);
-    this.#rejected.set(key, reset);
+    const latest = laterOf(this.#rejected.get(key) ?? null, reset);
+    if (latest !== null) this.#rejected.set(key, latest);
     if (ACCOUNT_TYPES.has(key)) {
       this.#accountReset = laterOf(this.#accountReset, reset);
     }
