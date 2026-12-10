@@ -38,7 +38,7 @@ async function endOpenRuns(
 ): Promise<void> {
   const ended = await tx
     .update(jobRun)
-    .set({ endedAt: at, outcome: 'lost' })
+    .set({ endedAt: at, outcome: 'lost', pausedUntil: null })
     .where(and(eq(jobRun.runnerId, runnerId), isNull(jobRun.endedAt)))
     .returning({
       id: jobRun.id,

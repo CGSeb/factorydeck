@@ -21,6 +21,7 @@ const JOB = {
   state: 'queued',
   cancelRequested: false,
   kind: 'build',
+  pausedUntil: null,
 } as const;
 
 describe('issueAction', () => {

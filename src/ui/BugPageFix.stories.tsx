@@ -67,6 +67,7 @@ const loadAfterFix: LoadFeature = (key, filters, version) =>
             state: 'queued',
             cancelRequested: false,
             kind: 'fix',
+            pausedUntil: null,
           },
         }
       : {},

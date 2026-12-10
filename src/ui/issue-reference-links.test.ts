@@ -90,7 +90,13 @@ describe('texts that name an issue', () => {
     expect(actionLabel('fix', '12')).toBe('Fix bug #12');
     expect(
       jobBadgeLabel(
-        { id: 1, state: 'queued', cancelRequested: false, kind: 'build' },
+        {
+          id: 1,
+          state: 'queued',
+          cancelRequested: false,
+          kind: 'build',
+          pausedUntil: null,
+        },
         'ENG-7',
       ),
     ).toBe('Queued job of issue ENG-7');

@@ -228,13 +228,13 @@ export function changesAsker(
     const body = await bodyOf(response);
     if (response.status !== 201) return changesRefusal(response.status, body);
     if (!isJob(body)) return { status: 'refused', message: SERVER_UNREACHABLE };
-    const { id, state, cancelRequested, kind } = body;
+    const { id, state, cancelRequested, kind, pausedUntil } = body;
     return {
       status: 'posted',
       jobId: id,
       job:
         state === 'queued' || state === 'running'
-          ? { id, state, cancelRequested, kind }
+          ? { id, state, cancelRequested, kind, pausedUntil }
           : null,
     };
   };

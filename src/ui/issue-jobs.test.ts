@@ -21,6 +21,7 @@ function line(values: Partial<IssueJobLine> = {}): IssueJobLine {
     pullRequest: null,
     queuedAt: '2026-11-20T14:00:00.000Z',
     endedAt: '2026-11-20T14:48:00.000Z',
+    pausedUntil: null,
     ...values,
   };
 }
@@ -135,6 +136,7 @@ describe('issueRefresh', () => {
       state: 'running',
       cancelRequested: false,
       kind: 'build',
+      pausedUntil: null,
     } as const;
     expect(issueRefresh(ok({ job }))?.refreshSeconds).toBe(5);
     expect(

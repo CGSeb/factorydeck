@@ -179,13 +179,13 @@ export function questionsAnswerer(
       return { status: 'refused', message: SERVER_UNREACHABLE };
     }
     const warning = textOf(body['warning']);
-    const { id, state, cancelRequested, kind } = body;
+    const { id, state, cancelRequested, kind, pausedUntil } = body;
     return {
       status: 'posted',
       jobId: id,
       job:
         state === 'queued' || state === 'running'
-          ? { id, state, cancelRequested, kind }
+          ? { id, state, cancelRequested, kind, pausedUntil }
           : null,
       ...(warning === undefined ? {} : { warning }),
     };

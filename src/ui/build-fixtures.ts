@@ -9,6 +9,7 @@ export const QUEUED_JOB: IssueJob = {
   state: 'queued',
   cancelRequested: false,
   kind: 'build',
+  pausedUntil: null,
 };
 
 export const RUNNING_JOB: IssueJob = {
@@ -16,6 +17,7 @@ export const RUNNING_JOB: IssueJob = {
   state: 'running',
   cancelRequested: false,
   kind: 'build',
+  pausedUntil: null,
 };
 
 export const CANCELLING_JOB: IssueJob = {
@@ -23,6 +25,7 @@ export const CANCELLING_JOB: IssueJob = {
   state: 'running',
   cancelRequested: true,
   kind: 'build',
+  pausedUntil: null,
 };
 
 export const FIXING_JOB: IssueJob = { ...RUNNING_JOB, id: 34, kind: 'fix' };

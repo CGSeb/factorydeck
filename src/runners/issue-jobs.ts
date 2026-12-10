@@ -10,7 +10,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { job, project } from '../db/schema.ts';
+import { job, jobRun, project } from '../db/schema.ts';
 import type { WorkItemIssue } from '../git-host/types.ts';
 import {
   type IssueJob,
@@ -19,6 +19,20 @@ import {
   jobKindOf,
   jobStateOf,
 } from './job-types.ts';
+
+const latestPause =
+  sql<Date | null>`(select ${jobRun.pausedUntil} from ${jobRun} where ${jobRun.jobId} = ${job.id} order by ${jobRun.attempt} desc limit 1)`.mapWith(
+    jobRun.pausedUntil,
+  );
+
+function pausedUntilOf(row: {
+  state: string;
+  pausedUntil: Date | null;
+}): string | null {
+  return row.state === 'running'
+    ? (row.pausedUntil?.toISOString() ?? null)
+    : null;
+}
 
 export interface JobWindow {
   startAt: string;
@@ -48,6 +62,7 @@ export async function issueJobLines(
       pullRequest: job.pullRequest,
       queuedAt: job.queuedAt,
       finishedAt: job.finishedAt,
+      pausedUntil: latestPause,
     })
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
@@ -67,6 +82,7 @@ export async function issueJobLines(
     pullRequest: row.pullRequest,
     queuedAt: row.queuedAt.toISOString(),
     endedAt: row.finishedAt?.toISOString() ?? null,
+    pausedUntil: pausedUntilOf(row),
   }));
 }
 
@@ -88,6 +104,7 @@ export async function lookupIssueJobs(
       state: job.state,
       kind: job.kind,
       cancelRequestedAt: job.cancelRequestedAt,
+      pausedUntil: latestPause,
     })
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
@@ -108,6 +125,7 @@ export async function lookupIssueJobs(
       state: row.state,
       cancelRequested: row.cancelRequestedAt !== null,
       kind: jobKindOf(row.kind),
+      pausedUntil: pausedUntilOf(row),
     });
   }
   return ({ project: slug, reference }) =>

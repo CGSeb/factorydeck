@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listBugs } from '../bugs/query.ts';
 import type { Database } from '../db/client.ts';
-import { job, project } from '../db/schema.ts';
+import { job, jobRun, project } from '../db/schema.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
 import type { FeatureResponse } from '../features/types.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
@@ -55,6 +55,24 @@ async function addJob(
   return row?.id ?? 0;
 }
 
+const PAUSED_UNTIL = new Date('2026-12-10T15:30:00.000Z');
+
+async function addRun(
+  jobId: number | undefined,
+  attempt: number,
+  values: Partial<typeof jobRun.$inferInsert> = {},
+): Promise<void> {
+  const now = new Date();
+  await db.insert(jobRun).values({
+    jobId: jobId ?? 0,
+    attempt,
+    runnerName: 'box',
+    startedAt: now,
+    leaseExpiresAt: now,
+    ...values,
+  });
+}
+
 beforeAll(async () => {
   ({ db, close } = await createTestDatabase());
   await seedMilestoneIssues(db);
@@ -90,6 +108,9 @@ beforeAll(async () => {
     cancelRequestedAt: new Date(),
     auto: true,
   });
+  await addRun(ids['changes'], 1, { endedAt: ago(1), outcome: 'lost' });
+  await addRun(ids['changes'], 2, { pausedUntil: PAUSED_UNTIL });
+  await addRun(ids['tieHigh'], 1, { endedAt: ago(1), outcome: 'succeeded' });
   ids['oldFix'] = await addJob(APP, 2, {
     queuedAt: ago(30),
     kind: 'fix',
@@ -185,6 +206,7 @@ describe('jobs of an issue in /api/features/<n>', () => {
       pullRequest: 101,
       queuedAt: changesAt.toISOString(),
       endedAt: null,
+      pausedUntil: PAUSED_UNTIL.toISOString(),
     });
     expect(jobs[1]).toMatchObject({
       kind: 'answer',
@@ -193,6 +215,12 @@ describe('jobs of an issue in /api/features/<n>', () => {
       pullRequest: null,
     });
     expect(jobs[1]?.endedAt).not.toBeNull();
+    expect(jobs.slice(1).map((line) => line.pausedUntil)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
     expect(jobs.map((line) => line.state)).toEqual([
       'running',
       'succeeded',
@@ -205,6 +233,7 @@ describe('jobs of an issue in /api/features/<n>', () => {
       state: 'running',
       cancelRequested: true,
       kind: 'changes',
+      pausedUntil: PAUSED_UNTIL.toISOString(),
     });
   });
 

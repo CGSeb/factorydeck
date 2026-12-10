@@ -104,7 +104,8 @@ export function isJob(value: unknown): value is Job {
     isWaitingFor(value['waitingFor']) &&
     hasWaitingOn(value) &&
     hasKindFields(value) &&
-    isTextOrNull(value['lastAction'])
+    isTextOrNull(value['lastAction']) &&
+    isTextOrNull(value['pausedUntil'])
   );
 }
 

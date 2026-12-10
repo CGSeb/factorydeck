@@ -15,6 +15,7 @@ export interface RunnerRunsTest extends JobsTest {
   beat: (token: string, body: Record<string, unknown>) => Promise<Answer>;
   claim: (token: string, body: unknown) => Promise<Answer>;
   events: (token: string, runId: number, body: unknown) => Promise<Answer>;
+  pause: (token: string, runId: number, body: unknown) => Promise<Answer>;
   complete: (token: string, runId: number, body: unknown) => Promise<Answer>;
   run: (id: number) => Promise<typeof jobRun.$inferSelect | undefined>;
   runEvents: (runId: number) => Promise<(typeof jobEvent.$inferSelect)[]>;
@@ -53,6 +54,8 @@ export function runnerRunsTest(): RunnerRunsTest {
     claim: (token: string, body: unknown) => post(token, CLAIM_PATH, body),
     events: (token: string, runId: number, body: unknown) =>
       post(token, `/api/cli/runner/runs/${String(runId)}/events`, body),
+    pause: (token: string, runId: number, body: unknown) =>
+      post(token, `/api/cli/runner/runs/${String(runId)}/pause`, body),
     complete: (token: string, runId: number, body: unknown) =>
       post(token, `/api/cli/runner/runs/${String(runId)}/complete`, body),
     run: async (id: number) =>

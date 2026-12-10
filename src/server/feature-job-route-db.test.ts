@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listBugs } from '../bugs/query.ts';
 import type { BugListResponse } from '../bugs/types.ts';
 import type { Database } from '../db/client.ts';
-import { gitHostIssue, job, project } from '../db/schema.ts';
+import { gitHostIssue, job, jobRun, project } from '../db/schema.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
 import type {
   FeatureListResponse,
@@ -57,6 +57,24 @@ async function addJob(
   return row?.id ?? 0;
 }
 
+const PAUSED_UNTIL = new Date('2026-12-10T15:30:00.000Z');
+
+async function addRun(
+  name: string,
+  attempt: number,
+  values: Partial<typeof jobRun.$inferInsert> = {},
+): Promise<void> {
+  const now = new Date();
+  await db.insert(jobRun).values({
+    jobId: ids[name] ?? 0,
+    attempt,
+    runnerName: 'box',
+    startedAt: now,
+    leaseExpiresAt: now,
+    ...values,
+  });
+}
+
 function closedBug(number: number) {
   const at = (days: number) => new Date(Date.now() - days * 86_400_000);
   return {
@@ -92,6 +110,10 @@ beforeAll(async () => {
     pullRequest: 9,
   });
   ids['fixing'] = await addJob(LIB, 2, { state: 'running', kind: 'fix' });
+  await addRun('fixing', 1, { endedAt: new Date(), outcome: 'lost' });
+  await addRun('fixing', 2, { pausedUntil: PAUSED_UNTIL });
+  await addRun('cancelling', 1);
+  await addRun('queued', 1, { pausedUntil: PAUSED_UNTIL });
   await addJob(APP, 77);
   await db.insert(gitHostIssue).values([closedBug(3), closedBug(4)]);
   ids['closed'] = await addJob(LIB, 3, { kind: 'fix' });
@@ -169,6 +191,7 @@ describe('job of an issue in /api/features', () => {
       state: 'queued',
       cancelRequested: false,
       kind: 'build',
+      pausedUntil: null,
     });
     expect(rowOf(rows, APP, 2)).toMatchObject({
       kind: 'bug',
@@ -177,6 +200,7 @@ describe('job of an issue in /api/features', () => {
         state: 'running',
         cancelRequested: true,
         kind: 'build',
+        pausedUntil: null,
       },
     });
     expect(rowOf(rows, LIB, 1).job).toEqual({
@@ -184,12 +208,14 @@ describe('job of an issue in /api/features', () => {
       state: 'running',
       cancelRequested: false,
       kind: 'changes',
+      pausedUntil: null,
     });
     expect(rowOf(rows, LIB, 2).job).toEqual({
       id: ids['fixing'],
       state: 'running',
       cancelRequested: false,
       kind: 'fix',
+      pausedUntil: PAUSED_UNTIL.toISOString(),
     });
     expect(rowOf(rows, APP, 4).job).toBeNull();
     expect(rowOf(rows, APP, 3).job).toBeNull();
@@ -220,18 +246,21 @@ describe('job of an issue in /api/features/<n>', () => {
       state: 'queued',
       cancelRequested: false,
       kind: 'build',
+      pausedUntil: null,
     });
     expect((await detail(APP, 2)).job).toEqual({
       id: ids['cancelling'],
       state: 'running',
       cancelRequested: true,
       kind: 'build',
+      pausedUntil: null,
     });
     expect((await detail(LIB, 2)).job).toEqual({
       id: ids['fixing'],
       state: 'running',
       cancelRequested: false,
       kind: 'fix',
+      pausedUntil: PAUSED_UNTIL.toISOString(),
     });
     expect((await detail(APP, 4)).job).toBeNull();
     expect(await detail(APP, 77)).toMatchObject({
@@ -261,18 +290,21 @@ describe('job of a bug in /api/bugs', () => {
       state: 'running',
       cancelRequested: true,
       kind: 'build',
+      pausedUntil: null,
     });
     expect(of(LIB, 2)).toEqual({
       id: ids['fixing'],
       state: 'running',
       cancelRequested: false,
       kind: 'fix',
+      pausedUntil: PAUSED_UNTIL.toISOString(),
     });
     expect(groups.fixed.find((row) => row.number === 3)?.job).toEqual({
       id: ids['closed'],
       state: 'queued',
       cancelRequested: false,
       kind: 'fix',
+      pausedUntil: null,
     });
   });
 

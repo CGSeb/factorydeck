@@ -219,6 +219,7 @@ export const jobRun = pgTable(
     queuedAt: timestamp('queued_at', { withTimezone: true }),
     sessionId: text('session_id'),
     failure: text(),
+    pausedUntil: timestamp('paused_until', { withTimezone: true }),
   },
   (table) => [
     unique('job_run_job_attempt_unique').on(table.jobId, table.attempt),
@@ -236,6 +237,10 @@ export const jobRun = pgTable(
       sql`char_length(${table.sessionId}) between 1 and 200`,
     ),
     check('job_run_failure_check', sql`char_length(${table.failure}) <= 500`),
+    check(
+      'job_run_paused_check',
+      sql`${table.endedAt} is null or ${table.pausedUntil} is null`,
+    ),
     index().on(table.runnerId),
   ],
 );

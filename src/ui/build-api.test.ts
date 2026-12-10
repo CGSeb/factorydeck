@@ -33,6 +33,7 @@ describe('issueBuilder', () => {
         state: 'queued',
         cancelRequested: false,
         kind: queuedJobView.kind,
+        pausedUntil: null,
       },
     });
   });

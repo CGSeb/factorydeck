@@ -89,7 +89,13 @@ export const JIRA_SHOWN: QuestionsOutcome = {
 export const POSTED: AnswerOutcome = {
   status: 'posted',
   jobId: 170,
-  job: { id: 170, state: 'queued', cancelRequested: false, kind: 'answer' },
+  job: {
+    id: 170,
+    state: 'queued',
+    cancelRequested: false,
+    kind: 'answer',
+    pausedUntil: null,
+  },
 };
 
 export const POSTED_WITH_WARNING: AnswerOutcome = {

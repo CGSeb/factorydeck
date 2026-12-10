@@ -33,6 +33,7 @@ export function job(id: number, extra: Partial<Job> = {}): Job {
     waitingOn: [],
     waitingOnReferences: [],
     lastAction: null,
+    pausedUntil: null,
     model: null,
     effort: null,
     ...extra,

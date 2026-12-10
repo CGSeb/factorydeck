@@ -49,6 +49,7 @@ describe('POST /api/jobs', () => {
       waitingOn: [],
       waitingOnReferences: [],
       lastAction: null,
+      pausedUntil: null,
       model: null,
       effort: null,
     });

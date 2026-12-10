@@ -26,6 +26,7 @@ export function line(
     pullRequest: null,
     queuedAt: '2026-12-01T10:00:00.000Z',
     endedAt: '2026-12-01T11:48:00.000Z',
+    pausedUntil: null,
     ...values,
   };
 }
