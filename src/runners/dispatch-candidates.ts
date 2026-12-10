@@ -1,4 +1,4 @@
-import { compareReferences, referenceOf } from '../issues/reference.ts';
+import { compareReferences } from '../issues/reference.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { LabelChange } from '../git-host/types.ts';
 import { priorityOf } from '../team/priority-labels.ts';
@@ -14,7 +14,7 @@ export interface DispatchSettings {
 }
 
 export interface DispatchIssue {
-  number: number;
+  reference: string;
   title: string;
   labels: readonly string[];
   kind: IssueKind;
@@ -27,7 +27,7 @@ export interface DispatchIssue {
 }
 
 export interface Candidate {
-  number: number;
+  reference: string;
   kind: JobKind;
 }
 
@@ -68,7 +68,7 @@ function endedSinceReady(issue: DispatchIssue): boolean {
 
 function byTitle(a: DispatchIssue, b: DispatchIssue): number {
   if (a.title !== b.title) return a.title < b.title ? -1 : 1;
-  return compareReferences(referenceOf(a.number), referenceOf(b.number));
+  return compareReferences(a.reference, b.reference);
 }
 
 export function dispatchCandidates(
@@ -90,7 +90,7 @@ export function dispatchCandidates(
     }))
     .sort((a, b) => a.priority - b.priority || byTitle(a.issue, b.issue))
     .map(({ issue }) => ({
-      number: issue.number,
+      reference: issue.reference,
       kind: issue.kind === 'bug' ? 'fix' : 'build',
     }));
 }

@@ -1,6 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { gitHostIssue, gitHostProject, gitHostRequest } from '../db/schema.ts';
+import {
+  gitHostIssue,
+  gitHostProject,
+  gitHostRequest,
+  job,
+} from '../db/schema.ts';
 import { START } from '../test/auth-app.ts';
 import { SHOP, at } from '../test/jobs.ts';
 import { runnerRunsTest } from '../test/runner-runs.ts';
@@ -133,6 +138,38 @@ describe('a claim and the issues a job waits on', () => {
       .where(eq(gitHostIssue.ref, 'ENG-1'));
     expect(await claimed(token, instance)).toEqual({ issue: 3, kind: 'build' });
     expect(await claimed(token, instance)).toBeUndefined();
+  });
+
+  it('holds a key-reference job on an open key blocker until it is done', async () => {
+    const { token, instance } = await t.runner('laptop', { slots: 4 });
+    await collected();
+    await issue('ENG-1', { labels: ['working'] });
+    await issue('ENG-2', { blockedBy: ['ENG-1'] });
+    const held = await t.h.db
+      .insert(job)
+      .values({
+        projectId: t.shopId,
+        issueRef: 'ENG-2',
+        agent: 'claude-code',
+        state: 'queued',
+        createdAt: START,
+        queuedAt: at(1_000),
+      })
+      .returning({ id: job.id });
+    const id = held[0]?.id ?? 0;
+    expect(await claimed(token, instance)).toBeUndefined();
+    const listed = await t.send('GET', `/api/jobs/${String(id)}`);
+    expect(listed.body).toMatchObject({
+      job: { waitingOn: [], waitingOnReferences: ['ENG-1'] },
+    });
+    await t.h.db
+      .update(gitHostIssue)
+      .set({ state: 'closed' })
+      .where(eq(gitHostIssue.ref, 'ENG-1'));
+    expect(await claimed(token, instance)).toEqual({
+      issue: undefined,
+      kind: 'build',
+    });
   });
 
   it('keeps a job held on an unknown blocker', async () => {

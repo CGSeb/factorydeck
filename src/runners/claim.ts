@@ -22,7 +22,6 @@ import {
 } from '../db/schema.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
-import { isNumberReference } from '../issues/reference-sql.ts';
 import { numberOf } from '../issues/reference.ts';
 import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
 import { HOLDABLE_KINDS, lookupHeld } from './held.ts';
@@ -155,7 +154,6 @@ async function heldJobs(
     .where(
       and(
         takerFilter(taker, exclude),
-        isNumberReference(job.issueRef),
         inArray(job.kind, [...HOLDABLE_KINDS]),
         sql`jsonb_array_length(${gitHostIssue.blockedBy}) > 0`,
       ),

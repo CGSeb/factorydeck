@@ -12,8 +12,6 @@ import { kindOf } from '../git-host/kind.ts';
 import { type RequestRow, outcomeOf } from '../git-host/query.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { Transaction } from '../ingest/store.ts';
-import { numbered } from '../issues/numbered.ts';
-import { referenceOf } from '../issues/reference.ts';
 import { hasEffectiveToken } from '../team/effective-token.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
@@ -191,8 +189,8 @@ async function dispatchIssues(
     return stage !== undefined && !NOT_WAITING_STAGES.has(stage);
   };
   const jobs = await jobFacts(tx, target.id);
-  return numbered(issues).map((issue) => ({
-    number: issue.number,
+  return issues.map((issue) => ({
+    reference: issue.ref,
     title: issue.title,
     labels: issue.labels.map((label) => label.name),
     kind: kindOf(issue, host.bugLabel),
@@ -227,7 +225,7 @@ async function queue(
       .insert(job)
       .values({
         projectId: target.id,
-        issueRef: referenceOf(candidate.number),
+        issueRef: candidate.reference,
         agent: host.agent ?? DEFAULT_AGENT,
         kind: candidate.kind,
         runsOn: target.runnerLabels,

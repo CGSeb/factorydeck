@@ -40,13 +40,13 @@ describe('the limit', () => {
 });
 
 function ready(
-  number: number,
+  reference: number | string,
   title: string,
   labels: string[],
   kind: DispatchIssue['kind'] = 'bug',
 ): DispatchIssue {
   return {
-    number,
+    reference: String(reference),
     title,
     labels,
     kind,
@@ -62,13 +62,13 @@ function ready(
 function order(
   issues: DispatchIssue[],
   priorityLabels: readonly string[],
-): number[] {
+): string[] {
   return dispatchCandidates(issues, {
     autoBuild: true,
     autoFix: true,
     milestoneIds: null,
     priorityLabels,
-  }).map((candidate) => candidate.number);
+  }).map((candidate) => candidate.reference);
 }
 
 describe('the order by priority', () => {
@@ -79,7 +79,7 @@ describe('the order by priority', () => {
   ];
 
   it('takes the highest priority first, the issues without one last', () => {
-    expect(order(issues, ['P0', 'P1', 'P2'])).toEqual([3, 2, 1]);
+    expect(order(issues, ['P0', 'P1', 'P2'])).toEqual(['3', '2', '1']);
   });
 
   it('gives an issue with two priority labels the highest', () => {
@@ -88,7 +88,7 @@ describe('the order by priority', () => {
         [ready(4, 'Able', ['P1']), ready(5, 'Zed', ['P2', 'P0'])],
         ['P0', 'P1', 'P2'],
       ),
-    ).toEqual([5, 4]);
+    ).toEqual(['5', '4']);
   });
 
   it('matches labels without letter case', () => {
@@ -97,7 +97,7 @@ describe('the order by priority', () => {
         [ready(6, 'Able', []), ready(7, 'Zed', ['NEEDS Fix'])],
         ['needs fix'],
       ),
-    ).toEqual([7, 6]);
+    ).toEqual(['7', '6']);
   });
 
   it('sorts features and bugs together, and by title then number within a priority', () => {
@@ -112,16 +112,29 @@ describe('the order by priority', () => {
         ],
         ['P1'],
       ),
-    ).toEqual([10, 11, 12, 9, 8]);
+    ).toEqual(['10', '11', '12', '9', '8']);
   });
 
   it('keeps the order by title and number with no priority labels', () => {
-    expect(order(issues, [])).toEqual([1, 2, 3]);
+    expect(order(issues, [])).toEqual(['1', '2', '3']);
     expect(
       order(
         [ready(13, 'b', ['P0']), ready(14, 'B', []), ready(15, 'B', [])],
         [],
       ),
-    ).toEqual([14, 15, 13]);
+    ).toEqual(['14', '15', '13']);
+  });
+
+  it('dispatches tickets by key, ordered by key within a title', () => {
+    expect(
+      order(
+        [
+          ready('ENG-12', 'Alpha', [], 'feature'),
+          ready('ENG-9', 'Alpha', [], 'feature'),
+          ready(3, 'Able', [], 'feature'),
+        ],
+        [],
+      ),
+    ).toEqual(['3', 'ENG-9', 'ENG-12']);
   });
 });
