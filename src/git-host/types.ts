@@ -37,6 +37,12 @@ export interface SerenityReport {
   reproduced?: Reproduced;
 }
 
+export interface ReportText {
+  at: string;
+  body: string;
+  commentUrl: string | null;
+}
+
 export interface LabelChange {
   added: boolean;
   at: string;
@@ -130,6 +136,7 @@ export interface RequestRecord {
   checks: ChecksSummary;
   report: SerenityReport | null;
   reports: SerenityReport[];
+  reportTexts: ReportText[];
 }
 
 export type WorkItemIssue =
@@ -189,6 +196,8 @@ export interface ReportMilestone {
   threshold: number;
   refused: boolean;
   reasons: RefusalReason[];
+  body?: string | null;
+  commentUrl?: string | null;
 }
 
 export interface NeedsSpecMilestone {

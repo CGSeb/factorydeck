@@ -2,7 +2,8 @@ import { numberReferences } from '../issues/reference.ts';
 import { githubChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
 import { searchAll } from './github-search.ts';
-import { reportHistory } from './report.ts';
+import { requestReports } from './report.ts';
+import { webUrl } from './report-text.ts';
 import {
   type CodeReader,
   type Json,
@@ -79,14 +80,14 @@ export function githubRequest(
 
 function reportsOf(
   comments: unknown,
-): Pick<RequestRecord, 'report' | 'reports'> {
-  const reports = reportHistory(
+): Pick<RequestRecord, 'report' | 'reports' | 'reportTexts'> {
+  return requestReports(
     list(comments).map((comment) => ({
       body: text(comment['body']),
       createdAt: time(comment['createdAt']),
+      commentUrl: webUrl(text(comment['url'])),
     })),
   );
-  return { report: reports.at(-1) ?? null, reports };
 }
 
 export function githubCodeReader(

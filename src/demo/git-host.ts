@@ -28,13 +28,17 @@ export const DAY = 24 * HOUR;
 
 const GITHUB_REPOSITORY = 'example-org/example-app';
 
-export function reportComments(now: Date, request: DemoRequest): Row[] {
-  const comment = (body: string, hoursAgo: number): Row => ({
+export function reportComments(
+  now: Date,
+  request: DemoRequest,
+  requestUrl: string,
+): Row[] {
+  const comment = (body: string, hoursAgo: number): Omit<Row, 'id'> => ({
     author: { login: 'factory-bot' },
     body,
     createdAt: ago(now, hoursAgo * HOUR),
   });
-  return [
+  const rows = [
     ...(request.refusedReport === undefined
       ? []
       : [comment(request.refusedReport, request.hoursAgo - 0.5)]),
@@ -55,6 +59,10 @@ export function reportComments(now: Date, request: DemoRequest): Row[] {
           ),
         ]),
   ];
+  return rows.map((row, index) => {
+    const id = 7_000 + request.number * 10 + index;
+    return { ...row, id, url: `${requestUrl}#issuecomment-${String(id)}` };
+  });
 }
 
 const GITHUB_COLORS: Record<string, string> = {
@@ -101,6 +109,7 @@ export function closedDaysAgo(issue: DemoIssue): number {
 
 function githubRequestRow(now: Date, request: DemoRequest): Row {
   const done = ago(now, (request.hoursAgo - 1) * HOUR);
+  const url = `https://github.com/${GITHUB_REPOSITORY}/pull/${String(request.number)}`;
   return {
     number: request.number,
     title: request.title,
@@ -110,7 +119,7 @@ function githubRequestRow(now: Date, request: DemoRequest): Row {
     headRefOid: `d3m0${String(request.number).padStart(4, '0')}`,
     isCrossRepository: false,
     mergeable: 'MERGEABLE',
-    url: `https://github.com/${GITHUB_REPOSITORY}/pull/${String(request.number)}`,
+    url,
     createdAt: ago(now, request.hoursAgo * HOUR),
     mergedAt: request.state === 'merged' ? done : null,
     closedAt: request.state === 'open' ? null : done,
@@ -120,7 +129,7 @@ function githubRequestRow(now: Date, request: DemoRequest): Row {
       repository: { name: 'example-app', owner: { login: 'example-org' } },
     })),
     statusCheckRollup: GITHUB_ROLLUPS[request.checks] ?? [],
-    comments: reportComments(now, request),
+    comments: reportComments(now, request, url),
   };
 }
 

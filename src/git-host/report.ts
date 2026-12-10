@@ -1,8 +1,15 @@
-import type { Reproduced, SerenityReport } from './types.ts';
+import { reportText } from './report-text.ts';
+import type {
+  ReportText,
+  RequestRecord,
+  Reproduced,
+  SerenityReport,
+} from './types.ts';
 
 export interface ReportComment {
   body: string;
   createdAt: string | null;
+  commentUrl?: string | null;
 }
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -86,13 +93,54 @@ export function parseReport(
   };
 }
 
+function byAt(a: { at: string }, b: { at: string }): number {
+  return a.at < b.at ? -1 : a.at > b.at ? 1 : 0;
+}
+
+function reportsWithComments(
+  comments: readonly ReportComment[],
+): { report: SerenityReport; comment: ReportComment }[] {
+  return comments.flatMap((comment) => {
+    const report =
+      comment.createdAt === null
+        ? undefined
+        : parseReport(comment.body, comment.createdAt);
+    return report === undefined ? [] : [{ report, comment }];
+  });
+}
+
 export function reportHistory(
   comments: readonly ReportComment[],
 ): SerenityReport[] {
-  const reports = comments.flatMap(({ body, createdAt }) =>
-    createdAt === null ? [] : (parseReport(body, createdAt) ?? []),
-  );
-  return reports.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return reportsWithComments(comments)
+    .map(({ report }) => report)
+    .sort(byAt);
+}
+
+function reportTexts(comments: readonly ReportComment[]): ReportText[] {
+  const seen = new Set<string>();
+  const texts: ReportText[] = [];
+  for (const { report, comment } of reportsWithComments(comments)) {
+    if (seen.has(report.at)) continue;
+    seen.add(report.at);
+    texts.push({
+      at: report.at,
+      body: reportText(comment.body),
+      commentUrl: comment.commentUrl ?? null,
+    });
+  }
+  return texts.sort(byAt);
+}
+
+export function requestReports(
+  comments: readonly ReportComment[],
+): Pick<RequestRecord, 'report' | 'reports' | 'reportTexts'> {
+  const reports = reportHistory(comments);
+  return {
+    report: reports.at(-1) ?? null,
+    reports,
+    reportTexts: reportTexts(comments),
+  };
 }
 
 export function latestReport(

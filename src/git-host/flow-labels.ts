@@ -16,6 +16,7 @@ import {
   hostMessage,
 } from './issue-cli.ts';
 import { removeIssueLabels } from './issue-host.ts';
+import { storedRequestColumns } from './request-texts.ts';
 import {
   type OutcomeIssue,
   type OutcomeRequest,
@@ -185,7 +186,7 @@ async function storedRemovals(
         and(eq(gitHostIssue.remote, remote), eq(gitHostIssue.state, 'closed')),
       ),
     db
-      .select()
+      .select(storedRequestColumns)
       .from(gitHostRequest)
       .where(
         and(

@@ -51,6 +51,7 @@ const EXCLUDED_REQUEST = {
   checks: sql`excluded.checks`,
   report: sql`excluded.report`,
   reports: sql`excluded.reports`,
+  reportTexts: sql`excluded.report_texts`,
 };
 
 export async function saveChanges(

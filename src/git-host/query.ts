@@ -18,6 +18,7 @@ import {
   requestState,
 } from './outcome-request.ts';
 import { numberOf } from '../issues/reference.ts';
+import { closingReportTexts, withTexts } from './request-texts.ts';
 import { runFinishedAt } from './store.ts';
 import type {
   ChecksSummary,
@@ -168,8 +169,9 @@ export async function issueDetail(
   db: Database,
   project: string,
   ref: string,
+  { reportTexts = false }: { reportTexts?: boolean } = {},
 ): Promise<IssueDetail | null> {
-  const [[state], [issue], requests] = await Promise.all([
+  const [[state], [issue], requests, texts] = await Promise.all([
     db
       .select({
         gitHost: projectGitHost.gitHost,
@@ -197,6 +199,7 @@ export async function issueDetail(
         ),
       )
       .orderBy(desc(projectRequest.createdAt), desc(projectRequest.number)),
+    reportTexts ? closingReportTexts(db, project, ref) : null,
   ]);
   const gitHost = gitHostOf(state?.gitHost ?? null);
   if (state === undefined || gitHost === null || issue === undefined) {
@@ -213,7 +216,7 @@ export async function issueDetail(
     requests: requests.map(closingRequest),
     outcome: outcomeOf(issue, requests, state),
     milestones: issueMilestones(
-      requests,
+      withTexts(requests, texts),
       issue.needsSpec,
       state.autoMerge,
       closedMerge(issue, mergeTimeOf(requests)),

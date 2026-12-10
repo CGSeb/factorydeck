@@ -113,7 +113,7 @@ describe('serenity report and merge', () => {
     expect(await outcomeOf(root, 3)).toMatchObject({ report: null });
   });
 
-  it('stores only the parsed report, not the comment text', async () => {
+  it('stores the parsed report and its text, not the other comments', async () => {
     await collected(
       githubData(
         [closed(1)],
@@ -136,7 +136,16 @@ describe('serenity report and merge', () => {
         at: new Date(T2).toISOString(),
       },
     ]);
-    expect(JSON.stringify(rows)).not.toContain('a note');
+    expect(rows.map((row) => row.reportTexts)).toEqual([
+      [
+        {
+          at: new Date(T2).toISOString(),
+          body: serenity(85),
+          commentUrl: null,
+        },
+      ],
+    ]);
+    expect(JSON.stringify(rows)).not.toContain('Thanks, merging.');
   });
 
   it('refreshes the stage and the report at the next collection', async () => {

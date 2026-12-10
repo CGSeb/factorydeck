@@ -2,6 +2,19 @@ import type { GitHostKind } from '../team/host-cli.ts';
 import { STAGE_LABEL_KEYS, type StageLabels } from './outcome.ts';
 import type { ProjectState } from './store.ts';
 
+const READ_FLAGS = [
+  'outcomeSettings',
+  'historyRead',
+  'fixRead',
+  'stateEventsRead',
+  'bodyClosesRead',
+  'milestonesRead',
+  'assigneesRead',
+  'blockersRead',
+  'readyRead',
+  'reportTextsRead',
+] as const satisfies readonly (keyof ProjectState)[];
+
 export function readsInFull(
   state: ProjectState | undefined,
   gitHost: GitHostKind,
@@ -10,15 +23,7 @@ export function readsInFull(
   return (
     state?.gitHost !== gitHost ||
     state.repository !== repository ||
-    !state.outcomeSettings ||
-    !state.historyRead ||
-    !state.fixRead ||
-    !state.stateEventsRead ||
-    !state.bodyClosesRead ||
-    !state.milestonesRead ||
-    !state.assigneesRead ||
-    !state.blockersRead ||
-    !state.readyRead
+    READ_FLAGS.some((flag) => !state[flag])
   );
 }
 

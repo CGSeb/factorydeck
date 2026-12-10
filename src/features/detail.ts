@@ -219,7 +219,7 @@ export async function versionDetailOf(
   const [markers, lookups, detail, names, startAt] = await Promise.all([
     loadMarkers(db, config, { project: key.project }),
     issueLookups(db, key),
-    issueDetail(db, key.project, key.reference),
+    issueDetail(db, key.project, key.reference, { reportTexts: true }),
     projectNames(db),
     periodStart(db, scoped),
   ]);

@@ -42,16 +42,44 @@ export function fixReport(
   ].join('\n');
 }
 
+const THRESHOLD = 80;
+
+function pointsTakenOff(score: number): string[] {
+  const off = 100 - score;
+  if (off <= 0) return ['No points taken off.'];
+  const choice = Math.min(off, 10);
+  return [
+    'Points taken off:',
+    ...(off > choice
+      ? [`- −${String(off - choice)}: review findings fixed before the merge`]
+      : []),
+    `- −${String(choice)}: a product choice the spec left open`,
+  ];
+}
+
+function decision(score: number, gatesPassed: boolean): string[] {
+  if (score >= THRESHOLD && gatesPassed) return [];
+  return [
+    '',
+    '### What you decide',
+    '',
+    gatesPassed
+      ? '- Merge as it is, or ask for changes on the product choice.'
+      : '- Fix the failed gate, then merge or ask for changes.',
+  ];
+}
+
 export function serenityReport(
   score: number,
   rounds: number | null,
   gatesPassed = true,
 ): string {
   return [
-    `## Serenity: ${String(score)}/100 (threshold 80)`,
+    `## Serenity: ${String(score)}/100 (threshold ${String(THRESHOLD)})`,
     '',
-    '- −10: a demo deduction',
+    ...pointsTakenOff(score),
     '',
     `Gates: ${gatesPassed ? 'all passed' : '1 failed'}.${reviewText(rounds)}`,
+    ...decision(score, gatesPassed),
   ].join('\n');
 }

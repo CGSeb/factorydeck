@@ -107,6 +107,8 @@ describe('featureDetail', () => {
       threshold: 80,
       refused: true,
       reasons: ['below-threshold'],
+      body: null,
+      commentUrl: null,
     });
   });
 
