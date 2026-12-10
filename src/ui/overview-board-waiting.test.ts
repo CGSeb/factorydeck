@@ -54,17 +54,17 @@ function row(
 }
 
 function columnsOf(rows: FeatureRow[]) {
-  const [ready, working, inReview, merged] = boardColumns(
+  const [backlog, ready, working, inReview, merged] = boardColumns(
     featureList(rows),
     ALL,
     NOW,
   );
-  return { ready, working, inReview, merged };
+  return { backlog, ready, working, inReview, merged };
 }
 
 describe('boardColumns with blockers', () => {
   it('adds the waiting badge last, after Bug and the stage', () => {
-    const { ready } = columnsOf([
+    const { backlog } = columnsOf([
       row(10, 'blocked', 9, {
         blockedBy: [
           OPEN_BLOCKER,
@@ -73,7 +73,7 @@ describe('boardColumns with blockers', () => {
         kind: 'bug',
       }),
     ]);
-    expect(ready?.cards[0]?.badge).toEqual([
+    expect(backlog?.cards[0]?.badge).toEqual([
       { kind: 'bug' },
       { kind: 'stage', stage: 'blocked' },
       { kind: 'waiting', waiting: { reference: '3', more: 1 } },
@@ -121,8 +121,8 @@ describe('boardColumns with blockers', () => {
     expect(merged?.cards[0]?.badge).toBeUndefined();
   });
 
-  it('sorts waiting issues after the others of their stage in Ready', () => {
-    const { ready } = columnsOf([
+  it('sorts waiting issues after the others of their stage in Ready and Backlog', () => {
+    const { ready, backlog } = columnsOf([
       row(1, 'ready', 9, { blockedBy: [OPEN_BLOCKER] }),
       row(2, 'ready', 5),
       row(3, 'ready', 8, { blockedBy: [OPEN_BLOCKER] }),
@@ -131,9 +131,13 @@ describe('boardColumns with blockers', () => {
       row(6, 'blocked', 1),
       row(7, 'ready', 4, { blockedBy: [MERGED_BLOCKER] }),
     ]);
-    expect(ready?.count).toBe(7);
+    expect(ready?.count).toBe(4);
     expect(ready?.cards.map((card) => Number(card.issue.reference))).toEqual([
-      2, 7, 1, 3, 4,
+      2, 7, 1, 3,
+    ]);
+    expect(backlog?.count).toBe(3);
+    expect(backlog?.cards.map((card) => Number(card.issue.reference))).toEqual([
+      4, 6, 5,
     ]);
     const all = boardColumns(
       featureList([

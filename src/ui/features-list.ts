@@ -42,6 +42,7 @@ export const LIST_GROUPS: readonly ListGroup[] = [
   'in-review',
   'working',
   'ready',
+  'backlog',
   'merged',
   'closed',
   'unknown',
@@ -51,16 +52,17 @@ export const LIST_GROUP_LABELS: Record<ListGroup, string> = {
   'in-review': 'In review',
   working: 'Working',
   ready: 'Ready',
+  backlog: 'Backlog',
   merged: 'Merged',
   closed: 'Closed',
   unknown: 'Unknown',
 };
 
 const STAGE_TO_GROUP: Record<IssueStage, ListGroup> = {
-  open: 'ready',
-  'needs-spec': 'ready',
+  open: 'backlog',
+  'needs-spec': 'backlog',
   ready: 'ready',
-  blocked: 'ready',
+  blocked: 'backlog',
   working: 'working',
   'in-review': 'in-review',
   merged: 'merged',
@@ -193,10 +195,18 @@ export function groupRows(
     .filter(({ rows: grouped }) => grouped.length > 0);
 }
 
+const STRIP_GROUPS: readonly StageGroup[] = [
+  'ready',
+  'backlog',
+  'working',
+  'in-review',
+  'merged',
+];
+
 export function stageItems(
   rows: readonly FeatureRow[],
 ): GroupStripItem<StageGroup>[] {
-  return STAGE_GROUPS.map((group) => {
+  return STRIP_GROUPS.map((group) => {
     const members = rows.filter((row) => groupOf(row) === group);
     const priced = members.filter((row) => row.costUsd !== null);
     return {

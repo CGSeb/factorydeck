@@ -68,7 +68,7 @@ export const AllProjects: Story = {
       within(merged).getByRole('link', { name: '+ 2 more' }),
     ).toHaveAttribute('href', '/features?period=7d&stage=merged');
     await expect(
-      within(column(canvasElement, 'Ready')).getByText('Needs spec'),
+      within(column(canvasElement, 'Backlog')).getByText('Needs spec'),
     ).toBeVisible();
     await expect(
       within(column(canvasElement, 'In review')).getByText('13 min ago'),
@@ -204,7 +204,10 @@ export const OpenIssuesWithoutCall: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const ready = await waitFor(() => column(canvasElement, 'Ready'));
-    await expect(within(ready).getAllByText('No session yet')).toHaveLength(2);
+    await expect(within(ready).getAllByText('No session yet')).toHaveLength(1);
+    await expect(
+      within(column(canvasElement, 'Backlog')).getAllByText('No session yet'),
+    ).toHaveLength(1);
     await expect(
       within(column(canvasElement, 'Working')).getByText(/^2 sessions ·/),
     ).toBeVisible();

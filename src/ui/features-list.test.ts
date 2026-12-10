@@ -28,6 +28,7 @@ function at(number: number): FeatureRow {
 describe('stageOf', () => {
   it.each([
     ['stage=ready', 'ready'],
+    ['stage=backlog', 'backlog'],
     ['stage=working', 'working'],
     ['stage=in-review', 'in-review'],
     ['stage=merged', 'merged'],
@@ -92,8 +93,8 @@ describe('groupOf', () => {
       [60, 'in-review'],
       [57, 'working'],
       [58, 'working'],
-      [63, 'ready'],
-      [64, 'ready'],
+      [63, 'backlog'],
+      [64, 'backlog'],
       [52, 'merged'],
       [48, 'merged'],
       [45, 'merged'],
@@ -117,14 +118,14 @@ describe('groupOf', () => {
     ).toEqual(['merged', 'merged', 'merged']);
   });
 
-  it('puts the open stage in ready', () => {
+  it('puts the open, needs-spec and blocked stages in backlog, and only ready in ready', () => {
     const row = at(63);
+    const stages = ['open', 'needs-spec', 'blocked', 'ready'] as const;
     expect(
-      groupOf({
-        ...row,
-        outcome: { stage: 'open', report: null, reworked: false },
-      }),
-    ).toBe('ready');
+      stages.map((stage) =>
+        groupOf({ ...row, outcome: { stage, report: null, reworked: false } }),
+      ),
+    ).toEqual(['backlog', 'backlog', 'backlog', 'ready']);
   });
 });
 
@@ -132,7 +133,14 @@ describe('groupRows', () => {
   it('orders the groups and leaves empty ones out', () => {
     expect(
       groupRows(boardFeatures, 'last', null).map(({ group }) => group),
-    ).toEqual(['in-review', 'working', 'ready', 'merged', 'closed', 'unknown']);
+    ).toEqual([
+      'in-review',
+      'working',
+      'backlog',
+      'merged',
+      'closed',
+      'unknown',
+    ]);
     expect(
       groupRows([at(52), at(61)], 'last', null).map(({ group }) => group),
     ).toEqual(['in-review', 'merged']);
@@ -214,7 +222,7 @@ describe('sortRows', () => {
 });
 
 describe('stageItems', () => {
-  it('counts the issues and tokens of the four groups', () => {
+  it('counts the issues and tokens of the five groups, Backlog right after Ready', () => {
     const items = stageItems(boardFeatures);
     expect(
       items.map(({ group, label, count, tokens }) => [
@@ -227,7 +235,8 @@ describe('stageItems', () => {
           (tokens?.counts.cacheWrite ?? 0),
       ]),
     ).toEqual([
-      ['ready', 'Ready', 2, 460_000],
+      ['ready', 'Ready', 0, 0],
+      ['backlog', 'Backlog', 2, 460_000],
       ['working', 'Working', 2, 3_100_000],
       ['in-review', 'In review', 2, 8_300_000],
       ['merged', 'Merged', 3, 14_200_000],
@@ -236,15 +245,16 @@ describe('stageItems', () => {
       undefined,
       undefined,
       undefined,
+      undefined,
       'success',
     ]);
   });
 
   it('keeps known costs and counts the calls without price', () => {
-    const merged = stageItems(boardFeatures)[3]?.tokens;
+    const merged = stageItems(boardFeatures)[4]?.tokens;
     expect(merged?.costUsd).toBeCloseTo((4_200_000 + 7_100_000) / 500_000);
     expect(merged?.unknownPriceCalls).toBe(290);
-    expect(stageItems([at(45)])[3]?.tokens?.costUsd).toBeNull();
+    expect(stageItems([at(45)])[4]?.tokens?.costUsd).toBeNull();
     expect(stageItems([])[0]).toMatchObject({
       count: 0,
       tokens: { costUsd: 0 },

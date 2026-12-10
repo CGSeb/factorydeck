@@ -47,19 +47,19 @@ describe('boardColumns with every issue', () => {
       issue(3, 'in-review', worked(4, '2026-01-03T10:00:00.000Z')),
     ];
     const columns = boardColumns(featureList(rows), ALL, NOW);
-    expect(columns.map((column) => column.count)).toEqual([1, 1, 1, 0]);
+    expect(columns.map((column) => column.count)).toEqual([1, 0, 1, 1, 0]);
     expect(isBoardEmpty(columns)).toBe(false);
   });
 
   it('marks a card whose issue never had a session, with no time', () => {
-    const [ready] = boardColumns(featureList([issue(1, 'ready')]), ALL, NOW);
+    const [, ready] = boardColumns(featureList([issue(1, 'ready')]), ALL, NOW);
     expect(ready?.cards[0]?.sessions).toBe(0);
     expect(ready?.cards[0]?.activity).toBeUndefined();
   });
 
   it('gives a worked card its all-time sessions and latest call, whatever the period', () => {
     const rows = [issue(1, 'working', worked(3, '2026-01-08T12:33:00.000Z'))];
-    const card = boardColumns(featureList(rows), ALL, NOW)[1]?.cards[0];
+    const card = boardColumns(featureList(rows), ALL, NOW)[2]?.cards[0];
     expect(card?.sessions).toBe(3);
     expect(card?.activity?.at).toBe('2026-01-08T12:33:00.000Z');
     expect(card?.activity?.text).toMatch(/^8 Jan, \d\d:33$/);
@@ -73,7 +73,7 @@ describe('boardColumns with every issue', () => {
       issue(4, 'working', worked(5, '2026-01-09T10:00:00.000Z')),
       issue(5, 'working', worked(1, '2026-01-02T10:00:00.000Z')),
     ];
-    expect(numbersOf(rows, 1)).toEqual([
+    expect(numbersOf(rows, 2)).toEqual([
       'app#4',
       'app#5',
       'app#2',
@@ -87,10 +87,10 @@ describe('boardColumns with every issue', () => {
       issue(7, 'working', undefined, LIB),
       issue(7, 'working', undefined, APP),
     ];
-    expect(numbersOf(rows, 1)).toEqual(['app#7', 'lib#7']);
+    expect(numbersOf(rows, 2)).toEqual(['app#7', 'lib#7']);
   });
 
-  it('sorts Ready by stage, then each stage by latest session', () => {
+  it('sorts Backlog by stage, then each stage by latest session, and keeps only stage Ready in Ready', () => {
     const rows = [
       issue(1, 'open', worked(1, '2026-01-09T10:00:00.000Z')),
       issue(2, 'blocked', worked(1, '2026-01-09T10:00:00.000Z')),
@@ -100,12 +100,16 @@ describe('boardColumns with every issue', () => {
       issue(6, 'ready', worked(1, '2026-01-01T10:00:00.000Z')),
       issue(7, 'open'),
     ];
-    const [ready] = boardColumns(featureList(rows), ALL, NOW);
-    expect(ready?.count).toBe(7);
+    const [backlog, ready] = boardColumns(featureList(rows), ALL, NOW);
+    expect(ready?.count).toBe(2);
     expect(ready?.cards.map((card) => Number(card.issue.reference))).toEqual([
-      6, 4, 5, 3, 2,
+      6, 4,
     ]);
-    expect(ready?.more.count).toBe(2);
+    expect(backlog?.count).toBe(5);
+    expect(backlog?.cards.map((card) => Number(card.issue.reference))).toEqual([
+      5, 3, 2, 1, 7,
+    ]);
+    expect(backlog?.more.count).toBe(0);
   });
 
   it('is empty when the list holds only closed issues', () => {

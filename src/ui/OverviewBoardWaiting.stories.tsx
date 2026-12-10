@@ -149,13 +149,17 @@ export const ReadyColumnWithWaiting: Story = {
   },
   play: async ({ canvasElement }) => {
     const column = within(canvasElement).getByRole('region', {
-      name: 'Ready 5',
+      name: 'Ready 4',
     });
     const numbers = [...column.querySelectorAll('.fd-issue-card-number')].map(
       (number) => number.textContent,
     );
-    await expect(numbers).toEqual(['#91', '#93', '#90', '#92', '#94']);
-    await expect(column.querySelectorAll('.fd-waiting-badge')).toHaveLength(3);
+    await expect(numbers).toEqual(['#91', '#93', '#90', '#92']);
+    await expect(column.querySelectorAll('.fd-waiting-badge')).toHaveLength(2);
+    const backlog = within(canvasElement).getByRole('region', {
+      name: 'Backlog 1',
+    });
+    await expect(backlog.querySelectorAll('.fd-waiting-badge')).toHaveLength(1);
   },
 };
 

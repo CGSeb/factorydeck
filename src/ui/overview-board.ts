@@ -75,12 +75,11 @@ const BADGES: Record<
   StageGroup,
   (row: FeatureRow) => IssueCardBadge | IssueCardBadge[] | undefined
 > = {
-  ready: (row) => {
+  backlog: (row) => {
     const stage = row.outcome?.stage;
-    return stage === undefined || stage === 'ready'
-      ? undefined
-      : { kind: 'stage', stage };
+    return stage === undefined ? undefined : { kind: 'stage', stage };
   },
+  ready: () => undefined,
   working: () => undefined,
   'in-review': (row) => {
     const report = row.outcome?.report ?? null;
@@ -107,21 +106,16 @@ export function cardBadge(
     : BADGES[group](row);
 }
 
-const READY_ORDER: readonly IssueStage[] = [
-  'ready',
-  'needs-spec',
-  'blocked',
-  'open',
-];
+const BACKLOG_ORDER: readonly IssueStage[] = ['needs-spec', 'blocked', 'open'];
 
 function stageRank(row: FeatureRow, group: StageGroup): number {
-  if (group !== 'ready') return 0;
-  const rank = READY_ORDER.indexOf(row.outcome?.stage ?? 'open');
-  return rank === -1 ? READY_ORDER.length : rank;
+  if (group !== 'backlog') return 0;
+  const rank = BACKLOG_ORDER.indexOf(row.outcome?.stage ?? 'open');
+  return rank === -1 ? BACKLOG_ORDER.length : rank;
 }
 
 function waitingRank(row: FeatureRow, group: StageGroup): number {
-  if (group !== 'ready') return 0;
+  if (group !== 'ready' && group !== 'backlog') return 0;
   return waitingOf(row) === null ? 0 : 1;
 }
 

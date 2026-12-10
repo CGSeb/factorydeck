@@ -133,24 +133,32 @@ function cardTexts(column: HTMLElement): string[] {
   );
 }
 
-export const ReadyMixingStages: Story = {
-  name: 'Ready mixing the four stages',
+export const BacklogMixingStages: Story = {
+  name: 'Backlog mixing the three stages, Ready only stage Ready',
   args: { features: featureList(readyStageFeatures, null) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const backlog = canvas.getByRole('region', { name: /^Backlog/ });
     const ready = canvas.getByRole('region', { name: /^Ready/ });
-    await expect(cardTexts(ready)).toEqual([
-      '#94 Bulk tags',
-      '#93 Search box',
+    await expect(backlog).toHaveAccessibleName('Backlog 3');
+    await expect(ready).toHaveAccessibleName('Ready 2');
+    await expect(cardTexts(backlog)).toEqual([
       '#92 Team roles',
       '#91 Rate limit page',
       '#90 Webhook retries',
     ]);
-    await expect(within(ready).getByText('Needs spec')).toBeVisible();
-    await expect(within(ready).getByText('Blocked')).toBeVisible();
-    await expect(within(ready).getByText('Open')).toBeVisible();
-    await expect(within(ready).getAllByText('No session yet')).toHaveLength(2);
-    await expect(within(ready).getByText(/^2 sessions ·/)).toBeVisible();
+    await expect(cardTexts(ready)).toEqual(['#94 Bulk tags', '#93 Search box']);
+    await expect(within(backlog).getByText('Needs spec')).toBeVisible();
+    await expect(within(backlog).getByText('Blocked')).toBeVisible();
+    await expect(within(backlog).getByText('Open')).toBeVisible();
+    await expect(
+      within(ready).queryByText(/^(Needs spec|Blocked|Open)$/),
+    ).toBeNull();
+    await expect(within(backlog).getAllByText('No session yet')).toHaveLength(
+      1,
+    );
+    await expect(within(ready).getAllByText('No session yet')).toHaveLength(1);
+    await expect(within(backlog).getByText(/^2 sessions ·/)).toBeVisible();
   },
 };
 
