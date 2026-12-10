@@ -8,7 +8,7 @@ import {
   acceptRuns,
   claims,
   completed,
-  fakeClaude,
+  fakeAgent,
   line,
   makeRemote,
   passUntil,
@@ -83,12 +83,18 @@ export function rejectedAt(
   ].join('\n');
 }
 
-export async function agentCalls(
+export function agentCalls(t: JobTest, ...calls: string[]): Promise<void> {
+  return programCalls(t, 'claude', calls);
+}
+
+export async function programCalls(
   t: JobTest,
-  ...calls: string[]
+  program: string,
+  calls: string[],
 ): Promise<void> {
-  await fakeClaude(
+  await fakeAgent(
     t,
+    program,
     [
       'printf "%s\\n" "$*" >> "$FAKE_DIR/calls.txt"',
       'cat "$FAKE_DIR/stdin.txt" >> "$FAKE_DIR/prompts.txt"',

@@ -76,6 +76,7 @@ interface Turn {
   stream: AgentStream;
   startedAt: number;
   waitedFor: number | undefined;
+  env: Record<string, string | undefined>;
 }
 
 interface ProcessExit {
@@ -108,6 +109,10 @@ export class AgentRun {
     const time = this.#time(now);
     for (const event of stream.eventsOf(line))
       this.#host.queue.add(event, time);
+    this.#blockClaims(adapter, stream);
+  }
+
+  #blockClaims(adapter: Adapter, stream: AgentStream): void {
     const blocked = stream.claimsBlockedUntil;
     if (blocked !== null && blocked !== undefined) {
       this.#host.deps.blockClaims(adapter.agent, blocked + RESUME_AFTER_MS);
@@ -139,7 +144,7 @@ export class AgentRun {
       if (started.status === 'failed') {
         return failed(`Could not start ${adapter.name}: ${started.error}`);
       }
-      const turn = { adapter, stream, startedAt, waitedFor };
+      const turn = { adapter, stream, startedAt, waitedFor, env };
       const ended = await this.#follow(turn, started);
       if ('outcome' in ended) return ended;
       const stopped = await this.#pause(ended, stream);
@@ -163,6 +168,9 @@ export class AgentRun {
     watching.abort();
     await Promise.all([pumping, watchingIdle]);
     stops.group = undefined;
+    const { stream, startedAt, env } = turn;
+    await stream.settle?.({ code: exit.code, startedAt, exitedAt, env });
+    this.#blockClaims(turn.adapter, stream);
     return this.#ended(turn, {
       exit,
       exitedAt,
