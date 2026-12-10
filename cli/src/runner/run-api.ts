@@ -84,3 +84,19 @@ export async function sendCompletion(
     ),
   );
 }
+
+export async function sendPause(
+  link: Link,
+  runId: number,
+  until: string | null,
+  signal?: AbortSignal,
+): Promise<Sent> {
+  return sentOf(
+    await post(
+      link,
+      `/api/cli/runner/runs/${String(runId)}/pause`,
+      { until },
+      signal,
+    ),
+  );
+}

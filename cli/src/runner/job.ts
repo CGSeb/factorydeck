@@ -1,28 +1,26 @@
 import type { Http } from '../http.ts';
 import { outageWaitSeconds } from './backoff.ts';
-import type { Adapter, AgentStream } from './adapters.ts';
-import { type Running, startAgent } from './agent-process.ts';
+import { AgentRun, RunStops } from './agent-run.ts';
 import { displayReference } from '../../../src/issues/reference.ts';
-import { jobReference, promptFor, shownKind } from './job-kinds.ts';
+import { jobReference, shownKind } from './job-kinds.ts';
 import { type ClaimedRun, type Plan, planOf } from './job-plan.ts';
 import { EventPump } from './event-pump.ts';
 import { EventQueue } from './event-queue.ts';
 import {
   type StopReason,
   endLine,
-  exitCompletion,
   failed,
   sendableCompletion,
-  stoppedCompletion,
 } from './job-ends.ts';
-import { type Group, type Sleep, stopGroup } from './process-group.ts';
+import { type Sleep, stopGroup } from './process-group.ts';
+import { PauseReport } from './pause-report.ts';
 import { type Completion, type Link, sendCompletion } from './run-api.ts';
 import type { Clone, ClonePool } from './clones.ts';
 import { prepareStack, removeStack } from './job-stack.ts';
 import type { Removal } from './stack.ts';
 import { type Workspace, isSafeSlug, updateClone } from './workspace.ts';
 
-export const IDLE_MS = 30 * 60 * 1000;
+export { IDLE_MS } from './agent-run.ts';
 export const STOP_DEADLINE_MS = 10_000;
 
 export interface JobDeps {
@@ -37,6 +35,7 @@ export interface JobDeps {
   now: () => number;
   sleep: Sleep;
   startPush: () => Promise<void>;
+  blockClaims: (agent: string, until: number) => void;
   out: (line: string) => void;
   err: (line: string) => void;
 }
@@ -48,19 +47,17 @@ export class Job {
   readonly #link: Link;
   readonly #queue = new EventQueue();
   readonly #pump: EventPump;
-  readonly #abort = new AbortController();
+  readonly #stops = new RunStops();
   readonly #halt = new AbortController();
   readonly #finish = new AbortController();
   readonly #stackCut = new AbortController();
-  #reason: StopReason | undefined;
-  #group: Group | undefined;
-  #lastLine = 0;
+  readonly #over = new AbortController();
   #refusedShown = false;
   #finishing = false;
   #deadline: AbortController | undefined;
   #stack: Removal | undefined;
   #clone: Clone | undefined;
-  #stream: AgentStream | undefined;
+  #agent: AgentRun | undefined;
 
   constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
@@ -95,17 +92,19 @@ export class Job {
   }
 
   stop(reason: StopReason, leaving = false): void {
+    const stops = this.#stops;
+    if (reason !== 'idle') stops.firm = true;
     if (reason === 'drop') {
-      this.#reason = 'drop';
+      stops.reason = 'drop';
       this.#queue.clear();
       this.#finish.abort();
-    } else this.#reason ??= reason;
+    } else stops.reason ??= reason;
     if (reason === 'stopped' || reason === 'drop') this.#halt.abort();
     if (reason === 'stopped' && this.#finishing) this.#startDeadline();
-    if (leaving && this.#reason === 'drop') this.#startDeadline();
-    this.#abort.abort();
-    if (this.#group !== undefined)
-      void stopGroup(this.#group, this.#deps.sleep);
+    if (leaving && stops.reason === 'drop') this.#startDeadline();
+    stops.abort.abort();
+    if (stops.group !== undefined)
+      void stopGroup(stops.group, this.#deps.sleep);
   }
 
   #refused(error: string): void {
@@ -129,6 +128,7 @@ export class Job {
     try {
       await this.#serve();
     } finally {
+      this.#over.abort();
       if (this.#clone !== undefined) {
         this.#deps.clones.release(this.run.project.slug, this.#clone);
       }
@@ -137,9 +137,12 @@ export class Job {
 
   async #serve(): Promise<void> {
     this.#deps.out(`${this.label}: started`);
-    const completion = sendableCompletion(await this.#execute(), this.#stream);
+    const completion = sendableCompletion(
+      await this.#execute(),
+      this.#agent?.first,
+    );
     await this.#deps.startPush();
-    if (this.#reason === 'drop') {
+    if (this.#stops.reason === 'drop') {
       await this.#removeStack();
       this.#deadline?.abort();
       return;
@@ -163,12 +166,6 @@ export class Job {
       this.label,
       this.#deps.err,
     );
-  }
-
-  #stopped(result: string | null): Completion | undefined {
-    const reason = this.#reason;
-    if (reason === undefined) return undefined;
-    return reason === 'drop' ? failed('') : stoppedCompletion(reason, result);
   }
 
   async #execute(): Promise<Completion> {
@@ -196,101 +193,52 @@ export class Job {
     const { workspace } = clone;
     const update = await updateClone(workspace, project.remote, project.slug, {
       env: this.#deps.env,
-      signal: this.#abort.signal,
+      signal: this.#stops.abort.signal,
       sleep: this.#deps.sleep,
     });
-    const stopped = this.#stopped(null);
+    const stopped = this.#stops.stopped(null);
     if (stopped !== undefined) return stopped;
     if (update.status === 'failed') return failed(update.failure);
     const stack = await prepareStack(workspace, {
       runId: this.run.id,
       deps: this.#deps,
-      signal: this.#abort.signal,
+      signal: this.#stops.abort.signal,
       queue: this.#queue,
       pump: (signal) => this.#pump.run(signal, this.#finish.signal),
       started: (removal) => (this.#stack = removal),
     });
-    if (stack.status === 'stopped') return this.#stopped(null) ?? failed('');
+    if (stack.status === 'stopped') {
+      return this.#stops.stopped(null) ?? failed('');
+    }
     if (stack.status === 'failed') return failed(stack.failure);
     return this.#runAgent(planned.plan, workspace, stack.env);
   }
 
-  #line(stream: AgentStream, line: string | undefined): void {
-    const now = this.#deps.now();
-    this.#lastLine = now;
-    if (line === undefined) return;
-    const time = new Date(now).toISOString();
-    for (const event of stream.eventsOf(line)) this.#queue.add(event, time);
-  }
-
-  async #runAgent(
-    { adapter, task, choice }: Plan,
+  #runAgent(
+    plan: Plan,
     workspace: Workspace,
     stackEnv: Record<string, string>,
   ): Promise<Completion> {
-    const stream = adapter.stream({ ...workspace, home: this.#deps.homedir });
-    this.#stream = stream;
-    const startedAt = this.#deps.now();
-    this.#lastLine = startedAt;
-    const started = await startAgent(adapter, {
-      cwd: workspace.repo,
-      env: {
-        ...this.#deps.env,
-        ...stackEnv,
-        FACTORYDECK_JOB_ID: String(this.run.jobId),
-        FACTORYDECK_RUN_ID: String(this.run.id),
-      },
-      prompt: promptFor(task),
-      choice,
-      onLine: (line) => this.#line(stream, line),
+    this.#agent = new AgentRun({
+      label: this.label,
+      deps: this.#deps,
+      queue: this.#queue,
+      pump: this.#pump,
+      pauses: new PauseReport(
+        { link: this.#link, runId: this.run.id, sleep: this.#deps.sleep },
+        this.#halt.signal,
+        this.#over.signal,
+      ),
+      finish: this.#finish.signal,
+      stops: this.#stops,
+      stopIdle: () => this.stop('idle'),
     });
-    if (started.status === 'failed') {
-      return failed(`Could not start ${adapter.name}: ${started.error}`);
-    }
-    return this.#follow(adapter, stream, started, startedAt);
-  }
-
-  async #follow(
-    adapter: Adapter,
-    stream: AgentStream,
-    running: Running,
-    startedAt: number,
-  ): Promise<Completion> {
-    this.#group = running.group;
-    if (this.#abort.signal.aborted)
-      void stopGroup(running.group, this.#deps.sleep);
-    const watching = new AbortController();
-    const pumping = this.#pump.run(watching.signal, this.#finish.signal);
-    const watchingIdle = this.#watchIdle(stream, watching.signal);
-    const exit = await running.exited;
-    const exitedAt = this.#deps.now();
-    await stopGroup(running.group, this.#deps.sleep);
-    await running.drained;
-    watching.abort();
-    await Promise.all([pumping, watchingIdle]);
-    const stopped = this.#stopped(stream.result);
-    if (stopped !== undefined) return stopped;
-    const time = new Date(exitedAt).toISOString();
-    const ending = { succeeded: exit.code === 0, ms: exitedAt - startedAt };
-    for (const event of stream.endEvents(ending)) this.#queue.add(event, time);
-    return exitCompletion(exit, stream.result, {
-      name: adapter.name,
-      failedItself: stream.failedItself,
-      errorLine: running.lastErrorLine(),
+    return this.#agent.run(plan, workspace, {
+      ...this.#deps.env,
+      ...stackEnv,
+      FACTORYDECK_JOB_ID: String(this.run.jobId),
+      FACTORYDECK_RUN_ID: String(this.run.id),
     });
-  }
-
-  async #watchIdle(stream: AgentStream, signal: AbortSignal): Promise<void> {
-    while (!signal.aborted) {
-      const wait = stream.busy
-        ? IDLE_MS
-        : this.#lastLine + IDLE_MS - this.#deps.now();
-      if (wait <= 0) {
-        this.stop('idle');
-        return;
-      }
-      await this.#deps.sleep(wait, signal);
-    }
   }
 
   async #complete(completion: Completion): Promise<void> {

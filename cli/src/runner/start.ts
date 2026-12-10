@@ -101,6 +101,7 @@ function newRunner(
     woken: false,
     shown: new Set(),
     clones: new ClonePool(found.options.slots),
+    blocked: new Map(),
   };
 }
 

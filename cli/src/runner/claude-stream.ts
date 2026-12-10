@@ -1,7 +1,7 @@
 import type { AgentEvent } from './agent-event.ts';
 import type { AgentStream } from './adapters.ts';
 import type { PathPlaces } from './paths.ts';
-import { rateLimitNotice } from './rate-limits.ts';
+import { RateLimits, rateLimitNotice } from './rate-limits.ts';
 import { cut, duration, firstLine, masked } from './texts.ts';
 import { toolAction } from './tool-actions.ts';
 
@@ -61,6 +61,7 @@ function summaryOf(record: Item): string {
 export class ClaudeStream implements AgentStream {
   readonly #places: PathPlaces;
   readonly #openTools = new Set<string>();
+  readonly #limits = new RateLimits();
   #result: string | undefined;
   #lastText: string | undefined;
   #failedItself = false;
@@ -86,6 +87,14 @@ export class ClaudeStream implements AgentStream {
     return this.#sessionId;
   }
 
+  get limitResetsAt(): number | null {
+    return this.#limits.stoppedUntil;
+  }
+
+  get claimsBlockedUntil(): number | null {
+    return this.#limits.accountUntil;
+  }
+
   endEvents(): AgentEvent[] {
     return [];
   }
@@ -105,6 +114,7 @@ export class ClaudeStream implements AgentStream {
       case 'user':
         return this.#user(record);
       case 'rate_limit_event':
+        this.#limits.see(record);
         return rateLimitNotice(record);
       case 'result':
         return this.#resultEvent(record);

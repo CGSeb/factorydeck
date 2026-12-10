@@ -15,6 +15,8 @@ export interface AgentStream {
   readonly result: string | null;
   readonly failedItself: boolean;
   readonly sessionId: string | null;
+  readonly limitResetsAt?: number | null;
+  readonly claimsBlockedUntil?: number | null;
   eventsOf: (line: string) => AgentEvent[];
   endEvents: (exit: AgentExit) => AgentEvent[];
 }
@@ -25,6 +27,7 @@ export interface Adapter {
   name: string;
   args: readonly string[];
   modelArgs: (choice: ModelChoice) => string[];
+  resumeArgs?: (sessionId: string) => string[];
   lastArgs: readonly string[];
   stream: (places: PathPlaces) => AgentStream;
 }
@@ -49,6 +52,7 @@ export const ADAPTERS: readonly Adapter[] = [
       ...(model === null ? [] : ['--model', model]),
       ...(effort === null ? [] : ['--effort', effort]),
     ],
+    resumeArgs: (sessionId) => ['--resume', sessionId],
     lastArgs: [],
     stream: (places) => new ClaudeStream(places),
   },
@@ -73,8 +77,19 @@ export const ADAPTERS: readonly Adapter[] = [
   },
 ];
 
-export function agentArgs(adapter: Adapter, choice: ModelChoice): string[] {
-  return [...adapter.args, ...adapter.modelArgs(choice), ...adapter.lastArgs];
+export function agentArgs(
+  adapter: Adapter,
+  choice: ModelChoice,
+  resume?: string,
+): string[] {
+  const resumeArgs =
+    resume === undefined ? [] : (adapter.resumeArgs?.(resume) ?? []);
+  return [
+    ...adapter.args,
+    ...adapter.modelArgs(choice),
+    ...resumeArgs,
+    ...adapter.lastArgs,
+  ];
 }
 
 export function adapterFor(agent: string): Adapter | undefined {
