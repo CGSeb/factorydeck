@@ -106,6 +106,20 @@ describe('a Linear read that fails', () => {
     expect(await failedRun(fakeLinear(MOVED))).toBe(reason);
   });
 
+  it('stores the tracker factory.yml names even when it no longer matches the connection, so the connection can follow it', async () => {
+    const root = await linearProject(ctx);
+    await collectLinear(ctx, workspace([ticket(1)]), T1);
+    await writeFakeGitHostData(root, {
+      ...githubData([], []),
+      remoteFactory: linearFactory({ kind: 'jira', team: 'OPS' }),
+    });
+    await failedRun(fakeLinear(MOVED));
+    expect(await storedProject(ctx)).toMatchObject({
+      trackerKind: 'jira',
+      trackerTeam: 'OPS',
+    });
+  });
+
   it('accepts factory settings that match, in any letter case for the team', async () => {
     await linearProject(
       ctx,

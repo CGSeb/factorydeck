@@ -44,6 +44,8 @@ const STATUSES: [string, string, Category][] = [
   ['8', 'Closed', 'done'],
 ];
 
+export const STATUS_NAMES = new Map(STATUSES.map(([id, name]) => [id, name]));
+
 export function statusId(name: string): string {
   return STATUSES.find(([, known]) => known === name)?.[0] ?? `unknown-${name}`;
 }

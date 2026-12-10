@@ -243,7 +243,16 @@ function changelogAnswer(data: FakeJira, body: Record<string, unknown>) {
       );
       return items.length === 0
         ? []
-        : [{ issueId: ticket.id, history: { ...change, items } }];
+        : [
+            {
+              issueId: ticket.id,
+              history: {
+                ...change,
+                created: Date.parse(change.created),
+                items,
+              },
+            },
+          ];
     });
   });
   const { slice, next } = paged(entries, body, CHANGELOG_KEYS_MAX);

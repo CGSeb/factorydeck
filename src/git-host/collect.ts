@@ -32,6 +32,7 @@ import { projectState, saveRunFinished, saveSuccess } from './store.ts';
 import { saveFailure } from './failure-store.ts';
 import type { SkippedTickets } from './collect-summary.ts';
 import type { CollectionFailure, MissingToken } from './types.ts';
+import type { FactoryTracker } from '../trackers/factory-tracker.ts';
 import {
   type TokenProject,
   type UnknownHost,
@@ -94,9 +95,11 @@ async function collectProject(
 ): Promise<Outcome> {
   const { db } = run;
   const { gitHost } = target;
+  let factoryTracker: FactoryTracker | undefined;
   try {
     const read = await remoteFactory(run, target, target.token);
     if (!read.ok) throw new Error(read.reason);
+    factoryTracker = read.factory.settings.tracker;
     const repository = target.remote.toLowerCase();
     const state = await projectState(db, target.remote);
     const linear = await linearProjectOf(db, target.id);
@@ -134,7 +137,7 @@ async function collectProject(
     });
     return { changes, skipped: readers.issues.skipped?.() ?? [], ...after };
   } catch (error) {
-    return failed(db, target, error);
+    return failed(db, target, error, factoryTracker);
   }
 }
 
@@ -142,6 +145,7 @@ async function failed(
   db: Database,
   target: TokenProject,
   error: unknown,
+  factoryTracker?: FactoryTracker,
 ): Promise<Outcome> {
   const { gitHost } = target;
   const reason = reasonOf(error);
@@ -156,6 +160,7 @@ async function failed(
     tracker,
     error: reason,
     tokenRemovals: target.tokenRemovals,
+    ...(factoryTracker !== undefined && { factoryTracker }),
     ...(target.token.source === 'default' && {
       defaultRemovals: {
         host: target.token.host,

@@ -81,9 +81,14 @@ function byEntryId(left: string, right: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function historyTime(value: unknown): string | null {
+  if (typeof value !== 'number') return time(value);
+  return Number.isFinite(value) ? time(new Date(value).toISOString()) : null;
+}
+
 export function statusChangesOf(histories: readonly Json[]): StatusChange[] {
   const changes = histories.flatMap((history) => {
-    const at = time(history['created']);
+    const at = historyTime(history['created']);
     if (at === null) return [];
     const entry = text(history['id']);
     return list(history['items'])
@@ -105,6 +110,7 @@ export interface JiraTicketContext {
   site: string;
   mapped: ReadonlySet<string>;
   categories: ReadonlyMap<string, string>;
+  names: ReadonlyMap<string, string>;
 }
 
 function flowName(name: string): string {
@@ -143,14 +149,28 @@ interface Events {
   stateEvents: StateEvent[];
 }
 
+function stateEventOf(
+  change: StatusChange,
+  done: (id: string) => boolean,
+): StateEvent[] {
+  const leavesDone = done(change.from.id);
+  const entersDone = done(change.to.id);
+  if (entersDone && !leavesDone) return [{ state: 'closed', at: change.at }];
+  if (leavesDone && !entersDone) return [{ state: 'reopened', at: change.at }];
+  return [];
+}
+
 function eventsOf(
   node: JiraTicketNode,
   changes: readonly StatusChange[],
-  { mapped, categories }: JiraTicketContext,
+  { mapped, categories, names }: JiraTicketContext,
 ): Events {
   const done = (id: string) => categories.get(id) === JIRA_DONE;
+  const nameOf = (status: { id: string; name: string }) =>
+    names.get(status.id) ?? status.name;
   const [oldest] = changes;
-  const firstName = oldest === undefined ? node.status.name : oldest.from.name;
+  const firstName =
+    oldest === undefined ? node.status.name : nameOf(oldest.from);
   const firstDone =
     oldest === undefined
       ? node.status.category === JIRA_DONE
@@ -161,20 +181,15 @@ function eventsOf(
     : [];
   const stateEvents: StateEvent[] = firstDone ? [{ state: 'closed', at }] : [];
   for (const change of changes) {
-    if (mapped.has(change.from.name)) {
-      labelEvents.push({
-        label: change.from.name,
-        added: false,
-        at: change.at,
-      });
+    const from = nameOf(change.from);
+    const to = nameOf(change.to);
+    if (mapped.has(from)) {
+      labelEvents.push({ label: from, added: false, at: change.at });
     }
-    if (mapped.has(change.to.name)) {
-      labelEvents.push({ label: change.to.name, added: true, at: change.at });
+    if (mapped.has(to)) {
+      labelEvents.push({ label: to, added: true, at: change.at });
     }
-    const from = done(change.from.id);
-    const to = done(change.to.id);
-    if (to && !from) stateEvents.push({ state: 'closed', at: change.at });
-    if (from && !to) stateEvents.push({ state: 'reopened', at: change.at });
+    stateEvents.push(...stateEventOf(change, done));
   }
   return { labelEvents, stateEvents };
 }
