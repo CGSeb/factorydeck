@@ -27,6 +27,7 @@ export const codexSession: SessionSummary = {
   kind: null,
   tokens: 96_000,
   tokenCounts: splitTokens(96_000),
+  threadTokens: { mainThread: 56_000, subAgents: 40_000 },
   costUsd: null,
 };
 

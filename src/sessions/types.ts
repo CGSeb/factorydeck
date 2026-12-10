@@ -45,7 +45,13 @@ export interface SessionSummary {
   lastAt: string | null;
   tokens: number;
   tokenCounts: TokenCounts;
+  threadTokens: ThreadTokens;
   costUsd: number | null;
+}
+
+export interface ThreadTokens {
+  mainThread: number;
+  subAgents: number;
 }
 
 export type StateCounts = Record<SessionState, number>;
@@ -90,7 +96,7 @@ export interface SentBy {
 
 export interface SessionDetail extends Omit<
   SessionSummary,
-  'tokens' | 'tokenCounts'
+  'tokens' | 'tokenCounts' | 'threadTokens'
 > {
   cwd: string | null;
   sentBy: SentBy | null;
