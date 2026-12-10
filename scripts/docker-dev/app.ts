@@ -36,6 +36,14 @@ export function databaseUrl(env: Environment): string {
   return `postgresql://${user}:${password}@${DATABASE_HOST}/${database}`;
 }
 
+export function childEnvironment(env: Environment): Environment {
+  return {
+    ...env,
+    DATABASE_URL: databaseUrl(env),
+    pnpm_config_ignore_scripts: 'true',
+  };
+}
+
 export function childIdentity(
   owner: Owner,
   currentUid: number,
