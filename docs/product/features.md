@@ -139,12 +139,22 @@ Titled `How it got merged` for a merged stage, else `Where it stands`. It lists,
 
 - **Steps**: the issue's threads in the order they started; consecutive threads of the same role form one step (builder, reviewer, builder makes three steps). A step's title is its role, with ` ×<k>` for several threads (`reviewer ×2`); its detail is `<role> · <k> thread(s)` and the date and time or their range (`18 Nov, 09:00 → 11:30`, or across days `18 Nov, 09:00 → 19 Nov, 14:00`); its tokens are its threads' sum. Each thread row shows its description (or its session title for a main thread or a blank description), links to its session, and shows its start and tokens. The step marker has the role's colour.
 - **Milestones**, between the steps, after the last step that started at or before them (or before the first step), in time order; a tie puts the milestone after the step:
-  - a serenity report: `Serenity <score>/100 (threshold <threshold>)` then ` · merge refused: <reasons>` (warning tone) or ` · merge allowed` (success tone), with its date and time and `#<n>` linked to the request;
+  - a serenity report: `Serenity <score>/100 (threshold <threshold>)` then ` · merge refused: <reasons>` (warning tone) or ` · merge allowed` (success tone), with its date and time and `#<n>` linked to the request, then, when the report has a [stored text](outcomes.md#serenity-reports), ` · Details` (see [Serenity report details](#serenity-report-details));
   - a needs-spec episode: `Needs spec`, with `waiting for a person` while the label is on, or `answered <date and time>`, in the warning tone.
     Milestones have a smaller marker, no role colour, no tokens. These timeline milestones are a different thing from the issue's milestone on the git host. Only those inside the period show; an episode that started before the period is not shown.
 - **Orchestration**, last, when the issue has a share: `Share of the orchestrating sessions`, with its tokens and no thread.
 
 Every step, thread and milestone of the period shows, with no limit. With no thread in the period: `No activity in this period.` An issue that never had a session shows `No session yet.` instead, then, under it, its milestones of the period and its `Orchestration` row when it has a share; the line alone when there is neither.
+
+#### Serenity report details
+
+`Details` is a small text button at the end of a report line, after `#<n>`, on every report whose text is stored (a report stored before the texts were collected, whose project was not read again yet, has none). Its accessible name is `Details of the serenity report of <date and time>`. It opens a dialog, from the page's data with no request and no URL parameter (loading the page again shows it closed):
+
+- the title `Serenity <score>/100 (threshold <threshold>)`, and under it `#<n> · <date and time> · ` then `merge allowed` or `merge refused: <reasons>`, as on the line; `#<n>` links to the request in a new tab;
+- the whole comment as Markdown, as its agent wrote it, in its own language, with the rules of the [Questions block](#answer-spec-questions): raw HTML shows as text, only absolute links stay links and open in a new tab. A long comment scrolls inside the dialog, in a focusable region named `Comment`, with the buttons always visible; a wide table scrolls and a code block wraps inside it;
+- `Close`, and `Open the comment ↗` when the report has a URL, which opens the comment on the git host in a new tab and leaves the dialog open.
+
+The dialog is 600 px wide at most, the widest dialog size, and on a narrow screen the full width less 16 px on each side. `Close`, `Escape` and a click outside close it and give the focus back to the `Details` button it came from. The page's automatic refresh keeps it open on the same report (same request number and report time) with its latest text; when that report or its text is gone, it closes.
 
 ### Summary
 

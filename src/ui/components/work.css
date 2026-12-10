@@ -378,3 +378,58 @@
 .fd-summary-blockers li[data-muted] a {
   color: var(--fd-muted);
 }
+
+.fd-timeline-details {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--fd-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.fd-timeline-details:hover {
+  color: var(--fd-link-hover);
+}
+
+.fd-timeline-details:focus-visible,
+.fd-report-dialog .fd-dialog-text a:focus-visible,
+.fd-report-dialog-body:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 2px;
+}
+
+.fd-dialog.fd-report-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 600px;
+  overflow: hidden;
+}
+
+.fd-report-dialog .fd-dialog-text a {
+  font-weight: 600;
+  color: var(--fd-link);
+  text-decoration: none;
+}
+
+.fd-report-dialog .fd-dialog-text a:hover {
+  color: var(--fd-link-hover);
+}
+
+.fd-report-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--fd-space-4);
+  overflow: auto;
+}
+
+.fd-report-dialog .fd-dialog-actions {
+  flex: none;
+}
+
+.fd-report-dialog-open {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

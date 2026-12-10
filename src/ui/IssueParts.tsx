@@ -181,7 +181,8 @@ export function TimelinePanel({
     steps.length === 0 && (kind === 'feature' || milestones.length === 0);
   return (
     <Panel heading={heading}>
-      {empty ? <StatusLine>{NO_ACTIVITY[kind]}</StatusLine> : timeline}
+      {empty ? <StatusLine>{NO_ACTIVITY[kind]}</StatusLine> : null}
+      {empty ? null : timeline}
     </Panel>
   );
 }
