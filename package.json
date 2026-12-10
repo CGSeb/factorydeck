@@ -1,6 +1,6 @@
 {
   "name": "factorydeck-app",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "type": "module",
   "description": "Self-hosted team dashboard to watch your AI software factory run, find its blockers and frictions, and make it more autonomous.",
