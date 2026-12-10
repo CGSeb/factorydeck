@@ -4,12 +4,36 @@ Thanks for your interest! FactoryDeck is a universal tool: read [AGENTS.md](AGEN
 
 ## Setup
 
+Two ways: everything in Docker, or Node.js and pnpm on your machine.
+
+### In Docker
+
+You need Docker Engine and its Compose plugin only (Docker Desktop includes both), on Linux, macOS, or Windows with the clone inside the WSL2 file system (not on `/mnt/c`, where the container does not see file changes).
+
+```bash
+cp .env.example .env    # then set POSTGRES_PASSWORD
+docker compose up -d    # PostgreSQL and the dev server, in the background
+docker compose logs app # what pnpm dev prints, the setup code included
+```
+
+Once the log shows `Local: http://127.0.0.1:5173/`, open it: the app service runs `pnpm dev`, which reloads the page on a UI change and restarts the API on a server change. The first start builds the image and installs the dependencies, so it takes a few minutes; later starts take seconds and need no network while the dependencies are unchanged.
+
+- **A command**: `docker compose exec app pnpm <script>`, for any script below: `check`, `fix`, `test`, `build`, `db:generate`, `db:migrate`, `collect`, `account:reset-link`, and the others. The files it writes into the checkout (a migration, formatted files, `dist/`) belong to you.
+- **The demo and Storybook**: `docker compose exec app pnpm demo` (after `docker compose exec app pnpm build`) is on `http://127.0.0.1:4318`, and `docker compose exec app pnpm storybook` on `http://127.0.0.1:6006`. Only those ports are published: a `pnpm demo --port` other than 4318 is not reachable from your machine.
+- **After a change of `package.json` or `pnpm-lock.yaml`** (a pull): `docker compose restart app`. To add or remove a dependency: `docker compose exec app pnpm add <package>` or `docker compose exec app pnpm remove <package>`. The app service runs `pnpm install --frozen-lockfile` at each start; when it fails, the service stops with pnpm's error in `docker compose logs app`, and Docker starts it again.
+- **When the page does not answer**: read `docker compose logs app`. A server that stops at start (a failed migration, an invalid value in `.env`) prints its message there, and Docker restarts the service.
+- **Stop**: `docker compose down` (or `pnpm db:down`) stops both services and keeps the data, the database and the installed dependencies. Until then, both come back when Docker restarts.
+
+Inside the app service, `DATABASE_URL` points to the database service, built from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`; the `DATABASE_URL` of `.env` is ignored there, and the other variables apply as with `pnpm dev`. The database is the one `pnpm db:up` starts, with the same data. The app service publishes 5173, 4318 and 6006 on `127.0.0.1` only, so it cannot run while `pnpm dev`, `pnpm demo` or `pnpm storybook` runs on your machine. The container has its own `node_modules`. No pnpm command in it runs install scripts (the root `prepare` and the dependencies' `postinstall`), so none writes a git hook: commit from your machine.
+
+### With Node.js
+
 You need Node.js 24+, pnpm and Docker (or any PostgreSQL 16+ server).
 
 ```bash
 cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL
 pnpm install
-pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434
+pnpm db:up              # PostgreSQL 18 in Docker, on 127.0.0.1:5434 (the database service only)
 pnpm db:migrate         # optional: pnpm start applies pending migrations itself
 pnpm collect            # read issues and pull or merge requests from each project's git host
 ```
