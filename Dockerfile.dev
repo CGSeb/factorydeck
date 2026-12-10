@@ -2,7 +2,7 @@ FROM node:24-slim
 ARG GH_VERSION=2.106.1
 ARG GLAB_VERSION=1.138.0
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git \
+    && apt-get install -y --no-install-recommends ca-certificates curl git procps \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /download
 RUN set -eu; \
