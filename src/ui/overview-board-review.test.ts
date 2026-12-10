@@ -58,7 +58,7 @@ describe('cardBadge in review', () => {
   });
 
   it('puts the bug badge before the serenity and rounds badges', () => {
-    const [, , review] = boardColumns(
+    const [, , , review] = boardColumns(
       featureList([asBug(inReview(7, reportOf(48, 3)))]),
       { period: '7d', project: undefined },
       new Date('2026-01-10T12:00:00.000Z'),

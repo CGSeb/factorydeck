@@ -79,7 +79,7 @@ export const WithAndWithoutSessions: Story = {
     await expect(groupHeaders(canvasElement)).toEqual([
       'In review2',
       'Working2',
-      'Ready3',
+      'Backlog3',
       'Merged4',
       'Closed2',
       'Unknown2',
@@ -147,18 +147,22 @@ export const ReadyWithoutSessions: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', { name: /^Search box/ });
-    await expect(groupHeaders(canvasElement)).toContain('Ready3');
+    await expect(groupHeaders(canvasElement)).toContain('Ready1');
+    await expect(groupHeaders(canvasElement)).toContain('Backlog2');
     const ready = rowHeaders(canvasElement).filter((name) =>
       name.endsWith(NO_SESSION),
     );
     await expect(ready).toEqual([
+      `Search box (#72)${NO_SESSION}`,
       `Team avatars (#74)${NO_SESSION}`,
       `Batch upload (#73)${NO_SESSION}`,
-      `Search box (#72)${NO_SESSION}`,
     ]);
     await expect(
       stages(canvasElement).getByRole('button', { name: /^Ready/ }),
-    ).toHaveTextContent(/^Ready3/);
+    ).toHaveTextContent(/^Ready1/);
+    await expect(
+      stages(canvasElement).getByRole('button', { name: /^Backlog/ }),
+    ).toHaveTextContent(/^Backlog2/);
   },
 };
 

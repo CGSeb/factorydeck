@@ -66,7 +66,7 @@ export const DefaultFolded: Story = {
       canvas
         .getAllByRole('button', { expanded: true })
         .map((button) => button.textContent),
-    ).toEqual(['In review2', 'Working2', 'Ready2', 'Unknown2']);
+    ).toEqual(['In review2', 'Working2', 'Backlog2', 'Unknown2']);
     await expect(
       canvas.queryByRole('rowheader', { name: 'Export button (#52)' }),
     ).toBeNull();
@@ -139,14 +139,14 @@ export const FoldGroup: Story = {
 };
 
 export const KeptFolded: Story = {
-  parameters: { groupFolds: { ready: 'folded', merged: 'open' } },
+  parameters: { groupFolds: { backlog: 'folded', merged: 'open' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas
         .getAllByRole('button', { expanded: false })
         .map((button) => button.textContent),
-    ).toEqual(['Ready2', 'Closed1']);
+    ).toEqual(['Backlog2', 'Closed1']);
     await expect(
       canvas.getByRole('rowheader', { name: 'Export button (#52)' }),
     ).toBeVisible();

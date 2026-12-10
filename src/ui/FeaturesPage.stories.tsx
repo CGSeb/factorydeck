@@ -57,7 +57,7 @@ export const AllProjects: Story = {
     await expect(groupHeaders(canvasElement)).toEqual([
       'In review2',
       'Working2',
-      'Ready2',
+      'Backlog2',
       'Merged3',
       'Closed1',
       'Unknown2',
@@ -101,6 +101,30 @@ export const OneProject: Story = {
     await expect(address(canvasElement)).toHaveTextContent(
       '/features?period=today&project=%2Fhome%2Fdev%2Fexample-app',
     );
+  },
+};
+
+export const BacklogSelected: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    const canvas = within(canvasElement);
+    const strip = within(canvas.getByRole('group', { name: 'Stages' }));
+    await expect(
+      strip
+        .getAllByRole('button')
+        .map((item) => /^\D+/.exec(item.textContent)?.[0]),
+    ).toEqual(['Ready', 'Backlog', 'Working', 'In review', 'Merged']);
+    await userEvent.click(
+      canvas.getByRole('button', { name: /^Backlog/, pressed: false }),
+    );
+    await expect(address(canvasElement)).toHaveTextContent(
+      '/features?period=all&stage=backlog',
+    );
+    await expect(groupHeaders(canvasElement)).toEqual(['Backlog2']);
+    await expect(rowHeaders(canvasElement)).toEqual([
+      'Audit log (#63)',
+      'Rate limits (#64)',
+    ]);
   },
 };
 

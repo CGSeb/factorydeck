@@ -42,9 +42,10 @@ const ALL = { period: '7d' as const, project: undefined };
 const NOW = new Date('2026-01-10T12:00:00.000Z');
 
 describe('boardColumns', () => {
-  it('groups the stages into the four columns and leaves the others out', () => {
+  it('groups the stages into the five columns and leaves the others out', () => {
     const columns = boardColumns(featureList(boardFeatures), ALL, NOW);
     expect(columns.map((column) => column.group)).toEqual([
+      'backlog',
       'ready',
       'working',
       'in-review',
@@ -54,16 +55,11 @@ describe('boardColumns', () => {
       columns.map((column) =>
         column.cards.map((card) => Number(card.issue.reference)),
       ),
-    ).toEqual([
-      [63, 64],
-      [57, 58],
-      [61, 60],
-      [45, 52, 48],
-    ]);
-    expect(columns.map((column) => column.count)).toEqual([2, 2, 2, 3]);
+    ).toEqual([[63, 64], [], [57, 58], [61, 60], [45, 52, 48]]);
+    expect(columns.map((column) => column.count)).toEqual([2, 0, 2, 2, 3]);
   });
 
-  it('puts open, needs-spec, ready and blocked in Ready, and both merges in Merged', () => {
+  it('puts open, needs-spec and blocked in Backlog, only ready in Ready, and both merges in Merged', () => {
     const stages: IssueOutcome['stage'][] = [
       'open',
       'needs-spec',
@@ -81,14 +77,14 @@ describe('boardColumns', () => {
     const counts = boardColumns(featureList(rows), ALL, NOW).map(
       (column) => column.count,
     );
-    expect(counts).toEqual([4, 1, 1, 2]);
+    expect(counts).toEqual([3, 1, 1, 1, 2]);
   });
 
   it('counts every issue of a column, shown or not, with no tokens', () => {
     const rows = Array.from({ length: 7 }, (_, index) =>
       row(index + 1, 'working', `2026-01-0${String(index + 1)}T00:00:00.000Z`),
     );
-    const working = boardColumns(featureList(rows), ALL, NOW)[1];
+    const working = boardColumns(featureList(rows), ALL, NOW)[2];
     expect(working?.count).toBe(7);
     expect(working).not.toHaveProperty('counts');
     expect(working?.cards[0]).not.toHaveProperty('counts');
@@ -99,7 +95,7 @@ describe('boardColumns', () => {
       row(1, 'working', '2026-01-10T11:58:00.000Z'),
       row(2, 'working', null),
     ];
-    const cards = boardColumns(featureList(rows), ALL, NOW)[1]?.cards;
+    const cards = boardColumns(featureList(rows), ALL, NOW)[2]?.cards;
     expect(cards?.[0]?.activity).toEqual({
       at: '2026-01-10T11:58:00.000Z',
       text: '2 min ago',
@@ -119,7 +115,7 @@ describe('boardColumns', () => {
       row(6, 'working', null),
       row(7, 'working', '2026-01-04T00:00:00.000Z'),
     ];
-    const working = boardColumns(featureList(rows), ALL, NOW)[1];
+    const working = boardColumns(featureList(rows), ALL, NOW)[2];
     expect(working?.cards.map((card) => Number(card.issue.reference))).toEqual([
       3, 2, 7, 4, 5,
     ]);
@@ -133,7 +129,7 @@ describe('boardColumns', () => {
     const rows = Array.from({ length: 5 }, (_, index) =>
       row(index + 1, 'merged', '2026-01-01T00:00:00.000Z'),
     );
-    expect(boardColumns(featureList(rows), ALL, NOW)[3]?.more.count).toBe(0);
+    expect(boardColumns(featureList(rows), ALL, NOW)[4]?.more.count).toBe(0);
   });
 
   it('keeps the project and period in the links, and hides the project with one selected', () => {
@@ -143,12 +139,12 @@ describe('boardColumns', () => {
       filters,
       NOW,
     );
-    const card = columns[1]?.cards[0];
+    const card = columns[2]?.cards[0];
     expect(card?.showProject).toBe(false);
     expect(card?.issue.href).toBe(
       `/features/58?project=${encodeURIComponent(LIB)}&period=30d`,
     );
-    expect(columns[1]?.more.href).toBe(
+    expect(columns[2]?.more.href).toBe(
       `/features?period=30d&project=${encodeURIComponent(LIB)}&stage=working`,
     );
   });
@@ -166,7 +162,7 @@ describe('boardColumns', () => {
 describe('cardBadge', () => {
   const at = '2026-01-01T00:00:00.000Z';
 
-  it('shows the stage in Ready unless it is Ready', () => {
+  it('shows the stage in Backlog, and none in Ready', () => {
     expect(cardBadge(row(1, 'ready', at))).toBeUndefined();
     expect(cardBadge(row(1, 'open', at))).toEqual({
       kind: 'stage',

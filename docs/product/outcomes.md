@@ -18,7 +18,7 @@ A missing label key is a collection error of that project. An issue not found am
 
 Tones: the three merged stages success; `Closed without merge` and `Blocked` danger; `Needs spec` warning; the others neutral. The text always says the stage.
 
-**Board groups**, used on the [overview](overview.md) and the [features list](features.md): `Ready` (`Open`, `Needs spec`, `Ready`, `Blocked`), `Working`, `In review`, `Merged` (the three merged stages). `Closed without merge` and unknown issues are in no group.
+**Board groups**, used on the [overview](overview.md) and the [features list](features.md): `Backlog` (`Needs spec`, `Blocked`, `Open`), `Ready` (stage `Ready` only, so the `Ready` group counts the issues of the [sidebar badges](navigation.md#sidebar)), `Working`, `In review`, `Merged` (the three merged stages). `Closed without merge` and unknown issues are in no group.
 
 ## Serenity reports
 

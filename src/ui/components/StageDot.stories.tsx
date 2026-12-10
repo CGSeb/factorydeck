@@ -4,6 +4,7 @@ import { STAGE_GROUP_COLORS, type StageGroup, StageDot } from './StageDot.tsx';
 import { surfaceFrame } from './story-frame.ts';
 
 const GROUP_NAMES: Record<StageGroup, string> = {
+  backlog: 'Backlog',
   ready: 'Ready',
   working: 'Working',
   'in-review': 'In review',
@@ -46,6 +47,7 @@ function groupStory(group: StageGroup): Story {
   };
 }
 
+export const Backlog = groupStory('backlog');
 export const Ready = groupStory('ready');
 export const Working = groupStory('working');
 export const InReview = groupStory('in-review');

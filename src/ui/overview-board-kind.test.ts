@@ -35,8 +35,8 @@ describe('boardColumns with kinds', () => {
       row(2, 'needs-spec', '2026-01-09T11:00:00.000Z'),
       asBug(row(3, 'working', '2026-01-09T10:00:00.000Z')),
     ];
-    const [ready, working] = boardColumns(featureList(rows), ALL, NOW);
-    expect(ready?.cards.map((card) => card.badge)).toEqual([
+    const [backlog, , working] = boardColumns(featureList(rows), ALL, NOW);
+    expect(backlog?.cards.map((card) => card.badge)).toEqual([
       [{ kind: 'bug' }, { kind: 'stage', stage: 'needs-spec' }],
       { kind: 'stage', stage: 'needs-spec' },
     ]);
@@ -48,7 +48,7 @@ describe('boardColumns with kinds', () => {
       asBug(row(1, 'working', '2026-01-09T12:00:00.000Z')),
       row(2, 'working', '2026-01-09T11:00:00.000Z'),
     ];
-    const working = boardColumns(featureList(rows), ALL, NOW)[1];
+    const working = boardColumns(featureList(rows), ALL, NOW)[2];
     expect(working?.cards.map((card) => card.issue.href)).toEqual([
       `/bugs/1?project=${encodeURIComponent(APP)}&period=7d`,
       `/features/2?project=${encodeURIComponent(APP)}&period=7d`,
@@ -61,12 +61,12 @@ describe('boardColumns with kinds', () => {
     );
     const working = boardColumns(featureList(rows), ALL, NOW, {
       kind: 'bug',
-    })[1];
+    })[2];
     expect(working?.more).toEqual({
       count: 2,
       href: '/features?period=7d&stage=working&kind=bug',
     });
-    expect(boardColumns(featureList(rows), ALL, NOW)[1]?.more.href).toBe(
+    expect(boardColumns(featureList(rows), ALL, NOW)[2]?.more.href).toBe(
       '/features?period=7d&stage=working',
     );
   });
@@ -80,10 +80,10 @@ describe('boardColumns with kinds', () => {
       boardColumns(list, ALL, NOW, {
         kind: 'bug',
         milestone: '2.1 beta',
-      })[1]?.more.href,
+      })[2]?.more.href,
     ).toBe('/features?period=7d&stage=working&kind=bug&milestone=2.1+beta');
     expect(
-      boardColumns(list, ALL, NOW, { milestone: 'none' })[1]?.more.href,
+      boardColumns(list, ALL, NOW, { milestone: 'none' })[2]?.more.href,
     ).toBe('/features?period=7d&stage=working&milestone=none');
   });
 });

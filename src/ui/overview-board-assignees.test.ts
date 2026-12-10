@@ -32,7 +32,7 @@ describe('boardColumns with assignees', () => {
       { login: 'bob', name: '' },
       { login: 'cyd', name: '' },
     ];
-    const [, working] = boardColumns(
+    const [, , working] = boardColumns(
       featureList([row(1, people), row(2, [])]),
       ALL,
       NOW,
