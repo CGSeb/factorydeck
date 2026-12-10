@@ -7,15 +7,15 @@ import {
   readdirSync,
   statSync,
 } from 'node:fs';
-import { constants, networkInterfaces } from 'node:os';
+import { constants } from 'node:os';
 import { join } from 'node:path';
 import {
-  FORWARDED_PORTS,
+  PUBLISHED_PORTS,
   type Owner,
   childIdentity,
   databaseUrl,
-  externalAddresses,
   forward,
+  forwarderPort,
 } from './app.ts';
 
 const APP = '/app';
@@ -115,11 +115,11 @@ async function start(
   if (identity) prepare(identity);
   const installed = await run(INSTALL, env, identity);
   if (installed !== 0) return installed;
-  const hosts = externalAddresses(networkInterfaces());
   await Promise.all(
-    hosts.flatMap((host) =>
-      FORWARDED_PORTS.map((port) =>
-        forward({ host, port }, { host: '127.0.0.1', port }),
+    PUBLISHED_PORTS.map((port) =>
+      forward(
+        { host: '0.0.0.0', port: forwarderPort(port) },
+        { host: '127.0.0.1', port },
       ),
     ),
   );

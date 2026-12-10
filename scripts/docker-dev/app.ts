@@ -1,7 +1,10 @@
 import { type Server, type Socket, connect, createServer } from 'node:net';
-import type { NetworkInterfaceInfo } from 'node:os';
 
-export const FORWARDED_PORTS = [5173, 4318, 6006] as const;
+export const PUBLISHED_PORTS = [5173, 4318, 6006] as const;
+
+export function forwarderPort(port: number): number {
+  return port + 10_000;
+}
 
 export const DATABASE_HOST = 'db:5432';
 
@@ -23,15 +26,6 @@ export function databaseUrl(env: Environment): string {
   const password = encodeURIComponent(required(env, 'POSTGRES_PASSWORD'));
   const database = encodeURIComponent(required(env, 'POSTGRES_DB'));
   return `postgresql://${user}:${password}@${DATABASE_HOST}/${database}`;
-}
-
-export function externalAddresses(
-  interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>,
-): string[] {
-  return Object.values(interfaces)
-    .flatMap((addresses) => addresses ?? [])
-    .filter(({ family, internal }) => family === 'IPv4' && !internal)
-    .map(({ address }) => address);
 }
 
 export function childIdentity(

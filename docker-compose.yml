@@ -33,9 +33,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-factorydeck}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - '127.0.0.1:5173:5173'
-      - '127.0.0.1:4318:4318'
-      - '127.0.0.1:6006:6006'
+      - '127.0.0.1:5173:15173'
+      - '127.0.0.1:4318:14318'
+      - '127.0.0.1:6006:16006'
     volumes:
       - .:/app
       - .:/checkout
