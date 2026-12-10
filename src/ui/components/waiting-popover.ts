@@ -4,12 +4,10 @@ import {
   useLayoutEffect,
   useSyncExternalStore,
 } from 'react';
+import { type Anchor, place } from './select-placement.ts';
 
-const GAP = 4;
-const MARGIN = 16;
 const MAX_WIDTH = 360;
 const MAX_HEIGHT = 320;
-const MIN_HEIGHT = 64;
 
 let openId: string | null = null;
 const listeners = new Set<() => void>();
@@ -58,28 +56,17 @@ export interface PopoverPlacement {
 }
 
 export function placePopover(
-  anchor: { left: number; top: number; bottom: number },
+  anchor: Anchor,
   height: number,
   window: { width: number; height: number },
 ): PopoverPlacement {
-  const width = Math.max(0, Math.min(MAX_WIDTH, window.width - 2 * MARGIN));
-  const left = Math.max(
-    MARGIN,
-    Math.min(anchor.left, window.width - MARGIN - width),
+  const { below, left, width, top, bottom, maxHeight } = place(
+    anchor,
+    { width: MAX_WIDTH, height: Math.min(height, MAX_HEIGHT) },
+    window,
+    'start',
   );
-  const roomBelow = window.height - anchor.bottom - GAP - MARGIN;
-  const roomAbove = anchor.top - GAP - MARGIN;
-  const wanted = Math.min(height, MAX_HEIGHT);
-  const below = wanted <= roomBelow || roomBelow >= roomAbove;
-  const room = below ? roomBelow : roomAbove;
-  return {
-    below,
-    left,
-    width,
-    top: below ? anchor.bottom + GAP : undefined,
-    bottom: below ? undefined : window.height - anchor.top + GAP,
-    maxHeight: Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, room)),
-  };
+  return { below, left, width, top, bottom, maxHeight };
 }
 
 function pixels(value: number | undefined): string {

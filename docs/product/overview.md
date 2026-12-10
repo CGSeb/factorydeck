@@ -60,7 +60,7 @@ Waiting is a fact of the git host's links: it changes no stage and no count, and
 
 ### Blockers of a waiting issue
 
-Pressing the `Waiting on` badge of a board card, or of a row of [`/features`](features.md#issues-table), opens a small pop-up next to it, a dialog named by its heading: `Waiting on 1 issue` or `Waiting on <k> issues`. It has no close button. It lists every open and unknown blocker of the issue, lowest reference first (number references by number, then key references), the issues the badge counts; merged and closed blockers are not listed. Opening it sends no request: it reads the board's data, and while it is open it follows the page's reloads.
+Pressing the `Waiting on` badge of a board card, or of a row of [`/features`](features.md#issues-table), opens a small pop-up next to it, a dialog named by its heading: `Waiting on 1 issue` or `Waiting on <k> issues`. It has no close button. It lists every open and unknown blocker of the issue, lowest reference first (number references by number, then key references), the issues the badge counts; merged and closed blockers are not listed. Opening it sends no request: it reads the data the page already has (the board's on the board, the list's on `/features`), and while it is open it follows the page's reloads.
 
 Each line shows the blocker's reference and title in one link to its issue page with the period (`#12 Export the board`); a long title wraps, the reference never breaks. An unknown blocker reads `#<n> · Not collected`, `Not collected` muted, with no link, button or badge. At the end of a line:
 

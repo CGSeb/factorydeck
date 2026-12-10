@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
 import { compareReferences, numberOf } from '../issues/reference.ts';
-import { lookupOutcomes } from './query.ts';
+import { lookupOutcomes, type OutcomeLookup } from './query.ts';
 import type { IssueBlocker, IssueStage, WorkItemIssue } from './types.ts';
 
 export type BlockerLookup = (key: {
@@ -57,21 +57,24 @@ async function storedBlockers(
   );
 }
 
-export async function lookupBlockers(
-  db: Database,
+function referencedKeys(
   keys: readonly Key[],
-): Promise<BlockerLookup> {
-  if (keys.length === 0) return () => [];
-  const stored = await storedBlockers(db, keys);
-  const blockerKeys = new Map<string, Key>();
+  stored: ReadonlyMap<string, string[]>,
+): Key[] {
+  const found = new Map<string, Key>();
   for (const key of keys) {
     for (const reference of stored.get(keyOf(key)) ?? []) {
       const blocker = { project: key.project, reference };
-      blockerKeys.set(keyOf(blocker), blocker);
+      found.set(keyOf(blocker), blocker);
     }
   }
-  if (blockerKeys.size === 0) return () => [];
-  const outcomeOf = await lookupOutcomes(db, [...blockerKeys.values()]);
+  return [...found.values()];
+}
+
+function blockersFrom(
+  stored: ReadonlyMap<string, string[]>,
+  outcomeOf: OutcomeLookup,
+): BlockerLookup {
   return (key) =>
     (stored.get(keyOf(key)) ?? []).map((reference): IssueBlocker => {
       const number = numberOf(reference);
@@ -93,6 +96,45 @@ export async function lookupBlockers(
         stage: outcome.stage,
       };
     });
+}
+
+export async function lookupBlockers(
+  db: Database,
+  keys: readonly Key[],
+): Promise<BlockerLookup> {
+  if (keys.length === 0) return () => [];
+  const stored = await storedBlockers(db, keys);
+  const blockers = referencedKeys(keys, stored);
+  if (blockers.length === 0) return () => [];
+  return blockersFrom(stored, await lookupOutcomes(db, blockers));
+}
+
+export interface BlockerChainLookup {
+  blockersOf: BlockerLookup;
+  blockerKeys: Key[];
+  outcomeOf: OutcomeLookup;
+  ownBlockersOf: BlockerLookup;
+}
+
+export async function lookupBlockerChains(
+  db: Database,
+  keys: readonly Key[],
+): Promise<BlockerChainLookup | null> {
+  if (keys.length === 0) return null;
+  const stored = await storedBlockers(db, keys);
+  const blockerKeys = referencedKeys(keys, stored);
+  if (blockerKeys.length === 0) return null;
+  const ownStored = await storedBlockers(db, blockerKeys);
+  const outcomeOf = await lookupOutcomes(db, [
+    ...blockerKeys,
+    ...referencedKeys(blockerKeys, ownStored),
+  ]);
+  return {
+    blockersOf: blockersFrom(stored, outcomeOf),
+    blockerKeys,
+    outcomeOf,
+    ownBlockersOf: blockersFrom(ownStored, outcomeOf),
+  };
 }
 
 export function foundBlockers(

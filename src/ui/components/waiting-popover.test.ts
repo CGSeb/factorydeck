@@ -3,11 +3,13 @@ import { placePopover } from './waiting-popover.ts';
 
 const WINDOW = { width: 1280, height: 800 };
 
+function badge(left: number, top: number, bottom: number) {
+  return { left, right: left + 120, top, bottom, width: 120 };
+}
+
 describe('placePopover', () => {
   it('opens under the badge, 360px wide, aligned with its left edge', () => {
-    expect(
-      placePopover({ left: 200, top: 100, bottom: 120 }, 150, WINDOW),
-    ).toEqual({
+    expect(placePopover(badge(200, 100, 120), 150, WINDOW)).toEqual({
       below: true,
       left: 200,
       width: 360,
@@ -18,9 +20,7 @@ describe('placePopover', () => {
   });
 
   it('opens above the badge when there is not room below', () => {
-    expect(
-      placePopover({ left: 200, top: 700, bottom: 720 }, 200, WINDOW),
-    ).toEqual({
+    expect(placePopover(badge(200, 700, 720), 200, WINDOW)).toEqual({
       below: false,
       left: 200,
       width: 360,
@@ -31,7 +31,7 @@ describe('placePopover', () => {
   });
 
   it('stays under the badge when there is less room above', () => {
-    const placement = placePopover({ left: 200, top: 250, bottom: 270 }, 600, {
+    const placement = placePopover(badge(200, 250, 270), 600, {
       width: 1280,
       height: 600,
     });
@@ -39,14 +39,12 @@ describe('placePopover', () => {
   });
 
   it('never grows past 320px however long the list', () => {
-    expect(
-      placePopover({ left: 0, top: 10, bottom: 30 }, 2000, WINDOW).maxHeight,
-    ).toBe(320);
+    expect(placePopover(badge(0, 10, 30), 2000, WINDOW).maxHeight).toBe(320);
   });
 
   it('is the window width less 32px on a narrow window, kept inside it', () => {
     expect(
-      placePopover({ left: 300, top: 100, bottom: 120 }, 100, {
+      placePopover(badge(300, 100, 120), 100, {
         width: 320,
         height: 640,
       }),
@@ -54,8 +52,6 @@ describe('placePopover', () => {
   });
 
   it('moves left to stay inside the window near its right edge', () => {
-    expect(
-      placePopover({ left: 1200, top: 100, bottom: 120 }, 100, WINDOW).left,
-    ).toBe(904);
+    expect(placePopover(badge(1200, 100, 120), 100, WINDOW).left).toBe(904);
   });
 });
