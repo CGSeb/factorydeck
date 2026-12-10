@@ -47,6 +47,9 @@ export const gitHostIssue = pgTable(
     assignees: jsonb().$type<IssueAssignee[]>().notNull().default([]),
     blockedBy: jsonb('blocked_by').$type<string[]>().notNull().default([]),
     ready: jsonb().$type<LabelChange[]>().notNull().default([]),
+    working: jsonb().$type<LabelChange[]>().notNull().default([]),
+    review: jsonb().$type<LabelChange[]>().notNull().default([]),
+    blocked: jsonb().$type<LabelChange[]>().notNull().default([]),
     ignoredLabels: jsonb('ignored_labels')
       .$type<string[]>()
       .notNull()
@@ -131,6 +134,7 @@ export const gitHostProject = pgTable(
     mergeMethod: text('merge_method'),
     readyRead: boolean('ready_read').notNull().default(false),
     reportTextsRead: boolean('report_texts_read').notNull().default(false),
+    flowHistoryRead: boolean('flow_history_read').notNull().default(false),
     trackerKind: text('tracker_kind'),
     trackerTeam: text('tracker_team'),
     trackerProject: text('tracker_project'),

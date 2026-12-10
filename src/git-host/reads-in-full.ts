@@ -13,6 +13,7 @@ const READ_FLAGS = [
   'blockersRead',
   'readyRead',
   'reportTextsRead',
+  'flowHistoryRead',
 ] as const satisfies readonly (keyof ProjectState)[];
 
 export function readsInFull(

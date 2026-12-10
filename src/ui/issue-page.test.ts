@@ -52,6 +52,7 @@ function feature(
     issue: { status: 'found', title: 'Example', url: 'https://example.test/7' },
     job: null,
     jobs: [],
+    stagePeriods: [],
     kind: 'feature',
     milestone: null,
     assignees: [],

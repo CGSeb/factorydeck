@@ -16,6 +16,7 @@ import { type FakeGitHostData, reopenedOnce } from './fake-git-host.ts';
 import { githubIssueAssignees } from './git-host-assignees.ts';
 import { githubBlockers } from './git-host-blockers.ts';
 import { needsSpecData } from './git-host-questions.ts';
+import { withStageTrips } from './git-host-trips.ts';
 import {
   githubIssueMilestone,
   githubMilestoneRows,
@@ -274,6 +275,7 @@ export function demoGitHub(now: Date): FakeGitHostData {
     ...quality.requests,
     ...burst.requests,
   ];
+  const needsSpec = needsSpecData(now, GITHUB_REPOSITORY, issues);
   return {
     host: 'github',
     repository: GITHUB_REPOSITORY,
@@ -285,6 +287,7 @@ export function demoGitHub(now: Date): FakeGitHostData {
       ...reopenedOnce(quality.reopened, ago(now, 3 * DAY), ago(now, 2 * DAY)),
       ...bugStateEvents(now),
     },
-    ...needsSpecData(now, GITHUB_REPOSITORY, issues),
+    ...needsSpec,
+    labelEvents: withStageTrips(now, needsSpec.labelEvents),
   };
 }

@@ -3,7 +3,9 @@ import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { referenceOf } from '../issues/reference.ts';
 import { labelChanges } from './label-changes.ts';
+import type { StageLabels } from './outcome.ts';
 import type { Changes } from './parse.ts';
+import type { LabelEvent } from './types.ts';
 
 const CHUNK = 500;
 
@@ -32,6 +34,9 @@ const EXCLUDED_ISSUE = {
   stateEvents: sql`excluded.state_events`,
   needsSpec: sql`excluded.needs_spec`,
   ready: sql`excluded.ready`,
+  working: sql`excluded.working`,
+  review: sql`excluded.review`,
+  blocked: sql`excluded.blocked`,
   milestone: sql`excluded.milestone`,
   assignees: sql`excluded.assignees`,
   ignoredLabels: sql`excluded.ignored_labels`,
@@ -54,11 +59,21 @@ const EXCLUDED_REQUEST = {
   reportTexts: sql`excluded.report_texts`,
 };
 
+function labelHistories(events: readonly LabelEvent[], labels: StageLabels) {
+  return {
+    needsSpec: labelChanges(events, labels.needs_spec),
+    ready: labelChanges(events, labels.ready),
+    working: labelChanges(events, labels.working),
+    review: labelChanges(events, labels.review),
+    blocked: labelChanges(events, labels.blocked),
+  };
+}
+
 export async function saveChanges(
   tx: Transaction,
   remote: string,
   changes: Changes,
-  labels: { needs_spec: string; ready: string },
+  labels: StageLabels,
 ): Promise<void> {
   await inChunks(changes.issues, (chunk) =>
     tx
@@ -68,8 +83,7 @@ export async function saveChanges(
           ...issue,
           ref: issue.number === null ? issue.ref : referenceOf(issue.number),
           ignoredLabels: issue.number === null ? issue.ignoredLabels : [],
-          needsSpec: labelChanges(labelEvents, labels.needs_spec),
-          ready: labelChanges(labelEvents, labels.ready),
+          ...labelHistories(labelEvents, labels),
           remote,
           createdAt: new Date(issue.createdAt),
           closedAt: dateOrNull(issue.closedAt),
