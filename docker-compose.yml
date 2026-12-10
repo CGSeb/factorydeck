@@ -22,7 +22,7 @@ services:
   app:
     build:
       context: .
-      target: dev
+      dockerfile: Dockerfile.dev
     restart: unless-stopped
     init: true
     depends_on:

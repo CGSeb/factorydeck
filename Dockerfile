@@ -38,20 +38,6 @@ RUN set -eu; \
     tar -xzf "${archive}.tar.gz" -C glab; \
     install -D -m 0755 glab/bin/glab /out/glab
 
-FROM node:24-slim AS dev
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git \
-    && rm -rf /var/lib/apt/lists/*
-COPY --from=host-clis /out/ /usr/local/bin/
-RUN corepack enable \
-    && printf '#!/bin/sh\nexec node /app/scripts/docker-dev/main.ts pnpm "$@"\n' > /usr/local/sbin/pnpm \
-    && chmod 0755 /usr/local/sbin/pnpm \
-    && mkdir -p /home/dev
-ENV HOME=/home/dev \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-WORKDIR /app
-CMD ["node", "scripts/docker-dev/main.ts", "start"]
-
 FROM node:24-slim
 ARG VERSION=dev
 LABEL org.opencontainers.image.source="https://github.com/CGSeb/factorydeck" \
