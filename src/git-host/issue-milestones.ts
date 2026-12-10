@@ -133,7 +133,7 @@ export function compareMilestones(
   if (left.state !== right.state) return left.state === 'open' ? -1 : 1;
   return (
     compareDue(left.dueOn, right.dueOn, left.state === 'open' ? 1 : -1) ||
-    compareTitles(left.title, right.title)
+    compareTitles(right.title, left.title)
   );
 }
 

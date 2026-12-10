@@ -194,8 +194,8 @@ describe('GET /api/admin/projects automation', () => {
     expect((await listed('shop'))?.milestones).toEqual([
       { title: 'Soon', state: 'open', dueOn: '2026-04-01' },
       { title: 'Later', state: 'open', dueOn: '2026-05-01' },
-      { title: 'v9', state: 'open', dueOn: null },
       { title: 'v10', state: 'open', dueOn: null },
+      { title: 'v9', state: 'open', dueOn: null },
       { title: 'Recent', state: 'closed', dueOn: '2026-02-01' },
       { title: 'Old', state: 'closed', dueOn: '2026-01-01' },
       { title: 'Undated', state: 'closed', dueOn: null },
