@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { IssueTimeline } from './IssueTimeline.tsx';
 import { surfaceFrame } from './story-frame.ts';
 import { TIMELINE_STEPS } from './work-fixtures.ts';
 import type { TimelineMilestone } from './IssueTimeline.tsx';
+import { SEVERAL_REPORTS } from './report-fixtures.ts';
 
 function milestone(
   values: Omit<TimelineMilestone, 'id' | 'afterStep'>,
@@ -151,5 +152,47 @@ export const NeedsSpecWaiting: Story = {
     await expect(placed(canvasElement)).toHaveTextContent(
       'Needs specwaiting for a person',
     );
+  },
+};
+
+export const SeveralReports: Story = {
+  name: 'Several reports, one without text',
+  args: { milestones: SEVERAL_REPORTS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const items = canvasElement.querySelectorAll<HTMLElement>(
+      '.fd-timeline-milestone',
+    );
+    await expect(items).toHaveLength(3);
+    const [withoutText, refused] = items;
+    await expect(
+      within(withoutText ?? canvasElement).queryByRole('button'),
+    ).toBeNull();
+    await expect(
+      refused?.querySelector('.fd-timeline-detail'),
+    ).toHaveTextContent(/^2 Mar, 14:30 · #57 · Details$/);
+    const details = canvas.getByRole('button', {
+      name: 'Details of the serenity report of 2 Mar, 14:30',
+    });
+    await expect(
+      canvas.getByRole('button', {
+        name: 'Details of the serenity report of 2 Mar, 15:10',
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(details);
+    const dialog = canvas.getByRole('dialog', {
+      name: 'Serenity 64/100 (threshold 80)',
+    });
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await waitFor(() => expect(close).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(details).toHaveFocus();
+    await userEvent.click(details);
+    await userEvent.click(
+      within(canvas.getByRole('dialog')).getByRole('button', { name: 'Close' }),
+    );
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(details).toHaveFocus();
   },
 };

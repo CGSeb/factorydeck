@@ -198,6 +198,46 @@ describe('milestoneText', () => {
     });
   });
 
+  it('gives the details of a report with a stored text', () => {
+    expect(
+      milestoneText({
+        ...report,
+        refused: true,
+        reasons: ['below-threshold'],
+        body: '## Serenity\n\n64/100',
+        commentUrl: 'https://example.test/pull/58#comment-1',
+      }).report,
+    ).toEqual({
+      key: `58@${local(18, 17)}`,
+      title: 'Serenity 64/100 (threshold 80)',
+      dateTime: formatDateTime(local(18, 17)),
+      verdict: 'merge refused: below threshold',
+      request: { href: 'https://example.test/pull/58', text: '#58' },
+      body: '## Serenity\n\n64/100',
+      commentUrl: 'https://example.test/pull/58#comment-1',
+    });
+  });
+
+  it('gives a report without URL its text and no URL', () => {
+    expect(
+      milestoneText({
+        ...report,
+        refused: false,
+        reasons: [],
+        body: 'Allowed.',
+        commentUrl: null,
+      }).report,
+    ).toMatchObject({ verdict: 'merge allowed', commentUrl: null });
+  });
+
+  it('gives no details for a report without stored text', () => {
+    const base = { ...report, refused: false, reasons: [] };
+    expect(
+      milestoneText({ ...base, body: null, commentUrl: null }),
+    ).not.toHaveProperty('report');
+    expect(milestoneText(base)).not.toHaveProperty('report');
+  });
+
   it('tells a needs-spec episode waiting or answered', () => {
     expect(milestoneText(needsSpec(local(18)))).toEqual({
       tone: 'warning',
