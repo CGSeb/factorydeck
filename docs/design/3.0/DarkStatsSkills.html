@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats Skills — dark, with motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+a{color:#8FD6BE}
+.sn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px;transition:background-color 120ms ease}.sn:hover{filter:brightness(1.15)}.sn:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+.card{background:#1F2D29;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.card h2{margin:0;font-size:18px;font-weight:800}
+.pill{font:700 13px 'Albert Sans',sans-serif;padding:7px 12px;border:none;border-radius:9px;cursor:pointer;transition:background-color 200ms ease,color 200ms ease,transform 120ms ease}
+.vw{font:700 14px 'Albert Sans',sans-serif;padding:8px 14px;border-radius:10px;border:none;cursor:pointer;text-decoration:none;transition:background-color 200ms ease,color 200ms ease,transform 120ms ease}
+.pill:active,.vw:active,.btn:active{transform:scale(0.97)}
+.pill:focus-visible,.vw:focus-visible,.btn:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.btn{font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border-radius:9px;border:none;cursor:pointer;transition:transform 120ms ease,filter 120ms ease}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:700;color:#A9BDB6;padding:8px 10px;border-bottom:1px solid #3A4B45;white-space:nowrap}
+.t td{padding:12px 10px;border-bottom:1px solid #32433D;vertical-align:middle}
+.t tbody tr:hover td{background:#263531}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.meter{height:10px;border-radius:5px;background:#2A3934;overflow:hidden}
+.meter span{display:block;height:10px;border-radius:5px;transform-origin:left}
+.grow{animation:grow 520ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.up{transform-origin:bottom;animation:up 520ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.rise{animation:rise 320ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sk{border-radius:8px;background:linear-gradient(90deg,#263531 25%,#30423C 37%,#263531 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+@keyframes shimmer{from{background-position:100% 50%}to{background-position:0 50%}}
+.fade{animation:fade 320ms ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:sweep 1.1s ease-in-out infinite}
+@keyframes sweep{from{background-position:-40% 0}to{background-position:140% 0}}
+.tile{background:#263531;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-height:118px;box-sizing:border-box}
+.k{font-size:13px;font-weight:700;color:#B9CCC5}
+.sub{font-size:12px;color:#A9BDB6}
+.seg2{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:12px;background:#2A3934}
+.thumb{position:absolute;top:4px;bottom:4px;border-radius:9px;background:#2C7A64;box-shadow:0 1px 3px rgba(8,16,14,.45);transition:left 340ms cubic-bezier(.22,.61,.36,1)}
+.sw{position:relative;z-index:1;font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border:none;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;transition:color 240ms ease,transform 120ms ease}
+.sw:active{transform:scale(0.97)}.sw:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.bar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:sweep 1.1s ease-in-out infinite}
+@keyframes sweep{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div style="min-height: 1700px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 252px; margin: 16px 0 16px 16px; border-radius: 20px; background: #1F2D29; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; ">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="flex: none"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0f766e"></rect><path transform="translate(4 4) scale(0.75)" d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#ffffff"></path></svg><span style="font-weight: 800; font-size: 17px; color: #E4EEEA">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #3A4B45; border-radius: 10px; background: #263531; color: #E4EEEA"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">6</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #C4453A; color: #fff">2</span></a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" aria-current="page" style="background: #2D4D45; color: #FFFFFF; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">2</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.5c2.8.2 4.8 2 5.5 5"></path></svg>Team</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z"></path><path d="M9 9h6M9 13h6"></path></svg>Issue trackers</a></nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 12px; background: #263531; color: #E4EEEA; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #A9BDB6">Manager</span></span></button>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 20px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div role="group" aria-label="Mockup controls" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border: 1px dashed #3A4B45; border-radius: 12px; font-size: 13px; color: #A9BDB6">
+      <strong style="color: #E4EEEA">Try the motion</strong>
+      <button class="btn" onClick="{{ replay }}" style="background: #2A3934; color: #E4EEEA">Replay first load</button>
+      <span>· switch between Skills and Jobs · change the period</span>
+    </div>
+
+    <section aria-labelledby="h" aria-busy="{{ busy }}" class="card" style="padding: 24px 26px">
+      <sc-if value="{{ reloading }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" class="bar"></span></sc-if>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-height: 66px">
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">Stats</h1>
+          <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="sk" style="display: block; width: 380px; height: 20px"></span></sc-if>
+          <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}"><p class="fade" style="margin: 0; font-size: 15px; color: #A9BDB6">{{ summary }}</p></sc-if>
+        </div>
+        <div role="group" aria-label="Period" class="seg2">
+          <span aria-hidden="true" class="thumb" style="{{ periodThumb }}"></span>
+          <sc-for list="{{ periods }}" as="p" hint-placeholder-count="4"><button class="sw" aria-pressed="{{ p.pressed }}" onClick="{{ p.click }}" style="{{ p.css }}">{{ p.label }}</button></sc-for>
+        </div>
+      </div>
+      <nav aria-label="Stats views" style="display: flex; gap: 4px">
+        <sc-for list="{{ views }}" as="v" hint-placeholder-count="3"><button class="vw" aria-current="{{ v.current }}" onClick="{{ v.click }}" style="{{ v.css }}">{{ v.label }}</button></sc-for>
+      </nav>
+    </section>
+    <div style="{{ dim }}">
+
+    <sc-if value="{{ isSkills }}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="sk" aria-busy="{{ busy }}" class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 id="sk">Where the tokens of skill sessions go</h2><span class="sub">sorted by tokens</span></div>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="sk" style="display: block; height: 44px; border-radius: 12px"></span></sc-if>
+        <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+          <div role="img" aria-label="{{ shareLabel }}" style="display: flex; gap: 3px; height: 44px; border-radius: 12px; overflow: hidden">
+            <sc-for list="{{ shares }}" as="s" hint-placeholder-count="6"><span class="{{ s.cls }}" title="{{ s.tip }}" style="{{ s.css }}">{{ s.short }}</span></sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 18px; padding-top: 10px"><sc-for list="{{ skRows }}" as="k" hint-placeholder-count="7"><span class="sk" style="{{ k }}"></span></sc-for></div>
+        </sc-if>
+        <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+          <table class="t">
+            <thead><tr><th scope="col">Skill</th><th scope="col" class="num">Launches</th><th scope="col" class="num">Sessions</th><th scope="col" class="num">Tokens per launch</th><th scope="col" style="width: 34%">Tokens</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ skills }}" as="s" hint-placeholder-count="7">
+                <tr class="{{ s.cls }}" style="{{ s.rowCss }}">
+                  <td><sc-if value="{{ s.linked }}" hint-placeholder-val="{{ true }}"><a href="#" style="display: inline-flex; gap: 10px; align-items: center; font-weight: 700; color: #E4EEEA; text-decoration: none"><span aria-hidden="true" style="{{ s.dot }}"></span>{{ s.name }}</a></sc-if><sc-if value="{{ s.muted }}" hint-placeholder-val="{{ false }}"><span style="color: #A9BDB6; font-weight: 600; padding-left: 20px">No skill</span></sc-if></td>
+                  <td class="num">{{ s.launches }}</td>
+                  <td class="num">{{ s.sessions }}</td>
+                  <td class="num">{{ s.per }}</td>
+                  <td><div style="display: flex; gap: 12px; align-items: center"><span class="meter" style="flex: 1"><span class="{{ s.growCls }}" style="{{ s.bar }}"></span></span><strong class="num" style="width: 48px">{{ s.tokens }}</strong></div></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isJobs }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+        <sc-for list="{{ tiles }}" as="f" hint-placeholder-count="6">
+          <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div class="tile" style="gap: 12px"><span class="sk" style="height: 14px; width: 50%"></span><span class="sk" style="height: 32px; width: 40%"></span><span class="sk" style="height: 12px; width: 70%"></span></div></sc-if>
+          <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+            <div class="{{ f.cls }}" title="{{ f.help }}" style="{{ f.css }}">
+              <span class="k">{{ f.label }}</span>
+              <span style="display: flex; gap: 10px; align-items: baseline"><strong style="font-size: 30px; font-weight: 800; letter-spacing: -0.01em">{{ f.value }}</strong><span class="sub">{{ f.extra }}</span></span>
+              <span style="{{ f.changeCss }}">{{ f.change }}</span>
+              <span class="sub">n = {{ f.n }} · {{ f.better }}</span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+
+      <section aria-labelledby="rb" aria-busy="{{ busy }}" class="card">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px">
+          <h2 id="rb">Runs by day</h2>
+          <span style="display: flex; gap: 14px; font-size: 12px; color: #B9CCC5"><span style="display: inline-flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 3px; background: #2C7A64"></i>Finished</span><span style="display: inline-flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 3px; background: #E07A6E"></i>Failed</span><span style="display: inline-flex; gap: 6px; align-items: center"><i style="width: 10px; height: 10px; border-radius: 3px; background: #6F8780"></i>Cancelled</span></span>
+        </div>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="sk" style="display: block; height: 190px"></span></sc-if>
+        <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; align-items: end; height: 190px; border-bottom: 1px solid #3A4B45">
+            <sc-for list="{{ runs }}" as="d" hint-placeholder-count="7">
+              <div title="{{ d.tip }}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px">
+                <span style="font-size: 12px; font-weight: 700; color: #B9CCC5">{{ d.total }}</span>
+                <span class="{{ d.cls }}" style="{{ d.stack }}">
+                  <span style="{{ d.c }}"></span><span style="{{ d.f }}"></span><span style="{{ d.ok }}"></span>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; font-size: 12px; color: #A9BDB6; text-align: center; margin-top: -8px"><sc-for list="{{ runs }}" as="d" hint-placeholder-count="7"><span>{{ d.day }}</span></sc-for></div>
+        </sc-if>
+      </section>
+
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px">
+        <section aria-labelledby="wf" class="card">
+          <h2 id="wf">Why runs fail</h2>
+          <span class="sub" style="margin-top: -8px">5 failed runs</span>
+          <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <sc-for list="{{ causes }}" as="c" hint-placeholder-count="4">
+                <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 64px; gap: 12px; align-items: center; font-size: 14px">
+                  <strong>{{ c.label }}</strong>
+                  <span class="meter"><span class="{{ c.growCls }}" style="{{ c.bar }}"></span></span>
+                  <span class="num" style="color: #B9CCC5">{{ c.n }} · {{ c.share }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </section>
+        <section aria-labelledby="bk" class="card">
+          <h2 id="bk">By kind</h2>
+          <table class="t">
+            <thead><tr><th scope="col">Kind</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Finished</th><th scope="col" class="num">Median duration</th><th scope="col" class="num">Median wait</th><th scope="col" class="num">Median tokens</th></tr></thead>
+            <tbody><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="4"><tr><td style="font-weight: 700">{{ k.kind }}</td><td class="num">{{ k.runs }}</td><td class="num" style="{{ k.finCss }}">{{ k.fin }}</td><td class="num">{{ k.dur }}</td><td class="num">{{ k.wait }}</td><td class="num">{{ k.tok }}</td></tr></sc-for></tbody>
+          </table>
+        </section>
+      </div>
+
+      <section aria-labelledby="rn" class="card">
+        <h2 id="rn">Runners</h2>
+        <table class="t">
+          <thead><tr><th scope="col">Runner</th><th scope="col" class="num">Runs</th><th scope="col" style="width: 34%">Busy time</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Peak at once</th></tr></thead>
+          <tbody><sc-for list="{{ runners }}" as="r" hint-placeholder-count="3"><tr><td style="font-weight: 700">{{ r.name }}</td><td class="num">{{ r.runs }}</td><td><div style="display: flex; gap: 12px; align-items: center"><span class="meter" style="flex: 1"><span class="{{ r.growCls }}" style="{{ r.bar }}"></span></span><span class="num" style="width: 80px">{{ r.busy }}</span></div></td><td class="num" style="{{ r.failCss }}">{{ r.failed }}</td><td class="num">{{ r.peak }}</td></tr></sc-for></tbody>
+        </table>
+      </section>
+    </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 1, period: 1, view: 'skills', loading: true, intro: true, reloading: false };
+    this.boot();
+  }
+  boot() {
+    setTimeout(() => this.setState({ loading: false }), 1300);
+    setTimeout(() => this.setState({ intro: false }), 2400);
+  }
+  renderVals() {
+    const st = this.state;
+    const thumb = (i, n) => 'left: calc(4px + (100% - 8px) * ' + i + ' / ' + n + '); width: calc((100% - 8px) / ' + n + ')';
+    const swCss = on => 'color: ' + (on ? '#FFFFFF' : '#B9CCC5');
+    const periods = ['Today', '7 days', '30 days', 'All time'].map((label, i) => ({
+      label, pressed: st.sel === i ? 'true' : 'false', css: swCss(st.sel === i),
+      click: () => {
+        if (st.sel === i) return;
+        this.setState({ sel: i, reloading: true });
+        clearTimeout(this.pt);
+        this.pt = setTimeout(() => this.setState({ reloading: false, period: i }), 700);
+      }
+    }));
+    const pending = st.sel !== st.period || (st.kindSel !== undefined && st.kindSel !== st.kind);
+    const intro = st.intro && !st.loading;
+    const delay = i => intro ? 'animation-delay: ' + Math.min(i, 8) * 35 + 'ms' : '';
+    const views = [['delivery', 'Delivery'], ['skills', 'Skills'], ['jobs', 'Jobs']].map(([id, label]) => ({
+      label, current: st.view === id ? 'page' : 'false',
+      css: st.view === id ? 'background: #E4EEEA; color: #16221F' : 'background: transparent; color: #B9CCC5',
+      click: () => {
+        if (id === 'delivery' || st.view === id) return;
+        this.setState({ view: id, loading: true, intro: true });
+        this.boot();
+      }
+    }));
+    const palette = ['#6E9BF0', '#2C7A64', '#E09B2D', '#C9A7F0', '#E07A6E', '#7FB8A6'];
+    const skillsData = [
+      ['build-feature', 6, 6, '260k', 1.56], ['fix-bug', 4, 4, '150k', 0.6], ['write-spec', 5, 3, '64k', 0.32],
+      ['check-spec', 9, 5, '26k', 0.234], ['report-bug', 3, 3, '42k', 0.126], ['check-bug', 11, 6, '5.5k', 0.06]
+    ];
+    const fmt = m => m >= 1 ? m.toFixed(2).replace(/0$/, '') + 'M' : Math.round(m * 1000) + 'k';
+    const skills = skillsData.map(([name, launches, sessions, per, m], i) => ({
+      name, launches, sessions, per, tokens: fmt(m), linked: true, muted: false,
+      dot: 'width: 10px; height: 10px; border-radius: 3px; background: ' + palette[i],
+      cls: intro ? 'rise' : '', rowCss: delay(i),
+      growCls: intro ? 'grow' : '',
+      bar: 'width: ' + Math.round(m / 1.56 * 100) + '%; background: ' + palette[i] + '; ' + delay(i)
+    })).concat([{
+      name: 'No skill', launches: '—', sessions: 11, per: '—', tokens: '1.4M', linked: false, muted: true, dot: '',
+      cls: intro ? 'rise' : '', rowCss: delay(6) + '; opacity: 0.75',
+      growCls: intro ? 'grow' : '',
+      bar: 'width: ' + Math.round(1.4 / 1.56 * 100) + '%; background: #4A5E57; ' + delay(6)
+    }]);
+    const total = skillsData.reduce((a, s) => a + s[4], 0);
+    const shares = skillsData.map(([name, , , , m], i) => {
+      const pct = Math.round(m / total * 100);
+      return {
+        short: pct >= 8 ? name + ' · ' + pct + '%' : '',
+        tip: name + ' · ' + fmt(m) + ' · ' + pct + '%',
+        cls: intro ? 'grow' : '',
+        css: 'flex: ' + m + ' 1 0; min-width: 6px; background: ' + palette[i] + '; color: ' + (i === 2 ? '#16221F' : '#FFFFFF') + '; font-size: 12px; font-weight: 700; display: flex; align-items: center; padding: 0 10px; white-space: nowrap; overflow: hidden; transform-origin: left; ' + delay(i)
+      };
+    });
+    const up = 'color: #8FD6A8', down = 'color: #FF9C91', flat = 'color: #A9BDB6';
+    const T = (label, value, extra, change, changeCss, n, better, help) => ({ label, value, extra, change, changeCss: 'font-size: 13px; font-weight: 700; ' + changeCss, n, better, help });
+    const tiles = [
+      T('Finished runs', '86%', '', '▲ 6 pts vs previous 7 days', up, 35, 'higher is better', 'Share of the runs ended in the period whose agent finished its work.'),
+      T('Run duration', '34 min', 'p90 1 h 02 min', '▼ 4 min vs previous 7 days', up, 36, 'lower is better', 'Median time from a run’s start to its end, with the p90.'),
+      T('Time in queue', '2 min', 'p90 9 min', '▲ 1 min vs previous 7 days', down, 38, 'lower is better', 'Median time a run waited from its job being queued to a runner starting it, with the p90.'),
+      T('Tokens per run', '88k', '3.1M tokens in total', 'no change', flat, 34, 'lower is better', 'Median tokens of a run’s agent session, sub-agents included, with the period’s total.'),
+      T('Delivered jobs', '82%', '', '▲ 9 pts vs previous 7 days', up, 17, 'higher is better', 'Share of the build and fix jobs ended in the period whose issue was merged after they started.'),
+      T('Done in one run', '74%', '', '▼ 3 pts vs previous 7 days', down, 27, 'higher is better', 'Share of the finished jobs that needed a single run.')
+    ].map((f, i) => Object.assign(f, { cls: 'tile' + (intro ? ' rise' : ''), css: delay(i) }));
+    const days = [['Thu', 3, 1, 0], ['Fri', 5, 0, 1], ['Sat', 2, 1, 0], ['Sun', 6, 1, 0], ['Mon', 4, 0, 0], ['Tue', 7, 1, 1], ['Wed', 3, 1, 0]];
+    const max = 9, px = 150;
+    const seg = (n, color, top) => 'display: block; height: ' + Math.round(n / max * px) + 'px; background: ' + color + (top ? '; border-radius: 6px 6px 0 0' : '');
+    const runs = days.map(([day, ok, f, c], i) => {
+      const top = c ? 'c' : f ? 'f' : 'ok';
+      return {
+        day, total: ok + f + c, tip: ok + ' finished · ' + f + ' failed · ' + c + ' cancelled',
+        cls: intro ? 'up' : '',
+        stack: 'display: flex; flex-direction: column; width: 100%; max-width: 56px; gap: 2px; ' + delay(i),
+        c: seg(c, '#6F8780', top === 'c'), f: seg(f, '#E07A6E', top === 'f'), ok: seg(ok, '#2C7A64', top === 'ok')
+      };
+    });
+    const causes = [['Test stack', 2, '40%'], ['Repository', 1, '20%'], ['Agent', 1, '20%'], ['Runner lost', 1, '20%']].map(([label, n, share], i) => ({
+      label, n, share, growCls: intro ? 'grow' : '',
+      bar: 'width: ' + n / 2 * 100 + '%; background: #E07A6E; ' + delay(i)
+    }));
+    const kinds = [['build', 14, '86%', '41 min', '3 min', '120k'], ['fix', 9, '89%', '22 min', '2 min', '70k'], ['answer', 8, '100%', '4 min', '1 min', '12k'], ['changes', 6, '67%', '18 min', '2 min', '64k']].map(([kind, runs, fin, dur, wait, tok]) => ({
+      kind, runs, fin, dur, wait, tok, finCss: parseInt(fin, 10) < 75 ? 'color: #F2C46D; font-weight: 700' : 'font-weight: 700'
+    }));
+    const runners = [['build-box', 19, '9 h 40 min', 580, 3, 3], ['mac-mini-1', 15, '7 h 05 min', 425, 1, 2], ['old-laptop', 3, '1 h 10 min', 70, 1, 1]].map(([name, rn, busy, mins, failed, peak], i) => ({
+      name, runs: rn, busy, failed, peak, growCls: intro ? 'grow' : '',
+      bar: 'width: ' + Math.round(mins / 580 * 100) + '%; background: #6E9BF0; ' + delay(i),
+      failCss: failed ? 'color: #FF9C91; font-weight: 700' : ''
+    }));
+    const isSkills = st.view === 'skills';
+    return {
+      periods, periodThumb: thumb(st.sel, 4), reloading: !!st.reloading,
+      dim: 'display: flex; flex-direction: column; gap: 20px; transition: opacity 240ms ease; opacity: ' + (pending ? '0.55' : '1'),
+      loading: st.loading, ready: !st.loading, reloading: st.reloading, busy: st.loading || st.reloading ? 'true' : 'false',
+      summary: isSkills ? '6 skills launched 38 times · 2.9M tokens in skill sessions' : '37 runs ended · 86% finished · 82% of jobs delivered',
+      periods, views, isSkills, isJobs: !isSkills,
+      skills, shares, shareLabel: 'Tokens of skill sessions by skill: build-feature 54%, fix-bug 21%, write-spec 11%, check-spec 8%, report-bug 4%, check-bug 2%',
+      skRows: [0, 1, 2, 3, 4, 5, 6].map(i => 'height: 18px; width: ' + [92, 80, 74, 70, 64, 58, 86][i] + '%'),
+      tiles, runs, causes, kinds, runners,
+      replay: () => { this.setState({ loading: true, intro: true, reloading: false }); this.boot(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

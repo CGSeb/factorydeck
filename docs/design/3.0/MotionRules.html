@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+.card{background:#1F2D29;border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:700;color:#A9BDB6;padding:8px 10px;border-bottom:1px solid #3A4B45}
+.t td{padding:12px 10px;border-bottom:1px solid #32433D;vertical-align:top;line-height:1.45}
+code{font:13px 'JetBrains Mono',monospace;color:#B8EBDA}
+.demo{height:44px;border-radius:10px;background:#263531;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sk{width:80%;height:14px;border-radius:7px;background:linear-gradient(90deg,#263531 25%,#3A4B45 37%,#263531 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+@keyframes shimmer{from{background-position:100% 50%}to{background-position:0 50%}}
+.progress{position:absolute;left:0;top:0;height:3px;width:30%;background:#6E9BF0;animation:progress 900ms cubic-bezier(.4,0,.2,1) infinite}
+@keyframes progress{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.pulse{width:10px;height:10px;border-radius:50%;background:#6E9BF0;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(110,155,240,.55)}50%{box-shadow:0 0 0 6px rgba(110,155,240,0)}}
+.wash{width:80%;height:22px;border-radius:6px;animation:wash 2.4s ease-out infinite}
+@keyframes wash{0%{background:#3A5A94}60%,100%{background:transparent;box-shadow:inset 0 0 0 1px #3A4B45}}
+.rise{display:flex;gap:6px;width:80%}.rise span{flex:1;height:14px;border-radius:4px;background:#3A4B45;animation:rise 2.4s cubic-bezier(.2,.7,.2,1) infinite}
+.rise span:nth-child(2){animation-delay:35ms}.rise span:nth-child(3){animation-delay:70ms}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}14%,100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){*{animation-duration:1ms!important;animation-iteration-count:1!important}}
+</style>
+</helmet>
+<div style="min-height: 1300px; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif; padding: 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+  <header style="display: flex; flex-direction: column; gap: 8px; max-width: 900px">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.02em">Motion: what moves, and why</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #A9BDB6">Motion shows work moving through the factory and answers the last action. It never decorates. Content that stays on screen never moves while data loads, as the no-layout-shift rule already says.</p>
+  </header>
+
+  <section aria-labelledby="tok" class="card">
+    <h2 id="tok" style="margin: 0; font-size: 18px; font-weight: 800">Tokens</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 14px">
+      <div style="background: #263531; border-radius: 12px; padding: 14px"><strong style="font-size: 22px">120 ms</strong><p style="margin: 4px 0 0; color: #A9BDB6">Press, hover, focus</p><code>ease</code></div>
+      <div style="background: #263531; border-radius: 12px; padding: 14px"><strong style="font-size: 22px">200 ms</strong><p style="margin: 4px 0 0; color: #A9BDB6">Filter, state change</p><code>ease</code></div>
+      <div style="background: #263531; border-radius: 12px; padding: 14px"><strong style="font-size: 22px">360 / 280 ms</strong><p style="margin: 4px 0 0; color: #A9BDB6">Panel opens / closes</p><code>cubic-bezier(.22,.61,.36,1)</code></div>
+      <div style="background: #263531; border-radius: 12px; padding: 14px"><strong style="font-size: 22px">320 ms</strong><p style="margin: 4px 0 0; color: #A9BDB6">Content appearing, bars resizing</p><code>cubic-bezier(.2,.7,.2,1)</code></div>
+      <div style="background: #263531; border-radius: 12px; padding: 14px"><strong style="font-size: 22px">35 ms</strong><p style="margin: 4px 0 0; color: #A9BDB6">Stagger between rows, first 8 only</p><code>max 280 ms in all</code></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mom" class="card">
+    <h2 id="mom" style="margin: 0; font-size: 18px; font-weight: 800">Moments</h2>
+    <div style="overflow-x: auto">
+      <table class="t">
+        <thead><tr><th scope="col" style="width: 170px">Moment</th><th scope="col">What the user sees</th><th scope="col" style="width: 200px">Demo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>First load</strong></td><td>A skeleton with the exact shapes of the page: summary line, the stage bar, table rows with group gaps. When the data arrives the skeleton fades out and rows rise 6 px into place, 35 ms apart. Only on the first paint of a page.</td><td><div class="demo"><span class="sk"></span></div></td></tr>
+          <tr><td><strong>Reload</strong><br><span style="color: #A9BDB6">period, filter, project</span></td><td>No skeleton: the last data stays, as <code>useRefreshing</code> already does. The switch answers at once: its green pill slides to the chosen option in 340 ms, before any data. Meanwhile a 3 px progress line runs along the header card and the content below softens to 55 % opacity. When the answer lands, the new figures appear under that veil, which lifts in 240 ms, and bars ease to their new size. A second click restarts the wait, never stacks it.</td><td><div class="demo"><span class="progress"></span><span style="font-size: 12px; color: #A9BDB6">data stays</span></div></td></tr>
+          <tr><td><strong>Fold and unfold</strong></td><td>The panel's height eases open in 360 ms while its rows fade in and settle 8 px down; it closes in 280 ms, the rows fading first and the height following. The chevron turns at the same pace. Nothing above the group moves, and a second click during the motion is ignored.</td><td><div class="demo"><span class="rise"><span></span><span></span><span></span></span></div></td></tr>
+          <tr><td><strong>Stage filter</strong></td><td>The chosen segment keeps full colour and gets its underline; the others fade to 40 %. The list below swaps groups without sliding.</td><td><div class="demo" style="gap: 3px; padding: 0 12px"><span style="flex: 6; height: 22px; background: #B8C9C2; opacity: .4; border-radius: 4px"></span><span style="flex: 3; height: 22px; background: #2F66C8; border-radius: 4px; box-shadow: inset 0 -4px 0 #E4EEEA"></span><span style="flex: 2; height: 22px; background: #E09B2D; opacity: .4; border-radius: 4px"></span></div></td></tr>
+          <tr><td><strong>Live update</strong><br><span style="color: #A9BDB6">the 5 s refresh</span></td><td>An issue that changes stage arrives in its new group with a blue wash that fades in 1.6 s; counts and the stage bar move with it. A refresh that brings nothing new animates nothing.</td><td><div class="demo"><span class="wash"></span></div></td></tr>
+          <tr><td><strong>Something is running</strong></td><td>The only loop in the product besides the skeleton: a slow 2 s pulse on the dot of a running job or a running build.</td><td><div class="demo"><span class="pulse"></span></div></td></tr>
+          <tr><td><strong>Answers to an action</strong></td><td>Build, Merge, Send: the button presses in (scale .97), then shows its waiting text. The message that follows fades in under the button; focus moves as the spec says.</td><td><div class="demo"><span style="padding: 6px 14px; border-radius: 9px; background: #2C7A64; font-size: 13px; font-weight: 700; transform: scale(.97)">Queuing…</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="never" class="card">
+    <h2 id="never" style="margin: 0; font-size: 18px; font-weight: 800">Never</h2>
+    <ul style="margin: 0; padding-left: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 32px; font-size: 14px; line-height: 1.5; color: #CBDAD4">
+      <li>A skeleton over data already on screen, or a skeleton whose shapes differ from the page.</li>
+      <li>Bounce, spring overshoot, parallax, page transitions.</li>
+      <li>Counting numbers up from zero.</li>
+      <li>Animating every row on each refresh.</li>
+      <li>Moving content above the thing that changed.</li>
+      <li>Any motion when the system asks for reduced motion: everything becomes instant and the pulse stops.</li>
+    </ul>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

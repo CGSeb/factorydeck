@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jobs — Stage spectrum</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F4F3}
+a{color:#0F5A4A}a:hover{color:#0A3B31}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:#C5D8D1;text-decoration:none;font-size:14px}
+.nv:hover{background:#174A3F;color:#fff}
+.ct{margin-left:auto;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1E5A4C;color:#E6F0EC}
+.seg{font:inherit;border:none;cursor:pointer;text-align:left;padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+.seg:focus-visible{outline:3px solid #10211C;outline-offset:-3px}
+.gh{width:100%;display:flex;align-items:center;gap:10px;padding:12px 4px;border:none;background:none;font:800 15px 'Albert Sans',sans-serif;color:#10211C;cursor:pointer;text-align:left}
+.gh:focus-visible{outline:3px solid #0F3B32;border-radius:8px}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:700;color:#4A5C56;padding:8px 10px;border-bottom:1px solid #D5DED9}
+.t td{padding:12px 10px;border-bottom:1px solid #E5EBE8;vertical-align:top}
+.t tr:hover td{background:#F8FAF9}
+.b{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.m{font-size:13px;color:#4A5C56}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#EAEFED;color:#2E4640}
+</style>
+</helmet>
+<div style="min-height: 1200px; display: flex; flex-wrap: wrap; background: #F2F4F3; color: #10211C; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 240px; background: #0F3B32; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #fff"><span aria-hidden="true" style="display: flex; gap: 2px"><span style="width: 5px; height: 20px; background: #B8C9C2; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #6E9BF0; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #E09B2D; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #FFFFFF; border-radius: 2px"></span></span><span style="font-weight: 800; font-size: 17px">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #2C6455; border-radius: 9px; background: #174A3F; color: #fff"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span class="ct">6</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span class="ct" style="background: #F4C7C2; color: #7A1A12">2</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a>
+      <a class="nv" href="#" aria-current="page" style="background: #F2F4F3; color: #0F3B32; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span class="ct" style="background: #0F3B32; color: #fff">2</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a>
+    </nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 10px; background: #174A3F; color: #fff; font: inherit; text-align: left"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #B9D0C8">Manager</span></span></button>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <section aria-labelledby="h" style="background: #fff; border-radius: 18px; padding: 26px 28px; display: flex; flex-direction: column; gap: 18px">
+      <div>
+        <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">Jobs</h1>
+        <p style="margin: 6px 0 0; font-size: 15px; color: #4A5C56">2 queued · 2 running</p>
+      </div>
+      <div role="group" aria-label="Job state" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; border-radius: 14px; overflow: hidden">
+        <sc-for list="{{ segs }}" as="s" hint-placeholder-count="3">
+          <button class="seg" aria-pressed="{{ s.pressed }}" onClick="{{ s.click }}" style="{{ s.css }}"><strong style="font-size: 24px">{{ s.n }}</strong><span style="font-size: 14px; font-weight: 700">{{ s.label }}</span></button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; min-height: 22px"><span style="display: flex; gap: 8px; align-items: center; font-weight: 700"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #E09B2D"></span>2 queued · oldest waiting 3 h 10 min</span><span class="m">Click a state to see only its jobs.</span></p>
+    </section>
+
+    <section aria-label="Jobs" style="background: #fff; border-radius: 18px; padding: 10px 24px 20px">
+      <sc-if value="{{ showRunning }}" hint-placeholder-val="{{ true }}">
+        <h2 style="margin: 0"><button class="gh" aria-expanded="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #2F66C8"></span>Running<span class="m" style="font-weight: 600">2</span></button></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; padding: 4px 0 18px">
+          <article style="border: 1px solid #D5DED9; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start"><a href="#" style="font-size: 15px; font-weight: 700; color: #10211C">Build Keyboard shortcuts on lists <span style="font-weight: 500; color: #4A5C56">(#209)</span></a><span class="b" style="background: #E3ECFB; color: #1D4C9F">Running</span></div>
+            <div style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #F2F6FD; font-size: 14px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2F66C8; box-shadow: 0 0 0 4px #D3E0F7"></span><span><span class="m">Last action</span> Running pnpm check</span></div>
+            <p class="m" style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center"><span class="tag">atlas</span>Claude Code · mac-mini-1 · Sam Rivera<span style="margin-left: auto; font-weight: 700; color: #10211C">running for 42 min</span></p>
+          </article>
+          <article style="border: 1px solid #D5DED9; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start"><a href="#" style="font-size: 15px; font-weight: 700; color: #10211C">Fix Session cost rounds down <span style="font-weight: 500; color: #4A5C56">(#211)</span></a><span class="b" style="background: #E3ECFB; color: #1D4C9F">Running</span></div>
+            <div style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #F2F6FD; font-size: 14px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2F66C8; box-shadow: 0 0 0 4px #D3E0F7"></span><span><span class="m">Last action</span> Writing a failing test</span></div>
+            <p class="m" style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center"><span class="tag">harbor</span>Codex · build-box · Automatic<span style="margin-left: auto; font-weight: 700; color: #10211C">running for 12 min</span></p>
+          </article>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showQueued }}" hint-placeholder-val="{{ true }}">
+        <h2 style="margin: 0"><button class="gh" aria-expanded="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #E09B2D"></span>Queued<span class="m" style="font-weight: 600">2</span></button></h2>
+        <div style="overflow-x: auto; padding-bottom: 14px">
+          <table class="t">
+            <thead><tr><th scope="col" style="width: 40%">Issue</th><th scope="col">Project</th><th scope="col">State</th><th scope="col">Agent</th><th scope="col">Runner</th><th scope="col">Started by</th><th scope="col">When</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#" style="font-weight: 700; color: #10211C">Build Paginate the jobs API <span style="font-weight: 500; color: #4A5C56">(#217)</span></a></td><td><span class="tag">atlas</span></td><td><span class="b" style="background: #FDF0DA; color: #7A4A00">Queued</span><div class="m" style="margin-top: 4px">Held until #205 is merged or closed</div></td><td>Claude Code</td><td class="m">—</td><td>Sam Rivera</td><td title="Queued 10 Dec, 06:40">queued 3 h ago</td></tr>
+              <tr><td><a href="#" style="font-weight: 700; color: #10211C">Build Filter the audit log by actor <span style="font-weight: 500; color: #4A5C56">(#214)</span></a></td><td><span class="tag">atlas</span></td><td><span class="b" style="background: #FDF0DA; color: #7A4A00">Queued</span><div class="m" style="margin-top: 4px">Waiting for a runner with the labels gpu</div></td><td>Claude Code</td><td class="m">—</td><td>Automatic</td><td title="Queued 10 Dec, 09:38">queued 12 min ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showEnded }}" hint-placeholder-val="{{ true }}">
+        <h2 style="margin: 0"><button class="gh" aria-expanded="{{ endedAttr }}" onClick="{{ toggleEnded }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="{{ chevron }}"><path d="M6 9l6 6 6-6"></path></svg><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #9FB3AC"></span>Ended<span class="m" style="font-weight: 600">37</span><span class="m" style="font-weight: 500; margin-left: 8px">31 finished · 4 failed · 2 cancelled</span></button></h2>
+        <sc-if value="{{ endedOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="overflow-x: auto">
+            <table class="t">
+              <thead><tr><th scope="col" style="width: 40%">Issue</th><th scope="col">Project</th><th scope="col">State</th><th scope="col">Agent</th><th scope="col">Runner</th><th scope="col">Started by</th><th scope="col">When</th></tr></thead>
+              <tbody>
+                <tr><td><a href="#" style="font-weight: 700; color: #10211C">Changes on #229 for Archive old projects <span style="font-weight: 500; color: #4A5C56">(#207)</span></a></td><td><span class="tag">harbor</span></td><td><span class="b" style="background: #DDF1E4; color: #1F6B3F">Finished</span></td><td>Claude Code</td><td>mac-mini-1</td><td>Sam Rivera</td><td>1 h ago · 38 min</td></tr>
+                <tr><td><a href="#" style="font-weight: 700; color: #10211C">Build Rotate runner tokens <span style="font-weight: 500; color: #4A5C56">(#205)</span></a><div class="m" style="margin-top: 4px">The agent exited with code 1</div></td><td><span class="tag">atlas</span></td><td><span class="b" style="background: #FBE1DE; color: #8A1C12">Failed</span></td><td>Claude Code</td><td>build-box</td><td>Automatic</td><td>4 h ago · 1 h 20 min</td></tr>
+                <tr><td><a href="#" style="font-weight: 700; color: #10211C">Build Print stylesheet for issue pages <span style="font-weight: 500; color: #4A5C56">(#190)</span></a><div class="m" style="margin-top: 4px">Cancelled by Sam Rivera</div></td><td><span class="tag">harbor</span></td><td><span class="b" style="background: #FBE1DE; color: #8A1C12">Cancelled</span></td><td>Codex</td><td class="m">—</td><td>Sam Rivera</td><td>1 d ago</td></tr>
+                <tr><td><a href="#" style="font-weight: 700; color: #10211C">Build Invite links expire <span style="font-weight: 500; color: #4A5C56">(#201)</span></a></td><td><span class="tag">atlas</span></td><td><span class="b" style="background: #DDF1E4; color: #1F6B3F">Finished</span></td><td>Claude Code</td><td>mac-mini-1</td><td>Automatic</td><td>1 d ago · 54 min</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="m" style="margin: 12px 0 0">33 older ended jobs not shown in this mockup.</p>
+        </sc-if>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: -1, endedOpen: false }; }
+  renderVals() {
+    const { sel, endedOpen } = this.state;
+    const defs = [
+      { label: 'Queued', n: 2, bg: '#E09B2D', fg: '#10211C' },
+      { label: 'Running', n: 2, bg: '#2F66C8', fg: '#FFFFFF' },
+      { label: 'Ended', n: 37, bg: '#B8C9C2', fg: '#10211C' }
+    ];
+    const segs = defs.map((d, i) => ({
+      label: d.label,
+      n: d.n,
+      pressed: sel === i ? 'true' : 'false',
+      click: () => this.setState({ sel: sel === i ? -1 : i, endedOpen: i === 2 ? true : endedOpen }),
+      css: 'background: ' + d.bg + '; color: ' + d.fg + '; opacity: ' + (sel === -1 || sel === i ? '1' : '0.45') + '; box-shadow: ' + (sel === i ? 'inset 0 -5px 0 #10211C' : 'none')
+    }));
+    const open = endedOpen || sel === 2;
+    return {
+      segs,
+      showQueued: sel === -1 || sel === 0,
+      showRunning: sel === -1 || sel === 1,
+      showEnded: sel === -1 || sel === 2,
+      endedOpen: open,
+      endedAttr: open ? 'true' : 'false',
+      chevron: open ? '' : 'transform: rotate(-90deg)',
+      toggleEnded: () => this.setState({ endedOpen: !open })
+    };
+  }
+}
+</script>
+</body>
+</html>
