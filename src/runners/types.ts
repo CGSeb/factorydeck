@@ -38,6 +38,19 @@ export type RunnersResponse =
   | { status: 'ok'; refreshSeconds: number; runners: RunnerItem[] }
   | { status: 'unreachable'; refreshSeconds: number };
 
+export interface RunnerListItem extends RunnerItem {
+  updateAvailable: boolean;
+}
+
+export type RunnerListResponse =
+  | {
+      status: 'ok';
+      refreshSeconds: number;
+      cliLatestVersion: string | null;
+      runners: RunnerListItem[];
+    }
+  | { status: 'unreachable'; refreshSeconds: number };
+
 export type RunnerRemoval =
   | { status: 'removed' }
   | { status: 'not-found' }

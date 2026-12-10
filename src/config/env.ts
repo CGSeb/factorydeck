@@ -2,30 +2,80 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
-const EnvSchema = z.object({
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  FACTORYDECK_PORT: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().int().min(1).max(65_535).default(4317),
-  ),
-  FACTORYDECK_REFRESH_SECONDS: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().int().min(1).max(86_400).default(10),
-  ),
-  FACTORYDECK_INACTIVE_AFTER_MINUTES: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().int().min(1).default(30),
-  ),
-  FACTORYDECK_COLLECT_INTERVAL_MINUTES: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.coerce.number().int().min(1).default(5),
-  ),
-  FACTORYDECK_SECRET_KEY: z.preprocess(
-    (value) =>
-      typeof value === 'string' && value.trim() === '' ? undefined : value,
-    z.string().optional(),
-  ),
-});
+export const DEFAULT_NPM_REGISTRY = 'https://registry.npmjs.org';
+
+const CHECK = 'FACTORYDECK_CLI_UPDATE_CHECK';
+const REGISTRY = 'FACTORYDECK_NPM_REGISTRY';
+
+function blankAsUndefined(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() === '' ? undefined : value;
+}
+
+function checkSetting(value: unknown): unknown {
+  return typeof value === 'string'
+    ? blankAsUndefined(value.trim().toLowerCase())
+    : value;
+}
+
+function isRegistryUrl(value: string): boolean {
+  if (!URL.canParse(value) || /[?#]/.test(value)) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.hostname !== '' &&
+    url.username === '' &&
+    url.password === '' &&
+    !/^[a-z]+:\/\/[^/]*@/i.test(value)
+  );
+}
+
+function withoutIgnoredRegistry(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || !(CHECK in raw)) return raw;
+  return checkSetting(raw[CHECK]) === 'off'
+    ? { ...raw, [REGISTRY]: undefined }
+    : raw;
+}
+
+const EnvSchema = z.preprocess(
+  withoutIgnoredRegistry,
+  z.object({
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    FACTORYDECK_PORT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(65_535).default(4317),
+    ),
+    FACTORYDECK_REFRESH_SECONDS: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(86_400).default(10),
+    ),
+    FACTORYDECK_INACTIVE_AFTER_MINUTES: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).default(30),
+    ),
+    FACTORYDECK_COLLECT_INTERVAL_MINUTES: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).default(5),
+    ),
+    FACTORYDECK_SECRET_KEY: z.preprocess(
+      (value) =>
+        typeof value === 'string' && value.trim() === '' ? undefined : value,
+      z.string().optional(),
+    ),
+    [CHECK]: z.preprocess(checkSetting, z.enum(['on', 'off']).default('on')),
+    [REGISTRY]: z.preprocess(
+      (value) =>
+        typeof value === 'string' ? blankAsUndefined(value.trim()) : value,
+      z
+        .string()
+        .refine(isRegistryUrl, {
+          message:
+            'Expected an http:// or https:// URL with a host, and no user, query or fragment',
+        })
+        .transform((value) => new URL(value).href.replace(/\/+$/, ''))
+        .default(DEFAULT_NPM_REGISTRY),
+    ),
+  }),
+);
 
 export type Env = z.output<typeof EnvSchema>;
 

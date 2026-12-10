@@ -1,4 +1,6 @@
 import { isIP } from 'node:net';
+import type { Hono } from 'hono';
+import { listen } from './listen.ts';
 
 export const DEFAULT_HOST = '127.0.0.1';
 
@@ -70,4 +72,15 @@ export function startLine(
 
 export function securesCookies(publicUrl: string | undefined): boolean {
   return publicUrl?.startsWith('https:') ?? false;
+}
+
+export async function listenAndAnnounce(
+  app: Pick<Hono, 'fetch'>,
+  address: InstanceAddress,
+  port: number,
+  onClose: () => void,
+): Promise<void> {
+  const server = await listen(app, address.host, port);
+  server.once('close', onClose);
+  console.log(startLine(address, port));
 }

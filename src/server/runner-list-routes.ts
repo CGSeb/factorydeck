@@ -2,9 +2,10 @@ import { Hono } from 'hono';
 import { accountIdOf } from '../team/account-change.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import type { RunnerSource } from '../runners/list.ts';
+import { updateAvailable } from '../runners/semver.ts';
 import {
   RUNNER_NOT_FOUND,
-  type RunnersResponse,
+  type RunnerListResponse,
   busyMessage,
   onlineMessage,
 } from '../runners/types.ts';
@@ -15,15 +16,24 @@ import { runnerProjectsRoute } from './runner-projects-route.ts';
 export function runnerListRoutes(
   runners: RunnerSource,
   context: ApiContext,
+  cliLatestVersion: () => string | null = () => null,
 ): Hono<AuthEnv> {
   const { refreshSeconds, fromDatabase } = context;
   const routes = new Hono<AuthEnv>();
   routes.get('/', async (c) => {
-    const body: RunnersResponse = await fromDatabase(async () => ({
-      status: 'ok',
-      refreshSeconds,
-      runners: await runners.list(),
-    }));
+    const body: RunnerListResponse = await fromDatabase(async () => {
+      const listed = await runners.list();
+      const latest = cliLatestVersion();
+      return {
+        status: 'ok' as const,
+        refreshSeconds,
+        cliLatestVersion: latest,
+        runners: listed.map((runner) => ({
+          ...runner,
+          updateAvailable: updateAvailable(runner.version, latest),
+        })),
+      };
+    });
     return c.json(body, body.status === 'ok' ? 200 : 503);
   });
   routes.route('/', runnerProjectsRoute(runners, context));

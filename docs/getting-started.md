@@ -56,16 +56,18 @@ Use it to create the first account, a manager: see [Accounts](product/accounts.m
 
 Everything goes in the root `.env`; [`.env.example`](../.env.example) documents each variable.
 
-| Variable                               | Default     | What it does                                                    |
-| -------------------------------------- | ----------- | --------------------------------------------------------------- |
-| `DATABASE_URL`                         |             | The PostgreSQL database to use.                                 |
-| `FACTORYDECK_PORT`                     | `4317`      | The port of the server.                                         |
-| `FACTORYDECK_HOST`                     | `127.0.0.1` | The IP address the server listens on.                           |
-| `FACTORYDECK_PUBLIC_URL`               |             | The URL people use to reach the instance.                       |
-| `FACTORYDECK_REFRESH_SECONDS`          | `10`        | How often pages reload their figures, in seconds (1 to 86,400). |
-| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`         | How often to collect from the git host.                         |
-| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`        | When a quiet session shows as inactive.                         |
-| `FACTORYDECK_SECRET_KEY`               |             | The key that encrypts git host tokens.                          |
+| Variable                               | Default                      | What it does                                                                                    |
+| -------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                         |                              | The PostgreSQL database to use.                                                                 |
+| `FACTORYDECK_PORT`                     | `4317`                       | The port of the server.                                                                         |
+| `FACTORYDECK_HOST`                     | `127.0.0.1`                  | The IP address the server listens on.                                                           |
+| `FACTORYDECK_PUBLIC_URL`               |                              | The URL people use to reach the instance.                                                       |
+| `FACTORYDECK_REFRESH_SECONDS`          | `10`                         | How often pages reload their figures, in seconds (1 to 86,400).                                 |
+| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | `5`                          | How often to collect from the git host.                                                         |
+| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | `30`                         | When a quiet session shows as inactive.                                                         |
+| `FACTORYDECK_SECRET_KEY`               |                              | The key that encrypts git host tokens.                                                          |
+| `FACTORYDECK_CLI_UPDATE_CHECK`         | `on`                         | `off` stops asking npm for the [latest CLI version](product/runners.md#the-latest-cli-version). |
+| `FACTORYDECK_NPM_REGISTRY`             | `https://registry.npmjs.org` | The npm registry to ask, read only when the check is on; no userinfo, query or fragment.        |
 
 `FACTORYDECK_SECRET_KEY` encrypts the [git host token](product/projects.md#git-host-token) of each project. Make one with `openssl rand -base64 32` and keep it: a key changed later makes the stored tokens unreadable, and each token must then be set again. Without it the server still starts, but no token can be saved or read, and nothing is collected from the git host, on a local install too.
 

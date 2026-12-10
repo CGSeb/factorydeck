@@ -21,17 +21,21 @@ openssl rand -hex 24      # for POSTGRES_PASSWORD
 openssl rand -base64 32   # for FACTORYDECK_SECRET_KEY
 ```
 
-| Variable                               | Required | What it does                                                                                                         |
-| -------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                    | Yes      | The password of the database. It goes into `DATABASE_URL`, so it must be URL-safe: `openssl rand -hex 24` makes one. |
-| `FACTORYDECK_SECRET_KEY`               | Yes      | The key that encrypts git host tokens: `openssl rand -base64 32` makes one.                                          |
-| `FACTORYDECK_PUBLIC_URL`               | No       | The URL people use to reach the instance, such as `https://deck.example.test`.                                       |
-| `FACTORYDECK_VERSION`                  | No       | The image version to run, such as `2.8.0`. Empty means `latest`.                                                     |
-| `FACTORYDECK_REFRESH_SECONDS`          | No       | How often pages reload their figures, in seconds (1 to 86,400; default 10).                                          |
-| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | No       | How often to collect from the git host, in minutes (default 5).                                                      |
-| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | No       | When a quiet session shows as inactive, in minutes (default 30).                                                     |
+| Variable                               | Required | What it does                                                                                                                                                         |
+| -------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                    | Yes      | The password of the database. It goes into `DATABASE_URL`, so it must be URL-safe: `openssl rand -hex 24` makes one.                                                 |
+| `FACTORYDECK_SECRET_KEY`               | Yes      | The key that encrypts git host tokens: `openssl rand -base64 32` makes one.                                                                                          |
+| `FACTORYDECK_PUBLIC_URL`               | No       | The URL people use to reach the instance, such as `https://deck.example.test`.                                                                                       |
+| `FACTORYDECK_VERSION`                  | No       | The image version to run, such as `2.8.0`. Empty means `latest`.                                                                                                     |
+| `FACTORYDECK_REFRESH_SECONDS`          | No       | How often pages reload their figures, in seconds (1 to 86,400; default 10).                                                                                          |
+| `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | No       | How often to collect from the git host, in minutes (default 5).                                                                                                      |
+| `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | No       | When a quiet session shows as inactive, in minutes (default 30).                                                                                                     |
+| `FACTORYDECK_CLI_UPDATE_CHECK`         | No       | `off` stops asking npm for the [latest CLI version](product/runners.md#the-latest-cli-version); `on` or empty asks (default `on`).                                   |
+| `FACTORYDECK_NPM_REGISTRY`             | No       | The npm registry to ask, read only when the check is on: an `http://` or `https://` URL, with no userinfo, query or fragment (default `https://registry.npmjs.org`). |
 
 Compose refuses to start without `POSTGRES_PASSWORD` or `FACTORYDECK_SECRET_KEY`.
+
+The instance asks the npm registry for the latest factorydeck CLI version when it starts, then every 6 hours (every hour after a failure), to tell which runner needs an update. Behind a proxy, add `NODE_USE_ENV_PROXY: 1` and `HTTPS_PROXY` (and `NO_PROXY` as needed) to the `environment` of the `app` service in `docker-compose.yml`: Node 24 then sends the request through the proxy. On an instance without internet access, set `FACTORYDECK_CLI_UPDATE_CHECK=off`, or point `FACTORYDECK_NPM_REGISTRY` at an internal mirror that needs no authentication.
 
 Keep `FACTORYDECK_SECRET_KEY` the same across upgrades, and keep a copy of it away from the machine: with another key, the stored [git host tokens](product/projects.md#git-host-token) can no longer be read, and each one must be set again. The database takes `POSTGRES_PASSWORD` when it is first created: changing it in `.env` afterwards does not change the database's password, and the app can no longer connect.
 

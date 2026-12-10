@@ -209,3 +209,104 @@ describe('FACTORYDECK_SECRET_KEY', () => {
     expect(key('too short')).toBe('too short');
   });
 });
+
+describe('FACTORYDECK_CLI_UPDATE_CHECK', () => {
+  const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
+  const check = (value?: string): string =>
+    validateEnv(
+      value === undefined
+        ? { DATABASE_URL }
+        : { DATABASE_URL, FACTORYDECK_CLI_UPDATE_CHECK: value },
+    ).FACTORYDECK_CLI_UPDATE_CHECK;
+
+  it('is on when unset, empty or blank', () => {
+    expect(check()).toBe('on');
+    expect(check('')).toBe('on');
+    expect(check('  ')).toBe('on');
+  });
+
+  it('reads on and off trimmed and without letter case', () => {
+    expect(check('on')).toBe('on');
+    expect(check(' ON ')).toBe('on');
+    expect(check('off')).toBe('off');
+    expect(check(' Off\t')).toBe('off');
+  });
+
+  it('fails the start on any other value, with the other invalid variables', () => {
+    for (const value of ['no', 'false', '0', 'disabled', 'of f']) {
+      expect(() =>
+        validateEnv({ DATABASE_URL, FACTORYDECK_CLI_UPDATE_CHECK: value }),
+      ).toThrow(/FACTORYDECK_CLI_UPDATE_CHECK/);
+    }
+    expect(() =>
+      validateEnv({
+        DATABASE_URL: 'mysql://localhost/factorydeck',
+        FACTORYDECK_CLI_UPDATE_CHECK: 'maybe',
+        FACTORYDECK_NPM_REGISTRY: 'ftp://npm.example.test',
+      }),
+    ).toThrow(
+      /DATABASE_URL[\s\S]*FACTORYDECK_CLI_UPDATE_CHECK[\s\S]*FACTORYDECK_NPM_REGISTRY/,
+    );
+  });
+});
+
+describe('FACTORYDECK_NPM_REGISTRY', () => {
+  const DATABASE_URL = 'postgres://user:secret@localhost:5434/factorydeck';
+  const registry = (value?: string, check?: string): string =>
+    validateEnv({
+      DATABASE_URL,
+      ...(value === undefined ? {} : { FACTORYDECK_NPM_REGISTRY: value }),
+      ...(check === undefined ? {} : { FACTORYDECK_CLI_UPDATE_CHECK: check }),
+    }).FACTORYDECK_NPM_REGISTRY;
+
+  it('defaults to the npm registry when unset, empty or blank', () => {
+    expect(registry()).toBe('https://registry.npmjs.org');
+    expect(registry('')).toBe('https://registry.npmjs.org');
+    expect(registry('  ')).toBe('https://registry.npmjs.org');
+  });
+
+  it('accepts an http or https URL with a host and maybe a path, without its trailing /', () => {
+    expect(registry('https://npm.example.test/')).toBe(
+      'https://npm.example.test',
+    );
+    expect(registry(' http://npm.example.test:8080 ')).toBe(
+      'http://npm.example.test:8080',
+    );
+    expect(registry('https://npm.example.test/repository/npm/')).toBe(
+      'https://npm.example.test/repository/npm',
+    );
+    expect(registry('https://npm.example.test/repository/npm//')).toBe(
+      'https://npm.example.test/repository/npm',
+    );
+  });
+
+  it('fails the start on userinfo, a query, a fragment or anything else', () => {
+    for (const value of [
+      'https://user:pass@npm.example.test',
+      'https://user@npm.example.test',
+      'https://@npm.example.test',
+      'https://npm.example.test/?token=1',
+      'https://npm.example.test/?',
+      'https://npm.example.test/#top',
+      'ftp://npm.example.test',
+      'npm.example.test',
+      'file:///tmp/npm',
+      'not a url',
+    ]) {
+      expect(() => registry(value)).toThrow(/FACTORYDECK_NPM_REGISTRY/);
+    }
+  });
+
+  it('is not read, and never fails the start, with the check off', () => {
+    expect(() =>
+      registry('https://user:pass@npm.example.test?x#y', ' OFF '),
+    ).not.toThrow();
+    expect(registry('not a url', 'off')).toBe('https://registry.npmjs.org');
+  });
+
+  it('is validated with the check on', () => {
+    expect(() => registry('not a url', 'on')).toThrow(
+      /FACTORYDECK_NPM_REGISTRY/,
+    );
+  });
+});
