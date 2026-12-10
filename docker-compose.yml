@@ -19,6 +19,32 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  app:
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-factorydeck}
+      POSTGRES_USER: ${POSTGRES_USER:-factorydeck}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:5173:5173'
+      - '127.0.0.1:4318:4318'
+      - '127.0.0.1:6006:6006'
+    volumes:
+      - .:/app
+      - .:/checkout
+      - node-modules:/app/node_modules
+      - cli-node-modules:/app/cli/node_modules
+      - home:/home/dev
 
 volumes:
   db-data:
+  node-modules:
+  cli-node-modules:
+  home:
