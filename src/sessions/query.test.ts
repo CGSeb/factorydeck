@@ -3,6 +3,7 @@ import type { Database } from '../db/client.ts';
 import { usageOverview } from '../overview/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { NOW, ago, options, seedSessions } from '../test/sessions.ts';
+import { apiCall, session, subAgent } from '../db/schema.ts';
 import { listSessions } from './query.ts';
 import type { SessionListQuery } from './types.ts';
 
@@ -176,5 +177,124 @@ describe('listSessions', () => {
     );
     expect(inactive.sessions.map((row) => row.id)).toEqual(['edge-inactive']);
     expect(inactive.total).toBe(2);
+  });
+});
+
+describe('listSessions thread tokens', () => {
+  const threads = async (query: SessionListQuery = all) =>
+    Object.fromEntries(
+      (await listSessions(db, query, options)).sessions.map((row) => [
+        row.id,
+        { ...row.threadTokens, tokens: row.tokens },
+      ]),
+    );
+
+  it('splits a session with main-thread and sub-agent calls, the parts adding up to its tokens', async () => {
+    const rows = await threads();
+    expect(rows['agent-busy']).toEqual({
+      mainThread: 100_000,
+      subAgents: 1_000_010,
+      tokens: 1_100_010,
+    });
+    for (const row of Object.values(rows))
+      expect(row.mainThread + row.subAgents).toBe(row.tokens);
+  });
+
+  it('puts a session without sub-agent calls wholly in the main thread, and one without calls at zero', async () => {
+    const rows = await threads();
+    expect(rows['working-1']).toEqual({
+      mainThread: 1_000_020,
+      subAgents: 0,
+      tokens: 1_000_020,
+    });
+    expect(rows['waiting-1']).toEqual({
+      mainThread: 0,
+      subAgents: 0,
+      tokens: 0,
+    });
+  });
+
+  it('keeps the split of a session whatever the state, project and limit', async () => {
+    const full = await threads();
+    const busy = await threads({ ...all, project: '/work/busy', limit: 1 });
+    expect(busy).toEqual({ 'agent-busy': full['agent-busy'] });
+    const working = await threads({ ...all, state: 'working' });
+    expect(working['agent-busy']).toEqual(full['agent-busy']);
+  });
+});
+
+describe('listSessions thread tokens of special sessions', () => {
+  let special: Database;
+  let closeSpecial: () => Promise<void>;
+
+  beforeAll(async () => {
+    ({ db: special, close: closeSpecial } = await createTestDatabase());
+    await special.insert(session).values([
+      {
+        id: 'only-sub',
+        project: '/work/sub',
+        firstAt: ago(60 * 24 * 30),
+        lastAt: ago(10),
+      },
+      {
+        id: 'nested',
+        project: '/work/nested',
+        agent: 'codex',
+        firstAt: ago(60),
+        lastAt: ago(5),
+      },
+    ]);
+    await special.insert(subAgent).values([
+      { sessionId: 'only-sub', id: 's1' },
+      { sessionId: 'nested', id: 'child' },
+      { sessionId: 'nested', id: 'grandchild' },
+    ]);
+    const call = (
+      key: string,
+      sessionId: string,
+      subAgentId: string | null,
+      input: number,
+    ): typeof apiCall.$inferInsert => ({
+      sourcePath: `/synthetic/${sessionId}.jsonl`,
+      requestKey: key,
+      sessionId,
+      subAgentId,
+      at: ago(60 * 24 * 30),
+      model: 'claude-opus-9',
+      inputTokens: input,
+      cacheWriteTokens: 0,
+      cacheReadTokens: 0,
+      outputTokens: 0,
+    });
+    await special
+      .insert(apiCall)
+      .values([
+        call('k1', 'only-sub', 's1', 700),
+        call('k2', 'only-sub', 's1', 50),
+        call('k3', 'nested', null, 10),
+        call('k4', 'nested', 'child', 20),
+        call('k5', 'nested', 'grandchild', 40),
+      ]);
+  });
+
+  afterAll(async () => {
+    await closeSpecial();
+  });
+
+  it('counts a session whose only calls are sub-agent calls, older than the period included', async () => {
+    const { sessions } = await listSessions(
+      special,
+      { ...all, period: '7d' },
+      options,
+    );
+    const row = sessions.find((item) => item.id === 'only-sub');
+    expect(row?.threadTokens).toEqual({ mainThread: 0, subAgents: 750 });
+    expect(row?.tokens).toBe(750);
+  });
+
+  it('counts a Codex sub-agent at any depth in the sub-agents', async () => {
+    const { sessions } = await listSessions(special, all, options);
+    const row = sessions.find((item) => item.id === 'nested');
+    expect(row?.threadTokens).toEqual({ mainThread: 10, subAgents: 60 });
   });
 });

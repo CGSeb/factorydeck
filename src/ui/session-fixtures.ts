@@ -41,6 +41,7 @@ export const workingSession: SessionSummary = {
   lastAt: minutesAgo(3),
   tokens: 4_210_000,
   tokenCounts: splitTokens(4_210_000),
+  threadTokens: { mainThread: 3_000_000, subAgents: 1_210_000 },
   costUsd: 6.42,
 };
 
@@ -60,6 +61,7 @@ export const waitingSession: SessionSummary = {
   lastAt: minutesAgo(12),
   tokens: 182_400,
   tokenCounts: splitTokens(182_400),
+  threadTokens: { mainThread: 182_400, subAgents: 0 },
   costUsd: null,
 };
 
@@ -79,6 +81,7 @@ export const inactiveSession: SessionSummary = {
   lastAt: minutesAgo(60 * 25),
   tokens: 950,
   tokenCounts: splitTokens(950),
+  threadTokens: { mainThread: 950, subAgents: 0 },
   costUsd: 0.004,
 };
 

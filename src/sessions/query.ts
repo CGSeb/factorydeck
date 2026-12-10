@@ -19,6 +19,7 @@ import {
   loadMarkers,
 } from '../roles/markers.ts';
 import { sessionSkills } from '../skills/query.ts';
+import { usageOfSessions } from './page-usage.ts';
 import { subAgentRows, subAgentsOf } from './sub-agents.ts';
 import { USAGE_SUMS, type Usage, emptyUsage, usageBy } from './usage.ts';
 import {
@@ -91,7 +92,10 @@ function summaryOf(
   usage: Usage,
   { config, markers }: Rules,
   names: ProjectNames,
-): Omit<SessionSummary, 'tokens' | 'tokenCounts' | 'issue' | 'kind'> & {
+): Omit<
+  SessionSummary,
+  'tokens' | 'tokenCounts' | 'threadTokens' | 'issue' | 'kind'
+> & {
   usage: Usage;
 } {
   const project = text(row['project']);
@@ -121,19 +125,6 @@ function summaryOf(
   };
 }
 
-async function usageOfSessions(db: Database, ids: string[]): Promise<Row[]> {
-  if (ids.length === 0) return [];
-  return select(
-    db,
-    sql`select a.session_id, ${USAGE_SUMS} from api_call a
-      where a.session_id in (${sql.join(
-        ids.map((id) => sql`${id}`),
-        sql`, `,
-      )})
-      group by a.session_id, a.model`,
-  );
-}
-
 async function pageSummaries(
   db: Database,
   rows: Row[],
@@ -141,11 +132,10 @@ async function pageSummaries(
   names: ProjectNames,
 ): Promise<SessionSummary[]> {
   const ids = rows.map((row) => text(row['id']));
-  const [usageRows, markers] = await Promise.all([
+  const [{ usages, threadTokensOf }, markers] = await Promise.all([
     usageOfSessions(db, ids),
     loadMarkers(db, config, { sessionIds: ids }),
   ]);
-  const usages = usageBy(usageRows, 'session_id');
   const summaries = await withIssues(
     db,
     rows.map((row) =>
@@ -158,11 +148,15 @@ async function pageSummaries(
     ),
     (row) => row.project,
   );
-  return summaries.map(({ usage, ...summary }) => ({
-    ...summary,
-    tokens: totalTokens(usage.tokens),
-    tokenCounts: usage.tokens,
-  }));
+  return summaries.map(({ usage, ...summary }) => {
+    const tokens = totalTokens(usage.tokens);
+    return {
+      ...summary,
+      tokens,
+      tokenCounts: usage.tokens,
+      threadTokens: threadTokensOf(summary.id, tokens),
+    };
+  });
 }
 
 export async function listSessions(
