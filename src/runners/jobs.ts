@@ -1,4 +1,3 @@
-import { numberOf } from '../issues/reference.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
@@ -51,7 +50,6 @@ async function issueRefusal(
   target: Target,
   issue: string,
 ): Promise<IssueRefusal | undefined> {
-  if (numberOf(issue) === null) return { status: 'not-collected', issue };
   const [collected] = await db
     .select({ state: gitHostIssue.state })
     .from(gitHostIssue)

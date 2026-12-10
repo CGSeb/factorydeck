@@ -117,14 +117,25 @@ describe('POST /api/jobs', () => {
     expect((await t.h.db.select().from(job))[0]?.issueRef).toBe('12');
   });
 
-  it('answers not collected for a key reference, even when it was collected', async () => {
+  it('queues a collected key reference as its key', async () => {
     await addKeyIssue(t.h.db, SHOP, 'ENG-123');
     const answer = await t.send('POST', '/api/jobs', {
       body: { project: 'shop', issue: 'ENG-123' },
     });
+    expect(answer).toMatchObject({
+      status: 201,
+      body: { issue: { number: null, reference: 'ENG-123' } },
+    });
+    expect((await t.h.db.select().from(job))[0]?.issueRef).toBe('ENG-123');
+  });
+
+  it('answers not collected for a key reference that was not collected', async () => {
+    const answer = await t.send('POST', '/api/jobs', {
+      body: { project: 'shop', issue: 'ENG-124' },
+    });
     expect(answer).toEqual({
       status: 404,
-      body: { error: 'Issue ENG-123 was not collected' },
+      body: { error: 'Issue ENG-124 was not collected' },
     });
     expect(await jobCount()).toBe(0);
   });

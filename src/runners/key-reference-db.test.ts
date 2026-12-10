@@ -166,7 +166,7 @@ describe('a key reference stored beside number references', () => {
     });
   });
 
-  it('opens the issue page of a key with a job, and names the keys a queued number job waits on but never holds a key job', async () => {
+  it('opens the issue page of a key with a job, and names the keys a queued number or key job waits on', async () => {
     await db.insert(gitHostIssue).values(
       ['ENG-10', 'ENG-11'].map((ref, index) => ({
         remote: testRemote(APP),
@@ -192,8 +192,9 @@ describe('a key reference stored beside number references', () => {
         queuedAt: ago(1),
       })
       .returning({ id: job.id });
-    const notHeld = await jobDetail(db, queued?.id ?? 0, NOW);
-    expect(notHeld?.job.waitingOnReferences).toEqual([]);
+    const keyHeld = await jobDetail(db, queued?.id ?? 0, NOW);
+    expect(keyHeld?.job.waitingOn).toEqual([]);
+    expect(keyHeld?.job.waitingOnReferences).toEqual(['ENG-11']);
     await db.insert(gitHostIssue).values({
       remote: testRemote(APP),
       ref: '20',
