@@ -41,7 +41,10 @@ function ownerOf(path: string): Owner {
 function own(path: string, owner: Owner): void {
   const stats = statSync(path);
   if (stats.uid === owner.uid && stats.gid === owner.gid) return;
-  for (const entry of readdirSync(path, { recursive: true })) {
+  for (const entry of readdirSync(path, {
+    recursive: true,
+    encoding: 'utf8',
+  })) {
     lchownSync(join(path, entry), owner.uid, owner.gid);
   }
   chownSync(path, owner.uid, owner.gid);
