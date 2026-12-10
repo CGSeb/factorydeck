@@ -16,8 +16,8 @@ RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM --platform=$BUILDPLATFORM node:24-slim AS host-clis
 ARG TARGETARCH
-ARG GH_VERSION=2.106.0
-ARG GLAB_VERSION=1.134.0
+ARG GH_VERSION=2.106.1
+ARG GLAB_VERSION=1.138.0
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
 WORKDIR /download
 RUN set -eu; \

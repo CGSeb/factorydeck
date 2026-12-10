@@ -57,7 +57,7 @@ In `.env.example`, a required variable is an empty `NAME=` line, and an optional
 | `FACTORYDECK_RUNNER_NAME`                      | No       | The runner's name on the Runners page. Unset means the machine's name.                                                                                                                                                                                     |
 | `FACTORYDECK_RUNNER_SLOTS`                     | No       | How many jobs it runs at once, from 1 to 16. Unset means 1.                                                                                                                                                                                                |
 | `FACTORYDECK_RUNNER_LABELS`                    | No       | Its labels, separated by commas.                                                                                                                                                                                                                           |
-| `FACTORYDECK_RUNNER_VERSION`                   | No       | The image version to run, such as `2.6.0`. Unset means `latest`.                                                                                                                                                                                           |
+| `FACTORYDECK_RUNNER_VERSION`                   | No       | The image version to run, such as `2.7.0`. Unset means `latest`.                                                                                                                                                                                           |
 | `FACTORYDECK_DOCKER`                           | No       | `off` starts no Docker daemon in the runner. Unset means a daemon when the container is privileged.                                                                                                                                                        |
 | `FACTORYDECK_SKILLS_SOURCE`                    | No       | Where the factorydeck-skills come from, `owner/repo` or a git URL. Unset means `CGSeb/factorydeck-skills`.                                                                                                                                                 |
 
@@ -169,7 +169,7 @@ FactoryDeck's own repository is built this way: its [`compose.test.yaml`](../com
 The image holds Node only. A project whose checks need another toolchain gets it from an image built on top of the runner's:
 
 ```dockerfile
-FROM ghcr.io/cgseb/factorydeck-runner:2.6.0
+FROM ghcr.io/cgseb/factorydeck-runner:2.7.0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
