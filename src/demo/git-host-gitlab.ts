@@ -40,6 +40,10 @@ function gitlabIssueRow(now: Date, issue: DemoIssue): Row {
   };
 }
 
+function requestUrl(request: DemoRequest): string {
+  return `https://gitlab.com/${GITLAB_PROJECT}/-/merge_requests/${String(request.number)}`;
+}
+
 function gitlabRequestRow(now: Date, request: DemoRequest): Row {
   const done = ago(now, (request.hoursAgo - 1) * HOUR);
   const pipeline = GITLAB_PIPELINES[request.checks] ?? null;
@@ -51,7 +55,7 @@ function gitlabRequestRow(now: Date, request: DemoRequest): Row {
     state: request.state === 'open' ? 'opened' : request.state,
     draft: request.draft === true,
     source_branch: `fix/${String(request.closes[0] ?? request.number)}-endpoint`,
-    web_url: `https://gitlab.com/${GITLAB_PROJECT}/-/merge_requests/${String(request.number)}`,
+    web_url: requestUrl(request),
     created_at: ago(now, request.hoursAgo * HOUR),
     merged_at: request.state === 'merged' ? done : null,
     closed_at: request.state === 'closed' ? done : null,
@@ -116,11 +120,14 @@ export function demoGitLab(now: Date): FakeGitHostData {
             system: true,
             created_at: ago(now, request.hoursAgo * HOUR),
           },
-          ...reportComments(now, request).map((comment) => ({
-            body: comment['body'],
-            system: false,
-            created_at: comment['createdAt'],
-          })),
+          ...reportComments(now, request, requestUrl(request)).map(
+            (comment) => ({
+              id: comment['id'],
+              body: comment['body'],
+              system: false,
+              created_at: comment['createdAt'],
+            }),
+          ),
         ],
       ]),
     ),

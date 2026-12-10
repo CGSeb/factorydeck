@@ -1,0 +1,2 @@
+ALTER TABLE "git_host_project" ADD COLUMN "report_texts_read" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "git_host_request" ADD COLUMN "report_texts" jsonb DEFAULT '[]' NOT NULL;

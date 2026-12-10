@@ -4,6 +4,8 @@ import type {
   IssueMilestone,
   LabelChange,
   NeedsSpecMilestone,
+  ReportMilestone,
+  ReportText,
   SerenityReport,
 } from './types.ts';
 
@@ -11,6 +13,7 @@ export interface MilestoneRequest {
   number: number;
   url: string;
   reports: readonly SerenityReport[];
+  texts?: readonly ReportText[];
 }
 
 function compareAt(a: { at: string }, b: { at: string }): number {
@@ -61,6 +64,15 @@ export function needsSpecEpisodes(
   return episodes;
 }
 
+function textOf(
+  texts: readonly ReportText[] | undefined,
+  at: string,
+): Pick<ReportMilestone, 'body' | 'commentUrl'> {
+  if (texts === undefined) return {};
+  const found = texts.find((text) => text.at === at);
+  return { body: found?.body ?? null, commentUrl: found?.commentUrl ?? null };
+}
+
 export function issueMilestones(
   requests: readonly MilestoneRequest[],
   needsSpec: readonly LabelChange[],
@@ -78,6 +90,7 @@ export function issueMilestones(
         threshold: report.threshold,
         refused: reasons.length > 0,
         reasons,
+        ...textOf(request.texts, report.at),
       };
     }),
   );

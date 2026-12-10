@@ -1,7 +1,8 @@
 import { numberReferences } from '../issues/reference.ts';
 import { gitlabChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
-import { reportHistory } from './report.ts';
+import { requestReports } from './report.ts';
+import { noteUrl } from './report-text.ts';
 import { type Api, gitlabApi, pages, updatedQuery } from './gitlab-api.ts';
 import {
   type CodeReader,
@@ -74,20 +75,23 @@ export function gitlabRequest(
           )
         : ticketCloses(team, row['source_branch'], row['description']),
     checks: gitlabChecks(field(row['head_pipeline'], 'status')),
-    ...reportsOf(notes),
+    ...reportsOf(notes, text(row['web_url'])),
   };
 }
 
-function reportsOf(notes: unknown): Pick<RequestRecord, 'report' | 'reports'> {
-  const reports = reportHistory(
+function reportsOf(
+  notes: unknown,
+  requestUrl: string,
+): Pick<RequestRecord, 'report' | 'reports' | 'reportTexts'> {
+  return requestReports(
     list(notes)
       .filter((note) => note['system'] !== true)
       .map((note) => ({
         body: text(note['body']),
         createdAt: time(note['created_at']),
+        commentUrl: noteUrl(requestUrl, positive(note['id'])),
       })),
   );
-  return { report: reports.at(-1) ?? null, reports };
 }
 
 async function requestsOf(

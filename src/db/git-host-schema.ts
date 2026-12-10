@@ -15,6 +15,7 @@ import type { StageLabels } from '../git-host/outcome.ts';
 import type {
   IssueAssignee,
   LabelChange,
+  ReportText,
   SerenityReport,
   StateEvent,
 } from '../git-host/types.ts';
@@ -91,7 +92,14 @@ const requestColumns = () => ({
 
 export const gitHostRequest = pgTable(
   'git_host_request',
-  { remote: text().notNull(), ...requestColumns() },
+  {
+    remote: text().notNull(),
+    ...requestColumns(),
+    reportTexts: jsonb('report_texts')
+      .$type<ReportText[]>()
+      .notNull()
+      .default([]),
+  },
   (table) => [primaryKey({ columns: [table.remote, table.number] })],
 );
 
@@ -122,6 +130,7 @@ export const gitHostProject = pgTable(
     parallelWorkers: integer('parallel_workers'),
     mergeMethod: text('merge_method'),
     readyRead: boolean('ready_read').notNull().default(false),
+    reportTextsRead: boolean('report_texts_read').notNull().default(false),
     trackerKind: text('tracker_kind'),
     trackerTeam: text('tracker_team'),
     trackerProject: text('tracker_project'),
