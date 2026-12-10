@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frictions — dark, with motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+a{color:#8FD6BE}
+.sn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px;transition:background-color 120ms ease}.sn:hover{filter:brightness(1.15)}.sn:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+.card{background:#1F2D29;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.card h2{margin:0;font-size:18px;font-weight:800}
+.pill{font:700 13px 'Albert Sans',sans-serif;padding:7px 12px;border:none;border-radius:9px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;transition:background-color 200ms ease,color 200ms ease,transform 120ms ease}
+.pill:active,.btn:active{transform:scale(0.97)}
+.pill:focus-visible,.btn:focus-visible,.rowb:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.btn{font:700 13px 'Albert Sans',sans-serif;padding:8px 14px;border-radius:9px;border:none;cursor:pointer;display:inline-flex;gap:7px;align-items:center;transition:transform 120ms ease,filter 120ms ease,background-color 200ms ease,color 200ms ease}
+.btn:hover{filter:brightness(1.1)}
+.chev{transition:transform 280ms cubic-bezier(.22,.61,.36,1)}
+.acc{display:grid;grid-template-rows:1fr}
+.accin{min-height:0;overflow:hidden}
+.acc.unfold{animation:acc-open 360ms cubic-bezier(.22,.61,.36,1) both}
+.acc.unfold .accin>*{animation:acc-in 360ms cubic-bezier(.22,.61,.36,1) both}
+.acc.fold{animation:acc-close 280ms cubic-bezier(.4,0,.6,1) both}
+.acc.fold .accin>*{animation:acc-out 220ms ease-in both}
+@keyframes acc-open{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
+@keyframes acc-close{from{grid-template-rows:1fr}to{grid-template-rows:0fr}}
+@keyframes acc-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes acc-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
+.rowb{width:100%;display:grid;grid-template-columns:18px minmax(140px,1.2fr) minmax(0,2.4fr) 70px 60px;gap:14px;align-items:center;padding:11px 6px;border:none;border-top:1px solid #32433D;background:none;color:#E4EEEA;font:500 14px 'Albert Sans',sans-serif;text-align:left;cursor:pointer;transition:background-color 120ms ease}
+.rowb:hover{background:#263531}
+.meter{height:10px;border-radius:5px;background:#2A3934;overflow:hidden}
+.meter span{display:block;height:10px;border-radius:5px;transform-origin:left}
+.grow{animation:grow 520ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.up{transform-origin:bottom;animation:up 520ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:700;color:#A9BDB6;padding:8px 10px;border-bottom:1px solid #3A4B45;white-space:nowrap}
+.t td{padding:11px 10px;border-bottom:1px solid #32433D;vertical-align:middle}
+.t tr:hover td{background:#263531}
+.sk{border-radius:8px;background:linear-gradient(90deg,#263531 25%,#30423C 37%,#263531 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+@keyframes shimmer{from{background-position:100% 50%}to{background-position:0 50%}}
+.fade{animation:fade 320ms ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:sweep 1.1s ease-in-out infinite}
+@keyframes sweep{from{background-position:-40% 0}to{background-position:140% 0}}
+code,.mono{font:13px 'JetBrains Mono',monospace}
+.occ{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:6px 14px;padding:12px 14px;border-radius:10px;background:#16221F}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;background:#2A3934;color:#B9CCC5}
+.seg2{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:12px;background:#2A3934}
+.thumb{position:absolute;top:4px;bottom:4px;border-radius:9px;background:#2C7A64;box-shadow:0 1px 3px rgba(8,16,14,.45);transition:left 340ms cubic-bezier(.22,.61,.36,1)}
+.sw{position:relative;z-index:1;font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border:none;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;transition:color 240ms ease,transform 120ms ease}
+.sw:active{transform:scale(0.97)}.sw:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.bar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:sweep 1.1s ease-in-out infinite}
+@keyframes sweep{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div style="min-height: 1900px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 252px; margin: 16px 0 16px 16px; border-radius: 20px; background: #1F2D29; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; ">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="flex: none"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0f766e"></rect><path transform="translate(4 4) scale(0.75)" d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#ffffff"></path></svg><span style="font-weight: 800; font-size: 17px; color: #E4EEEA">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #3A4B45; border-radius: 10px; background: #263531; color: #E4EEEA"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">6</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #C4453A; color: #fff">2</span></a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a><a class="sn" href="#" aria-current="page" style="background: #2D4D45; color: #FFFFFF; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">2</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.5c2.8.2 4.8 2 5.5 5"></path></svg>Team</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z"></path><path d="M9 9h6M9 13h6"></path></svg>Issue trackers</a></nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 12px; background: #263531; color: #E4EEEA; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #A9BDB6">Manager</span></span></button>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 20px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div role="group" aria-label="Mockup controls" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border: 1px dashed #3A4B45; border-radius: 12px; font-size: 13px; color: #A9BDB6">
+      <strong style="color: #E4EEEA">Try the motion</strong>
+      <button class="btn" onClick="{{ replay }}" style="background: #2A3934; color: #E4EEEA">Replay first load</button>
+      <span>· switch Kind · open a category · copy the report</span>
+    </div>
+
+    <section aria-labelledby="h" aria-busy="{{ busy }}" class="card" style="padding: 24px 26px">
+      <sc-if value="{{ reloading }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" class="bar"></span></sc-if>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-height: 66px">
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">Frictions</h1>
+          <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="sk" style="display: block; width: 300px; height: 20px"></span></sc-if>
+          <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}"><p class="fade" style="margin: 0; font-size: 15px; color: #A9BDB6">{{ summary }}</p></sc-if>
+        </div>
+        <div role="group" aria-label="Period" class="seg2">
+          <span aria-hidden="true" class="thumb" style="{{ periodThumb }}"></span>
+          <sc-for list="{{ periods }}" as="p" hint-placeholder-count="4"><button class="sw" aria-pressed="{{ p.pressed }}" onClick="{{ p.click }}" style="{{ p.css }}">{{ p.label }}</button></sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div role="group" aria-label="Kind" class="seg2" style="align-self: flex-start">
+            <span aria-hidden="true" class="thumb" style="{{ kindThumb }}"></span>
+            <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="3"><button class="sw" aria-pressed="{{ k.pressed }}" onClick="{{ k.click }}" style="{{ k.css }}">{{ k.label }} <span style="{{ k.countCss }}">{{ k.n }}</span></button></sc-for>
+          </div>
+          <div role="group" aria-label="Role" style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{ roles }}" as="r" hint-placeholder-count="5">
+              <button class="pill" aria-pressed="{{ r.pressed }}" style="{{ r.css }}"><sc-if value="{{ r.hasDot }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="{{ r.dot }}"></span></sc-if>{{ r.label }} <span style="opacity: 0.75">{{ r.n }}</span></button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
+          <div style="display: flex; gap: 8px">
+            <button class="btn" onClick="{{ copy }}" aria-disabled="{{ busy }}" style="{{ copyCss }}">{{ copyText }}</button>
+            <button class="btn" onClick="{{ mark }}" aria-disabled="{{ busy }}" style="{{ markCss }}">{{ markText }}</button>
+          </div>
+          <span style="{{ lastCss }}">{{ lastText }}</span>
+        </div>
+      </div>
+    </section>
+    <div style="{{ dim }}">
+
+    <section aria-labelledby="tr" aria-busy="{{ busy }}" class="card">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h2 id="tr">Frictions per 100 API calls, by day</h2><span style="font-size: 13px; color: #A9BDB6">lower is better</span></div>
+      <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span class="sk" style="display: block; height: 170px"></span></sc-if>
+      <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end; height: 170px; padding-top: 6px; border-bottom: 1px solid #3A4B45">
+          <sc-for list="{{ trend }}" as="d" hint-placeholder-count="7">
+            <div title="{{ d.tip }}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+              <span style="font-size: 12px; font-weight: 700; color: #B9CCC5">{{ d.v }}</span>
+              <span class="{{ d.cls }}" style="{{ d.css }}"></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; font-size: 12px; color: #A9BDB6; text-align: center; margin-top: -8px">
+          <sc-for list="{{ trend }}" as="d" hint-placeholder-count="7"><span>{{ d.day }}</span></sc-for>
+        </div>
+      </sc-if>
+    </section>
+
+    <sc-if value="{{ showTool }}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="bc" aria-busy="{{ busy }}" class="card fade" style="gap: 10px">
+        <h2 id="bc">By category</h2>
+        <div style="display: grid; grid-template-columns: 18px minmax(140px,1.2fr) minmax(0,2.4fr) 70px 60px; gap: 14px; padding: 0 6px 4px; font-size: 12px; font-weight: 700; color: #A9BDB6"><span></span><span>Category</span><span></span><span style="text-align: right">Errors</span><span style="text-align: right">Share</span></div>
+        <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 14px"><span class="sk" style="height: 22px"></span><span class="sk" style="height: 22px; width: 80%"></span><span class="sk" style="height: 22px; width: 65%"></span><span class="sk" style="height: 22px; width: 50%"></span></div>
+        </sc-if>
+        <sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+          <div>
+            <sc-for list="{{ cats }}" as="c" hint-placeholder-count="5">
+              <div>
+                <button class="rowb" aria-expanded="{{ c.expanded }}" aria-label="{{ c.aria }}" onClick="{{ c.toggle }}">
+                  <svg aria-hidden="true" class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="{{ c.chev }}"><path d="M6 9l6 6 6-6"></path></svg>
+                  <strong>{{ c.label }}</strong>
+                  <span class="meter"><span class="{{ c.growCls }}" style="{{ c.bar }}"></span></span>
+                  <span style="text-align: right; font-weight: 700">{{ c.n }}</span>
+                  <span style="text-align: right; color: #A9BDB6">{{ c.share }}</span>
+                </button>
+                <sc-if value="{{ c.open }}" hint-placeholder-val="{{ false }}">
+                  <div class="{{ c.bodyCls }}"><div class="accin"><div style="display: flex; flex-direction: column; gap: 8px; padding: 4px 6px 16px 38px">
+                    <span style="font-size: 12px; font-weight: 700; color: #A9BDB6">Latest occurrences</span>
+                    <sc-for list="{{ c.occ }}" as="o" hint-placeholder-count="3">
+                      <div class="occ">
+                        <span style="font-size: 12px; color: #A9BDB6">{{ o.when }}</span>
+                        <code style="color: #E4EEEA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ o.cmd }}</code>
+                        <span style="display: flex; gap: 6px"><span class="tag"><span aria-hidden="true" style="{{ o.dot }}"></span>{{ o.role }}</span><a href="#" class="tag" style="text-decoration: none; color: #8FD6BE">{{ o.session }}</a></span>
+                        <span></span>
+                        <code style="color: #FF9C91; font-size: 12px; white-space: pre-wrap; grid-column: span 2">{{ o.out }}</code>
+                      </div>
+                    </sc-for>
+                  </div></div></div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px">
+        <section aria-labelledby="fc" class="card fade">
+          <h2 id="fc">Failed commands</h2>
+          <table class="t"><thead><tr><th scope="col">Program</th><th scope="col" style="text-align: right">Failures</th><th scope="col">Exit codes</th><th scope="col" style="text-align: right">Distinct commands</th></tr></thead>
+            <tbody><sc-for list="{{ cmds }}" as="c" hint-placeholder-count="4"><tr><td><code>{{ c.p }}</code></td><td style="text-align: right; font-weight: 700">{{ c.n }}</td><td style="color: #A9BDB6">{{ c.codes }}</td><td style="text-align: right">{{ c.d }}</td></tr></sc-for></tbody>
+          </table>
+        </section>
+        <section aria-labelledby="rf" class="card fade">
+          <h2 id="rf">Repeated failures</h2>
+          <table class="t"><thead><tr><th scope="col">Program</th><th scope="col" style="text-align: right">Failures</th><th scope="col">Role</th><th scope="col">Issue</th><th scope="col">Last</th></tr></thead>
+            <tbody><sc-for list="{{ repeats }}" as="c" hint-placeholder-count="2"><tr><td><code>{{ c.p }}</code></td><td style="text-align: right; font-weight: 700; color: #F2C46D">{{ c.n }}</td><td><span class="tag"><span aria-hidden="true" style="{{ c.dot }}"></span>{{ c.role }}</span></td><td><a href="#" style="font-weight: 700; text-decoration: none">{{ c.issue }}</a></td><td style="color: #A9BDB6; white-space: nowrap">{{ c.last }}</td></tr></sc-for></tbody>
+          </table>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showStop }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="sb" class="card fade">
+        <h2 id="sb">Stop blocked</h2>
+        <table class="t"><thead><tr><th scope="col" style="width: 55%">Hook</th><th scope="col" style="text-align: right">Blocks</th><th scope="col" style="text-align: right">Sessions</th><th scope="col">Last</th></tr></thead>
+          <tbody>
+            <tr><td><code title="~/.claude/hooks/require-tests.sh">~/.claude/hooks/require-tests.sh</code></td><td style="text-align: right; font-weight: 700">4</td><td style="text-align: right">3</td><td style="color: #A9BDB6">2 h ago</td></tr>
+            <tr><td><code>pnpm check --changed</code></td><td style="text-align: right; font-weight: 700">1</td><td style="text-align: right">1</td><td style="color: #A9BDB6">yesterday</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </sc-if>
+
+    <section aria-labelledby="br" class="card">
+      <h2 id="br">By role</h2>
+      <table class="t"><thead><tr><th scope="col">Role</th><th scope="col" style="text-align: right">Threads</th><th scope="col" style="text-align: right">Frictions</th><th scope="col" style="width: 34%">Per thread</th><th scope="col">Main kind</th></tr></thead>
+        <tbody><sc-for list="{{ byRole }}" as="r" hint-placeholder-count="4"><tr><td><span class="tag"><span aria-hidden="true" style="{{ r.dot }}"></span>{{ r.label }}</span></td><td style="text-align: right">{{ r.threads }}</td><td style="text-align: right; font-weight: 700">{{ r.n }}</td><td><div style="display: flex; gap: 10px; align-items: center"><span class="meter" style="flex: 1"><span class="{{ r.growCls }}" style="{{ r.bar }}"></span></span><strong style="width: 30px; text-align: right">{{ r.per }}</strong></div></td><td style="color: #A9BDB6">{{ r.kind }}</td></tr></sc-for></tbody>
+      </table>
+    </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 1, period: 1, loading: true, intro: true, reloading: false, kind: 0, kindSel: 0, sel: 1, period: 1, openCat: { 'Command failed': true }, closing: {}, copy: 0, mark: 0, reported: false };
+    this.boot();
+  }
+  boot() {
+    setTimeout(() => this.setState({ loading: false }), 1500);
+    setTimeout(() => this.setState({ intro: false }), 2600);
+  }
+  renderVals() {
+    const st = this.state;
+    const thumb = (i, n) => 'left: calc(4px + (100% - 8px) * ' + i + ' / ' + n + '); width: calc((100% - 8px) / ' + n + ')';
+    const swCss = on => 'color: ' + (on ? '#FFFFFF' : '#B9CCC5');
+    const periods = ['Today', '7 days', '30 days', 'All time'].map((label, i) => ({
+      label, pressed: st.sel === i ? 'true' : 'false', css: swCss(st.sel === i),
+      click: () => {
+        if (st.sel === i) return;
+        this.setState({ sel: i, reloading: true });
+        clearTimeout(this.pt);
+        this.pt = setTimeout(() => this.setState({ reloading: false, period: i }), 700);
+      }
+    }));
+    const pending = st.sel !== st.period || (st.kindSel !== undefined && st.kindSel !== st.kind);
+    const roleColor = { builder: '#9DBDF5', debugger: '#F2C46D', reviewer: '#C9A7F0', unassigned: '#7F918B' };
+    const dot = c => 'width: 8px; height: 8px; border-radius: 50%; background: ' + c;
+    const kindsData = [['All', 46], ['Tool errors', 41], ['Stop blocked', 5]];
+    const kinds = kindsData.map(([label, n], i) => ({
+      label, n, pressed: st.kindSel === i ? 'true' : 'false',
+      css: swCss(st.kindSel === i),
+      countCss: st.kindSel === i ? 'opacity: 0.85' : 'color: #A9BDB6',
+      click: () => {
+        if (st.kindSel === i) return;
+        this.setState({ kindSel: i, reloading: true, openCat: {} });
+        clearTimeout(this.kt);
+        this.kt = setTimeout(() => this.setState({ reloading: false, kind: i }), 700);
+      }
+    }));
+    const roles = [['All', 46, null], ['builder', 21, 'builder'], ['debugger', 8, 'debugger'], ['reviewer', 9, 'reviewer'], ['unassigned', 8, 'unassigned']].map(([label, n, r], i) => ({
+      label, n, hasDot: !!r, dot: r ? dot(roleColor[r]) : '',
+      pressed: i === 0 ? 'true' : 'false',
+      css: i === 0 ? 'background: #2D4D45; color: #E4EEEA; box-shadow: inset 0 0 0 1px #3F6A5E' : 'background: transparent; color: #B9CCC5; box-shadow: inset 0 0 0 1px #3A4B45'
+    }));
+    const summary = ['46 frictions · 3.1 per 100 API calls', '41 frictions · 2.8 per 100 API calls', '5 frictions · 0.3 per 100 API calls'][st.kind];
+    const scale = [1, 0.9, 0.12][st.kind];
+    const days = [['Thu', 2.1], ['Fri', 3.4], ['Sat', 2.8], ['Sun', 4.6], ['Mon', 3.0], ['Tue', 2.5], ['Wed', 3.3]];
+    const trend = days.map(([day, v], i) => {
+      const val = Math.round(v * scale * 10) / 10;
+      return {
+        day, v: val.toFixed(1), tip: val.toFixed(1) + ' · ' + Math.round(val * 4) + ' frictions',
+        cls: st.intro ? 'up' : '',
+        css: 'display: block; width: 100%; max-width: 56px; border-radius: 8px 8px 3px 3px; height: ' + Math.max(4, Math.round(val / 5 * 130)) + 'px; background: ' + (i === 6 ? '#6E9BF0' : '#3F6A5E') + '; transition: height 320ms cubic-bezier(.2,.7,.2,1); animation-delay: ' + (st.intro ? i * 35 : 0) + 'ms'
+      };
+    });
+    const O = (when, cmd, out, role, session) => ({ when, cmd, out, role, session, dot: dot(roleColor[role]) });
+    const catsData = [
+      ['Command failed', 22, '54%', '#E07A6E', [
+        O('12 min ago', 'pnpm test src/ui/runners.test.tsx', 'Exit code 1\n✗ RunnerCard › shows the job title (expected 2 lines, got 1)', 'builder', 'Build #209'),
+        O('40 min ago', 'git rebase origin/main', 'Exit code 1\nCONFLICT (content): Merge conflict in src/db/schema.ts', 'reviewer', 'Review #205'),
+        O('1 h ago', 'grep -rn "refreshSeconds" src/api', 'Exit code 1', 'debugger', 'Fix #211')]],
+      ['Tool misuse', 9, '22%', '#F2C46D', [
+        O('25 min ago', 'Edit src/ui/SessionList.tsx', '<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>', 'builder', 'Build #209'),
+        O('3 h ago', 'Edit docs/product/runners.md', '<tool_use_error>String to replace not found in file.</tool_use_error>', 'unassigned', '7f3a91c2')]],
+      ['Permission denied', 6, '15%', '#C9A7F0', [
+        O('2 h ago', 'git push --force origin feat/209-shortcuts', 'Permission for this command was denied.', 'builder', 'Build #209')]],
+      ['Blocked by a hook', 3, '7%', '#9DBDF5', [
+        O('5 h ago', 'git commit -m "update"', 'PreToolUse:Bash hook error: commit message must match type: :gitmoji: Subject', 'debugger', 'Fix #211')]],
+      ['Other', 1, '2%', '#7F918B', [
+        O('yesterday', 'mcp__tracker__get_issue', 'Request timed out after 30 s', 'unassigned', 'Codex session 0e44b1d7')]]
+    ];
+    const cats = catsData.map(([label, n, share, color, occ], i) => {
+      const isOpen = !!st.openCat[label];
+      return {
+        label, n, share, occ, open: isOpen,
+        expanded: isOpen ? 'true' : 'false',
+        aria: 'Show occurrences of ' + label,
+        chev: isOpen && !st.closing[label] ? 'transform: rotate(0deg)' : 'transform: rotate(-90deg)',
+        growCls: st.intro ? 'grow' : '',
+        bar: 'width: ' + Math.round(n / 22 * 100) + '%; background: ' + color + '; animation-delay: ' + (st.intro ? i * 35 : 0) + 'ms',
+        bodyCls: 'acc ' + (st.closing[label] ? 'fold' : 'unfold'),
+        toggle: () => {
+          if (st.closing[label]) return;
+          if (!isOpen) { this.setState({ openCat: Object.assign({}, st.openCat, { [label]: true }) }); return; }
+          this.setState({ closing: Object.assign({}, st.closing, { [label]: true }) });
+          setTimeout(() => this.setState({ openCat: Object.assign({}, this.state.openCat, { [label]: false }), closing: Object.assign({}, this.state.closing, { [label]: false }) }), 280);
+        }
+      };
+    });
+    const cmds = [['pnpm', 11, '1', 4], ['git', 5, '1, 128', 3], ['grep', 4, '1', 4], ['node', 2, '1', 2]].map(([p, n, codes, d]) => ({ p, n, codes, d }));
+    const repeats = [['pnpm', 5, 'builder', '#209', '12 min ago'], ['git', 3, 'reviewer', '#205', '40 min ago']].map(([p, n, role, issue, last]) => ({ p, n, role, issue, last, dot: dot(roleColor[role]) }));
+    const byRole = [['builder', 6, 21, 3.5, 'Tool errors'], ['debugger', 3, 8, 2.7, 'Tool errors'], ['reviewer', 5, 9, 1.8, 'Tool errors'], ['unassigned', 7, 8, 1.1, 'Stop blocked']].map(([label, threads, n, per, kind], i) => ({
+      label, threads, n, per: per.toFixed(1), kind, dot: dot(roleColor[label]),
+      growCls: st.intro ? 'grow' : '',
+      bar: 'width: ' + Math.round(per / 3.5 * 100) + '%; background: ' + roleColor[label] + '; animation-delay: ' + (st.intro ? i * 35 : 0) + 'ms'
+    }));
+    const busy = st.loading || st.reloading;
+    const ghost = 'background: #2A3934; color: #E4EEEA';
+    const off = 'background: #2A3934; color: #6F8780; cursor: not-allowed';
+    return {
+      periods, periodThumb: thumb(st.sel, 4), kindThumb: thumb(st.kindSel, 3) + '; background: #1F2D29', reloading: !!st.reloading,
+      dim: 'display: flex; flex-direction: column; gap: 20px; transition: opacity 240ms ease; opacity: ' + (pending ? '0.55' : '1'),
+      loading: st.loading, ready: !st.loading, reloading: st.reloading, busy: busy ? 'true' : 'false',
+      summary, kinds, roles, trend, cats, cmds, repeats, byRole,
+      showTool: st.kind !== 2, showStop: st.kind !== 1,
+      copyText: st.copy ? '✓ Copied' : 'Copy friction report',
+      copyCss: busy ? off : st.copy ? 'background: #1F4A30; color: #8FD6A8' : ghost,
+      markText: st.mark === 1 ? 'Marking…' : st.mark === 2 ? '✓ Copied and marked' : 'Copy and mark as reported',
+      markCss: busy ? off : st.mark === 2 ? 'background: #1F4A30; color: #8FD6A8' : 'background: #2C7A64; color: #fff',
+      lastText: st.reported ? 'Last report just now' : 'Last report 2 d ago',
+      lastCss: 'font-size: 12px; transition: color 320ms ease; color: ' + (st.reported ? '#8FD6A8' : '#A9BDB6'),
+      copy: () => { if (busy) return; this.setState({ copy: 1 }); setTimeout(() => this.setState({ copy: 0 }), 1600); },
+      mark: () => {
+        if (busy || st.mark) return;
+        this.setState({ mark: 1 });
+        setTimeout(() => this.setState({ mark: 2, reported: true }), 700);
+        setTimeout(() => this.setState({ mark: 0 }), 2300);
+      },
+      replay: () => { this.setState({ loading: true, intro: true, reloading: false, kind: 0, kindSel: 0, sel: 1, period: 1, openCat: { 'Command failed': true }, closing: {}, copy: 0, mark: 0, reported: false }); this.boot(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

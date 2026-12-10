@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats — Stage spectrum</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F4F3}
+a{color:#0F5A4A}a:hover{color:#0A3B31}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:#C5D8D1;text-decoration:none;font-size:14px}
+.nv:hover{background:#174A3F;color:#fff}
+.ct{margin-left:auto;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1E5A4C;color:#E6F0EC}
+.card{background:#fff;border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fig{background:#F6F8F7;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:3px}
+.lab{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#2E4640}
+.info{width:18px;height:18px;border-radius:50%;border:1px solid #9FB3AC;background:#fff;color:#2E4640;font:700 11px 'Albert Sans',sans-serif;padding:0;cursor:pointer}
+.val{font-size:30px;font-weight:800;letter-spacing:-0.02em}
+.n{font-size:12px;color:#4A5C56}
+.up{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#DDF1E4;color:#1F6B3F}
+.dn{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FBE1DE;color:#8A1C12}
+.h2{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+.sub{margin:0 0 8px;font-size:14px;font-weight:700}
+</style>
+</helmet>
+<div style="min-height: 1900px; display: flex; flex-wrap: wrap; background: #F2F4F3; color: #10211C; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 240px; background: #0F3B32; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #fff"><span aria-hidden="true" style="display: flex; gap: 2px"><span style="width: 5px; height: 20px; background: #B8C9C2; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #6E9BF0; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #E09B2D; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #FFFFFF; border-radius: 2px"></span></span><span style="font-weight: 800; font-size: 17px">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #2C6455; border-radius: 9px; background: #174A3F; color: #fff"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span class="ct">6</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span class="ct" style="background: #F4C7C2; color: #7A1A12">2</span></a>
+      <a class="nv" href="#" aria-current="page" style="background: #F2F4F3; color: #0F3B32; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span class="ct">2</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a>
+    </nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 10px; background: #174A3F; color: #fff; font: inherit; text-align: left"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #B9D0C8">Manager</span></span></button>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <section aria-labelledby="h" class="card" style="padding: 26px 28px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div>
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">Stats</h1>
+          <p style="margin: 6px 0 0; font-size: 15px; color: #4A5C56">14 issues merged · 10 without a person</p>
+        </div>
+        <div role="group" aria-label="Period" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #EAEFED; font-size: 13px; font-weight: 700">
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">Today</button>
+          <button aria-pressed="true" style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: #0F3B32; color: #fff">7 days</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">30 days</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">All time</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <nav aria-label="Stats views" style="display: flex; gap: 4px; font-size: 14px; font-weight: 700">
+          <a href="#" aria-current="page" style="padding: 8px 14px; border-radius: 10px; background: #10211C; color: #fff; text-decoration: none">Delivery</a>
+          <a href="#" style="padding: 8px 14px; border-radius: 10px; color: #2E4640; text-decoration: none">Skills</a>
+          <a href="#" style="padding: 8px 14px; border-radius: 10px; color: #2E4640; text-decoration: none">Jobs</a>
+        </nav>
+        <span style="flex: 1"></span>
+        <div role="group" aria-label="Kind" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #EAEFED; font-size: 13px; font-weight: 700">
+          <button aria-pressed="true" style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: #fff; color: #10211C; box-shadow: 0 1px 2px #C9D3CF">All</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">Features 11</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">Bugs 3</button>
+        </div>
+      </div>
+      <div>
+        <p class="sub">How the 14 merges happened</p>
+        <div role="img" aria-label="10 merged without a person, 3 merged after a person, 1 merged by a person" style="display: flex; gap: 4px; border-radius: 14px; overflow: hidden">
+          <span style="flex: 10 1 0; background: #0F3B32; color: #fff; padding: 14px 16px; display: flex; flex-direction: column"><strong style="font-size: 24px">10</strong><span style="font-size: 13px; font-weight: 600">Without a person</span></span>
+          <span style="flex: 3 1 0; min-width: 130px; background: #E09B2D; color: #10211C; padding: 14px 16px; display: flex; flex-direction: column"><strong style="font-size: 24px">3</strong><span style="font-size: 13px; font-weight: 600">After a person</span></span>
+          <span style="flex: 1 1 0; min-width: 110px; background: #B8C9C2; color: #10211C; padding: 14px 16px; display: flex; flex-direction: column"><strong style="font-size: 24px">1</strong><span style="font-size: 13px; font-weight: 600">By a person</span></span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch">
+      <section aria-labelledby="auto" class="card" style="flex: 1 1 460px; min-width: 0">
+        <h2 id="auto" class="h2">Autonomy <span style="font-size: 13px; font-weight: 500; color: #4A5C56">changes vs previous 7 days</span></h2>
+        <div class="figs">
+          <div class="fig"><span class="lab">Merged without a person <button class="info" aria-label="About Merged without a person">i</button></span><span class="val">71%</span><span class="n">n = 14 merged issues</span><span class="up">▲ 6 pts</span></div>
+          <div class="fig"><span class="lab">Spec questions <button class="info" aria-label="About Spec questions">i</button></span><span class="val">14%</span><span class="n">n = 14 merged issues</span><span class="up">▼ 7 pts</span></div>
+          <div class="fig"><span class="lab">Waiting for a person <button class="info" aria-label="About Waiting for a person">i</button></span><span class="val">7 h</span><span class="n">n = 6 answered stops · 4 still waiting</span><span class="dn">▲ 22%</span></div>
+        </div>
+        <div>
+          <p class="sub">Merged without a person, by day</p>
+          <div role="img" aria-label="Wed 100% (2 of 2), Thu 67% (2 of 3), Fri 100% (1 of 1), Sat 75% (3 of 4), Sun 50% (1 of 2), Mon none, Tue 50% (1 of 2)" style="display: flex; align-items: flex-end; gap: 8px; height: 90px; border-bottom: 1px solid #D5DED9">
+            <span style="flex: 1; height: 90px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span><span style="flex: 1; height: 60px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span><span style="flex: 1; height: 90px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span><span style="flex: 1; height: 68px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span><span style="flex: 1; height: 45px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span><span style="flex: 1; height: 3px; background: #D5DED9"></span><span style="flex: 1; height: 45px; background: #0F3B32; opacity: 0.4; border-radius: 4px 4px 0 0"></span>
+          </div>
+          <p style="margin: 6px 0 0; display: flex; gap: 8px; font-size: 12px; color: #4A5C56"><span style="flex: 1">Wed</span><span style="flex: 1">Thu</span><span style="flex: 1">Fri</span><span style="flex: 1">Sat</span><span style="flex: 1">Sun</span><span style="flex: 1">Mon</span><span style="flex: 1">today</span></p>
+          <p style="margin: 4px 0 0; font-size: 12px; color: #4A5C56">Pale bars: fewer than 5 merges that day, a small sample.</p>
+        </div>
+        <div>
+          <p class="sub">Why a person stepped in</p>
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+            <div style="display: grid; grid-template-columns: 170px 1fr 28px; gap: 10px; align-items: center"><span>Spec question</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 50%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">2</strong></div>
+            <div style="display: grid; grid-template-columns: 170px 1fr 28px; gap: 10px; align-items: center"><span>Gates failed</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 25%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">1</strong></div>
+            <div style="display: grid; grid-template-columns: 170px 1fr 28px; gap: 10px; align-items: center"><span>6–15 pts below threshold</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 25%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">1</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="qual" class="card" style="flex: 1 1 460px; min-width: 0">
+        <h2 id="qual" class="h2">Quality</h2>
+        <div class="figs">
+          <div class="fig"><span class="lab">Right the first time <button class="info" aria-label="About Right the first time">i</button></span><span class="val">64%</span><span class="n">n = 14 merged issues with a report</span><span class="dn">▼ 4 pts</span></div>
+          <div class="fig"><span class="lab">Review rounds <button class="info" aria-label="About Review rounds">i</button></span><span class="val">1.4</span><span class="n">n = 12 merged issues</span><span class="up">▼ 0.3</span></div>
+          <div class="fig"><span class="lab">Score gain <button class="info" aria-label="About Score gain">i</button></span><span class="val" style="color: #4A5C56; font-size: 18px; padding: 8px 0">Not enough data</span><span class="n">n = 4 reviewed twice or more</span></div>
+        </div>
+        <div>
+          <p class="sub">First serenity score</p>
+          <div role="img" aria-label="First serenity score of each merged issue, in bins of 5 from 40 to 100; 3 below their threshold" style="display: flex; align-items: flex-end; gap: 4px; height: 120px; border-bottom: 1px solid #D5DED9">
+            <span style="flex: 1; height: 0"></span><span style="flex: 1; height: 24px; background: #E09B2D; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 0"></span><span style="flex: 1; height: 24px; background: #E09B2D; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 24px; background: #E09B2D; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 0"></span><span style="flex: 1; height: 48px; background: #0F3B32; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 72px; background: #0F3B32; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 120px; background: #0F3B32; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 48px; background: #0F3B32; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 24px; background: #0F3B32; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 24px; background: #0F3B32; border-radius: 3px 3px 0 0"></span>
+          </div>
+          <p style="margin: 6px 0 0; display: flex; justify-content: space-between; font-size: 12px; color: #4A5C56"><span>40</span><span>55</span><span>70</span><span>85</span><span>100</span></p>
+          <p style="margin: 8px 0 0; display: flex; gap: 16px; font-size: 12px; color: #4A5C56"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #E09B2D"></span>Below its threshold</span><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #0F3B32"></span>At or above</span></p>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="flow" class="card">
+      <h2 id="flow" class="h2">Flow and cost</h2>
+      <div class="figs">
+        <div class="fig"><span class="lab">Lead time <button class="info" aria-label="About Lead time">i</button></span><span class="val">2.4 d</span><span class="n">n = 14 merged issues</span><span class="up">▼ 18%</span></div>
+        <div class="fig"><span class="lab">Cycle time <button class="info" aria-label="About Cycle time">i</button></span><span class="val">9 h</span><span class="n">n = 13 with agent work</span><span class="up">▼ 6%</span></div>
+        <div class="fig"><span class="lab">Tokens per merged issue <button class="info" aria-label="About Tokens per merged issue">i</button></span><span class="val">228k</span><span class="n">n = 13 with agent work</span><span class="dn">▲ 11%</span></div>
+        <div class="fig"><span class="lab">Merged per day</span><div role="img" aria-label="Wed 2, Thu 3, Fri 1, Sat 4, Sun 2, Mon 0, Tue 2" style="display: flex; align-items: flex-end; gap: 4px; height: 44px; margin-top: 6px"><span style="flex: 1; height: 22px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span><span style="flex: 1; height: 33px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span><span style="flex: 1; height: 11px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span><span style="flex: 1; height: 44px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span><span style="flex: 1; height: 22px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span><span style="flex: 1; height: 2px; background: #D5DED9"></span><span style="flex: 1; height: 22px; background: #0F3B32; opacity: 0.4; border-radius: 3px"></span></div><span class="n">14 issues · busiest Saturday</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px">
+        <div>
+          <p class="sub">Lead time, one dot per merged issue</p>
+          <div style="position: relative; height: 64px; border-bottom: 1px solid #D5DED9">
+            <span aria-hidden="true" style="position: absolute; left: 34%; top: 0; bottom: 0; width: 2px; background: #10211C"></span><span style="position: absolute; left: 34%; top: -2px; transform: translateX(6px); font-size: 11px; font-weight: 700">median</span>
+            <span aria-hidden="true" style="position: absolute; left: 82%; top: 0; bottom: 0; width: 2px; background: #9FB3AC"></span><span style="position: absolute; left: 82%; top: -2px; transform: translateX(6px); font-size: 11px; font-weight: 700; color: #4A5C56">p90</span>
+            <a href="#" aria-label="#201 Invite links expire, 0.8 d" style="position: absolute; left: 8%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="#196 Duplicate jobs on retry, 1.1 d" style="position: absolute; left: 14%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="#194 Runner heartbeat, 1.2 d" style="position: absolute; left: 14%; bottom: 26px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="#199 Sort features by cost, 1.9 d" style="position: absolute; left: 24%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 2.3 d" style="position: absolute; left: 32%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 2.4 d" style="position: absolute; left: 36%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 2.5 d" style="position: absolute; left: 36%; bottom: 26px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 3.1 d" style="position: absolute; left: 46%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 3.6 d" style="position: absolute; left: 54%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 4.2 d" style="position: absolute; left: 62%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 5.5 d" style="position: absolute; left: 78%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #2F66C8"></a><a href="#" aria-label="Issue, 6.8 d" style="position: absolute; left: 92%; bottom: 8px; width: 14px; height: 14px; border-radius: 50%; background: #E09B2D"></a>
+            <span style="position: absolute; left: 24%; bottom: 26px; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: #EAEFED">+2</span>
+          </div>
+          <p style="margin: 6px 0 0; display: flex; justify-content: space-between; font-size: 12px; color: #4A5C56"><span>0 d</span><span>2 d</span><span>4 d</span><span>6 d</span><span>8 d</span></p>
+        </div>
+        <div>
+          <p class="sub">Where the tokens went</p>
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+            <div style="display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center"><span>Tokens on rework</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 18%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">18%</strong></div>
+            <div style="display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center"><span>No work item</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 5%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">5%</strong></div>
+            <div style="display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center"><span>Tokens on dropped work</span><span aria-hidden="true" style="height: 10px; border-radius: 5px; background: #E5EBE8"><span style="display: block; width: 3%; height: 10px; border-radius: 5px; background: #E09B2D"></span></span><strong style="text-align: right">3%</strong></div>
+            <span class="n">n = 4,812 API calls · <a href="#">split by role</a></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="bugs" class="card">
+      <h2 id="bugs" class="h2">Bugs</h2>
+      <div class="figs">
+        <div class="fig"><span class="lab">Time to fix <button class="info" aria-label="About Time to fix">i</button></span><span class="val" style="color: #4A5C56; font-size: 18px; padding: 8px 0">Not enough data</span><span class="n">n = 3 merged bugs</span></div>
+        <div class="fig"><span class="lab">Bugs in delivered work <button class="info" aria-label="About Bugs in delivered work">i</button></span><span class="val">21%</span><span class="n">n = 14 merged issues</span><span class="up">▼ 5 pts</span></div>
+        <div class="fig"><span class="lab">Reopened bugs <button class="info" aria-label="About Reopened bugs">i</button></span><span class="val" style="color: #4A5C56; font-size: 18px; padding: 8px 0">Not enough data</span><span class="n">n = 3 merged bugs</span></div>
+        <div class="fig"><span class="lab">Bugs reported <button class="info" aria-label="About Bugs reported">i</button></span><span class="val">4</span><span class="n">3 created · 1 reopened</span><span class="up">▼ 33%</span></div>
+      </div>
+      <div>
+        <p class="sub" style="display: flex; gap: 16px; align-items: center">Bugs reported and fixed, by day <span style="display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; color: #4A5C56"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #C4453A"></span>Reported</span><span style="display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; color: #4A5C56"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #0F3B32"></span>Fixed</span></p>
+        <div role="img" aria-label="Wed 1 reported 0 fixed, Thu 0 and 1, Fri 1 and 0, Sat 0 and 1, Sun 1 and 0, Mon 1 and 0, Tue 0 and 1" style="display: flex; align-items: flex-end; gap: 14px; height: 60px; border-bottom: 1px solid #D5DED9">
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 56px; background: #C4453A; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 3px; background: #D5DED9"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 3px; background: #D5DED9"></span><span style="flex: 1; height: 56px; background: #0F3B32; border-radius: 3px 3px 0 0"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 56px; background: #C4453A; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 3px; background: #D5DED9"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 3px; background: #D5DED9"></span><span style="flex: 1; height: 56px; background: #0F3B32; border-radius: 3px 3px 0 0"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 56px; background: #C4453A; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 3px; background: #D5DED9"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 56px; background: #C4453A; border-radius: 3px 3px 0 0"></span><span style="flex: 1; height: 3px; background: #D5DED9"></span></span>
+          <span style="flex: 1; display: flex; gap: 3px; align-items: flex-end"><span style="flex: 1; height: 3px; background: #D5DED9"></span><span style="flex: 1; height: 56px; background: #0F3B32; border-radius: 3px 3px 0 0"></span></span>
+        </div>
+        <p style="margin: 6px 0 0; display: flex; gap: 14px; font-size: 12px; color: #4A5C56"><span style="flex: 1">Wed</span><span style="flex: 1">Thu</span><span style="flex: 1">Fri</span><span style="flex: 1">Sat</span><span style="flex: 1">Sun</span><span style="flex: 1">Mon</span><span style="flex: 1">today</span></p>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team — dark, with motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+a{color:#8FD6BE}
+.sn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px;transition:background-color 120ms ease}.sn:hover{filter:brightness(1.15)}.sn:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+.card{background:#1F2D29;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.card h2{margin:0;font-size:18px;font-weight:800}
+.btn{font:700 13px 'Albert Sans',sans-serif;padding:8px 14px;border-radius:9px;border:none;cursor:pointer;display:inline-flex;gap:7px;align-items:center;transition:transform 120ms ease,filter 120ms ease,background-color 200ms ease,color 200ms ease}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(0.97)}
+.btn:focus-visible,.sw:focus-visible,.ib:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.ghost{background:#2A3934;color:#E4EEEA}.prim{background:#2C7A64;color:#fff}.dang{background:transparent;color:#FF9C91;box-shadow:inset 0 0 0 1px #6B2A24}
+.ib{width:32px;height:32px;border-radius:9px;border:none;background:transparent;color:#B9CCC5;cursor:pointer;display:grid;place-items:center;transition:background-color 120ms ease}.ib:hover{background:#2A3934}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t th{text-align:left;font-size:12px;font-weight:700;color:#A9BDB6;padding:8px 10px;border-bottom:1px solid #3A4B45;white-space:nowrap}
+.t td{padding:12px 10px;border-bottom:1px solid #32433D;vertical-align:middle}
+.t tbody tr:hover td{background:#263531}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;background:#2A3934;color:#B9CCC5}
+.badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.sub{font-size:13px;color:#A9BDB6}
+.k{font-size:12px;font-weight:700;color:#A9BDB6}
+.mono,code{font:13px 'JetBrains Mono',monospace}
+.back{font-size:14px;font-weight:700;text-decoration:none;color:#8FD6BE;display:inline-flex;gap:6px;align-items:center}
+.seg2{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:12px;background:#2A3934}
+.thumb{position:absolute;top:4px;bottom:4px;border-radius:9px;background:#2C7A64;box-shadow:0 1px 3px rgba(8,16,14,.45);transition:left 340ms cubic-bezier(.22,.61,.36,1)}
+.sw{position:relative;z-index:1;font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border:none;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;transition:color 240ms ease,transform 120ms ease}.sw:active{transform:scale(0.97)}
+.swbar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:swsweep 1.1s ease-in-out infinite}
+@keyframes swsweep{from{background-position:-40% 0}to{background-position:140% 0}}
+.acc{display:grid;grid-template-rows:1fr}.accin{min-height:0;overflow:hidden}
+.acc.unfold{animation:acc-open 360ms cubic-bezier(.22,.61,.36,1) both}.acc.unfold .accin>*{animation:acc-in 360ms cubic-bezier(.22,.61,.36,1) both}
+.acc.fold{animation:acc-close 280ms cubic-bezier(.4,0,.6,1) both}.acc.fold .accin>*{animation:acc-out 220ms ease-in both}
+@keyframes acc-open{from{grid-template-rows:0fr}to{grid-template-rows:1fr}}
+@keyframes acc-close{from{grid-template-rows:1fr}to{grid-template-rows:0fr}}
+@keyframes acc-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes acc-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
+.rise{animation:rise 320ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fade{animation:fade 320ms ease both}@keyframes fade{from{opacity:0}to{opacity:1}}
+.grow{transform-origin:left;animation:grow 520ms cubic-bezier(.2,.7,.2,1) both}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.up{transform-origin:bottom;animation:up 520ms cubic-bezier(.2,.7,.2,1) both}@keyframes up{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.meter{height:10px;border-radius:5px;background:#2A3934;overflow:hidden}.meter span{display:block;height:10px;border-radius:5px}
+.pulse{width:8px;height:8px;border-radius:50%;background:#6E9BF0;flex:none;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(110,155,240,.55)}50%{box-shadow:0 0 0 5px rgba(110,155,240,0)}}
+.scrim{position:absolute;inset:0;background:rgba(6,12,10,.62);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding-top:160px}
+.scrim.in{animation:fade 200ms ease both}.scrim.out{animation:fadeout 180ms ease both}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+.dialog{width:480px;background:#1F2D29;border-radius:18px;padding:24px 26px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 0 1px #32433D}
+.scrim.in .dialog{animation:pop 260ms cubic-bezier(.2,.7,.2,1) both}.scrim.out .dialog{animation:popout 180ms ease-in both}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes popout{to{opacity:0;transform:translateY(6px) scale(.98)}}
+.menu{position:absolute;right:10px;top:44px;z-index:5;min-width:210px;background:#263531;border-radius:12px;padding:6px;box-shadow:0 14px 36px rgba(0,0,0,.4),inset 0 0 0 1px #3A4B45;display:flex;flex-direction:column;transform-origin:top right;animation:menu 180ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes menu{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+.mi{font:600 14px 'Albert Sans',sans-serif;text-align:left;padding:9px 12px;border:none;border-radius:8px;background:transparent;color:#E4EEEA;cursor:pointer}.mi:hover{background:#32433D}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
+input.in,select.in{font:500 14px 'Albert Sans',sans-serif;padding:10px 12px;border-radius:10px;border:1px solid #3A4B45;background:#16221F;color:#E4EEEA;transition:border-color 120ms ease}
+input.in:focus-visible,select.in:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1000px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 252px; margin: 16px 0 16px 16px; border-radius: 20px; background: #1F2D29; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; ">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="flex: none"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0f766e"></rect><path transform="translate(4 4) scale(0.75)" d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#ffffff"></path></svg><span style="font-weight: 800; font-size: 17px; color: #E4EEEA">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #3A4B45; border-radius: 10px; background: #263531; color: #E4EEEA"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">6</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #C4453A; color: #fff">2</span></a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">2</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" aria-current="page" style="background: #2D4D45; color: #FFFFFF; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.5c2.8.2 4.8 2 5.5 5"></path></svg>Team</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z"></path><path d="M9 9h6M9 13h6"></path></svg>Issue trackers</a></nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 12px; background: #263531; color: #E4EEEA; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #A9BDB6">Manager</span></span></button>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 20px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div role="group" aria-label="Mockup controls" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border: 1px dashed #3A4B45; border-radius: 12px; font-size: 13px; color: #A9BDB6"><strong style="color: #E4EEEA">Try the motion</strong><button class="btn ghost" onClick="{{ replay }}">Replay first load</button><span>· open a ⋯ menu · invite someone</span></div>
+    <section aria-labelledby="h" class="card" style="padding: 24px 26px; gap: 14px">
+      <sc-if value="{{ reloading }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" class="swbar"></span></sc-if>
+      
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-height: 66px">
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">Team</h1>
+          <p style="margin: 0; font-size: 15px; color: #A9BDB6">4 accounts · 2 managers</p>
+        </div>
+        <button class="btn prim" onClick="{{ invite }}">Invite</button>
+      </div>
+      
+    </section>
+    <section aria-labelledby="ac" class="card" style="overflow: visible">
+      <h2 id="ac" style="position: absolute; left: -9999px">Accounts</h2>
+      <table class="t"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col" class="num">CLI</th><th scope="col"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+        <tbody><sc-for list="{{ accounts }}" as="a" hint-placeholder-count="4">
+          <tr class="{{ a.cls }}" style="{{ a.d }}">
+            <td><span style="display: flex; gap: 10px; align-items: center; font-weight: 700"><span aria-hidden="true" style="{{ a.av }}">{{ a.ini }}</span>{{ a.name }}<sc-if value="{{ a.you }}" hint-placeholder-val="{{ false }}"><span class="tag">You</span></sc-if></span></td>
+            <td style="color: #B9CCC5">{{ a.email }}</td>
+            <td><span class="badge" style="{{ a.roleCss }}">{{ a.role }}</span></td>
+            <td style="{{ a.statusCss }}">{{ a.status }}</td>
+            <td style="color: #B9CCC5">{{ a.last }}</td>
+            <td class="num">{{ a.cli }}</td>
+            <td style="position: relative; text-align: right"><button class="ib" aria-label="{{ a.menuLabel }}" aria-expanded="{{ a.expanded }}" onClick="{{ a.toggle }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+              <sc-if value="{{ a.open }}" hint-placeholder-val="{{ false }}"><div class="menu" role="menu"><button class="mi" role="menuitem">{{ a.flip }}</button><button class="mi" role="menuitem">Reset password link</button><button class="mi" role="menuitem">CLI connections</button><span aria-hidden="true" style="height: 1px; margin: 4px 6px; background: #3A4B45"></span><button class="mi" role="menuitem" style="color: #FF9C91">Deactivate</button></div></sc-if>
+            </td>
+          </tr>
+        </sc-for></tbody></table>
+    </section>
+    <section aria-labelledby="pi" class="card">
+      <h2 id="pi">Pending invitations</h2>
+      <table class="t"><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Invited by</th><th scope="col">Expires</th><th scope="col"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+        <tbody><sc-for list="{{ invites }}" as="v" hint-placeholder-count="1"><tr class="{{ v.cls }}"><td style="font-weight: 700">{{ v.email }}</td><td>{{ v.role }}</td><td>Sam Rivera</td><td style="color: #B9CCC5">{{ v.exp }}</td><td style="text-align: right; white-space: nowrap"><button class="btn ghost">New link</button> <button class="btn dang">Revoke</button></td></tr></sc-for></tbody></table>
+    </section>
+    <sc-if value="{{ dlg }}" hint-placeholder-val="{{ false }}">
+      <div class="{{ scrim }}"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt">
+        <h2 id="dt" style="margin: 0; font-size: 20px">Invite someone</h2>
+        <label class="f">Email<input class="in" value="casey@example.test"></label>
+        <label class="f">Role<select class="in"><option>Dev</option><option>Manager</option></select></label>
+        <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn ghost" onClick="{{ close }}">Cancel</button><button class="btn prim" onClick="{{ send }}">{{ sendText }}</button></div>
+      </div></div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.init = Object.assign({ intro: true, sel: 1, period: 1, reloading: false }, { menu: 1, dlg: false, sent: false });
+    this.state = Object.assign({}, this.init);
+    this.boot();
+  }
+  boot() { setTimeout(() => this.setState({ intro: false }), 1400); }
+
+  renderVals() {
+    const st = this.state;
+    const thumb = (i, n) => 'left: calc(4px + (100% - 8px) * ' + i + ' / ' + n + '); width: calc((100% - 8px) / ' + n + ')';
+    const sw = on => 'color: ' + (on ? '#FFFFFF' : '#B9CCC5');
+    const delay = i => st.intro ? 'animation-delay: ' + Math.min(i, 8) * 35 + 'ms' : '';
+    const rise = st.intro ? 'rise' : '';
+    const periods = ['Today', '7 days', '30 days', 'All time'].map((label, i) => ({
+      label, pressed: st.sel === i ? 'true' : 'false', css: sw(st.sel === i),
+      click: () => { if (st.sel === i) return; this.setState({ sel: i, reloading: true }); clearTimeout(this.pt); this.pt = setTimeout(() => this.setState({ reloading: false, period: i }), 700); }
+    }));
+    const pending = st.sel !== st.period;
+    const dim = 'display: flex; flex-direction: column; gap: 20px; transition: opacity 240ms ease; opacity: ' + (pending ? '0.55' : '1');
+    const base = { periods, periodThumb: thumb(st.sel, 4), reloading: !!st.reloading, dim, replay: () => { this.setState(Object.assign({}, this.init)); this.boot(); } };
+    const A = (name, email, role, status, last, cli, you) => ({ name, email, role, status, last, cli, you });
+    const accounts = [A('Sam Rivera', 'sam@example.test', 'Manager', 'Active', 'just now', '2', true), A('Alex Kim', 'alex@example.test', 'Dev', 'Active', '2 h ago', '1'), A('Jordan Lee', 'jordan@example.test', 'Manager', 'Active', '5 d ago', '—'), A('Robin Diaz', 'robin@example.test', 'Dev', 'Deactivated', '21 d ago', '—')]
+      .map((a, i) => Object.assign(a, {
+        ini: a.name.split(' ').map(w => w[0]).join(''), you: !!a.you, cls: rise, d: delay(i) + (a.status === 'Active' ? '' : '; opacity: 0.6'),
+        av: 'width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #16221F; background: ' + ['#E09B2D', '#9DBDF5', '#8FD6BE', '#B8C9C2'][i],
+        roleCss: a.role === 'Manager' ? 'background: #2D4D45; color: #CDEBDD' : 'background: #2A3934; color: #B9CCC5',
+        statusCss: a.status === 'Active' ? 'color: #8FD6A8; font-weight: 700' : 'color: #A9BDB6',
+        menuLabel: 'Actions for ' + a.name, open: st.menu === i, expanded: st.menu === i ? 'true' : 'false',
+        flip: a.role === 'Manager' ? 'Make dev' : 'Make manager',
+        toggle: () => this.setState({ menu: st.menu === i ? -1 : i })
+      }));
+    const invites = [{ email: 'morgan@example.test', role: 'Dev', exp: 'in 6 d', cls: '' }].concat(st.sent ? [{ email: 'casey@example.test', role: 'Dev', exp: 'in 7 d', cls: 'fade' }] : []);
+    const close = () => { this.setState({ dlgOut: true }); setTimeout(() => this.setState({ dlg: false, dlgOut: false }), 180); };
+    return Object.assign(base, {
+      accounts, invites, dlg: !!st.dlg, scrim: 'scrim ' + (st.dlgOut ? 'out' : 'in'),
+      invite: () => this.setState({ dlg: true, menu: -1, sending: false }), close,
+      sendText: st.sending ? 'Sending…' : 'Send invitation',
+      send: () => { if (st.sending) return; this.setState({ sending: true }); setTimeout(() => { this.setState({ sent: true }); close(); }, 800); }
+    });
+  }
+}
+</script>
+</body>
+</html>

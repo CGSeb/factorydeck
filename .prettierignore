@@ -3,3 +3,4 @@ coverage/
 dist/
 storybook-static/
 drizzle/**/snapshot.json
+docs/design/

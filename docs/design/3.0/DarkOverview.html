@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview — Stage spectrum (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+a{color:#8FD6BE}a:hover{color:#B8EBDA}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:#C5D8D1;text-decoration:none;font-size:14px}
+.nv:hover{background:#174A3F;color:#fff}
+.ct{margin-left:auto;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1E5A4C;color:#E6F0EC}
+.seg{border:none;cursor:pointer;font-family:inherit;text-align:left;padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:92px}
+.seg:focus-visible{outline:3px solid #2C7A64;outline-offset:2px}
+.sn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px}.sn:hover{filter:brightness(1.15)}.sn:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+.seg2{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:12px;background:#2A3934}
+.thumb{position:absolute;top:4px;bottom:4px;border-radius:9px;background:#2C7A64;box-shadow:0 1px 3px rgba(8,16,14,.45);transition:left 340ms cubic-bezier(.22,.61,.36,1)}
+.sw{position:relative;z-index:1;font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border:none;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;transition:color 240ms ease,transform 120ms ease}
+.sw:active{transform:scale(0.97)}.sw:focus-visible{outline:3px solid #6E9BF0;outline-offset:2px}
+.swbar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#6E9BF0,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:swsweep 1.1s ease-in-out infinite}
+@keyframes swsweep{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (prefers-reduced-motion: reduce){.thumb,.sw{transition-duration:1ms!important}.swbar{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 252px; margin: 16px 0 16px 16px; border-radius: 20px; background: #1F2D29; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; ">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="flex: none"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0f766e"></rect><path transform="translate(4 4) scale(0.75)" d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#ffffff"></path></svg><span style="font-weight: 800; font-size: 17px; color: #E4EEEA">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #3A4B45; border-radius: 10px; background: #263531; color: #E4EEEA"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a class="sn" href="#" aria-current="page" style="background: #2D4D45; color: #FFFFFF; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">6</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #C4453A; color: #fff">2</span></a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">2</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.5c2.8.2 4.8 2 5.5 5"></path></svg>Team</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z"></path><path d="M9 9h6M9 13h6"></path></svg>Issue trackers</a></nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 12px; background: #263531; color: #E4EEEA; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #A9BDB6">Manager</span></span></button>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <section aria-labelledby="h" style="position: relative; overflow: hidden; background: #1F2D29; border-radius: 18px; padding: 26px 28px; display: flex; flex-direction: column; gap: 20px">
+      <sc-if value="{{ reloading }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" class="swbar"></span></sc-if>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div>
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em">11 features and 3 bugs merged for <a href="#" style="color: inherit; text-decoration: underline dotted #8BA79E; text-underline-offset: 6px">3.2M tokens</a></h1>
+          <p style="margin: 6px 0 0; font-size: 15px; color: #A9BDB6">228k tokens per merged issue · 86 sessions · <a href="#">4 open bugs</a></p>
+        </div>
+        <div role="group" aria-label="Period" class="seg2">
+          <span aria-hidden="true" class="thumb" style="{{ periodThumb }}"></span>
+          <sc-for list="{{ periodItems }}" as="p" hint-placeholder-count="3"><button class="sw" aria-pressed="{{ p.pressed }}" onClick="{{ p.click }}" style="{{ p.css }}">{{ p.label }}</button></sc-for>
+        </div>
+      </div>
+      <div role="group" aria-label="Issues by stage" style="display: flex; gap: 4px; border-radius: 14px; overflow: hidden">
+        <sc-for list="{{ segs }}" as="s" hint-placeholder-count="4">
+          <button class="seg" aria-pressed="{{ s.pressed }}" onClick="{{ s.pick }}" style="{{ s.css }}"><span style="font-size: 26px; font-weight: 800">{{ s.n }}</span><span style="font-size: 13px; font-weight: 600">{{ s.label }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 0">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding-bottom: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 800">{{ cur.label }}</h2>
+          <span style="font-size: 13px; color: #A9BDB6">{{ cur.hint }}</span>
+          <span style="margin-left: auto; font-size: 13px; color: #A9BDB6">All · Features · Bugs · Any milestone</span>
+        </div>
+        <sc-for list="{{ cur.items }}" as="it" hint-placeholder-count="3">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 11px 0; border-top: 1px solid #32433D">
+            <a href="#" style="flex: 1 1 280px; color: #E4EEEA; text-decoration: none; font-weight: 600; font-size: 15px">{{ it.title }}</a>
+            <span style="font-size: 13px; color: #A9BDB6">{{ it.meta }}</span>
+          </div>
+        </sc-for>
+        <a href="#" style="padding-top: 10px; border-top: 1px solid #32433D; font-size: 14px; font-weight: 700">{{ cur.more }}</a>
+      </div>
+    </section>
+    <div style="{{ dim }}">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+      <section aria-labelledby="needs" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="needs" style="margin: 0; font-size: 18px; font-weight: 800">Your move · 4</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px">
+          <div style="background: #1F2D29; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #3A2A10; color: #F2C46D">Spec question · 2 d</span><a href="#" style="color: #E4EEEA; text-decoration: none; font-weight: 700; font-size: 16px">#212 Export sessions as CSV</a><span style="font-size: 13px; color: #A9BDB6">atlas</span><a href="#" style="align-self: flex-start; margin-top: 4px; padding: 9px 16px; border-radius: 10px; background: #2C7A64; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px">Answer</a></div>
+          <div style="background: #1F2D29; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #3A2A10; color: #F2C46D">Gates failed · 1 d</span><a href="#" style="color: #E4EEEA; text-decoration: none; font-weight: 700; font-size: 16px">#205 Rotate runner tokens</a><span style="font-size: 13px; color: #A9BDB6">atlas</span><a href="#" style="align-self: flex-start; margin-top: 4px; padding: 9px 16px; border-radius: 10px; background: #2C7A64; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px">Review</a></div>
+          <div style="background: #1F2D29; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #3A2A10; color: #F2C46D">Below threshold (48) · 5 h</span><a href="#" style="color: #E4EEEA; text-decoration: none; font-weight: 700; font-size: 16px">#198 Retry failed webhook deliveries</a><span style="font-size: 13px; color: #A9BDB6">harbor</span><a href="#" style="align-self: flex-start; margin-top: 4px; padding: 9px 16px; border-radius: 10px; background: #2C7A64; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px">Review</a></div>
+          <div style="background: #1F2D29; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #5A2520; color: #FF9C91">Blocked · 3 d</span><a href="#" style="color: #E4EEEA; text-decoration: none; font-weight: 700; font-size: 16px">#190 Print stylesheet for issue pages</a><span style="font-size: 13px; color: #A9BDB6">harbor · remove the label to resume</span></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="health" style="flex: 1 1 280px; background: #1F2D29; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+        <h2 id="health" style="margin: 0; font-size: 18px; font-weight: 800; display: flex; justify-content: space-between">Health <a href="#" style="font-size: 13px; font-weight: 700">Stats</a></h2>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Merged without a person</span><strong>71%</strong></span><span aria-hidden="true" style="height: 8px; border-radius: 4px; background: #32433D; display: block"><span style="display: block; width: 71%; height: 8px; border-radius: 4px; background: #2C7A64"></span></span><span style="font-size: 12px; color: #8FD6A8">+6 pt · n = 14</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Right the first time</span><strong>64%</strong></span><span aria-hidden="true" style="height: 8px; border-radius: 4px; background: #32433D; display: block"><span style="display: block; width: 64%; height: 8px; border-radius: 4px; background: #2C7A64"></span></span><span style="font-size: 12px; color: #FF9C91">−4 pt · n = 14</span></div>
+        <div role="img" aria-label="Merged per day, Wednesday to Tuesday: 2, 3, 1, 4, 2, 0, 2" style="display: flex; align-items: flex-end; gap: 6px; height: 56px; margin-top: 4px">
+          <span style="flex: 1; height: 28px; background: #B8C9C2; border-radius: 4px"></span><span style="flex: 1; height: 42px; background: #B8C9C2; border-radius: 4px"></span><span style="flex: 1; height: 14px; background: #B8C9C2; border-radius: 4px"></span><span style="flex: 1; height: 56px; background: #2C7A64; border-radius: 4px"></span><span style="flex: 1; height: 28px; background: #B8C9C2; border-radius: 4px"></span><span style="flex: 1; height: 3px; background: #32433D; border-radius: 4px"></span><span style="flex: 1; height: 28px; background: #B8C9C2; border-radius: 4px"></span>
+        </div>
+        <span style="font-size: 12px; color: #A9BDB6">Merged per day, Wed to Tue · busiest Saturday</span>
+      </section>
+    </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stage: 1 }; }
+  renderVals() {
+    const b = this.baseVals();
+    const st = this.state || {};
+    const SW = [{"key": "period", "labels": ["Today", "7 days", "30 days"], "sel": 1, "neutral": false}];
+    const thumb = (i, n) => 'left: calc(4px + (100% - 8px) * ' + i + ' / ' + n + '); width: calc((100% - 8px) / ' + n + ')';
+    const out = { reloading: !!st.reloading };
+    let pending = false;
+    SW.forEach(w => {
+      const sel = st[w.key + 'Sel'] === undefined ? w.sel : st[w.key + 'Sel'];
+      const cur = st[w.key] === undefined ? w.sel : st[w.key];
+      if (sel !== cur) pending = true;
+      out[w.key + 'Items'] = w.labels.map((label, i) => ({
+        label, pressed: sel === i ? 'true' : 'false',
+        css: 'color: ' + (sel === i ? (w.neutral ? '#E4EEEA' : '#FFFFFF') : '#B9CCC5'),
+        click: () => {
+          if (sel === i) return;
+          this.setState({ [w.key + 'Sel']: i, reloading: true });
+          clearTimeout(this['t' + w.key]);
+          this['t' + w.key] = setTimeout(() => this.setState({ reloading: false, [w.key]: i }), 700);
+        }
+      }));
+      out[w.key + 'Thumb'] = thumb(sel, w.labels.length) + (w.neutral ? '; background: #1F2D29' : '');
+    });
+    out.dim = 'display: flex; flex-direction: column; gap: inherit; transition: opacity 240ms ease; opacity: ' + (pending ? '0.55' : '1');
+    return Object.assign(b, out);
+  }
+  baseVals() {
+    const stages = [
+      { label: 'Ready', n: 6, bg: '#B8C9C2', fg: '#10211C', hint: 'The factory can take these now', more: 'All 6 ready issues', items: [
+        { title: '#214 Filter the audit log by actor', meta: 'atlas · never started' },
+        { title: '#216 Wrong timezone in the session list · Bug', meta: 'harbor · never started' },
+        { title: '#217 Paginate the jobs API', meta: 'atlas · waiting on #205' } ] },
+      { label: 'Working', n: 3, bg: '#2F66C8', fg: '#FFFFFF', hint: '2 jobs running now', more: 'All 3 issues in work', items: [
+        { title: '#209 Keyboard shortcuts on lists', meta: 'Building · 4 sessions · 12 min ago' },
+        { title: '#211 Session cost rounds down · Bug', meta: 'Fixing · 2 sessions · 3 min ago' },
+        { title: '#213 Group runners by host', meta: '1 session · Today, 09:12' } ] },
+      { label: 'In review', n: 2, bg: '#E09B2D', fg: '#10211C', hint: 'Waiting for the reviewer or a new round', more: 'Both issues in review', items: [
+        { title: '#204 Weekly digest email', meta: 'serenity 82 · round 2' },
+        { title: '#207 Archive old projects', meta: '3 sessions · yesterday' } ] },
+      { label: 'Merged', n: 14, bg: '#2C7A64', fg: '#FFFFFF', hint: 'Merged in the last 7 days', more: 'All 14 merged issues', items: [
+        { title: '#201 Invite links expire', meta: 'serenity 91 · Tue' },
+        { title: '#199 Sort features by cost', meta: 'serenity 88 · Tue' },
+        { title: '#196 Duplicate jobs on retry · Bug', meta: 'serenity 76 · Sun' } ] }
+    ];
+    const cur = stages[this.state.stage];
+    const segs = stages.map((s, i) => ({
+      n: s.n, label: s.label,
+      pressed: i === this.state.stage ? 'true' : 'false',
+      css: 'flex: ' + s.n + ' 1 0; background: ' + s.bg + '; color: ' + s.fg + ';' + (i === this.state.stage ? ' box-shadow: inset 0 -5px 0 #E4EEEA;' : ' opacity: 0.92;'),
+      pick: () => this.setState({ stage: i })
+    }));
+    return { segs, cur };
+  }
+}
+</script>
+</body>
+</html>
