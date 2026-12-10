@@ -190,7 +190,7 @@ function Column({
           borderRadius: '4px 4px 0 0',
           background: draw === 'empty' ? 'var(--fd-line)' : color,
           opacity,
-          transition: 'opacity 120ms ease',
+          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
         }}
       />
     </div>

@@ -6,7 +6,7 @@
 }
 
 .fd-control:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -34,8 +34,8 @@
   border: 1px solid var(--fd-field-border);
   border-radius: var(--fd-radius-pill);
   transition:
-    border-color 120ms ease,
-    background-color 120ms ease;
+    border-color var(--fd-motion-press) var(--fd-ease),
+    background-color var(--fd-motion-press) var(--fd-ease);
 }
 
 .fd-pill:hover:not([aria-pressed='true']) {
@@ -97,8 +97,8 @@
   border: 1px solid var(--fd-field-border);
   border-radius: var(--fd-radius-card);
   transition:
-    border-color 120ms ease,
-    background-color 120ms ease;
+    border-color var(--fd-motion-press) var(--fd-ease),
+    background-color var(--fd-motion-press) var(--fd-ease);
 }
 
 .fd-select-trigger:hover,
@@ -116,7 +116,7 @@
 .fd-select-chevron {
   flex: none;
   color: var(--fd-muted);
-  transition: transform 120ms ease;
+  transition: transform var(--fd-motion-press) var(--fd-ease);
 }
 
 .fd-select-trigger[aria-expanded='true'] .fd-select-chevron {
@@ -208,7 +208,7 @@
 
 .fd-select-check {
   flex: none;
-  color: var(--fd-accent);
+  color: var(--fd-accent-ink);
   visibility: hidden;
 }
 
@@ -280,7 +280,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fd-refresh-button[aria-busy='true'] svg {
-    animation-duration: 3s;
+    animation: none;
   }
 }
 
@@ -348,8 +348,8 @@
   padding: var(--fd-space-4) var(--fd-space-5);
   background: var(--fd-page);
   transition:
-    box-shadow 120ms ease,
-    background-color 120ms ease;
+    box-shadow var(--fd-motion-press) var(--fd-ease),
+    background-color var(--fd-motion-press) var(--fd-ease);
 }
 
 .fd-group-strip-cell:has(.fd-group-strip-button:hover) {
@@ -435,6 +435,6 @@
 }
 
 .fd-failed-jobs-link:focus-visible::after {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }

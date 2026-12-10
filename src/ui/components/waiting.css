@@ -9,7 +9,7 @@ button.fd-waiting-badge {
 }
 
 button.fd-waiting-badge:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -40,7 +40,7 @@ button.fd-waiting-badge:focus-visible {
 }
 
 .fd-waiting-pop:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -95,7 +95,7 @@ button.fd-waiting-badge:focus-visible {
 }
 
 .fd-waiting-line-link:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 

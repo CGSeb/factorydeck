@@ -1,0 +1,79 @@
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fd-motion-press: 0ms;
+    --fd-motion-state: 0ms;
+    --fd-motion-open: 0ms;
+    --fd-motion-close: 0ms;
+    --fd-motion-appear: 0ms;
+    --fd-motion-stagger: 0ms;
+  }
+}
+
+.fd-rise {
+  animation: fd-rise var(--fd-motion-appear) var(--fd-ease-appear) both;
+}
+
+.fd-fade {
+  animation: fd-fade var(--fd-motion-appear) var(--fd-ease) both;
+}
+
+.fd-grow {
+  transform-origin: left center;
+  animation: fd-grow var(--fd-motion-appear) var(--fd-ease-appear) both;
+}
+
+.fd-pulse {
+  animation: fd-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-rise,
+  .fd-fade,
+  .fd-grow,
+  .fd-pulse {
+    animation: none;
+  }
+}
+
+@keyframes fd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fd-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fd-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}

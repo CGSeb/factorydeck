@@ -7,12 +7,61 @@ The rules every page and component follows. New UI work reuses what is here befo
 Every colour, font, size, radius and spacing comes from the CSS custom properties of [`src/ui/design/tokens.css`](../../src/ui/design/tokens.css) (`--fd-*`), on `:root`. No component CSS names a colour of its own.
 
 - **Text**: `--fd-ink`, `--fd-ink-2`, `--fd-muted`. **Surfaces**: `--fd-page`, `--fd-surface`, `--fd-surface-2`, `--fd-overlay`. **Lines**: `--fd-border`, `--fd-border-2`, `--fd-line`, `--fd-field-border`.
-- **Accent**: `--fd-accent` (teal), `--fd-accent-soft`, `--fd-accent-ink`, `--fd-link`, `--fd-link-hover`.
+- **Accent**: `--fd-accent` (deep green; the background of an accent button, whose text is `--fd-on-accent`, white), `--fd-accent-soft`, `--fd-accent-ink` (every use of the accent as text: the brand name, empty-state eyebrows, the check of a chosen option, large token figures), `--fd-link`, `--fd-link-hover`. **Focus**: `--fd-focus`, the 2 px focus ring, which reaches 3:1 on the page and both surfaces in both themes.
 - **Tones**, a background and a text each: success, warning, info, danger, neutral (`--fd-success-bg` / `--fd-success`…).
-- **Stage dots**: `--fd-stage-ready`, `--fd-stage-working`, `--fd-stage-review`, `--fd-stage-merged`. **Token kinds**: `--fd-kind-cache-read`, `--fd-kind-cache-write`, `--fd-kind-input`, `--fd-kind-output`.
+- **Stage dots**: `--fd-stage-backlog` (a muted neutral at 3:1 on the surface), `--fd-stage-ready`, `--fd-stage-working`, `--fd-stage-review`, `--fd-stage-merged`. **Token kinds**: `--fd-kind-cache-read`, `--fd-kind-cache-write`, `--fd-kind-input`, `--fd-kind-output`.
 - **Palettes** for projects, roles and categories are in `src/ui/design/palette.ts` (`projectColors`, `roleColors`); they are mid-tone colours that read on both themes, and `labelTextColor` (`src/ui/colors.ts`) picks the text on them. A component never picks a colour from a name: the caller gives it.
-- **Dark theme**: `src/ui/design/theme-dark.css` redefines every colour token under `:root[data-theme='dark']`. Every text and background pair reaches 4.5:1 in both themes (`tokens.test.ts` checks them).
-- Figures use tabular numbers.
+- **Dark theme**: `src/ui/design/theme-dark.css` redefines every colour token under `:root[data-theme='dark']`. Every text and background pair reaches 4.5:1 in both themes (`tokens.test.ts` and `theme.test.ts` check them).
+- **Palettes of 3.0**: the colours follow the 3.0 mockups of `docs/design/3.0/`, a teal-to-green family: a light theme on a `#F2F4F3` page with white surfaces and a deep green accent, and a dark theme on a `#16221F` page with green-grey surfaces, a `#2C7A64` accent and mint text accents.
+- **Font**: text and titles are Albert Sans (`--fd-font-body` and `--fd-font-display`, weights 400 to 800), bundled with the app from `@fontsource-variable/albert-sans`: no request goes to a font server. Code and identifiers use `--fd-font-mono`.
+- Figures use tabular numbers (`font-variant-numeric: tabular-nums`). Albert Sans has no `tnum` feature, so its figures stay proportional where that rule applies.
+- **Motion**: the duration and curve tokens of [Motion](#motion).
+
+## Motion
+
+Motion shows work moving through the factory and answers the last action. It never decorates. Content that stays on screen never moves while data loads (see [Layout](#layout)).
+
+### Tokens
+
+| Token                                    | Value                         | Used for                                                        |
+| ---------------------------------------- | ----------------------------- | --------------------------------------------------------------- |
+| `--fd-motion-press`                      | 120 ms                        | Press, hover, focus                                             |
+| `--fd-motion-state`                      | 200 ms                        | A filter or a state change, the skeleton fading out             |
+| `--fd-motion-open` / `--fd-motion-close` | 360 ms / 280 ms               | A panel opening / closing                                       |
+| `--fd-motion-appear`                     | 320 ms                        | Content appearing, bars resizing                                |
+| `--fd-motion-stagger`                    | 35 ms                         | Between rows rising in, the first 8 only: 280 ms at most in all |
+| `--fd-ease`                              | `ease`                        | Press, hover, focus, state changes                              |
+| `--fd-ease-panel`                        | `cubic-bezier(.22,.61,.36,1)` | Panels opening and closing                                      |
+| `--fd-ease-appear`                       | `cubic-bezier(.2,.7,.2,1)`    | Content appearing, bars resizing                                |
+
+Under `prefers-reduced-motion: reduce` every duration token is `0ms` (`src/ui/design/motion.css`), so nothing in the interface moves: transitions are instant, the skeleton shows its base colour without a shimmer, the refresh spinner stands still and the pulse stops.
+
+The shared utilities of `src/ui/design/motion.css` are global classes: `fd-rise` (fades in and moves up 6 px), `fd-fade` (fades in), `fd-grow` (a bar growing from 0 to its width) and `fd-pulse` (opacity 1 → 0.45 → 1 every 2 s, the only loop besides the skeleton shimmer). `staggerStyle(i)` (`src/ui/design/motion.ts`) delays row `i` (from 0) by `min(i, 8) × 35 ms`, so rows from the 9th appear with the last delayed one.
+
+`Skeleton` (`src/ui/components/`) draws the shapes of a page while it first loads: lines, table rows, cards and bars, in `--fd-surface-2` with a shimmer towards `--fd-border` (1.4 s, `ease`). A page renders one `Skeleton`, so assistive technology hears `Loading` once. `SkeletonSwap` takes `ready` and the content: when `ready` turns true the content renders in place at once and the skeleton stays over it for 200 ms, fading out, then is removed; under reduced motion it is removed at once.
+
+### Moments
+
+The motion each moment of a page follows, when that page uses it.
+
+| Moment                           | What the user sees                                                                                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First load                       | A skeleton with the exact shapes of the page: summary line, stage bar, table rows with their group gaps. When the data arrives the skeleton fades out and rows rise 6 px into place, 35 ms apart. Only on the first paint of a page. |
+| Reload (period, filter, project) | No skeleton: the last data stays on screen. The control answers at once, before any data; when the answer lands, the new figures appear and bars ease to their new size. A second click restarts the wait, never stacks it.          |
+| Fold and unfold                  | The panel's height eases open in 360 ms while its rows fade in; it closes in 280 ms, the rows fading first and the height following. The chevron turns at the same pace. Nothing above the group moves.                              |
+| Stage filter                     | The chosen segment keeps its full colour; the others fade. The list below swaps groups without sliding.                                                                                                                              |
+| Live update                      | An issue that changes stage arrives in its new group with a wash that fades; counts and the stage bar move with it. A refresh that brings nothing new animates nothing.                                                              |
+| Something running                | A slow 2 s pulse on the dot of a running job or build: the only loop besides the skeleton.                                                                                                                                           |
+| Answers to an action             | Build, Merge, Send: the button presses in, then shows its waiting text; the message that follows fades in under it.                                                                                                                  |
+
+### Never
+
+- A skeleton over data already on screen, or a skeleton whose shapes differ from the page.
+- Bounce or spring overshoot, parallax, page transitions.
+- Counting numbers up from zero.
+- Animating every row on each refresh.
+- Moving content above the thing that changed.
+- Any motion when the system asks for reduced motion.
 
 ## Components
 

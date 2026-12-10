@@ -117,7 +117,7 @@
 }
 
 .fd-job-output:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -183,7 +183,7 @@
   padding: 0 var(--fd-space-4);
   font-size: var(--fd-text-sm);
   font-weight: 600;
-  color: var(--fd-surface);
+  color: var(--fd-on-accent);
   background: var(--fd-accent);
   border: 0;
   border-radius: var(--fd-radius-pill);

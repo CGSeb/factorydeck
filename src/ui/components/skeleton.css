@@ -1,0 +1,84 @@
+.fd-skeleton {
+  display: grid;
+  gap: var(--fd-space-3);
+}
+
+.fd-skeleton-shape {
+  background: linear-gradient(
+    90deg,
+    var(--fd-surface-2) 25%,
+    var(--fd-border) 37%,
+    var(--fd-surface-2) 63%
+  );
+  background-size: 400% 100%;
+  animation: fd-skeleton-shimmer 1.4s ease infinite;
+}
+
+.fd-skeleton-line {
+  height: 14px;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-skeleton-row {
+  display: flex;
+  gap: var(--fd-space-4);
+  align-items: center;
+  padding: var(--fd-space-3) 0;
+  border-bottom: 1px solid var(--fd-line);
+}
+
+.fd-skeleton-row .fd-skeleton-line {
+  flex: none;
+}
+
+.fd-skeleton-card {
+  border-radius: var(--fd-radius-card);
+}
+
+.fd-skeleton-bar {
+  height: 10px;
+  border-radius: var(--fd-radius-pill);
+}
+
+.fd-skeleton-swap {
+  position: relative;
+}
+
+.fd-skeleton-leaving {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fd-skeleton-out var(--fd-motion-state) var(--fd-ease) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-skeleton-shape {
+    background: var(--fd-surface-2);
+    animation: none;
+  }
+
+  .fd-skeleton-leaving {
+    animation: none;
+  }
+}
+
+@keyframes fd-skeleton-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+
+  to {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes fd-skeleton-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

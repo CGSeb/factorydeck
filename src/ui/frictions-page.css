@@ -50,7 +50,7 @@
 }
 
 .fd-friction-table-wide a:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -176,7 +176,7 @@
 }
 
 .fd-occurrence-toggle:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -257,7 +257,7 @@
 }
 
 .fd-occurrence-meta a:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -308,7 +308,7 @@
 
 .fd-occurrence-more:focus-visible,
 .fd-occurrence-output:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 

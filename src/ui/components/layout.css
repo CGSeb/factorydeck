@@ -23,12 +23,12 @@
 }
 
 .fd-brand-accent {
-  color: var(--fd-accent);
+  color: var(--fd-accent-ink);
 }
 
 .fd-back:focus-visible,
 .fd-panel-link:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -220,7 +220,7 @@
 }
 
 .fd-table-scroll:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -286,7 +286,7 @@
 }
 
 .fd-table-group-toggle:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -474,7 +474,7 @@
   margin: 0 0 var(--fd-space-2);
   font-size: var(--fd-text-sm);
   font-weight: 600;
-  color: var(--fd-accent);
+  color: var(--fd-accent-ink);
 }
 
 .fd-empty-title {

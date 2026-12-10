@@ -8,10 +8,17 @@ import {
   categoryColor,
   projectColor,
 } from './palette.ts';
+import darkCss from './theme-dark.css?raw';
 import css from './tokens.css?raw';
-import { type DesignToken, colorTokens, parseTokens } from './tokens.ts';
+import {
+  type DesignToken,
+  colorTokens,
+  parseTokens,
+  tokenValues,
+} from './tokens.ts';
 
 const tokens = parseTokens(css);
+const darkTokens = tokenValues(darkCss);
 const SAMPLE = 'Factory cost per issue: 1,284,560 tokens, $42.18';
 const FIRST_TEN = Array.from({ length: 10 }, (_, index) => index);
 
@@ -62,18 +69,24 @@ function Swatch({
 }
 
 function ColoursSheet() {
+  const colours = colorTokens(tokens);
   return (
     <main style={page}>
-      <Section title="Colour tokens">
+      <Section title="Light colour tokens">
         <ul style={grid}>
-          {colorTokens(tokens).map(({ name, value }) => (
-            <Swatch
-              key={name}
-              name={name}
-              color={`var(${name})`}
-              value={value}
-            />
+          {colours.map(({ name, value }) => (
+            <Swatch key={name} name={name} color={value} value={value} />
           ))}
+        </ul>
+      </Section>
+      <Section title="Dark colour tokens">
+        <ul style={grid}>
+          {colours.map(({ name }) => {
+            const value = darkTokens.get(name) ?? '';
+            return (
+              <Swatch key={name} name={name} color={value} value={value} />
+            );
+          })}
         </ul>
       </Section>
     </main>
@@ -208,6 +221,24 @@ function SpacingAndRadiiSheet() {
   );
 }
 
+function MotionSheet() {
+  return (
+    <main style={page}>
+      <Section title="Motion tokens">
+        <ul style={rows}>
+          {[...byPrefix('--fd-motion-'), ...byPrefix('--fd-ease')].map(
+            (token) => (
+              <TokenRow key={token.name} token={token}>
+                {null}
+              </TokenRow>
+            ),
+          )}
+        </ul>
+      </Section>
+    </main>
+  );
+}
+
 function PalettesSheet() {
   return (
     <main style={page}>
@@ -272,6 +303,11 @@ export const Type: Story = { name: 'Type', render: () => <TypeSheet /> };
 export const SpacingAndRadii: Story = {
   name: 'Spacing and radii',
   render: () => <SpacingAndRadiiSheet />,
+};
+
+export const Motion: Story = {
+  name: 'Motion',
+  render: () => <MotionSheet />,
 };
 
 export const Palettes: Story = {

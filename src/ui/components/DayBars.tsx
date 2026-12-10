@@ -207,7 +207,7 @@ function Column({
           borderRadius: '4px 4px 0 0',
           background: color,
           opacity: dimmed ? 0.45 : 1,
-          transition: 'opacity 120ms ease',
+          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
         }}
       />
     </div>

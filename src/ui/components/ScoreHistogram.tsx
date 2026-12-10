@@ -105,7 +105,7 @@ function BinColumn({
           borderRadius: '4px 4px 0 0',
           background: bin.total === 0 ? 'var(--fd-line)' : 'var(--fd-success)',
           opacity: dimmed ? 0.45 : 1,
-          transition: 'opacity 120ms ease',
+          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
         }}
       >
         {bin.below > 0 ? (
