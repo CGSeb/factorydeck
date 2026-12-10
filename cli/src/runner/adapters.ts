@@ -10,6 +10,13 @@ export interface AgentExit {
   ms: number;
 }
 
+export interface ProcessEnded {
+  code: number | null;
+  startedAt: number;
+  exitedAt: number;
+  env: Record<string, string | undefined>;
+}
+
 export interface AgentStream {
   readonly busy: boolean;
   readonly result: string | null;
@@ -18,6 +25,7 @@ export interface AgentStream {
   readonly limitResetsAt?: number | null;
   readonly claimsBlockedUntil?: number | null;
   eventsOf: (line: string) => AgentEvent[];
+  settle?: (ended: ProcessEnded) => Promise<void>;
   endEvents: (exit: AgentExit) => AgentEvent[];
 }
 
@@ -72,6 +80,7 @@ export const ADAPTERS: readonly Adapter[] = [
         ? []
         : ['-c', `model_reasoning_effort=${codexEffort(effort)}`]),
     ],
+    resumeArgs: (sessionId) => ['resume', sessionId],
     lastArgs: ['-'],
     stream: (places) => new CodexStream(places),
   },

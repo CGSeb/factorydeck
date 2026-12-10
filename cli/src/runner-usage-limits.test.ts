@@ -147,12 +147,11 @@ describe('the usage limit a Claude Code process stopped on', () => {
     expect(claude().limitResetsAt).toBeNull();
   });
 
-  it('is never given by Codex', () => {
+  it('is not given to Codex by a Claude Code rate limit event', () => {
     const stream: AgentStream = new CodexStream(codexPlaces);
     stream.eventsOf(JSON.stringify(limit('rejected', 'five_hour', RESET)));
-    expect(stream.limitResetsAt).toBeUndefined();
-    expect(stream.claimsBlockedUntil).toBeUndefined();
-    expect(adapterFor('codex')?.resumeArgs).toBeUndefined();
+    expect(stream.limitResetsAt).toBeNull();
+    expect(stream.claimsBlockedUntil).toBeNull();
   });
 });
 

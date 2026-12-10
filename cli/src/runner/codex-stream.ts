@@ -1,5 +1,12 @@
 import type { AgentEvent } from './agent-event.ts';
-import type { AgentExit, AgentStream } from './adapters.ts';
+import type { AgentExit, AgentStream, ProcessEnded } from './adapters.ts';
+import {
+  type CodexLimit,
+  type CodexLimitKind,
+  codexHomeOf,
+  codexLimit,
+  usageLimitKind,
+} from './codex-limits.ts';
 import { type PathPlaces, shownPath } from './paths.ts';
 import { cut, duration, firstLine, masked } from './texts.ts';
 
@@ -82,6 +89,8 @@ export class CodexStream implements AgentStream {
   #turns = 0;
   #failedItself = false;
   #sessionId: string | null = null;
+  #limitKind: CodexLimitKind | undefined;
+  #limit: CodexLimit | undefined;
 
   constructor(places: PathPlaces) {
     this.#places = places;
@@ -103,6 +112,29 @@ export class CodexStream implements AgentStream {
     return this.#sessionId;
   }
 
+  get limitResetsAt(): number | null {
+    return this.#limit?.resetsAt ?? null;
+  }
+
+  get claimsBlockedUntil(): number | null {
+    if (this.#limitKind !== 'account') return null;
+    return this.#limit?.resetsAt ?? null;
+  }
+
+  async settle(ended: ProcessEnded): Promise<void> {
+    const kind = this.#limitKind;
+    const threadId = this.#sessionId;
+    if (ended.code === 0 || kind === undefined) return;
+    if (threadId === null || threadId === '') return;
+    this.#limit = await codexLimit({
+      codexHome: codexHomeOf(ended.env, this.#places.repo, this.#places.home),
+      threadId,
+      kind,
+      startedAt: ended.startedAt,
+      exitedAt: ended.exitedAt,
+    });
+  }
+
   endEvents(exit: AgentExit): AgentEvent[] {
     const verb = exit.succeeded ? 'Finished' : 'Stopped';
     return [
@@ -110,6 +142,7 @@ export class CodexStream implements AgentStream {
         kind: 'summary',
         message: `${verb} after ${turnsText(this.#turns)} in ${duration(exit.ms)}`,
       },
+      ...(this.#limit === undefined ? [] : [this.#limit.notice]),
     ];
   }
 
@@ -130,9 +163,7 @@ export class CodexStream implements AgentStream {
         this.#openItems.clear();
         return [];
       case 'turn.failed':
-        this.#failedItself = true;
-        this.#openItems.clear();
-        return [labelled('Stopped', errorMessage(record['error']))];
+        return this.#turnFailed(errorMessage(record['error']));
       case 'error':
         this.#failedItself = true;
         return [labelled('Error', field(record, 'message'))];
@@ -145,6 +176,13 @@ export class CodexStream implements AgentStream {
       default:
         return [];
     }
+  }
+
+  #turnFailed(message: string): AgentEvent[] {
+    this.#failedItself = true;
+    this.#openItems.clear();
+    this.#limitKind = usageLimitKind(message) ?? this.#limitKind;
+    return [labelled('Stopped', message)];
   }
 
   #started(item: unknown): AgentEvent[] {
