@@ -15,6 +15,7 @@ import {
   runnerSelections,
 } from './projects-store.ts';
 import { runnerAlive } from './runner-owner.ts';
+import { runningJobsByRunner } from './running-jobs.ts';
 import {
   ONLINE_SECONDS,
   type RunnerItem,
@@ -58,7 +59,6 @@ function runnerRows(db: Database, at: Date) {
       labels: runner.labels,
       trackers: runner.trackers,
       slots: runner.slots,
-      busy: openRuns,
       version: runner.version,
       ownProjects: runner.ownProjects,
     })
@@ -76,7 +76,10 @@ function runnerRows(db: Database, at: Date) {
 }
 
 async function list(db: Database, at: Date): Promise<RunnerItem[]> {
-  const rows = await runnerRows(db, at);
+  const [rows, running] = await Promise.all([
+    runnerRows(db, at),
+    runningJobsByRunner(db),
+  ]);
   const selections = await runnerSelections(db, rows);
   const names = await projectNamesById(db);
   return rows
@@ -92,8 +95,11 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
       }) => {
         const selection = selections.get(row.id);
         const own = selection?.own ?? null;
+        const runningJobs = running.get(row.id) ?? [];
         return {
           ...row,
+          busy: runningJobs.length,
+          runningJobs,
           trackers: trackers.toSorted(),
           ownProjects: own === null ? null : namedList(own, names),
           allowedProjects: namedList(selection?.allowed ?? 'all', names),

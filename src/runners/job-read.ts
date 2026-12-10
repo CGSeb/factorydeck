@@ -65,21 +65,27 @@ const jobColumns = {
   cancelRequestedAt: job.cancelRequestedAt,
 };
 
+export const jobIssueJoin = and(
+  eq(gitHostIssue.remote, project.remote),
+  eq(gitHostIssue.ref, job.issueRef),
+);
+
 function jobRows(db: Reader, where: SQL | undefined) {
   return db
     .select(jobColumns)
     .from(job)
     .innerJoin(project, eq(project.id, job.projectId))
     .leftJoin(account, eq(account.id, job.createdBy))
-    .leftJoin(
-      gitHostIssue,
-      and(
-        eq(gitHostIssue.remote, project.remote),
-        eq(gitHostIssue.ref, job.issueRef),
-      ),
-    )
+    .leftJoin(gitHostIssue, jobIssueJoin)
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
     .where(where);
+}
+
+export function jobIssueOf(
+  reference: string,
+  title: string | null,
+): Job['issue'] {
+  return { number: numberOf(reference), reference, title };
 }
 
 export function projectFilter(slug: string | undefined): SQL | undefined {
@@ -145,11 +151,7 @@ function jobOf(row: JobRow, context: JobContext): Job {
     id: row.id,
     project: row.project,
     projectName: context.projectName,
-    issue: {
-      number: numberOf(row.issueRef),
-      reference: row.issueRef,
-      title: row.title,
-    },
+    issue: jobIssueOf(row.issueRef, row.title),
     issueKind:
       row.collected === null || row.labels === null
         ? null

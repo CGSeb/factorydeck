@@ -1,7 +1,20 @@
+import type { Job, JobKind } from './job-types.ts';
 import type { ProjectList } from './projects.ts';
 
 export const ONLINE_SECONDS = 90;
 export const RUNNER_NOT_FOUND = 'Runner not found';
+
+export interface RunningJob {
+  id: number;
+  runId: number;
+  kind: JobKind;
+  project: string;
+  projectName: string;
+  issue: Job['issue'];
+  startedAt: string;
+  pausedUntil: string | null;
+  cancelRequested: boolean;
+}
 
 export interface RunnerItem {
   id: number;
@@ -15,6 +28,7 @@ export interface RunnerItem {
   trackers: string[];
   slots: number;
   busy: number;
+  runningJobs: RunningJob[];
   version: string;
   ownProjects: ProjectList | null;
   allowedProjects: ProjectList;
