@@ -21,6 +21,7 @@ import {
 const APP = '/app';
 const CHECKOUT = '/checkout';
 const PNPM = '/usr/local/bin/pnpm';
+const FILE_MODE_MASK = 0o022;
 const DEPENDENCY_FOLDERS = ['node_modules', join('cli', 'node_modules')];
 const HOME = process.env['HOME'] ?? '/home/dev';
 const INSTALL = [
@@ -140,6 +141,7 @@ process.on('SIGINT', () => {
 });
 
 const [mode, ...args] = process.argv.slice(2);
+process.umask(FILE_MODE_MASK);
 let env: NodeJS.ProcessEnv;
 try {
   env = { ...process.env, DATABASE_URL: databaseUrl(process.env) };
