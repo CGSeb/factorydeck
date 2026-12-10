@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job 48 — Stage spectrum (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16221F}
+a{color:#8FD6BE}a:hover{color:#B8EBDA}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:#C5D8D1;text-decoration:none;font-size:14px}
+.nv:hover{background:#174A3F;color:#fff}
+.ct{margin-left:auto;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1E5A4C;color:#E6F0EC}
+.card{background: #1F2D29;border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.btn{font:700 14px 'Albert Sans',sans-serif;padding:10px 18px;min-height:44px;border-radius:10px;cursor:pointer}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid #2C7A64;outline-offset:2px}
+.fig{background:#263531;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;margin:0}
+.fig dt{font-size:12px;color:#A9BDB6}.fig dd{margin:0;font-size:18px;font-weight:800}
+.tab{font:700 13px 'Albert Sans',sans-serif;padding:7px 14px;border-radius:9px;border:none;cursor:pointer;display:flex;gap:8px;align-items:center}
+.ln{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;text-decoration:none;font-size:14px}.sn:hover{filter:brightness(1.15)}.sn:focus-visible{outline:3px solid #6E9BF0;outline-offset:1px}
+</style>
+</helmet>
+<div style="min-height: 1300px; display: flex; flex-wrap: wrap; background: #16221F; color: #E4EEEA; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 252px; margin: 16px 0 16px 16px; border-radius: 20px; background: #1F2D29; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; ">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" style="flex: none"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0f766e"></rect><path transform="translate(4 4) scale(0.75)" d="M4 27V16l7.2 3.6V27zM12.8 27V11.4l6.4 3.2V27zM20.8 27V6.4l7.2 3.6V27z" fill="#ffffff"></path></svg><span style="font-weight: 800; font-size: 17px; color: #E4EEEA">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #3A4B45; border-radius: 10px; background: #263531; color: #E4EEEA"><option>All projects</option><option>atlas</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #2A3934; color: #E4EEEA">6</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #C4453A; color: #fff">2</span></a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" aria-current="page" style="background: #2D4D45; color: #FFFFFF; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span style="margin-left: auto; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #8FD6BE; color: #16221F">2</span></a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a><span aria-hidden="true" style="height: 1px; margin: 6px 12px; background: #32433D"></span><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16 14.5c2.8.2 4.8 2 5.5 5"></path></svg>Team</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</a><a class="sn" href="#" style="color: #A9BDB6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4v0a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z"></path><path d="M9 9h6M9 13h6"></path></svg>Issue trackers</a></nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 12px; background: #263531; color: #E4EEEA; font: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #A9BDB6">Manager</span></span></button>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <a href="#" style="align-self: flex-start; font-size: 14px; font-weight: 700; text-decoration: none">← Jobs</a>
+
+    <section aria-labelledby="h" class="card" style="padding: 26px 28px; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+          <h1 id="h" style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">Build <a href="#" style="color: inherit">Keyboard shortcuts on lists</a> <span style="font-weight: 500; color: #A9BDB6">(#209)</span></h1>
+          <p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: #A9BDB6"><span style="{{ badgeCss }}">{{ badge }}</span>Claude Code · opus · medium · atlas · started by Sam Rivera · 42 min ago</p>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+          <sc-if value="{{ canCancel }}" hint-placeholder-val="{{ true }}">
+            <button class="btn" onClick="{{ ask }}" style="border: 1px solid #6B2A24; background: #1F2D29; color: #FF9C91">Cancel</button>
+          </sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-labelledby="dlg" style="border: 1px solid #6B2A24; background: #2A1614; border-radius: 14px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+          <div style="flex: 1 1 320px"><p id="dlg" style="margin: 0; font-size: 16px; font-weight: 800">Cancel this job?</p><p style="margin: 4px 0 0; font-size: 14px; color: #A9BDB6">A running agent is stopped. Its branch and pull request stay as they are.</p></div>
+          <div style="display: flex; gap: 10px"><button class="btn" onClick="{{ keep }}" style="border: 1px solid #B8C9C2; background: #1F2D29; color: #E4EEEA">Keep it</button><button class="btn" onClick="{{ confirm }}" style="border: none; background: #C4453A; color: #fff">Cancel job</button></div>
+        </div>
+      </sc-if>
+
+      <ol aria-label="Life of the job" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; border-radius: 14px; overflow: hidden">
+        <li style="background: #E09B2D; color: #16221F; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 14px">Queued</strong><span style="font-size: 12px">10 Dec, 09:06 · waited 2 min</span></li>
+        <li aria-current="step" style="{{ runCss }}"><strong style="font-size: 14px">{{ runTitle }}</strong><span style="font-size: 12px">{{ runSub }}</span></li>
+        <li style="{{ endCss }}"><strong style="font-size: 14px">Ended</strong><span style="font-size: 12px">{{ endSub }}</span></li>
+      </ol>
+
+      <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px">
+        <div class="fig"><dt>Runner</dt><dd>mac-mini-1</dd></div>
+        <div class="fig"><dt>Started</dt><dd>10 Dec, 09:08</dd></div>
+        <div class="fig"><dt>Ended</dt><dd>—</dd></div>
+        <div class="fig"><dt>Duration</dt><dd>42 min 17 s</dd></div>
+        <div class="fig"><dt>Waited</dt><dd>2 min</dd></div>
+        <div class="fig"><dt>Tokens</dt><dd><a href="#" style="color: #8FD6BE">184k</a></dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="out" class="card" style="gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <h2 id="out" style="margin: 0; font-size: 18px; font-weight: 800">Output</h2>
+        <div role="tablist" aria-label="Runs" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #2A3934">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+            <button class="tab" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.click }}" style="{{ t.css }}"><span aria-hidden="true" style="{{ t.dot }}"></span>{{ t.label }}</button>
+          </sc-for>
+        </div>
+        <span style="flex: 1"></span>
+        <span style="font-size: 13px; color: #A9BDB6">{{ runNote }}</span>
+      </div>
+      <div role="log" aria-label="Output" tabindex="0" style="height: 440px; overflow-y: auto; background: #0F1916; border-radius: 14px; padding: 16px 18px; font: 13px/1.6 'JetBrains Mono', monospace; color: #DCE7E2; box-sizing: border-box">
+        <p style="margin: 0 0 8px; color: #7E978F">212 earlier lines not shown.</p>
+        <sc-for list="{{ lines }}" as="l" hint-placeholder-count="12">
+          <div class="ln"><span style="color: #7E978F">{{ l.t }}</span><span style="{{ l.css }}">{{ l.text }}</span></div>
+        </sc-for>
+      </div>
+      <sc-if value="{{ hasResult }}" hint-placeholder-val="{{ false }}">
+        <div style="border-top: 1px solid #32433D; padding-top: 14px">
+          <h3 style="margin: 0 0 8px; font-size: 15px; font-weight: 800">Result</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 1.55">Tests failed on the focus trap: <code>pnpm test</code> reports 3 failures in <code>ListShortcuts.test.tsx</code>. The branch <code>feat/209-keyboard-shortcuts</code> is pushed; no pull request was opened.</p>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { run: 1, dialog: false, cancelling: false }; }
+  renderVals() {
+    const { run, dialog, cancelling } = this.state;
+    const muted = 'color: #A9BDB6';
+    const act = 'color: #8FB0A6';
+    const run2 = [
+      ['09:08:04', 'Claimed by mac-mini-1, run 2 of job 48', 'font-weight: 700'],
+      ['09:08:11', '› Reading docs/agents/factory.yml', act],
+      ['09:08:40', 'Picking up branch feat/209-keyboard-shortcuts from run 1.', ''],
+      ['09:12:02', '› Edit src/ui/hooks/useListShortcuts.ts', act],
+      ['09:19:47', '› Edit src/ui/components/ListShortcuts.test.tsx', act],
+      ['09:24:15', 'The focus trap test assumed a mounted dialog; rewriting it.', ''],
+      ['09:31:58', '› Running pnpm test src/ui', act],
+      ['09:33:20', '✓ 214 tests passed', 'color: #8FD6A8'],
+      ['09:41:06', 'Story Shortcuts / Help dialog has no play function yet.', 'color: #F2C46D'],
+      ['09:46:30', '› Edit src/ui/components/ListShortcuts.stories.tsx', act],
+      ['09:49:12', '› Running pnpm check', act],
+      ['09:50:21', '  format ✓  lint ✓  typecheck …', muted]
+    ];
+    const run1 = [
+      ['08:02:10', 'Claimed by build-box, run 1 of job 48', 'font-weight: 700'],
+      ['08:02:30', '› Reading the spec of #209', act],
+      ['08:14:51', '› Edit src/ui/hooks/useListShortcuts.ts', act],
+      ['08:40:03', '› Running pnpm test', act],
+      ['08:41:37', '✗ 3 tests failed in ListShortcuts.test.tsx', 'color: #FF9C91'],
+      ['08:52:44', '› Running pnpm test', act],
+      ['08:53:59', '✗ 3 tests failed in ListShortcuts.test.tsx', 'color: #FF9C91'],
+      ['08:54:02', 'The agent exited with code 1.', 'color: #FF9C91; font-weight: 700']
+    ];
+    const src = run === 1 ? run2 : run1;
+    const tabs = [{ label: 'Run 1', i: 0, dot: '#C4453A' }, { label: 'Run 2', i: 1, dot: '#2F66C8' }].map(t => ({
+      label: t.label,
+      sel: run === t.i ? 'true' : 'false',
+      click: () => this.setState({ run: t.i }),
+      css: run === t.i ? 'background: #1F2D29; color: #E4EEEA; box-shadow: 0 1px 2px #0F1916' : 'background: transparent; color: #B9CCC5',
+      dot: 'width: 8px; height: 8px; border-radius: 50%; background: ' + t.dot
+    }));
+    const runCss = 'padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 0 -5px 0 #E4EEEA; background: ' + (cancelling ? '#C4453A' : '#2F66C8') + '; color: #fff';
+    return {
+      tabs,
+      lines: src.map(l => ({ t: l[0], text: l[1], css: l[2] })),
+      runNote: run === 1 ? 'Live · new lines every 2 s' : 'Waited 1 min · Tokens 96k · exit code 1',
+      hasResult: run === 0,
+      dialog,
+      canCancel: !cancelling && !dialog,
+      ask: () => this.setState({ dialog: true }),
+      keep: () => this.setState({ dialog: false }),
+      confirm: () => this.setState({ dialog: false, cancelling: true }),
+      badge: cancelling ? 'Cancelling…' : 'Running',
+      badgeCss: 'font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: ' + (cancelling ? '#5A2520' : '#16284A') + '; color: ' + (cancelling ? '#FF9C91' : '#9DBDF5'),
+      runCss,
+      runTitle: cancelling ? 'Cancelling… · here' : 'Running · here',
+      runSub: cancelling ? 'waiting for mac-mini-1 to stop the agent' : 'run 2 · since 09:08 · 42 min',
+      endCss: 'background: #2A3934; color: #A9BDB6; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px',
+      endSub: cancelling ? 'once the runner stops' : 'not yet · run 1 failed at 08:54'
+    };
+  }
+}
+</script>
+</body>
+</html>

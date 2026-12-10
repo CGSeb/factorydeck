@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Issue #205 — Stage spectrum</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F4F3}
+a{color:#0F5A4A}a:hover{color:#0A3B31}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;color:#C5D8D1;text-decoration:none;font-size:14px}
+.nv:hover{background:#174A3F;color:#fff}
+.ct{margin-left:auto;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#1E5A4C;color:#E6F0EC}
+.card{background:#fff;border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.btn{font:700 14px 'Albert Sans',sans-serif;padding:10px 18px;min-height:44px;border-radius:10px;cursor:pointer}
+.btn:focus-visible{outline:3px solid #0F3B32;outline-offset:2px}
+.st{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:start}
+.th{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:6px 10px;border-radius:8px;font-size:14px}
+.th:hover{background:#F6F8F7}
+.dl{display:grid;grid-template-columns:110px 1fr;gap:10px 12px;margin:0;font-size:14px}
+.dl dt{color:#4A5C56}.dl dd{margin:0}
+</style>
+</helmet>
+<div style="min-height: 1400px; display: flex; flex-wrap: wrap; background: #F2F4F3; color: #10211C; font-family: 'Albert Sans', sans-serif">
+  <aside style="flex: 1 1 220px; max-width: 240px; background: #0F3B32; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px; color: #fff"><span aria-hidden="true" style="display: flex; gap: 2px"><span style="width: 5px; height: 20px; background: #B8C9C2; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #6E9BF0; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #E09B2D; border-radius: 2px"></span><span style="width: 5px; height: 20px; background: #FFFFFF; border-radius: 2px"></span></span><span style="font-weight: 800; font-size: 17px">FactoryDeck</span></div>
+    <select aria-label="Project" style="font: 600 14px 'Albert Sans', sans-serif; padding: 9px 10px; border: 1px solid #2C6455; border-radius: 9px; background: #174A3F; color: #fff"><option>atlas</option><option>All projects</option><option>harbor</option></select>
+    <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px">
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4v8H3zM10 4h4v16h-4zM17 9h4v11h-4z"></path></svg>Overview</a>
+      <a class="nv" href="#" aria-current="page" style="background: #F2F4F3; color: #0F3B32; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Features<span class="ct" style="background: #0F3B32; color: #fff">4</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="6"></circle><path d="M12 7V3M6 13H2M22 13h-4"></path></svg>Bugs</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7"></path></svg>Stats</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 17H3z"></path></svg>Frictions</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path></svg>Sessions</a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M10 8l6 4-6 4z"></path></svg>Jobs<span class="ct">1</span></a>
+      <a class="nv" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>Runners</a>
+    </nav>
+    <span style="flex: 1"></span>
+    <button aria-label="Account: Sam Rivera, Manager" style="display: flex; align-items: center; gap: 10px; padding: 9px; border: none; border-radius: 10px; background: #174A3F; color: #fff; font: inherit; text-align: left"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 50%; background: #E09B2D; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10211C">SR</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700">Sam Rivera</span><span style="font-size: 12px; color: #B9D0C8">Manager</span></span></button>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <a href="#" style="align-self: flex-start; font-size: 14px; font-weight: 700; text-decoration: none">← atlas features</a>
+
+    <section aria-labelledby="h" class="card" style="padding: 26px 28px; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <h1 id="h" style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em"><a href="#" style="color: inherit; text-decoration: none">Rotate runner tokens <span aria-hidden="true" style="font-size: 18px; color: #4A5C56">↗</span></a> <span style="font-weight: 500; color: #4A5C56; white-space: nowrap">(#205)</span></h1>
+          <p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: #4A5C56"><span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #E09B2D; color: #10211C">In review</span><span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #FDF0DA; color: #7A4A00">Gates failed · waiting 1 day</span>3 Dec → 8 Dec · 4 sessions</p>
+        </div>
+        <div role="group" aria-label="Period" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #EAEFED; font-size: 13px; font-weight: 700">
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">Today</button>
+          <button aria-pressed="true" style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: #0F3B32; color: #fff">7 days</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">30 days</button>
+          <button style="font: inherit; padding: 7px 12px; border: none; border-radius: 9px; background: transparent; color: #2E4640">All time</button>
+        </div>
+      </div>
+      <ol aria-label="Stage of the issue" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-radius: 14px; overflow: hidden">
+        <li style="background: #B8C9C2; color: #10211C; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 14px">Ready</strong><span style="font-size: 12px">3 Dec · spec written</span></li>
+        <li style="background: #2F66C8; color: #fff; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 14px">Working</strong><span style="font-size: 12px">4 – 5 Dec · 2 builder threads</span></li>
+        <li aria-current="step" style="background: #E09B2D; color: #10211C; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 0 -5px 0 #10211C"><strong style="font-size: 14px">In review · here</strong><span style="font-size: 12px">since 5 Dec · stopped, needs you</span></li>
+        <li style="background: #EAEFED; color: #4A5C56; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 14px">Merged</strong><span style="font-size: 12px">not yet</span></li>
+      </ol>
+    </section>
+
+    <section id="pull-request" aria-labelledby="pr" class="card">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+        <h2 id="pr" style="margin: 0; font-size: 18px; font-weight: 800">Pull request</h2>
+        <a href="#" style="font-size: 15px; font-weight: 700">#231 Rotate runner tokens on a schedule ↗</a>
+        <span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #FBE1DE; color: #8A1C12">Checks failing</span>
+      </div>
+      <ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; font-size: 14px">
+        <li style="display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #FBE1DE; color: #8A1C12; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"></path></svg>tests · 3 failing</li>
+        <li style="display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #FBE1DE; color: #8A1C12; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"></path></svg>typecheck</li>
+        <li style="display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #DDF1E4; color: #1F6B3F; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"></path></svg>lint</li>
+        <li style="display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #DDF1E4; color: #1F6B3F; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"></path></svg>format</li>
+      </ul>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <button class="btn" disabled="disabled" title="Squash and merge" style="border: none; background: #DCE3E0; color: #4A5C56; cursor: not-allowed">Merge</button>
+        <button class="btn" onClick="{{ toggle }}" aria-expanded="{{ openAttr }}" style="border: none; background: #0F3B32; color: #fff">Ask for changes</button>
+        <span style="font-size: 13px; color: #4A5C56">Merge is off: checks are failing.</span>
+      </div>
+      <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 700">What should change?
+          <textarea rows="5" style="font: 400 15px 'Albert Sans', sans-serif; padding: 12px; border: 1px solid #B8C9C2; border-radius: 10px; resize: vertical" placeholder="The rotation test assumes UTC; make it use the runner's clock."></textarea>
+        </label>
+        <div style="display: flex; gap: 10px">
+          <button class="btn" style="border: none; background: #0F3B32; color: #fff">Send</button>
+          <button class="btn" onClick="{{ toggle }}" style="border: 1px solid #B8C9C2; background: #fff; color: #10211C">Cancel</button>
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-labelledby="tl" class="card" style="flex: 999 1 520px; min-width: 0; gap: 4px">
+        <h2 id="tl" style="margin: 0 0 12px; font-size: 18px; font-weight: 800">Where it stands</h2>
+
+        <div class="st">
+          <span aria-hidden="true" style="width: 14px; height: 14px; margin: 4px 4px 0; border-radius: 50%; background: #7FA79A"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px"><strong style="font-size: 15px">Spec writer</strong><span style="font-size: 13px; color: #4A5C56">spec writer · 1 thread · 3 Dec, 10:02 → 10:40</span>
+            <a class="th" href="#" style="color: #10211C; text-decoration: none"><span>Write the spec for token rotation</span><span style="color: #4A5C56">3 Dec, 10:02</span><span>18k</span></a></div>
+          <strong style="font-size: 14px">18k</strong>
+        </div>
+
+        <div class="st">
+          <span aria-hidden="true" style="width: 14px; height: 14px; margin: 4px 4px 0; border-radius: 50%; background: #2F66C8"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px"><strong style="font-size: 15px">Builder ×2</strong><span style="font-size: 13px; color: #4A5C56">builder · 2 threads · 4 Dec, 09:10 → 5 Dec, 16:30</span>
+            <a class="th" href="#" style="color: #10211C; text-decoration: none"><span>Build #205</span><span style="color: #4A5C56">4 Dec, 09:10</span><span>152k</span></a>
+            <a class="th" href="#" style="color: #10211C; text-decoration: none"><span>Fix the failing rotation test</span><span style="color: #4A5C56">5 Dec, 14:05</span><span>44k</span></a></div>
+          <strong style="font-size: 14px">196k</strong>
+        </div>
+
+        <div class="st">
+          <span aria-hidden="true" style="width: 14px; height: 14px; margin: 4px 4px 0; border-radius: 50%; background: #E09B2D"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px"><strong style="font-size: 15px">Reviewer</strong><span style="font-size: 13px; color: #4A5C56">reviewer · 1 thread · 5 Dec, 17:00 → 17:45</span>
+            <a class="th" href="#" style="color: #10211C; text-decoration: none"><span>Review #231</span><span style="color: #4A5C56">5 Dec, 17:00</span><span>61k</span></a></div>
+          <strong style="font-size: 14px">61k</strong>
+        </div>
+
+        <div class="st" style="margin-bottom: 14px">
+          <span aria-hidden="true" style="width: 8px; height: 8px; margin: 7px 7px 0; border-radius: 2px; background: #10211C; transform: rotate(45deg)"></span>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: 12px; background: #FDF0DA"><span style="font-size: 14px; font-weight: 700">Serenity 74/100 (threshold 70) <span style="color: #7A4A00">· merge refused: gates failed (tests, typecheck)</span></span><span style="font-size: 13px; color: #4A5C56">5 Dec, 17:45 · <a href="#">#231</a> · nothing since: the factory waits for you</span></div>
+          <span><br></span>
+        </div>
+
+        <div class="st" style="padding-top: 12px; border-top: 1px solid #E5EBE8">
+          <span aria-hidden="true" style="width: 14px; height: 14px; margin: 4px 4px 0; border-radius: 4px; background: #0F3B32"></span>
+          <div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 15px">Orchestration</strong><span style="font-size: 13px; color: #4A5C56">Share of the orchestrating sessions</span></div>
+          <strong style="font-size: 14px">37k</strong>
+        </div>
+      </section>
+
+      <aside aria-labelledby="sum" class="card" style="flex: 1 1 300px; max-width: 380px">
+        <h2 id="sum" style="margin: 0; font-size: 18px; font-weight: 800">Summary</h2>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div style="background: #F6F8F7; border-radius: 12px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #4A5C56">Tokens</p><p style="margin: 2px 0 0; font-size: 22px; font-weight: 800">312k</p></div>
+          <div style="background: #F6F8F7; border-radius: 12px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #4A5C56">Serenity</p><p style="margin: 2px 0 0; font-size: 22px; font-weight: 800; color: #1F6B3F">74</p></div>
+          <div style="background: #F6F8F7; border-radius: 12px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #4A5C56">Rounds</p><p style="margin: 2px 0 0; font-size: 22px; font-weight: 800">1</p></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 700">Split by role</span>
+          <span aria-hidden="true" style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px"><span style="flex: 196; background: #2F66C8"></span><span style="flex: 61; background: #E09B2D"></span><span style="flex: 18; background: #7FA79A"></span><span style="flex: 37; background: #0F3B32"></span></span>
+          <ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px">
+            <li style="display: contents"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #2F66C8"></span>Builder</span><strong>196k</strong></li>
+            <li style="display: contents"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #E09B2D"></span>Reviewer</span><strong>61k</strong></li>
+            <li style="display: contents"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #0F3B32"></span>Orchestration share</span><strong>37k</strong></li>
+            <li style="display: contents"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #7FA79A"></span>Spec writer</span><strong>18k</strong></li>
+          </ul>
+        </div>
+        <dl class="dl" style="padding-top: 14px; border-top: 1px solid #E5EBE8">
+          <dt>Assignees</dt><dd>Sam Rivera (@srivera)</dd>
+          <dt>Pull request</dt><dd><a href="#">#231 ↗</a></dd>
+          <dt>Checks</dt><dd style="color: #8A1C12; font-weight: 600">Failing</dd>
+          <dt>Labels</dt><dd style="display: flex; flex-wrap: wrap; gap: 6px"><span style="font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #FBCA04; color: #10211C">review</span><span style="font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #1D4C9F; color: #fff">runners</span></dd>
+          <dt>Milestone</dt><dd>v2.1</dd>
+          <dt>Kind</dt><dd>Feature</dd>
+        </dl>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: false }; }
+  renderVals() {
+    const open = this.state.open;
+    return { open, openAttr: open ? 'true' : 'false', toggle: () => this.setState({ open: !open }) };
+  }
+}
+</script>
+</body>
+</html>
