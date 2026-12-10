@@ -16,7 +16,11 @@ export function summaryBlockers(
           title: blocker.title,
           stage: blocker.stage,
           href: featurePath(
-            { project: feature.project, reference: blocker.reference },
+            {
+              project: feature.project,
+              reference: blocker.reference,
+              kind: blocker.kind,
+            },
             { period },
           ),
           done: blocker.state !== 'open',

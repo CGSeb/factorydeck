@@ -13,7 +13,7 @@ function feature(
 }
 
 describe('summaryBlockers', () => {
-  it('links each blocker to its issue page with the period, merged and closed ones done', () => {
+  it('links each blocker to its issue or bug page with the period, merged and closed ones done', () => {
     expect(
       summaryBlockers(
         {
@@ -44,7 +44,7 @@ describe('summaryBlockers', () => {
               title: 'Closed one',
               state: 'closed',
               stage: 'closed',
-              kind: 'feature',
+              kind: 'bug',
               job: null,
               waitingOn: [],
             },
@@ -81,7 +81,7 @@ describe('summaryBlockers', () => {
         reference: '5',
         title: 'Closed one',
         stage: 'closed',
-        href: '/features/5?project=%2Fhome%2Fdev%2Fexample-app&period=30d',
+        href: '/bugs/5?project=%2Fhome%2Fdev%2Fexample-app&period=30d',
         done: true,
       },
       { reference: '9', title: null },
