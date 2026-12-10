@@ -81,6 +81,8 @@ export const NotEnoughData: Story = {
         current: {
           merged: 3,
           mergedWithoutPerson: 2,
+          mergedAfterPerson: 1,
+          mergedByPerson: 0,
           mergedAfterQuestion: 0,
           stopWaitsMs: [],
         },

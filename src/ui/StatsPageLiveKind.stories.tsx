@@ -36,7 +36,13 @@ function recordingAutonomy(
       autonomyResponse(
         kind === 'bug'
           ? autonomyOf({
-              current: { ...monthCounts, merged: 6, mergedWithoutPerson: 5 },
+              current: {
+                ...monthCounts,
+                merged: 6,
+                mergedWithoutPerson: 5,
+                mergedAfterPerson: 1,
+                mergedByPerson: 0,
+              },
             })
           : autonomyOf(),
       ),

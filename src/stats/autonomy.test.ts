@@ -186,12 +186,16 @@ describe('autonomy stats', () => {
     expect(autonomy.current).toEqual({
       merged: 6,
       mergedWithoutPerson: 3,
+      mergedAfterPerson: 1,
+      mergedByPerson: 2,
       mergedAfterQuestion: 1,
       stopWaitsMs: [2 * HOUR, 22 * HOUR, 24 * HOUR, 54 * HOUR],
     });
     expect(autonomy.previous).toEqual({
       merged: 1,
       mergedWithoutPerson: 1,
+      mergedAfterPerson: 0,
+      mergedByPerson: 0,
       mergedAfterQuestion: 0,
       stopWaitsMs: [3 * HOUR],
     });

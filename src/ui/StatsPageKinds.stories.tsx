@@ -22,10 +22,22 @@ import { StatsPage } from './StatsPage.tsx';
 const BY_KIND: Record<IssueKind | 'all', AutonomyStats> = {
   all: autonomyOf(),
   bug: autonomyOf({
-    current: { ...monthCounts, merged: 6, mergedWithoutPerson: 5 },
+    current: {
+      ...monthCounts,
+      merged: 6,
+      mergedWithoutPerson: 5,
+      mergedAfterPerson: 1,
+      mergedByPerson: 0,
+    },
   }),
   feature: autonomyOf({
-    current: { ...monthCounts, merged: 18, mergedWithoutPerson: 13 },
+    current: {
+      ...monthCounts,
+      merged: 18,
+      mergedWithoutPerson: 13,
+      mergedAfterPerson: 3,
+      mergedByPerson: 2,
+    },
   }),
 };
 

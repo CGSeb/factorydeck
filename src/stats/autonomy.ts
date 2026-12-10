@@ -143,6 +143,11 @@ export function autonomyCounts(
     merged: merged.length,
     mergedWithoutPerson: merged.filter((issue) => issue.stage === 'merged')
       .length,
+    mergedAfterPerson: merged.filter(
+      (issue) => issue.stage === 'merged-after-person',
+    ).length,
+    mergedByPerson: merged.filter((issue) => issue.stage === 'merged-by-person')
+      .length,
     mergedAfterQuestion: merged.filter((issue) =>
       issue.episodes.some(
         (episode) => issue.mergedAt !== null && episode.at < issue.mergedAt,
