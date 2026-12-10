@@ -54,6 +54,7 @@ export interface IssueJob {
   state: 'queued' | 'running';
   cancelRequested: boolean;
   kind: JobKind;
+  pausedUntil: string | null;
 }
 
 export interface IssueJobLine {
@@ -64,6 +65,7 @@ export interface IssueJobLine {
   pullRequest: number | null;
   queuedAt: string;
   endedAt: string | null;
+  pausedUntil: string | null;
 }
 
 export const REMOTE_CHANGED = "The project's remote changed";
@@ -96,6 +98,7 @@ export interface Job {
   waitingOn: number[];
   waitingOnReferences: string[];
   lastAction: string | null;
+  pausedUntil: string | null;
 }
 
 export interface JobRunItem {

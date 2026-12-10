@@ -53,6 +53,10 @@ function names(
   return found;
 }
 
+export function agentNames(value: unknown): string[] | undefined {
+  return names(value, MAX_AGENTS, agentName);
+}
+
 export function labelName(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const label = value.trim().toLowerCase();
@@ -139,8 +143,8 @@ export function checkHeartbeat(
   if (trimmedVersion === undefined) {
     return refused('version', 'Version is required');
   }
-  const agentNames = names(agents, MAX_AGENTS, agentName);
-  if (agentNames === undefined) {
+  const reported = agentNames(agents);
+  if (reported === undefined) {
     return refused('agents', 'Agents must be a list of agent names');
   }
   const labelNames = names(labels, MAX_LABELS, labelName);
@@ -160,7 +164,7 @@ export function checkHeartbeat(
       instance,
       start,
       version: trimmedVersion,
-      agents: agentNames,
+      agents: reported,
       labels: labelNames.toSorted(),
       trackers: trackerNames.toSorted(),
       slots,

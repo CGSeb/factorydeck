@@ -72,6 +72,7 @@ describe('POST /api/features/<n>/changes', () => {
         waitingOn: [],
         waitingOnReferences: [],
         lastAction: null,
+        pausedUntil: null,
         model: 'opus',
         effort: 'medium',
       },

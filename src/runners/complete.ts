@@ -126,6 +126,7 @@ export async function completeRun(
       outcome: completion.outcome,
       exitCode: completion.exitCode,
       sessionId: completion.sessionId,
+      pausedUntil: null,
     })
     .where(eq(jobRun.id, owned.id))
     .returning({ jobId: jobRun.jobId });

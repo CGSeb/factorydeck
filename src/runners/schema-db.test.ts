@@ -244,6 +244,20 @@ describe('runner and job tables', () => {
     expect(run).toEqual({ recordedBytes: 0, recordingStopped: false });
   });
 
+  it('keeps a pause time only on a run that has not ended', async () => {
+    const jobId = await addJob({ state: 'running' });
+    const ended = { endedAt: AT, outcome: 'lost' };
+    expect(
+      await refusal(() => addRun(jobId, { ...ended, pausedUntil: AT })),
+    ).toBe(CHECK);
+    const paused = await addRun(jobId, { pausedUntil: AT });
+    expect(
+      await refusal(() =>
+        db.update(jobRun).set(ended).where(eq(jobRun.id, paused)),
+      ),
+    ).toBe(CHECK);
+  });
+
   it('checks the event sequence, kind and message length, one event per sequence of a run', async () => {
     const runId = await addRun(await addJob({ state: 'running' }));
     const event = (extra: Partial<typeof jobEvent.$inferInsert>) =>

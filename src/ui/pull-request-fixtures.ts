@@ -46,7 +46,13 @@ export const HEAD_MOVED: MergeOutcome = {
 export const CHANGES_POSTED_OUTCOME: ChangesOutcome = {
   status: 'posted',
   jobId: 180,
-  job: { id: 180, state: 'queued', cancelRequested: false, kind: 'changes' },
+  job: {
+    id: 180,
+    state: 'queued',
+    cancelRequested: false,
+    kind: 'changes',
+    pausedUntil: null,
+  },
 };
 
 export const COMMENT_URL =

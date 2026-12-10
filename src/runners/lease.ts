@@ -19,7 +19,7 @@ export async function endExpiredRuns(db: Database, at: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const ended = await tx
       .update(jobRun)
-      .set({ endedAt: at, outcome: 'lost' })
+      .set({ endedAt: at, outcome: 'lost', pausedUntil: null })
       .where(and(isNull(jobRun.endedAt), lt(jobRun.leaseExpiresAt, at)))
       .returning({
         id: jobRun.id,

@@ -64,6 +64,7 @@ describe('POST /api/features/<n>/answer', () => {
         waitingOn: [],
         waitingOnReferences: [],
         lastAction: null,
+        pausedUntil: null,
         model: 'opus',
         effort: 'medium',
       },

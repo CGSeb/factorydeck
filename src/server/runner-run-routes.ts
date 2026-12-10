@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { checkClaim } from '../runners/claim.ts';
 import { checkCompletion } from '../runners/complete.ts';
 import { checkEvents } from '../runners/events.ts';
+import { UNTIL_ERROR, checkPause } from '../runners/pause.ts';
 import type { RunnerRuns } from '../runners/protocol.ts';
 import { RUN_ENDED, RUN_NOT_FOUND } from '../runners/run-end.ts';
 import type { ApiContext } from './api-context.ts';
@@ -82,6 +83,31 @@ function eventsRoute(
   });
 }
 
+function pauseRoute(
+  routes: Routes,
+  runs: RunnerRuns,
+  { fromDatabase }: ApiContext,
+): void {
+  routes.post('/runner/runs/:id/pause', async (c) => {
+    const checked = checkPause(await jsonObject(c));
+    const runId = pathId(c.req.param('id'));
+    const owner = c.get('owner');
+    const result = await fromDatabase(() => runs.pause(owner, runId, checked));
+    switch (result.status) {
+      case 'unreachable':
+        return c.json(result, 503);
+      case 'not-found':
+        return c.json(NOT_FOUND, 404);
+      case 'ended':
+        return c.json(ENDED, 409);
+      case 'invalid':
+        return c.json({ error: UNTIL_ERROR, field: 'until' }, 400);
+      case 'paused':
+        return c.json({}, 200);
+    }
+  });
+}
+
 function completeRoute(
   routes: Routes,
   runs: RunnerRuns,
@@ -116,5 +142,6 @@ export function runnerRunRoutes(
 ): void {
   claimRoute(routes, runs, context);
   eventsRoute(routes, runs, context);
+  pauseRoute(routes, runs, context);
   completeRoute(routes, runs, context);
 }

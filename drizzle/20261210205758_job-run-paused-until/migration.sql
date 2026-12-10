@@ -1,0 +1,2 @@
+ALTER TABLE "job_run" ADD COLUMN "paused_until" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "job_run" ADD CONSTRAINT "job_run_paused_check" CHECK ("ended_at" is null or "paused_until" is null);

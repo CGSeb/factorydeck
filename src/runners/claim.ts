@@ -23,7 +23,7 @@ import {
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { numberOf } from '../issues/reference.ts';
-import { INSTANCE_ERROR, isInstance } from './heartbeat.ts';
+import { INSTANCE_ERROR, agentNames, isInstance } from './heartbeat.ts';
 import { HOLDABLE_KINDS, lookupHeld } from './held.ts';
 import type { Projects } from './projects.ts';
 import { runnerSelections } from './projects-store.ts';
@@ -35,6 +35,7 @@ const MAX_EXCLUDE = 16;
 export interface Claim {
   instance: string;
   exclude: string[];
+  skipAgents: string[];
 }
 
 export type CheckedClaim =
@@ -78,7 +79,7 @@ function isSlugList(value: unknown): value is string[] {
 }
 
 export function checkClaim(body: Record<string, unknown>): CheckedClaim {
-  const { instance, exclude = [] } = body;
+  const { instance, exclude = [], skipAgents = [] } = body;
   if (!isInstance(instance)) {
     return { ok: false, error: INSTANCE_ERROR, field: 'instance' };
   }
@@ -89,7 +90,15 @@ export function checkClaim(body: Record<string, unknown>): CheckedClaim {
       field: 'exclude',
     };
   }
-  return { ok: true, claim: { instance, exclude } };
+  const skipped = agentNames(skipAgents);
+  if (skipped === undefined) {
+    return {
+      ok: false,
+      error: 'Skip agents must be a list of agent names',
+      field: 'skipAgents',
+    };
+  }
+  return { ok: true, claim: { instance, exclude, skipAgents: skipped } };
 }
 
 interface Taker {
@@ -254,7 +263,7 @@ function claimedRun(
 export async function claimJob(
   tx: Transaction,
   owner: RunnerOwner,
-  { instance, exclude }: Claim,
+  { instance, exclude, skipAgents }: Claim,
   at: Date,
 ): Promise<ClaimResult> {
   const [stored] = await tx
@@ -278,10 +287,15 @@ export async function claimJob(
     .select({ runs: count() })
     .from(jobRun)
     .where(and(eq(jobRun.runnerId, stored.id), isNull(jobRun.endedAt)));
-  if ((busy?.runs ?? 0) >= stored.slots || stored.agents.length === 0) {
+  const agents = stored.agents.filter((agent) => !skipAgents.includes(agent));
+  if ((busy?.runs ?? 0) >= stored.slots || agents.length === 0) {
     return { status: 'nothing' };
   }
-  const found = await nextJob(tx, await takerOf(tx, stored), exclude);
+  const found = await nextJob(
+    tx,
+    await takerOf(tx, { ...stored, agents }),
+    exclude,
+  );
   if (found === undefined) return { status: 'nothing' };
   const [previous] = await tx
     .select({ attempt: max(jobRun.attempt) })

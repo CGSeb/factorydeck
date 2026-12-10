@@ -70,6 +70,7 @@ export function issueBuilder(
         state: body.state,
         cancelRequested: body.cancelRequested,
         kind: body.kind,
+        pausedUntil: body.pausedUntil,
       },
     };
   };

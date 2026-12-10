@@ -147,6 +147,7 @@ describe('changesAsker', () => {
         state: 'queued',
         cancelRequested: queuedJobView.cancelRequested,
         kind: queuedJobView.kind,
+        pausedUntil: null,
       },
     });
     expect(fetchImpl).toHaveBeenCalledWith(

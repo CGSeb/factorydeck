@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7f2d8c9d-c376-494a-8a3f-ac80e8c44191",
+  "prevIds": [
+    "0e92c85b-c7ae-4a1f-b75a-d7c97eaa4844"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_run",
+        "paused_until"
+      ],
+      "writes": [
+        "s|col|public.job_run.paused_until",
+        "n|col|public.job_run.paused_until",
+        "e|col|public.job_run.paused_until"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "job_run"
+      ],
+      "writes": [
+        "s|ck|public.job_run.job_run_paused_check",
+        "n|ck|public.job_run.job_run_paused_check",
+        "e|ck|public.job_run.job_run_paused_check",
+        "n|con|public.job_run.job_run_paused_check"
+      ],
+      "reads": [
+        "n|tbl|public.job_run",
+        "n|sch|public",
+        "n|col|public.job_run.ended_at",
+        "n|col|public.job_run.paused_until"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "paused_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_run",
+        "name": "job_run_paused_check",
+        "value": "\"ended_at\" is null or \"paused_until\" is null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

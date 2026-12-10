@@ -152,6 +152,7 @@ describe('questionsAnswerer', () => {
         state: 'queued',
         cancelRequested: false,
         kind: queuedJobView.kind,
+        pausedUntil: null,
       },
     });
     expect(fetchImpl).toHaveBeenCalledWith(
