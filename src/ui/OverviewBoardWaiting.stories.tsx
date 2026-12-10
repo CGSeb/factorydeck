@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   blockedRow,
   blockersMerged,
@@ -46,7 +46,9 @@ function cardOf(canvasElement: HTMLElement, number: number): HTMLElement {
 
 function badgesOf(card: HTMLElement): string[] {
   return [
-    ...card.querySelectorAll<HTMLElement>('.fd-issue-card-badges > span'),
+    ...card.querySelectorAll<HTMLElement>(
+      '.fd-issue-card-badges > span, .fd-issue-card-badges > button',
+    ),
   ].map(
     (badge) =>
       badge.querySelector('[aria-hidden="true"]')?.textContent ??
@@ -154,5 +156,40 @@ export const ReadyColumnWithWaiting: Story = {
     );
     await expect(numbers).toEqual(['#91', '#93', '#90', '#92', '#94']);
     await expect(column.querySelectorAll('.fd-waiting-badge')).toHaveLength(3);
+  },
+};
+
+export const OnePopoverAtATime: Story = {
+  name: 'One Waiting on pop-up open at a time',
+  args: { features: featureList([waitingOnOne, waitingOnThree], null) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = within(cardOf(canvasElement, 80)).getByRole('button', {
+      name: 'Waiting on issue 12',
+    });
+    const second = within(cardOf(canvasElement, 81)).getByRole('button', {
+      name: 'Waiting on issue 12 and 2 more',
+    });
+    await userEvent.click(first);
+    await expect(
+      await canvas.findByRole('dialog', { name: 'Waiting on 1 issue' }),
+    ).toBeInTheDocument();
+    second.focus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await canvas.findByRole('dialog', {
+      name: 'Waiting on 3 issues',
+    });
+    await expect(canvas.getAllByRole('dialog')).toEqual([dialog]);
+    await expect(first).toHaveAttribute('aria-expanded', 'false');
+    await expect(second).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((line) => line.textContent),
+    ).toEqual([
+      '#12 Blocker 12Working',
+      '#15 Blocker 15Working',
+      '#30 · Not collected',
+    ]);
   },
 };

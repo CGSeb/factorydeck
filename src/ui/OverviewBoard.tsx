@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { FeatureList } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { BuildIssue } from './build-api.ts';
@@ -7,6 +7,7 @@ import {
   StageColumn,
   type StageColumnCard,
 } from './components/StageColumn.tsx';
+import type { IssueCardBadge } from './components/IssueCard.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { noKindText, shownKind } from './kind-filter.ts';
 import { KindFilter } from './KindFilter.tsx';
@@ -25,7 +26,9 @@ import {
 } from './overview-board.ts';
 import type { SkillFilters } from './skills-api.ts';
 import type { Block } from './TokensDialog.tsx';
+import type { Period } from '../overview/types.ts';
 import { type Builds, useBuilds } from './use-builds.ts';
+import { WaitingBlockers } from './WaitingBlockers.tsx';
 import './overview-page.css';
 
 export interface OverviewBoardProps {
@@ -53,12 +56,37 @@ function noReload(): void {
   return undefined;
 }
 
+function withBlockers(
+  badge: IssueCardBadge,
+  blockers: ReactNode,
+): IssueCardBadge {
+  return badge.kind === 'waiting' ? { ...badge, blockers } : badge;
+}
+
 function withBuild(
-  { build, ...card }: BoardCard,
+  { build, blockers, ...card }: BoardCard,
   builds: Builds,
+  period: Period,
 ): StageColumnCard {
+  const list = (
+    <WaitingBlockers
+      project={build.issue.project}
+      blockers={blockers}
+      period={period}
+      builds={builds}
+    />
+  );
+  const { badge } = card;
   return {
     ...card,
+    ...(badge === undefined
+      ? {}
+      : {
+          badge:
+            'kind' in badge
+              ? withBlockers(badge, list)
+              : badge.map((item) => withBlockers(item, list)),
+        }),
     action: <BuildControl {...build} builds={builds} variant="card" />,
     note: <BuildMessage issue={build.issue} builds={builds} variant="card" />,
   };
@@ -89,7 +117,9 @@ function BoardColumns({
         <StageColumn
           key={column.group}
           {...column}
-          cards={column.cards.map((card) => withBuild(card, builds))}
+          cards={column.cards.map((card) =>
+            withBuild(card, builds, filters.period),
+          )}
           renderLink={renderRouterLink}
         />
       ))}

@@ -23,6 +23,7 @@ export interface Placement {
   below: boolean;
   maxHeight: number;
   left: number;
+  width: number;
   top: number | undefined;
   bottom: number | undefined;
   minWidth: number;
@@ -51,6 +52,7 @@ export function place(
     below,
     maxHeight: Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, room)),
     left,
+    width,
     top: below ? anchor.bottom + GAP : undefined,
     bottom: below ? undefined : window.height - anchor.top + GAP,
     minWidth: anchor.width,

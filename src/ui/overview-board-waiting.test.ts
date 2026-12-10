@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FeatureRow } from '../features/types.ts';
-import type { IssueBlocker, IssueStage } from '../git-host/types.ts';
+import type { FeatureBlocker, FeatureRow } from '../features/types.ts';
+import type { IssueStage } from '../git-host/types.ts';
 import { APP, featureList, found, outcome } from './feature-fixtures.ts';
 import { boardColumns } from './overview-board.ts';
 import { splitTokens } from './token-fixtures.ts';
@@ -8,20 +8,26 @@ import { splitTokens } from './token-fixtures.ts';
 const ALL = { period: '7d' as const, project: undefined };
 const NOW = new Date('2026-01-10T12:00:00.000Z');
 
-const OPEN_BLOCKER: IssueBlocker = {
+const OPEN_BLOCKER: FeatureBlocker = {
   number: 3,
   reference: '3',
   title: 'Issue 3',
   state: 'open',
   stage: 'working',
+  kind: 'feature',
+  job: null,
+  waitingOn: [],
 };
 
-const MERGED_BLOCKER: IssueBlocker = {
+const MERGED_BLOCKER: FeatureBlocker = {
   number: 4,
   reference: '4',
   title: 'Issue 4',
   state: 'merged',
   stage: 'merged',
+  kind: 'feature',
+  job: null,
+  waitingOn: [],
 };
 
 function row(

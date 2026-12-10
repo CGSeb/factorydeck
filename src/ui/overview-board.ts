@@ -1,6 +1,7 @@
 import { compareReferences } from '../issues/reference.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
+import { waitingBlockers } from '../git-host/waiting.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { BuildKey } from './build-api.ts';
@@ -44,7 +45,10 @@ export interface CardBuild {
   waiting: WaitingOn | null;
 }
 
-export type BoardCard = StageColumnCard & { build: CardBuild };
+export type BoardCard = StageColumnCard & {
+  build: CardBuild;
+  blockers: FeatureRow['blockedBy'];
+};
 
 export type BoardColumn = Omit<StageColumnProps, 'renderLink' | 'cards'> & {
   cards: BoardCard[];
@@ -255,6 +259,7 @@ function cardOf(
     sessions,
     assignees: row.assignees,
     showProject,
+    blockers: waitingBlockers(row.outcome?.stage, row.blockedBy),
     build: {
       issue: { project: row.project, reference: row.reference },
       job: row.job,

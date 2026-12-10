@@ -11,7 +11,7 @@ import { ProjectTag } from './ProjectTag.tsx';
 import { RoundsBadge } from './RoundsBadge.tsx';
 import { type SerenityScore, SerenityBadge } from './SerenityBadge.tsx';
 import { StageBadge } from './StageBadge.tsx';
-import { WaitingBadge } from './WaitingBadge.tsx';
+import { type FocusAfter, WaitingBadge } from './WaitingBadge.tsx';
 import type { WaitingOn } from './waiting-on.ts';
 import './work.css';
 
@@ -35,7 +35,7 @@ export type IssueCardBadge =
   | { kind: 'serenity'; report: SerenityScore }
   | { kind: 'rounds'; rounds: number; inReview?: boolean }
   | { kind: 'text'; text: string }
-  | { kind: 'waiting'; waiting: WaitingOn }
+  | { kind: 'waiting'; waiting: WaitingOn; blockers?: ReactNode }
   | { kind: 'failed'; count: number; project: string; reference: string };
 
 export interface IssueCardActivity {
@@ -108,6 +108,11 @@ function badgesOf(
   return 'kind' in badge ? [badge] : badge;
 }
 
+const cardLink: FocusAfter = (badge) =>
+  badge
+    .closest('.fd-issue-card')
+    ?.querySelector<HTMLElement>('.fd-issue-card-title') ?? null;
+
 function Badge({
   badge,
   renderLink,
@@ -133,7 +138,11 @@ function Badge({
         </span>
       );
     case 'waiting':
-      return <WaitingBadge waiting={badge.waiting} />;
+      return (
+        <WaitingBadge waiting={badge.waiting} focusAfter={cardLink}>
+          {badge.blockers}
+        </WaitingBadge>
+      );
     case 'failed':
       return (
         <FailedJobsBadge

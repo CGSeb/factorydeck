@@ -8,15 +8,23 @@ const NOT_OPEN_STAGES: ReadonlySet<IssueStage> = new Set<IssueStage>([
   'closed',
 ]);
 
-export function waitingReferences(
+export function waitingBlockers<T extends IssueBlocker>(
   stage: IssueStage | null | undefined,
-  blockedBy: readonly IssueBlocker[],
-): string[] {
+  blockedBy: readonly T[],
+): T[] {
   if (stage === null || stage === undefined || NOT_OPEN_STAGES.has(stage)) {
     return [];
   }
   return blockedBy
     .filter(({ state }) => state === 'open' || state === 'unknown')
-    .map(({ reference }) => reference)
-    .toSorted(compareReferences);
+    .toSorted((left, right) =>
+      compareReferences(left.reference, right.reference),
+    );
+}
+
+export function waitingReferences(
+  stage: IssueStage | null | undefined,
+  blockedBy: readonly IssueBlocker[],
+): string[] {
+  return waitingBlockers(stage, blockedBy).map(({ reference }) => reference);
 }

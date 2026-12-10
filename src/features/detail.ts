@@ -13,7 +13,7 @@ import {
   foundAssignees,
   lookupAssignees,
 } from '../git-host/issue-assignees.ts';
-import { foundBlockers, lookupBlockers } from '../git-host/issue-blockers.ts';
+import { foundFeatureBlockers, lookupFeatureBlockers } from './blockers.ts';
 import { issueIgnoredLabels } from '../git-host/issue-ignored-labels.ts';
 import {
   foundMilestone,
@@ -183,7 +183,7 @@ function issueLookups(db: Database, key: IssueKey) {
     lookupOutcomes(db, [key]),
     lookupMilestones(db, [key]),
     lookupAssignees(db, [key]),
-    lookupBlockers(db, [key]),
+    lookupFeatureBlockers(db, [key]),
     lookupIssueJobs(db, [key]),
   ]);
 }
@@ -249,7 +249,7 @@ export async function versionDetailOf(
     kind,
     milestone: foundMilestone(milestoneOf, key, status),
     assignees: foundAssignees(assigneesOf, key, status),
-    blockedBy: foundBlockers(blockersOf, key, status),
+    blockedBy: foundFeatureBlockers(blockersOf, key, status),
     ignoredLabels,
     fix: bug?.fix ?? null,
     version: bug?.version ?? null,

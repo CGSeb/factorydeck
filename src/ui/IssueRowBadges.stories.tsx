@@ -7,7 +7,7 @@ import { IssueRowBadges } from './IssueRowBadges.tsx';
 const meta = {
   title: 'IssueRowBadges',
   component: IssueRowBadges,
-  args: { row: { ...waitingOnOne, kind: 'bug', blockedBy: [] } },
+  args: { row: { ...waitingOnOne, kind: 'bug', blockedBy: [] }, period: '7d' },
 } satisfies Meta<typeof IssueRowBadges>;
 
 export default meta;

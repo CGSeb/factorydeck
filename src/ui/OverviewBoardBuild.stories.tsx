@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { type BuildIssue, issueBuilder } from './build-api.ts';
+import { blockerAt } from './blocker-fixtures.ts';
 import {
+  boardRow,
   buildingRow,
   fixingBugRow,
   needsSpecRow,
@@ -243,12 +245,58 @@ export const WaitingReadyCard: Story = {
   },
 };
 
+const blockedByReady = {
+  ...boardRow(68, 'Sum by day', 'ready'),
+  blockedBy: [blockerAt(60, 'ready', { title: 'Export the board' })],
+};
+
+export const BuildBlockerFromPopover: Story = {
+  name: 'Build a blocker from the Waiting on pop-up',
+  args: { features: featureList([readyRow, blockedByReady], null) },
+  play: async ({ canvasElement, args }) => {
+    const waitingCard = cardOf(canvasElement, 68);
+    await userEvent.click(
+      within(waitingCard).getByRole('button', { name: 'Waiting on issue 60' }),
+    );
+    const dialog = await within(waitingCard).findByRole('dialog', {
+      name: 'Waiting on 1 issue',
+    });
+    await expect(
+      within(dialog).getByRole('link', { name: '#60 Export the board' }),
+    ).toHaveAttribute(
+      'href',
+      `/features/60?project=${encodeURIComponent(readyRow.project)}&period=7d`,
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Build issue #60' }),
+    );
+    await expect(args.buildIssue).toHaveBeenCalledWith({
+      project: readyRow.project,
+      reference: '60',
+    });
+    await expect(
+      await within(dialog).findByRole('link', {
+        name: 'Queued job of issue #60',
+      }),
+    ).toHaveAttribute('href', '/jobs/160');
+    const queued = within(canvasElement)
+      .getAllByRole('link', { name: 'Queued job of issue #60' })
+      .filter((link) => !dialog.contains(link));
+    await expect(queued).toHaveLength(1);
+    await expect(queued[0]?.closest('article')).not.toBe(waitingCard);
+    await expect(queued[0]).toHaveAttribute('href', '/jobs/160');
+    await expect(within(waitingCard).getByRole('dialog')).toBe(dialog);
+  },
+};
+
 export const QueuedWaitingCard: Story = {
   name: 'Queued waiting Ready card',
   args: { features: featureList([queuedWaitingRow], null) },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 67);
-    await expect(within(card).queryByRole('button')).toBeNull();
+    await expect(
+      within(card).queryByRole('button', { name: /^(Build|Fix)/ }),
+    ).toBeNull();
     await expect(
       within(card).getByRole('link', { name: 'Queued job of issue #67' }),
     ).toHaveAttribute('href', '/jobs/31');

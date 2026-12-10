@@ -23,7 +23,13 @@ export interface BuildableIssue {
 }
 
 export function issueAction(
-  { issue, kind, job }: BuildableIssue,
+  {
+    issue,
+    kind,
+    job,
+  }: Pick<BuildableIssue, 'kind' | 'job'> & {
+    issue: Pick<WorkItemIssue, 'status'>;
+  },
   stage: IssueStage | null | undefined,
 ): IssueAction | null {
   const ready = issue.status === 'found' && stage === 'ready' && job === null;
