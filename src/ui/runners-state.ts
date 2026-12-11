@@ -1,6 +1,11 @@
-import { projectColors } from './design/palette.ts';
-import { useProjectOptions } from './layout-outlet.ts';
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { prefersReducedMotion } from './design/motion.ts';
 import type {
   LoadRunners,
   RemoveOutcome,
@@ -16,13 +21,18 @@ export interface Confirming<T> {
   error?: string | undefined;
 }
 
+export const LEAVE_MS = 320;
+
 export function useRunners(load: LoadRunners): {
   view: RunnersView | undefined;
-  removed: (id: number) => void;
+  leaving: ReadonlySet<number>;
+  removed: (id: number, after?: () => void) => void;
   reload: () => void;
 } {
   const [version, setVersion] = useState(0);
   const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
+  const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
+  const timers = useRef(new Set<number>());
   const loaded = useRefreshing(`runners:${String(version)}`, load, 'runners');
   const view =
     loaded?.status === 'ok'
@@ -31,14 +41,39 @@ export function useRunners(load: LoadRunners): {
           runners: loaded.runners.filter(({ id }) => !gone.has(id)),
         }
       : loaded;
-  const removed = useCallback((id: number) => {
-    setGone((previous) => new Set([...previous, id]));
-    setVersion((previous) => previous + 1);
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending) window.clearTimeout(timer);
+      pending.clear();
+    };
+  }, []);
+  const removed = useCallback((id: number, after?: () => void) => {
+    const finish = (): void => {
+      setGone((previous) => new Set([...previous, id]));
+      setLeaving((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+      setVersion((previous) => previous + 1);
+      after?.();
+    };
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    setLeaving((previous) => new Set([...previous, id]));
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      finish();
+    }, LEAVE_MS);
+    timers.current.add(timer);
   }, []);
   const reload = useCallback(() => {
     setVersion((previous) => previous + 1);
   }, []);
-  return { view, removed, reload };
+  return { view, leaving, removed, reload };
 }
 
 export function useRemove<T extends { id: number }>(
@@ -123,25 +158,10 @@ export function useEditing<T>(focusRow: (index: number) => void): {
   };
 }
 
-export function useColorOf(
-  view: RunnersView | undefined,
-): (slug: string) => string {
-  const options = useProjectOptions();
-  const colors = projectColors([
-    ...options.map(({ project }) => project),
-    ...(view?.status === 'ok'
-      ? view.runners.flatMap(({ runningJobs }) =>
-          runningJobs.map(({ project }) => project),
-        )
-      : []),
-  ]);
-  return (slug) => colors.get(slug) ?? 'var(--fd-muted)';
-}
-
 export function useRunnerRemoval(
   removeRunner: RemoveRunner,
   view: RunnersView | undefined,
-  removed: (id: number) => void,
+  removed: (id: number, after?: () => void) => void,
   rows: {
     page: RefObject<HTMLElement | null>;
     table: RefObject<HTMLElement | null>;
@@ -150,12 +170,12 @@ export function useRunnerRemoval(
   const focusRow = useRowButtonFocus(rows.page, rows.table);
   return useRemove<RunnerItem>(removeRunner, (runner) => {
     const rows = view?.status === 'ok' ? view.runners : [];
-    focusRow(
-      Math.max(
-        0,
-        rows.findIndex(({ id }) => id === runner.id),
-      ),
+    const index = Math.max(
+      0,
+      rows.findIndex(({ id }) => id === runner.id),
     );
-    removed(runner.id);
+    removed(runner.id, () => {
+      focusRow(index);
+    });
   });
 }

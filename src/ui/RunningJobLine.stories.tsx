@@ -9,7 +9,6 @@ const meta = {
   args: {
     job: runningJob(41),
     now: RUNNERS_NOW,
-    colorOf: () => 'var(--fd-accent)',
     renderLink: renderAnchor,
   },
   decorators: [
@@ -33,8 +32,14 @@ export const Running: Story = {
       name: 'Build Sample feature 41 (#41)',
     });
     await expect(link).toHaveAttribute('href', '/jobs/41');
-    await expect(link).toHaveTextContent('running for 42 min');
-    await expect(link.querySelectorAll('.fd-pulse')).toHaveLength(1);
+    await expect(within(link).getByText('42 min')).toBeVisible();
+    await expect(
+      within(link).getByText('Building · Alpha · job 41'),
+    ).toBeVisible();
+    await expect(link.querySelector('.fd-runner-job-dot')).toHaveAttribute(
+      'data-phase',
+      'running',
+    );
   },
 };
 
@@ -65,7 +70,9 @@ export const Paused: Story = {
     await expect(
       within(canvasElement).getByText(/^Paused · Resumes 12 Mar, \d\d:\d\d$/),
     ).toHaveAttribute('data-tone', 'warning');
-    await expect(canvasElement.querySelector('.fd-pulse')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-runner-job-dot'),
+    ).toHaveAttribute('data-phase', 'paused');
   },
 };
 
@@ -75,6 +82,8 @@ export const Cancelling: Story = {
     await expect(
       within(canvasElement).getByText('Cancelling…'),
     ).toHaveAttribute('data-tone', 'danger');
-    await expect(canvasElement.querySelector('.fd-pulse')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-runner-job-dot'),
+    ).toHaveAttribute('data-phase', 'cancelling');
   },
 };

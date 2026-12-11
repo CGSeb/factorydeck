@@ -1,18 +1,17 @@
 import { type ReactElement, useId } from 'react';
-import { AgentTag } from './components/AgentTag.tsx';
-import { type Tone, pillStyle } from './components/label-styles.ts';
+import { agentLabel } from '../sessions/types.ts';
 import { type RenderLink, renderAnchor } from './components/link.ts';
 import { formatAgo, formatDateTime } from './format.ts';
 import type { RunnerItem } from './runners-api.ts';
 import {
   NO_AGENT,
-  NOT_RESPONDING,
-  ONLINE,
   REMOVE,
   RUNNERS_TITLE,
   UPDATE_AVAILABLE,
+  freeSlotCount,
   freeSlotsText,
   removable,
+  runnerSeenText,
 } from './runners-view.ts';
 import { tokenAccount } from './runner-tokens-view.ts';
 import {
@@ -32,20 +31,6 @@ export type EditRunnerProjects = (
   opener: HTMLElement,
 ) => void;
 
-function Pill({
-  tone,
-  children,
-}: {
-  tone: Tone;
-  children: string;
-}): ReactElement {
-  return (
-    <span data-tone={tone} style={pillStyle(tone)}>
-      {children}
-    </span>
-  );
-}
-
 function RunnerState({
   runner,
   now,
@@ -54,20 +39,19 @@ function RunnerState({
   now: Date;
 }): ReactElement {
   return (
-    <div className="fd-runner-state">
-      {runner.online ? (
-        <Pill tone="success">{ONLINE}</Pill>
-      ) : (
-        <Pill tone="neutral">{NOT_RESPONDING}</Pill>
-      )}
-      <time
-        className="fd-runner-seen"
-        dateTime={runner.lastSeenAt}
-        title={formatDateTime(runner.lastSeenAt)}
-      >
-        Last seen {formatAgo(runner.lastSeenAt, now)}
-      </time>
-    </div>
+    <time
+      className="fd-runner-state"
+      data-tone={runner.online ? 'success' : 'neutral'}
+      dateTime={runner.lastSeenAt}
+      title={formatDateTime(runner.lastSeenAt)}
+    >
+      <span
+        aria-hidden="true"
+        className="fd-runner-state-dot"
+        data-pulse={runner.online}
+      />
+      {runnerSeenText(runner, formatAgo(runner.lastSeenAt, now))}
+    </time>
   );
 }
 
@@ -75,7 +59,23 @@ function Version({ runner }: { runner: RunnerItem }): ReactElement {
   return (
     <span className="fd-runner-version">
       {runner.version}
-      {runner.updateAvailable && <Pill tone="info">{UPDATE_AVAILABLE}</Pill>}
+      {runner.updateAvailable && (
+        <span className="fd-runner-update">{UPDATE_AVAILABLE}</span>
+      )}
+    </span>
+  );
+}
+
+function Tag({
+  children,
+  outlined = false,
+}: {
+  children: string;
+  outlined?: boolean;
+}): ReactElement {
+  return (
+    <span className="fd-runner-tag" data-outlined={outlined}>
+      {children}
     </span>
   );
 }
@@ -88,15 +88,15 @@ function RunnerFacts({ runner }: { runner: RunnerItem }): ReactElement {
         {runner.agents.length === 0
           ? NO_AGENT
           : runner.agents.map((agent) => (
-              <AgentTag key={agent} agent={agent} />
+              <Tag key={agent}>{agentLabel(agent)}</Tag>
             ))}
       </dd>
       <dt>Labels</dt>
       <dd className="fd-runner-pills">
         {runner.labels.map((label) => (
-          <Pill key={label} tone="neutral">
+          <Tag key={label} outlined>
             {label}
-          </Pill>
+          </Tag>
         ))}
       </dd>
       <dt>{PROJECTS_LABEL}</dt>
@@ -111,6 +111,20 @@ function RunnerFacts({ runner }: { runner: RunnerItem }): ReactElement {
         <Version runner={runner} />
       </dd>
     </dl>
+  );
+}
+
+function FreeSlots({ runner }: { runner: RunnerItem }): ReactElement | null {
+  const text = freeSlotsText(runner);
+  if (text === undefined) return null;
+  const boxes = Array.from({ length: freeSlotCount(runner) }, (_, box) => box);
+  return (
+    <p className="fd-runner-free" data-dim={!runner.online}>
+      {boxes.map((box) => (
+        <i key={box} aria-hidden="true" />
+      ))}
+      <span>{text}</span>
+    </p>
   );
 }
 
@@ -157,29 +171,35 @@ export interface RunnerCardProps {
   index: number;
   now: Date;
   manager: boolean;
-  colorOf: (project: string) => string;
+  leaving: boolean;
   onRemove: (runner: RunnerItem) => void;
   onEditProjects: EditRunnerProjects | undefined;
   renderLink: RenderLink;
 }
+
+const RISE_STEP_MS = 60;
+const RISE_STAGGERED_CARDS = 8;
 
 function RunnerCard({
   runner,
   index,
   now,
   manager,
-  colorOf,
+  leaving,
   onRemove,
   onEditProjects,
   renderLink,
 }: RunnerCardProps): ReactElement {
   const nameId = useId();
-  const free = freeSlotsText(runner);
   return (
     <article
-      className="fd-runner-card"
+      className="fd-runner-card fd-rise"
+      style={{
+        animationDelay: `${String(Math.min(index, RISE_STAGGERED_CARDS) * RISE_STEP_MS)}ms`,
+      }}
       data-row="true"
       data-online={runner.online}
+      data-leaving={leaving}
       aria-labelledby={nameId}
     >
       <div className="fd-runner-card-head">
@@ -193,22 +213,19 @@ function RunnerCard({
         </div>
         <RunnerState runner={runner} now={now} />
       </div>
+      <div className="fd-runner-slots">
+        {runner.runningJobs.length > 0 && (
+          <ul className="fd-runner-jobs" aria-label={`Jobs of ${runner.name}`}>
+            {runner.runningJobs.map((job) => (
+              <li key={job.runId}>
+                <RunningJobLine job={job} now={now} renderLink={renderLink} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <FreeSlots runner={runner} />
+      </div>
       <RunnerFacts runner={runner} />
-      {runner.runningJobs.length > 0 && (
-        <ul className="fd-runner-jobs" aria-label={`Jobs of ${runner.name}`}>
-          {runner.runningJobs.map((job) => (
-            <li key={job.runId}>
-              <RunningJobLine
-                job={job}
-                now={now}
-                colorOf={colorOf}
-                renderLink={renderLink}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {free !== undefined && <p className="fd-runner-free">{free}</p>}
       {manager && (
         <RunnerActions
           runner={runner}
@@ -221,7 +238,7 @@ function RunnerCard({
   );
 }
 
-const NO_COLOR = (): string => 'var(--fd-muted)';
+const NO_LEAVING: ReadonlySet<number> = new Set();
 
 export function RunnerCards({
   runners,
@@ -229,7 +246,7 @@ export function RunnerCards({
   manager,
   onRemove,
   onEditProjects,
-  colorOf = NO_COLOR,
+  leaving = NO_LEAVING,
   renderLink = renderAnchor,
 }: {
   runners: readonly RunnerItem[];
@@ -237,7 +254,7 @@ export function RunnerCards({
   manager: boolean;
   onRemove: (runner: RunnerItem) => void;
   onEditProjects?: EditRunnerProjects | undefined;
-  colorOf?: ((project: string) => string) | undefined;
+  leaving?: ReadonlySet<number> | undefined;
   renderLink?: RenderLink | undefined;
 }): ReactElement {
   return (
@@ -249,7 +266,7 @@ export function RunnerCards({
             index={index}
             now={now}
             manager={manager}
-            colorOf={colorOf}
+            leaving={leaving.has(runner.id)}
             onRemove={onRemove}
             onEditProjects={manager ? onEditProjects : undefined}
             renderLink={renderLink}
@@ -260,7 +277,7 @@ export function RunnerCards({
   );
 }
 
-const SKELETON_CARDS = ['first', 'second'] as const;
+const SKELETON_CARDS = ['first', 'second', 'third'] as const;
 
 export function RunnersSkeleton(): ReactElement {
   return (
@@ -268,9 +285,11 @@ export function RunnersSkeleton(): ReactElement {
       <div className="fd-runner-cards">
         {SKELETON_CARDS.map((key) => (
           <div key={key} className="fd-runner-card">
-            <Skeleton.Line width="55%" />
+            <div className="fd-runner-sk-title">
+              <Skeleton.Line width="55%" />
+            </div>
             <Skeleton.Line width="80%" />
-            <Skeleton.Card height="96px" />
+            <Skeleton.Card height="56px" />
             <Skeleton.Line width="65%" />
           </div>
         ))}

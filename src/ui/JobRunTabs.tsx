@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactElement, useRef } from 'react';
 import { SWITCH_OPTION, SlidingSwitch } from './components/SlidingSwitch.tsx';
-import type { RunTab } from './job-view.ts';
+import { type RunTab, runState } from './job-view.ts';
 import './job-page.css';
 
 export interface JobRunTabsProps {
@@ -70,6 +70,7 @@ export function JobRunTabs({
               type="button"
               role="tab"
               className={`${SWITCH_OPTION} fd-job-tab`}
+              data-state={runState(tab)}
               aria-selected={active}
               aria-controls={panelId}
               tabIndex={active ? 0 : -1}
@@ -80,6 +81,7 @@ export function JobRunTabs({
                 onKeyDown(event, index);
               }}
             >
+              <span className="fd-job-tab-dot" aria-hidden="true" />
               Run {tab.attempt}
             </button>
           );

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, fn, within } from 'storybook/test';
 import { finishedJob, runningJob } from './job-fixtures.ts';
-import { CancelJobDialog, JobActions } from './JobActions.tsx';
+import { CancelJobPrompt, JobActions } from './JobActions.tsx';
 
 const meta = {
   component: JobActions,
@@ -10,6 +10,7 @@ const meta = {
     job: runningJob,
     busy: undefined,
     message: undefined,
+    confirming: false,
     onAsk: fn(),
     onRerun: fn(),
   },
@@ -64,9 +65,27 @@ export const Unreachable: Story = {
   },
 };
 
-export const DialogBusy: Story = {
+export const Prompt: Story = {
+  render: () => <CancelJobPrompt busy={false} onKeep={fn()} onConfirm={fn()} />,
+  play: async ({ canvasElement }) => {
+    const prompt = within(canvasElement).getByRole('alertdialog', {
+      name: 'Cancel this job?',
+    });
+    await expect(prompt).toHaveAccessibleDescription(
+      'A running agent is stopped. Its branch and pull request stay as they are.',
+    );
+    await expect(
+      within(prompt).getByRole('button', { name: 'Keep it' }),
+    ).toHaveFocus();
+    await expect(
+      within(prompt).getByRole('button', { name: 'Cancel job' }),
+    ).toBeEnabled();
+  },
+};
+
+export const PromptBusy: Story = {
   render: () => (
-    <CancelJobDialog
+    <CancelJobPrompt
       busy
       onKeep={() => undefined}
       onConfirm={() => undefined}

@@ -79,7 +79,7 @@ export const Queued: Story = {
       await canvas.findByRole('heading', { level: 1 }),
     ).toHaveTextContent('Build Export the board as CSV (#41)');
     await expect(
-      canvas.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      canvas.getByRole('link', { name: 'Export the board as CSV' }),
     ).toHaveAttribute('href', '/features/41?project=example-app');
     await expect(canvas.getByRole('link', { name: '← Jobs' })).toHaveAttribute(
       'href',

@@ -5,8 +5,6 @@ import {
   useRunnerProjectsEdit,
 } from './RunnerProjectsDialog.tsx';
 import { Dialog } from './components/Dialog.tsx';
-import { PageHeader } from './components/PageHeader.tsx';
-import { Skeleton, SkeletonSwap } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { CopyBlock } from './CliInstallGuide.tsx';
 import { loginCommand } from './cli-connections-view.ts';
@@ -26,18 +24,15 @@ import {
   REMOVE,
   REMOVE_TEXT,
   REMOVING,
-  RUNNERS_TITLE,
   START_ONE,
   removeTitle,
   runnerStartCommand,
-  runnersSummary,
 } from './runners-view.ts';
 import {
-  type EditRunnerProjects,
-  RunnerCards,
-  RunnersSkeleton,
-} from './RunnerCards.tsx';
-import { renderRouterLink } from './Layout.tsx';
+  RunnersCards,
+  RunnersHeading,
+  shownInHeader,
+} from './RunnersHeader.tsx';
 import {
   RunnerTokensSection,
   type RunnerTokensSources,
@@ -45,7 +40,6 @@ import {
 import { TOKEN_HINT } from './runner-tokens-view.ts';
 import {
   type Confirming,
-  useColorOf,
   useRunnerRemoval,
   useRunners,
 } from './runners-state.ts';
@@ -132,74 +126,21 @@ function RemoveDialog({
   );
 }
 
-type RunnersContentProps = Parameters<typeof RunnersContent>[0];
-
-function RunnersBody({
-  view,
-  ...props
-}: Omit<RunnersContentProps, 'view'> & {
-  view: RunnersView | undefined;
-}): ReactElement {
-  return (
-    <SkeletonSwap ready={view !== undefined} skeleton={<RunnersSkeleton />}>
-      {view !== undefined && <RunnersContent view={view} {...props} />}
-    </SkeletonSwap>
-  );
-}
-
-function RunnersContent({
+function BelowHeader({
   view,
   origin,
   copy,
-  now,
   manager,
-  onRemove,
-  onEditProjects,
-  colorOf,
 }: {
-  colorOf: (slug: string) => string;
   view: RunnersView;
   origin: string;
   copy: WriteClipboard;
-  now: Date;
   manager: boolean;
-  onRemove: (runner: RunnerItem) => void;
-  onEditProjects: EditRunnerProjects | undefined;
 }): ReactElement {
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
-  if (view.runners.length === 0)
-    return <NoRunner origin={origin} copy={copy} manager={manager} />;
-  return (
-    <RunnerCards
-      runners={view.runners}
-      now={now}
-      manager={manager}
-      onRemove={onRemove}
-      onEditProjects={onEditProjects}
-      colorOf={colorOf}
-      renderLink={renderRouterLink}
-    />
-  );
-}
-
-function RunnersHeading({
-  view,
-}: {
-  view: RunnersView | undefined;
-}): ReactElement {
-  return (
-    <PageHeader
-      title={RUNNERS_TITLE}
-      {...(view?.status === 'ok'
-        ? { summary: runnersSummary(view.runners) }
-        : view === undefined
-          ? { summary: <Skeleton.Text width="11rem" /> }
-          : {})}
-      pending={view === undefined}
-    />
-  );
+  return <NoRunner origin={origin} copy={copy} manager={manager} />;
 }
 
 export function RunnersPage({
@@ -214,8 +155,7 @@ export function RunnersPage({
   const now = useNow(fixedNow);
   const page = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLDivElement>(null);
-  const { view, removed, reload } = useRunners(loadRunners);
-  const colorOf = useColorOf(view);
+  const { view, leaving, removed, reload } = useRunners(loadRunners);
   const projects = useRunnerProjectsEdit(page, table, reload);
   const { confirming, ask, cancel, confirm } = useRunnerRemoval(
     removeRunner,
@@ -225,29 +165,30 @@ export function RunnersPage({
   );
   return (
     <div ref={page} className="fd-runners-page" tabIndex={-1}>
-      <RunnersHeading view={view} />
-      <div ref={table}>
-        <RunnersBody
-          view={view}
-          origin={origin}
-          copy={copy}
-          now={now}
-          manager={manager}
-          colorOf={colorOf}
-          onRemove={ask}
-          onEditProjects={
-            manager && tokens !== undefined ? projects.edit : undefined
-          }
-        />
-      </div>
+      <RunnersHeading view={view}>
+        <div ref={table}>
+          <RunnersCards
+            view={view}
+            now={now}
+            manager={manager}
+            leaving={leaving}
+            onRemove={ask}
+            onEditProjects={
+              manager && tokens !== undefined ? projects.edit : undefined
+            }
+          />
+        </div>
+      </RunnersHeading>
+      {view !== undefined && !shownInHeader(view) && (
+        <div ref={table}>
+          <BelowHeader {...{ view, origin, copy, manager }} />
+        </div>
+      )}
       {manager && tokens !== undefined && view !== undefined && (
         <RunnerTokensSection
           {...tokens}
+          {...{ origin, copy, now, page }}
           refreshSeconds={view.refreshSeconds}
-          origin={origin}
-          copy={copy}
-          now={now}
-          page={page}
           onChanged={reload}
           outside={projects.tokensVersion}
         />

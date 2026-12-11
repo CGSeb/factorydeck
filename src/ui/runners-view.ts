@@ -20,6 +20,13 @@ export const REMOVE_TEXT = 'It comes back if it asks for work again.';
 export const UPDATE_AVAILABLE = 'Update available';
 export const CANCELLING = 'Cancelling…';
 
+export const KIND_VERBS: Record<RunningJob['kind'], string> = {
+  build: 'Building',
+  fix: 'Fixing',
+  answer: 'Answering',
+  changes: 'Revising',
+};
+
 export const KIND_LABELS: Record<RunningJob['kind'], string> = {
   build: 'Build',
   fix: 'Fix',
@@ -33,13 +40,53 @@ export function runnersSummary(runners: readonly RunnerItem[]): string {
   return `${formatCount(online)} online · ${formatCount(total)} runner${total === 1 ? '' : 's'}`;
 }
 
+export function runnersCapacity(runners: readonly RunnerItem[]): {
+  busy: number;
+  slots: number;
+} {
+  let busy = 0;
+  let slots = 0;
+  for (const runner of runners) {
+    slots += runner.slots;
+    busy += Math.min(runner.busy, runner.slots);
+  }
+  return { busy, slots };
+}
+
+export function capacityText({
+  busy,
+  slots,
+}: {
+  busy: number;
+  slots: number;
+}): string {
+  return `Slots in use · ${formatCount(busy)} of ${formatCount(slots)}`;
+}
+
+export function freeSlotCount({
+  busy,
+  slots,
+}: Pick<RunnerItem, 'busy' | 'slots'>): number {
+  return Math.max(0, slots - busy);
+}
+
 export function freeSlotsText({
   busy,
   slots,
-}: Pick<RunnerItem, 'busy' | 'slots'>): string | undefined {
-  const free = Math.max(0, slots - busy);
-  if (free === 0) return undefined;
-  return `${formatCount(free)} of ${formatCount(slots)} slot${slots === 1 ? '' : 's'} free`;
+  online,
+}: Pick<RunnerItem, 'busy' | 'slots' | 'online'>): string | undefined {
+  if (slots === 0) return undefined;
+  const plural = slots === 1 ? '' : 's';
+  if (!online && busy === 0) {
+    return `${formatCount(slots)} slot${plural} · idle while not responding`;
+  }
+  const free = freeSlotCount({ busy, slots });
+  if (free === 0) {
+    return slots === 1
+      ? 'Its only slot is busy'
+      : `All ${formatCount(slots)} slots busy`;
+  }
+  return `${formatCount(free)} of ${formatCount(slots)} slot${plural} free`;
 }
 
 export type RunningJobPhase = 'running' | 'paused' | 'cancelling';
@@ -64,8 +111,20 @@ export function runningJobStatus(job: RunningJob, now: Date): RunningJobStatus {
         tone: 'warning',
       };
     case 'running':
-      return { text: runningForText(job.startedAt, now), tone: undefined };
+      return { text: runningDuration(job.startedAt, now), tone: undefined };
   }
+}
+
+function runningDuration(startedAt: string, now: Date): string {
+  return runningForText(startedAt, now).replace(/^running for /, '');
+}
+
+export function runningJobMeta(job: RunningJob): string {
+  return `${KIND_VERBS[job.kind]} · ${job.projectName} · job ${String(job.id)}`;
+}
+
+export function runnerSeenText(runner: RunnerItem, ago: string): string {
+  return `${runner.online ? ONLINE : NOT_RESPONDING} · ${ago}`;
 }
 
 export function runningJobSubject(job: RunningJob): string {

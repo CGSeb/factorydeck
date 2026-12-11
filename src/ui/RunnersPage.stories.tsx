@@ -57,45 +57,45 @@ const CARDS = [
   [
     'build-box',
     'Ada',
-    'OnlineLast seen just now',
+    'Online · just now',
     'AgentsClaude CodeCodexLabelsgpulinuxProjectsAll projectsVersion2.2.0',
-    'BuildSample feature 41 (#41)Alpharunning for 42 minFixSample bug (#7)Betarunning for 5 min',
+    'Sample feature 41 (#41)42 minBuilding · Alpha · job 41Sample bug (#7)5 minFixing · Beta · job 42',
     '2 of 4 slots free',
     '',
   ],
   [
     'ci-vm',
     'Grace',
-    'OnlineLast seen just now',
+    'Online · just now',
     'AgentsClaude CodeLabelsProjectsAll projectsVersion2.3.0',
-    'AnswerSample feature 43 (#43)Alpharunning for 2 h 00 minChangesENG-12Alpharunning for 1 min',
-    '',
+    'Sample feature 43 (#43)2 h 00 minAnswering · Alpha · job 43ENG-121 minRevising · Alpha · job 44',
+    'Its only slot is busy',
     '',
   ],
   [
     'old-box',
     'Ada',
-    'Not respondingLast seen 3 h ago',
+    'Not responding · 3 h ago',
     'AgentsClaude CodeLabelsProjectsAll projectsVersion2.2.0',
     '',
-    '2 of 2 slots free',
+    '2 slots · idle while not responding',
     'Remove',
   ],
   [
     'spare-vm',
     'Grace',
-    'Not respondingLast seen 2 d ago',
+    'Not responding · 2 d ago',
     'AgentsNoneLabelsProjectsAll projectsVersion2.2.0',
     '',
-    '2 of 2 slots free',
+    '2 slots · idle while not responding',
     'Remove',
   ],
   [
     'stuck-vm',
     'Ada',
-    'Not respondingLast seen 5 min ago',
+    'Not responding · 5 min ago',
     'AgentsClaude CodeLabelsProjectsAll projectsVersion2.2.0',
-    'BuildSample feature 45 (#45)Alpharunning for 30 min',
+    'Sample feature 45 (#45)30 minBuilding · Alpha · job 45',
     '1 of 2 slots free',
     '',
   ],
@@ -115,8 +115,12 @@ export const Loading: Story = {
     ).not.toBeNull();
     await expect(
       canvasElement.querySelectorAll('.fd-runner-card .fd-skeleton-card'),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     await expect(canvas.queryByRole('article')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-runner-capacity .fd-skeleton-shape'),
+    ).not.toBeNull();
+    await expect(canvas.queryByText(/^Slots in use/)).toBeNull();
   },
 };
 
@@ -171,12 +175,34 @@ export const OnlineAndNotResponding: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Build Sample feature 41 (#41)' }),
     ).toHaveAttribute('href', '/jobs/41');
-    const online = canvas.getAllByText('Online')[0];
+    const online = canvas.getAllByText(/^Online · /)[0];
     await expect(online).toHaveAttribute('data-tone', 'success');
-    const quiet = canvas.getAllByText('Not responding')[0];
+    const quiet = canvas.getAllByText(/^Not responding · /)[0];
     await expect(quiet).toHaveAttribute('data-tone', 'neutral');
     const seen = list.querySelector('time[datetime="2026-03-12T07:00:00Z"]');
     await expect(seen?.getAttribute('title')).not.toBe('');
+  },
+};
+
+export const CapacityMeter: Story = {
+  name: 'Slots in use in the header',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('list', { name: 'Runners' });
+    const header = canvasElement.querySelector('.fd-page-header');
+    await expect(header).toContainElement(
+      canvas.getByRole('list', { name: 'Runners' }),
+    );
+    await expect(canvas.getByText('Slots in use · 4 of 11')).toBeVisible();
+    const segments = [
+      ...canvasElement.querySelectorAll('.fd-runner-capacity-segments > span'),
+    ];
+    await expect(segments).toHaveLength(11);
+    await expect(
+      segments.filter(
+        (segment) => segment.getAttribute('data-busy') === 'true',
+      ),
+    ).toHaveLength(4);
   },
 };
 

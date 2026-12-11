@@ -15,11 +15,11 @@ export interface FoldInput {
   onToggle?: (() => void) | undefined;
 }
 
-export interface FoldMotion {
+export interface FoldMotion<E extends HTMLElement = HTMLTableSectionElement> {
   phase: FoldPhase;
   shown: boolean;
   onToggle: (() => void) | undefined;
-  rows: RefObject<HTMLTableSectionElement | null>;
+  rows: RefObject<E | null>;
 }
 
 function followingSections(rows: HTMLElement): HTMLElement[] {
@@ -59,7 +59,7 @@ function startMotion(
   rows: HTMLElement,
   phase: 'opening' | 'closing',
 ): () => void {
-  const table = rows.closest('table');
+  const grown = rows.closest('table') ?? rows;
   const scroll = rows.closest('.fd-table-scroll');
   const release = scroll === null ? undefined : holdFolding(scroll);
   const height = rows.getBoundingClientRect().height;
@@ -75,9 +75,7 @@ function startMotion(
     ...followingSections(rows).map((section) =>
       animate(section, opening ? [shifted, placed] : [placed, shifted], timing),
     ),
-    table === null
-      ? undefined
-      : animate(table, opening ? [shrunk, full] : [full, shrunk], timing),
+    animate(grown, opening ? [shrunk, full] : [full, shrunk], timing),
   ];
   return () => {
     for (const animation of animations) animation?.cancel();
@@ -85,10 +83,13 @@ function startMotion(
   };
 }
 
-export function useFoldMotion({ expanded, onToggle }: FoldInput): FoldMotion {
+export function useFoldMotion<E extends HTMLElement = HTMLTableSectionElement>({
+  expanded,
+  onToggle,
+}: FoldInput): FoldMotion<E> {
   const [phase, setPhase] = useState<FoldPhase>('still');
   const timer = useMotionTimer();
-  const rows = useRef<HTMLTableSectionElement>(null);
+  const rows = useRef<E>(null);
   const stale =
     (phase === 'closing' && expanded) || (phase === 'opening' && !expanded);
   if (stale) setPhase('still');

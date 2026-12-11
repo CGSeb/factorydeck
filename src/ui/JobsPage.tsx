@@ -5,7 +5,6 @@ import { PageHeader } from './components/PageHeader.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { Skeleton, SkeletonSwap } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { projectColors } from './design/palette.ts';
 import {
   type JobFilter,
   type JobsQuery,
@@ -19,13 +18,13 @@ import {
   NO_JOB,
   NO_JOB_HINT,
   NO_JOB_IN_STATE,
+  STATE_HINT,
   jobsRefreshSeconds,
   jobsSummary,
   queueLine,
   stripItems,
 } from './jobs-view.ts';
 import { JobsTable } from './JobsTable.tsx';
-import { useProjectOptions } from './layout-outlet.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { projectOf } from './project-param.ts';
 import { type RefreshingState, useRefreshingState } from './skills-api.ts';
@@ -81,8 +80,14 @@ function QueueLine({
 }): ReactElement {
   const line = view?.status === 'ok' ? queueLine(view.queue, now) : undefined;
   return (
-    <p className="fd-jobs-queue" aria-hidden={line === undefined || undefined}>
-      {line ?? ' '}
+    <p className="fd-jobs-queue-row">
+      {line !== undefined && (
+        <span className="fd-jobs-queue">
+          <span aria-hidden="true" className="fd-jobs-queue-dot" />
+          {line}
+        </span>
+      )}
+      <span className="fd-jobs-hint">{STATE_HINT}</span>
     </p>
   );
 }
@@ -91,12 +96,10 @@ function JobsContent({
   view,
   previous,
   now,
-  colorOf,
 }: {
   view: ShownJobs;
   previous: ShownJobs | undefined;
   now: Date;
-  colorOf: (jobs: JobsView & { status: 'ok' }) => (slug: string) => string;
 }): ReactElement {
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
@@ -112,13 +115,17 @@ function JobsContent({
   if (view.jobs.length === 0) return <StatusLine>{NO_JOB_IN_STATE}</StatusLine>;
   const { project, state } = view.query;
   return (
-    <div className="fd-panel fd-jobs-card">
+    <div
+      className="fd-panel fd-jobs-groups"
+      role="region"
+      aria-label={JOBS_TITLE}
+    >
       <JobsTable
         jobs={view.jobs}
         counts={view.counts}
         selected={state ?? null}
         project={project}
-        projectColor={project === undefined ? colorOf(view) : undefined}
+        showProject={project === undefined}
         now={now}
         previous={previous?.status === 'ok' ? previous.jobs : undefined}
       />
@@ -126,21 +133,36 @@ function JobsContent({
   );
 }
 
-const SKELETON_GROUPS = [3, 2] as const;
+const SKELETON_ROWS = 2;
+const SKELETON_CARDS = 2;
 const SKELETON_COLUMNS = ['38%', '10%', '12%', '10%', '10%'] as const;
+
+function SkeletonHeading(): ReactElement {
+  return (
+    <div aria-hidden="true" className="fd-jobs-skeleton-heading">
+      <Skeleton.Line width="9rem" />
+    </div>
+  );
+}
 
 function JobsSkeleton(): ReactElement {
   return (
-    <div className="fd-panel fd-jobs-card">
+    <div className="fd-panel fd-jobs-groups">
       <Skeleton>
-        {SKELETON_GROUPS.map((rows, group) => (
-          <div key={group} className="fd-jobs-skeleton-group">
-            <Skeleton.Line width="9rem" />
-            {Array.from({ length: rows }, (_, row) => (
-              <Skeleton.Row key={row} columns={SKELETON_COLUMNS} />
+        <div className="fd-jobs-skeleton-group">
+          <SkeletonHeading />
+          <div className="fd-jobs-skeleton-cards">
+            {Array.from({ length: SKELETON_CARDS }, (_, card) => (
+              <Skeleton.Card key={card} height="116px" />
             ))}
           </div>
-        ))}
+        </div>
+        <div className="fd-jobs-skeleton-group">
+          <SkeletonHeading />
+          {Array.from({ length: SKELETON_ROWS }, (_, row) => (
+            <Skeleton.Row key={row} columns={SKELETON_COLUMNS} />
+          ))}
+        </div>
       </Skeleton>
     </div>
   );
@@ -153,15 +175,7 @@ export function JobsPage({
   const now = fixedNow ?? new Date();
   const [query, setState] = useJobsQuery();
   const { response: view, reloading, previous } = useJobs(query, loadJobs);
-  const options = useProjectOptions();
   const counts = view?.status === 'ok' ? view.counts : undefined;
-  const colorOf = (list: JobsView & { status: 'ok' }) => {
-    const colors = projectColors([
-      ...options.map(({ project }) => project),
-      ...list.jobs.map(({ project }) => project),
-    ]);
-    return (slug: string) => colors.get(slug) ?? 'var(--fd-muted)';
-  };
   return (
     <div className="fd-jobs-page">
       <PageHeader
@@ -173,26 +187,22 @@ export function JobsPage({
           : { summary: jobsSummary(counts) })}
         pending={counts === undefined}
         reloading={reloading}
-      />
-      <GroupStrip
-        label="States"
-        items={stripItems(counts)}
-        value={query.state ?? null}
-        pending={view === undefined}
-        onChange={(group) => {
-          setState(group ?? undefined);
-        }}
-      />
-      <ReloadVeil reloading={reloading} stack>
+      >
+        <GroupStrip
+          label="States"
+          items={stripItems(counts)}
+          value={query.state ?? null}
+          pending={view === undefined}
+          onChange={(group) => {
+            setState(group ?? undefined);
+          }}
+        />
         <QueueLine view={view} now={now} />
+      </PageHeader>
+      <ReloadVeil reloading={reloading} stack>
         <SkeletonSwap ready={view !== undefined} skeleton={<JobsSkeleton />}>
           {view !== undefined && (
-            <JobsContent
-              view={view}
-              previous={previous}
-              now={now}
-              colorOf={colorOf}
-            />
+            <JobsContent view={view} previous={previous} now={now} />
           )}
         </SkeletonSwap>
       </ReloadVeil>

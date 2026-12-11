@@ -13,13 +13,19 @@ import {
 import {
   atJobsPath,
   columns,
+  jobCards,
   jobRows,
   pill,
   pillTexts,
   strip,
 } from './jobs-page-story.ts';
 import { JobsPage } from './JobsPage.tsx';
-import { NO_JOB, NO_JOB_HINT, NO_JOB_IN_STATE } from './jobs-view.ts';
+import {
+  NO_JOB,
+  NO_JOB_HINT,
+  NO_JOB_IN_STATE,
+  STATE_HINT,
+} from './jobs-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 
 const meta = {
@@ -53,6 +59,8 @@ export const Loading: Story = {
     await expect(
       canvasElement.querySelectorAll('.fd-jobs-skeleton-group'),
     ).toHaveLength(2);
+    await expect(canvas.getByText(STATE_HINT)).toBeVisible();
+    await expect(canvasElement.querySelector('.fd-jobs-queue')).toBeNull();
     await expect(pillTexts(canvasElement)).toEqual([
       'Queued',
       'Running',
@@ -127,11 +135,8 @@ export const Unreachable: Story = {
 export const OneProject: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(canvas.getByText('2 queued · 3 running')).toBeVisible();
-    await expect(
-      canvas.getByText('2 queued · oldest waiting 12 min'),
-    ).toBeVisible();
     await expect(columns(table)).toEqual([
       'Issue',
       'State',
@@ -148,6 +153,70 @@ export const OneProject: Story = {
   },
 };
 
+export const HeaderHoldsTheStrip: Story = {
+  name: 'The strip, the queue line and the hint sit inside the header',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Queued jobs' });
+    const header = canvasElement.querySelector<HTMLElement>('.fd-page-header');
+    if (header === null) throw new Error('No page header');
+    const inside = within(header);
+    await expect(inside.getByRole('group', { name: 'States' })).toBeVisible();
+    await expect(
+      inside.getByText('2 queued · oldest waiting 12 min'),
+    ).toBeVisible();
+    await expect(inside.getByText(STATE_HINT)).toBeVisible();
+    await expect(
+      inside.getByText('1 finished · 1 failed · 1 cancelled'),
+    ).toBeVisible();
+  },
+};
+
+export const RunningCards: Story = {
+  name: 'Running jobs are cards',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Queued jobs' });
+    const cards = jobCards(canvasElement);
+    await expect(cards).toHaveLength(3);
+    const card = within(cards[0] ?? canvasElement);
+    await expect(
+      card.getByRole('link', {
+        name: 'Build Group sessions by day (#43)',
+      }),
+    ).toHaveAttribute('href', '/jobs/3?project=example-app');
+    await expect(card.getByText('Running')).toBeVisible();
+    await expect(card.getByText('Last action')).toBeVisible();
+    await expect(
+      card.getByText('pnpm vitest run src/ui/sessions-api.test.ts'),
+    ).toBeVisible();
+    await expect(card.getByText('Claude Code · build-box · Ada')).toBeVisible();
+    await expect(card.getByText('running for 29 min')).toBeVisible();
+    await expect(
+      canvas.queryByRole('table', { name: 'Running jobs' }),
+    ).toBeNull();
+  },
+};
+
+export const CardWithoutAction: Story = {
+  name: 'A running job with no action yet has no Last action line',
+  args: {
+    loadJobs: filteringLoader([
+      job(1, {
+        state: 'running',
+        startedAt: '2026-03-12T09:31:00Z',
+        runner: 'build-box',
+      }),
+    ]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('heading', { level: 2, name: /^Running/ });
+    await expect(jobCards(canvasElement)).toHaveLength(1);
+    await expect(canvas.queryByText('Last action')).toBeNull();
+  },
+};
+
 export const AutomaticJob: Story = {
   args: {
     loadJobs: filteringLoader([
@@ -157,7 +226,7 @@ export const AutomaticJob: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
     const column = columns(table).indexOf('Started by');
     const startedBy = jobRows(table).map(
       (row) => row.children[column]?.textContent,
@@ -172,7 +241,7 @@ export const AllProjects: Story = {
   parameters: { path: '/jobs' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(columns(table)).toEqual([
       'Issue',
       'Project',
@@ -182,24 +251,25 @@ export const AllProjects: Story = {
       'Started by',
       'When',
     ]);
-    const running = jobRows(table).find((row) =>
-      row.textContent.includes('Add a search box'),
-    );
-    await expect(running).toHaveTextContent('Docs Site');
+    const [card] = jobCards(canvasElement);
+    await expect(card).toHaveTextContent('Docs Site');
     await expect(
-      within(table).getByRole('link', { name: 'Build Add a search box (#12)' }),
+      within(canvasElement).getByRole('link', {
+        name: 'Build Add a search box (#12)',
+      }),
     ).toHaveAttribute('href', '/jobs/9');
+    await expect(within(table).getAllByText('Example App')).not.toHaveLength(0);
   },
 };
 
 export const NothingQueued: Story = {
-  name: 'Nothing queued: the queue line keeps its height',
+  name: 'Nothing queued: no queue line, the header keeps its height',
   args: { loadJobs: filteringLoader(someJobs.slice(2)) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Jobs' });
-    const line = canvasElement.querySelector('.fd-jobs-queue');
-    await expect(line).toHaveAttribute('aria-hidden', 'true');
+    await canvas.findByRole('heading', { level: 2, name: /^Running/ });
+    await expect(canvasElement.querySelector('.fd-jobs-queue')).toBeNull();
     await expect(canvas.queryByText(/oldest waiting/)).toBeNull();
+    await expect(canvas.getByText(STATE_HINT)).toBeVisible();
   },
 };

@@ -12,7 +12,7 @@ import {
   waitingJobView,
 } from './job-fixtures.ts';
 import type { Job } from './job-api.ts';
-import { EarlierRunLine, JobDetails, JobResult } from './JobDetails.tsx';
+import { JobDetails, JobResult } from './JobDetails.tsx';
 
 const REPORT = [
   '## Build report',
@@ -73,46 +73,6 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function lifeSteps(canvasElement: HTMLElement): string[] {
-  const life = within(canvasElement).getByRole('list', {
-    name: 'Life of the job',
-  });
-  return [...life.querySelectorAll('li')].map((step) => step.textContent);
-}
-
-const TIME = String.raw`\d{1,2} Mar, \d\d:\d\d`;
-
-export const EveryLifeStep: Story = {
-  name: 'Life of the job, every step',
-  args: {
-    job: finishedJob,
-    runs: [{ ...finishedRun, waitedMs: 95_000 }],
-    run: { ...finishedRun, waitedMs: 95_000 },
-  },
-  play: async ({ canvasElement }) => {
-    const [queued, running, ended] = lifeSteps(canvasElement);
-    await expect(queued).toMatch(new RegExp(`^Queued${TIME}$`));
-    await expect(running).toMatch(
-      new RegExp(`^Running${TIME} · waited 1 min$`),
-    );
-    await expect(ended).toMatch(new RegExp(`^Ended${TIME}$`));
-    await expect(
-      canvasElement.querySelector('[aria-current="step"]'),
-    ).toHaveAttribute('data-step', 'ended');
-  },
-};
-
-export const LifeStepsNotYet: Story = {
-  name: 'Life of the job, steps not reached',
-  args: { job: waitingJobView, runs: [], run: undefined },
-  play: async ({ canvasElement }) => {
-    const [queued, running, ended] = lifeSteps(canvasElement);
-    await expect(queued).toMatch(new RegExp(`^Queued${TIME}$`));
-    await expect(running).toBe('Running—');
-    await expect(ended).toBe('Ended—');
-  },
-};
-
 function text(canvasElement: HTMLElement): string {
   return canvasElement.querySelector('dl.fd-job-facts')?.textContent ?? '';
 }
@@ -149,32 +109,6 @@ export const WaitedWithTokens: Story = {
     await expect(
       within(canvasElement).getByRole('link', { name: '1.5M' }),
     ).toHaveAttribute('href', '/sessions/a1b2');
-  },
-};
-
-export const EarlierRun: Story = {
-  render: () => (
-    <EarlierRunLine
-      run={run(5, { waitedMs: 125_000, tokens: 1_200_000, sessionId: 'x1' })}
-    />
-  ),
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('p')?.textContent).toBe(
-      'Waited 2 min · Tokens 1.2M',
-    );
-    await expect(
-      within(canvasElement).getByRole('link', { name: '1.2M' }),
-    ).toHaveAttribute('href', '/sessions/x1');
-  },
-};
-
-export const EarlierRunWithoutData: Story = {
-  render: () => <EarlierRunLine run={run(6)} />,
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('p')?.textContent).toBe(
-      'Waited — · Tokens —',
-    );
-    await expect(within(canvasElement).queryByRole('link')).toBeNull();
   },
 };
 
@@ -237,7 +171,7 @@ export const MarkdownResult: Story = {
   play: async ({ canvasElement }) => {
     const block = within(resultBlock(canvasElement));
     await expect(
-      block.getByRole('heading', { level: 3, name: 'Build report' }),
+      block.getByRole('heading', { level: 4, name: 'Build report' }),
     ).toBeVisible();
     await expect(block.getByText('two').tagName).toBe('STRONG');
     const table = block.getByRole('region', { name: 'Table' });

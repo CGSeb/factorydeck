@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import { agentLabel } from '../sessions/types.ts';
 import { ENDED_STATES, OPEN_STATES } from '../runners/job-types.ts';
 import {
@@ -181,50 +182,29 @@ export interface RunTab {
   run: JobRunItem | undefined;
 }
 
-export const LIFE_OF_THE_JOB = 'Life of the job';
+export type RunState = 'queued' | 'running' | 'succeeded' | 'failed';
 
-export interface LifeStep {
-  label: 'Queued' | 'Running' | 'Ended';
-  at: string | null;
-  text: string;
+export function runState(tab: RunTab): RunState {
+  const { run } = tab;
+  if (run === undefined) return 'queued';
+  if (run.endedAt === null) return 'running';
+  return run.exitCode === 0 ? 'succeeded' : 'failed';
 }
 
-function queuedAtOf(
-  job: Job,
-  runs: readonly JobRunItem[],
-  run: JobRunItem | undefined,
-): string | null {
-  return run === undefined || run.id === summaryRun(job, runs)?.id
-    ? job.queuedAt
-    : run.queuedAt;
+export function liveNote(pollMs: number): string {
+  return `Live · new lines every ${String(pollMs / 1000)} s`;
 }
 
-function endedAtOf(job: Job, run: JobRunItem | undefined): string | null {
-  if (run !== undefined) return run.endedAt;
-  return isEnded(job) ? job.finishedAt : null;
+export interface IssueTitle {
+  link: string;
+  reference: string | undefined;
 }
 
-function runningText(run: JobRunItem | undefined): string {
-  if (run === undefined) return MISSING;
-  return `${formatDateTime(run.startedAt)} · waited ${runFigures(run).waited}`;
-}
-
-export function lifeSteps(
-  job: Job,
-  runs: readonly JobRunItem[],
-  run: JobRunItem | undefined,
-): LifeStep[] {
-  const queuedAt = queuedAtOf(job, runs, run);
-  const endedAt = endedAtOf(job, run);
-  return [
-    { label: 'Queued', at: queuedAt, text: formatDateTime(queuedAt) },
-    { label: 'Running', at: run?.startedAt ?? null, text: runningText(run) },
-    { label: 'Ended', at: endedAt, text: formatDateTime(endedAt) },
-  ];
-}
-
-export function currentStep(steps: readonly LifeStep[]): number {
-  return steps.findLastIndex((step) => step.at !== null);
+export function issueTitle({ reference, title }: Job['issue']): IssueTitle {
+  const shown = displayReference(reference);
+  return title === null
+    ? { link: shown, reference: undefined }
+    : { link: title, reference: `(${shown})` };
 }
 
 export function runTabs(job: Job, runs: readonly JobRunItem[]): RunTab[] {

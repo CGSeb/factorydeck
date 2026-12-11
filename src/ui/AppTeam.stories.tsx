@@ -262,7 +262,7 @@ export const JobsLinkForADev: Story = {
     await expect(names.indexOf('Jobs')).toBe(names.indexOf('Sessions') + 1);
     await expect(names.indexOf('Runners')).toBe(names.indexOf('Jobs') + 1);
     await userEvent.click(link);
-    await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(link).toHaveAttribute('aria-current', 'page');
   },
 };
@@ -292,7 +292,7 @@ export const JobsPageUnderTheWelcomeScreen: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(canvas.queryByText('No project yet')).toBeNull();
   },
 };

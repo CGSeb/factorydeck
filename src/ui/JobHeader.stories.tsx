@@ -54,6 +54,46 @@ export const Running: Story = {
   },
 };
 
+export const Title: Story = {
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByRole('heading', { level: 1 });
+    await expect(title).toHaveTextContent('Build Group sessions by day (#43)');
+    await expect(
+      within(title).getByRole('link', { name: 'Group sessions by day' }),
+    ).toHaveAttribute('href', '/features/43?project=example-app');
+  },
+};
+
+export const Confirming: Story = {
+  args: {
+    actions: {
+      confirming: true,
+      busy: undefined,
+      message: undefined,
+      ask: fn(),
+      keep: fn(),
+      confirm: fn(),
+      rerun: fn(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const prompt = canvas.getByRole('alertdialog', {
+      name: 'Cancel this job?',
+    });
+    await expect(prompt.closest('.fd-page-header')).not.toBeNull();
+    await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await userEvent.click(
+      within(prompt).getByRole('button', { name: 'Cancel job' }),
+    );
+    await expect(args.actions.confirm).toHaveBeenCalled();
+    await userEvent.click(
+      within(prompt).getByRole('button', { name: 'Keep it' }),
+    );
+    await expect(args.actions.keep).toHaveBeenCalled();
+  },
+};
+
 export const Paused: Story = {
   args: { job: pausedJobView },
   play: async ({ canvasElement }) => {

@@ -79,7 +79,9 @@ export const NoJob: Story = {
   play: async ({ canvasElement }) => {
     const idle = card(canvasElement, 'old-box');
     await expect(jobLinks(idle)).toHaveLength(0);
-    await expect(within(idle).getByText('2 of 2 slots free')).toBeVisible();
+    await expect(
+      within(idle).getByText('2 slots · idle while not responding'),
+    ).toBeVisible();
     await expect(factsOf(idle)).toEqual([
       'Agents',
       'Claude Code',
@@ -107,16 +109,19 @@ export const JobsFillEverySlot: Story = {
       'Build Sample feature 46 (#46)',
       'Fix Sample feature 47 (#47)',
     ]);
-    await expect(full.querySelector('.fd-runner-free')).toBeNull();
-    await expect(full.querySelectorAll('.fd-pulse')).toHaveLength(2);
+    await expect(within(full).getByText('All 2 slots busy')).toBeVisible();
+    await expect(full.querySelectorAll('.fd-runner-free i')).toHaveLength(0);
+    await expect(
+      full.querySelectorAll('.fd-runner-job-dot[data-phase="running"]'),
+    ).toHaveLength(2);
     const restarted = card(canvasElement, 'ci-vm');
     await expect(
       jobLinks(restarted).map((link) => link.getAttribute('aria-label')),
     ).toEqual(['Answer Sample feature 43 (#43)', 'Changes ENG-12']);
-    await expect(restarted.querySelector('.fd-runner-free')).toBeNull();
     await expect(
-      within(restarted).getByText('running for 2 h 00 min'),
+      within(restarted).getByText('Its only slot is busy'),
     ).toBeVisible();
+    await expect(within(restarted).getByText('2 h 00 min')).toBeVisible();
   },
 };
 
@@ -136,13 +141,15 @@ export const NotResponding: Story = {
   play: async ({ canvasElement }) => {
     const quiet = card(canvasElement, 'stuck-vm');
     await expect(quiet).toHaveAttribute('data-online', 'false');
-    await expect(within(quiet).getByText('Not responding')).toHaveAttribute(
-      'data-tone',
-      'neutral',
+    await expect(
+      within(quiet).getByText('Not responding · 5 min ago'),
+    ).toHaveAttribute('data-tone', 'neutral');
+    await expect(quiet.querySelector('.fd-runner-state-dot')).toHaveAttribute(
+      'data-pulse',
+      'false',
     );
-    await expect(within(quiet).getByText('Last seen 5 min ago')).toBeVisible();
     await expect(jobLinks(quiet)).toHaveLength(1);
-    await expect(within(quiet).getByText('running for 30 min')).toBeVisible();
+    await expect(within(quiet).getByText('30 min')).toBeVisible();
     await expect(within(quiet).getByText('1 of 2 slots free')).toBeVisible();
   },
 };
@@ -152,8 +159,7 @@ export const UpdateAvailable: Story = {
   args: { runners: [outdatedRunner, oneSlotRunner], manager: false },
   play: async ({ canvasElement }) => {
     const outdated = card(canvasElement, 'old-cli');
-    const badge = within(outdated).getByText('Update available');
-    await expect(badge).toHaveAttribute('data-tone', 'info');
+    await expect(within(outdated).getByText('Update available')).toBeVisible();
     await expect(factsOf(outdated).at(-1)).toBe('2.1.0Update available');
     await expect(
       within(card(canvasElement, 'small-vm')).queryByText('Update available'),
@@ -171,8 +177,11 @@ export const PausedJob: Story = {
     await expect(
       pausedLine?.querySelector('.fd-runner-job-status'),
     ).toHaveAttribute('data-tone', 'warning');
+    await expect(pausedLine).toHaveTextContent('Building · Alpha · job');
     await expect(cancelling).toHaveTextContent('Cancelling…');
-    await expect(paused.querySelectorAll('.fd-pulse')).toHaveLength(0);
+    await expect(
+      paused.querySelectorAll('.fd-runner-job-dot[data-phase="running"]'),
+    ).toHaveLength(0);
     await expect(within(paused).getByText('1 of 3 slots free')).toBeVisible();
   },
 };
@@ -235,5 +244,37 @@ export const EditProjects: Story = {
       1,
       expect.any(HTMLElement),
     );
+  },
+};
+
+export const Leaving: Story = {
+  name: 'A runner leaving after Remove',
+  args: {
+    runners: [onlineRunner, quietRunner],
+    manager: true,
+    leaving: new Set([quietRunner.id]),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(card(canvasElement, 'old-box')).toHaveAttribute(
+      'data-leaving',
+      'true',
+    );
+    await expect(card(canvasElement, 'build-box')).toHaveAttribute(
+      'data-leaving',
+      'false',
+    );
+  },
+};
+
+export const PulsingDots: Story = {
+  name: 'Only an online runner and a running job pulse',
+  args: { runners: [onlineRunner, busyQuietRunner], manager: false },
+  play: async ({ canvasElement }) => {
+    await expect(
+      card(canvasElement, 'build-box').querySelector('.fd-runner-state-dot'),
+    ).toHaveAttribute('data-pulse', 'true');
+    await expect(
+      card(canvasElement, 'stuck-vm').querySelector('.fd-runner-state-dot'),
+    ).toHaveAttribute('data-pulse', 'false');
   },
 };

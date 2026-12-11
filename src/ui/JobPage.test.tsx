@@ -220,13 +220,13 @@ describe('JobPage', () => {
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
+      within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'Cancel job',
       }),
     );
     await flush();
     expect(screen.getByText('Cancelling…')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(calls()).toBe(1);
     await flush(4900);
     expect(calls()).toBe(1);
@@ -244,7 +244,7 @@ describe('JobPage', () => {
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
+      within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'Cancel job',
       }),
     );
@@ -270,10 +270,12 @@ describe('JobPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await flush(5000);
     expect(screen.getByText('Finished')).toBeTruthy();
-    const dialog = screen.getByRole('dialog', { name: 'Cancel this job?' });
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Cancel this job?',
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel job' }));
     await flush();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByRole('alert').textContent).toBe(
       'This job has already ended',
     );

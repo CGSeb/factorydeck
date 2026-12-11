@@ -9,23 +9,31 @@ import {
   BACK_LABEL,
   backHref,
   issueHref,
+  issueTitle,
   jobLead,
   startedBy,
 } from './job-view.ts';
-import { JobActions } from './JobActions.tsx';
+import { CancelJobPrompt, JobActions } from './JobActions.tsx';
 import { JobDetails } from './JobDetails.tsx';
-import { jobAction, jobIssueText, stateBadge } from './jobs-view.ts';
+import { jobAction, stateBadge } from './jobs-view.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { useNow } from './use-now.ts';
 import './job-page.css';
 
 function JobTitle({ job }: { job: Job }): ReactElement {
+  const { link, reference } = issueTitle(job.issue);
   return (
     <>
       {jobAction(job)}{' '}
       <Link className="fd-job-issue" to={issueHref(job)}>
-        {jobIssueText(job.issue)}
+        {link}
       </Link>
+      {reference !== undefined && (
+        <>
+          {' '}
+          <span className="fd-job-issue-reference">{reference}</span>
+        </>
+      )}
     </>
   );
 }
@@ -64,28 +72,40 @@ export function JobHeader({
 }): ReactElement {
   const now = useNow(fixedNow);
   return (
-    <PageHeader
-      back={{ label: BACK_LABEL, href: backHref(project) }}
-      title={<JobTitle job={job} />}
-      summary={<JobLine job={job} now={now} />}
-      slot={
-        <JobActions
-          job={job}
-          busy={actions.busy}
-          message={actions.message}
-          onAsk={actions.ask}
-          onRerun={actions.rerun}
-        />
-      }
-      renderLink={renderRouterLink}
-    >
-      <JobDetails
-        job={job}
-        runs={runs}
-        run={run}
-        now={fixedNow}
+    <>
+      <Link className="fd-back" to={backHref(project)}>
+        ← {BACK_LABEL}
+      </Link>
+      <PageHeader
+        title={<JobTitle job={job} />}
+        summary={<JobLine job={job} now={now} />}
+        slot={
+          <JobActions
+            job={job}
+            busy={actions.busy}
+            message={actions.message}
+            confirming={actions.confirming}
+            onAsk={actions.ask}
+            onRerun={actions.rerun}
+          />
+        }
         renderLink={renderRouterLink}
-      />
-    </PageHeader>
+      >
+        {actions.confirming && (
+          <CancelJobPrompt
+            busy={actions.busy === 'cancel'}
+            onKeep={actions.keep}
+            onConfirm={actions.confirm}
+          />
+        )}
+        <JobDetails
+          job={job}
+          runs={runs}
+          run={run}
+          now={fixedNow}
+          renderLink={renderRouterLink}
+        />
+      </PageHeader>
+    </>
   );
 }

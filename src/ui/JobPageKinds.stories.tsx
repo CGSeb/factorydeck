@@ -58,30 +58,31 @@ function kindStory(item: Job, heading: string, linked: string): Story {
 }
 
 const TITLED = 'Lost filter (#50)';
+const LINKED = 'Lost filter';
 
 export const BuildKind: Story = {
   name: 'Build job',
-  ...kindStory(buildKindJob, `Build ${TITLED}`, TITLED),
+  ...kindStory(buildKindJob, `Build ${TITLED}`, LINKED),
 };
 
 export const FixKind: Story = {
   name: 'Fix job',
-  ...kindStory(fixKindJob, `Fix ${TITLED}`, TITLED),
+  ...kindStory(fixKindJob, `Fix ${TITLED}`, LINKED),
 };
 
 export const AnswerAndFixKind: Story = {
   name: 'Answer job on a bug',
-  ...kindStory(answerBugKindJob, `Answer and fix ${TITLED}`, TITLED),
+  ...kindStory(answerBugKindJob, `Answer and fix ${TITLED}`, LINKED),
 };
 
 export const AnswerAndBuildKind: Story = {
   name: 'Answer job on a feature',
-  ...kindStory(answerFeatureKindJob, `Answer and build ${TITLED}`, TITLED),
+  ...kindStory(answerFeatureKindJob, `Answer and build ${TITLED}`, LINKED),
 };
 
 export const ChangesKind: Story = {
   name: 'Changes job',
-  ...kindStory(changesKindJob, `Changes on #7 for ${TITLED}`, TITLED),
+  ...kindStory(changesKindJob, `Changes on #7 for ${TITLED}`, LINKED),
 };
 
 export const FixKindWithoutTitle: Story = {

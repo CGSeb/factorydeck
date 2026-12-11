@@ -5,31 +5,28 @@ import {
   useId,
   useState,
 } from 'react';
-import { type GroupMarker, GroupMarkerDot } from './components/DataTable.tsx';
 import { type RenderLink, renderAnchor } from './components/link.ts';
 import { Markdown } from './components/Markdown.tsx';
-import { Panel } from './components/Panel.tsx';
 import type { Job, JobRunItem } from './job-api.ts';
 import {
+  EVENTS_POLL_MS,
   type Fact,
-  LIFE_OF_THE_JOB,
-  type LifeStep,
   REASON,
-  currentStep,
   heldLine,
   isEnded,
   jobFacts,
-  lifeSteps,
+  liveNote,
   pausedLine,
   runFigures,
+  summaryRun,
   waitingLine,
 } from './job-view.ts';
-import { JOB_GROUP_MARKERS } from './jobs-view.ts';
+import { LIFE_OF_THE_JOB, currentStep, lifeSteps } from './job-life.ts';
 import './components/controls.css';
 import './job-page.css';
 
 const TICK_MS = 1000;
-const RESULT_BLOCK_LEVEL = 2;
+const RESULT_BLOCK_LEVEL = 3;
 
 function useTicking(fixed: Date | undefined, live: boolean): Date {
   const [now, setNow] = useState(() => new Date());
@@ -58,12 +55,14 @@ function LifeOfTheJob({
   job,
   runs,
   run,
+  now,
 }: {
   job: Job;
   runs: readonly JobRunItem[];
   run: JobRunItem | undefined;
+  now: Date;
 }): ReactElement {
-  const steps = lifeSteps(job, runs, run);
+  const steps = lifeSteps(job, runs, run, now);
   const current = currentStep(steps);
   return (
     <ol className="fd-job-life" aria-label={LIFE_OF_THE_JOB}>
@@ -72,33 +71,16 @@ function LifeOfTheJob({
           key={step.label}
           className="fd-job-life-step"
           data-step={step.label.toLowerCase()}
-          data-done={step.at !== null}
+          data-tone={step.tone}
           aria-current={index === current ? 'step' : undefined}
         >
-          <strong className="fd-job-life-label">
-            {step.at !== null && (
-              <GroupMarkerDot marker={STEP_MARKERS[step.label]} />
-            )}
-            {step.label}
-          </strong>
-          {step.at === null ? (
-            <span className="fd-job-life-time">{step.text}</span>
-          ) : (
-            <time className="fd-job-life-time" dateTime={step.at}>
-              {step.text}
-            </time>
-          )}
+          <strong className="fd-job-life-label">{step.title}</strong>
+          <span className="fd-job-life-time">{step.text}</span>
         </li>
       ))}
     </ol>
   );
 }
-
-const STEP_MARKERS: Record<LifeStep['label'], GroupMarker> = {
-  Queued: JOB_GROUP_MARKERS.queued,
-  Running: JOB_GROUP_MARKERS.running,
-  Ended: JOB_GROUP_MARKERS.ended,
-};
 
 function FactValue({
   fact,
@@ -148,7 +130,7 @@ export function JobDetails({
           <span className="fd-visually-hidden">{held.spoken}</span>
         </p>
       )}
-      <LifeOfTheJob job={job} runs={runs} run={run} />
+      <LifeOfTheJob job={job} runs={runs} run={run} now={now} />
       <dl className="fd-job-facts">
         {jobFacts(job, runs, now).map((fact) => (
           <div
@@ -167,31 +149,57 @@ export function JobDetails({
   );
 }
 
-export function EarlierRunLine({
+export function RunNote({
+  job,
   run,
+  pollMs = EVENTS_POLL_MS,
   renderLink = renderAnchor,
 }: {
-  run: JobRunItem;
+  job: Job;
+  run: JobRunItem | undefined;
+  pollMs?: number | undefined;
   renderLink?: RenderLink | undefined;
-}): ReactElement {
+}): ReactElement | null {
+  if (run === undefined) return null;
+  if (run.endedAt === null) {
+    return isEnded(job) ? null : (
+      <span className="fd-job-output-note">{liveNote(pollMs)}</span>
+    );
+  }
   const { waited, tokens, href } = runFigures(run);
   return (
-    <p className="fd-job-run-line">
+    <span className="fd-job-output-note">
       Waited {waited} · Tokens{' '}
       {href === undefined
         ? tokens
         : renderLink({ href, className: 'fd-job-link', children: tokens })}
-    </p>
+      {run.exitCode === null ? '' : ` · exit code ${String(run.exitCode)}`}
+    </span>
   );
 }
 
-export function JobResult({ job }: { job: Job }): ReactElement | null {
+export function JobResult({
+  job,
+  run,
+  runs,
+}: {
+  job: Job;
+  run?: JobRunItem | undefined;
+  runs?: readonly JobRunItem[] | undefined;
+}): ReactElement | null {
+  const headingId = useId();
   if (!isEnded(job) || job.result === null || job.result.trim() === '') {
     return null;
   }
+  if (run !== undefined && run.id !== summaryRun(job, runs ?? [])?.id) {
+    return null;
+  }
   return (
-    <Panel heading="Result">
+    <section className="fd-job-result" aria-labelledby={headingId}>
+      <h3 id={headingId} className="fd-job-result-heading">
+        Result
+      </h3>
       <Markdown source={job.result} blockLevel={RESULT_BLOCK_LEVEL} />
-    </Panel>
+    </section>
   );
 }

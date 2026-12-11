@@ -1,4 +1,4 @@
-import { type ReactElement, useId } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { Link, Route, useParams } from 'react-router';
 import type { RenderLink } from './components/link.ts';
 import { JobHeader } from './JobHeader.tsx';
@@ -21,10 +21,8 @@ import {
   jobIdOf,
   type RunTab,
   runTabs,
-  summaryRun,
 } from './job-view.ts';
-import { CancelJobDialog } from './JobActions.tsx';
-import { EarlierRunLine, JobResult } from './JobDetails.tsx';
+import { JobResult, RunNote } from './JobDetails.tsx';
 import { JobOutput } from './JobOutput.tsx';
 import { JobRunTabs } from './JobRunTabs.tsx';
 import { jobSubject } from './jobs-view.ts';
@@ -54,6 +52,7 @@ function OutputHead({
   tabs,
   selected,
   choose,
+  note,
 }: {
   headingId: string;
   panelId: string;
@@ -61,6 +60,7 @@ function OutputHead({
   tabs: readonly RunTab[];
   selected: number | undefined;
   choose: (tab: RunTab) => void;
+  note: ReactNode;
 }): ReactElement {
   return (
     <div className="fd-job-output-head">
@@ -76,7 +76,19 @@ function OutputHead({
           onSelect={choose}
         />
       )}
+      <span className="fd-job-output-spacer" />
+      {note}
     </div>
+  );
+}
+
+function runNote(
+  job: Job,
+  run: JobRunItem | undefined,
+  pollMs: number | undefined,
+): ReactNode {
+  return (
+    <RunNote job={job} run={run} pollMs={pollMs} renderLink={routerLink} />
   );
 }
 
@@ -102,13 +114,9 @@ function OutputBlock({
   const idOf = (attempt: number) => `${panelId}-tab-${String(attempt)}`;
   const withTabs = tabs.length >= 2 && tab !== undefined;
   const run = tab?.run;
-  const earlier = run !== undefined && run !== summaryRun(job, runs);
   const output = useRunEvents(loadRunEvents, job.id, run?.id, eventsPollMs);
   return (
-    <section
-      className="fd-panel fd-job-output-block"
-      aria-labelledby={headingId}
-    >
+    <section className="fd-job-output-block" aria-labelledby={headingId}>
       <OutputHead
         headingId={headingId}
         panelId={panelId}
@@ -116,6 +124,7 @@ function OutputBlock({
         tabs={tabs}
         selected={withTabs ? tab.attempt : undefined}
         choose={choose}
+        note={runNote(job, run, eventsPollMs)}
       />
       <div
         id={panelId}
@@ -123,7 +132,6 @@ function OutputBlock({
           ? { role: 'tabpanel', 'aria-labelledby': idOf(tab.attempt) }
           : {})}
       >
-        {earlier && <EarlierRunLine run={run} renderLink={routerLink} />}
         <JobOutput
           key={`${String(job.id)}:${String(tab?.attempt)}`}
           lines={output.lines}
@@ -137,6 +145,7 @@ function OutputBlock({
           labelledBy={headingId}
         />
       </div>
+      <JobResult job={job} run={run} runs={runs} />
     </section>
   );
 }
@@ -172,7 +181,6 @@ function JobContent({
         project={project}
         actions={actions}
       />
-      <JobResult job={job} />
       <OutputBlock
         job={job}
         runs={runs}
@@ -182,13 +190,6 @@ function JobContent({
         loadRunEvents={props.loadRunEvents}
         eventsPollMs={props.eventsPollMs}
       />
-      {actions.confirming && (
-        <CancelJobDialog
-          busy={actions.busy === 'cancel'}
-          onKeep={actions.keep}
-          onConfirm={actions.confirm}
-        />
-      )}
     </div>
   );
 }

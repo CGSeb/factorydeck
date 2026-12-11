@@ -10,7 +10,9 @@ import {
   tokenRunner,
 } from './runners-fixtures.ts';
 import {
+  capacityText,
   freeSlotsText,
+  runnersCapacity,
   removable,
   runningJobHref,
   runningJobPhase,
@@ -199,19 +201,47 @@ describe('runners view', () => {
     expect(runnersSummary([])).toBe('0 online · 0 runners');
   });
 
-  it('counts the free slots, singular for one slot, nothing when none is free', () => {
-    expect(freeSlotsText({ busy: 1, slots: 3 })).toBe('2 of 3 slots free');
-    expect(freeSlotsText({ busy: 0, slots: 1 })).toBe('1 of 1 slot free');
-    expect(freeSlotsText({ busy: 0, slots: 2 })).toBe('2 of 2 slots free');
-    expect(freeSlotsText({ busy: 2, slots: 2 })).toBeUndefined();
-    expect(freeSlotsText({ busy: 2, slots: 1 })).toBeUndefined();
-    expect(freeSlotsText({ busy: 0, slots: 0 })).toBeUndefined();
+  it('reads the free slots, the busy ones and a runner idle while not responding', () => {
+    const on = { online: true };
+    expect(freeSlotsText({ ...on, busy: 1, slots: 3 })).toBe(
+      '2 of 3 slots free',
+    );
+    expect(freeSlotsText({ ...on, busy: 0, slots: 1 })).toBe(
+      '1 of 1 slot free',
+    );
+    expect(freeSlotsText({ ...on, busy: 2, slots: 2 })).toBe(
+      'All 2 slots busy',
+    );
+    expect(freeSlotsText({ ...on, busy: 2, slots: 1 })).toBe(
+      'Its only slot is busy',
+    );
+    expect(freeSlotsText({ ...on, busy: 0, slots: 0 })).toBeUndefined();
+    const off = { online: false };
+    expect(freeSlotsText({ ...off, busy: 0, slots: 1 })).toBe(
+      '1 slot · idle while not responding',
+    );
+    expect(freeSlotsText({ ...off, busy: 0, slots: 3 })).toBe(
+      '3 slots · idle while not responding',
+    );
+    expect(freeSlotsText({ ...off, busy: 1, slots: 3 })).toBe(
+      '2 of 3 slots free',
+    );
+  });
+
+  it("counts the slots in use over every runner, never above a runner's slots", () => {
+    expect(
+      runnersCapacity([
+        { ...quietRunner, slots: 2, busy: 1 },
+        { ...quietRunner, slots: 1, busy: 3 },
+      ]),
+    ).toEqual({ busy: 2, slots: 3 });
+    expect(capacityText({ busy: 3, slots: 6 })).toBe('Slots in use · 3 of 6');
   });
 
   it('reads a running job for how long it ran, its pause, or its cancel', () => {
     const job = runningJob(41);
     expect(runningJobStatus(job, RUNNERS_NOW)).toEqual({
-      text: 'running for 42 min',
+      text: '42 min',
       tone: undefined,
     });
     const paused = { ...job, pausedUntil: '2026-03-12T14:05:00Z' };

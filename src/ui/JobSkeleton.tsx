@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { Link } from 'react-router';
 import { PageHeader } from './components/PageHeader.tsx';
 import { Skeleton } from './components/Skeleton.tsx';
 import { BACK_LABEL, backHref } from './job-view.ts';
@@ -12,8 +13,10 @@ export function JobSkeleton({
 }): ReactElement {
   return (
     <div className="fd-job-page">
+      <Link className="fd-back" to={backHref(project)}>
+        ← {BACK_LABEL}
+      </Link>
       <PageHeader
-        back={{ label: BACK_LABEL, href: backHref(project) }}
         title={
           <>
             <Skeleton.Text width="min(28rem, 70%)" />
@@ -38,10 +41,15 @@ export function JobSkeleton({
           </div>
         </Skeleton>
       </PageHeader>
-      <div className="fd-panel fd-job-output-block">
+      <div className="fd-job-output-block">
         <Skeleton>
-          <Skeleton.Line width="6rem" />
-          <Skeleton.Card height="480px" />
+          <div className="fd-job-output-head">
+            <Skeleton.Line width="6rem" />
+            <div className="fd-job-tabs-skeleton">
+              <Skeleton.Card height="38px" />
+            </div>
+          </div>
+          <Skeleton.Card height="440px" />
         </Skeleton>
       </div>
     </div>

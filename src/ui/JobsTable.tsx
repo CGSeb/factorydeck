@@ -1,170 +1,30 @@
 import type { ReactElement } from 'react';
-import { Link } from 'react-router';
-import { displayReference } from '../issues/reference.ts';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
-import { AgentTag } from './components/AgentTag.tsx';
-import { DataTable, GroupRows, WASH_CLASS } from './components/DataTable.tsx';
-import { pillStyle } from './components/label-styles.ts';
-import { LiveDot } from './components/LiveDot.tsx';
-import { ProjectTag } from './components/ProjectTag.tsx';
+import type { GroupMarker } from './components/DataTable.tsx';
+import { type FoldMotion, useFoldMotion } from './components/fold-motion.ts';
+import { Icon } from './components/Icon.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
-import { MISSING } from './format.ts';
+import { STAGE_GROUP_COLORS } from './components/StageDot.tsx';
 import { useGroupFolds } from './group-folds.ts';
+import { JobCard } from './JobCard.tsx';
+import { JobRows } from './JobRows.tsx';
 import type { Job, JobCounts, JobFilter } from './jobs-api.ts';
 import {
-  JOBS_TITLE,
   JOB_GROUP_FOLDS,
   JOB_GROUP_LABELS,
   JOB_GROUP_MARKERS,
   LIMIT_LINE,
+  endedBreakdown,
   jobGroups,
-  jobPath,
-  noteOf,
-  resumeText,
-  runsNow,
-  stateBadge,
-  starterName,
-  waitingText,
-  heldText,
-  jobAction,
-  whenText,
-  whenTime,
-  whenTooltip,
 } from './jobs-view.ts';
-import { withProject } from './project-param.ts';
-import './components/controls.css';
-import './features-page.css';
 import './jobs.css';
-
-function IssueCell({
-  job,
-  project,
-}: {
-  job: Job;
-  project: string | undefined;
-}): ReactElement {
-  const note = noteOf(job);
-  const { reference, title } = job.issue;
-  const shown = displayReference(reference);
-  return (
-    <th scope="row">
-      <Link
-        className="fd-issue-link"
-        to={withProject(jobPath(job.id), project)}
-      >
-        {jobAction(job)}{' '}
-        {title === null ? (
-          shown
-        ) : (
-          <>
-            {title} <span className="fd-issue-number">({shown})</span>
-          </>
-        )}
-      </Link>
-      {note !== undefined && (
-        <span className="fd-job-note" title={note}>
-          {note}
-        </span>
-      )}
-    </th>
-  );
-}
-
-function StateCell({ job }: { job: Job }): ReactElement {
-  const badge = stateBadge(job);
-  const waiting = waitingText(job);
-  const held = heldText(job);
-  const resume = resumeText(job);
-  return (
-    <td>
-      <div className="fd-job-state">
-        <span data-tone={badge.tone} style={pillStyle(badge.tone)}>
-          {runsNow(job) && <LiveDot />}
-          {badge.label}
-        </span>
-        {waiting !== undefined && (
-          <span className="fd-job-waiting">{waiting}</span>
-        )}
-        {resume !== undefined && (
-          <span className="fd-job-waiting">{resume}</span>
-        )}
-        {held !== undefined && (
-          <span className="fd-job-waiting">
-            <span aria-hidden="true">{held.shown}</span>
-            <span className="fd-visually-hidden">{held.spoken}</span>
-          </span>
-        )}
-      </div>
-    </td>
-  );
-}
-
-function JobRow({
-  job,
-  project,
-  projectColor,
-  now,
-  washed,
-}: {
-  job: Job;
-  project: string | undefined;
-  projectColor: ((project: string) => string) | undefined;
-  now: Date;
-  washed: boolean;
-}): ReactElement {
-  return (
-    <tr className={washed ? WASH_CLASS : undefined}>
-      <IssueCell job={job} project={project} />
-      {projectColor !== undefined && (
-        <td>
-          <ProjectTag
-            project={job.project}
-            name={job.projectName}
-            color={projectColor(job.project)}
-          />
-        </td>
-      )}
-      <StateCell job={job} />
-      <td>
-        <AgentTag agent={job.agent} />
-      </td>
-      <td>{job.runner ?? MISSING}</td>
-      <td>{starterName(job)}</td>
-      <td>
-        <time dateTime={whenTime(job)} title={whenTooltip(job)}>
-          {whenText(job, now)}
-        </time>
-      </td>
-    </tr>
-  );
-}
-
-function JobsTableHead({
-  showProject,
-}: {
-  showProject: boolean;
-}): ReactElement {
-  return (
-    <thead>
-      <tr>
-        <th scope="col">Issue</th>
-        {showProject && <th scope="col">Project</th>}
-        <th scope="col">State</th>
-        <th scope="col">Agent</th>
-        <th scope="col">Runner</th>
-        <th scope="col">Started by</th>
-        <th scope="col">When</th>
-      </tr>
-    </thead>
-  );
-}
 
 export interface JobsTableProps {
   jobs: readonly Job[];
   counts: JobCounts;
   selected: JobFilter | null;
   project: string | undefined;
-  projectColor?: ((project: string) => string) | undefined;
+  showProject?: boolean;
   now: Date;
   previous?: readonly Job[] | undefined;
 }
@@ -195,18 +55,150 @@ function useJobsWash(
   );
 }
 
+interface GroupSectionProps {
+  group: JobFilter;
+  rows: readonly Job[];
+  count: number;
+  note: string | undefined;
+  fold: { expanded: boolean; onToggle?: (() => void) | undefined };
+  project: string | undefined;
+  showProject: boolean;
+  now: Date;
+  isWashed: IsWashed;
+}
+
+function markerColor(marker: GroupMarker): string {
+  return 'stage' in marker ? STAGE_GROUP_COLORS[marker.stage] : marker.color;
+}
+
+function GroupHeading({
+  group,
+  count,
+  note,
+  expanded,
+  onToggle,
+}: Pick<GroupSectionProps, 'group' | 'count' | 'note'> & {
+  expanded: boolean;
+  onToggle: (() => void) | undefined;
+}): ReactElement {
+  const label = (
+    <>
+      <span
+        aria-hidden="true"
+        className="fd-jobs-group-dot"
+        style={{ background: markerColor(JOB_GROUP_MARKERS[group]) }}
+      />
+      {JOB_GROUP_LABELS[group]}
+      <span className="fd-jobs-group-count">{count}</span>
+      {note !== undefined && <span className="fd-jobs-group-note">{note}</span>}
+    </>
+  );
+  return (
+    <h2 className="fd-jobs-group-heading">
+      {onToggle === undefined ? (
+        <span className="fd-jobs-group-toggle">{label}</span>
+      ) : (
+        <button
+          type="button"
+          className="fd-jobs-group-toggle"
+          aria-expanded={expanded}
+          onClick={onToggle}
+        >
+          <Icon name="chevron" size={14} className="fd-jobs-group-chevron" />
+          {label}
+        </button>
+      )}
+    </h2>
+  );
+}
+
+function foldProps(motion: Pick<FoldMotion, 'phase'>): {
+  className: string;
+  'data-fold': string | undefined;
+  'aria-hidden': true | undefined;
+  inert: boolean;
+} {
+  const closing = motion.phase === 'closing';
+  return {
+    className: 'fd-table-group-rows',
+    'data-fold': motion.phase === 'still' ? undefined : motion.phase,
+    'aria-hidden': closing || undefined,
+    inert: closing,
+  };
+}
+
+function CardsGroup(props: GroupSectionProps): ReactElement {
+  const { group, rows, fold, project, showProject, now, isWashed } = props;
+  const motion = useFoldMotion<HTMLDivElement>(fold);
+  const shown = foldProps(motion);
+  return (
+    <div className="fd-jobs-group">
+      <GroupHeading
+        {...props}
+        expanded={fold.expanded}
+        onToggle={motion.onToggle}
+      />
+      {motion.shown && (
+        <div
+          ref={motion.rows}
+          {...shown}
+          className={`fd-job-cards ${shown.className}`}
+        >
+          {rows.map((job) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              project={project}
+              showProject={showProject}
+              now={now}
+              washed={isWashed(jobKey(job), group)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TableGroup(props: GroupSectionProps): ReactElement {
+  const { group, rows, fold, project, showProject, now, isWashed } = props;
+  const motion = useFoldMotion(fold);
+  const label = `${JOB_GROUP_LABELS[group]} jobs`;
+  return (
+    <div className="fd-jobs-group">
+      <GroupHeading
+        {...props}
+        expanded={fold.expanded}
+        onToggle={motion.onToggle}
+      />
+      {motion.shown && (
+        <JobRows
+          label={label}
+          group={group}
+          jobs={rows}
+          project={project}
+          showProject={showProject}
+          now={now}
+          isWashed={isWashed}
+          bodyRef={motion.rows}
+          bodyProps={foldProps(motion)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function JobsTable({
   jobs,
   counts,
   selected,
   project,
-  projectColor,
+  showProject = false,
   now,
   previous,
 }: JobsTableProps): ReactElement {
   const foldOf = useGroupFolds(JOB_GROUP_FOLDS, selected);
   const groups = jobGroups(jobs, selected);
-  const columns = projectColor === undefined ? 6 : 7;
   const capped = groups.some(
     ({ group, jobs: rows }) =>
       group === 'ended' &&
@@ -221,35 +213,23 @@ export function JobsTable({
   );
   return (
     <>
-      <DataTable label={JOBS_TITLE}>
-        <table
-          className="fd-features-table fd-jobs-table"
-          aria-label={JOBS_TITLE}
-        >
-          <JobsTableHead showProject={projectColor !== undefined} />
-          {groups.map(({ group, jobs: rows }) => (
-            <GroupRows
-              key={group}
-              name={JOB_GROUP_LABELS[group]}
-              count={counts[group]}
-              colSpan={columns}
-              marker={JOB_GROUP_MARKERS[group]}
-              fold={foldOf(group)}
-            >
-              {rows.map((job) => (
-                <JobRow
-                  key={job.id}
-                  job={job}
-                  project={project}
-                  projectColor={projectColor}
-                  now={now}
-                  washed={isWashed(jobKey(job), group)}
-                />
-              ))}
-            </GroupRows>
-          ))}
-        </table>
-      </DataTable>
+      {groups.map(({ group, jobs: rows }) => {
+        const Section = group === 'running' ? CardsGroup : TableGroup;
+        return (
+          <Section
+            key={group}
+            group={group}
+            rows={rows}
+            count={counts[group]}
+            note={group === 'ended' ? endedBreakdown(counts) : undefined}
+            fold={foldOf(group)}
+            project={project}
+            showProject={showProject}
+            now={now}
+            isWashed={isWashed}
+          />
+        );
+      })}
       {capped && <p className="fd-jobs-limit">{LIMIT_LINE}</p>}
     </>
   );
