@@ -297,7 +297,7 @@ The first failure after the start or after a success writes one line on the serv
 
 A runner has an **update available** when the latest version is known, the `version` of its last [heartbeat](#the-heartbeat) is a semantic version, and that version is lower than the latest one by SemVer 2.0.0 precedence: major, minor and patch compared as numbers, a pre-release lower than its release (`2.4.0-rc.1` < `2.4.0`), pre-release identifiers compared dot by dot (numeric ones as numbers and lower than the others, a shorter list lower when all before are equal), build metadata ignored. With latest `2.4.0`: `2.3.9` and `2.4.0-rc.1` have one; `2.4.0`, `2.4.0+build.7`, `2.5.0-beta.1`, `2.10.0`, `v2.3.0`, `2.3` and `dev` do not. Online and not-responding runners are compared the same way.
 
-`pnpm demo` sends no request: its server holds the synthetic latest version `9.9.0`, and of its two runners (of the token `Demo runners`), `Demo-Box` reports `9.8.2` and `demo-runner` `9.9.0`.
+`pnpm demo` sends no request: its server holds the synthetic latest version `9.9.0`, and of its two runners (of the token `Demo runners`), `Demo-Box` reports `9.8.2` and `demo-runner` `9.9.0`. `demo-runner` lists the demo's two jobs still running (one of them paused) in its `runningJobs`.
 
 ## Runner tokens
 
