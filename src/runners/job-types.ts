@@ -127,6 +127,9 @@ export interface JobCounts {
   queued: number;
   running: number;
   ended: number;
+  succeeded: number;
+  failed: number;
+  cancelled: number;
 }
 
 export interface JobList {

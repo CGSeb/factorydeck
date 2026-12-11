@@ -109,7 +109,10 @@ function isCounts(value: unknown): value is JobCounts {
     isCount(value['all']) &&
     isCount(value['queued']) &&
     isCount(value['running']) &&
-    isCount(value['ended'])
+    isCount(value['ended']) &&
+    isCount(value['succeeded']) &&
+    isCount(value['failed']) &&
+    isCount(value['cancelled'])
   );
 }
 

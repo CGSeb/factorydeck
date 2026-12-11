@@ -32,17 +32,25 @@ import {
   whenTooltip,
 } from './jobs-view.ts';
 
+const COUNTS = {
+  all: 9,
+  queued: 3,
+  running: 1,
+  ended: 5,
+  succeeded: 3,
+  failed: 1,
+  cancelled: 1,
+};
+
 describe('jobsSummary', () => {
   it('reads the queued and running counts', () => {
-    expect(jobsSummary({ all: 9, queued: 3, running: 1, ended: 5 })).toBe(
-      '3 queued · 1 running',
-    );
+    expect(jobsSummary(COUNTS)).toBe('3 queued · 1 running');
   });
 });
 
 describe('stripItems', () => {
   it('gives Queued, Running and Ended their markers and counts', () => {
-    expect(stripItems({ all: 9, queued: 3, running: 1, ended: 5 })).toEqual([
+    expect(stripItems(COUNTS)).toEqual([
       {
         group: 'queued',
         label: 'Queued',

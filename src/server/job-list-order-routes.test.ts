@@ -35,7 +35,12 @@ describe('GET /api/jobs order and cap', () => {
     expect(all.jobs[0]?.state).toBe('queued');
     const ended = await listed('?state=ended');
     expect(ended.jobs).toHaveLength(200);
-    expect(ended.counts).toMatchObject({ ended: 205 });
+    expect(ended.counts).toMatchObject({
+      ended: 205,
+      succeeded: 205,
+      failed: 0,
+      cancelled: 0,
+    });
     const numbers = ended.jobs.map(({ issue }) => issue.number);
     expect(numbers.slice(0, 2)).toEqual([1, 2]);
     expect(numbers.at(-1)).toBe(200);

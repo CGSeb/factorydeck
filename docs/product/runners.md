@@ -531,12 +531,13 @@ The body `{ "project": "<slug>", "issue": <n> | "<reference>" }` queues a job fo
 
 #### `GET /api/jobs`
 
-Answers `{ "status": "ok", "refreshSeconds": <n>, "jobs": [...], "queue": { "queued": <n>, "oldestQueuedAt": <time or null> }, "counts": { "all", "queued", "running", "ended" } }`.
+Answers `{ "status": "ok", "refreshSeconds": <n>, "jobs": [...], "queue": { "queued": <n>, "oldestQueuedAt": <time or null> }, "counts": { "all", "queued", "running", "ended", "succeeded", "failed", "cancelled" } }`.
 
 - `jobs`: every queued and running job and the 200 most recently ended ones (finished, failed or cancelled) that match `project` and `state`: the running jobs first, by the start of their latest run, latest first; then the queued ones, by `queued_at`, oldest first; then the ended ones, by `finished_at`, latest first. Ties go to the highest id. With `state`, only the jobs of that state, the 200 limit applying to `ended` only.
 - `project` follows the project select: missing or empty means every project; an unknown slug lists none, with every count at 0.
 - `state` is `queued`, `running` or `ended`, in lower case; missing or empty means all; another value answers `400` `{ "error": "Unknown state" }`. When it is repeated, its first value counts.
 - `queue` counts the queued jobs of the selected projects and gives the oldest `queued_at`, whatever `state`. `counts` counts every job of the selected projects by state, whatever `state` and beyond the 200 listed.
+- `counts.succeeded`, `counts.failed` and `counts.cancelled` count the ended jobs by their current state (`succeeded` is what the screens call Finished), so they sum to `ended`, and `queued + running + ended` is `all`. Like the other counts they follow `project`, ignore `state` and the 200 limit. A job run again is queued or running again and leaves them; a job cancelled by the system counts in `cancelled`, one failed because its runner stopped responding in `failed`, and a running job whose cancel was requested stays in `running` until its state becomes `cancelled`.
 
 #### `GET /api/jobs/<id>`
 

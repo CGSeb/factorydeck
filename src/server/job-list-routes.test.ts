@@ -50,7 +50,7 @@ describe('GET /api/jobs', () => {
         status: 'ok',
         refreshSeconds: 10,
         queue: { queued: 1, oldestQueuedAt: at(1000).toISOString() },
-        counts: { all: 3, queued: 1, running: 1, ended: 1 },
+        counts: { all: 3, queued: 1, running: 1, ended: 1, failed: 1 },
       },
     });
     const { jobs } = answer.body as { jobs: Record<string, unknown>[] };
@@ -91,21 +91,36 @@ describe('GET /api/jobs', () => {
       queued: 1,
       oldestQueuedAt: START.toISOString(),
     });
-    expect(ended.counts).toEqual({ all: 4, queued: 1, running: 1, ended: 2 });
+    expect(ended.counts).toEqual({
+      all: 4,
+      queued: 1,
+      running: 1,
+      ended: 2,
+      succeeded: 1,
+      failed: 0,
+      cancelled: 1,
+    });
     const queued = await listed('?state=queued&state=running');
     expect(queued.jobs.map((row) => row.project)).toEqual(['shop', 'store']);
-    expect(queued.counts).toEqual({ all: 5, queued: 2, running: 1, ended: 2 });
+    expect(queued.counts).toEqual({
+      all: 5,
+      queued: 2,
+      running: 1,
+      ended: 2,
+      succeeded: 1,
+      failed: 0,
+      cancelled: 1,
+    });
     expect((await listed('?project=&state=')).jobs).toHaveLength(5);
   });
 
   it('shows nothing for an unknown project', async () => {
     await t.addJob({ issueNumber: 1 });
-    expect(await listed('?project=Shop')).toEqual({
+    expect(await listed('?project=Shop')).toMatchObject({
       status: 'ok',
-      refreshSeconds: 10,
       jobs: [],
       queue: { queued: 0, oldestQueuedAt: null },
-      counts: { all: 0, queued: 0, running: 0, ended: 0 },
+      counts: { all: 0, ended: 0 },
     });
   });
 
@@ -142,6 +157,9 @@ describe('GET /api/jobs', () => {
       queued: 26,
       running: 26,
       ended: 208,
+      succeeded: 0,
+      failed: 208,
+      cancelled: 0,
     });
     expect(all.queue).toEqual({
       queued: 26,

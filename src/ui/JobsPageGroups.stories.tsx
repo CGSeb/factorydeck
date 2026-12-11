@@ -249,7 +249,15 @@ export const TwoHundredJobs: Story = {
   args: {
     loadJobs: jobsLoaderOf({
       ...countsOf(manyJobs(200)),
-      counts: { all: 230, queued: 0, running: 0, ended: 230 },
+      counts: {
+        all: 230,
+        queued: 0,
+        running: 0,
+        ended: 230,
+        succeeded: 230,
+        failed: 0,
+        cancelled: 0,
+      },
     }),
   },
   play: async ({ canvasElement }) => {
