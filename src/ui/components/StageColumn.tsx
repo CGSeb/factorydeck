@@ -1,7 +1,12 @@
-import { type ReactElement, useId } from 'react';
+import { type CSSProperties, type ReactElement, useId } from 'react';
 import { IssueCard, type IssueCardProps } from './IssueCard.tsx';
 import { type RenderLink, renderAnchor } from './link.ts';
-import { STAGE_GROUP_LABELS, type StageGroup, StageDot } from './StageDot.tsx';
+import {
+  STAGE_GROUP_COLORS,
+  STAGE_GROUP_LABELS,
+  type StageGroup,
+  StageDot,
+} from './StageDot.tsx';
 import './work.css';
 
 export interface StageColumnMore {
@@ -19,6 +24,12 @@ export interface StageColumnProps {
   renderLink?: RenderLink;
 }
 
+function columnStyle(group: StageGroup): CSSProperties {
+  return {
+    ['--fd-stage-column-color' as string]: STAGE_GROUP_COLORS[group],
+  };
+}
+
 export function StageColumn({
   group,
   count,
@@ -32,6 +43,7 @@ export function StageColumn({
       className="fd-stage-column"
       data-group={group}
       aria-labelledby={headingId}
+      style={columnStyle(group)}
     >
       <div className="fd-stage-column-head">
         <h2 id={headingId} className="fd-stage-column-heading">

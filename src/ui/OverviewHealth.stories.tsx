@@ -35,7 +35,7 @@ function withoutPrevious<T extends { previous?: unknown }>(stats: T): T {
 
 function figure(canvasElement: HTMLElement, label: string): HTMLElement {
   const name = within(canvasElement).getByText(label);
-  const found = name.closest('.fd-overview-health-figures > div');
+  const found = name.closest('.fd-overview-health > div');
   if (!(found instanceof HTMLElement)) throw new Error(`No figure ${label}`);
   return found;
 }
@@ -126,7 +126,33 @@ export const NoChangeLine: Story = {
 export const Loading: Story = {
   args: { flow: undefined },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('heading', { level: 2, name: 'Health' }),
+    ).toBeVisible();
+    const skeleton = canvas.getByRole('status', { name: 'Loading' });
+    await expect(skeleton.querySelectorAll('.fd-skeleton-card')).toHaveLength(
+      3,
+    );
+    await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument();
+  },
+};
+
+export const ThreeTiles: Story = {
+  name: 'Row of three tiles',
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector('.fd-overview-health');
+    if (!(row instanceof HTMLElement)) throw new Error('No health row');
+    const tiles = [...row.querySelectorAll<HTMLElement>(':scope > *')];
+    await expect(tiles).toHaveLength(3);
+    await expect(tiles[0]).toHaveTextContent('Merged without a person');
+    await expect(tiles[1]).toHaveTextContent('Right the first time');
+    await expect(tiles[2]).toHaveClass('fd-overview-health-trend');
+    await expect(
+      within(tiles[2] ?? row).getByRole('heading', {
+        name: 'Merged per week',
+      }),
+    ).toBeVisible();
   },
 };
 

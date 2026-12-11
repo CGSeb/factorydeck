@@ -9,6 +9,7 @@ import {
 } from './components/StageColumn.tsx';
 import type { IssueCardBadge } from './components/IssueCard.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
+import { Skeleton } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { noKindText, shownKind } from './kind-filter.ts';
 import { KindFilter } from './KindFilter.tsx';
@@ -164,6 +165,26 @@ function BoardFilters({
   );
 }
 
+const SKELETON_COLUMNS = ['1', '2', '3', '4', '5'];
+const SKELETON_CARDS = ['1', '2'];
+
+function BoardSkeleton(): ReactElement {
+  return (
+    <Skeleton>
+      <div className="fd-overview-board">
+        {SKELETON_COLUMNS.map((column) => (
+          <div key={column} className="fd-stage-column">
+            <Skeleton.Line width="45%" />
+            {SKELETON_CARDS.map((card) => (
+              <Skeleton.Card key={card} height="84px" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 export function OverviewBoard({
   features,
   filters,
@@ -180,9 +201,11 @@ export function OverviewBoard({
   if (typeof features === 'string') {
     return (
       <section aria-label="Board" className="fd-overview-board-area">
-        <StatusLine>
-          {features === 'loading' ? 'Loading…' : UNREACHABLE_MESSAGE}
-        </StatusLine>
+        {features === 'loading' ? (
+          <BoardSkeleton />
+        ) : (
+          <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+        )}
       </section>
     );
   }

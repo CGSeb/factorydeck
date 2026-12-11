@@ -1,20 +1,20 @@
 .fd-issue-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
   min-width: 0;
-  padding: 11px 13px;
+  padding: 13px 14px;
   font-family: var(--fd-font-body);
   color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-border-2);
-  border-radius: var(--fd-radius-card);
+  background: var(--fd-surface-2);
+  border: 0;
+  border-radius: 12px;
 }
 
 .fd-issue-card-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.35;
   color: var(--fd-ink);
   text-decoration: none;
@@ -62,11 +62,12 @@
   gap: 10px;
   box-sizing: border-box;
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   font-family: var(--fd-font-body);
   font-size: var(--fd-text-md);
   color: var(--fd-ink);
   background: var(--fd-surface);
+  border-top: 4px solid var(--fd-stage-column-color, var(--fd-line));
   border-radius: var(--fd-radius-panel);
 }
 
@@ -501,4 +502,43 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+
+.fd-role-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-2) var(--fd-space-4);
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-xs);
+  color: var(--fd-ink-2);
+}
+
+.fd-role-legend-title {
+  font-weight: 700;
+  color: var(--fd-ink);
+}
+
+.fd-role-legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2) var(--fd-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-role-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fd-role-legend-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }

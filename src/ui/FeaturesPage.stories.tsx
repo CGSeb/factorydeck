@@ -278,7 +278,12 @@ export const NoActivity: Story = {
 export const Loading: Story = {
   args: { loadFeatures: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+    const header = canvasElement.querySelector('.fd-page-header');
+    await expect(header).toHaveTextContent(/^Features/);
+    await expect(header?.querySelectorAll('.fd-skeleton-card')).toHaveLength(5);
+    await expect(
+      canvasElement.querySelectorAll('.fd-features-group-skeleton'),
+    ).toHaveLength(3);
   },
 };
 

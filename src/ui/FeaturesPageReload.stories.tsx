@@ -47,6 +47,23 @@ async function loaded(canvasElement: HTMLElement): Promise<void> {
   await within(canvasElement).findByRole('rowheader', { name: / \(#60\)$/ });
 }
 
+async function expectOnlyTableVeiled(
+  canvasElement: HTMLElement,
+): Promise<void> {
+  const canvas = within(canvasElement);
+  const veiled = busyRegions(canvasElement);
+  await expect(veiled).toHaveLength(1);
+  await expect(veiled[0]).toContainElement(canvas.getByRole('table'));
+  const header = canvasElement.querySelector('.fd-page-header');
+  for (const control of [
+    canvas.getByRole('group', { name: 'Stages' }),
+    canvas.getByRole('combobox', { name: 'Sort by' }),
+  ]) {
+    await expect(header).toContainElement(control);
+    await expect(veiled[0]).not.toContainElement(control);
+  }
+}
+
 const periodGate = storyGate();
 
 export const PeriodChange: Story = {
@@ -62,12 +79,7 @@ export const PeriodChange: Story = {
       canvas.getByRole('button', { name: 'Last 30 days' }),
     ).toHaveAttribute('aria-pressed', 'true');
     await expect(line(canvasElement)).toHaveAttribute('aria-hidden', 'true');
-    const veiled = busyRegions(canvasElement);
-    await expect(veiled).toHaveLength(1);
-    await expect(veiled[0]).toContainElement(canvas.getByRole('table'));
-    await expect(veiled[0]).not.toContainElement(
-      canvas.getByRole('group', { name: 'Stages' }),
-    );
+    await expectOnlyTableVeiled(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'All time' }));
     await expect(
       canvasElement.querySelectorAll('.fd-reload-line'),

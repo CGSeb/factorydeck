@@ -146,7 +146,8 @@ function Header({
       <PageHeader
         variant="headline"
         title="Overview"
-        summary={unreachable ? UNREACHABLE_MESSAGE : 'Loading…'}
+        summary={unreachable ? UNREACHABLE_MESSAGE : undefined}
+        pending={!unreachable}
         reloading={reloading}
         slot={pills}
       />
