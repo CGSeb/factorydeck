@@ -72,10 +72,10 @@ export const WithSkills: Story = {
     await expect(within(noSkill).getByText('5.1M')).toBeVisible();
     await expect(
       noSkill.querySelector<HTMLElement>('[data-bar]')?.style.background,
-    ).toBe('var(--fd-stage-ready)');
+    ).toBe('var(--fd-stage-backlog)');
     await expect(
       first?.querySelector<HTMLElement>('[data-bar]')?.style.background,
-    ).toBe('var(--fd-accent)');
+    ).toBe('var(--fd-accent-ink)');
     await expect(
       canvas.queryByText('No skills launched in this period.'),
     ).toBeNull();

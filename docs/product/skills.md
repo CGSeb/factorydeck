@@ -14,11 +14,11 @@ Each API call belongs to exactly one skill, or to `No skill`, so totals add up.
 
 `/stats/skills` has the header of `/stats`: the title `Stats`, the [`Stats views` links](stats.md#views) with `Skills` current, and the period pills, at the same place as on `/stats`. It has no kind filter, and a `kind` in its URL is ignored. The header says `<k> skills launched <n> times · <t> tokens in skill sessions` (singular forms for 1; the tokens of every row but `No skill`).
 
-Columns: `Skill` (the name as stored, linked to its page with the period and the project), `Launches`, `Sessions`, `Tokens per launch`, `Tokens` (a bar against the largest row). Sorted by tokens descending: the list has no activity date. The `No skill` row is last, muted, not linked, with `—` for launches and tokens per launch. With no launch in the period, `No skills launched in this period.` shows above the table.
+Columns: `Skill` (the name as stored, linked to its page with the period and the project), `Launches`, `Sessions`, `Tokens per launch`, `Tokens` (a bar against the largest row, in `--fd-accent-ink`; the `No skill` bar is in `--fd-stage-backlog`, a muted neutral). Sorted by tokens descending: the list has no activity date. The `No skill` row is last, muted, not linked, with `—` for launches and tokens per launch. With no launch in the period, `No skills launched in this period.` shows above the table.
 
 ## Skill page
 
-`/stats/skills/<name>` (the name URL-encoded): the back link `← Skills`, to `/stats/skills` with the same period and project, the skill name, then three figures (`Launches`, `Tokens`, `Per launch`) beside `Launches per day` (`Launches per hour` for `Today`), each bar labelled with its count. Under them, `Sessions that launched it`: session, project (only with `All projects`), launches and tokens of the skill in it, sorted by tokens descending. With none: `No session launched this skill in this period.` In the sidebar, `Stats` is the current link.
+`/stats/skills/<name>` (the name URL-encoded): the back link `← Skills`, to `/stats/skills` with the same period and project, the skill name, then three figures (`Launches`, `Tokens`, `Per launch`) beside `Launches per day` (`Launches per hour` for `Today`), each bar labelled with its count and drawn in `--fd-accent-ink`. Under them, `Sessions that launched it`: session, project (only with `All projects`), launches and tokens of the skill in it, sorted by tokens descending. With none: `No session launched this skill in this period.` In the sidebar, `Stats` is the current link.
 
 ## Old addresses
 
