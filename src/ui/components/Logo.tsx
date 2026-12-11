@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+/** The FactoryDeck mark: a sawtooth factory roof whose three teeth are the bars of a rising chart. Decorative, so a label must sit next to it. */
 export function Logo(): ReactElement {
   return (
     <svg
