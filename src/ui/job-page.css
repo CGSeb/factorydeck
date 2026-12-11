@@ -86,16 +86,7 @@
 }
 
 .fd-job-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fd-space-2);
   margin-bottom: var(--fd-space-3);
-}
-
-.fd-job-tabs .fd-pill.fd-job-tab[aria-selected='true'] {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border-color: var(--fd-ink);
 }
 
 .fd-job-output-frame {

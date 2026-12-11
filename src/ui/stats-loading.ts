@@ -5,7 +5,11 @@ import type {
   FlowResponse,
   QualityResponse,
 } from '../stats/types.ts';
-import { type SkillFilters, useRefreshing } from './skills-api.ts';
+import {
+  type SkillFilters,
+  anyReloading,
+  useRefreshingState,
+} from './skills-api.ts';
 import type {
   LoadAutonomy,
   LoadBugStats,
@@ -27,6 +31,7 @@ export interface StatsData {
   bugs: BugResponse | undefined;
   bugTickets: boolean;
   kind: IssueKind | null;
+  reloading: boolean;
 }
 
 const SCOPE = 'stats';
@@ -49,39 +54,40 @@ export function useStatsData(
   filters: SkillFilters,
   wanted: IssueKind | null,
 ): StatsData {
-  const bugs = useRefreshing(
+  const bugs = useRefreshingState(
     JSON.stringify(filters),
     () => loadBugStats(filters),
     SCOPE,
   );
-  const kind = panelKind(wanted, bugs);
+  const kind = panelKind(wanted, bugs.response);
   const key = JSON.stringify({
     ...filters,
     kind: kind ?? null,
     ready: kind !== undefined,
   });
-  const autonomy = useRefreshing(
+  const autonomy = useRefreshingState(
     key,
     () => (kind === undefined ? waiting() : loadAutonomy(filters, kind)),
     SCOPE,
   );
-  const quality = useRefreshing(
+  const quality = useRefreshingState(
     key,
     () => (kind === undefined ? waiting() : loadQuality(filters, kind)),
     SCOPE,
   );
-  const flow = useRefreshing(
+  const flow = useRefreshingState(
     key,
     () => (kind === undefined ? waiting() : loadFlow(filters, kind)),
     SCOPE,
   );
   return {
-    autonomy,
-    quality,
-    flow,
-    bugs,
-    bugTickets: bugs?.status === 'ok' && bugs.bugs.bugTickets,
+    autonomy: autonomy.response,
+    quality: quality.response,
+    flow: flow.response,
+    bugs: bugs.response,
+    bugTickets: bugs.response?.status === 'ok' && bugs.response.bugs.bugTickets,
     kind: kind ?? null,
+    reloading: anyReloading(bugs, autonomy, quality, flow),
   };
 }
 

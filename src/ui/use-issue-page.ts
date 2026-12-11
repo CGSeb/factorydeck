@@ -7,7 +7,7 @@ import type { LoadFeature } from './features-api.ts';
 import { issueRefresh } from './issue-jobs.ts';
 import type { PullRequestSources } from './pull-request-api.ts';
 import type { QuestionsSources } from './questions-api.ts';
-import { useRefreshing } from './skills-api.ts';
+import { useRefreshingState } from './skills-api.ts';
 import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import { type PullRequest, useIssuePullRequest } from './use-pull-request.ts';
 import { type Questions, useIssueQuestions } from './use-questions.ts';
@@ -63,16 +63,16 @@ export function useIssuePage({
   pullRequests,
 }: IssuePageInput): {
   response: FeatureResponse | undefined;
+  reloading: boolean;
   actions: IssueActions;
 } {
   const [reloads, reload] = useReload();
-  const response = useRefreshing(
+  const { response, reloading } = useRefreshingState(
     JSON.stringify({
       project,
       reference,
       period,
       version: requested ?? null,
-      reloads,
     }),
     async () =>
       issueRefresh(
@@ -83,6 +83,7 @@ export function useIssuePage({
         ),
       ),
     JSON.stringify({ project, reference }),
+    { counter: reloads },
   );
   const builds = useBuilds(
     buildIssue,
@@ -101,5 +102,9 @@ export function useIssuePage({
     requested,
     reload,
   });
-  return { response, actions: { builds, questions, pullRequest } };
+  return {
+    response,
+    reloading,
+    actions: { builds, questions, pullRequest },
+  };
 }

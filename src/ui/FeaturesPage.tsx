@@ -6,6 +6,7 @@ import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { BuildIssue } from './build-api.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { SortSelect } from './components/SortSelect.tsx';
 import type { StageGroup } from './components/StageDot.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
@@ -34,7 +35,7 @@ import {
 } from './milestone-filter.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { projectOf } from './project-param.ts';
-import { type SkillFilters, useRefreshing } from './skills-api.ts';
+import { type SkillFilters, useRefreshingState } from './skills-api.ts';
 import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import './features-page.css';
 
@@ -137,13 +138,19 @@ function FeaturesContent({
   setKind,
   setMilestone,
   builds,
+  reloading,
 }: {
   list: FeatureList;
   view: ListView;
   builds: Builds;
+  reloading: boolean;
 } & ListSetters): ReactElement {
   if (view.milestone === null && hasNoActivity(list)) {
-    return <StatusLine>No activity in this period.</StatusLine>;
+    return (
+      <ReloadVeil reloading={reloading}>
+        <StatusLine>No activity in this period.</StatusLine>
+      </ReloadVeil>
+    );
   }
   const kind = shownKind(list, view.kind);
   return (
@@ -175,7 +182,9 @@ function FeaturesContent({
             onChange={setSort}
           />
         </div>
-        <IssuesBody list={list} view={view} kind={kind} builds={builds} />
+        <ReloadVeil reloading={reloading}>
+          <IssuesBody list={list} view={view} kind={kind} builds={builds} />
+        </ReloadVeil>
       </div>
     </>
   );
@@ -188,15 +197,15 @@ export function FeaturesPage({
   const { setPeriod, setSort, setStage, setKind, setMilestone, ...view } =
     useListParams();
   const [version, reload] = useReload();
-  const response = useRefreshing(
+  const { response, reloading } = useRefreshingState(
     JSON.stringify({
       ...view.filters,
       kind: view.kind,
       milestone: view.milestone,
-      version,
     }),
     () => loadKindList(loadFeatures, view.filters, view.kind, view.milestone),
     'features',
+    { counter: version },
   );
   const list = response?.status === 'ok' ? response.list : undefined;
   const builds = useBuilds(buildIssue, list, reload);
@@ -210,6 +219,7 @@ export function FeaturesPage({
             : summaryText(list.rows.length, list.merged)
         }
         pending={response === undefined}
+        reloading={reloading}
         slot={<PeriodPills value={view.filters.period} onChange={setPeriod} />}
       />
       {response === undefined ? (
@@ -225,6 +235,7 @@ export function FeaturesPage({
           setKind={setKind}
           setMilestone={setMilestone}
           builds={builds}
+          reloading={reloading}
         />
       )}
     </div>

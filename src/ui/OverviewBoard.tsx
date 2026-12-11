@@ -8,6 +8,7 @@ import {
   type StageColumnCard,
 } from './components/StageColumn.tsx';
 import type { IssueCardBadge } from './components/IssueCard.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { noKindText, shownKind } from './kind-filter.ts';
 import { KindFilter } from './KindFilter.tsx';
@@ -40,6 +41,7 @@ export interface OverviewBoardProps {
   onMilestoneChange?: (milestone: string | null) => void;
   buildIssue?: BuildIssue | undefined;
   onBuilt?: () => void;
+  reloading?: boolean;
   now: Date;
 }
 
@@ -171,6 +173,7 @@ export function OverviewBoard({
   onMilestoneChange = ignoreMilestone,
   buildIssue,
   onBuilt = noReload,
+  reloading = false,
   now,
 }: OverviewBoardProps): ReactElement {
   const builds = useBuilds(buildIssue, features, onBuilt);
@@ -193,14 +196,16 @@ export function OverviewBoard({
         milestone={milestone}
         onMilestoneChange={onMilestoneChange}
       />
-      <BoardColumns
-        features={features}
-        filters={filters}
-        kind={shown}
-        milestone={milestone}
-        builds={builds}
-        now={now}
-      />
+      <ReloadVeil reloading={reloading}>
+        <BoardColumns
+          features={features}
+          filters={filters}
+          kind={shown}
+          milestone={milestone}
+          builds={builds}
+          now={now}
+        />
+      </ReloadVeil>
     </section>
   );
 }

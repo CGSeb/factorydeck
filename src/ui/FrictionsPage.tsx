@@ -1,10 +1,11 @@
-import { type ReactElement, useRef, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import type { FrictionStats, FrictionsResponse } from '../frictions/types.ts';
 import type { Period } from '../overview/types.ts';
 import { FilterPills } from './components/FilterPills.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { TrendBars } from './components/TrendBars.tsx';
 import {
@@ -42,7 +43,7 @@ import type { ReportBlock } from './FrictionReportButton.tsx';
 import { FrictionTables } from './FrictionTables.tsx';
 import type { LoadOccurrences, LoadOutput } from './occurrences-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { useRefreshing } from './skills-api.ts';
+import { type RefreshingState, useRefreshingState } from './skills-api.ts';
 import './frictions-page.css';
 
 export interface FrictionsPageProps {
@@ -84,6 +85,7 @@ function FrictionPills({
         }}
       />
       <FilterPills<string>
+        variant="pills"
         label="Role"
         options={roleOptions(stats.roleOptions, frictionRoleColors(stats))}
         value={filters.role ?? ALL_ROLES}
@@ -194,21 +196,12 @@ function frictionControls({
 function useFrictionsResponse(
   filters: FrictionFilters,
   loadFrictions: LoadFrictions,
-): { response: FrictionsResponse | undefined; reloading: boolean } {
-  const key = JSON.stringify(filters);
-  const current = useRef(key);
-  current.current = key;
-  const [loadedKey, setLoadedKey] = useState<string>();
-  const response = useRefreshing(
-    key,
-    async () => {
-      const next = await loadFrictions(filters);
-      if (next !== undefined && current.current === key) setLoadedKey(key);
-      return next;
-    },
+): RefreshingState<FrictionsResponse> {
+  return useRefreshingState(
+    JSON.stringify(filters),
+    () => loadFrictions(filters),
     'frictions',
   );
-  return { response, reloading: response !== undefined && loadedKey !== key };
 }
 
 function PageReportActions({
@@ -248,6 +241,15 @@ function PageReportActions({
   );
 }
 
+function summaryOf(response: FrictionsResponse | undefined): {
+  summary?: string;
+  pending: boolean;
+} {
+  return response?.status === 'ok'
+    ? { summary: frictionSummary(response.frictions), pending: false }
+    : { pending: response === undefined };
+}
+
 export function FrictionsPage({
   loadFrictions,
   loadOccurrences,
@@ -263,16 +265,12 @@ export function FrictionsPage({
     <div className="fd-frictions">
       <PageHeader
         title="Frictions"
-        {...(response?.status === 'ok'
-          ? { summary: frictionSummary(response.frictions) }
-          : {})}
-        pending={response === undefined}
+        {...summaryOf(response)}
+        reloading={reloading}
         slot={
           <PeriodPills
             value={filters.period}
-            onChange={(period: Period) => {
-              setFilters({ ...filters, period });
-            }}
+            onChange={(period: Period) => setFilters({ ...filters, period })}
           />
         }
         controls={
@@ -293,13 +291,15 @@ export function FrictionsPage({
         }
       />
       {response?.status === 'ok' ? (
-        <FrictionsContent
-          stats={response.frictions}
-          filters={filters}
-          now={now}
-          loadOccurrences={loadOccurrences}
-          loadOutput={loadOutput}
-        />
+        <ReloadVeil reloading={reloading} stack>
+          <FrictionsContent
+            stats={response.frictions}
+            filters={filters}
+            now={now}
+            loadOccurrences={loadOccurrences}
+            loadOutput={loadOutput}
+          />
+        </ReloadVeil>
       ) : (
         <StatusLine>
           {response === undefined ? 'Loading…' : UNREACHABLE_MESSAGE}

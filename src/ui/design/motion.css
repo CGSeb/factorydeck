@@ -10,6 +10,8 @@
     --fd-motion-dialog-close: 0ms;
     --fd-motion-menu-open: 0ms;
     --fd-motion-menu-close: 0ms;
+    --fd-motion-slide: 0ms;
+    --fd-motion-swap: 0ms;
     --fd-press-scale: 1;
   }
 }

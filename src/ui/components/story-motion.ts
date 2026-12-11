@@ -8,6 +8,8 @@ const STILL: CSSProperties = {
   ['--fd-motion-dialog-close' as string]: '0ms',
   ['--fd-motion-menu-open' as string]: '0ms',
   ['--fd-motion-menu-close' as string]: '0ms',
+  ['--fd-motion-slide' as string]: '0ms',
+  ['--fd-motion-swap' as string]: '0ms',
   ['--fd-press-scale' as string]: '1',
 };
 

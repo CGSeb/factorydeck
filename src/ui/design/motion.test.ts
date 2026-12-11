@@ -46,6 +46,8 @@ describe('motion', () => {
       '--fd-motion-dialog-close',
       '--fd-motion-menu-open',
       '--fd-motion-menu-close',
+      '--fd-motion-slide',
+      '--fd-motion-swap',
     ]);
     const [overrides = ''] = blocks(REDUCED);
     expect(overrides).toContain(':root {');

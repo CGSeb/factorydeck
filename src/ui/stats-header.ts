@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router';
 export interface StatsHeader {
   summary: string | undefined;
   pending: boolean;
+  reloading?: boolean;
   controls?: ReactNode;
 }
 

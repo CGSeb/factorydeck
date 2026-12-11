@@ -42,6 +42,7 @@ export function StatsLayout(): ReactElement {
         title="Stats"
         summary={header.summary}
         pending={header.pending}
+        reloading={header.reloading ?? false}
         slot={
           <PeriodPills
             value={filters.period}

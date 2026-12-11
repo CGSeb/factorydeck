@@ -10,6 +10,7 @@ import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { DayBars } from './components/DayBars.tsx';
 import type { RenderLink } from './components/link.ts';
 import { PageHeader } from './components/PageHeader.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
@@ -23,7 +24,7 @@ import { sessionPath, sessionTitle } from './session-links.ts';
 import { sortedSessions, tokensPerLaunch } from './skill-view.ts';
 import {
   type LoadSkill,
-  useRefreshing,
+  useRefreshingState,
   useSkillFilters,
 } from './skills-api.ts';
 import { STATS_SKILLS_PATH } from './StatsViews.tsx';
@@ -202,7 +203,7 @@ export function SkillPage({ loadSkill }: SkillPageProps): ReactElement {
   const { name = '' } = useParams();
   const [filters, setFilters, search] = useSkillFilters();
   useTabItem(name);
-  const response = useRefreshing(
+  const { response, reloading } = useRefreshingState(
     JSON.stringify({ name, ...filters }),
     () => loadSkill(name, filters),
     name,
@@ -218,9 +219,12 @@ export function SkillPage({ loadSkill }: SkillPageProps): ReactElement {
             onChange={(period: Period) => setFilters({ ...filters, period })}
           />
         }
+        reloading={reloading}
         renderLink={renderRouterLink}
       />
-      <SkillContent response={response} period={filters.period} />
+      <ReloadVeil reloading={reloading} stack>
+        <SkillContent response={response} period={filters.period} />
+      </ReloadVeil>
     </div>
   );
 }

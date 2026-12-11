@@ -8,6 +8,7 @@ import type {
 } from '../stats/types.ts';
 import { CountBars } from './components/CountBars.tsx';
 import { Panel } from './components/Panel.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { ScoreHistogram } from './components/ScoreHistogram.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { FIGURE_HELP, MERGED_NOUN, REPORTED_NOUN } from './stats-help.ts';
@@ -261,6 +262,7 @@ export function StatsPage({
         ? autonomySummary(response.autonomy.current)
         : undefined,
     pending: response === undefined,
+    reloading: data.reloading,
     controls:
       bugs === undefined || (bugs.status === 'ok' && bugs.bugs.bugTickets) ? (
         <KindFilterSlot
@@ -271,7 +273,7 @@ export function StatsPage({
       ) : undefined,
   });
   return (
-    <>
+    <ReloadVeil reloading={data.reloading} stack>
       <Panel heading="Autonomy">
         <AutonomyContent
           response={response}
@@ -291,6 +293,6 @@ export function StatsPage({
       {showsBugsPanel(data) && (
         <StatsBugsPanel response={bugs} period={filters.period} now={now} />
       )}
-    </>
+    </ReloadVeil>
   );
 }

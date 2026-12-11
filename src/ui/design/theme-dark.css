@@ -11,6 +11,7 @@
   --fd-overlay: rgba(0, 0, 0, 0.6);
   --fd-shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
   --fd-shadow-tooltip: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --fd-shadow-thumb: 0 1px 3px rgba(8, 16, 14, 0.45);
 
   --fd-border: #3a4b45;
   --fd-border-2: #32433d;

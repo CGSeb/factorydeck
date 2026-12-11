@@ -5,13 +5,18 @@ import './layout.css';
 export interface SplitPageProps {
   children: ReactNode;
   aside: ReactNode;
+  reloading?: boolean;
 }
 
-export function SplitPage({ children, aside }: SplitPageProps): ReactElement {
+export function SplitPage({
+  children,
+  aside,
+  reloading = false,
+}: SplitPageProps): ReactElement {
   return (
     <div className="fd-split">
       <div className="fd-split-main">{children}</div>
-      <Aside>{aside}</Aside>
+      <Aside reloading={reloading}>{aside}</Aside>
     </div>
   );
 }

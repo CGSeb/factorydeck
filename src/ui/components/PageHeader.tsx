@@ -17,8 +17,26 @@ export interface PageHeaderProps {
   variant?: 'plain' | 'headline';
   /** Keeps the summary line's height while the summary is still loading. */
   pending?: boolean;
+  reloading?: boolean;
   renderLink?: RenderLink;
   titleRef?: Ref<HTMLHeadingElement> | undefined;
+}
+
+function Summary({
+  summary,
+  pending,
+}: {
+  summary: ReactNode;
+  pending: boolean;
+}): ReactNode {
+  if (summary !== undefined) {
+    return <p className="fd-page-summary">{summary}</p>;
+  }
+  return pending ? (
+    <p className="fd-page-summary" aria-hidden="true">
+      {' '}
+    </p>
+  ) : null;
 }
 
 export function PageHeader({
@@ -29,20 +47,26 @@ export function PageHeader({
   controls,
   variant = 'plain',
   pending = false,
+  reloading = false,
   renderLink = renderAnchor,
   titleRef,
 }: PageHeaderProps): ReactElement {
   const sticky = slot !== undefined || controls !== undefined;
   return (
-    <div className="fd-page-header" data-variant={variant} data-sticky={sticky}>
+    <div
+      className="fd-page-header"
+      data-variant={variant}
+      data-sticky={sticky}
+      data-reloading={reloading}
+    >
+      {back !== undefined &&
+        renderLink({
+          href: back.href,
+          className: 'fd-back',
+          children: `← ${back.label}`,
+        })}
       <div className="fd-page-header-row">
         <div className="fd-page-header-text">
-          {back !== undefined &&
-            renderLink({
-              href: back.href,
-              className: 'fd-back',
-              children: `← ${back.label}`,
-            })}
           <h1
             ref={titleRef}
             className="fd-page-title"
@@ -50,15 +74,7 @@ export function PageHeader({
           >
             {title}
           </h1>
-          {summary !== undefined ? (
-            <p className="fd-page-summary">{summary}</p>
-          ) : (
-            pending && (
-              <p className="fd-page-summary" aria-hidden="true">
-                {'\u00a0'}
-              </p>
-            )
-          )}
+          <Summary summary={summary} pending={pending} />
         </div>
         {slot !== undefined && (
           <div className="fd-page-header-slot">{slot}</div>
@@ -66,6 +82,11 @@ export function PageHeader({
       </div>
       {controls !== undefined && (
         <div className="fd-page-header-controls">{controls}</div>
+      )}
+      {reloading && (
+        <span className="fd-reload-line" aria-hidden="true">
+          <span className="fd-reload-line-bar" />
+        </span>
       )}
     </div>
   );

@@ -3,13 +3,19 @@ import { expect, fn, within } from 'storybook/test';
 import { FilterPills } from './FilterPills.tsx';
 import { PageHeader } from './PageHeader.tsx';
 import { PeriodPills } from './PeriodPills.tsx';
-import { surfaceFrame } from './story-frame.ts';
+import { reducedMotionFrame } from './story-motion.ts';
 import { TokenAmount } from './TokenAmount.tsx';
 
 const meta = {
   component: PageHeader,
   args: { title: 'Features' },
-  decorators: [surfaceFrame],
+  decorators: [
+    (Story) => (
+      <div style={{ padding: 16, background: 'var(--fd-page)' }}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof PageHeader>;
 
 export default meta;
@@ -142,4 +148,118 @@ export const StickyWithControls: Story = {
       within(canvasElement).getByRole('group', { name: 'Kind' }),
     ).toBeInTheDocument();
   },
+};
+
+const kindSwitch = (
+  <FilterPills
+    label="Kind"
+    options={[
+      { value: 'all', label: 'All', count: 25 },
+      { value: 'feature', label: 'Features', count: 20 },
+      { value: 'bug', label: 'Bugs', count: 5 },
+    ]}
+    value="all"
+    onChange={fn()}
+  />
+);
+
+function line(canvasElement: HTMLElement): Element | null {
+  return canvasElement.querySelector('.fd-reload-line');
+}
+
+export const CardWithEverySlot: Story = {
+  args: {
+    summary: '25 issues · 14 merged',
+    back: { label: 'Overview', href: '/' },
+    slot: pills,
+    controls: kindSwitch,
+  },
+  play: async ({ canvasElement }) => {
+    const header = canvasElement.querySelector('.fd-page-header');
+    await expect(header?.firstElementChild).toHaveClass('fd-back');
+    await expect(
+      canvasElement.querySelector('.fd-page-header-controls'),
+    ).toBeInTheDocument();
+    await expect(line(canvasElement)).toBeNull();
+  },
+};
+
+export const CardWithoutBackLink: Story = {
+  args: { summary: '25 issues · 14 merged', slot: pills, controls: kindSwitch },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('link')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-page-header')?.firstElementChild,
+    ).toHaveClass('fd-page-header-row');
+  },
+};
+
+export const EmptySlots: Story = {
+  args: { summary: '3 runners' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('.fd-page-header-slot'),
+    ).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-page-header-controls'),
+    ).toBeNull();
+  },
+};
+
+export const Reloading: Story = {
+  args: {
+    summary: '25 issues · 14 merged',
+    slot: pills,
+    controls: kindSwitch,
+    reloading: true,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(line(canvasElement)).toHaveAttribute('aria-hidden', 'true');
+    await expect(
+      canvasElement.querySelectorAll('.fd-reload-line'),
+    ).toHaveLength(1);
+  },
+};
+
+export const Settled: Story = {
+  args: {
+    summary: '25 issues · 14 merged',
+    slot: pills,
+    controls: kindSwitch,
+    reloading: false,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(line(canvasElement)).toBeNull();
+  },
+};
+
+export const PendingAndReloading: Story = {
+  args: { pending: true, slot: pills, reloading: true },
+};
+
+export const DarkReloading: Story = {
+  args: {
+    summary: '25 issues · 14 merged',
+    back: { label: 'Skills', href: '/stats/skills' },
+    slot: pills,
+    controls: kindSwitch,
+    reloading: true,
+  },
+  globals: { theme: 'dark' },
+};
+
+export const LightReloading: Story = {
+  args: {
+    summary: '25 issues · 14 merged',
+    back: { label: 'Skills', href: '/stats/skills' },
+    slot: pills,
+    controls: kindSwitch,
+    reloading: true,
+  },
+  globals: { theme: 'light' },
+};
+
+export const ReducedMotionReloading: Story = {
+  args: { summary: '25 issues · 14 merged', slot: pills, reloading: true },
+  decorators: [reducedMotionFrame],
 };

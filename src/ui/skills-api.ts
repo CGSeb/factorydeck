@@ -122,8 +122,30 @@ export function useRefreshing<T extends { refreshSeconds: number }>(
   scope: string,
   goOn?: (response: T) => boolean,
 ): T | undefined {
+  return useRefreshingState(key, load, scope, { goOn }).response;
+}
+
+export interface RefreshingOptions<T> {
+  goOn?: ((response: T) => boolean) | undefined;
+  counter?: string | number | undefined;
+}
+
+export interface RefreshingState<T> {
+  response: T | undefined;
+  reloading: boolean;
+}
+
+export function useRefreshingState<T extends { refreshSeconds: number }>(
+  choice: string,
+  load: () => Promise<T | undefined>,
+  scope: string,
+  { goOn, counter }: RefreshingOptions<T> = {},
+): RefreshingState<T> {
+  const key =
+    counter === undefined ? choice : JSON.stringify([choice, counter]);
   const [loaded, setLoaded] = useState<{
     key: string;
+    choice: string;
     scope: string;
     response: T;
   }>();
@@ -134,7 +156,9 @@ export function useRefreshing<T extends { refreshSeconds: number }>(
     async function refresh(): Promise<void> {
       const next = await load();
       if (!active) return;
-      if (next !== undefined) setLoaded({ key, scope, response: next });
+      if (next !== undefined) {
+        setLoaded({ key, choice, scope, response: next });
+      }
       if (next !== undefined && goOn?.(next) === false) return;
       timer = setTimeout(
         () => void refresh(),
@@ -148,7 +172,15 @@ export function useRefreshing<T extends { refreshSeconds: number }>(
     };
   }, [key]);
 
-  if (loaded === undefined) return undefined;
-  if (loaded.key === key) return loaded.response;
-  return loaded.scope === scope ? loaded.response : undefined;
+  if (loaded === undefined) return { response: undefined, reloading: false };
+  if (loaded.key === key)
+    return { response: loaded.response, reloading: false };
+  if (loaded.scope !== scope) return { response: undefined, reloading: false };
+  return { response: loaded.response, reloading: loaded.choice !== choice };
+}
+
+export function anyReloading(
+  ...states: readonly { reloading: boolean }[]
+): boolean {
+  return states.some(({ reloading }) => reloading);
 }

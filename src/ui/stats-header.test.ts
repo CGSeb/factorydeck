@@ -26,4 +26,17 @@ describe('nextStatsHeader', () => {
       NO_STATS_HEADER,
     );
   });
+
+  it('passes on the reloading state of the shown view', () => {
+    const next = {
+      summary: '37 issues merged',
+      pending: false,
+      reloading: true,
+    };
+    expect(nextStatsHeader(shown, next).reloading).toBe(true);
+    expect(
+      nextStatsHeader(shown, { ...NO_STATS_HEADER, reloading: false })
+        .reloading,
+    ).toBe(false);
+  });
 });

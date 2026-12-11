@@ -5,6 +5,7 @@ import type { AutonomyResponse, FlowResponse } from '../stats/types.ts';
 import type { BuildIssue } from './build-api.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { totalTokens } from './components/token-amount.ts';
 import { type LoadFeatures, loadKindList } from './features-api.ts';
@@ -24,7 +25,8 @@ import { OverviewHealth } from './OverviewHealth.tsx';
 import type { LoadRoles } from './roles-api.ts';
 import {
   type SkillFilters,
-  useRefreshing,
+  anyReloading,
+  useRefreshingState,
   useSkillFilters,
 } from './skills-api.ts';
 import type {
@@ -121,7 +123,9 @@ function Header({
   filters,
   setFilters,
   onOpenTokens,
+  reloading,
 }: {
+  reloading: boolean;
   overview: Block<OverviewData>;
   autonomy: AutonomyResponse | undefined;
   flow: FlowResponse | undefined;
@@ -143,6 +147,7 @@ function Header({
         variant="headline"
         title="Overview"
         summary={unreachable ? UNREACHABLE_MESSAGE : 'Loading…'}
+        reloading={reloading}
         slot={pills}
       />
     );
@@ -152,39 +157,52 @@ function Header({
       variant="headline"
       title={<Headline overview={overview} onOpenTokens={onOpenTokens} />}
       summary={<Summary overview={overview} flow={flow} filters={filters} />}
+      reloading={reloading}
       slot={pills}
     />
   );
 }
 
-function useOverviewData(
-  {
-    loadOverview,
-    loadFeatures,
-    loadRoles,
-    loadAutonomy,
-    loadQuality,
-    loadFlow,
-    loadWaiting,
-  }: OverviewPageProps,
+const SCOPE = 'overview';
+
+function useHealthData(
+  { loadAutonomy, loadQuality, loadFlow, loadWaiting }: OverviewPageProps,
   filters: SkillFilters,
 ) {
+  const key = JSON.stringify(filters);
+  return {
+    autonomy: useRefreshingState(key, () => loadAutonomy(filters), SCOPE),
+    quality: useRefreshingState(key, () => loadQuality(filters), SCOPE),
+    flow: useRefreshingState(key, () => loadFlow(filters), SCOPE),
+    waiting: useRefreshingState(
+      filters.project ?? '',
+      () => loadWaiting(filters.project),
+      SCOPE,
+    ),
+  };
+}
+
+function useOverviewData(props: OverviewPageProps, filters: SkillFilters) {
+  const { loadOverview, loadFeatures, loadRoles } = props;
   const [kind, setKind] = useKindParam();
   const [milestone, setMilestone] = useMilestoneParam();
   const [version, reloadFeatures] = useReload();
   const key = JSON.stringify(filters);
-  const scope = 'overview';
-  const overview = useRefreshing(
+  const scope = SCOPE;
+  const overview = useRefreshingState(
     key,
     () => loadOverview(filters.period, filters.project),
     scope,
   );
-  const features = useRefreshing(
-    JSON.stringify({ ...filters, kind, milestone, version }),
+  const features = useRefreshingState(
+    JSON.stringify({ ...filters, kind, milestone }),
     () => loadKindList(loadFeatures, filters, kind, milestone),
     scope,
+    { counter: version },
   );
-  const roles = useRefreshing(key, () => loadRoles(filters), scope);
+  const roles = useRefreshingState(key, () => loadRoles(filters), scope);
+  const health = useHealthData(props, filters);
+  const { autonomy, quality, flow, waiting } = health;
   return {
     kind,
     setKind,
@@ -192,24 +210,28 @@ function useOverviewData(
     setMilestone,
     reloadFeatures,
     overview: blockOf(
-      overview,
-      overview?.status === 'ok' ? overview.overview : undefined,
+      overview.response,
+      overview.response?.status === 'ok'
+        ? overview.response.overview
+        : undefined,
     ),
     features: blockOf(
-      features,
-      features?.status === 'ok' ? features.list : undefined,
+      features.response,
+      features.response?.status === 'ok' ? features.response.list : undefined,
     ),
     roles: blockOf<RoleList>(
-      roles,
-      roles?.status === 'ok' ? roles.list : undefined,
+      roles.response,
+      roles.response?.status === 'ok' ? roles.response.list : undefined,
     ),
-    autonomy: useRefreshing(key, () => loadAutonomy(filters), scope),
-    quality: useRefreshing(key, () => loadQuality(filters), scope),
-    flow: useRefreshing(key, () => loadFlow(filters), scope),
-    waiting: useRefreshing(
-      filters.project ?? '',
-      () => loadWaiting(filters.project),
-      scope,
+    autonomy: autonomy.response,
+    quality: quality.response,
+    flow: flow.response,
+    waiting: waiting.response,
+    reloading: anyReloading(
+      overview,
+      features,
+      roles,
+      ...Object.values(health),
     ),
   };
 }
@@ -231,22 +253,25 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         onOpenTokens={() => {
           setTokensOpen(true);
         }}
+        reloading={data.reloading}
       />
-      <OverviewHealth
-        autonomy={autonomy}
-        quality={quality}
-        flow={flow}
-        period={filters.period}
-        statsHref={listPath('/stats', filters)}
-        now={now}
-        renderLink={renderRouterLink}
-      />
-      <NeedsPersonPanel
-        response={waiting}
-        filters={filters}
-        now={now}
-        renderLink={renderRouterLink}
-      />
+      <ReloadVeil reloading={data.reloading} stack>
+        <OverviewHealth
+          autonomy={autonomy}
+          quality={quality}
+          flow={flow}
+          period={filters.period}
+          statsHref={listPath('/stats', filters)}
+          now={now}
+          renderLink={renderRouterLink}
+        />
+        <NeedsPersonPanel
+          response={waiting}
+          filters={filters}
+          now={now}
+          renderLink={renderRouterLink}
+        />
+      </ReloadVeil>
       <OverviewBoard
         features={features}
         filters={filters}
@@ -256,6 +281,7 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         onMilestoneChange={data.setMilestone}
         buildIssue={props.buildIssue}
         onBuilt={data.reloadFeatures}
+        reloading={data.reloading}
         now={now}
       />
       {tokensOpen && (
