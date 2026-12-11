@@ -402,14 +402,15 @@
 }
 
 .fd-friction-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--fd-space-3);
 }
 
 .fd-friction-filters {
   display: flex;
+  flex: 1 1 24rem;
   flex-direction: column;
   gap: var(--fd-space-3);
   min-width: 0;
