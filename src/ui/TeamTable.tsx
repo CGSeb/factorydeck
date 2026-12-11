@@ -233,7 +233,7 @@ function TeamRow({
         )}
       </tr>
       {message !== undefined && (
-        <tr className="fd-team-message-row">
+        <tr key={message} className="fd-team-message-row fd-answer">
           <td colSpan={COLUMNS + (withActions ? 1 : 0)}>
             <div className="fd-team-message">{message}</div>
           </td>

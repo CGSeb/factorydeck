@@ -73,9 +73,7 @@ const LOADING = 'Loading…';
 function SaveActions({ form }: { form: SettingsForm }): ReactElement {
   return (
     <>
-      <p className="fd-setup-error" role="alert">
-        {form.errors.form}
-      </p>
+      <Answer className="fd-setup-error" text={form.errors.form} />
       <div className="fd-project-settings-actions">
         <button
           type="submit"

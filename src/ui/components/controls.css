@@ -397,16 +397,15 @@ button.fd-build {
   cursor: not-allowed;
 }
 
-:root[data-theme='dark']
-  :is(
-    .fd-select-trigger,
-    .fd-setup-field input,
-    .fd-rule-input,
-    .fd-reset-link-input,
-    .fd-questions-answer,
-    .fd-pr-area
-  ):not(:disabled) {
-  background: var(--fd-page);
+:is(
+  .fd-select-trigger,
+  .fd-setup-field input,
+  .fd-rule-input,
+  .fd-reset-link-input,
+  .fd-questions-answer,
+  .fd-pr-area
+):not(:disabled) {
+  background: var(--fd-field-bg);
 }
 
 :is(

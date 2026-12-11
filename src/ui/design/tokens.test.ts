@@ -23,6 +23,7 @@ const EXPECTED: Record<string, string> = {
   '--fd-border-2': '#e5ebe8',
   '--fd-line': '#edf1ef',
   '--fd-field-border': '#cfd8d5',
+  '--fd-field-bg': '#ffffff',
   '--fd-accent': '#0f3b32',
   '--fd-accent-soft': '#e3eeeb',
   '--fd-accent-ink': '#0b3f3a',
@@ -147,7 +148,7 @@ describe('design tokens', () => {
     expect(names).toContain('--fd-overlay');
     expect(names).toContain('--fd-tooltip-line');
     expect(names).not.toContain('--fd-font-body');
-    expect(names).toHaveLength(45);
+    expect(names).toHaveLength(46);
   });
 
   it.each(PAIRS)('%s on %s reaches 4.5:1', (text, background) => {
