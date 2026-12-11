@@ -5,6 +5,7 @@ import {
   changedSince,
   markPosition,
   placement,
+  spanWithDay,
   timeMarks,
 } from './sub-agent-timeline.ts';
 
@@ -38,20 +39,15 @@ describe('timeMarks', () => {
     ).toEqual(['4 Mar, 23:00', '4 Mar, 23:40', '5 Mar, 00:20', '5 Mar, 01:00']);
   });
 
-  it('leaves blank a mark identical to the one before it', () => {
+  it('keeps two marks with the same text', () => {
     expect(
       timeMarks({ firstAt: at(4, 14, 0), lastAt: at(4, 14, 2) }, mark),
-    ).toEqual(['14:00', '', '14:01', '14:02']);
+    ).toEqual(['14:00', '14:00', '14:01', '14:02']);
   });
 
-  it('shows one mark for a span of zero length', () => {
+  it('shows no mark for a span of zero length', () => {
     const instant = at(4, 9, 30);
-    expect(timeMarks({ firstAt: instant, lastAt: instant }, mark)).toEqual([
-      '09:30',
-      '',
-      '',
-      '',
-    ]);
+    expect(timeMarks({ firstAt: instant, lastAt: instant }, mark)).toEqual([]);
   });
 
   it.each([
@@ -96,23 +92,22 @@ describe('placement', () => {
     });
   });
 
-  it('draws a mark at the start of a sub-agent with no end', () => {
-    expect(placement(times('a', at(4, 14, 27), null), span)).toEqual({
-      kind: 'mark',
-      left: 60,
-    });
-  });
-
-  it('leaves the track empty with no start or no span', () => {
+  it('leaves the track empty with no start or no end', () => {
     expect(placement(times('a', null, at(4, 14, 5)), span)).toEqual({
       kind: 'empty',
     });
+    expect(placement(times('a', at(4, 14, 27), null), span)).toEqual({
+      kind: 'empty',
+    });
+  });
+
+  it('puts every bar at the left edge when the span is unknown', () => {
     expect(
       placement(times('a', at(4, 14), at(4, 14, 5)), {
         firstAt: null,
         lastAt: null,
       }),
-    ).toEqual({ kind: 'empty' });
+    ).toEqual({ kind: 'bar', left: 0, width: 0 });
   });
 
   it('puts every bar at the left edge on a span of zero length', () => {
@@ -174,5 +169,18 @@ describe('changedSince', () => {
     ]);
     expect(again).toBe(next);
     expect([...again.easing]).toEqual(['a']);
+  });
+});
+
+describe('spanWithDay', () => {
+  it('tells whether the marks need the day', () => {
+    expect(spanWithDay(span)).toBe(false);
+    expect(spanWithDay({ firstAt: at(4, 23), lastAt: at(5, 1) })).toBe(true);
+  });
+
+  it('has no format for a zero or unknown span', () => {
+    const instant = at(4, 9, 30);
+    expect(spanWithDay({ firstAt: instant, lastAt: instant })).toBeNull();
+    expect(spanWithDay({ firstAt: null, lastAt: instant })).toBeNull();
   });
 });

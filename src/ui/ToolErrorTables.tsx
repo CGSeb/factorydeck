@@ -14,6 +14,7 @@ import {
   toolParam,
 } from '../frictions/occurrence-types.ts';
 import { NUMERIC_CELL } from './components/DataTable.tsx';
+import { Meter } from './components/Meter.tsx';
 import { RoleTag } from './components/RoleTag.tsx';
 import { roleColors } from './design/palette.ts';
 import { MISSING, formatCount, formatDateTime } from './format.ts';
@@ -58,10 +59,12 @@ export function CategoryTable({
         <>
           <th scope="col">Category</th>
           <Numeric label="Errors" />
-          <Numeric label="Share" />
+          <th scope="col" className="fd-friction-meter-col">
+            Share
+          </th>
         </>
       }
-      renderRow={(row) => (
+      renderRow={(row, index) => (
         <OccurrenceRows
           key={row.category}
           table="category"
@@ -72,7 +75,16 @@ export function CategoryTable({
           cells={
             <>
               <td className={NUMERIC_CELL}>{formatCount(row.errors)}</td>
-              <td className={NUMERIC_CELL}>{shareText(row.errors, total)}</td>
+              <td>
+                <Meter
+                  value={row.errors}
+                  max={total}
+                  color="var(--fd-warning)"
+                  row={index}
+                >
+                  {shareText(row.errors, total)}
+                </Meter>
+              </td>
             </>
           }
         />
@@ -178,8 +190,12 @@ function RepeatedLine({
       row={repeatedParam(row)}
       label={programLabel(row.program)}
       colSpan={6}
-      headerClassName={MONO}
-      header={programText(row.program)}
+      headerClassName={`${MONO} fd-friction-cut-cell`}
+      header={
+        <span className="fd-friction-cut" title={programText(row.program)}>
+          {programText(row.program)}
+        </span>
+      }
       cells={<RepeatedCells row={row} color={color} scope={scope} />}
     />
   );
@@ -209,8 +225,12 @@ function RepeatedCells({
           </Link>
         )}
       </td>
-      <td>
-        <Link to={sessionHref(row.sessionId, scope)}>
+      <td className="fd-friction-cut-cell">
+        <Link
+          className="fd-friction-cut"
+          to={sessionHref(row.sessionId, scope)}
+          title={shortSessionTitle(row.sessionTitle, row.sessionId)}
+        >
           {shortSessionTitle(row.sessionTitle, row.sessionId)}
         </Link>
       </td>
@@ -231,7 +251,7 @@ export function RepeatedTable({
     <PagedTable
       title="Repeated failures"
       rows={rows}
-      className={WIDE_TABLE}
+      className={`${WIDE_TABLE} fd-friction-repeated`}
       empty={NO_REPEATED_FAILURE}
       head={
         <>

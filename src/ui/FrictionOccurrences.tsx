@@ -14,7 +14,10 @@ import type {
   OccurrenceTable,
   OccurrencesResponse,
 } from '../frictions/occurrence-types.ts';
+import { FOLD_CLOSE_MS } from './components/fold-motion.ts';
 import { Icon } from './components/Icon.tsx';
+import { useMotionTimer } from './components/motion-timer.ts';
+import { prefersReducedMotion } from './design/motion.ts';
 import { RoleTag } from './components/RoleTag.tsx';
 import { roleColors } from './design/palette.ts';
 import { MISSING, formatDateTime } from './format.ts';
@@ -147,18 +150,43 @@ function OccurrenceBody({
   );
 }
 
+export function useFoldPresence(open: boolean): {
+  shown: boolean;
+  closing: boolean;
+  generation: number;
+} {
+  const timer = useMotionTimer();
+  const [seen, setSeen] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const [generation, setGeneration] = useState(0);
+  if (seen !== open) {
+    setSeen(open);
+    setClosing(!open && !prefersReducedMotion());
+    if (open) setGeneration(generation + 1);
+  }
+  useEffect(() => {
+    if (!closing) return undefined;
+    return timer(FOLD_CLOSE_MS, () => {
+      setClosing(false);
+    });
+  }, [closing, timer]);
+  return { shown: open || closing, closing: closing && !open, generation };
+}
+
 function OccurrencesRow({
   id,
   table,
   row,
   colSpan,
   controls,
+  closing,
 }: {
   id: string;
   table: OccurrenceTable;
   row: string;
   colSpan: number;
   controls: OccurrenceControls;
+  closing: boolean;
 }): ReactElement {
   const [response, setResponse] = useState<
     OccurrencesResponse | undefined | null
@@ -174,15 +202,25 @@ function OccurrencesRow({
     };
   }, [load, table, row]);
   return (
-    <tr className="fd-occurrences" id={id}>
+    <tr
+      className="fd-occurrences"
+      id={id}
+      data-fold={closing ? 'closing' : 'opening'}
+      aria-hidden={closing || undefined}
+      inert={closing}
+    >
       <td colSpan={colSpan}>
-        <div className="fd-occurrences-box">
-          <h3 className="fd-occurrences-title">{LATEST_OCCURRENCES}</h3>
-          <OccurrenceBody
-            response={response}
-            scope={controls.scope}
-            loadOutput={controls.loadOutput}
-          />
+        <div className="fd-occurrences-fold">
+          <div className="fd-occurrences-fold-inner">
+            <div className="fd-occurrences-box">
+              <h3 className="fd-occurrences-title">{LATEST_OCCURRENCES}</h3>
+              <OccurrenceBody
+                response={response}
+                scope={controls.scope}
+                loadOutput={controls.loadOutput}
+              />
+            </div>
+          </div>
         </div>
       </td>
     </tr>
@@ -211,6 +249,7 @@ export function OccurrenceRows({
   const controls = useContext(OccurrencesContext);
   const id = useId();
   const open = controls?.isOpen(table, row) ?? false;
+  const fold = useFoldPresence(open);
   return (
     <>
       <tr className={open ? 'fd-occurrence-open' : undefined}>
@@ -239,13 +278,15 @@ export function OccurrenceRows({
         </th>
         {cells}
       </tr>
-      {open && controls !== null && (
+      {fold.shown && controls !== null && (
         <OccurrencesRow
+          key={fold.generation}
           id={id}
           table={table}
           row={row}
           colSpan={colSpan}
           controls={controls}
+          closing={fold.closing}
         />
       )}
     </>

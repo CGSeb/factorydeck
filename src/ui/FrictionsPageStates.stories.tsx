@@ -168,10 +168,13 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Frictions' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvas.getAllByRole('status', { name: 'Loading' }),
+    ).toHaveLength(4);
+    await expect(
+      canvasElement.querySelector('.fd-frictions-summary-skeleton'),
     ).not.toBeNull();
+    await expect(canvas.queryByText('Loading…')).toBeNull();
   },
 };
 
@@ -204,7 +207,9 @@ export const LoadingWithFilter: Story = {
   parameters: { entry: '/frictions?period=7d&session=s-1' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.getAllByRole('status', { name: 'Loading' }),
+    ).not.toHaveLength(0);
     await expect(canvas.queryByText(/^Session:/)).toBeNull();
   },
 };
