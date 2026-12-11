@@ -27,7 +27,7 @@ The code is 8 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `0`, `O`, `
 
 ### The first-manager screen
 
-While `GET /api/auth/state` answers `{ "setup": true }`, every page of the app opens `/setup` instead of its content, without the sidebar. The screen shows the FactoryDeck logo, the title `Set up FactoryDeck`, the line `Enter the setup code from the server log, then create the first manager account.`, the fields `Setup code`, `Name`, `Email` and `Password` (hint `At least 12 characters`), and the button `Create manager account`. It follows the light or dark theme chosen before (or the device's).
+While `GET /api/auth/state` answers `{ "setup": true }`, every page of the app opens `/setup` instead of its content, without the sidebar. The screen shows the FactoryDeck logo (a teal tile with a white sawtooth roof) and name, the title `Set up FactoryDeck`, the line `Enter the setup code from the server log, then create the first manager account.`, the fields `Setup code`, `Name`, `Email` and `Password` (hint `At least 12 characters`), and the button `Create manager account`. It follows the light or dark theme chosen before (or the device's).
 
 - Focus starts on `Setup code`; Enter in any field submits. The values are sent as typed: the server trims the code, the email and the name.
 - While the request runs, the button reads `Creating…` and is disabled; a second Enter sends nothing.
@@ -98,7 +98,7 @@ After **10 failed sign-ins on one email within 15 minutes**, `POST /api/auth/sig
 
 ### The sign-in screen
 
-When the app loads, it reads `GET /api/auth/state`, then `GET /api/auth/me` only when `setup` is `false`. A `401` from `/me` opens the sign-in screen; the app calls no data route before `/me` answers an account. Any page opened without a session shows the sign-in screen at `/sign-in?next=<path, query and hash asked for>`, without the sidebar: `next` is encoded as a query value (`/sign-in?next=%2Fsessions%3Fperiod%3D7d`), and left out when the page asked for is `/`. The screen reuses the card of the first-manager screen: the FactoryDeck logo, the title `Sign in to FactoryDeck`, the fields `Email` (an email field the browser fills as the user name) and `Password` (filled as the current password), and the button `Sign in`. It has no theme button and follows the light or dark theme chosen before (or the device's).
+When the app loads, it reads `GET /api/auth/state`, then `GET /api/auth/me` only when `setup` is `false`. A `401` from `/me` opens the sign-in screen; the app calls no data route before `/me` answers an account. Any page opened without a session shows the sign-in screen at `/sign-in?next=<path, query and hash asked for>`, without the sidebar: `next` is encoded as a query value (`/sign-in?next=%2Fsessions%3Fperiod%3D7d`), and left out when the page asked for is `/`. The screen reuses the card of the first-manager screen: the FactoryDeck logo tile and name, the title `Sign in to FactoryDeck`, the fields `Email` (an email field the browser fills as the user name) and `Password` (filled as the current password), and the button `Sign in`. It has no theme button and follows the light or dark theme chosen before (or the device's).
 
 - Focus starts on `Email`; Enter in any field submits. The email and password are sent as typed, with no check in the browser: an empty field is sent and answered `Wrong email or password`, and the server normalises the email.
 - While the request runs, the button reads `Signing in…` and is disabled; a second Enter sends nothing.
@@ -110,7 +110,7 @@ When the app loads, it reads `GET /api/auth/state`, then `GET /api/auth/me` only
 
 ### The unreachable screen
 
-When the state or the account cannot be read at load, the app shows the unreachable screen instead of the sign-in screen, at the address asked for. The server answers `503` while the database does not answer, and also while it applies its migrations at start, so the same screen shows then: the card of the sign-in screen with the logo, the message (`Database unreachable. Try again in a moment.` on a `503`, `Could not reach the server` on no answer, a `500`, a `502` from a proxy, or a body that is not the one expected), then a `Retry` button, which takes the focus. The message is announced to screen readers.
+When the state or the account cannot be read at load, the app shows the unreachable screen instead of the sign-in screen, at the address asked for. The server answers `503` while the database does not answer, and also while it applies its migrations at start, so the same screen shows then: the card of the sign-in screen with the logo tile and name, the message (`Database unreachable. Try again in a moment.` on a `503`, `Could not reach the server` on no answer, a `500`, a `502` from a proxy, or a body that is not the one expected), then a `Retry` button, which takes the focus. The message is announced to screen readers.
 
 `Retry` reads `Retrying…` and is disabled while it runs, and keeps the focus. It reads the state and the account again: an account opens the page asked for, a `401` the sign-in screen, `setup: true` the first-manager screen, and a failure keeps the unreachable screen with its new message. Nothing retries by itself.
 
@@ -237,7 +237,7 @@ They answer like every route under `/api/team/` first (`413`, `415`, `401` or `5
 
 ### The invitation screen
 
-`/invite/<token>` shows, in the card of the sign-in screen, the FactoryDeck logo, the title `Join FactoryDeck`, the invited email (not editable), the fields `Name` and `Password` (hint `At least 12 characters`, filled by the browser as a new password, with a hidden user name field holding the email) and the button `Create account`. Opened while signed in, it also shows above the form, in muted text, `You are signed in as <name>. Creating this account signs you out.` See [Invitation screen](navigation.md#invitation-screen) for how it is reached.
+`/invite/<token>` shows, in the card of the sign-in screen, the FactoryDeck logo tile and name, the title `Join FactoryDeck`, the invited email (not editable), the fields `Name` and `Password` (hint `At least 12 characters`, filled by the browser as a new password, with a hidden user name field holding the email) and the button `Create account`. Opened while signed in, it also shows above the form, in muted text, `You are signed in as <name>. Creating this account signs you out.` See [Invitation screen](navigation.md#invitation-screen) for how it is reached.
 
 - Nothing shows until the invitation is read. A `503` shows the unreachable card with `Database unreachable. Try again in a moment.`, and no answer or an unexpected one `Could not reach the server`, both with `Retry`.
 - A dead link shows `This invitation link no longer works. Ask a manager for a new one.` in the card, without the form.
@@ -313,7 +313,7 @@ A failure answers as a [role change](#changing-a-role) does. It shows its messag
 
 ### The reset screen
 
-`/reset/<token>` opens without a session and without the sidebar, whether someone is signed in or not; it never opens the [sign-in screen](#the-sign-in-screen), and a `401` from `GET /api/auth/me` there is ignored. It reuses the card of the sign-in screen: the logo, the title `Choose a new password`, the account's email in muted text that cannot be edited, the field `New password` (filled by the browser as a new password, with the hint `At least 12 characters`) and the button `Save password`. Opened while signed in (any account), it also shows `You are signed in as <name>. Saving signs you out.`
+`/reset/<token>` opens without a session and without the sidebar, whether someone is signed in or not; it never opens the [sign-in screen](#the-sign-in-screen), and a `401` from `GET /api/auth/me` there is ignored. It reuses the card of the sign-in screen: the logo tile and name, the title `Choose a new password`, the account's email in muted text that cannot be edited, the field `New password` (filled by the browser as a new password, with the hint `At least 12 characters`) and the button `Save password`. Opened while signed in (any account), it also shows `You are signed in as <name>. Saving signs you out.`
 
 - Focus starts on `New password`; Enter submits. The password is sent as typed, with no check in the browser. While the request runs, the button reads `Saving…` and is disabled; a second Enter sends nothing.
 - Success replaces the password, closes every session of the account and the session the browser had (of any account), opens a new one for the account and opens `/`, replacing the reset screen in the history, so Back never shows the used link.
@@ -321,7 +321,7 @@ A failure answers as a [role change](#changing-a-role) does. It shows its messag
 - A `410` on save replaces the form with the message below.
 - While the screen loads, a `503` or a network error shows the [unreachable screen](#the-unreachable-screen) with `Retry`.
 
-A link that is used, replaced, expired or of a deactivated account, and `/reset` without a token or with a malformed one (a token is 43 base64url characters, and a trailing `/` after it counts as malformed), show the card with the logo and `This link no longer works. Ask a manager for a new one.`, with no button.
+A link that is used, replaced, expired or of a deactivated account, and `/reset` without a token or with a malformed one (a token is 43 base64url characters, and a trailing `/` after it counts as malformed), show the card with the logo tile and name and `This link no longer works. Ask a manager for a new one.`, with no button.
 
 ### Reset routes
 

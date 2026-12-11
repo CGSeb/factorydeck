@@ -1,7 +1,10 @@
 import {
   type FocusEvent,
   type MouseEvent,
+  type RefObject,
+  type TransitionEvent,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -37,6 +40,66 @@ export function useFold(): [boolean, () => void] {
     setFolded(next);
   }
   return [folded, toggle];
+}
+
+export type FoldMotion = 'still' | 'folding' | 'unfolding';
+
+export const MOTION_GRACE_MS = 100;
+
+export function transitionMs(duration: string): number {
+  return Math.max(
+    0,
+    ...duration.split(',').map((part) => {
+      const value = part.trim();
+      const amount = Number.parseFloat(value);
+      if (!Number.isFinite(amount)) return 0;
+      return value.endsWith('ms') ? amount : amount * 1000;
+    }),
+  );
+}
+
+export interface PanelFrame {
+  ref: RefObject<HTMLElement | null>;
+  motion: FoldMotion;
+  instant: boolean;
+  onMotionEnd: (event: TransitionEvent<HTMLElement>) => void;
+}
+
+export function useFoldMotion(panel: RefObject<HTMLElement | null>): {
+  motion: FoldMotion;
+  start: (motion: FoldMotion) => void;
+  onMotionEnd: (event: TransitionEvent<HTMLElement>) => void;
+} {
+  const [motion, setMotion] = useState<FoldMotion>('still');
+  useLayoutEffect(() => {
+    if (motion === 'still') return undefined;
+    const element = panel.current;
+    const ms =
+      element === null
+        ? 0
+        : transitionMs(window.getComputedStyle(element).transitionDuration);
+    if (ms === 0) {
+      setMotion('still');
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setMotion('still');
+    }, ms + MOTION_GRACE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [motion, panel]);
+  return {
+    motion,
+    start: setMotion,
+    onMotionEnd: (event) => {
+      if (
+        event.target === event.currentTarget &&
+        event.propertyName === 'width'
+      )
+        setMotion('still');
+    },
+  };
 }
 
 function narrowQuery(): MediaQueryList | undefined {
@@ -190,4 +253,43 @@ export function useScrollLock(): void {
       style.overflow = previous;
     };
   }, []);
+}
+
+export function useWideFold(): {
+  folded: boolean;
+  shownFolded: boolean;
+  peeking: boolean;
+  frame: PanelFrame;
+  peek: () => void;
+  foldBack: () => void;
+  toggleFold: () => void;
+} {
+  const [stored, toggle] = useFold();
+  const [peeking, setPeeking] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const { motion, start, onMotionEnd } = useFoldMotion(panel);
+  const folded = stored && !peeking;
+  function foldBack(): void {
+    setPeeking(false);
+    if (stored) start('folding');
+  }
+  return {
+    folded,
+    shownFolded: folded || motion === 'unfolding',
+    peeking,
+    frame: { ref: panel, motion, instant: peeking, onMotionEnd },
+    peek: () => {
+      start('still');
+      setPeeking(true);
+    },
+    foldBack,
+    toggleFold: () => {
+      if (peeking) {
+        foldBack();
+        return;
+      }
+      toggle();
+      start(stored ? 'unfolding' : 'folding');
+    },
+  };
 }

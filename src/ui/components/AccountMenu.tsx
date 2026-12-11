@@ -43,27 +43,33 @@ function ButtonContent({
   account: Account | undefined;
   folded: boolean;
 }): ReactElement {
-  if (folded) {
-    return account === undefined ? (
+  const avatar =
+    account === undefined ? (
       <span className="fd-account-initials" data-placeholder aria-hidden />
     ) : (
       <span className="fd-account-initials" aria-hidden>
         {initialsOf(account.name)}
       </span>
     );
-  }
+  if (folded) return avatar;
   return account === undefined ? (
-    <span className="fd-account-text" data-placeholder aria-hidden>
-      <span className="fd-account-bar fd-account-bar-name" />
-      <span className="fd-account-bar fd-account-bar-role" />
-    </span>
-  ) : (
-    <span className="fd-account-text" aria-hidden>
-      <span className="fd-account-name" title={account.name}>
-        {account.name}
+    <>
+      {avatar}
+      <span className="fd-account-text" data-placeholder aria-hidden>
+        <span className="fd-account-bar fd-account-bar-name" />
+        <span className="fd-account-bar fd-account-bar-role" />
       </span>
-      <span className="fd-account-role">{ROLE_LABELS[account.role]}</span>
-    </span>
+    </>
+  ) : (
+    <>
+      {avatar}
+      <span className="fd-account-text" aria-hidden>
+        <span className="fd-account-name" title={account.name}>
+          {account.name}
+        </span>
+        <span className="fd-account-role">{ROLE_LABELS[account.role]}</span>
+      </span>
+    </>
   );
 }
 

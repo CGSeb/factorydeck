@@ -9,21 +9,18 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--fd-space-2);
+  gap: 10px;
   font-family: var(--fd-font-display);
-  font-size: var(--fd-title-sm);
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--fd-ink);
   white-space: nowrap;
 }
 
 .fd-logo {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.fd-brand-accent {
-  color: var(--fd-accent-ink);
+  width: 28px;
+  height: 28px;
 }
 
 .fd-back:focus-visible,

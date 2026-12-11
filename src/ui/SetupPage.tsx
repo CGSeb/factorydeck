@@ -190,9 +190,7 @@ export function SetupPage({
       >
         <span className="fd-brand">
           <Logo />
-          <span>
-            Factory<span className="fd-brand-accent">Deck</span>
-          </span>
+          <span>FactoryDeck</span>
         </span>
         <h1 id="fd-setup-title" className="fd-setup-title">
           {SETUP_TITLE}

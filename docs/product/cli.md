@@ -455,7 +455,7 @@ The token is given once, to the first poll after the approval; the next poll ans
 
 ## The Connect page
 
-`/cli?code=<userCode>` opens the Connect page for a signed-in account; signed out, it opens the [sign-in screen](accounts.md#the-sign-in-screen), which comes back to it once signed in. The page shows the FactoryDeck logo and the title `Connect the FactoryDeck CLI`, without the sidebar.
+`/cli?code=<userCode>` opens the Connect page for a signed-in account; signed out, it opens the [sign-in screen](accounts.md#the-sign-in-screen), which comes back to it once signed in. The page shows the FactoryDeck logo tile and name and the title `Connect the FactoryDeck CLI`, without the sidebar.
 
 - With a code that is waiting for approval, it shows the line `<machine> asks to send sessions as <name> (<email>).`, with the name and email of the signed-in account, the code, and the buttons `Connect` and `Cancel`. Both are disabled while the choice is sent.
 - `Connect` approves the login for the signed-in account and shows `Connected. You can go back to your terminal.` The CLI's next poll gets the token.
