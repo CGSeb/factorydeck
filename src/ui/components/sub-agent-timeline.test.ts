@@ -3,6 +3,7 @@ import { formatDateTime, formatTime } from '../format.ts';
 import {
   type TimelineTimes,
   changedSince,
+  markPosition,
   placement,
   timeMarks,
 } from './sub-agent-timeline.ts';
@@ -60,6 +61,21 @@ describe('timeMarks', () => {
     { firstAt: at(4, 15), lastAt: at(4, 14) },
   ])('shows no mark when the span is unknown: %o', (unknown) => {
     expect(timeMarks(unknown, mark)).toEqual([]);
+  });
+});
+
+describe('markPosition', () => {
+  it('places each of four marks at its share of the span, whatever its text', () => {
+    expect([0, 1, 2, 3].map((index) => markPosition(index, 4))).toEqual([
+      { left: '0%', shift: '0%' },
+      { left: `${String(100 / 3)}%`, shift: '-50%' },
+      { left: `${String(200 / 3)}%`, shift: '-50%' },
+      { left: '100%', shift: '-100%' },
+    ]);
+  });
+
+  it('keeps a single mark at the start', () => {
+    expect(markPosition(0, 1)).toEqual({ left: '0%', shift: '0%' });
   });
 });
 

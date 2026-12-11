@@ -2,6 +2,7 @@ import type { FeatureList, FeatureRow } from '../features/types.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import { compareReferences } from '../issues/reference.ts';
 import { roleColors } from './design/palette.ts';
+import type { ChartSegment } from './components/chart-math.ts';
 import type { SortOption } from './components/SortSelect.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
 import {
@@ -256,6 +257,17 @@ export function rowRoleColors(
     )
     .map(([role]) => role);
   return roleColors(ordered);
+}
+
+export function roleSegments(
+  row: FeatureRow,
+  colors: ReadonlyMap<string, string>,
+): ChartSegment[] {
+  return row.roles.map((share) => ({
+    label: share.role,
+    value: share.tokens,
+    color: colors.get(share.role) ?? 'var(--fd-line)',
+  }));
 }
 
 export function summaryText(

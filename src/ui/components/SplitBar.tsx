@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { labelTextColor } from '../colors.ts';
+import { staggerStyle } from '../design/motion.ts';
 import {
   type ChartSegment,
   MIN_SEGMENT_PX,
@@ -23,6 +24,7 @@ export interface SplitBarProps {
   label: string;
   segments: readonly ChartSegment[];
   height: SplitBarHeight;
+  row?: number;
 }
 
 const HEIGHT_PX: Record<SplitBarHeight, number> = {
@@ -164,10 +166,12 @@ function Track({
   parts,
   height,
   hovered,
+  row,
 }: {
   parts: readonly SplitPart<ChartSegment>[];
   height: SplitBarHeight;
   hovered: number | null;
+  row: number;
 }): ReactElement {
   const keys = labelKeys(parts.map((part) => part.label));
   return (
@@ -175,7 +179,10 @@ function Track({
       aria-hidden="true"
       data-split-track=""
       className={GROW_CLASS}
-      style={trackStyle(HEIGHT_PX[height], parts.length === 0)}
+      style={{
+        ...trackStyle(HEIGHT_PX[height], parts.length === 0),
+        ...staggerStyle(row),
+      }}
     >
       {parts.map((part, index) => (
         <div
@@ -205,6 +212,7 @@ export function SplitBar({
   label,
   segments,
   height,
+  row = 0,
 }: SplitBarProps): ReactElement {
   const parts = splitParts(segments);
   const [hovered, setHovered] = useHoverAnchor<Hovered>();
@@ -220,6 +228,7 @@ export function SplitBar({
         parts={parts}
         height={height}
         hovered={hovered === null ? null : hovered.index}
+        row={row}
       />
       {parts.length > 0 ? (
         <HitZones parts={parts} onHover={setHovered} />

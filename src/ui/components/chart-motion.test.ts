@@ -15,6 +15,11 @@ describe('chart motion', () => {
     expect(labelKeys(['A', 'A', 'B', 'A'])).toEqual(['A', 'A #2', 'B', 'A #3']);
   });
 
+  it('never gives a ranked label the key of a literal label', () => {
+    expect(labelKeys(['A', 'A', 'A #2'])).toEqual(['A', 'A #2', 'A #2 #2']);
+    expect(labelKeys(['A #2', 'A', 'A'])).toEqual(['A #2', 'A', 'A #3']);
+  });
+
   it('eases a size in the appear duration and curve', () => {
     expect(resizing('width')).toBe(
       'width var(--fd-motion-appear) var(--fd-ease-appear)',

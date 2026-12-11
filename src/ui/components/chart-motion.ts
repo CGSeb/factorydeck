@@ -16,10 +16,13 @@ export function hoverAndResize(...properties: readonly string[]): string {
 }
 
 export function labelKeys(labels: readonly string[]): string[] {
-  const seen = new Map<string, number>();
+  const used = new Set<string>();
   return labels.map((label) => {
-    const rank = seen.get(label) ?? 0;
-    seen.set(label, rank + 1);
-    return rank === 0 ? label : `${label} #${String(rank + 1)}`;
+    let key = label;
+    for (let rank = 2; used.has(key); rank += 1) {
+      key = `${label} #${String(rank)}`;
+    }
+    used.add(key);
+    return key;
   });
 }

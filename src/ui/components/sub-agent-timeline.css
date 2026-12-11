@@ -14,10 +14,8 @@
 
 .fd-subagents-marks {
   grid-column: 2;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--fd-space-2);
-  min-height: 14px;
+  position: relative;
+  height: 14px;
   font-size: 11px;
   line-height: 14px;
   color: var(--fd-muted);

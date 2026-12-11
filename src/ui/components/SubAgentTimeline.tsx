@@ -14,6 +14,7 @@ import {
   type Placement,
   type TimelineSpan,
   placement,
+  markPosition,
   timeMarks,
   useEasing,
 } from './sub-agent-timeline.ts';
@@ -205,11 +206,22 @@ function HiddenTable({
 function Marks({ marks }: { marks: readonly string[] }): ReactElement {
   return (
     <div data-marks="" aria-hidden="true" className="fd-subagents-marks">
-      {marks.map((mark, index) => (
-        <span key={index} data-time-mark="">
-          {mark}
-        </span>
-      ))}
+      {marks.map((mark, index) => {
+        const position = markPosition(index, marks.length);
+        return (
+          <span
+            key={index}
+            data-time-mark=""
+            style={{
+              position: 'absolute',
+              left: position.left,
+              transform: `translateX(${position.shift})`,
+            }}
+          >
+            {mark}
+          </span>
+        );
+      })}
     </div>
   );
 }

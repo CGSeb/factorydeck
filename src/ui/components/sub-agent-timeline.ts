@@ -58,6 +58,17 @@ export function timeMarks(
   );
 }
 
+export interface MarkPosition {
+  left: string;
+  shift: string;
+}
+
+export function markPosition(index: number, count: number): MarkPosition {
+  const left = count <= 1 ? 0 : (index * 100) / (count - 1);
+  const shift = left === 0 ? 0 : left === 100 ? -100 : -50;
+  return { left: `${String(left)}%`, shift: `${String(shift)}%` };
+}
+
 function percentOf(at: number, range: Range): number {
   const length = range.to - range.from;
   if (length <= 0) return 0;

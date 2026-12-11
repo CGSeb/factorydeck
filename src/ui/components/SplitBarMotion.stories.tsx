@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import type { ChartSegment } from './chart-math.ts';
 import { motionStories } from './chart-stories.ts';
 import { SplitBar } from './SplitBar.tsx';
@@ -57,3 +58,34 @@ export const FirstPaintLight: Story = stories.firstPaintLight;
 export const FirstPaintDark: Story = stories.firstPaintDark;
 export const AfterChangeLight: Story = stories.afterChangeLight;
 export const AfterChangeDark: Story = stories.afterChangeDark;
+
+export const StaggeredRows: Story = {
+  name: 'Rows of a table, the stagger stops after row 8',
+  render: () => (
+    <div>
+      {Array.from({ length: 10 }, (_, row) => (
+        <SplitBar
+          key={row}
+          label={`Tokens by role for row ${String(row + 1)}`}
+          height="thin"
+          row={row}
+          segments={kinds([3, 2, 1, 1])}
+        />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const delays = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-split-track]'),
+    ].map((track) => track.style.animationDelay);
+    await expect(delays.slice(0, 2)).toEqual([
+      'calc(0 * var(--fd-motion-stagger))',
+      'calc(1 * var(--fd-motion-stagger))',
+    ]);
+    await expect(delays.slice(7)).toEqual([
+      'calc(7 * var(--fd-motion-stagger))',
+      'calc(8 * var(--fd-motion-stagger))',
+      'calc(8 * var(--fd-motion-stagger))',
+    ]);
+  },
+};
