@@ -78,6 +78,7 @@ describe('dark theme tokens', () => {
       ...colorTokens(parseTokens(light)).map(({ name }) => name),
       '--fd-shadow-pop',
       '--fd-shadow-tooltip',
+      '--fd-shadow-thumb',
     ].sort();
     expect([...darkTokens.keys()].sort()).toEqual(expected);
     expect(parseTokens(dark)).toHaveLength(expected.length);

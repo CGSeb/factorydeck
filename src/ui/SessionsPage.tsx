@@ -17,6 +17,7 @@ import {
 } from './components/DataTable.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
@@ -256,7 +257,11 @@ export function SessionsPage({
     setShown({ filterKey, limit: SESSION_PAGE_SIZE });
   }
   const limit = shown.filterKey === filterKey ? shown.limit : SESSION_PAGE_SIZE;
-  const { response, counts } = useSessionList(loadSessions, filters, limit);
+  const { response, counts, reloading } = useSessionList(
+    loadSessions,
+    filters,
+    limit,
+  );
   const list = response?.status === 'ok' ? response.list : undefined;
   const foldOf = useGroupFolds(SESSION_GROUP_FOLDS, filters.state ?? null);
 
@@ -266,6 +271,7 @@ export function SessionsPage({
         title="Sessions"
         summary={list === undefined ? undefined : sessionCountText(list.total)}
         pending={response === undefined}
+        reloading={reloading}
         slot={
           <PeriodPills
             value={filters.period}
@@ -281,17 +287,22 @@ export function SessionsPage({
           setFilters({ ...filters, state: state ?? undefined })
         }
       />
-      {response === undefined && <StatusLine>Loading…</StatusLine>}
-      {response?.status === 'unreachable' && (
-        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
-      )}
-      {list !== undefined && (
-        <SessionRows
-          list={list}
-          filters={filters}
-          foldOf={foldOf}
-          onMore={() => setShown({ filterKey, limit: nextLimit(limit) })}
-        />
+      {response === undefined ? (
+        <StatusLine>Loading…</StatusLine>
+      ) : (
+        <ReloadVeil reloading={reloading} stack>
+          {response.status === 'unreachable' && (
+            <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+          )}
+          {list !== undefined && (
+            <SessionRows
+              list={list}
+              filters={filters}
+              foldOf={foldOf}
+              onMore={() => setShown({ filterKey, limit: nextLimit(limit) })}
+            />
+          )}
+        </ReloadVeil>
       )}
     </div>
   );

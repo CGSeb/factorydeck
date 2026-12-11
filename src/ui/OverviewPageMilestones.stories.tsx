@@ -48,10 +48,9 @@ export const FilteredBoard: Story = {
     await headlineLoaded(canvasElement);
     const select = await milestoneSelect(canvasElement);
     const filters = select.closest('.fd-overview-board-filters');
-    await expect(filters?.firstElementChild).toHaveAttribute(
-      'aria-label',
-      'Kind',
-    );
+    await expect(
+      filters?.firstElementChild?.querySelector('[role="group"]'),
+    ).toHaveAttribute('aria-label', 'Kind');
     await expect(select).toHaveTextContent('All milestones');
     await chooseOption(select, '2.1 (4)');
     await expect(address(canvasElement)).toHaveTextContent(

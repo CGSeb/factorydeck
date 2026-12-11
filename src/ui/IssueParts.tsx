@@ -27,6 +27,9 @@ import {
 import { summaryBlockers } from './issue-blockers.ts';
 import { summaryJobs } from './issue-jobs.ts';
 import { renderRouterLink } from './Layout.tsx';
+import { BuildControl, BuildMessage } from './BuildControl.tsx';
+import { actionWaiting, issueAction } from './issue-build.ts';
+import { type IssueActions, headerJob } from './use-issue-page.ts';
 import { VersionBlock } from './VersionBlock.tsx';
 import './feature-page.css';
 
@@ -184,5 +187,29 @@ export function TimelinePanel({
       {empty ? <StatusLine>{NO_ACTIVITY[kind]}</StatusLine> : null}
       {empty ? null : timeline}
     </Panel>
+  );
+}
+
+export function BuildSlot({
+  feature,
+  actions,
+}: {
+  feature: FeatureDetail;
+  actions: IssueActions;
+}): ReactElement {
+  const issue = { project: feature.project, reference: feature.reference };
+  const { builds } = actions;
+  return (
+    <>
+      <BuildControl
+        issue={issue}
+        job={headerJob(feature, actions)}
+        action={issueAction(feature, feature.detail?.outcome.stage)}
+        waiting={actionWaiting(feature, feature.detail?.outcome.stage)}
+        builds={builds}
+        variant="page"
+      />
+      <BuildMessage issue={issue} builds={builds} variant="page" />
+    </>
   );
 }

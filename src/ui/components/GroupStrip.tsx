@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { type GroupMarker, GroupMarkerDot } from './DataTable.tsx';
+import { cellStyle } from './strip-ink.ts';
 import { TokenAmount } from './TokenAmount.tsx';
 import type { TokenCounts } from './token-amount.ts';
 import './controls.css';
@@ -34,7 +35,12 @@ export function GroupStrip<G extends string>({
 }: GroupStripProps<G>): ReactElement {
   return (
     <div className="fd-group-strip">
-      <div className="fd-group-strip-grid" role="group" aria-label={label}>
+      <div
+        className="fd-group-strip-grid"
+        role="group"
+        aria-label={label}
+        data-chosen={value !== null}
+      >
         {items.map((item) => {
           const selected = item.group === value;
           return (
@@ -43,6 +49,7 @@ export function GroupStrip<G extends string>({
               className="fd-group-strip-cell"
               data-selected={selected}
               data-tone={item.tone}
+              style={cellStyle(item.marker)}
             >
               <button
                 type="button"

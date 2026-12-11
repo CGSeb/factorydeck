@@ -240,6 +240,123 @@ button.fd-build {
   font-variant-numeric: tabular-nums;
 }
 
+.fd-switch {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-radius: var(--fd-radius-switch);
+}
+
+.fd-switch-track {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+  padding: var(--fd-space-1);
+  background: var(--fd-neutral-bg);
+  border-radius: var(--fd-radius-switch);
+}
+
+.fd-switch-options {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.fd-switch-thumb {
+  position: absolute;
+  top: var(--fd-space-1);
+  bottom: var(--fd-space-1);
+  left: var(--fd-space-1);
+  width: calc((100% - 2 * var(--fd-space-1)) / var(--fd-switch-count));
+  background: var(--fd-accent);
+  border-radius: var(--fd-radius-button);
+  box-shadow: var(--fd-shadow-thumb);
+  transform: translateX(calc(100% * var(--fd-switch-index)));
+  transition: transform var(--fd-motion-slide) var(--fd-ease-panel);
+}
+
+.fd-switch[data-tone='neutral'] .fd-switch-thumb {
+  background: var(--fd-surface);
+}
+
+.fd-switch-thumb[data-shown='false'] {
+  visibility: hidden;
+}
+
+.fd-switch-option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fd-space-2);
+  min-height: var(--fd-button-height);
+  padding: 0 var(--fd-space-3);
+  font-size: var(--fd-text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--fd-muted);
+  white-space: nowrap;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--fd-radius-button);
+  transition:
+    color var(--fd-motion-swap) var(--fd-ease),
+    transform var(--fd-motion-press) var(--fd-ease);
+}
+
+.fd-switch-option:hover {
+  color: var(--fd-ink);
+}
+
+.fd-switch-option:active {
+  transform: scale(var(--fd-press-scale));
+}
+
+.fd-switch-option:is(
+  [aria-pressed='true'],
+  [aria-current='page'],
+  [aria-selected='true']
+) {
+  color: var(--fd-ink);
+}
+
+.fd-switch[data-tone='accent']
+  .fd-switch-option:is(
+    [aria-pressed='true'],
+    [aria-current='page'],
+    [aria-selected='true']
+  ) {
+  color: var(--fd-on-accent);
+}
+
+.fd-switch-wide-only {
+  display: contents;
+}
+
+@media (max-width: 479.98px) {
+  .fd-switch-option {
+    gap: 6px;
+    padding: 0 6px;
+    font-size: var(--fd-text-xs);
+  }
+
+  .fd-switch-wide-only {
+    position: absolute;
+    display: inline-block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .fd-sort,
 .fd-milestone-filter {
   display: inline-flex;
@@ -546,39 +663,42 @@ button.fd-build {
 }
 
 .fd-group-strip-cell {
+  --fd-strip-ink: var(--fd-strip-ink-light, var(--fd-ink));
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--fd-space-2);
-  padding: var(--fd-space-4) var(--fd-space-5);
-  background: var(--fd-page);
+  padding: 14px var(--fd-space-4);
+  background: var(--fd-surface);
   transition:
+    opacity var(--fd-motion-state) var(--fd-ease),
     box-shadow var(--fd-motion-press) var(--fd-ease),
     background-color var(--fd-motion-press) var(--fd-ease);
 }
 
+:root[data-theme='dark'] .fd-group-strip-cell {
+  --fd-strip-ink: var(--fd-strip-ink-dark, var(--fd-ink));
+}
+
 .fd-group-strip-cell:has(.fd-group-strip-button:hover) {
-  background: var(--fd-surface);
-  box-shadow: inset 0 0 0 1px var(--fd-field-border);
+  background: var(--fd-surface-2);
+}
+
+.fd-group-strip-grid[data-chosen='true']
+  .fd-group-strip-cell:not([data-selected='true']) {
+  opacity: 0.4;
 }
 
 .fd-group-strip-cell[data-selected='true'] {
-  background: var(--fd-accent-soft);
-}
-
-.fd-group-strip-cell[data-selected='true'][data-tone='success'] {
-  background: var(--fd-success-bg);
-}
-
-.fd-group-strip-cell[data-selected='true']:has(.fd-group-strip-button:hover) {
-  box-shadow: inset 0 0 0 1px var(--fd-muted);
+  box-shadow: inset 0 -3px 0 var(--fd-strip-color, var(--fd-ink));
 }
 
 .fd-group-strip-button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--fd-space-2);
+  gap: 2px;
   width: 100%;
   padding: 0;
   color: inherit;
@@ -599,15 +719,16 @@ button.fd-build {
 .fd-group-strip-count {
   min-height: 1em;
   font-family: var(--fd-font-display);
-  font-size: var(--fd-title-lg);
-  font-weight: 600;
-  line-height: 1;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--fd-strip-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .fd-group-strip-tokens {
   font-size: var(--fd-text-sm);
-  color: var(--fd-ink-2);
+  color: var(--fd-strip-ink);
   font-variant-numeric: tabular-nums;
 }
 

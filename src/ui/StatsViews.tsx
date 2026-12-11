@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { NavLink, useSearchParams } from 'react-router';
+import { NavLink, matchPath, useLocation, useSearchParams } from 'react-router';
+import { SWITCH_OPTION, SlidingSwitch } from './components/SlidingSwitch.tsx';
 import { scopeOf, statsViewHref } from './session-links.ts';
 import './stats-page.css';
 
@@ -15,19 +16,28 @@ const VIEWS = [
 
 export function StatsViews(): ReactElement {
   const [searchParams] = useSearchParams();
+  const { pathname } = useLocation();
   const scope = scopeOf(searchParams);
   return (
-    <nav className="fd-stats-views" aria-label="Stats views">
+    <SlidingSwitch
+      as="nav"
+      label="Stats views"
+      count={VIEWS.length}
+      index={VIEWS.findIndex(
+        ({ path }) => matchPath({ path, end: true }, pathname) !== null,
+      )}
+      tone="neutral"
+    >
       {VIEWS.map(({ label, path }) => (
         <NavLink
           key={path}
           to={statsViewHref(path, scope)}
           end
-          className="fd-control fd-pill"
+          className={SWITCH_OPTION}
         >
           {label}
         </NavLink>
       ))}
-    </nav>
+    </SlidingSwitch>
   );
 }

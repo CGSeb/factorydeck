@@ -68,23 +68,6 @@
   color: var(--fd-ink-2);
 }
 
-.fd-stats-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fd-space-2);
-}
-
-.fd-stats-views .fd-pill {
-  text-decoration: none;
-}
-
-.fd-stats-views .fd-pill[aria-current='page'],
-.fd-stats-views .fd-pill[aria-current='page']:hover {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border-color: var(--fd-ink);
-}
-
 .fd-stats-jobs {
   container-type: inline-size;
   display: flex;

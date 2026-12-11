@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { PERIOD_LABELS, PERIODS, type Period } from '../../overview/types.ts';
+import { SWITCH_OPTION, SlidingSwitch } from './SlidingSwitch.tsx';
 import './controls.css';
 
 export { PERIOD_LABELS };
@@ -9,25 +10,44 @@ export interface PeriodPillsProps {
   onChange: (period: Period) => void;
 }
 
+const LAST = 'Last ';
+
+function PeriodLabel({ period }: { period: Period }): ReactElement {
+  const label = PERIOD_LABELS[period];
+  return label.startsWith(LAST) ? (
+    <>
+      <span className="fd-switch-wide-only">{LAST}</span>
+      {label.slice(LAST.length)}
+    </>
+  ) : (
+    <>{label}</>
+  );
+}
+
 export function PeriodPills({
   value,
   onChange,
 }: PeriodPillsProps): ReactElement {
   return (
-    <div className="fd-pills" role="group" aria-label="Period">
+    <SlidingSwitch
+      label="Period"
+      count={PERIODS.length}
+      index={PERIODS.indexOf(value)}
+      tone="accent"
+    >
       {PERIODS.map((period) => (
         <button
           key={period}
           type="button"
-          className="fd-control fd-pill"
+          className={SWITCH_OPTION}
           aria-pressed={period === value}
           onClick={() => {
             if (period !== value) onChange(period);
           }}
         >
-          {PERIOD_LABELS[period]}
+          <PeriodLabel period={period} />
         </button>
       ))}
-    </div>
+    </SlidingSwitch>
   );
 }

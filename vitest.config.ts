@@ -8,5 +8,6 @@ export default defineConfig({
     hookTimeout: 30_000,
     globalSetup: ['src/test/global-setup.ts'],
     setupFiles: ['src/test/setup.ts'],
+    css: { include: [/src\/ui\/design\/[\w-]+\.css/] },
   },
 });

@@ -9,8 +9,9 @@ import { StatusLine } from './components/StatusLine.tsx';
 import { isEnough } from './components/stats-math.ts';
 import { formatElapsed, formatTokens } from './format.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { useRefreshing, useSkillFilters } from './skills-api.ts';
+import { useRefreshingState, useSkillFilters } from './skills-api.ts';
 import { useStatsHeader } from './stats-header.ts';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { JOB_HELP } from './stats-help.ts';
 import type { LoadJobStats } from './stats-api.ts';
 import {
@@ -250,7 +251,7 @@ export function StatsJobsPage({
   now = new Date(),
 }: StatsJobsPageProps): ReactElement {
   const [filters] = useSkillFilters();
-  const response = useRefreshing(
+  const { response, reloading } = useRefreshingState(
     JSON.stringify(filters),
     () => loadJobStats(filters),
     'stats-jobs',
@@ -261,12 +262,15 @@ export function StatsJobsPage({
         ? jobsSummary(response.jobs.current)
         : undefined,
     pending: response === undefined,
+    reloading,
   });
   return (
-    <div className="fd-stats-jobs-page">
-      <Panel heading="Jobs">
-        <JobsContent response={response} period={filters.period} now={now} />
-      </Panel>
-    </div>
+    <ReloadVeil reloading={reloading}>
+      <div className="fd-stats-jobs-page">
+        <Panel heading="Jobs">
+          <JobsContent response={response} period={filters.period} now={now} />
+        </Panel>
+      </div>
+    </ReloadVeil>
   );
 }

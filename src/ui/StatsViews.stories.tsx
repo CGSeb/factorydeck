@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { StatsViews } from './StatsViews.tsx';
 
 const meta = {
@@ -82,4 +82,47 @@ export const JobsCurrent: Story = {
       'aria-current',
     );
   },
+};
+
+function thumb(canvasElement: HTMLElement): HTMLElement | null {
+  return canvasElement.querySelector<HTMLElement>('.fd-switch-thumb');
+}
+
+function thumbIndex(canvasElement: HTMLElement): string | undefined {
+  return canvasElement
+    .querySelector<HTMLElement>('.fd-switch-track')
+    ?.style.getPropertyValue('--fd-switch-index');
+}
+
+export const MovingToSkills: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(thumbIndex(canvasElement)).toBe('0');
+    const skills = within(canvasElement).getByRole('link', { name: 'Skills' });
+    await userEvent.click(skills);
+    await expect(skills).toHaveAttribute('aria-current', 'page');
+    await expect(thumbIndex(canvasElement)).toBe('1');
+  },
+};
+
+export const NoViewOnASkillPage: Story = {
+  parameters: { entry: '/stats/skills/build-feature' },
+  play: async ({ canvasElement }) => {
+    await expect(thumb(canvasElement)).toHaveAttribute('data-shown', 'false');
+  },
+};
+
+export const Overflowing: Story = {
+  parameters: { entry: '/stats/jobs' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 160 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const Dark: Story = {
+  parameters: { entry: '/stats/skills' },
+  globals: { theme: 'dark' },
 };

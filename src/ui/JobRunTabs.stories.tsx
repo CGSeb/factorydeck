@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { type ReactElement, useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { failedRun, run } from './job-fixtures.ts';
-import { JobRunTabs } from './JobRunTabs.tsx';
+import { JobRunTabs, type JobRunTabsProps } from './JobRunTabs.tsx';
 
 const tabs = [
   { attempt: 1, run: failedRun },
@@ -49,7 +50,7 @@ export const ArrowKeys: Story = {
   },
 };
 
-export const ManyRunsWrap: Story = {
+export const ManyRunsScroll: Story = {
   args: {
     tabs: Array.from({ length: 14 }, (_, index) => ({
       attempt: index + 1,
@@ -57,4 +58,68 @@ export const ManyRunsWrap: Story = {
     })),
     selected: 14,
   },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(thumbIndex(canvasElement)).toBe('13');
+    await expect(
+      within(canvasElement).getByRole('tab', { selected: true }),
+    ).toHaveTextContent('Run 14');
+  },
+};
+
+function thumbIndex(canvasElement: HTMLElement): string | undefined {
+  return canvasElement
+    .querySelector<HTMLElement>('.fd-switch-track')
+    ?.style.getPropertyValue('--fd-switch-index');
+}
+
+export const AtRun1: Story = {
+  args: { selected: 1 },
+  play: async ({ canvasElement }) => {
+    await expect(thumbIndex(canvasElement)).toBe('0');
+    await expect(
+      within(canvasElement).getByRole('tablist', { name: 'Runs' }),
+    ).toBeVisible();
+  },
+};
+
+export const AtRun3: Story = {
+  args: { selected: 3 },
+  play: async ({ canvasElement }) => {
+    await expect(thumbIndex(canvasElement)).toBe('2');
+  },
+};
+
+function Controlled(props: JobRunTabsProps): ReactElement {
+  const [selected, setSelected] = useState(props.selected);
+  return (
+    <JobRunTabs
+      {...props}
+      selected={selected}
+      onSelect={(tab) => {
+        props.onSelect(tab);
+        setSelected(tab.attempt);
+      }}
+    />
+  );
+}
+
+export const MovingBeforeOutput: Story = {
+  render: (args) => <Controlled {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('tab', { name: 'Run 1' }),
+    );
+    await expect(thumbIndex(canvasElement)).toBe('0');
+  },
+};
+
+export const Dark: Story = {
+  globals: { theme: 'dark' },
 };

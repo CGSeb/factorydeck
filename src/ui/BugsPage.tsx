@@ -4,6 +4,7 @@ import { BUG_GROUPS, type BugGroup, type BugList } from '../bugs/types.ts';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import type { BuildIssue } from './build-api.ts';
 import type { LoadBugs } from './bugs-api.ts';
@@ -24,7 +25,7 @@ import {
 } from './bugs-view.ts';
 import { useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { useRefreshing, useSkillFilters } from './skills-api.ts';
+import { useRefreshingState, useSkillFilters } from './skills-api.ts';
 import { type Builds, useBuilds, useReload } from './use-builds.ts';
 import { useNow } from './use-now.ts';
 import './features-page.css';
@@ -64,13 +65,21 @@ function BugsBody({
   view,
   onStage,
   builds,
+  reloading,
 }: {
   list: BugList;
   view: ListView;
   onStage: (stage: BugGroup | null) => void;
   builds: Builds;
+  reloading: boolean;
 }): ReactElement {
-  if (!list.bugTickets) return <StatusLine>{NO_BUG_TICKETS_TEXT}</StatusLine>;
+  if (!list.bugTickets) {
+    return (
+      <ReloadVeil reloading={reloading}>
+        <StatusLine>{NO_BUG_TICKETS_TEXT}</StatusLine>
+      </ReloadVeil>
+    );
+  }
   return (
     <>
       <GroupStrip
@@ -79,7 +88,9 @@ function BugsBody({
         value={view.stage}
         onChange={onStage}
       />
-      <BugsList list={list} view={view} builds={builds} />
+      <ReloadVeil reloading={reloading}>
+        <BugsList list={list} view={view} builds={builds} />
+      </ReloadVeil>
     </>
   );
 }
@@ -122,10 +133,11 @@ export function BugsPage({
   const now = useNow(fixedNow);
   const scope = JSON.stringify(filters);
   const [version, reload] = useReload();
-  const response = useRefreshing(
-    JSON.stringify({ ...filters, version }),
+  const { response, reloading } = useRefreshingState(
+    JSON.stringify(filters),
     () => loadBugs(filters),
     'bugs',
+    { counter: version },
   );
   const [shown, onMore] = useShownRows(scope, response);
   const foldOf = useGroupFolds(BUG_GROUP_FOLDS, stage);
@@ -141,6 +153,7 @@ export function BugsPage({
             : bugSummary(list.counts)
         }
         pending={response === undefined || list?.bugTickets === false}
+        reloading={reloading}
         slot={
           <PeriodPills
             value={filters.period}
@@ -159,6 +172,7 @@ export function BugsPage({
           list={list}
           view={{ filters, stage, now, shown, onMore, foldOf }}
           builds={builds}
+          reloading={reloading}
           onStage={(next) => {
             setParams((current) => withBugStage(current, next));
           }}

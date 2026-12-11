@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactElement, useRef } from 'react';
+import { SWITCH_OPTION, SlidingSwitch } from './components/SlidingSwitch.tsx';
 import type { RunTab } from './job-view.ts';
 import './job-page.css';
 
@@ -51,30 +52,39 @@ export function JobRunTabs({
     list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   }
   return (
-    <div ref={list} className="fd-job-tabs" role="tablist" aria-label="Runs">
-      {tabs.map((tab, index) => {
-        const active = tab.attempt === selected;
-        return (
-          <button
-            key={tab.attempt}
-            id={idOf(tab.attempt)}
-            type="button"
-            role="tab"
-            className="fd-control fd-pill fd-job-tab"
-            aria-selected={active}
-            aria-controls={panelId}
-            tabIndex={active ? 0 : -1}
-            onClick={() => {
-              if (!active) onSelect(tab);
-            }}
-            onKeyDown={(event) => {
-              onKeyDown(event, index);
-            }}
-          >
-            Run {tab.attempt}
-          </button>
-        );
-      })}
+    <div className="fd-job-tabs">
+      <SlidingSwitch
+        label="Runs"
+        role="tablist"
+        count={tabs.length}
+        index={tabs.findIndex((tab) => tab.attempt === selected)}
+        tone="neutral"
+        listRef={list}
+      >
+        {tabs.map((tab, index) => {
+          const active = tab.attempt === selected;
+          return (
+            <button
+              key={tab.attempt}
+              id={idOf(tab.attempt)}
+              type="button"
+              role="tab"
+              className={`${SWITCH_OPTION} fd-job-tab`}
+              aria-selected={active}
+              aria-controls={panelId}
+              tabIndex={active ? 0 : -1}
+              onClick={() => {
+                if (!active) onSelect(tab);
+              }}
+              onKeyDown={(event) => {
+                onKeyDown(event, index);
+              }}
+            >
+              Run {tab.attempt}
+            </button>
+          );
+        })}
+      </SlidingSwitch>
     </div>
   );
 }

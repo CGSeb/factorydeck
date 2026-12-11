@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { useState } from 'react';
 import { GroupStrip, type GroupStripProps } from './GroupStrip.tsx';
+import { cellOf } from './group-strip-story.ts';
+import { reducedMotionFrame } from './story-motion.ts';
 
 function Controlled(props: GroupStripProps<string>) {
   const [value, setValue] = useState<string | null>(props.value);
@@ -231,5 +233,87 @@ export const WithoutCounts: Story = {
     await expect(
       canvasElement.querySelectorAll('.fd-group-strip-count'),
     ).toHaveLength(3);
+  },
+};
+
+export const NoSelection: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('group', { name: 'Stages' }),
+    ).toHaveAttribute('data-chosen', 'false');
+    await expect(
+      cellOf(canvasElement, 'Merged 11').style.getPropertyValue(
+        '--fd-strip-color',
+      ),
+    ).toBe('var(--fd-stage-merged)');
+  },
+};
+
+export const OneSelectedOthersFaded: Story = {
+  args: { value: 'in-review' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('group', { name: 'Stages' }),
+    ).toHaveAttribute('data-chosen', 'true');
+    await expect(cellOf(canvasElement, 'In review 3')).toHaveAttribute(
+      'data-selected',
+      'true',
+    );
+    await expect(cellOf(canvasElement, 'Ready 2')).toHaveAttribute(
+      'data-selected',
+      'false',
+    );
+  },
+};
+
+export const ColourFailingContrast: Story = {
+  args: {
+    label: 'States',
+    value: 'pale',
+    items: [
+      {
+        group: 'pale',
+        label: 'Pale',
+        marker: { color: 'var(--fd-stage-backlog)' },
+        count: 4,
+      },
+      {
+        group: 'deep',
+        label: 'Deep',
+        marker: { color: 'var(--fd-stage-merged)' },
+        count: 2,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const pale = cellOf(canvasElement, 'Pale 4').style;
+    for (const theme of ['light', 'dark']) {
+      await expect(pale.getPropertyValue(`--fd-strip-ink-${theme}`)).toBe(
+        'var(--fd-ink)',
+      );
+      await expect(
+        cellOf(canvasElement, 'Deep 2').style.getPropertyValue(
+          `--fd-strip-ink-${theme}`,
+        ),
+      ).toBe('var(--fd-stage-merged)');
+    }
+  },
+};
+
+export const DarkWithSelection: Story = {
+  args: { value: 'working' },
+  globals: { theme: 'dark' },
+};
+
+export const ReducedMotion: Story = {
+  render: (args) => <Controlled {...args} />,
+  decorators: [reducedMotionFrame],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Ready 2' }),
+    );
+    await expect(
+      within(canvasElement).getByRole('group', { name: 'Stages' }),
+    ).toHaveAttribute('data-chosen', 'true');
   },
 };

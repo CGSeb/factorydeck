@@ -47,3 +47,11 @@
   gap: var(--fd-space-2);
   font-size: var(--fd-text-sm);
 }
+
+.fd-issue-content {
+  transition: opacity var(--fd-motion-swap) var(--fd-ease);
+}
+
+.fd-issue-content[aria-busy='true'] {
+  opacity: 0.55;
+}

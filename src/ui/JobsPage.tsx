@@ -2,6 +2,7 @@ import { type ReactElement, useRef } from 'react';
 import { Route, useSearchParams } from 'react-router';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
+import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { projectColors } from './design/palette.ts';
 import {
@@ -26,7 +27,7 @@ import { JobsTable } from './JobsTable.tsx';
 import { useProjectOptions } from './layout-outlet.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { projectOf } from './project-param.ts';
-import { useRefreshing } from './skills-api.ts';
+import { type RefreshingState, useRefreshingState } from './skills-api.ts';
 import './jobs.css';
 
 export interface JobsPageProps {
@@ -54,10 +55,10 @@ function useJobsQuery(): [JobsQuery, (state: JobFilter | undefined) => void] {
 
 type ShownJobs = JobsView & { query: JobsQuery };
 
-function useJobs(query: JobsQuery, load: LoadJobs): ShownJobs | undefined {
+function useJobs(query: JobsQuery, load: LoadJobs): RefreshingState<ShownJobs> {
   const shown = useRef<string>(undefined);
   const key = JSON.stringify(query);
-  const view = useRefreshing(
+  return useRefreshingState(
     key,
     async () => {
       const next = await load(query);
@@ -70,7 +71,6 @@ function useJobs(query: JobsQuery, load: LoadJobs): ShownJobs | undefined {
     },
     'jobs',
   );
-  return view;
 }
 
 function QueueLine({
@@ -129,7 +129,7 @@ export function JobsPage({
 }: JobsPageProps): ReactElement {
   const now = fixedNow ?? new Date();
   const [query, setState] = useJobsQuery();
-  const view = useJobs(query, loadJobs);
+  const { response: view, reloading } = useJobs(query, loadJobs);
   const options = useProjectOptions();
   const counts = view?.status === 'ok' ? view.counts : undefined;
   const colorOf = (list: JobsView & { status: 'ok' }) => {
@@ -145,6 +145,7 @@ export function JobsPage({
         title={JOBS_TITLE}
         {...(counts === undefined ? {} : { summary: jobsSummary(counts) })}
         pending={counts === undefined}
+        reloading={reloading}
       />
       <GroupStrip
         label="States"
@@ -154,8 +155,10 @@ export function JobsPage({
           setState(group ?? undefined);
         }}
       />
-      <QueueLine view={view} now={now} />
-      <JobsContent view={view} now={now} colorOf={colorOf} />
+      <ReloadVeil reloading={reloading} stack>
+        <QueueLine view={view} now={now} />
+        <JobsContent view={view} now={now} colorOf={colorOf} />
+      </ReloadVeil>
     </div>
   );
 }

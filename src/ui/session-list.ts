@@ -78,6 +78,7 @@ export function useFilters(): [SessionFilters, (next: SessionFilters) => void] {
 export interface SessionListView {
   response: SessionListResponse | undefined;
   counts: StateCounts | undefined;
+  reloading: boolean;
 }
 
 export function useSessionList(
@@ -85,25 +86,30 @@ export function useSessionList(
   { period, project, state }: SessionFilters,
   limit: number,
 ): SessionListView {
+  const choice = JSON.stringify({ period, project, state });
   const key = JSON.stringify({ period, project, state, limit });
   const [loaded, setLoaded] = useState<{
     key: string;
     response: SessionListResponse;
   }>();
-  const [last, setLast] = useState<SessionListResponse>();
+  const [last, setLast] = useState<{
+    choice: string;
+    response: SessionListResponse;
+  }>();
   const [counts, setCounts] = useState<StateCounts>();
 
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const current: SessionFilters = { period, project, state };
+    const currentChoice = JSON.stringify(current);
     const currentKey = JSON.stringify({ ...current, limit });
     async function refresh(): Promise<void> {
       const next = await loadSessions(current, limit);
       if (!active) return;
       if (next !== undefined) {
         setLoaded({ key: currentKey, response: next });
-        setLast(next);
+        setLast({ choice: currentChoice, response: next });
         if (next.status === 'ok') {
           setCounts(next.list.counts);
         }
@@ -120,9 +126,10 @@ export function useSessionList(
     };
   }, [loadSessions, period, project, state, limit]);
 
-  const response = loaded?.key === key ? loaded.response : last;
+  const fresh = loaded?.key === key;
   return {
-    response,
+    response: fresh ? loaded.response : last?.response,
     counts,
+    reloading: !fresh && last !== undefined && last.choice !== choice,
   };
 }
