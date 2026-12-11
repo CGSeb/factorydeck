@@ -181,7 +181,7 @@
   border-radius: var(--fd-radius-sm);
 }
 
-.fd-sessions .fd-group-strip-count:empty {
+.fd-sessions-pending .fd-group-strip-count:empty {
   display: block;
   width: 36px;
   height: 26px;

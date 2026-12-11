@@ -238,7 +238,13 @@ export function SessionsPage({
   const foldOf = useGroupFolds(SESSION_GROUP_FOLDS, filters.state ?? null);
 
   return (
-    <div className="fd-sessions">
+    <div
+      className={
+        response === undefined
+          ? 'fd-sessions fd-sessions-pending'
+          : 'fd-sessions'
+      }
+    >
       <SessionsHeader
         response={response}
         counts={counts}
