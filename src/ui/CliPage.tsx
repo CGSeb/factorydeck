@@ -4,6 +4,7 @@ import type { CliLogin, DecideCliLogin, ReadCliLogin } from './cli-api.ts';
 import { type CliScreen, useCliPage } from './cli-page-state.ts';
 import { AuthBrand } from './SignInPage.tsx';
 import { APP_TITLE, screenTitle, useDocumentTitle } from './tab-title.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -78,13 +79,11 @@ function CodeForm({
       >
         {CONTINUE}
       </button>
-      <p
+      <Answer
         id="fd-cli-error"
         className="fd-setup-error fd-setup-form-error"
-        role="alert"
-      >
-        {error}
-      </p>
+        text={error}
+      />
     </form>
   );
 }
@@ -126,9 +125,7 @@ function Ask({
           {CANCEL}
         </button>
       </div>
-      <p className="fd-setup-error fd-setup-form-error" role="alert">
-        {error}
-      </p>
+      <Answer className="fd-setup-error fd-setup-form-error" text={error} />
     </div>
   );
 }
@@ -151,15 +148,19 @@ function Body({ state }: { state: ReturnType<typeof useCliPage> }) {
       return <Ask screen={screen} decide={decide} />;
     case 'connected':
       return (
-        <p className="fd-setup-text fd-cli-done" role="status">
-          {CONNECTED}
-        </p>
+        <Answer
+          className="fd-setup-text fd-cli-done"
+          role="status"
+          text={CONNECTED}
+        />
       );
     case 'cancelled':
       return (
-        <p className="fd-setup-text fd-cli-done" role="status">
-          {CANCELLED}
-        </p>
+        <Answer
+          className="fd-setup-text fd-cli-done"
+          role="status"
+          text={CANCELLED}
+        />
       );
   }
 }

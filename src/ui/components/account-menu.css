@@ -110,10 +110,17 @@
   border: 1px solid var(--fd-border);
   border-radius: var(--fd-radius-card);
   box-shadow: var(--fd-shadow-pop);
+  animation: fd-menu-up var(--fd-motion-menu-open) var(--fd-ease-appear)
+    backwards;
 }
 
 .fd-account-menu[data-folded='true'] {
   width: 240px;
+  animation-name: fd-menu-right;
+}
+
+.fd-account-menu[data-leaving] {
+  animation: fd-fade-out var(--fd-motion-menu-close) var(--fd-ease) both;
 }
 
 .fd-account-menu:focus {
@@ -174,4 +181,8 @@
   font-size: var(--fd-text-sm);
   line-height: 1.4;
   color: var(--fd-danger);
+}
+
+.fd-account-item .fd-button-label {
+  justify-items: start;
 }

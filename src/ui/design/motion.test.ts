@@ -31,7 +31,7 @@ function rule(selector: string): string {
 }
 
 describe('motion', () => {
-  it('sets every duration token to 0ms under reduced motion', () => {
+  it('sets every duration token to 0ms and the press scale to 1 under reduced motion', () => {
     const durations = [...tokens]
       .filter(([, value]) => /^\d+ms$/.test(value))
       .map(([name]) => name);
@@ -42,12 +42,19 @@ describe('motion', () => {
       '--fd-motion-close',
       '--fd-motion-appear',
       '--fd-motion-stagger',
+      '--fd-motion-dialog-open',
+      '--fd-motion-dialog-close',
+      '--fd-motion-menu-open',
+      '--fd-motion-menu-close',
     ]);
     const [overrides = ''] = blocks(REDUCED);
     expect(overrides).toContain(':root {');
     expect(
       Object.fromEntries(parseTokens(overrides).map((t) => [t.name, t.value])),
-    ).toEqual(Object.fromEntries(durations.map((name) => [name, '0ms'])));
+    ).toEqual({
+      ...Object.fromEntries(durations.map((name) => [name, '0ms'])),
+      '--fd-press-scale': '1',
+    });
   });
 
   it('defines the rise, fade, grow and pulse utilities', () => {
@@ -77,7 +84,13 @@ describe('motion', () => {
     const stopped = blocks(REDUCED).find((block) =>
       block.includes('animation: none;'),
     );
-    for (const utility of ['.fd-rise', '.fd-fade', '.fd-grow', '.fd-pulse']) {
+    for (const utility of [
+      '.fd-rise',
+      '.fd-fade',
+      '.fd-answer',
+      '.fd-grow',
+      '.fd-pulse',
+    ]) {
       expect(stopped).toContain(utility);
     }
   });

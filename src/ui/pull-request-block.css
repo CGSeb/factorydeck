@@ -76,37 +76,6 @@
   gap: var(--fd-space-2);
 }
 
-.fd-pr-primary,
-.fd-pr-secondary {
-  height: 40px;
-  padding: 0 var(--fd-space-5);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-pr-primary {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border: 1px solid var(--fd-ink);
-}
-
-.fd-pr-secondary {
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-}
-
-.fd-pr-secondary:hover:not(:disabled) {
-  background: var(--fd-surface-2);
-  border-color: var(--fd-muted);
-}
-
-.fd-pr-primary:disabled,
-.fd-pr-secondary:disabled {
-  opacity: 0.6;
-}
-
 .fd-pr-reason {
   font-size: var(--fd-text-sm);
   color: var(--fd-ink-2);
@@ -152,7 +121,7 @@
   resize: vertical;
   background: var(--fd-surface);
   border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-sm);
+  border-radius: var(--fd-radius-card);
 }
 
 .fd-pr-area:focus-visible {

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { formatCount } from './format.ts';
+import { Answer } from './components/Answer.tsx';
 
 export type RemoveDialogState = 'idle' | 'removing' | 'failed' | 'not-found';
 
@@ -47,15 +48,15 @@ export function RemoveProjectDialog({
       cancelLabel="Cancel"
       onCancel={onCancel}
       danger={{
-        label: removing ? 'Removing…' : 'Remove',
+        label: 'Remove',
+        waitingLabel: 'Removing…',
+        waiting: removing,
         onClick: onConfirm,
         disabled: removing,
       }}
     >
       {message === undefined ? undefined : (
-        <p className="fd-dialog-message" role="alert">
-          {message}
-        </p>
+        <Answer className="fd-dialog-message" text={message} />
       )}
     </Dialog>
   );

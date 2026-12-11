@@ -48,22 +48,6 @@
   display: inline-block;
 }
 
-.fd-team-actions-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  padding: 0;
-  color: var(--fd-ink-2);
-  background: transparent;
-  border: 0;
-  border-radius: var(--fd-radius-card);
-}
-
-.fd-team-actions-button:hover {
-  background: var(--fd-surface-2);
-}
-
 .fd-team-actions-menu {
   position: absolute;
   top: 100%;
@@ -77,6 +61,12 @@
   border: 1px solid var(--fd-line);
   border-radius: var(--fd-radius-card);
   box-shadow: var(--fd-shadow-pop);
+  animation: fd-menu-down var(--fd-motion-menu-open) var(--fd-ease-appear)
+    backwards;
+}
+
+.fd-team-actions-menu[data-leaving] {
+  animation: fd-fade-out var(--fd-motion-menu-close) var(--fd-ease) both;
 }
 
 .fd-team-actions-item {
@@ -95,9 +85,8 @@
   background: var(--fd-surface-2);
 }
 
-.fd-team-actions-button:disabled {
+.fd-team-actions .fd-team-actions-button:disabled {
   cursor: progress;
-  opacity: 0.5;
 }
 
 .fd-team-table .fd-team-message-row > td {
@@ -136,7 +125,7 @@
   color: var(--fd-ink);
   background: var(--fd-surface);
   border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-sm);
+  border-radius: var(--fd-radius-card);
 }
 
 .fd-reset-link-input:focus-visible {
@@ -154,27 +143,8 @@
   gap: var(--fd-space-2);
 }
 
-.fd-reset-link-button {
-  display: inline-flex;
-  gap: var(--fd-space-2);
-  align-items: center;
-  height: 36px;
-  padding: 0 var(--fd-space-4);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-reset-link-button:hover {
-  background: var(--fd-surface-2);
-}
-
 .fd-reset-link-copy {
   min-width: 9.5rem;
-  justify-content: center;
 }
 
 .fd-cli-table .fd-cli-machine {

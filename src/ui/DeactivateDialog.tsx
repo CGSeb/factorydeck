@@ -23,7 +23,9 @@ export function DeactivateDialog({
       cancelLabel="Cancel"
       onCancel={deactivating ? stayOpen : onCancel}
       danger={{
-        label: deactivating ? 'Deactivating…' : 'Deactivate',
+        label: 'Deactivate',
+        waitingLabel: 'Deactivating…',
+        waiting: deactivating,
         onClick: onConfirm,
         disabled: deactivating,
       }}

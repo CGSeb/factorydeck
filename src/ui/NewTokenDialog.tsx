@@ -1,4 +1,6 @@
 import { type ReactElement, useId, useLayoutEffect, useRef } from 'react';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import type { WriteClipboard } from './frictions-api.ts';
 import { errorProps } from './invite-dialog-state.ts';
@@ -18,6 +20,7 @@ import {
 } from './runner-tokens-view.ts';
 import { TokenShown } from './NewTokenShown.tsx';
 import { type NewTokenForm, useNewToken } from './runner-tokens-state.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './setup-page.css';
@@ -118,12 +121,17 @@ function NameForm({
           data-primary="true"
           disabled={form.sending || choice.blocked}
         >
-          {form.sending ? CREATING : CREATE}
+          <ButtonLabel
+            label={CREATE}
+            waitingLabel={CREATING}
+            waiting={form.sending}
+          />
         </button>
       </div>
-      <p className="fd-setup-error fd-runner-token-form-error" role="alert">
-        {form.formError}
-      </p>
+      <Answer
+        className="fd-setup-error fd-runner-token-form-error"
+        text={form.formError}
+      />
     </form>
   );
 }
@@ -163,39 +171,30 @@ export function NewTokenDialog({
     first.current = element;
   };
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) cancel();
-      }}
+    <DialogShell
+      panel={dialog}
+      labelledBy={titleId}
+      describedBy={form.created === undefined ? undefined : textId}
+      onBackdrop={cancel}
     >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        {...(form.created === undefined ? {} : { 'aria-describedby': textId })}
-      >
-        {form.created === undefined ? (
-          <NameForm
-            form={form}
-            titleId={titleId}
-            field={setField}
-            choice={choice}
-            onClose={onClose}
-          />
-        ) : (
-          <TokenShown
-            created={form.created}
-            titleId={titleId}
-            textId={textId}
-            origin={origin}
-            copy={copy}
-            onClose={onClose}
-          />
-        )}
-      </div>
-    </div>
+      {form.created === undefined ? (
+        <NameForm
+          form={form}
+          titleId={titleId}
+          field={setField}
+          choice={choice}
+          onClose={onClose}
+        />
+      ) : (
+        <TokenShown
+          created={form.created}
+          titleId={titleId}
+          textId={textId}
+          origin={origin}
+          copy={copy}
+          onClose={onClose}
+        />
+      )}
+    </DialogShell>
   );
 }

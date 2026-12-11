@@ -1,5 +1,6 @@
 import { type ReactElement, useId, useRef } from 'react';
 import type { IssueJob } from '../runners/job-types.ts';
+import { Answer } from './components/Answer.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -82,22 +83,30 @@ function Status({
 
 function Message({ pullRequest }: { pullRequest: PullRequest }): ReactElement {
   const { merged, mergeRefusal, posted } = pullRequest;
+  const shown =
+    merged || mergeRefusal !== null || posted !== null
+      ? [merged, mergeRefusal?.message, posted?.jobId].join('|')
+      : undefined;
   return (
-    <p className="fd-pr-message" role="status">
-      {merged ? MERGED : null}
-      {mergeRefusal === null ? null : (
+    <Answer className="fd-pr-message" role="status" text={shown}>
+      {shown === undefined ? undefined : (
         <>
-          <span data-tone="danger">{mergeRefusal.message}</span>
-          {mergeRefusal.reload ? (
+          {merged ? MERGED : null}
+          {mergeRefusal === null ? null : (
             <>
-              {' '}
-              <ReloadButton onClick={pullRequest.reread} />
+              <span data-tone="danger">{mergeRefusal.message}</span>
+              {mergeRefusal.reload ? (
+                <>
+                  {' '}
+                  <ReloadButton onClick={pullRequest.reread} />
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
+          {posted === null ? null : <ChangesPosted jobId={posted.jobId} />}
         </>
       )}
-      {posted === null ? null : <ChangesPosted jobId={posted.jobId} />}
-    </p>
+    </Answer>
   );
 }
 
@@ -116,7 +125,9 @@ function MergeDialog({
       cancelLabel={CANCEL}
       onCancel={pullRequest.cancelMerge}
       danger={{
-        label: pullRequest.merging ? MERGING : MERGE,
+        label: MERGE,
+        waitingLabel: MERGING,
+        waiting: pullRequest.merging,
         onClick: pullRequest.confirmMerge,
         disabled: pullRequest.merging,
       }}

@@ -19,6 +19,8 @@ import {
   type TrackerFormState,
   useTrackerForm,
 } from './use-tracker-form.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './projects.css';
 import './setup-page.css';
 
@@ -37,9 +39,7 @@ function Checks({
   return (
     <div className="fd-tracker-form-checks">
       {failed !== undefined && (
-        <p className="fd-setup-error" role="alert">
-          {failed}
-        </p>
+        <Answer className="fd-setup-error" text={failed} />
       )}
       <ul className="fd-tracker-states">
         {checks.lines.map(({ key, text, mark }) => (
@@ -85,7 +85,11 @@ function FormActions({
         data-primary="true"
         disabled={blocked}
       >
-        {saving ? checkingLabel(kind) : SAVE}
+        <ButtonLabel
+          label={SAVE}
+          waitingLabel={checkingLabel(kind)}
+          waiting={saving}
+        />
       </button>
       <button
         type="button"
@@ -181,9 +185,7 @@ export function IssueTrackerForm({
           form={form}
           ownKey={input.tracker.ownToken !== null}
         />
-        <p className="fd-setup-error" role="alert">
-          {view.message}
-        </p>
+        <Answer className="fd-setup-error" text={view.message} />
         <FormActions
           saving={form.saving}
           blocked={view.blocked}

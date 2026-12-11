@@ -1,5 +1,6 @@
 import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { linkTarget } from '../markdown.ts';
+import { DialogShell } from './DialogShell.tsx';
 import { useDialogFocus } from './dialog-focus.ts';
 import { Markdown } from './Markdown.tsx';
 import './controls.css';
@@ -69,43 +70,31 @@ export function SerenityReportDialog({
   const commentUrl =
     report.commentUrl === null ? null : linkTarget(report.commentUrl);
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <DialogShell
+      panel={dialog}
+      labelledBy={titleId}
+      describedBy={textId}
+      onBackdrop={onClose}
+      className="fd-report-dialog"
     >
+      <h2 id={titleId} className="fd-dialog-title">
+        {report.title}
+      </h2>
+      <p id={textId} className="fd-dialog-text">
+        <a href={report.request.href} target="_blank" rel="noreferrer">
+          {report.request.text}
+        </a>
+        {` · ${report.dateTime} · ${report.verdict}`}
+      </p>
       <div
-        ref={dialog}
-        className="fd-dialog fd-report-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={textId}
+        className="fd-report-dialog-body"
+        role="region"
+        aria-label="Comment"
+        tabIndex={0}
       >
-        <h2 id={titleId} className="fd-dialog-title">
-          {report.title}
-        </h2>
-        <p id={textId} className="fd-dialog-text">
-          <a href={report.request.href} target="_blank" rel="noreferrer">
-            {report.request.text}
-          </a>
-          {` · ${report.dateTime} · ${report.verdict}`}
-        </p>
-        <div
-          className="fd-report-dialog-body"
-          role="region"
-          aria-label="Comment"
-          tabIndex={0}
-        >
-          <Markdown source={report.body} blockLevel={REPORT_BLOCK_LEVEL} />
-        </div>
-        <ReportActions
-          close={close}
-          onClose={onClose}
-          commentUrl={commentUrl}
-        />
+        <Markdown source={report.body} blockLevel={REPORT_BLOCK_LEVEL} />
       </div>
-    </div>
+      <ReportActions close={close} onClose={onClose} commentUrl={commentUrl} />
+    </DialogShell>
   );
 }

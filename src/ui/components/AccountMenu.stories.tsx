@@ -12,6 +12,7 @@ import {
   slotOf,
 } from './account-stories.ts';
 import type { RenderLink } from './link.ts';
+import { reducedMotionFrame } from './story-motion.ts';
 import { Sidebar } from './Sidebar.tsx';
 import {
   expectDrawerClosed,
@@ -292,5 +293,26 @@ export const InDrawer: Story = {
     await expect(within(canvasElement).getByRole('dialog')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await expectDrawerClosed(canvasElement);
+  },
+};
+
+export const OpenDark: Story = {
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    const menu = await openMenu(canvasElement);
+    await expect(menu).toHaveTextContent(ADA.email);
+  },
+};
+
+export const ReducedMotion: Story = {
+  decorators: [reducedMotionFrame],
+  play: async ({ canvasElement }) => {
+    await openMenu(canvasElement);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll('.fd-account-menu')).toHaveLength(
+        0,
+      ),
+    );
   },
 };

@@ -10,6 +10,7 @@ import {
 import type { TeamAccountRow } from '../team/types.ts';
 import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { Icon } from './components/Icon.tsx';
+import { useLeaveSoftly } from './components/leave-softly.ts';
 import { formatAgo, formatDateTime } from './format.ts';
 import type { RowMessage } from './team-changes.ts';
 import {
@@ -99,8 +100,11 @@ function ActionsMenu({
   actions: readonly TeamAction[];
   onDone: () => void;
 }): ReactElement {
+  const menu = useRef<HTMLUListElement>(null);
+  useLeaveSoftly(menu, 'menu');
   return (
     <ul
+      ref={menu}
       id={id}
       role="menu"
       className="fd-team-actions-menu"
@@ -229,7 +233,7 @@ function TeamRow({
         )}
       </tr>
       {message !== undefined && (
-        <tr className="fd-team-message-row">
+        <tr key={message} className="fd-team-message-row fd-answer">
           <td colSpan={COLUMNS + (withActions ? 1 : 0)}>
             <div className="fd-team-message">{message}</div>
           </td>

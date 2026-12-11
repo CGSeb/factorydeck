@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { AuthBrand } from './SignInPage.tsx';
 import { APP_TITLE, useDocumentTitle } from './tab-title.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -45,7 +46,11 @@ export function UnreachableScreen({
             if (!retrying) onRetry();
           }}
         >
-          {retrying ? RETRYING : RETRY}
+          <ButtonLabel
+            label={RETRY}
+            waitingLabel={RETRYING}
+            waiting={retrying}
+          />
         </button>
       </section>
     </main>

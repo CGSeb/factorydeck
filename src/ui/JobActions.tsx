@@ -17,6 +17,7 @@ import {
   isEnded,
 } from './job-view.ts';
 import { jobPath } from './jobs-view.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
 import './job-page.css';
 
 export interface JobActionsProps {
@@ -54,19 +55,25 @@ export function JobActions({
             disabled={busy !== undefined}
             onClick={onRerun}
           >
-            {busy === 'rerun' ? QUEUING : RUN_AGAIN}
+            <ButtonLabel
+              label={RUN_AGAIN}
+              waitingLabel={QUEUING}
+              waiting={busy === 'rerun'}
+            />
           </button>
         )}
       </div>
       {message !== undefined && (
         <p className="fd-dialog-message fd-job-message" role="alert">
-          {message.text}
-          {message.jobId !== undefined && (
-            <>
-              {' '}
-              <Link to={jobPath(message.jobId)}>{OPEN_ITS_JOB}</Link>
-            </>
-          )}
+          <span key={message.text} className="fd-answer">
+            {message.text}
+            {message.jobId !== undefined && (
+              <>
+                {' '}
+                <Link to={jobPath(message.jobId)}>{OPEN_ITS_JOB}</Link>
+              </>
+            )}
+          </span>
         </p>
       )}
     </div>
@@ -91,7 +98,9 @@ export function CancelJobDialog({
       cancelLabel={KEEP_IT}
       onCancel={busy ? stayOpen : onKeep}
       danger={{
-        label: busy ? CANCELLING : CANCEL_JOB,
+        label: CANCEL_JOB,
+        waitingLabel: CANCELLING,
+        waiting: busy,
         onClick: onConfirm,
         disabled: busy,
       }}

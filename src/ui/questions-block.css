@@ -71,7 +71,7 @@
   resize: vertical;
   background: var(--fd-surface);
   border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-sm);
+  border-radius: var(--fd-radius-card);
 }
 
 .fd-questions-answer:focus-visible {
@@ -86,36 +86,6 @@
 
 .fd-questions-actions {
   display: flex;
-}
-
-.fd-questions-send,
-.fd-questions-retry {
-  height: 40px;
-  padding: 0 var(--fd-space-5);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-questions-send {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border: 1px solid var(--fd-ink);
-}
-
-.fd-questions-send:disabled {
-  opacity: 0.7;
-}
-
-.fd-questions-retry {
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-}
-
-.fd-questions-retry:hover {
-  background: var(--fd-surface-2);
-  border-color: var(--fd-muted);
 }
 
 .fd-questions-error {

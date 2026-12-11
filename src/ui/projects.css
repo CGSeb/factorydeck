@@ -98,7 +98,7 @@
   color: var(--fd-ink);
   background: var(--fd-surface);
   border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-sm);
+  border-radius: var(--fd-radius-card);
 }
 
 .fd-rule-input[data-pattern='true'] {
@@ -131,18 +131,7 @@
 }
 
 .fd-rule-button {
-  min-width: 36px;
-  padding: 0 var(--fd-space-2);
-  font-size: var(--fd-text-sm);
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-sm);
-}
-
-.fd-rule-button:disabled {
-  color: var(--fd-muted);
-  opacity: 0.6;
+  min-width: var(--fd-button-height);
 }
 
 .fd-rules-edit {

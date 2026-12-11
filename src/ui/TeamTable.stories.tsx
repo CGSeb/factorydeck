@@ -104,3 +104,17 @@ export const OwnRowAction: Story = {
     ).toEqual(['Every row']);
   },
 };
+
+export const MenuOpenDark: Story = {
+  args: { actionsFor: () => [{ label: 'Sample action', onSelect: fn() }] },
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Actions for Chen' }),
+    );
+    await expect(
+      canvas.getByRole('menuitem', { name: 'Sample action' }),
+    ).toHaveFocus();
+  },
+};

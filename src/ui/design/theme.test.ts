@@ -45,6 +45,7 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-on-accent', '--fd-accent'],
   ['--fd-link', '--fd-surface'],
   ['--fd-link', '--fd-surface-2'],
+  ['--fd-ink', '--fd-field-bg'],
   ['--fd-surface', '--fd-ink'],
   ['--fd-surface', '--fd-danger-strong'],
   ['--fd-tooltip-ink', '--fd-tooltip-bg'],

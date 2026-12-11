@@ -1,4 +1,6 @@
 import { type ReactElement, useId, useRef } from 'react';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { ProjectsField } from './ProjectsChoice.tsx';
 import {
@@ -15,6 +17,7 @@ import type {
   SaveProjectsOutcome,
 } from './runner-projects-api.ts';
 import { CANCEL } from './runner-tokens-view.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './setup-page.css';
@@ -86,12 +89,13 @@ function ProjectsForm({
           data-primary="true"
           disabled={sending || choice.blocked}
         >
-          {sending ? SAVING : SAVE}
+          <ButtonLabel label={SAVE} waitingLabel={SAVING} waiting={sending} />
         </button>
       </div>
-      <p className="fd-setup-error fd-projects-edit-error" role="alert">
-        {formError}
-      </p>
+      <Answer
+        className="fd-setup-error fd-projects-edit-error"
+        text={formError}
+      />
     </form>
   );
 }
@@ -121,29 +125,16 @@ export function ProjectsDialog({
   };
 
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) cancel();
-      }}
-    >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <ProjectsForm
-          titleId={titleId}
-          name={name}
-          modes={modes}
-          choice={choice}
-          saving={{ sending, formError, submit }}
-          trigger={setTrigger}
-          onClose={onClose}
-        />
-      </div>
-    </div>
+    <DialogShell panel={dialog} labelledBy={titleId} onBackdrop={cancel}>
+      <ProjectsForm
+        titleId={titleId}
+        name={name}
+        modes={modes}
+        choice={choice}
+        saving={{ sending, formError, submit }}
+        trigger={setTrigger}
+        onClose={onClose}
+      />
+    </DialogShell>
   );
 }

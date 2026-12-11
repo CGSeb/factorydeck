@@ -199,6 +199,7 @@ export function Select<T extends string>({
         <SelectList
           select={select}
           style={placed.style}
+          side={placed.side}
           listRef={placed.list}
           labelProps={listLabel(ariaLabel, labelId ?? triggerId)}
           options={options}

@@ -31,6 +31,7 @@ import {
   useRemove,
   useRowButtonFocus,
 } from './runners-state.ts';
+import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './runners.css';
 
@@ -77,15 +78,15 @@ function RevokeDialog({
       cancelLabel={CANCEL}
       onCancel={busy ? stayOpen : onCancel}
       danger={{
-        label: busy ? REVOKING : REVOKE,
+        label: REVOKE,
+        waitingLabel: REVOKING,
+        waiting: busy,
         onClick: onConfirm,
         disabled: busy,
       }}
     >
       {error === undefined ? undefined : (
-        <p className="fd-dialog-message" role="alert">
-          {error}
-        </p>
+        <Answer className="fd-dialog-message" text={error} />
       )}
     </Dialog>
   );

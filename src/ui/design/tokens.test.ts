@@ -23,6 +23,7 @@ const EXPECTED: Record<string, string> = {
   '--fd-border-2': '#e5ebe8',
   '--fd-line': '#edf1ef',
   '--fd-field-border': '#cfd8d5',
+  '--fd-field-bg': '#ffffff',
   '--fd-accent': '#0f3b32',
   '--fd-accent-soft': '#e3eeeb',
   '--fd-accent-ink': '#0b3f3a',
@@ -68,6 +69,7 @@ const EXPECTED: Record<string, string> = {
   '--fd-title-md': '28px',
   '--fd-title-lg': '32px',
   '--fd-figure': '40px',
+  '--fd-title-dialog': '20px',
   '--fd-space-1': '4px',
   '--fd-space-2': '8px',
   '--fd-space-3': '12px',
@@ -77,6 +79,8 @@ const EXPECTED: Record<string, string> = {
   '--fd-space-7': '28px',
   '--fd-space-8': '32px',
   '--fd-radius-sm': '6px',
+  '--fd-radius-option': '8px',
+  '--fd-radius-button': '9px',
   '--fd-radius-card': '10px',
   '--fd-radius-panel': '14px',
   '--fd-radius-aside': '16px',
@@ -88,12 +92,19 @@ const EXPECTED: Record<string, string> = {
   '--fd-sidebar-width': '232px',
   '--fd-sidebar-collapsed': '64px',
   '--fd-control-height': '40px',
+  '--fd-button-height': '32px',
+  '--fd-page-action-height': '44px',
   '--fd-motion-press': '120ms',
   '--fd-motion-state': '200ms',
   '--fd-motion-open': '360ms',
   '--fd-motion-close': '280ms',
   '--fd-motion-appear': '320ms',
   '--fd-motion-stagger': '35ms',
+  '--fd-motion-dialog-open': '260ms',
+  '--fd-motion-dialog-close': '180ms',
+  '--fd-motion-menu-open': '180ms',
+  '--fd-motion-menu-close': '120ms',
+  '--fd-press-scale': '0.97',
   '--fd-ease': 'ease',
   '--fd-ease-panel': 'cubic-bezier(0.22, 0.61, 0.36, 1)',
   '--fd-ease-appear': 'cubic-bezier(0.2, 0.7, 0.2, 1)',
@@ -137,7 +148,7 @@ describe('design tokens', () => {
     expect(names).toContain('--fd-overlay');
     expect(names).toContain('--fd-tooltip-line');
     expect(names).not.toContain('--fd-font-body');
-    expect(names).toHaveLength(45);
+    expect(names).toHaveLength(46);
   });
 
   it.each(PAIRS)('%s on %s reaches 4.5:1', (text, background) => {

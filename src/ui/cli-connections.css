@@ -68,25 +68,6 @@
   border-radius: var(--fd-radius-sm);
 }
 
-.fd-cli-guide-button {
-  display: inline-flex;
-  gap: var(--fd-space-2);
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 var(--fd-space-4);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-cli-guide-button:hover {
-  background: var(--fd-surface-2);
-}
-
 .fd-cli-guide-copy {
   min-width: 9.5rem;
 }

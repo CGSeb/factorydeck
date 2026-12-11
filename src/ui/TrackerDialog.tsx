@@ -1,4 +1,6 @@
 import { type ReactElement, type RefObject, useId, useRef } from 'react';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { Select } from './components/Select.tsx';
 import { DialogHeading } from './InviteLink.tsx';
@@ -19,6 +21,7 @@ import {
   type TrackerFieldSpec,
   keyLine,
 } from './trackers-view.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './setup-page.css';
@@ -179,9 +182,10 @@ function FormActions({
 }): ReactElement {
   return (
     <>
-      <p className="fd-setup-error fd-invite-form-error" role="alert">
-        {form.errors.form}
-      </p>
+      <Answer
+        className="fd-setup-error fd-invite-form-error"
+        text={form.errors.form}
+      />
       <div className="fd-dialog-actions">
         <button
           type="button"
@@ -196,7 +200,11 @@ function FormActions({
           data-primary="true"
           disabled={form.sending || !ready}
         >
-          {form.sending ? sendingLabel : SAVE}
+          <ButtonLabel
+            label={SAVE}
+            waitingLabel={sendingLabel}
+            waiting={form.sending}
+          />
         </button>
       </div>
     </>
@@ -229,50 +237,39 @@ export function TrackerDialog<D>(props: TrackerDialogProps<D>): ReactElement {
   const form = useTrackerForm(props, inputs);
   useReportChanged(props.changed(form.values), props.onChanged);
   return (
-    <div
-      className="fd-dialog-backdrop"
+    <DialogShell
+      panel={dialog}
+      labelledBy={ids.title}
+      describedBy={site === undefined ? ids.text : `${ids.text} ${siteId}`}
+      onBackdrop={onClose}
       inert={props.paused === true}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
     >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={ids.title}
-        aria-describedby={
-          site === undefined ? ids.text : `${ids.text} ${siteId}`
-        }
+      <form
+        noValidate
+        aria-busy={form.sending}
+        onSubmit={(event) => void form.submit(event)}
       >
-        <form
-          noValidate
-          aria-busy={form.sending}
-          onSubmit={(event) => void form.submit(event)}
-        >
-          <DialogHeading
-            ids={ids}
-            title={title}
-            text={keyLine(form.values.kind)}
-          />
-          <SiteLine id={siteId} site={site} />
-          <TrackerFields
-            id={id}
-            form={form}
-            keyField={keyField}
-            chooseKind={props.chooseKind === true}
-            first={first}
-            inputs={inputs}
-          />
-          <FormActions
-            form={form}
-            ready={props.ready(form.values)}
-            sendingLabel={props.sendingLabel(form.values)}
-            onClose={onClose}
-          />
-        </form>
-      </div>
-    </div>
+        <DialogHeading
+          ids={ids}
+          title={title}
+          text={keyLine(form.values.kind)}
+        />
+        <SiteLine id={siteId} site={site} />
+        <TrackerFields
+          id={id}
+          form={form}
+          keyField={keyField}
+          chooseKind={props.chooseKind === true}
+          first={first}
+          inputs={inputs}
+        />
+        <FormActions
+          form={form}
+          ready={props.ready(form.values)}
+          sendingLabel={props.sendingLabel(form.values)}
+          onClose={onClose}
+        />
+      </form>
+    </DialogShell>
   );
 }

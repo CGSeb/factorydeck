@@ -11,6 +11,8 @@ import { useFocusTarget } from './rules-dom.ts';
 import { type RulesForm, type RulesKind, useRulesForm } from './rules-form.ts';
 import { type RuleRow, SAVE_RULES } from './rules-rows.ts';
 import { type RuleColumn, RuleRowView } from './RuleRowView.tsx';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 
 export type { RuleColumn };
 import './components/controls.css';
@@ -76,6 +78,34 @@ function RulesTable<Rule, F extends string>({
   );
 }
 
+function RulesEditButtons({
+  onAdd,
+  onReset,
+}: {
+  onAdd: () => void;
+  onReset: () => void;
+}): ReactElement {
+  return (
+    <div className="fd-rules-edit">
+      <button
+        type="button"
+        className="fd-control fd-dialog-button"
+        data-control="add"
+        onClick={onAdd}
+      >
+        Add rule
+      </button>
+      <button
+        type="button"
+        className="fd-control fd-dialog-button"
+        onClick={onReset}
+      >
+        Reset to defaults
+      </button>
+    </div>
+  );
+}
+
 function RulesEditor<Rule, F extends string>({
   rows,
   columns,
@@ -97,26 +127,8 @@ function RulesEditor<Rule, F extends string>({
       onSubmit={(event) => void form.submit(event)}
     >
       <RulesTable rows={rows} columns={columns} noRule={noRule} form={form} />
-      <div className="fd-rules-edit">
-        <button
-          type="button"
-          className="fd-control fd-dialog-button"
-          data-control="add"
-          onClick={form.add}
-        >
-          Add rule
-        </button>
-        <button
-          type="button"
-          className="fd-control fd-dialog-button"
-          onClick={form.reset}
-        >
-          Reset to defaults
-        </button>
-      </div>
-      <p className="fd-setup-error" role="alert">
-        {form.errors.section}
-      </p>
+      <RulesEditButtons onAdd={form.add} onReset={form.reset} />
+      <Answer className="fd-setup-error" text={form.errors.section} />
       <div className="fd-project-settings-actions">
         <button
           type="submit"
@@ -124,11 +136,18 @@ function RulesEditor<Rule, F extends string>({
           data-primary="true"
           disabled={form.saving || !form.changed}
         >
-          {form.saving ? SAVING : SAVE_RULES}
+          <ButtonLabel
+            label={SAVE_RULES}
+            waitingLabel={SAVING}
+            waiting={form.saving}
+          />
         </button>
-        <span className="fd-project-settings-saved" role="status">
-          {form.saved ? SAVED : ''}
-        </span>
+        <Answer
+          as="span"
+          className="fd-project-settings-saved"
+          role="status"
+          text={form.saved ? SAVED : ''}
+        />
       </div>
     </form>
   );

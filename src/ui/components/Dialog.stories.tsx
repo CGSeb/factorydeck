@@ -131,3 +131,41 @@ export const WithLinks: Story = {
     await expect(close).toHaveFocus();
   },
 };
+
+export const DangerWaiting: Story = {
+  args: {
+    danger: {
+      label: 'Delete project',
+      waitingLabel: 'Deleting the project…',
+      waiting: true,
+      disabled: true,
+      onClick: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('dialog')).toBeVisible();
+    const waiting = canvas.getByRole('button', {
+      name: 'Deleting the project…',
+    });
+    await expect(waiting).toBeDisabled();
+    await expect(waiting).toHaveAttribute('data-danger', 'true');
+    await expect(waiting.querySelector('.fd-button-label')).toHaveAttribute(
+      'data-other',
+      'Delete project',
+    );
+  },
+};
+
+export const WithDangerDark: Story = {
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement).getByRole('dialog', {
+      name: 'Delete Old App?',
+    });
+    await expect(dialog).toHaveAttribute('role', 'dialog');
+    await expect(
+      within(dialog).getByRole('button', { name: 'Delete project' }),
+    ).toHaveAttribute('data-danger', 'true');
+  },
+};

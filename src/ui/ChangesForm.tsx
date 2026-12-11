@@ -13,6 +13,8 @@ import {
 } from './pull-request-view.ts';
 import type { ChangesRefusal, PullRequest } from './use-pull-request.ts';
 import { useGrowing } from './use-questions-block.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './pull-request-block.css';
 
 function Refusal({ refusal }: { refusal: ChangesRefusal }): ReactElement {
@@ -87,7 +89,7 @@ export function ChangesForm({
           className="fd-control fd-pr-primary"
           disabled={sending || text.trim() === ''}
         >
-          {sending ? SENDING : SEND}
+          <ButtonLabel label={SEND} waitingLabel={SENDING} waiting={sending} />
         </button>
         <button
           type="button"
@@ -98,9 +100,9 @@ export function ChangesForm({
           {CANCEL}
         </button>
       </div>
-      <p className="fd-pr-error" role="alert">
+      <Answer className="fd-pr-error" text={refusal?.message}>
         {refusal === null ? null : <Refusal refusal={refusal} />}
-      </p>
+      </Answer>
     </form>
   );
 }

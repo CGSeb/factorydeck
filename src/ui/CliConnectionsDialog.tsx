@@ -6,6 +6,7 @@ import { StatusLine } from './components/StatusLine.tsx';
 import { formatAgo, formatDateTime, formatDay } from './format.ts';
 import type { CliConnectionsView } from './team-cli-api.ts';
 import { REFUSED_MESSAGE } from './team-view.ts';
+import { Answer } from './components/Answer.tsx';
 import './team.css';
 import './invitations.css';
 
@@ -134,11 +135,7 @@ function Connections({
   if (view.status === 'refused')
     return <StatusLine>{REFUSED_MESSAGE}</StatusLine>;
   if (view.status === 'failed') {
-    return (
-      <p className="fd-invitation-error" role="alert">
-        {view.message}
-      </p>
-    );
+    return <Answer className="fd-invitation-error" text={view.message} />;
   }
   if (view.connections.length === 0) {
     return <StatusLine>{NO_MACHINE}</StatusLine>;
@@ -171,14 +168,14 @@ function ConfirmDialog({
       cancelLabel="Cancel"
       onCancel={sending ? stayOpen : onCancel}
       danger={{
-        label: sending ? 'Disconnecting…' : DISCONNECT,
+        label: DISCONNECT,
+        waitingLabel: 'Disconnecting…',
+        waiting: sending,
         onClick: onConfirm,
         disabled: sending,
       }}
     >
-      <p className="fd-invitation-error" role="alert">
-        {error}
-      </p>
+      <Answer className="fd-invitation-error" text={error} />
     </Dialog>
   );
 }
