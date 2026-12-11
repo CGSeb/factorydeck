@@ -31,6 +31,20 @@
   flex: none;
 }
 
+.fd-table-scroll.fd-skeleton-table-box {
+  overflow: hidden;
+}
+
+.fd-skeleton-table-row .fd-skeleton-line {
+  display: inline-block;
+  width: min(70%, 9rem);
+  vertical-align: middle;
+}
+
+.fd-skeleton-table-row .fd-num .fd-skeleton-line {
+  width: min(70%, 1.5rem);
+}
+
 .fd-skeleton-card {
   border-radius: var(--fd-radius-card);
 }
@@ -42,6 +56,10 @@
 
 .fd-skeleton-swap {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
 }
 
 .fd-skeleton-leaving {

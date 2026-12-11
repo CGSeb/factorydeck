@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import {
   useEffect,
   useRef,
@@ -179,10 +180,12 @@ export function SetupPage({
   const { values, errors, sending, inputs, button, change, submit } =
     useSetupForm(setupManager, onCreated);
   useDocumentTitle(screenTitle(SETUP_TITLE));
+  const rise = useCardRise();
   return (
     <main className="fd-setup">
       <form
         className="fd-setup-card"
+        {...rise}
         aria-labelledby="fd-setup-title"
         aria-busy={sending}
         noValidate

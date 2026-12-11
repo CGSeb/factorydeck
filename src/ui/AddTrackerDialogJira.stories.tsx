@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { AddTrackerDialog } from './AddTrackerDialog.tsx';
-import { chooseOption } from './components/select-test.ts';
 import type { TrackerField } from './trackers-api.ts';
 import {
   JIRA_INPUT,
@@ -42,12 +41,17 @@ const LABELS = {
   token: 'API token',
 } as const satisfies Record<TrackerField, string>;
 
-function kindOf(canvasElement: HTMLElement): HTMLElement {
-  return within(canvasElement).getByRole('combobox', { name: KIND });
+function kindOption(
+  canvasElement: HTMLElement,
+  label: 'Linear' | 'Jira',
+): HTMLElement {
+  return within(
+    within(canvasElement).getByRole('group', { name: KIND }),
+  ).getByRole('button', { name: label });
 }
 
 async function chooseJira(canvasElement: HTMLElement): Promise<void> {
-  await chooseOption(kindOf(canvasElement), 'Jira');
+  await userEvent.click(kindOption(canvasElement, 'Jira'));
   await within(canvasElement).findByLabelText(LABELS.site);
 }
 
@@ -87,7 +91,10 @@ async function expectFieldsKept(canvasElement: HTMLElement): Promise<void> {
       JIRA_INPUT[field],
     );
   }
-  await expect(kindOf(canvasElement)).toHaveTextContent('Jira');
+  await expect(kindOption(canvasElement, 'Jira')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 }
 
 function refusedWith(field: TrackerField, message: string): Partial<Story> {
@@ -126,18 +133,45 @@ async function expectJiraAttributes(canvasElement: HTMLElement): Promise<void> {
   }
 }
 
+async function expectJiraLayout(dialog: HTMLElement): Promise<void> {
+  await expect(
+    [...dialog.querySelectorAll('label')].map((label) => label.textContent),
+  ).toEqual(Object.values(LABELS));
+  await expect(
+    [...dialog.querySelectorAll('.fd-tracker-fields > .fd-setup-field')].map(
+      (field) => field.classList.contains('fd-tracker-field-wide'),
+    ),
+  ).toEqual([false, false, false, false, true]);
+  await expect(
+    [
+      ...dialog.querySelectorAll(
+        '.fd-tracker-fields > .fd-setup-field.fd-fade',
+      ),
+    ].map((field) => field.querySelector('label')?.textContent),
+  ).toEqual(['Site', 'Email', 'Default project', 'API token']);
+  await expect(
+    dialog.querySelector(
+      `#${CSS.escape(dialog.getAttribute('aria-describedby') ?? '')}`,
+    ),
+  ).toHaveClass('fd-fade');
+}
+
 export const JiraEmpty: Story = {
   name: 'Jira chosen: five empty fields, Save once all are filled',
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const dialog = canvas.getByRole('dialog', { name: ADD_CONNECTION });
-    await waitFor(() => expect(kindOf(canvasElement)).toHaveFocus());
+    await waitFor(() =>
+      expect(kindOption(canvasElement, 'Linear')).toHaveFocus(),
+    );
     await chooseJira(canvasElement);
-    await expect(kindOf(canvasElement)).toHaveFocus();
+    await expect(kindOption(canvasElement, 'Jira')).toHaveFocus();
+    await expect(kindOption(canvasElement, 'Jira')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(dialog).toHaveAccessibleDescription(JIRA_TOKEN_HINT);
-    await expect(
-      [...dialog.querySelectorAll('label')].map((label) => label.textContent),
-    ).toEqual(['Kind', ...Object.values(LABELS)]);
+    await expectJiraLayout(dialog);
     await expectJiraAttributes(canvasElement);
     const token = canvas.getByLabelText(LABELS.token);
     const save = canvas.getByRole('button', { name: SAVE });
@@ -171,8 +205,8 @@ export const BackToLinear: Story = {
       'token',
       'Jira refused this email and API token.',
     );
-    await chooseOption(kindOf(canvasElement), 'Linear');
-    await expect(kindOf(canvasElement)).toHaveFocus();
+    await userEvent.click(kindOption(canvasElement, 'Linear'));
+    await expect(kindOption(canvasElement, 'Linear')).toHaveFocus();
     await expect(canvas.getByRole('dialog')).toHaveAccessibleDescription(
       LINEAR_KEY_HINT,
     );
@@ -196,7 +230,8 @@ export const JiraChecking: Story = {
     await expect(
       await canvas.findByRole('button', { name: CHECKING_WITH_JIRA }),
     ).toBeDisabled();
-    await expect(kindOf(canvasElement)).toBeDisabled();
+    await expect(kindOption(canvasElement, 'Linear')).toBeDisabled();
+    await expect(kindOption(canvasElement, 'Jira')).toBeDisabled();
     for (const label of Object.values(LABELS)) {
       await expect(canvas.getByLabelText(label)).toHaveAttribute('readonly');
     }

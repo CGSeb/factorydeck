@@ -1,5 +1,13 @@
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../design/motion.ts';
+import { NUMERIC_CELL } from './DataTable.tsx';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  type TableLayout,
+  fixedTableStyle,
+} from './table-columns.ts';
 import './skeleton.css';
 
 export const SKELETON_FADE_MS = 200;
@@ -24,8 +32,41 @@ export interface SkeletonBarProps {
   width?: string;
 }
 
+export interface SkeletonTableProps {
+  layout: TableLayout;
+  rows?: number;
+}
+
 export interface SkeletonTextProps {
   width?: string;
+}
+
+function SkeletonTable({ layout, rows = 3 }: SkeletonTableProps): ReactElement {
+  const { columns } = layout;
+  return (
+    <div aria-hidden="true" className="fd-table-scroll fd-skeleton-table-box">
+      <table className={FIXED_COLUMNS_CLASS} style={fixedTableStyle(layout)}>
+        <ColumnWidths columns={columns} />
+        <ColumnHead columns={columns} />
+        <tbody>
+          {Array.from({ length: rows }, (_, row) => (
+            <tr key={row} className="fd-skeleton-table-row">
+              {columns.map(({ label, numeric, hiddenLabel }) => (
+                <td
+                  key={label}
+                  className={numeric === true ? NUMERIC_CELL : undefined}
+                >
+                  {hiddenLabel === true ? null : (
+                    <div className="fd-skeleton-shape fd-skeleton-line" />
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function SkeletonText({ width = '12rem' }: SkeletonTextProps): ReactElement {
@@ -94,6 +135,7 @@ Skeleton.Line = SkeletonLine;
 Skeleton.Row = SkeletonRow;
 Skeleton.Card = SkeletonCard;
 Skeleton.Bar = SkeletonBar;
+Skeleton.Table = SkeletonTable;
 Skeleton.Text = SkeletonText;
 
 export interface SkeletonSwapProps {

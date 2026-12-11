@@ -1,9 +1,15 @@
-import { type ReactElement, type RefObject, useId, useRef } from 'react';
+import {
+  type ReactElement,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
-import { Select } from './components/Select.tsx';
 import { DialogHeading } from './InviteLink.tsx';
+import { TrackerKindHeading } from './TrackerKindSwitch.tsx';
 import { useReportChanged } from './leave-guard.ts';
 import {
   type TrackerForm,
@@ -15,8 +21,6 @@ import {
 import type { TrackerInput } from './trackers-api.ts';
 import {
   CANCEL,
-  KIND,
-  KIND_OPTIONS,
   SAVE,
   type TrackerFieldSpec,
   keyLine,
@@ -57,19 +61,24 @@ function Field({
   form,
   keyField,
   input,
+  fade,
 }: {
   id: string;
   spec: TrackerFieldSpec;
   form: TrackerForm;
   keyField: TrackerKeyField | undefined;
   input: (element: HTMLInputElement | null) => void;
+  fade: boolean;
 }): ReactElement {
   const { field } = spec;
   const inputId = `${id}-${field}`;
   const error = form.errors[field];
   const hint = field === 'token' ? keyField?.hint : undefined;
+  const classes = ['fd-setup-field'];
+  if (field === 'token') classes.push('fd-tracker-field-wide');
+  if (fade && field !== 'name') classes.push('fd-fade');
   return (
-    <div className="fd-setup-field">
+    <div className={classes.join(' ')}>
       <label htmlFor={inputId}>{spec.label}</label>
       <input
         ref={input}
@@ -100,37 +109,12 @@ function Field({
   );
 }
 
-function KindField({
-  id,
-  form,
-  trigger,
-}: {
-  id: string;
-  form: TrackerForm;
-  trigger: (element: HTMLButtonElement | null) => void;
-}): ReactElement {
-  return (
-    <div className="fd-setup-field">
-      <label htmlFor={`${id}-kind`}>{KIND}</label>
-      <Select
-        triggerRef={trigger}
-        id={`${id}-kind`}
-        size="field"
-        value={form.values.kind}
-        options={KIND_OPTIONS}
-        disabled={form.sending}
-        onChange={form.changeKind}
-      />
-      <p className="fd-setup-error" />
-    </div>
-  );
-}
-
 function TrackerFields({
   id,
   form,
   keyField,
   chooseKind,
+  faded,
   first,
   inputs,
 }: {
@@ -138,27 +122,27 @@ function TrackerFields({
   form: TrackerForm;
   keyField: TrackerKeyField | undefined;
   chooseKind: boolean;
+  faded: boolean;
   first: RefObject<HTMLElement | null>;
   inputs: RefObject<TrackerInputs>;
 }): ReactElement {
   return (
-    <div className="fd-invite-fields">
-      {chooseKind && (
-        <KindField
-          id={id}
-          form={form}
-          trigger={(element) => {
-            first.current = element;
-          }}
-        />
-      )}
+    <div
+      className="fd-invite-fields fd-tracker-fields"
+      data-columns={chooseKind ? 'two' : undefined}
+    >
       {form.fields.map((spec) => (
         <Field
-          key={spec.field}
+          key={
+            faded && spec.field !== 'name'
+              ? `${form.values.kind}-${spec.field}`
+              : spec.field
+          }
           id={id}
           spec={spec}
           form={form}
           keyField={keyField}
+          fade={faded}
           input={(element) => {
             inputs.current[spec.field] = element;
             if (!chooseKind && spec.field === 'name') first.current = element;
@@ -226,6 +210,44 @@ function SiteLine({
   );
 }
 
+function Heading({
+  chooseKind,
+  ids,
+  title,
+  faded,
+  form,
+  first,
+  onFade,
+}: {
+  chooseKind: boolean;
+  ids: { title: string; text: string };
+  title: string;
+  faded: boolean;
+  form: TrackerForm;
+  first: RefObject<HTMLElement | null>;
+  onFade: () => void;
+}): ReactElement {
+  if (!chooseKind) {
+    return (
+      <DialogHeading ids={ids} title={title} text={keyLine(form.values.kind)} />
+    );
+  }
+  return (
+    <TrackerKindHeading
+      ids={ids}
+      title={title}
+      faded={faded}
+      kind={form.values.kind}
+      disabled={form.sending}
+      first={first}
+      onChange={(kind) => {
+        onFade();
+        form.changeKind(kind);
+      }}
+    />
+  );
+}
+
 export function TrackerDialog<D>(props: TrackerDialogProps<D>): ReactElement {
   const { title, onClose, keyField, site } = props;
   const id = useId();
@@ -235,6 +257,8 @@ export function TrackerDialog<D>(props: TrackerDialogProps<D>): ReactElement {
   const first = useDialogFocus<HTMLElement>(onClose, dialog, false, FORM_STOPS);
   const inputs = useRef<TrackerInputs>({});
   const form = useTrackerForm(props, inputs);
+  const [faded, setFaded] = useState(false);
+  const chooseKind = props.chooseKind === true;
   useReportChanged(props.changed(form.values), props.onChanged);
   return (
     <DialogShell
@@ -249,17 +273,24 @@ export function TrackerDialog<D>(props: TrackerDialogProps<D>): ReactElement {
         aria-busy={form.sending}
         onSubmit={(event) => void form.submit(event)}
       >
-        <DialogHeading
+        <Heading
+          chooseKind={chooseKind}
           ids={ids}
           title={title}
-          text={keyLine(form.values.kind)}
+          faded={faded}
+          form={form}
+          first={first}
+          onFade={() => {
+            setFaded(true);
+          }}
         />
         <SiteLine id={siteId} site={site} />
         <TrackerFields
           id={id}
           form={form}
           keyField={keyField}
-          chooseKind={props.chooseKind === true}
+          chooseKind={chooseKind}
+          faded={faded}
           first={first}
           inputs={inputs}
         />

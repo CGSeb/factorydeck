@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import type { TeamCliConnection } from '../team/types.ts';
+import { cliRowKey } from './cli-connections-view.ts';
 import { DataTable } from './components/DataTable.tsx';
+import { useLeavingHold, useRowMotion } from './components/row-motion.ts';
 import { Dialog } from './components/Dialog.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { formatAgo, formatDateTime, formatDay } from './format.ts';
@@ -45,8 +47,9 @@ function ConnectionRow({
   now: Date;
   onDisconnect: (connection: TeamCliConnection) => void;
 }): ReactElement {
+  const row = useRowMotion<HTMLTableRowElement>(cliRowKey(connection.id));
   return (
-    <tr>
+    <tr ref={row}>
       <th scope="row" className="fd-cli-machine">
         {connection.machine}
       </th>
@@ -131,13 +134,18 @@ function Connections({
   CliConnectionsDialogProps,
   'name' | 'view' | 'now' | 'onDisconnect'
 >): ReactElement {
+  const holding = useLeavingHold(
+    view !== 'loading' && view.status === 'ok'
+      ? view.connections.map(({ id }) => cliRowKey(id))
+      : [],
+  );
   if (view === 'loading') return <StatusLine>Loading…</StatusLine>;
   if (view.status === 'refused')
     return <StatusLine>{REFUSED_MESSAGE}</StatusLine>;
   if (view.status === 'failed') {
     return <Answer className="fd-invitation-error" text={view.message} />;
   }
-  if (view.connections.length === 0) {
+  if (view.connections.length === 0 && !holding) {
     return <StatusLine>{NO_MACHINE}</StatusLine>;
   }
   return (

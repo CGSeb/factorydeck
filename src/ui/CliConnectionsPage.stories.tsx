@@ -44,7 +44,8 @@ const QUESTION = 'Disconnect ada-laptop?';
 const TEXT = 'Its CLI stops sending until you log in again.';
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
+  const rows = '[role="region"] tbody tr:not([data-leaving])';
+  return [...canvasElement.querySelectorAll(rows)].map((row) =>
     [...row.children].map((cell) => cell.textContent),
   );
 }
@@ -66,9 +67,9 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'CLI connections' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
     await expectNeither(canvasElement);
   },
@@ -100,6 +101,10 @@ export const Empty: Story = {
     await expect(canvas.getByText('0 machines')).toBeVisible();
     await expect(canvas.queryByRole('table')).toBeNull();
     await expect(queryToggle(canvasElement)).toBeNull();
+    await expect(canvasElement.querySelector('.fd-cli-empty')).toHaveClass(
+      'fd-fade',
+    );
+    await expect(canvasElement.querySelector('[data-fold]')).toBeNull();
   },
 };
 

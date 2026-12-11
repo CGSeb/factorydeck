@@ -45,9 +45,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
-    [...row.children].map((cell) => cell.textContent),
-  );
+  return [
+    ...canvasElement.querySelectorAll(
+      '[role="region"] tbody tr:not([data-leaving])',
+    ),
+  ].map((row) => [...row.children].map((cell) => cell.textContent));
 }
 
 export const Loading: Story = {
@@ -57,9 +59,9 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Projects' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
     await expect(canvas.queryByRole('button', { name: ADD })).toBeNull();
     await expect(
@@ -207,9 +209,9 @@ function remoteLines(
   const table = canvasElement.querySelector(
     `table[aria-label="${REMOTES_NOT_ADDED}"]`,
   );
-  return [...(table?.querySelectorAll('tbody th') ?? [])].map(
-    (cell) => cell.firstChild?.textContent,
-  );
+  return [
+    ...(table?.querySelectorAll('tbody tr:not([data-leaving]) th') ?? []),
+  ].map((cell) => cell.firstChild?.textContent);
 }
 
 export const RemotesNotAddedYet: Story = {

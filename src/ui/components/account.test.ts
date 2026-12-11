@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { accountName, accountTip, initialsOf } from './account.ts';
+import {
+  accountName,
+  accountTip,
+  avatarToneOf,
+  initialsOf,
+} from './account.ts';
 
 describe('initials', () => {
   it.each([
@@ -36,5 +41,20 @@ describe('account labels', () => {
 
   it('writes the tooltip as the folded links do', () => {
     expect(accountTip(ada)).toBe('Ada Lovelace · Manager');
+  });
+});
+
+describe('avatar tone', () => {
+  it('gives the same tone to the same name, whatever its case or spaces', () => {
+    expect(avatarToneOf(' ADA Lovelace ')).toBe(avatarToneOf('ada lovelace'));
+  });
+
+  it('spreads names over the four tones', () => {
+    const names = ['Ada', 'Grace', 'Linus', 'Margaret', 'Dennis', 'Barbara'];
+    const tones = new Set(names.map(avatarToneOf));
+    expect(tones.size).toBeGreaterThan(1);
+    for (const tone of tones) {
+      expect(['accent', 'info', 'success', 'warning']).toContain(tone);
+    }
   });
 });

@@ -3,10 +3,13 @@ import {
   type ReactElement,
   type SetStateAction,
   createElement,
+  useContext,
   useRef,
   useState,
 } from 'react';
 import type { TeamAccountRow, TeamCliConnection } from '../team/types.ts';
+import { cliRowKey } from './cli-connections-view.ts';
+import { RowMotionContext } from './components/row-motion.ts';
 import {
   CliConnectionsDialog,
   type ConfirmingDisconnect,
@@ -63,7 +66,7 @@ function disconnect(
     connection,
   }: { account: TeamAccountRow; connection: TeamCliConnection },
   setOpen: SetOpen,
-  onDone: () => void,
+  onDone: (connectionId: number) => void,
 ): void {
   const setConfirming = confirmingSetter(setOpen);
   setConfirming({ connection, sending: true });
@@ -72,7 +75,7 @@ function disconnect(
       setConfirming({ connection, sending: false, error: outcome.message });
       return;
     }
-    onDone();
+    onDone(connection.id);
     setOpen((current) =>
       current === undefined
         ? current
@@ -104,6 +107,7 @@ export function useCliConnections(
 ): CliConnectionControls {
   const [open, setOpen] = useState<Open>();
   const changed = useRef(false);
+  const motion = useContext(RowMotionContext);
   if (actions === undefined) return { action: undefined, dialog: undefined };
   const cli = actions;
   const setConfirming = confirmingSetter(setOpen);
@@ -136,7 +140,8 @@ export function useCliConnections(
                   connection: open.confirming.connection,
                 },
                 setOpen,
-                () => {
+                (connectionId) => {
+                  motion?.leave(cliRowKey(connectionId));
                   changed.current = true;
                 },
               );

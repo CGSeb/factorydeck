@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { Route, useSearchParams } from 'react-router';
 import type { CliLogin, DecideCliLogin, ReadCliLogin } from './cli-api.ts';
@@ -171,13 +172,18 @@ export function CliPage({
   decideCliLogin,
 }: CliPageProps): ReactElement | null {
   const state = useCliPage(code, readCliLogin, decideCliLogin);
+  const rise = useCardRise();
   useDocumentTitle(
     state.screen.name === 'loading' ? APP_TITLE : screenTitle(CLI_TITLE),
   );
   if (state.screen.name === 'loading') return null;
   return (
     <main className="fd-setup">
-      <section className="fd-setup-card" aria-labelledby="fd-cli-title">
+      <section
+        className="fd-setup-card"
+        {...rise}
+        aria-labelledby="fd-cli-title"
+      >
         <AuthBrand />
         <h1 id="fd-cli-title" className="fd-setup-title fd-auth-title">
           {CLI_TITLE}

@@ -1,8 +1,14 @@
-import type { ReactElement, RefObject } from 'react';
+import { type ReactElement, type RefObject, useMemo } from 'react';
 import { Route } from 'react-router';
 import type { ChangeActive } from './account-status-api.ts';
 import type { TeamAccountRow } from '../team/types.ts';
 import { PageHeader } from './components/PageHeader.tsx';
+import {
+  RowMotionContext,
+  useRowMotionStore,
+} from './components/row-motion.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
 import type { InvitationActions } from './invitations-api.ts';
@@ -15,7 +21,8 @@ import type { LoadTeam, TeamView } from './team-api.ts';
 import type { TeamCliActions } from './team-cli-api.ts';
 import { useCliConnections } from './team-cli-actions.ts';
 import { type RowMessage, useTeamChanges } from './team-changes.ts';
-import { REFUSED_MESSAGE, roleActionLabel, teamSummary } from './team-view.ts';
+import { rowActionsOf } from './team-row-actions.ts';
+import { REFUSED_MESSAGE, teamSummary } from './team-view.ts';
 import {
   type TeamAction,
   type TeamActionsFor,
@@ -23,13 +30,14 @@ import {
   TeamTable,
 } from './TeamTable.tsx';
 import { PendingInvitations } from './PendingInvitations.tsx';
-import { type InvitationControls, useInvitations } from './use-invitations.ts';
 import {
-  type RunChange,
-  type StatusActions,
-  useStatusActions,
-} from './team-status-actions.ts';
+  type InvitationControls,
+  movingInvitations,
+  useInvitations,
+} from './use-invitations.ts';
+import { useStatusActions } from './team-status-actions.ts';
 import { useNow } from './use-now.ts';
+import { TEAM_TABLE } from './table-layouts.ts';
 import './team.css';
 
 export interface TeamSources {
@@ -53,25 +61,36 @@ export interface TeamPageProps {
   copiedMs?: number | undefined;
 }
 
-const LOADING = 'Loading…';
 export const INVITE = 'Invite';
 
-function TeamContent({
-  view,
-  now,
-  actionsFor,
-  busy,
-  message,
-  below,
-}: {
+const TEAM_SKELETON = <TableCardSkeleton layout={TEAM_TABLE} />;
+
+interface TeamContentProps {
   view: TeamView | undefined;
   now: Date;
   actionsFor: TeamActionsFor | undefined;
   busy: ReadonlySet<number>;
   message: RowMessage | undefined;
   below: NonNullable<TeamTableProps['below']>;
-}): ReactElement {
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
+}
+
+function TeamContent(props: TeamContentProps): ReactElement {
+  return (
+    <SkeletonSwap ready={props.view !== undefined} skeleton={TEAM_SKELETON}>
+      <TeamState {...props} />
+    </SkeletonSwap>
+  );
+}
+
+function TeamState({
+  view,
+  now,
+  actionsFor,
+  busy,
+  message,
+  below,
+}: TeamContentProps): ReactElement {
+  if (view === undefined) return TEAM_SKELETON;
   if (view.status === 'refused') {
     return <StatusLine>{REFUSED_MESSAGE}</StatusLine>;
   }
@@ -79,14 +98,16 @@ function TeamContent({
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   return (
-    <TeamTable
-      accounts={view.accounts}
-      now={now}
-      actionsFor={actionsFor}
-      busy={busy}
-      message={message}
-      below={below}
-    />
+    <div className="fd-card">
+      <TeamTable
+        accounts={view.accounts}
+        now={now}
+        actionsFor={actionsFor}
+        busy={busy}
+        message={message}
+        below={below}
+      />
+    </div>
   );
 }
 
@@ -148,48 +169,6 @@ function TeamInvitations({
   );
 }
 
-function roleActions(
-  account: TeamAccountRow,
-  changeRole: ChangeRole | undefined,
-  run: RunChange,
-): TeamAction[] {
-  if (changeRole === undefined || !account.active) return [];
-  return [
-    {
-      label: roleActionLabel(account.role),
-      onSelect: ({ id }) => {
-        run(id, () =>
-          changeRole(id, account.role === 'manager' ? 'dev' : 'manager'),
-        );
-      },
-    },
-  ];
-}
-
-interface RowActionSources {
-  status: StatusActions;
-  changeRole: ChangeRole | undefined;
-  run: RunChange;
-  resets: readonly TeamAction[];
-  extra: readonly TeamAction[];
-  cli: TeamAction | undefined;
-}
-
-function rowActionsOf(
-  account: TeamAccountRow,
-  { status, changeRole, run, resets, extra, cli }: RowActionSources,
-): readonly TeamAction[] {
-  const actions = status.actionsFor(account, [
-    ...roleActions(account, changeRole, run),
-    ...resets,
-    ...extra,
-    ...(cli === undefined ? [] : [cli]),
-  ]);
-  return cli === undefined || actions.includes(cli)
-    ? actions
-    : [...actions, cli];
-}
-
 function TeamHeader({
   view,
   actions,
@@ -202,16 +181,33 @@ function TeamHeader({
   return (
     <PageHeader
       title="Team"
-      {...(view?.status === 'ok'
-        ? { summary: teamSummary(view.accounts) }
-        : {})}
-      pending={view === undefined}
+      {...headerSummary(
+        view === undefined,
+        view?.status === 'ok' ? teamSummary(view.accounts) : undefined,
+      )}
       {...inviteSlot(actions, view, invites.open, invites.button)}
     />
   );
 }
 
-export function TeamPage({
+export function TeamPage(props: TeamPageProps): ReactElement {
+  const motion = useRowMotionStore();
+  const { invitationActions } = props;
+  const moving = useMemo(
+    () =>
+      invitationActions === undefined
+        ? undefined
+        : movingInvitations(invitationActions, motion),
+    [invitationActions, motion],
+  );
+  return (
+    <RowMotionContext value={motion}>
+      <TeamPageBody {...props} invitationActions={moving} />
+    </RowMotionContext>
+  );
+}
+
+function TeamPageBody({
   loadTeam,
   actionsFor,
   changeRole,

@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import type { ReactElement } from 'react';
 import type { Account, LoadMe } from './auth-api.ts';
 import type { SessionGate } from './auth-gate.ts';
@@ -31,9 +32,14 @@ export function signedInLine(name: string): string {
 }
 
 export function LinkGone(): ReactElement {
+  const rise = useCardRise();
   return (
     <main className="fd-setup">
-      <section className="fd-setup-card" aria-label={RESET_GONE_TITLE}>
+      <section
+        className="fd-setup-card"
+        {...rise}
+        aria-label={RESET_GONE_TITLE}
+      >
         <AuthBrand />
         <p className="fd-reset-gone" role="alert">
           {LINK_GONE}
@@ -75,11 +81,13 @@ function PasswordField({ form }: { form: ResetFormState }): ReactElement {
 function ResetForm(props: ResetFormProps): ReactElement {
   const { email, signedInAs } = props;
   const form = useResetForm(props);
+  const rise = useCardRise();
   const { sending, button, error, submit } = form;
   return (
     <main className="fd-setup">
       <form
         className="fd-setup-card"
+        {...rise}
         aria-labelledby="fd-reset-title"
         aria-busy={sending}
         noValidate

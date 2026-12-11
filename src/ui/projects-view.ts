@@ -67,3 +67,11 @@ export function withAdded<T extends TeamProject>(
     byProjectOrder,
   );
 }
+
+export function projectRowKey(id: number): string {
+  return `project:${String(id)}`;
+}
+
+export function remoteRowKey(remote: string): string {
+  return `remote:${remote}`;
+}

@@ -33,9 +33,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowNames(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll('tbody th')].map(
-    (cell) => cell.textContent,
-  );
+  return [
+    ...canvasElement.querySelectorAll('tbody tr:not([data-leaving]) th'),
+  ].map((cell) => cell.textContent);
 }
 
 async function askRemoval(

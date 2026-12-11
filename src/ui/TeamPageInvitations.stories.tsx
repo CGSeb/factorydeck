@@ -188,7 +188,7 @@ export const LoadingHidesInvite: Story = {
   args: { loadTeam: () => new Promise<undefined>(() => undefined) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText('Loading…');
+    await canvas.findByRole('status', { name: 'Loading' });
     await expect(canvas.queryByRole('button', { name: INVITE })).toBeNull();
   },
 };

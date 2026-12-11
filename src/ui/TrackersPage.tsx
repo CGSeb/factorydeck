@@ -1,14 +1,20 @@
 import { type ReactElement, useCallback, useId, useState } from 'react';
 import { Route } from 'react-router';
-import { DataTable } from './components/DataTable.tsx';
+import {
+  type RowMotion,
+  RowMotionContext,
+  useLeavingHold,
+  useRowMotionStore,
+} from './components/row-motion.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { formatDateTime } from './format.ts';
 import { useLeaveGuard } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { formatAddedDate } from './projects-view.ts';
 import type { RemovalFocus } from './removal-focus.ts';
 import { TrackerDialogs, TrackerLeavePrompt } from './TrackerDialogs.tsx';
+import { type RowActions, TrackersTable } from './TrackersTable.tsx';
 import type {
   AddTracker,
   LoadTrackers,
@@ -19,21 +25,16 @@ import type {
 } from './trackers-api.ts';
 import {
   ADD_CONNECTION,
-  EDIT,
   NO_SECRET_KEY_MESSAGE,
   NO_TRACKER,
-  REMOVE,
   TRACKERS_REFUSED,
   TRACKERS_TITLE,
-  editTitle,
-  keyOwnerText,
-  keySetByName,
-  kindLabel,
-  siteText,
+  trackerRowKey,
   trackersSummary,
 } from './trackers-view.ts';
 import { type OpenDialog, useFocusedRemoval } from './use-tracker-actions.ts';
 import { useTrackers } from './use-trackers.ts';
+import { TRACKERS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 import './setup-page.css';
@@ -45,121 +46,7 @@ export interface TrackersPageProps {
   removeTracker?: RemoveTracker | undefined;
 }
 
-interface RowActions {
-  onEdit: ((connection: TrackerConnection) => void) | undefined;
-  onRemove: ((connection: TrackerConnection) => void) | undefined;
-}
-
-const LOADING = 'Loading…';
-
-function KeyCell({
-  connection,
-}: {
-  connection: TrackerConnection;
-}): ReactElement {
-  const at = connection.tokenSetAt;
-  return (
-    <td className="fd-tracker-key">
-      {keyOwnerText(connection)} set on{' '}
-      <time dateTime={at} title={formatDateTime(at)}>
-        {formatAddedDate(at)}
-      </time>{' '}
-      by {keySetByName(connection)}
-    </td>
-  );
-}
-
-function ActionButton({
-  label,
-  name,
-  onClick,
-}: {
-  label: string;
-  name: string;
-  onClick: (() => void) | undefined;
-}): ReactElement | undefined {
-  if (onClick === undefined) return undefined;
-  return (
-    <button
-      type="button"
-      className="fd-control fd-invitation-button"
-      aria-label={label === EDIT ? editTitle(name) : `${label} ${name}`}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
-
-function ActionsCell({
-  connection,
-  actions: { onEdit, onRemove },
-}: {
-  connection: TrackerConnection;
-  actions: RowActions;
-}): ReactElement {
-  return (
-    <td className="fd-projects-actions">
-      <span className="fd-invitation-buttons">
-        <ActionButton
-          label={EDIT}
-          name={connection.name}
-          onClick={onEdit && (() => onEdit(connection))}
-        />
-        <ActionButton
-          label={REMOVE}
-          name={connection.name}
-          onClick={onRemove && (() => onRemove(connection))}
-        />
-      </span>
-    </td>
-  );
-}
-
-function TrackersTable({
-  connections,
-  actions,
-}: {
-  connections: readonly TrackerConnection[];
-  actions: RowActions;
-}): ReactElement {
-  const withActions =
-    actions.onEdit !== undefined || actions.onRemove !== undefined;
-  return (
-    <DataTable label={TRACKERS_TITLE}>
-      <table className="fd-projects-table" aria-label={TRACKERS_TITLE}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Kind</th>
-            <th scope="col">Site</th>
-            <th scope="col">Default team or project</th>
-            <th scope="col">Key</th>
-            {withActions && (
-              <th scope="col">
-                <span className="fd-visually-hidden">Actions</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {connections.map((connection) => (
-            <tr key={connection.id}>
-              <th scope="row">{connection.name}</th>
-              <td>{kindLabel(connection.kind)}</td>
-              <td>{siteText(connection)}</td>
-              <td>{connection.defaultScope}</td>
-              <KeyCell connection={connection} />
-              {withActions && (
-                <ActionsCell connection={connection} actions={actions} />
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </DataTable>
-  );
-}
+const TRACKERS_SKELETON = <TableCardSkeleton layout={TRACKERS_TABLE} />;
 
 function TrackersContent({
   view,
@@ -170,7 +57,12 @@ function TrackersContent({
   noKeyId: string;
   actions: RowActions;
 }): ReactElement {
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
+  const holding = useLeavingHold(
+    view?.status === 'ok'
+      ? view.connections.map(({ id }) => trackerRowKey(id))
+      : [],
+  );
+  if (view === undefined) return TRACKERS_SKELETON;
   if (view.status === 'refused') {
     return <StatusLine>{TRACKERS_REFUSED}</StatusLine>;
   }
@@ -184,10 +76,12 @@ function TrackersContent({
           {NO_SECRET_KEY_MESSAGE}
         </p>
       )}
-      {view.connections.length === 0 ? (
+      {view.connections.length === 0 && !holding ? (
         <StatusLine>{NO_TRACKER}</StatusLine>
       ) : (
-        <TrackersTable connections={view.connections} actions={actions} />
+        <div className="fd-card">
+          <TrackersTable connections={view.connections} actions={actions} />
+        </div>
       )}
     </>
   );
@@ -209,10 +103,10 @@ function TrackersHeader({
     <PageHeader
       title={TRACKERS_TITLE}
       titleRef={focus.title}
-      {...(ok === undefined
-        ? {}
-        : { summary: trackersSummary(ok.connections.length) })}
-      pending={view === undefined}
+      {...headerSummary(
+        view === undefined,
+        ok === undefined ? undefined : trackersSummary(ok.connections.length),
+      )}
       {...(onAdd !== undefined && ok !== undefined
         ? {
             slot: (
@@ -233,15 +127,45 @@ function TrackersHeader({
   );
 }
 
+function useMovingTrackers(
+  loadTrackers: LoadTrackers,
+  removeTracker: RemoveTracker | undefined,
+): {
+  motion: RowMotion;
+  trackers: ReturnType<typeof useTrackers>;
+  removal: ReturnType<typeof useFocusedRemoval>['removal'];
+  focus: RemovalFocus;
+} {
+  const loaded = useTrackers(loadTrackers);
+  const motion = useRowMotionStore();
+  const trackers = {
+    ...loaded,
+    added: (connection: TrackerConnection) => {
+      motion.arrive(trackerRowKey(connection.id));
+      loaded.added(connection);
+    },
+  };
+  const { removal, focus } = useFocusedRemoval(removeTracker, {
+    ...trackers,
+    removed: (id) => {
+      motion.leave(trackerRowKey(id));
+      loaded.removed(id);
+    },
+  });
+  return { motion, trackers, removal, focus };
+}
+
 export function TrackersPage({
   loadTrackers,
   addTracker,
   saveTracker,
   removeTracker,
 }: TrackersPageProps): ReactElement {
-  const trackers = useTrackers(loadTrackers);
+  const { motion, trackers, removal, focus } = useMovingTrackers(
+    loadTrackers,
+    removeTracker,
+  );
   const { view, during } = trackers;
-  const { removal, focus } = useFocusedRemoval(removeTracker, trackers);
   const noKeyId = `${useId()}-no-key`;
   const [open, setOpen] = useState<OpenDialog>();
   const [unsaved, setUnsaved] = useState(false);
@@ -250,40 +174,44 @@ export function TrackersPage({
     setOpen(undefined);
   }, []);
   return (
-    <div className="fd-projects-page">
-      <TrackersHeader
-        view={view}
-        noKeyId={noKeyId}
-        focus={focus}
-        onAdd={addTracker && (() => setOpen({ kind: 'add' }))}
-      />
-      <TrackersContent
-        view={view}
-        noKeyId={noKeyId}
-        actions={{
-          onEdit:
-            saveTracker &&
-            ((connection) =>
-              setOpen({
-                kind: 'edit',
-                connection,
-                secretKey: view?.status !== 'ok' || view.secretKey,
-              })),
-          onRemove: removeTracker && removal.ask,
-        }}
-      />
-      <TrackerDialogs
-        open={open}
-        sources={{ addTracker, saveTracker }}
-        during={during}
-        trackers={trackers}
-        removal={removal}
-        paused={blocker.state === 'blocked'}
-        onChanged={setUnsaved}
-        onClose={close}
-      />
-      <TrackerLeavePrompt blocker={blocker} />
-    </div>
+    <RowMotionContext value={motion}>
+      <div className="fd-projects-page">
+        <TrackersHeader
+          view={view}
+          noKeyId={noKeyId}
+          focus={focus}
+          onAdd={addTracker && (() => setOpen({ kind: 'add' }))}
+        />
+        <SkeletonSwap ready={view !== undefined} skeleton={TRACKERS_SKELETON}>
+          <TrackersContent
+            view={view}
+            noKeyId={noKeyId}
+            actions={{
+              onEdit:
+                saveTracker &&
+                ((connection) =>
+                  setOpen({
+                    kind: 'edit',
+                    connection,
+                    secretKey: view?.status !== 'ok' || view.secretKey,
+                  })),
+              onRemove: removeTracker && removal.ask,
+            }}
+          />
+        </SkeletonSwap>
+        <TrackerDialogs
+          open={open}
+          sources={{ addTracker, saveTracker }}
+          during={during}
+          trackers={trackers}
+          removal={removal}
+          paused={blocker.state === 'blocked'}
+          onChanged={setUnsaved}
+          onClose={close}
+        />
+        <TrackerLeavePrompt blocker={blocker} />
+      </div>
+    </RowMotionContext>
   );
 }
 

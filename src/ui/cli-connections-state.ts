@@ -5,6 +5,8 @@ import type {
   DisconnectCliConnection,
   LoadCliConnections,
 } from './cli-connections-api.ts';
+import { cliRowKey } from './cli-connections-view.ts';
+import type { RowMotion } from './components/row-motion.ts';
 import { useRefreshing } from './skills-api.ts';
 
 export interface Confirming {
@@ -13,7 +15,21 @@ export interface Confirming {
   error?: string | undefined;
 }
 
-export function useConnections(load: LoadCliConnections): {
+export function rowIndex(
+  view: CliConnectionsView | undefined,
+  id: number,
+): number {
+  const rows = view?.status === 'ok' ? view.connections : [];
+  return Math.max(
+    0,
+    rows.findIndex((row) => row.id === id),
+  );
+}
+
+export function useConnections(
+  load: LoadCliConnections,
+  motion?: RowMotion,
+): {
   view: CliConnectionsView | undefined;
   removed: (id: number) => void;
 } {
@@ -31,10 +47,14 @@ export function useConnections(load: LoadCliConnections): {
           connections: loaded.connections.filter(({ id }) => !gone.has(id)),
         }
       : loaded;
-  const removed = useCallback((id: number) => {
-    setGone((previous) => new Set([...previous, id]));
-    setVersion((previous) => previous + 1);
-  }, []);
+  const removed = useCallback(
+    (id: number) => {
+      motion?.leave(cliRowKey(id));
+      setGone((previous) => new Set([...previous, id]));
+      setVersion((previous) => previous + 1);
+    },
+    [motion],
+  );
   return { view, removed };
 }
 
@@ -81,7 +101,11 @@ export function useRowFocus(
   useEffect(() => {
     const root = page.current;
     if (target === undefined || root === null) return;
-    const buttons = [...root.querySelectorAll<HTMLElement>('tbody button')];
+    const buttons = [
+      ...root.querySelectorAll<HTMLElement>(
+        'tbody tr:not([data-leaving]) button',
+      ),
+    ];
     (buttons[Math.min(target, buttons.length - 1)] ?? root).focus();
     setTarget(undefined);
   }, [target, page]);

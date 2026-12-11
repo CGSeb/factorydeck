@@ -1,5 +1,6 @@
 import { type RefObject, useRef, useState } from 'react';
 import type { TeamInvitation } from '../team/types.ts';
+import type { RowMotion } from './components/row-motion.ts';
 import type { InviteDialogView } from './InviteDialog.tsx';
 import type {
   CreatedInvitation,
@@ -28,6 +29,10 @@ function withRow(
   if (row === undefined) delete next[id];
   else next[id] = row;
   return next;
+}
+
+export function invitationRowKey(id: number): string {
+  return `invitation:${String(id)}`;
 }
 
 export function useInvitations(
@@ -92,5 +97,33 @@ export function useInvitations(
     newLink: (invitation) => void newLink(invitation),
     revoke: (invitation) => void revoke(invitation),
     visible: (invitations) => invitations.filter(({ id }) => !removed.has(id)),
+  };
+}
+
+export function movingInvitations(
+  actions: InvitationActions,
+  motion: RowMotion,
+): InvitationActions {
+  return {
+    invite: async (input) => {
+      const outcome = await actions.invite(input);
+      if (outcome.status === 'created') {
+        motion.arrive(invitationRowKey(outcome.invitation.id));
+      }
+      return outcome;
+    },
+    newLink: async (id) => {
+      const outcome = await actions.newLink(id);
+      if (outcome.status === 'created') {
+        motion.leave(invitationRowKey(id));
+        motion.arrive(invitationRowKey(outcome.invitation.id));
+      }
+      return outcome;
+    },
+    revoke: async (id) => {
+      const outcome = await actions.revoke(id);
+      if (outcome.status === 'revoked') motion.leave(invitationRowKey(id));
+      return outcome;
+    },
   };
 }

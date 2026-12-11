@@ -1,12 +1,13 @@
-import { type ReactElement, useId, useRef, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { useParams } from 'react-router';
-import { Field } from './AddProjectDialog.tsx';
 import type { SaveAutomation } from './automation-api.ts';
 import { AutomationSection } from './AutomationSection.tsx';
+import { ProjectGeneralSection } from './ProjectGeneralSection.tsx';
 import { ProjectRuleSections } from './ProjectRuleSections.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
-import { Panel } from './components/Panel.tsx';
+import { SkeletonSwap } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
+import { SettingsSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { GitHostSection } from './GitHostSection.tsx';
 import { IssueTrackerSlot } from './IssueTrackerSection.tsx';
 import type { RemoveToken, SaveToken } from './git-host-token-api.ts';
@@ -20,13 +21,6 @@ import {
   type SettingsContext,
   settingsContext,
 } from './project-settings-context.ts';
-import {
-  SAVE,
-  SAVED,
-  SAVING,
-  type SettingsForm,
-  useSettingsForm,
-} from './project-settings-form.ts';
 import type {
   ListedProject,
   LoadProjects,
@@ -46,8 +40,6 @@ import type {
   SaveWorkItemRules,
 } from './work-item-rules-api.ts';
 import { useTabItem } from './tab-title.ts';
-import { ButtonLabel } from './components/ButtonLabel.tsx';
-import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './projects.css';
 
@@ -68,92 +60,7 @@ export type ProjectSettingsSections = Omit<
   'loadProjects' | 'saveProject'
 >;
 
-const LOADING = 'Loading…';
-
-function SaveActions({ form }: { form: SettingsForm }): ReactElement {
-  return (
-    <>
-      <Answer className="fd-setup-error" text={form.errors.form} />
-      <div className="fd-project-settings-actions">
-        <button
-          type="submit"
-          className="fd-control fd-dialog-button"
-          data-primary="true"
-          disabled={form.saving || !form.changed}
-        >
-          <ButtonLabel
-            label={SAVE}
-            waitingLabel={SAVING}
-            waiting={form.saving}
-          />
-        </button>
-        <Answer
-          as="span"
-          className="fd-project-settings-saved"
-          role="status"
-          text={form.saved ? SAVED : ''}
-        />
-      </div>
-      <Answer
-        className="fd-setup-error fd-project-settings-missing"
-        text={form.errors.missing}
-      />
-    </>
-  );
-}
-
-function GeneralSection({
-  project,
-  saveProject,
-  onSaved,
-}: {
-  project: ListedProject;
-  saveProject: SaveProject;
-  onSaved: (project: ListedProject) => void;
-}): ReactElement {
-  const id = useId();
-  const name = useRef<HTMLInputElement | null>(null);
-  const remote = useRef<HTMLInputElement | null>(null);
-  const form = useSettingsForm(project, saveProject, onSaved, { name, remote });
-  return (
-    <Panel heading="General">
-      <form
-        className="fd-project-settings-form"
-        noValidate
-        aria-busy={form.saving}
-        onSubmit={(event) => void form.submit(event)}
-      >
-        <Field
-          id={id}
-          field="name"
-          label="Name"
-          value={form.values.name}
-          error={form.errors.name}
-          input={(element) => {
-            name.current = element;
-          }}
-          onChange={(value) => {
-            form.change('name', value);
-          }}
-        />
-        <Field
-          id={id}
-          field="remote"
-          label="Git remote"
-          value={form.values.remote}
-          error={form.errors.remote}
-          input={(element) => {
-            remote.current = element;
-          }}
-          onChange={(value) => {
-            form.change('remote', value);
-          }}
-        />
-        <SaveActions form={form} />
-      </form>
-    </Panel>
-  );
-}
+const SETTINGS_SKELETON = <SettingsSkeleton />;
 
 function SettingsContent({
   view,
@@ -168,7 +75,7 @@ function SettingsContent({
   project: ListedProject | undefined;
   section: (project: ListedProject, context: SettingsContext) => ReactElement;
 }): ReactElement {
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
+  if (view === undefined) return SETTINGS_SKELETON;
   if (view.status === 'refused') {
     return <StatusLine>{PROJECTS_REFUSED}</StatusLine>;
   }
@@ -234,6 +141,30 @@ function LaterSections({
   );
 }
 
+function SettingsHeader({
+  loading,
+  slug,
+  project,
+  selected,
+}: {
+  loading: boolean;
+  slug: string;
+  project: ListedProject | undefined;
+  selected: string | undefined;
+}): ReactElement {
+  return (
+    <PageHeader
+      back={{ label: 'Projects', href: withProject(PROJECTS_PATH, selected) }}
+      title={project?.name ?? slug}
+      {...headerSummary(
+        loading,
+        project === undefined ? undefined : projectSummary(project),
+      )}
+      renderLink={renderRouterLink}
+    />
+  );
+}
+
 export function ProjectSettingsPage({
   loadProjects,
   saveProject,
@@ -248,47 +179,48 @@ export function ProjectSettingsPage({
   useTabItem(project?.name);
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
-    <div className="fd-projects-page">
-      <PageHeader
-        back={{ label: 'Projects', href: withProject(PROJECTS_PATH, selected) }}
-        title={project?.name ?? slug}
-        {...(project === undefined ? {} : { summary: projectSummary(project) })}
-        pending={view === undefined}
-        renderLink={renderRouterLink}
-      />
-      <SettingsContent
-        view={view}
-        selected={selected}
+    <div className="fd-projects-page fd-project-settings-page">
+      <SettingsHeader
+        loading={view === undefined}
         slug={slug}
         project={project}
-        section={(shown, context) => (
-          <>
-            <GeneralSection
-              key={shown.id}
-              project={shown}
-              saveProject={saveProject}
-              onSaved={onSaved}
-            />
-            <LaterSections
-              key={`later-${String(shown.id)}`}
-              project={shown}
-              gitHost={context}
-              sources={{ ...sources, removeToken: announcedRemoval }}
-              onSaved={onSaved}
-              changes={changes}
-            />
-            {saveAutomation !== undefined && (
-              <AutomationSection
-                key={`automation-${String(shown.id)}`}
-                project={shown}
-                saveAutomation={saveAutomation}
-                onSaved={onSaved}
-                onChanged={onAutomationChanged}
-              />
-            )}
-          </>
-        )}
+        selected={selected}
       />
+      <SkeletonSwap ready={view !== undefined} skeleton={SETTINGS_SKELETON}>
+        <SettingsContent
+          view={view}
+          selected={selected}
+          slug={slug}
+          project={project}
+          section={(shown, context) => (
+            <>
+              <ProjectGeneralSection
+                key={shown.id}
+                project={shown}
+                saveProject={saveProject}
+                onSaved={onSaved}
+              />
+              <LaterSections
+                key={`later-${String(shown.id)}`}
+                project={shown}
+                gitHost={context}
+                sources={{ ...sources, removeToken: announcedRemoval }}
+                onSaved={onSaved}
+                changes={changes}
+              />
+              {saveAutomation !== undefined && (
+                <AutomationSection
+                  key={`automation-${String(shown.id)}`}
+                  project={shown}
+                  saveAutomation={saveAutomation}
+                  onSaved={onSaved}
+                  onChanged={onAutomationChanged}
+                />
+              )}
+            </>
+          )}
+        />
+      </SkeletonSwap>
       <SettingsLeavePrompt unsaved={unsaved} />
     </div>
   );

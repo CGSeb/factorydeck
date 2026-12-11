@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { chooseOption } from './components/select-test.ts';
 import { heldAfterFirst, storyGate } from './story-gate.ts';
 import { memoryDataRouter } from './story-router.ts';
 import {
@@ -48,8 +47,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
-    [...row.children].slice(0, 5).map((cell) => cell.textContent),
+  return [...canvasElement.querySelectorAll('[role="region"] tbody tr')].map(
+    (row) => [...row.children].slice(0, 5).map((cell) => cell.textContent),
   );
 }
 
@@ -109,9 +108,11 @@ export const JiraAdded: Story = {
     await userEvent.click(
       await canvas.findByRole('button', { name: ADD_CONNECTION }),
     );
-    await chooseOption(
-      await canvas.findByRole('combobox', { name: KIND }),
-      'Jira',
+    await userEvent.click(
+      within(await canvas.findByRole('group', { name: KIND })).getByRole(
+        'button',
+        { name: 'Jira' },
+      ),
     );
     await userEvent.type(canvas.getByLabelText('Name'), JIRA_INPUT.name);
     await userEvent.type(canvas.getByLabelText('Site'), JIRA_INPUT.site);

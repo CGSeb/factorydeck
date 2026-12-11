@@ -19,6 +19,12 @@ export function pillStyle(tone: Tone): CSSProperties {
   };
 }
 
+export const accentPillStyle: CSSProperties = {
+  ...pillStyle('neutral'),
+  background: 'var(--fd-accent-soft)',
+  color: 'var(--fd-accent-ink)',
+};
+
 export function dotStyle(
   size: number,
   radius: string,
