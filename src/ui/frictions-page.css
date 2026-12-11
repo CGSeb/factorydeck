@@ -437,9 +437,3 @@
   color: var(--fd-ink-2);
   white-space: nowrap;
 }
-
-@media (max-width: 767.98px) {
-  .fd-friction-controls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
