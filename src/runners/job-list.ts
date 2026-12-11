@@ -28,11 +28,22 @@ async function counts(
     .groupBy(job.state);
   const of = (state: string): number =>
     rows.find((row) => row.state === state)?.jobs ?? 0;
-  const ended = ENDED_STATES.reduce((sum, state) => sum + of(state), 0);
+  const succeeded = of('succeeded');
+  const failed = of('failed');
+  const cancelled = of('cancelled');
+  const ended = succeeded + failed + cancelled;
   const queued = of('queued');
   const running = of('running');
   return {
-    counts: { all: queued + running + ended, queued, running, ended },
+    counts: {
+      all: queued + running + ended,
+      queued,
+      running,
+      ended,
+      succeeded,
+      failed,
+      cancelled,
+    },
     oldestQueuedAt: rows.find((row) => row.state === 'queued')?.oldest ?? null,
   };
 }

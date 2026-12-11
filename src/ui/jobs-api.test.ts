@@ -70,6 +70,27 @@ describe('jobsLoader', () => {
     ).toEqual({ status: 'unreachable', refreshSeconds: 10 });
   });
 
+  it.each(['succeeded', 'failed', 'cancelled'] as const)(
+    'refuses counts with a missing, negative or fractional %s',
+    async (key) => {
+      const { [key]: _left, ...missing } = countsOf([]).counts;
+      for (const counts of [
+        missing,
+        { ...countsOf([]).counts, [key]: -1 },
+        { ...countsOf([]).counts, [key]: 1.5 },
+      ]) {
+        expect(
+          await jobsLoader(
+            answering(200, { ...countsOf([]), counts }).fetchImpl,
+          )({
+            project: undefined,
+            state: undefined,
+          }),
+        ).toBeUndefined();
+      }
+    },
+  );
+
   it.each([
     ['another status', answering(400, { error: 'Unknown state' }).fetchImpl],
     [

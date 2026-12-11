@@ -219,6 +219,9 @@ describe('pausedUntil in the jobs API', () => {
       queued: 1,
       running: 1,
       ended: 0,
+      succeeded: 0,
+      failed: 0,
+      cancelled: 0,
     });
     await t.pause(token, run, { until: null });
     expect((await detailOf(id)).pausedUntil).toBeNull();

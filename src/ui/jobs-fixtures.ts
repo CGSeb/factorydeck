@@ -215,6 +215,9 @@ export function countsOf(jobs: readonly Job[]): JobsView & { status: 'ok' } {
       queued: queued.length,
       running,
       ended: jobs.length - queued.length - running,
+      succeeded: jobs.filter(({ state }) => state === 'succeeded').length,
+      failed: jobs.filter(({ state }) => state === 'failed').length,
+      cancelled: jobs.filter(({ state }) => state === 'cancelled').length,
     },
   };
 }
