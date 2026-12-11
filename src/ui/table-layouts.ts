@@ -35,7 +35,7 @@ export const TRACKERS_TABLE: TableLayout = {
   columns: [
     { label: 'Name', width: '15%' },
     { label: 'Kind', width: '6rem' },
-    { label: 'Site', width: '14%' },
+    { label: 'Site', width: '14rem' },
     { label: 'Default team or project', width: '11rem' },
     { label: 'Key', width: '' },
     actions('11rem'),

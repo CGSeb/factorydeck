@@ -300,6 +300,12 @@
   overflow-wrap: anywhere;
 }
 
+.fd-table-scroll .fd-fixed-columns tbody .fd-control,
+.fd-table-scroll .fd-fixed-columns .fd-team-badge,
+.fd-table-scroll .fd-fixed-columns .fd-tracker-kind {
+  white-space: nowrap;
+}
+
 .fd-table-scroll th,
 .fd-table-scroll td {
   padding: 11px var(--fd-space-3);
