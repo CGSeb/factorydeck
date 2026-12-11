@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   blockedRow,
@@ -13,17 +12,17 @@ import {
 } from './blocker-fixtures.ts';
 import { asBug, featureList, outcome } from './feature-fixtures.ts';
 import { OverviewBoard } from './OverviewBoard.tsx';
+import {
+  overviewRouter,
+  showStage,
+  stageButton,
+  stagePanel,
+} from './overview-story.ts';
 
 const meta = {
   title: 'OverviewBoard/Waiting',
   component: OverviewBoard,
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [overviewRouter],
   args: {
     features: featureList([waitingOnOne], null),
     filters: { period: '7d', project: undefined },
@@ -73,6 +72,7 @@ export const CardWaitingOnOne: Story = {
 
 export const CardWaitingOnThree: Story = {
   name: 'Card waiting on three issues',
+  parameters: { entry: '/?period=7d&stage=backlog' },
   args: {
     features: featureList(
       [asBug({ ...waitingOnThree, outcome: outcome('blocked', null) })],
@@ -106,6 +106,7 @@ export const CardWithMergedBlockers: Story = {
 
 export const MergedWithOpenBlocker: Story = {
   name: 'Merged issue with an open blocker',
+  parameters: { entry: '/?period=7d&stage=merged' },
   args: { features: featureList([mergedWithOpenBlocker], null) },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 83);
@@ -148,17 +149,19 @@ export const ReadyColumnWithWaiting: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    const column = within(canvasElement).getByRole('region', {
-      name: 'Ready 4',
-    });
+    await expect(stageButton(canvasElement, 'Ready')).toHaveAccessibleName(
+      'Ready, 4 issues',
+    );
+    const column = stagePanel(canvasElement);
     const numbers = [...column.querySelectorAll('.fd-issue-card-number')].map(
       (number) => number.textContent,
     );
     await expect(numbers).toEqual(['#91', '#93', '#90', '#92']);
     await expect(column.querySelectorAll('.fd-waiting-badge')).toHaveLength(2);
-    const backlog = within(canvasElement).getByRole('region', {
-      name: 'Backlog 1',
-    });
+    await expect(stageButton(canvasElement, 'Backlog')).toHaveAccessibleName(
+      'Backlog, 1 issue',
+    );
+    const backlog = await showStage(canvasElement, 'Backlog');
     await expect(backlog.querySelectorAll('.fd-waiting-badge')).toHaveLength(1);
   },
 };
@@ -195,5 +198,28 @@ export const OnePopoverAtATime: Story = {
       '#15 Blocker 15Working',
       '#30 · Not collected',
     ]);
+  },
+};
+
+export const StageClosesThePopover: Story = {
+  name: 'Pressing a stage closes the Waiting on pop-up',
+  args: { features: featureList([waitingOnOne, mergedWithOpenBlocker], null) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      within(cardOf(canvasElement, 80)).getByRole('button', {
+        name: 'Waiting on issue 12',
+      }),
+    );
+    await canvas.findByRole('dialog', { name: 'Waiting on 1 issue' });
+    await showStage(canvasElement, 'Merged');
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await showStage(canvasElement, 'Ready');
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(
+      within(cardOf(canvasElement, 80)).getByRole('button', {
+        name: 'Waiting on issue 12',
+      }),
+    ).toHaveAttribute('aria-expanded', 'false');
   },
 };

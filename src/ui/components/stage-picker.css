@@ -1,0 +1,52 @@
+.fd-stage-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-1);
+  min-width: 0;
+}
+
+.fd-stage-picker-button {
+  --fd-stage-picker-ink: var(--fd-stage-picker-ink-light, var(--fd-ink));
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 92px;
+  min-height: 80px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px var(--fd-space-4);
+  font-family: var(--fd-font-body);
+  color: var(--fd-stage-picker-ink);
+  text-align: left;
+  background: var(--fd-stage-picker-bg, var(--fd-neutral-bg));
+  border: 0;
+  border-radius: var(--fd-radius-sm);
+}
+
+:root[data-theme='dark'] .fd-stage-picker-button {
+  --fd-stage-picker-ink: var(--fd-stage-picker-ink-dark, var(--fd-ink));
+}
+
+.fd-stage-picker-button[aria-pressed='true'] {
+  box-shadow: inset 0 -5px 0 currentcolor;
+}
+
+.fd-stage-picker-count {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-stage-picker-name {
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fd-stage-picker-shape {
+  flex-grow: 1;
+}

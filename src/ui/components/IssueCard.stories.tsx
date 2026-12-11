@@ -10,7 +10,7 @@ const meta = {
   decorators: [
     surfaceFrame,
     (Story) => (
-      <div style={{ maxWidth: 320 }}>
+      <div style={{ maxWidth: 720 }}>
         <Story />
       </div>
     ),

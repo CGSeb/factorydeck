@@ -10,7 +10,7 @@ const meta = {
   decorators: [
     surfaceFrame,
     (Story) => (
-      <div style={{ maxWidth: 320 }}>
+      <div style={{ maxWidth: 720 }}>
         <Story />
       </div>
     ),
@@ -86,8 +86,8 @@ export const FiveAssignees: Story = {
   play: async ({ canvasElement }) => {
     const list = assigneesOf(canvasElement);
     await expect(list?.parentElement?.lastElementChild).toBe(list);
-    await expect(list?.parentElement?.nextElementSibling).toHaveTextContent(
-      /^3 sessions/,
+    await expect(list?.parentElement?.previousElementSibling).toHaveTextContent(
+      /3 sessions/,
     );
     await expect(list?.querySelector('[aria-hidden="true"]')).toHaveTextContent(
       /^@ada @bob-the-very-long-login-of-a-builder \+3$/,

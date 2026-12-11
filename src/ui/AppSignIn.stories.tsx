@@ -123,7 +123,7 @@ export const SessionEnds: Story = {
   args: appArgs(expiring),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('region', { name: 'Board' });
+    await canvas.findByRole('group', { name: 'Issues by stage' });
     expiring.signedIn = false;
     await userEvent.click(canvas.getByRole('link', { name: 'Sessions' }));
     await canvas.findByRole('heading', { level: 1, name: SIGN_IN_TITLE });
@@ -188,7 +188,9 @@ export const SignedInUnsafeNext: Story = {
   },
   args: appArgs(signedInUnsafe),
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('region', { name: 'Board' });
+    await within(canvasElement).findByRole('group', {
+      name: 'Issues by stage',
+    });
     await expect(at(canvasElement).textContent).toBe('/');
   },
 };

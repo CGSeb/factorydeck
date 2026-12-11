@@ -23,7 +23,7 @@ export const JOBS_TITLE = 'Jobs';
 export const JOBS_PATH = '/jobs';
 export const NO_JOB = 'No job yet.';
 export const NO_JOB_HINT =
-  'Open an issue and choose Build, or press Build on a Ready card of the overview.';
+  'Open an issue and choose Build, or press Build on a Ready row of the overview.';
 export const NO_JOB_IN_STATE = 'No job in this state.';
 export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently ended jobs.`;
 export const STATE_HINT = 'Click a state to see only its jobs.';

@@ -12,10 +12,13 @@ import { flowIssues, flowLoaderOf, flowOf } from './flow-fixtures.ts';
 import { idleBoardFeatures, unmergedFeatures } from './overview-fixtures.ts';
 import {
   address,
-  column,
+  findStrip,
   overviewArgs,
   overviewRouter,
   section,
+  showStage,
+  stageButton,
+  stagePanel,
   title,
 } from './overview-story.ts';
 import { rolesLoader } from './role-fixtures.ts';
@@ -62,28 +65,37 @@ export const AllProjects: Story = {
       'href',
       `/features/58?project=${encodeURIComponent(APP)}&period=7d`,
     );
-    const merged = column(canvasElement, 'Merged');
-    await expect(within(merged).getAllByRole('article')).toHaveLength(5);
-    await expect(
-      within(merged).getByRole('link', { name: '+ 2 more' }),
-    ).toHaveAttribute('href', '/features?period=7d&stage=merged');
-    await expect(
-      within(column(canvasElement, 'Backlog')).getByText('Needs spec'),
-    ).toBeVisible();
-    await expect(
-      within(column(canvasElement, 'In review')).getByText('13 min ago'),
-    ).toBeVisible();
     await expect(
       canvas.queryByRole('heading', { name: 'Where the tokens went' }),
     ).toBeNull();
     await expect(canvas.queryByRole('link', { name: 'Roles' })).toBeNull();
+  },
+};
+
+export const AllProjectsStages: Story = {
+  name: 'All projects, stage by stage',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const merged = await showStage(canvasElement, 'Merged');
+    await expect(within(merged).getAllByRole('article')).toHaveLength(5);
+    await expect(
+      within(merged).getByRole('link', { name: 'All 7 merged issues' }),
+    ).toHaveAttribute('href', '/features?period=7d&stage=merged');
+    const backlog = await showStage(canvasElement, 'Backlog');
+    await expect(within(backlog).getByText('Needs spec')).toBeVisible();
+    const review = await showStage(canvasElement, 'In review');
+    await expect(within(review).getByText('13 min ago')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Today' }));
-    await expect(address(canvasElement)).toHaveTextContent('/?period=today');
+    await expect(address(canvasElement)).toHaveTextContent(
+      '/?period=today&stage=in-review',
+    );
   },
 };
 
 export const OneProject: Story = {
-  parameters: { entry: `/?period=7d&project=${encodeURIComponent(APP)}` },
+  parameters: {
+    entry: `/?period=7d&project=${encodeURIComponent(APP)}&stage=in-review`,
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: '#61 Bulk import' });
@@ -102,7 +114,7 @@ export const OneProject: Story = {
     );
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
     await expect(address(canvasElement)).toHaveTextContent(
-      `/?period=30d&project=${encodeURIComponent(APP)}`,
+      `/?period=30d&project=${encodeURIComponent(APP)}&stage=in-review`,
     );
   },
 };
@@ -126,9 +138,13 @@ export const NoMergedIssue: Story = {
       ),
     );
     await canvas.findByText('14 sessions');
+    const merged = await showStage(canvasElement, 'Merged');
     await expect(
-      within(column(canvasElement, 'Merged')).getByText('No issue'),
+      within(merged).getByText('No issue in Merged in this period.'),
     ).toBeVisible();
+    await expect(stageButton(canvasElement, 'Merged')).toHaveAccessibleName(
+      'Merged, 0 issues',
+    );
   },
 };
 
@@ -170,8 +186,17 @@ export const NoIssueInPeriod: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const board = await canvas.findByRole('region', { name: 'Board' });
+    await findStrip(canvasElement);
+    const board = stagePanel(canvasElement);
     await within(board).findByText('No issue to show in this period.');
+    await expect(
+      within(board).queryByText('No issue in Ready in this period.'),
+    ).toBeNull();
+    for (const name of ['Backlog', 'Ready', 'Working', 'In review', 'Merged']) {
+      await expect(stageButton(canvasElement, name)).toHaveAccessibleName(
+        `${name}, 0 issues`,
+      );
+    }
     await expect(canvas.queryByText('No activity in this period.')).toBeNull();
     await waitFor(async () =>
       expect(await title(canvasElement)).toHaveTextContent(
@@ -203,14 +228,14 @@ export const OpenIssuesWithoutCall: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const ready = await waitFor(() => column(canvasElement, 'Ready'));
+    const ready = await showStage(canvasElement, 'Ready');
     await expect(within(ready).getAllByText('No session yet')).toHaveLength(1);
-    await expect(
-      within(column(canvasElement, 'Backlog')).getAllByText('No session yet'),
-    ).toHaveLength(1);
-    await expect(
-      within(column(canvasElement, 'Working')).getByText(/^2 sessions ·/),
-    ).toBeVisible();
+    const backlog = await showStage(canvasElement, 'Backlog');
+    await expect(within(backlog).getAllByText('No session yet')).toHaveLength(
+      1,
+    );
+    const working = await showStage(canvasElement, 'Working');
+    await expect(within(working).getByText(/^2 sessions ·/)).toBeVisible();
     await expect(canvas.queryByText('No activity in this period.')).toBeNull();
   },
 };
@@ -218,6 +243,7 @@ export const OpenIssuesWithoutCall: Story = {
 export const NobodyWaiting: Story = {
   name: 'Nobody waiting',
   args: { loadWaiting: waitingLoaderOf(noWaiting) },
+  parameters: { entry: '/?period=7d&stage=in-review' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: '#61 Bulk import' });
@@ -237,6 +263,6 @@ export const At1024: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('region', { name: 'Board' });
+    await findStrip(canvasElement);
   },
 };

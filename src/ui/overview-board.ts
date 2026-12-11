@@ -9,11 +9,10 @@ import type { SeriesPoint } from '../overview/types.ts';
 import type { RoleList } from '../roles/types.ts';
 import type { ChartSegment } from './components/chart-math.ts';
 import type { DayBucket } from './components/DayBars.tsx';
-import type { IssueCardBadge } from './components/IssueCard.tsx';
 import type {
-  StageColumnCard,
-  StageColumnProps,
-} from './components/StageColumn.tsx';
+  IssueCardBadge,
+  IssueCardProps,
+} from './components/IssueCard.tsx';
 import {
   type SerenityScore,
   serenityScore,
@@ -45,14 +44,19 @@ export interface CardBuild {
   waiting: WaitingOn | null;
 }
 
-export type BoardCard = StageColumnCard & {
+export type BoardCardView = Omit<IssueCardProps, 'renderLink'>;
+
+export type BoardCard = BoardCardView & {
   build: CardBuild;
   blockers: FeatureRow['blockedBy'];
 };
 
-export type BoardColumn = Omit<StageColumnProps, 'renderLink' | 'cards'> & {
+export interface BoardColumn {
+  group: StageGroup;
+  count: number;
   cards: BoardCard[];
-};
+  more: { count: number; href: string };
+}
 
 export function listPath(path: string, filters: SkillFilters): string {
   const params = new URLSearchParams({ period: filters.period });

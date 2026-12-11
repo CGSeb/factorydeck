@@ -1,7 +1,10 @@
 import type { Decorator } from '@storybook/react-vite';
 import { type ReactElement, createElement } from 'react';
-import { MemoryRouter, useLocation } from 'react-router';
-import { expect, waitFor, within } from 'storybook/test';
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { STAGE_PICKER_LABEL } from './components/StagePicker.tsx';
+import type { LayoutOutletContext } from './layout-outlet.ts';
+import type { RunningJobs } from './sidebar-api.ts';
 import { featuresLoaderOf } from './feature-fixtures.ts';
 import {
   fixedLoader,
@@ -47,6 +50,36 @@ function Location(): ReactElement {
   );
 }
 
+function ignore(): void {
+  return undefined;
+}
+
+function runningJobsOf(value: unknown): RunningJobs | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if (!('running' in value) || typeof value.running !== 'number') {
+    return undefined;
+  }
+  const project =
+    'project' in value && typeof value.project === 'string'
+      ? value.project
+      : undefined;
+  return { project, running: value.running };
+}
+
+function LayoutContext({
+  runningJobs,
+}: {
+  runningJobs: RunningJobs | undefined;
+}): ReactElement {
+  const context: LayoutOutletContext = {
+    projectAdded: ignore,
+    projectRemoved: ignore,
+    tokenRemoved: ignore,
+    runningJobs,
+  };
+  return createElement(Outlet, { context });
+}
+
 export const overviewRouter: Decorator = (Story, { parameters }) =>
   createElement(
     MemoryRouter,
@@ -57,7 +90,19 @@ export const overviewRouter: Decorator = (Story, { parameters }) =>
           : '/?period=7d',
       ],
     },
-    createElement(Story),
+    createElement(
+      Routes,
+      null,
+      createElement(
+        Route,
+        {
+          element: createElement(LayoutContext, {
+            runningJobs: runningJobsOf(parameters['runningJobs']),
+          }),
+        },
+        createElement(Route, { path: '*', element: createElement(Story) }),
+      ),
+    ),
     createElement(Location),
   );
 
@@ -75,8 +120,65 @@ export function section(canvasElement: HTMLElement, name: RegExp): HTMLElement {
   return found;
 }
 
-export function column(canvasElement: HTMLElement, name: string): HTMLElement {
-  return section(canvasElement, new RegExp(`^${name} \\d+$`));
+export function stageButton(
+  canvasElement: HTMLElement,
+  name: string,
+): HTMLElement {
+  return within(canvasElement).getByRole('button', {
+    name: new RegExp(`^${name}, [\\d,]+ issues?$`),
+  });
+}
+
+export async function findStrip(
+  canvasElement: HTMLElement,
+): Promise<HTMLElement> {
+  return within(canvasElement).findByRole('group', {
+    name: STAGE_PICKER_LABEL,
+  });
+}
+
+export function headerCard(canvasElement: HTMLElement): HTMLElement {
+  const header = canvasElement.querySelector<HTMLElement>('.fd-page-header');
+  if (header === null) throw new Error('No header card');
+  return header;
+}
+
+export function stagePanel(canvasElement: HTMLElement): HTMLElement {
+  const panel = canvasElement.querySelector<HTMLElement>('.fd-overview-stage');
+  if (panel === null) throw new Error('No stage panel');
+  return panel;
+}
+
+export async function showStage(
+  canvasElement: HTMLElement,
+  name: string,
+): Promise<HTMLElement> {
+  await findStrip(canvasElement);
+  const button = stageButton(canvasElement, name);
+  if (button.getAttribute('aria-pressed') !== 'true') {
+    await userEvent.click(button);
+  }
+  await waitFor(async () =>
+    expect(
+      within(stagePanel(canvasElement)).getByRole('heading', { level: 2 }),
+    ).toHaveTextContent(name),
+  );
+  return stagePanel(canvasElement);
+}
+
+export function stripNames(canvasElement: HTMLElement): string[] {
+  const strip = within(canvasElement).getByRole('group', {
+    name: STAGE_PICKER_LABEL,
+  });
+  return within(strip)
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label') ?? '');
+}
+
+export function rowTitles(panel: HTMLElement): string[] {
+  return Array.from(panel.querySelectorAll('article'), (row) =>
+    (row.querySelector('.fd-issue-card-title')?.textContent ?? '').trim(),
+  );
 }
 
 export function title(canvasElement: HTMLElement): Promise<HTMLElement> {

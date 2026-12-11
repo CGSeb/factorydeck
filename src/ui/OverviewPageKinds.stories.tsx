@@ -9,10 +9,12 @@ import {
 } from './overview-fixtures.ts';
 import {
   address,
-  column,
+  findStrip,
   overviewArgs,
   overviewRouter,
   section,
+  showStage,
+  stagePanel,
   title,
 } from './overview-story.ts';
 
@@ -30,8 +32,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function board(canvasElement: HTMLElement): Promise<HTMLElement> {
-  return within(canvasElement).findByRole('region', { name: 'Board' });
+async function board(canvasElement: HTMLElement): Promise<HTMLElement> {
+  await findStrip(canvasElement);
+  return stagePanel(canvasElement);
 }
 
 async function kindGroup(canvasElement: HTMLElement): Promise<HTMLElement> {
@@ -48,6 +51,7 @@ function card(canvasElement: HTMLElement, name: string): HTMLElement {
 }
 
 export const BugsAndFeatures: Story = {
+  parameters: { entry: '/?period=7d&stage=backlog' },
   play: async ({ canvasElement }) => {
     const kinds = within(await kindGroup(canvasElement));
     await expect(kinds.getByRole('button', { name: 'All' })).toHaveAttribute(
@@ -64,23 +68,35 @@ export const BugsAndFeatures: Story = {
       'data-tone',
       'danger',
     );
+    await showStage(canvasElement, 'In review');
     await expect(
       within(card(canvasElement, '#61 Bulk import')).queryByText('Bug'),
     ).toBeNull();
-    await userEvent.click(kinds.getByRole('button', { name: 'Bugs 8' }));
+    await userEvent.click(
+      within(await kindGroup(canvasElement)).getByRole('button', {
+        name: 'Bugs 8',
+      }),
+    );
     await expect(address(canvasElement)).toHaveTextContent(
-      '/?period=7d&kind=bug',
+      '/?period=7d&stage=in-review&kind=bug',
     );
     await waitFor(async () =>
       expect(
-        within(column(canvasElement, 'In review')).getByText('No issue'),
+        within(stagePanel(canvasElement)).getByText(
+          'No issue in In review in this period.',
+        ),
       ).toBeVisible(),
     );
+    await expect(
+      within(await kindGroup(canvasElement)).getByRole('button', {
+        name: 'Bugs 8',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
   },
 };
 
 export const BugsSelected: Story = {
-  parameters: { entry: '/?period=7d&kind=bug' },
+  parameters: { entry: '/?period=7d&kind=bug&stage=working' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const kinds = within(await kindGroup(canvasElement));
@@ -94,14 +110,17 @@ export const BugsSelected: Story = {
         /^24 issues merged for /,
       ),
     );
-    const merged = column(canvasElement, 'Merged');
-    await expect(merged).toHaveTextContent(/^Merged6/);
+    const merged = await showStage(canvasElement, 'Merged');
+    await expect(
+      canvas.getByRole('button', { name: 'Merged, 6 issues' }),
+    ).toBeVisible();
     await expect(within(merged).getAllByRole('article')).toHaveLength(5);
     await expect(
-      within(merged).getByRole('link', { name: '+ 1 more' }),
+      within(merged).getByRole('link', { name: 'All 6 merged issues' }),
     ).toHaveAttribute('href', '/features?period=7d&stage=merged&kind=bug');
+    const review = await showStage(canvasElement, 'In review');
     await expect(
-      within(column(canvasElement, 'In review')).getByText('No issue'),
+      within(review).getByText('No issue in In review in this period.'),
     ).toBeVisible();
     await expect(
       canvas.getByRole('heading', { name: 'Needs a person' }),
@@ -113,7 +132,7 @@ export const BugsSelected: Story = {
     ).toHaveAttribute('href', '/stats?period=7d');
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
     await expect(address(canvasElement)).toHaveTextContent(
-      '/?period=30d&kind=bug',
+      '/?period=30d&kind=bug&stage=in-review',
     );
   },
 };
@@ -128,7 +147,10 @@ export const NoBugInPeriod: Story = {
       'aria-pressed',
       'true',
     );
-    await expect(area.queryByRole('heading', { name: /^Ready / })).toBeNull();
+    await expect(area.queryByRole('article')).toBeNull();
+    await expect(
+      area.queryByText('No issue in Ready in this period.'),
+    ).toBeNull();
   },
 };
 
@@ -142,19 +164,21 @@ export const NoBugOnBoard: Story = {
       'aria-pressed',
       'true',
     );
-    await expect(area.queryByRole('heading', { name: /^Ready / })).toBeNull();
+    await expect(area.queryByRole('article')).toBeNull();
+    await expect(
+      area.queryByText('No issue in Ready in this period.'),
+    ).toBeNull();
   },
 };
 
 export const WithoutBugTickets: Story = {
   args: { loadFeatures: featuresLoaderOf(fullBoardFeatures) },
-  parameters: { entry: '/?period=7d&kind=bug' },
+  parameters: { entry: '/?period=7d&kind=bug&stage=in-review' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: '#61 Bulk import' });
     await expect(canvas.queryByRole('group', { name: 'Kind' })).toBeNull();
-    await expect(
-      within(column(canvasElement, 'Merged')).getAllByRole('article'),
-    ).toHaveLength(5);
+    const merged = await showStage(canvasElement, 'Merged');
+    await expect(within(merged).getAllByRole('article')).toHaveLength(5);
   },
 };

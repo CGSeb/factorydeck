@@ -9,8 +9,10 @@ import {
   headlineLoaded,
   overviewArgs,
   overviewRouter,
+  headerCard,
   pending,
   section,
+  stagePanel,
 } from './overview-story.ts';
 import { pendingWaiting, unreachableWaiting } from './waiting-fixtures.ts';
 
@@ -50,9 +52,41 @@ export const Loading: Story = {
     await expect(health.querySelectorAll('.fd-skeleton-card')).toHaveLength(3);
     const needs = section(canvasElement, /^Needs a person$/);
     await expect(needs.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
-    const board = canvas.getByRole('region', { name: 'Board' });
-    await expect(board.querySelectorAll('.fd-stage-column')).toHaveLength(5);
-    await expect(board.querySelectorAll('.fd-skeleton-card')).toHaveLength(10);
+    const header = headerCard(canvasElement);
+    await expect(
+      header.querySelectorAll('.fd-stage-picker-shape'),
+    ).toHaveLength(5);
+    await expect(
+      within(header).queryByRole('group', { name: 'Issues by stage' }),
+    ).toBeNull();
+    const panel = stagePanel(canvasElement);
+    await expect(
+      within(panel).getByRole('heading', { level: 2, name: 'Ready' }),
+    ).toBeVisible();
+    await expect(
+      within(panel).getByText('The factory can take these now'),
+    ).toBeVisible();
+    await expect(
+      within(panel).queryByRole('group', { name: 'Kind' }),
+    ).toBeNull();
+    await expect(
+      panel.querySelectorAll('.fd-overview-stage-skeleton-row'),
+    ).toHaveLength(3);
+  },
+};
+
+export const LoadingWorking: Story = {
+  name: 'Loading, Working chosen',
+  args: { loadFeatures: pending },
+  parameters: { entry: '/?period=7d&stage=working' },
+  play: async ({ canvasElement }) => {
+    const panel = stagePanel(canvasElement);
+    await expect(
+      within(panel).getByRole('heading', { level: 2, name: 'Working' }),
+    ).toBeVisible();
+    await expect(
+      panel.querySelector('.fd-overview-stage-hint .fd-skeleton-text'),
+    ).not.toBeNull();
   },
 };
 
@@ -61,9 +95,10 @@ export const FeaturesLoading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await headlineLoaded(canvasElement);
-    const board = canvas.getByRole('region', { name: 'Board' });
     await expect(
-      within(board).getByRole('status', { name: 'Loading' }),
+      within(stagePanel(canvasElement)).getByRole('status', {
+        name: 'Loading',
+      }),
     ).toBeVisible();
     await canvas.findByText('Merged without a person');
   },
@@ -91,6 +126,7 @@ export const DatabaseUnreachable: Story = {
 
 export const HealthUnreachable: Story = {
   args: { loadQuality: () => Promise.resolve(UNREACHABLE) },
+  parameters: { entry: '/?period=7d&stage=in-review' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: '#61 Bulk import' });
@@ -105,6 +141,7 @@ export const HealthUnreachable: Story = {
 
 export const OverviewUnreachable: Story = {
   args: { loadOverview: fixedLoader(() => unreachableResponse) },
+  parameters: { entry: '/?period=7d&stage=in-review' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('link', { name: '#61 Bulk import' });
@@ -120,9 +157,15 @@ export const FeaturesUnreachable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await headlineLoaded(canvasElement);
-    const board = canvas.getByRole('region', { name: 'Board' });
+    const header = headerCard(canvasElement);
     await waitFor(() =>
-      expect(within(board).getByText(UNREACHABLE_TEXT)).toBeVisible(),
+      expect(within(header).getByText(UNREACHABLE_TEXT)).toBeVisible(),
     );
+    await expect(within(header).getAllByText(UNREACHABLE_TEXT)).toHaveLength(1);
+    await expect(
+      canvas.queryByRole('group', { name: 'Issues by stage' }),
+    ).toBeNull();
+    await expect(header.querySelector('.fd-overview-stage')).toBeNull();
+    await expect(header.querySelector('.fd-skeleton')).toBeNull();
   },
 };

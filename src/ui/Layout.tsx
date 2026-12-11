@@ -195,10 +195,12 @@ function welcomeProps(
 
 function LayoutMain({
   welcome,
-  page,
+  version,
+  context,
 }: {
   welcome: WelcomePanelProps | undefined;
-  page: ReactElement;
+  version: number;
+  context: LayoutOutletContext;
 }): ReactElement {
   const shown = welcome === undefined ? '' : ' fd-main-welcome';
   const { pathname } = useLocation();
@@ -211,7 +213,9 @@ function LayoutMain({
     <main className={`fd-column fd-main${shown}`}>
       {welcome === undefined ? (
         <TabItemContext value={reportTabItem}>
-          <TableRiseContext value={rise}>{page}</TableRiseContext>
+          <TableRiseContext value={rise}>
+            <Outlet key={version} context={context} />
+          </TableRiseContext>
         </TabItemContext>
       ) : (
         <WelcomePanel {...welcome} />
@@ -272,7 +276,8 @@ export function Layout({
         )}
         <LayoutMain
           welcome={welcomed ? welcomeProps(viewer, view, project) : undefined}
-          page={<Outlet key={version} context={{ ...outlet, projects }} />}
+          version={version}
+          context={{ ...outlet, projects, runningJobs: counts.runningJobs }}
         />
       </div>
     </div>

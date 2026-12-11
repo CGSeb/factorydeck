@@ -7,6 +7,15 @@ export interface SidebarCounts {
   running?: number | undefined;
 }
 
+export interface RunningJobs {
+  project: string | undefined;
+  running: number;
+}
+
+export interface SidebarState extends SidebarCounts {
+  runningJobs?: RunningJobs | undefined;
+}
+
 export type LoadSidebar = (
   project: string | undefined,
 ) => Promise<SidebarCounts | undefined>;
@@ -61,8 +70,8 @@ export function useSidebarCounts(
   project: string | undefined,
   refreshSeconds: number,
   version: number,
-): SidebarCounts {
-  const [counts, setCounts] = useState<SidebarCounts>({});
+): SidebarState {
+  const [counts, setCounts] = useState<SidebarState>({});
   useEffect(() => {
     if (load === undefined) return;
     let active = true;
@@ -71,9 +80,12 @@ export function useSidebarCounts(
       const next = await loader(project);
       if (!active) return;
       if (next !== undefined) {
+        const { running } = next;
         setCounts((last) => ({
           ready: next.ready ?? last.ready,
-          running: next.running ?? last.running,
+          running: running ?? last.running,
+          runningJobs:
+            running === undefined ? last.runningJobs : { project, running },
         }));
       }
       timer = setTimeout(() => void poll(loader), refreshSeconds * 1000);
