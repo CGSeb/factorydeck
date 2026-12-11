@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { jobSubject } from './jobs-view.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
 import {
   RUNNERS_NOW,
@@ -17,7 +18,6 @@ import {
   runningJobHref,
   runningJobPhase,
   runningJobStatus,
-  runningJobSubject,
   runnersSummary,
 } from './runners-view.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
@@ -68,6 +68,8 @@ describe('runnersLoader', () => {
       project: 'atlas',
       projectName: 'Atlas',
       issue: { number: null, reference: 'ENG-123', title: null },
+      issueKind: null,
+      pullRequest: null,
       startedAt: '2026-03-12T09:50:00.000Z',
       pausedUntil: '2026-03-12T11:00:00.000Z',
       cancelRequested: true,
@@ -77,7 +79,10 @@ describe('runnersLoader', () => {
       refreshSeconds: 10,
       runners: [{ ...onlineRunner, runningJobs }],
     });
-    const body = withJobs([running, { ...running, id: 8, runId: 12 }]);
+    const body = withJobs([
+      running,
+      { ...running, id: 8, runId: 12, issueKind: 'bug', pullRequest: 57 },
+    ]);
     expect(await runnersLoader(answering(200, body).fetchImpl)()).toEqual(body);
     const { runningJobs: _dropped, ...missing } = onlineRunner;
     const malformed = [
@@ -89,6 +94,11 @@ describe('runnersLoader', () => {
       withJobs([{ ...running, runId: '11' }]),
       withJobs([{ ...running, pausedUntil: undefined }]),
       withJobs([{ ...running, cancelRequested: 'yes' }]),
+      withJobs([{ ...running, issueKind: undefined }]),
+      withJobs([{ ...running, issueKind: 'chore' }]),
+      withJobs([{ ...running, pullRequest: undefined }]),
+      withJobs([{ ...running, pullRequest: '57' }]),
+      withJobs([{ ...running, pullRequest: 5.5 }]),
       withJobs([{ ...running, startedAt: null }]),
       withJobs([{ ...running, projectName: undefined }]),
     ];
@@ -258,20 +268,24 @@ describe('runners view', () => {
     });
   });
 
-  it('names a running job by its kind and issue and links its page', () => {
-    expect(runningJobSubject(runningJob(41))).toBe(
-      'Build Sample feature 41 (#41)',
-    );
+  it('names a running job as the Jobs page does and links its page', () => {
+    expect(jobSubject(runningJob(41))).toBe('Build Sample feature 41 (#41)');
     expect(
-      runningJobSubject(
+      jobSubject(
         runningJob(44, {
           kind: 'changes',
           issue: { number: null, reference: 'ENG-12', title: null },
         }),
       ),
-    ).toBe('Changes ENG-12');
-    expect(runningJobSubject(runningJob(43, { kind: 'answer' }))).toMatch(
-      /^Answer /,
+    ).toBe('Changes for ENG-12');
+    expect(
+      jobSubject(runningJob(45, { kind: 'changes', pullRequest: 57 })),
+    ).toBe('Changes on #57 for Sample feature 45 (#45)');
+    expect(
+      jobSubject(runningJob(43, { kind: 'answer', issueKind: 'bug' })),
+    ).toBe('Answer and fix Sample feature 43 (#43)');
+    expect(jobSubject(runningJob(46, { kind: 'answer' }))).toBe(
+      'Answer and build Sample feature 46 (#46)',
     );
     expect(runningJobHref(runningJob(41))).toBe('/jobs/41');
   });

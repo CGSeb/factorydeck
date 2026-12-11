@@ -216,7 +216,9 @@ export function jobIssueText({ reference, title }: Job['issue']): string {
   return title === null ? shown : `${title} (${shown})`;
 }
 
-export function jobSubject(job: Job): string {
+export function jobSubject(
+  job: Pick<Job, 'kind' | 'issueKind' | 'pullRequest' | 'issue'>,
+): string {
   return `${jobAction(job)} ${jobIssueText(job.issue)}`;
 }
 

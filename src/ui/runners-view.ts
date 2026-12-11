@@ -1,6 +1,6 @@
 import { formatCount, formatDateTime } from './format.ts';
 import type { Tone } from './components/label-styles.ts';
-import { jobIssueText, runningForText } from './jobs-view.ts';
+import { runningForText } from './jobs-view.ts';
 import type { RunnerItem, RunningJob } from './runners-api.ts';
 import { SOURCE_URL } from './source-url.ts';
 
@@ -25,13 +25,6 @@ export const KIND_VERBS: Record<RunningJob['kind'], string> = {
   fix: 'Fixing',
   answer: 'Answering',
   changes: 'Revising',
-};
-
-export const KIND_LABELS: Record<RunningJob['kind'], string> = {
-  build: 'Build',
-  fix: 'Fix',
-  answer: 'Answer',
-  changes: 'Changes',
 };
 
 export function runnersSummary(runners: readonly RunnerItem[]): string {
@@ -125,10 +118,6 @@ export function runningJobMeta(job: RunningJob): string {
 
 export function runnerSeenText(runner: RunnerItem, ago: string): string {
   return `${runner.online ? ONLINE : NOT_RESPONDING} · ${ago}`;
-}
-
-export function runningJobSubject(job: RunningJob): string {
-  return `${KIND_LABELS[job.kind]} ${jobIssueText(job.issue)}`;
 }
 
 export function runningJobHref(job: RunningJob): string {

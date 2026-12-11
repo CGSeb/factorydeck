@@ -9,6 +9,7 @@ import {
   onlineRunner,
   pendingRunners,
   quietRunner,
+  restartedRunner,
   removeAnswer,
   runnersLoaderOf,
   runnersResponse,
@@ -224,6 +225,23 @@ export const BusyRunner: Story = {
     await expect(canvas.queryByText('2 / 4')).toBeNull();
     await expect(cardTexts(canvasElement)[0]?.[5]).toBe('2 of 4 slots free');
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  },
+};
+
+export const AnswerAndChangesJobs: Story = {
+  name: 'Answer and changes jobs named like the Jobs page',
+  args: { loadRunners: runnersLoaderOf(runnersResponse([restartedRunner])) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('list', { name: 'Runners' });
+    await expect(
+      canvas.getByRole('link', {
+        name: 'Answer and fix Sample feature 43 (#43)',
+      }),
+    ).toHaveAttribute('href', '/jobs/43');
+    await expect(
+      canvas.getByRole('link', { name: 'Changes on #57 for ENG-12' }),
+    ).toHaveAttribute('href', '/jobs/44');
   },
 };
 

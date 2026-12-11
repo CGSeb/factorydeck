@@ -25,6 +25,8 @@ export function runningJob(
       reference: String(id),
       title: `Sample feature ${String(id)}`,
     },
+    issueKind: 'feature',
+    pullRequest: null,
     startedAt: '2026-03-12T09:18:00Z',
     pausedUntil: null,
     cancelRequested: false,
@@ -80,9 +82,14 @@ export const restartedRunner = runner(6, 'ci-vm', {
   slots: 1,
   busy: 2,
   runningJobs: [
-    runningJob(43, { kind: 'answer', startedAt: '2026-03-12T08:00:00Z' }),
+    runningJob(43, {
+      kind: 'answer',
+      issueKind: 'bug',
+      startedAt: '2026-03-12T08:00:00Z',
+    }),
     runningJob(44, {
       kind: 'changes',
+      pullRequest: 57,
       issue: { number: null, reference: 'ENG-12', title: null },
       startedAt: '2026-03-12T09:59:00Z',
     }),
