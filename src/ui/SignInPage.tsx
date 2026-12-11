@@ -45,9 +45,7 @@ export function AuthBrand(): ReactElement {
   return (
     <span className="fd-brand">
       <Logo />
-      <span>
-        Factory<span className="fd-brand-accent">Deck</span>
-      </span>
+      <span>FactoryDeck</span>
     </span>
   );
 }

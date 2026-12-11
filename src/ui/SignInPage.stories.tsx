@@ -206,3 +206,23 @@ export const TooManyAttempts: Story = {
     await expect(args.onSignedIn).not.toHaveBeenCalled();
   },
 };
+
+export const WithTheLogoTile: Story = {
+  play: async ({ canvasElement }) => {
+    const brand = canvasElement.querySelector('.fd-brand');
+    await expect(brand).toHaveTextContent('FactoryDeck');
+    await expect(brand?.querySelector('.fd-logo rect')).toHaveAttribute(
+      'fill',
+      'var(--fd-logo-tile)',
+    );
+    await expect(brand?.querySelector('.fd-logo path')).toHaveAttribute(
+      'fill',
+      'var(--fd-logo-mark)',
+    );
+  },
+};
+
+export const WithTheLogoTileDark: Story = {
+  ...WithTheLogoTile,
+  globals: { theme: 'dark' },
+};

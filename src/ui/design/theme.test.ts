@@ -50,6 +50,8 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-surface', '--fd-danger-strong'],
   ['--fd-tooltip-ink', '--fd-tooltip-bg'],
   ['--fd-tooltip-muted', '--fd-tooltip-bg'],
+  ['--fd-logo-mark', '--fd-logo-tile'],
+  ['--fd-page', '--fd-link'],
 ];
 
 function mockDark(matches: boolean): void {
@@ -186,5 +188,16 @@ describe('theme choice', () => {
     expect(head).toContain(`localStorage.getItem('${THEME_KEY}')`);
     expect(head).toContain(`matchMedia('${DARK_QUERY}')`);
     expect(head).toContain('document.documentElement.dataset.theme');
+  });
+});
+
+describe('logo tokens', () => {
+  it('keeps the same tile and mark colours in both themes', () => {
+    const lightTokens = tokenValues(light);
+    for (const name of ['--fd-logo-tile', '--fd-logo-mark']) {
+      expect(darkTokens.get(name)).toBe(lightTokens.get(name));
+    }
+    expect(lightTokens.get('--fd-logo-tile')).toBe('#0f766e');
+    expect(lightTokens.get('--fd-logo-mark')).toBe('#ffffff');
   });
 });
