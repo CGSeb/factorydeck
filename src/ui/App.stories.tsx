@@ -34,7 +34,7 @@ export const Home: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Overview' }),
     ).toHaveAttribute('aria-current', 'page');
-    await canvas.findByRole('region', { name: 'Board' });
+    await canvas.findByRole('group', { name: 'Issues by stage' });
     await expect(
       canvas.getByRole('button', { name: 'Last 7 days' }),
     ).toHaveAttribute('aria-pressed', 'true');

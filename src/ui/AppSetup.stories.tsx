@@ -90,7 +90,7 @@ export const SetupNeeded: Story = {
     await waitFor(() =>
       expect(canvas.getByTestId('location')).toHaveTextContent(/^\/$/),
     );
-    await canvas.findByRole('region', { name: 'Board' });
+    await canvas.findByRole('group', { name: 'Issues by stage' });
   },
 };
 
@@ -100,7 +100,7 @@ export const SetUp: Story = {
   args: { ...loaders, loadAuthState: stateOf(false), setupManager: created },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('region', { name: 'Board' });
+    await canvas.findByRole('group', { name: 'Issues by stage' });
     await expect(canvas.getByTestId('location')).toHaveTextContent(/^\/$/);
     await expect(canvas.queryByText(SETUP_TITLE)).toBeNull();
   },

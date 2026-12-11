@@ -1,4 +1,4 @@
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 import type { OverviewData } from '../overview/types.ts';
 import type { RoleList } from '../roles/types.ts';
 import type { AutonomyResponse, FlowResponse } from '../stats/types.ts';
@@ -9,8 +9,10 @@ import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { totalTokens } from './components/token-amount.ts';
 import { type LoadFeatures, loadKindList } from './features-api.ts';
+import { STAGE_PARAM } from './features-list.ts';
 import { KIND_PARAM, useKindParam } from './kind-filter.ts';
 import { renderRouterLink } from './Layout.tsx';
+import { useRunningJobs } from './layout-outlet.ts';
 import { MILESTONE_PARAM, useMilestoneParam } from './milestone-filter.ts';
 import { NeedsPersonPanel } from './NeedsPersonPanel.tsx';
 import { OverviewBoard } from './OverviewBoard.tsx';
@@ -124,8 +126,10 @@ function Header({
   setFilters,
   onOpenTokens,
   reloading,
+  children,
 }: {
   reloading: boolean;
+  children: ReactNode;
   overview: Block<OverviewData>;
   autonomy: AutonomyResponse | undefined;
   flow: FlowResponse | undefined;
@@ -150,7 +154,9 @@ function Header({
         pending={!unreachable}
         reloading={reloading}
         slot={pills}
-      />
+      >
+        {children}
+      </PageHeader>
     );
   }
   return (
@@ -160,7 +166,9 @@ function Header({
       summary={<Summary overview={overview} flow={flow} filters={filters} />}
       reloading={reloading}
       slot={pills}
-    />
+    >
+      {children}
+    </PageHeader>
   );
 }
 
@@ -237,8 +245,11 @@ function useOverviewData(props: OverviewPageProps, filters: SkillFilters) {
   };
 }
 
+const KEPT_PARAMS = [KIND_PARAM, MILESTONE_PARAM, STAGE_PARAM];
+
 export function OverviewPage(props: OverviewPageProps): ReactElement {
-  const [filters, setFilters] = useSkillFilters([KIND_PARAM, MILESTONE_PARAM]);
+  const [filters, setFilters] = useSkillFilters(KEPT_PARAMS);
+  const running = useRunningJobs(filters.project);
   const [tokensOpen, setTokensOpen] = useState(false);
   const now = useNow(props.now);
   const data = useOverviewData(props, filters);
@@ -251,11 +262,23 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
         flow={flow}
         filters={filters}
         setFilters={setFilters}
-        onOpenTokens={() => {
-          setTokensOpen(true);
-        }}
+        onOpenTokens={() => setTokensOpen(true)}
         reloading={data.reloading}
-      />
+      >
+        <OverviewBoard
+          features={features}
+          filters={filters}
+          kind={data.kind}
+          onKindChange={data.setKind}
+          milestone={data.milestone}
+          onMilestoneChange={data.setMilestone}
+          buildIssue={props.buildIssue}
+          onBuilt={data.reloadFeatures}
+          reloading={data.reloading}
+          running={running}
+          now={now}
+        />
+      </Header>
       <ReloadVeil reloading={data.reloading} stack>
         <OverviewHealth
           autonomy={autonomy}
@@ -273,25 +296,11 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
           renderLink={renderRouterLink}
         />
       </ReloadVeil>
-      <OverviewBoard
-        features={features}
-        filters={filters}
-        kind={data.kind}
-        onKindChange={data.setKind}
-        milestone={data.milestone}
-        onMilestoneChange={data.setMilestone}
-        buildIssue={props.buildIssue}
-        onBuilt={data.reloadFeatures}
-        reloading={data.reloading}
-        now={now}
-      />
       {tokensOpen && (
         <TokensDialog
           overview={overview}
           roles={roles}
-          onClose={() => {
-            setTokensOpen(false);
-          }}
+          onClose={() => setTokensOpen(false)}
         />
       )}
     </div>

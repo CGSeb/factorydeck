@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter } from 'react-router';
 import { expect, fn, within } from 'storybook/test';
 import type { FeatureRow } from '../features/types.ts';
 import { openBlocker } from './blocker-fixtures.ts';
@@ -13,6 +12,7 @@ import {
 import { assignees } from './components/work-fixtures.ts';
 import { APP, asBug, featureList, outcome } from './feature-fixtures.ts';
 import { OverviewBoard } from './OverviewBoard.tsx';
+import { overviewRouter } from './overview-story.ts';
 
 const ENDED_JOBS = `/jobs?${new URLSearchParams({ project: APP, state: 'ended' }).toString()}`;
 
@@ -42,13 +42,7 @@ const manyFailures: FeatureRow = boardRow(71, 'Sort the jobs', 'needs-spec', {
 const meta = {
   title: 'OverviewBoard/FailedJobs',
   component: OverviewBoard,
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [overviewRouter],
   args: {
     features: featureList(
       [failingReady, failingBugInReview, failingWithJob, manyFailures],
@@ -89,8 +83,8 @@ export const CardWithFailedJobs: Story = {
     const card = cardOf(canvasElement, 60);
     await expect(groupOf(card)).toEqual([
       'Failed jobs 2',
-      'Build',
       '@ada @bob-the-very-long-login-of-a-builder',
+      'Build',
     ]);
     const link = within(card).getByRole('link', {
       name: 'Failed jobs, 2 failed jobs of issue #60',
@@ -106,6 +100,7 @@ export const CardWithFailedJobs: Story = {
 
 export const BugWithEveryBadge: Story = {
   name: 'Bug in review with every badge',
+  parameters: { entry: '/?period=7d&stage=in-review' },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 70);
     await expect(groupOf(card)).toEqual([
@@ -125,6 +120,7 @@ export const BugWithEveryBadge: Story = {
 
 export const CardWithAJob: Story = {
   name: 'Card with failed jobs and a running job',
+  parameters: { entry: '/?period=7d&stage=working' },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 65);
     await expect(card.querySelector('.fd-failed-jobs-badge')).toBeNull();
@@ -136,6 +132,7 @@ export const CardWithAJob: Story = {
 
 export const CardAboveNinetyNine: Story = {
   name: 'Card with more than 99 failed jobs',
+  parameters: { entry: '/?period=7d&stage=backlog' },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 71);
     await expect(groupOf(card)).toContain('Failed jobs 99+');

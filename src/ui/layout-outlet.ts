@@ -2,12 +2,29 @@ import { useOutletContext } from 'react-router';
 import type { ProjectOption } from '../projects/label.ts';
 import type { RemoveToken } from './git-host-token-api.ts';
 import type { AddProject } from './projects-api.ts';
+import type { RunningJobs } from './sidebar-api.ts';
 
 export interface LayoutOutletContext {
   projectAdded: () => void;
   projectRemoved: (slug: string) => void;
   tokenRemoved: () => void;
   projects?: ProjectOption[] | undefined;
+  runningJobs?: RunningJobs | undefined;
+}
+
+export function runningFor(
+  jobs: RunningJobs | undefined,
+  project: string | undefined,
+): number | undefined {
+  return jobs !== undefined && jobs.project === project
+    ? jobs.running
+    : undefined;
+}
+
+export function useRunningJobs(
+  project: string | undefined,
+): number | undefined {
+  return runningFor(useLayoutContext()?.runningJobs, project);
 }
 
 const NO_PROJECTS: ProjectOption[] = [];

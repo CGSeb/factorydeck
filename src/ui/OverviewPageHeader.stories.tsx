@@ -170,10 +170,7 @@ export const KindFilterKeepsHeader: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expectTitle(canvasElement, /^5 features and 2 bugs merged for /);
-    const board = await canvas.findByRole('region', { name: 'Board' });
-    const kinds = within(
-      await within(board).findByRole('group', { name: 'Kind' }),
-    );
+    const kinds = within(await canvas.findByRole('group', { name: 'Kind' }));
     await userEvent.click(kinds.getByRole('button', { name: /^Bugs/ }));
     await expect(address(canvasElement)).toHaveTextContent(
       '/?period=7d&kind=bug',

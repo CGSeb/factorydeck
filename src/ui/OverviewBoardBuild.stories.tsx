@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter } from 'react-router';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { type BuildIssue, issueBuilder } from './build-api.ts';
 import { blockerAt } from './blocker-fixtures.ts';
@@ -19,17 +18,12 @@ import {
 import { featureList } from './feature-fixtures.ts';
 import { job } from './jobs-fixtures.ts';
 import { OverviewBoard } from './OverviewBoard.tsx';
+import { overviewRouter, showStage } from './overview-story.ts';
 
 const meta = {
   title: 'OverviewBoard/Build',
   component: OverviewBoard,
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [overviewRouter],
   args: {
     features: featureList(
       [
@@ -98,7 +92,11 @@ export const ReadyCards: Story = {
 export const CardsWithoutButton: Story = {
   name: 'Cards without a Build button',
   play: async ({ canvasElement }) => {
-    for (const number of [62, 65]) {
+    for (const [stage, number] of [
+      ['Backlog', 62],
+      ['Working', 65],
+    ] as const) {
+      await showStage(canvasElement, stage);
       await expect(
         within(cardOf(canvasElement, number)).queryByRole('button'),
       ).toBeNull();
@@ -108,6 +106,7 @@ export const CardsWithoutButton: Story = {
 
 export const WorkingCardBuilding: Story = {
   name: 'Working card with a Building badge',
+  parameters: { entry: '/?period=7d&stage=working' },
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement, 65);
     await expect(card.closest('section')).toHaveAccessibleName(/^Working/);
@@ -196,6 +195,7 @@ export const FixOnReadyBugCard: Story = {
 
 export const WorkingBugCardFixing: Story = {
   name: 'Working bug card with a Fixing badge',
+  parameters: { entry: '/?period=7d&stage=working' },
   play: async ({ canvasElement }) => {
     const badge = within(cardOf(canvasElement, 66)).getByRole('link', {
       name: 'Fixing job of issue #66',

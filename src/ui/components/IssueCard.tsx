@@ -169,15 +169,6 @@ export function IssueCard({
   const title = issueTitleText(issue.title);
   return (
     <article className="fd-issue-card">
-      {showProject ? (
-        <span>
-          <ProjectTag
-            project={issue.project}
-            name={issue.projectName}
-            color={issue.projectColor}
-          />
-        </span>
-      ) : null}
       {renderLink({
         href: issue.href,
         className: 'fd-issue-card-title',
@@ -190,20 +181,27 @@ export function IssueCard({
           </>
         ),
       })}
-      <div className="fd-issue-card-foot">
-        <span className="fd-issue-card-badges">
-          {badgesOf(badge).map((item, index) => (
-            <Badge
-              key={`${String(index)} ${item.kind}`}
-              badge={item}
-              renderLink={renderLink}
-            />
-          ))}
-          {action}
-          <AssigneeList assignees={assignees} />
-        </span>
+      <span className="fd-issue-card-meta">
+        {showProject ? (
+          <ProjectTag
+            project={issue.project}
+            name={issue.projectName}
+            color={issue.projectColor}
+          />
+        ) : null}
         <ActivityLine activity={activity} sessions={sessions} />
-      </div>
+      </span>
+      <span className="fd-issue-card-badges">
+        {badgesOf(badge).map((item, index) => (
+          <Badge
+            key={`${String(index)} ${item.kind}`}
+            badge={item}
+            renderLink={renderLink}
+          />
+        ))}
+        <AssigneeList assignees={assignees} />
+        {action}
+      </span>
       {note}
     </article>
   );

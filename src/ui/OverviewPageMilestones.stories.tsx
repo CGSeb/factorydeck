@@ -7,10 +7,14 @@ import { OverviewPage } from './OverviewPage.tsx';
 import { bugBoardFeatures } from './overview-fixtures.ts';
 import {
   address,
-  column,
+  findStrip,
   headlineLoaded,
   overviewArgs,
   overviewRouter,
+  rowTitles,
+  showStage,
+  stagePanel,
+  stripNames,
   title,
 } from './overview-story.ts';
 
@@ -26,7 +30,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 async function board(canvasElement: HTMLElement): Promise<HTMLElement> {
-  return within(canvasElement).findByRole('region', { name: 'Board' });
+  await findStrip(canvasElement);
+  return stagePanel(canvasElement);
 }
 
 async function milestoneSelect(
@@ -38,9 +43,7 @@ async function milestoneSelect(
 }
 
 function cardTitles(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll('.fd-overview-board article a')]
-    .map((link) => link.textContent)
-    .sort();
+  return rowTitles(stagePanel(canvasElement)).sort();
 }
 
 export const FilteredBoard: Story = {
@@ -57,18 +60,19 @@ export const FilteredBoard: Story = {
       '/?period=7d&milestone=2.1',
     );
     await waitFor(async () =>
-      expect(cardTitles(canvasElement)).toEqual([
-        '#52 Export button',
-        '#57 Dark mode',
-        '#61 Bulk import',
-        '#63 Audit log',
+      expect(stripNames(canvasElement)).toEqual([
+        'Backlog, 1 issue',
+        'Ready, 0 issues',
+        'Working, 1 issue',
+        'In review, 1 issue',
+        'Merged, 1 issue',
       ]),
     );
-    await expect(
-      within(column(canvasElement, 'Merged')).getByRole('heading', {
-        level: 2,
-      }),
-    ).toHaveTextContent(/^Merged\s*1$/);
+    await expect(cardTitles(canvasElement)).toEqual([]);
+    await showStage(canvasElement, 'Merged');
+    await expect(cardTitles(canvasElement)).toEqual(['#52 Export button']);
+    await showStage(canvasElement, 'Working');
+    await expect(cardTitles(canvasElement)).toEqual(['#57 Dark mode']);
     const kinds = within(
       within(await board(canvasElement)).getByRole('group', { name: 'Kind' }),
     );
@@ -78,19 +82,19 @@ export const FilteredBoard: Story = {
     );
     await userEvent.click(kinds.getByRole('button', { name: 'Bugs 3' }));
     await expect(address(canvasElement)).toHaveTextContent(
-      '/?period=7d&milestone=2.1&kind=bug',
+      '/?period=7d&milestone=2.1&stage=working&kind=bug',
     );
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Last 30 days' }),
     );
     await expect(address(canvasElement)).toHaveTextContent(
-      '/?period=30d&kind=bug&milestone=2.1',
+      '/?period=30d&kind=bug&milestone=2.1&stage=working',
     );
   },
 };
 
 export const BugsOfAMilestone: Story = {
-  parameters: { entry: '/?period=7d&kind=bug&milestone=2.0' },
+  parameters: { entry: '/?period=7d&kind=bug&milestone=2.0&stage=merged' },
   play: async ({ canvasElement }) => {
     const select = await milestoneSelect(canvasElement);
     await expect(select).toHaveTextContent('2.0 (3) · closed');

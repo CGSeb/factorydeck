@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { boardRow } from './build-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
 import { OverviewBoard } from './OverviewBoard.tsx';
 import {
@@ -9,16 +9,16 @@ import {
   inReviewFeatures,
   readyStageFeatures,
 } from './overview-fixtures.ts';
+import {
+  overviewRouter,
+  rowTitles,
+  stagePanel,
+  stripNames,
+} from './overview-story.ts';
 
 const meta = {
   component: OverviewBoard,
-  decorators: [
-    (Story) => (
-      <MemoryRouter>
-        <Story />
-      </MemoryRouter>
-    ),
-  ],
+  decorators: [overviewRouter],
   args: {
     features: featureList(bugBoardFeatures, null, { bugTickets: true }),
     filters: { period: '7d', project: undefined },
@@ -32,7 +32,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const MANY_READY = Array.from({ length: 7 }, (_, index) =>
+  boardRow(100 + index, `Ready issue ${String(index + 1)}`, 'ready'),
+);
+
+function heading(canvasElement: HTMLElement): HTMLElement {
+  return within(stagePanel(canvasElement)).getByRole('heading', { level: 2 });
+}
+
+function hint(canvasElement: HTMLElement): Element | null {
+  return stagePanel(canvasElement).querySelector('.fd-overview-stage-hint');
+}
+
 export const BugsAndFeatures: Story = {
+  parameters: { entry: '/?period=7d&stage=backlog' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText('Bug').length).toBeGreaterThan(0);
@@ -49,13 +62,14 @@ export const BugsSelected: Story = {
     }),
     kind: 'bug',
   },
+  parameters: { entry: '/?period=7d&kind=bug&stage=merged' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole('button', { name: 'Bugs 8' }),
     ).toHaveAttribute('aria-pressed', 'true');
     await expect(
-      canvas.getByRole('link', { name: '+ 1 more' }),
+      canvas.getByRole('link', { name: 'All 6 merged issues' }),
     ).toHaveAttribute('href', '/features?period=7d&stage=merged&kind=bug');
   },
 };
@@ -69,19 +83,27 @@ export const NoBugInPeriod: Story = {
     kind: 'bug',
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText('No bug in this period.'),
-    ).toBeVisible();
+    const panel = within(stagePanel(canvasElement));
+    await expect(panel.getByText('No bug in this period.')).toBeVisible();
+    await expect(panel.getByRole('group', { name: 'Kind' })).toBeVisible();
+    await expect(stripNames(canvasElement)).toEqual([
+      'Backlog, 0 issues',
+      'Ready, 0 issues',
+      'Working, 0 issues',
+      'In review, 0 issues',
+      'Merged, 0 issues',
+    ]);
   },
 };
 
 export const WithoutBugTickets: Story = {
   args: { features: featureList(fullBoardFeatures, null), kind: 'bug' },
+  parameters: { entry: '/?period=7d&stage=merged' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('group', { name: 'Kind' })).toBeNull();
     await expect(
-      canvas.getByRole('link', { name: '+ 2 more' }),
+      canvas.getByRole('link', { name: 'All 7 merged issues' }),
     ).toHaveAttribute('href', '/features?period=7d&stage=merged');
   },
 };
@@ -90,7 +112,7 @@ function badgesOf(canvasElement: HTMLElement, name: string): string[] {
   const card = within(canvasElement)
     .getByRole('link', { name: new RegExp(name) })
     .closest('article');
-  if (card === null) throw new Error(`No card ${name}`);
+  if (card === null) throw new Error(`No row ${name}`);
   return Array.from(card.querySelectorAll('[data-tone]'), (badge) =>
     (badge.textContent ?? '').trim(),
   );
@@ -99,6 +121,7 @@ function badgesOf(canvasElement: HTMLElement, name: string): string[] {
 export const InReviewScores: Story = {
   name: 'In review scores',
   args: { features: featureList(inReviewFeatures, null) },
+  parameters: { entry: '/?period=7d&stage=in-review' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -117,48 +140,52 @@ export const InReviewScores: Story = {
       'serenity 80',
     ]);
     await expect(badgesOf(canvasElement, 'Bulk tag edit')).toEqual([]);
+    await expect(hint(canvasElement)).toHaveTextContent(
+      'Waiting for the reviewer or a new round',
+    );
   },
 };
 
 export const Loading: Story = {
   args: { features: 'loading' },
-  decorators: [
-    (Story) => (
-      <>
-        <h2>Board</h2>
-        <Story />
-      </>
-    ),
-  ],
+  parameters: { entry: '/?period=7d&stage=merged' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument();
-    const skeleton = canvas.getByRole('status', { name: 'Loading' });
-    const columns = skeleton.querySelectorAll('.fd-stage-column');
-    await expect(columns).toHaveLength(5);
-    for (const column of columns) {
-      await expect(column.querySelectorAll('.fd-skeleton-card')).toHaveLength(
-        2,
-      );
-    }
+    await expect(
+      canvasElement.querySelectorAll('.fd-stage-picker-shape'),
+    ).toHaveLength(5);
+    await expect(
+      canvas.queryByRole('group', { name: 'Issues by stage' }),
+    ).toBeNull();
+    await expect(heading(canvasElement)).toHaveTextContent(/^Merged$/);
+    await expect(hint(canvasElement)).toHaveTextContent(
+      'Merged in this period',
+    );
+    await expect(canvas.queryByRole('group', { name: 'Kind' })).toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-overview-stage-skeleton-row'),
+    ).toHaveLength(3);
   },
 };
 
-export const FiveColumns: Story = {
-  name: 'Five columns in their stage colours',
+export const FiveStages: Story = {
+  name: 'Five stages in their colours, Ready by default',
   args: { features: featureList(fullBoardFeatures, null) },
   play: async ({ canvasElement }) => {
-    const columns = [
-      ...canvasElement.querySelectorAll<HTMLElement>('.fd-stage-column'),
-    ];
+    await expect(stripNames(canvasElement)).toEqual([
+      'Backlog, 2 issues',
+      'Ready, 0 issues',
+      'Working, 2 issues',
+      'In review, 2 issues',
+      'Merged, 7 issues',
+    ]);
+    const buttons = within(
+      within(canvasElement).getByRole('group', { name: 'Issues by stage' }),
+    ).getAllByRole('button');
     await expect(
-      columns.map((column) =>
-        column.querySelector('h2')?.textContent?.replace(/\d+$/, ''),
-      ),
-    ).toEqual(['Backlog', 'Ready', 'Working', 'In review', 'Merged']);
-    await expect(
-      columns.map((column) =>
-        column.style.getPropertyValue('--fd-stage-column-color'),
+      buttons.map((button) =>
+        button.style.getPropertyValue('--fd-stage-picker-bg'),
       ),
     ).toEqual([
       'var(--fd-stage-backlog)',
@@ -167,42 +194,72 @@ export const FiveColumns: Story = {
       'var(--fd-stage-review)',
       'var(--fd-stage-merged)',
     ]);
-    await expect(columns[0]?.querySelector('article')).not.toBeNull();
+    await expect(
+      buttons.map((button) => button.getAttribute('aria-pressed')),
+    ).toEqual(['false', 'true', 'false', 'false', 'false']);
+    await expect(heading(canvasElement)).toHaveTextContent(/^Ready$/);
+    await expect(
+      within(stagePanel(canvasElement)).getByText(
+        'No issue in Ready in this period.',
+      ),
+    ).toBeVisible();
   },
 };
 
-function cardTexts(column: HTMLElement): string[] {
-  return Array.from(column.querySelectorAll('article'), (card) =>
-    (card.querySelector('.fd-issue-card-title')?.textContent ?? '').trim(),
-  );
-}
-
-export const BacklogMixingStages: Story = {
-  name: 'Backlog mixing the three stages, Ready only stage Ready',
-  args: { features: featureList(readyStageFeatures, null) },
+export const AllIssuesOfAStage: Story = {
+  name: 'More than five issues link to all of them',
+  args: {
+    features: featureList(MANY_READY, null, { bugTickets: true }),
+    filters: { period: '30d', project: 'demo' },
+    kind: 'feature',
+    milestone: '2.1',
+  },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const backlog = canvas.getByRole('region', { name: /^Backlog/ });
-    const ready = canvas.getByRole('region', { name: /^Ready/ });
-    await expect(backlog).toHaveAccessibleName('Backlog 3');
-    await expect(ready).toHaveAccessibleName('Ready 2');
-    await expect(cardTexts(backlog)).toEqual([
+    const panel = stagePanel(canvasElement);
+    await expect(within(panel).getAllByRole('article')).toHaveLength(5);
+    await expect(
+      within(panel).getByRole('link', { name: 'All 7 ready issues' }),
+    ).toHaveAttribute(
+      'href',
+      '/features?period=30d&project=demo&stage=ready&kind=feature&milestone=2.1',
+    );
+  },
+};
+
+export const BacklogHint: Story = {
+  name: 'Backlog mixing the three stages, with its hint',
+  args: { features: featureList(readyStageFeatures, null) },
+  parameters: { entry: '/?period=7d&stage=backlog' },
+  play: async ({ canvasElement }) => {
+    const panel = stagePanel(canvasElement);
+    await expect(hint(canvasElement)).toHaveTextContent(
+      'Not ready for the factory yet',
+    );
+    await expect(rowTitles(panel)).toEqual([
       '#92 Team roles',
       '#91 Rate limit page',
       '#90 Webhook retries',
     ]);
-    await expect(cardTexts(ready)).toEqual(['#94 Bulk tags', '#93 Search box']);
-    await expect(within(backlog).getByText('Needs spec')).toBeVisible();
-    await expect(within(backlog).getByText('Blocked')).toBeVisible();
-    await expect(within(backlog).getByText('Open')).toBeVisible();
-    await expect(
-      within(ready).queryByText(/^(Needs spec|Blocked|Open)$/),
-    ).toBeNull();
-    await expect(within(backlog).getAllByText('No session yet')).toHaveLength(
-      1,
+    await expect(within(panel).getByText('Needs spec')).toBeVisible();
+    await expect(within(panel).getByText('Blocked')).toBeVisible();
+    await expect(within(panel).getByText('Open')).toBeVisible();
+    await expect(within(panel).getAllByText('No session yet')).toHaveLength(1);
+    await expect(within(panel).getByText(/^2 sessions ·/)).toBeVisible();
+  },
+};
+
+export const ReadyOnlyStageReady: Story = {
+  name: 'Ready shows no stage badge',
+  args: { features: featureList(readyStageFeatures, null) },
+  play: async ({ canvasElement }) => {
+    const panel = stagePanel(canvasElement);
+    await expect(hint(canvasElement)).toHaveTextContent(
+      'The factory can take these now',
     );
-    await expect(within(ready).getAllByText('No session yet')).toHaveLength(1);
-    await expect(within(backlog).getByText(/^2 sessions ·/)).toBeVisible();
+    await expect(
+      within(panel).queryByText(/^(Needs spec|Blocked|Open)$/),
+    ).toBeNull();
+    await expect(within(panel).getAllByText('No session yet')).toHaveLength(1);
   },
 };
 
@@ -215,5 +272,8 @@ export const EmptyBoard: Story = {
       canvas.getByText('No issue to show in this period.'),
     ).toBeVisible();
     await expect(canvas.queryByRole('article')).toBeNull();
+    await waitFor(() =>
+      expect(stripNames(canvasElement)).toContain('Ready, 0 issues'),
+    );
   },
 };

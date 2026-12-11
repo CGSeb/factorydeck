@@ -1,7 +1,7 @@
 import type { IssueAssignee } from '../../git-host/types.ts';
 import { categoryColor, projectColor } from '../design/palette.ts';
 import { countsOf } from './chart-fixtures.ts';
-import type { StageColumnCard } from './StageColumn.tsx';
+import type { IssueCardProps } from './IssueCard.tsx';
 import type { TimelineStep, TimelineThread } from './IssueTimeline.tsx';
 
 const ASSIGNEES: readonly IssueAssignee[] = [
@@ -19,8 +19,8 @@ export function assignees(count: number): IssueAssignee[] {
 export function card(
   number: number,
   title: string,
-  overrides: Partial<StageColumnCard> = {},
-): StageColumnCard {
+  overrides: Partial<IssueCardProps> = {},
+): IssueCardProps {
   return {
     issue: {
       project: '/work/demo-app',
