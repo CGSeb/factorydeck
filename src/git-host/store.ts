@@ -36,6 +36,7 @@ export interface ProjectState {
   blockersRead: boolean;
   readyRead: boolean;
   reportTextsRead: boolean;
+  flowHistoryRead: boolean;
   stageLabels: StageLabels | null;
 }
 
@@ -66,6 +67,7 @@ export async function projectState(
     blockersRead: row.blockersRead,
     readyRead: row.readyRead,
     reportTextsRead: row.reportTextsRead,
+    flowHistoryRead: row.flowHistoryRead,
     stageLabels: row.stageLabels,
   };
 }
@@ -205,6 +207,7 @@ export async function saveSuccess(
       blockersRead: true,
       readyRead: true,
       reportTextsRead: true,
+      flowHistoryRead: true,
     };
     await tx
       .insert(gitHostProject)

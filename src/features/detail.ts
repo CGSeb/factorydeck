@@ -40,6 +40,7 @@ import {
   allocate,
 } from './allocate.ts';
 import { allTimeOf } from './all-time.ts';
+import { issueStagePeriods } from './stage-periods.ts';
 import type { RoleAccumulator, ThreadAccumulator } from './shares.ts';
 import {
   type FeatureDetail,
@@ -240,6 +241,10 @@ export async function versionDetailOf(
     ]);
   if (unknownIssue(status, known, jobs)) return undefined;
   if (version !== undefined && bug === undefined) return INVALID_VERSION;
+  const shown =
+    bug === undefined
+      ? detailInPeriod(detail, startAt)
+      : versionDetail(detail, bug);
   return {
     project: key.project,
     number: numberOf(key.reference),
@@ -253,15 +258,13 @@ export async function versionDetailOf(
     ignoredLabels,
     fix: bug?.fix ?? null,
     version: bug?.version ?? null,
-    detail:
-      bug === undefined
-        ? detailInPeriod(detail, startAt)
-        : versionDetail(detail, bug),
+    detail: shown,
     ...(await usageDetail(db, issue, state)),
     frictions,
     allTime: allTimeOf(whole),
     job: foundJob(jobOf, key, status),
     jobs,
+    stagePeriods: await issueStagePeriods(db, key, { detail: shown, bug }),
   };
 }
 
