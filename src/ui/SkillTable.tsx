@@ -49,7 +49,7 @@ function SkillRow({
           counts={row.tokenCounts}
           costUsd={row.costUsd}
           total={total}
-          color={named ? 'var(--fd-accent)' : 'var(--fd-stage-ready)'}
+          color={named ? 'var(--fd-accent-ink)' : 'var(--fd-stage-backlog)'}
         />
       </td>
     </tr>

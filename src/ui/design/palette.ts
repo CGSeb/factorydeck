@@ -2,29 +2,29 @@ import { ORCHESTRATION_ROLE } from '../../features/types.ts';
 import { UNASSIGNED_ROLE } from '../../roles/types.ts';
 
 export const CATEGORY_COLORS = [
-  '#0f766e',
+  '#108178',
   '#c27a12',
-  '#b4442c',
+  '#c54b30',
   '#3d8bd4',
   '#7c9a5a',
   '#8a6fb8',
-  '#b5582a',
+  '#b5592b',
   '#2f8f9d',
 ] as const;
 
 export const PROJECT_COLORS = [
-  '#7c3aed',
-  '#c2410c',
-  '#2f5fb3',
-  '#0f766e',
-  '#b45309',
-  '#be185d',
-  '#4d7c0f',
-  '#0369a1',
+  '#894eef',
+  '#cc440d',
+  '#3c71cc',
+  '#108178',
+  '#ba5609',
+  '#dc1c6c',
+  '#4f800f',
+  '#0379b9',
 ] as const;
 
-export const ORCHESTRATION_COLOR = '#5b6b8c';
-export const UNASSIGNED_COLOR = '#a9b3b0';
+export const ORCHESTRATION_COLOR = '#617396';
+export const UNASSIGNED_COLOR = '#8a9894';
 
 function cycle(colors: readonly string[], index: number): string {
   const position = Number.isInteger(index) && index > 0 ? index : 0;

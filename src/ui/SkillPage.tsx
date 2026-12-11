@@ -80,7 +80,7 @@ function SkillLaunches({
           label: point.day,
           value: point.launches,
         }))}
-        color="var(--fd-accent)"
+        color="var(--fd-accent-ink)"
         height={80}
         showValues
       />
