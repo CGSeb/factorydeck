@@ -12,7 +12,7 @@ import { useDialogFocus } from './dialog-focus.ts';
 import { Icon } from './Icon.tsx';
 import {
   useAfterPointer,
-  useFold,
+  useWideFold,
   useNarrow,
   useScrollLock,
   useTip,
@@ -114,22 +114,19 @@ function FoldButton({
 
 function WideSidebar(props: ThemedProps): ReactElement {
   const id = useId();
-  const [folded, toggle] = useFold();
-  const [peeking, setPeeking] = useState(false);
+  const { folded, shownFolded, peeking, frame, peek, foldBack, toggleFold } =
+    useWideFold();
   const afterPointer = useAfterPointer();
   const projectButton = useRef<HTMLButtonElement>(null);
   useFocusAfterPeek(peeking, projectButton);
   const { tip, tipFor } = useTip();
-  const shownFolded = folded && !peeking;
   const { project } = props;
   const projectSlot =
     project === undefined ? null : shownFolded ? (
       <FoldedProject
         project={project}
         button={projectButton}
-        onPeek={() => {
-          setPeeking(true);
-        }}
+        onPeek={peek}
         tipFor={tipFor}
       />
     ) : (
@@ -138,9 +135,7 @@ function WideSidebar(props: ThemedProps): ReactElement {
           defaultOpen: peeking,
           onClose: peeking
             ? () => {
-                afterPointer(() => {
-                  setPeeking(false);
-                });
+                afterPointer(foldBack);
               }
             : undefined,
         })}
@@ -154,14 +149,12 @@ function WideSidebar(props: ThemedProps): ReactElement {
         folded={shownFolded}
         tipFor={shownFolded ? tipFor : NO_TIP}
         projectSlot={projectSlot}
+        frame={frame}
         bottom={
           <FoldButton
             controls={id}
-            folded={shownFolded}
-            onClick={() => {
-              if (peeking) setPeeking(false);
-              else toggle();
-            }}
+            folded={folded}
+            onClick={toggleFold}
             tipFor={tipFor}
           />
         }

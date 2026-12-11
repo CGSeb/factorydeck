@@ -58,6 +58,9 @@
   --fd-tooltip-muted: #b9c4c1;
   --fd-tooltip-line: #3a4644;
 
+  --fd-logo-tile: #0f766e;
+  --fd-logo-mark: #ffffff;
+
   --fd-font-body: 'Albert Sans Variable', system-ui, sans-serif;
   --fd-font-display: 'Albert Sans Variable', system-ui, sans-serif;
   --fd-font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;

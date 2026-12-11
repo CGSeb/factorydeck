@@ -5,50 +5,27 @@ import { Icon, type IconName } from './Icon.tsx';
 import { Logo } from './Logo.tsx';
 import { SOURCE_URL } from '../source-url.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
-import type { Tip, TipHandlers } from './sidebar-state.ts';
+import type { PanelFrame, Tip, TipHandlers } from './sidebar-state.ts';
+import {
+  type SidebarLink,
+  badgeText,
+  linkGroups,
+  linkName,
+  linkTip,
+  shownBadge,
+} from './sidebar-links.ts';
 import './controls.css';
 import './layout.css';
 import './sidebar.css';
 
-export interface SidebarBadge {
-  count: number;
-  tone: 'neutral' | 'danger';
-  unit?: string;
-}
-
-export interface SidebarLink {
-  label: string;
-  href: string;
-  current: boolean;
-  icon: IconName;
-  badge?: SidebarBadge | undefined;
-}
-
-const BADGE_LIMIT = 99;
-
-export function badgeText(count: number): string {
-  return count > BADGE_LIMIT ? `${String(BADGE_LIMIT)}+` : String(count);
-}
-
-function shownBadge(link: SidebarLink): SidebarBadge | undefined {
-  return link.badge !== undefined && link.badge.count > 0
-    ? link.badge
-    : undefined;
-}
-
-export function linkName(link: SidebarLink): string {
-  const badge = shownBadge(link);
-  return badge === undefined
-    ? link.label
-    : `${link.label}, ${String(badge.count)} ${badge.unit ?? 'ready'}`;
-}
-
-export function linkTip(link: SidebarLink): string {
-  const badge = shownBadge(link);
-  return badge === undefined
-    ? link.label
-    : `${link.label} · ${String(badge.count)} ${badge.unit ?? 'ready'}`;
-}
+export {
+  type SidebarBadge,
+  type SidebarLink,
+  badgeText,
+  linkGroups,
+  linkName,
+  linkTip,
+} from './sidebar-links.ts';
 
 export interface ProjectSlotControl {
   defaultOpen: boolean;
@@ -97,9 +74,7 @@ export function Brand({ folded }: { folded: boolean }): ReactElement {
   ) : (
     <span className="fd-brand">
       <Logo />
-      <span>
-        Factory<span className="fd-brand-accent">Deck</span>
-      </span>
+      <span>FactoryDeck</span>
     </span>
   );
 }
@@ -188,21 +163,23 @@ function SidebarNav({
 }): ReactElement {
   return (
     <nav className="fd-sidebar-nav" aria-label="Sections">
-      <ul>
-        {links.map((link) => (
-          <li key={link.href} {...tipFor(linkTip(link))}>
-            {renderLink({
-              href: link.href,
-              className: 'fd-sidebar-link',
-              ...(link.current ? { 'aria-current': 'page' } : {}),
-              ...(shownBadge(link) === undefined
-                ? {}
-                : { 'aria-label': linkName(link) }),
-              children: <LinkContent link={link} folded={folded} />,
-            })}
-          </li>
-        ))}
-      </ul>
+      {linkGroups(links).map((group) => (
+        <ul key={group[0]?.href}>
+          {group.map((link) => (
+            <li key={link.href} {...tipFor(linkTip(link))}>
+              {renderLink({
+                href: link.href,
+                className: 'fd-sidebar-link',
+                ...(link.current ? { 'aria-current': 'page' } : {}),
+                ...(shownBadge(link) === undefined
+                  ? {}
+                  : { 'aria-label': linkName(link) }),
+                children: <LinkContent link={link} folded={folded} />,
+              })}
+            </li>
+          ))}
+        </ul>
+      ))}
     </nav>
   );
 }
@@ -250,6 +227,7 @@ export interface PanelProps extends SidebarProps {
   top?: ReactNode;
   projectSlot: ReactNode;
   bottom?: ReactNode;
+  frame?: PanelFrame | undefined;
 }
 
 export function SidebarPanel({
@@ -264,9 +242,18 @@ export function SidebarPanel({
   top,
   projectSlot,
   bottom,
+  frame,
 }: PanelProps): ReactElement {
   return (
-    <aside id={id} className="fd-sidebar" data-folded={folded}>
+    <aside
+      ref={frame?.ref}
+      id={id}
+      className="fd-sidebar"
+      data-folded={folded}
+      data-motion={frame?.motion === 'still' ? undefined : frame?.motion}
+      data-instant={frame?.instant === true ? true : undefined}
+      onTransitionEnd={frame?.onMotionEnd}
+    >
       <div className="fd-sidebar-brand">
         <Brand folded={folded} />
         {top}

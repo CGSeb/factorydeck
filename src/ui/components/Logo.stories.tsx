@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect } from 'storybook/test';
 import { Logo } from './Logo.tsx';
 import { surfaceFrame } from './story-frame.ts';
 
@@ -24,4 +25,12 @@ export const WithLabel: Story = {
       FactoryDeck
     </span>
   ),
+  play: async ({ canvasElement }) => {
+    const logo = canvasElement.querySelector('.fd-logo');
+    await expect(logo).toHaveAttribute('aria-hidden', 'true');
+    await expect(logo?.querySelector('rect')).toHaveAttribute(
+      'fill',
+      'var(--fd-logo-tile)',
+    );
+  },
 };

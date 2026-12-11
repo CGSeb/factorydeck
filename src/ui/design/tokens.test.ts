@@ -59,6 +59,8 @@ const EXPECTED: Record<string, string> = {
   '--fd-tooltip-ink': '#ffffff',
   '--fd-tooltip-muted': '#b9c4c1',
   '--fd-tooltip-line': '#3a4644',
+  '--fd-logo-tile': '#0f766e',
+  '--fd-logo-mark': '#ffffff',
   '--fd-font-body': "'Albert Sans Variable', system-ui, sans-serif",
   '--fd-font-display': "'Albert Sans Variable', system-ui, sans-serif",
   '--fd-font-mono': "ui-monospace, 'SFMono-Regular', Menlo, monospace",
@@ -139,6 +141,7 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-on-accent', '--fd-accent'],
   ['--fd-tooltip-ink', '--fd-tooltip-bg'],
   ['--fd-tooltip-muted', '--fd-tooltip-bg'],
+  ['--fd-logo-mark', '--fd-logo-tile'],
 ];
 
 describe('design tokens', () => {
@@ -153,7 +156,7 @@ describe('design tokens', () => {
     expect(names).toContain('--fd-overlay');
     expect(names).toContain('--fd-tooltip-line');
     expect(names).not.toContain('--fd-font-body');
-    expect(names).toHaveLength(46);
+    expect(names).toHaveLength(48);
   });
 
   it.each(PAIRS)('%s on %s reaches 4.5:1', (text, background) => {
