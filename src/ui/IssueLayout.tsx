@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { FeatureDetail } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { displayReference } from '../issues/reference.ts';
@@ -8,6 +8,7 @@ import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { Skeleton } from './components/Skeleton.tsx';
 import { SplitPage } from './components/SplitPage.tsx';
+import { StatusLine } from './components/StatusLine.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
 import { StageStrip, StageStripSkeleton } from './components/StageStrip.tsx';
 import { bugsPath, featuresPath } from './features-api.ts';
@@ -26,8 +27,20 @@ export const ISSUE_LISTS: Record<
   bug: { label: 'Bugs', back: 'bugs', path: bugsPath },
 };
 
-const SKELETON_STEPS = ['1', '2', '3'];
+const SKELETON_STEPS = ['1', '2', '3', '4'];
 const SKELETON_DETAILS = ['1', '2', '3', '4'];
+const SKELETON_FIX = ['1', '2', '3'];
+
+export function PageMessage({
+  kind,
+  children,
+}: {
+  kind: IssueKind;
+  children: ReactNode;
+}): ReactElement {
+  const line = <StatusLine>{children}</StatusLine>;
+  return kind === 'bug' ? <div className="fd-issue-message">{line}</div> : line;
+}
 
 export interface IssueBackLinkProps {
   kind: IssueKind;
@@ -130,12 +143,12 @@ function IssueTitleSkeleton({
   );
 }
 
-function TimelineSkeleton(): ReactElement {
+function TimelineSkeleton({ steps }: { steps: number }): ReactElement {
   return (
     <Panel>
       <Skeleton>
         <Skeleton.Line width="40%" />
-        {SKELETON_STEPS.map((key) => (
+        {SKELETON_STEPS.slice(0, steps).map((key) => (
           <div key={key} className="fd-timeline-skeleton-step">
             <div className="fd-skeleton-shape fd-timeline-skeleton-marker" />
             <div className="fd-timeline-skeleton-body">
@@ -166,6 +179,35 @@ function IssueAsideSkeleton(): ReactElement {
   );
 }
 
+function BugAsideSkeleton(): ReactElement {
+  return (
+    <Skeleton>
+      <Skeleton.Line width="30%" />
+      {SKELETON_FIX.map((key) => (
+        <Skeleton.Row key={key} columns={['30%', '60%']} />
+      ))}
+      <Skeleton.Card height="96px" />
+    </Skeleton>
+  );
+}
+
+const SKELETON_SHAPES: Record<
+  IssueKind,
+  { steps: number; summary: ReactNode; aside: () => ReactElement }
+> = {
+  feature: { steps: 3, summary: undefined, aside: IssueAsideSkeleton },
+  bug: {
+    steps: 4,
+    summary: (
+      <span
+        aria-hidden="true"
+        className="fd-skeleton-shape fd-issue-summary-skeleton"
+      />
+    ),
+    aside: BugAsideSkeleton,
+  },
+};
+
 export interface IssueFirstLoadProps {
   kind: IssueKind;
   period: Period;
@@ -181,6 +223,8 @@ export function IssueFirstLoad({
   project,
   reference,
 }: IssueFirstLoadProps): ReactElement {
+  const shapes = SKELETON_SHAPES[kind];
+  const Aside = shapes.aside;
   return (
     <div className="fd-issue-page">
       <IssueBackLink
@@ -191,13 +235,14 @@ export function IssueFirstLoad({
       />
       <PageHeader
         title={<IssueTitleSkeleton reference={reference} />}
+        summary={shapes.summary}
         pending
         slot={<PeriodPills value={period} onChange={onPeriod} />}
         controls={<StageStripSkeleton />}
         renderLink={renderRouterLink}
       />
-      <SplitPage aside={<IssueAsideSkeleton />}>
-        <TimelineSkeleton />
+      <SplitPage aside={<Aside />}>
+        <TimelineSkeleton steps={shapes.steps} />
       </SplitPage>
     </div>
   );

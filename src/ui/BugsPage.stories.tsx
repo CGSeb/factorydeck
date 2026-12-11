@@ -229,10 +229,25 @@ export const NoBugTickets: Story = {
 };
 
 export const Loading: Story = {
+  name: 'First load skeleton',
   args: { loadBugs: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.getAllByRole('status', { name: 'Loading' }),
+    ).toHaveLength(2);
+    await expect(
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-shape'),
+    ).not.toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-features-strip-skeleton > *'),
+    ).toHaveLength(3);
+    await expect(
+      [...canvasElement.querySelectorAll('.fd-features-group-skeleton')].map(
+        (group) => group.querySelectorAll('.fd-skeleton-row').length,
+      ),
+    ).toEqual([3, 2, 3]);
+    await expect(canvas.queryByText('Loading…')).toBeNull();
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Bugs' }),
     ).toBeVisible();

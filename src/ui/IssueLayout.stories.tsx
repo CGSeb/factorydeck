@@ -43,6 +43,9 @@ export const FirstLoad: Story = {
     await expect(
       canvas.getAllByRole('status', { name: 'Loading' }),
     ).toHaveLength(3);
+    await expect(
+      canvasElement.querySelectorAll('.fd-timeline-skeleton-step'),
+    ).toHaveLength(3);
   },
 };
 
@@ -58,6 +61,18 @@ export const FirstLoadOfABug: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'ENG-7' }),
     ).toBeVisible();
+    await expect(
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-shape'),
+    ).not.toBeNull();
+    await expect(
+      canvas.queryByRole('navigation', { name: 'Versions' }),
+    ).toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-timeline-skeleton-step'),
+    ).toHaveLength(4);
+    const aside = canvasElement.querySelector('.fd-split .fd-aside');
+    await expect(aside?.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
+    await expect(aside?.querySelectorAll('.fd-skeleton-card')).toHaveLength(1);
   },
 };
 

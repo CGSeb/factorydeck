@@ -1,8 +1,13 @@
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BUG_GROUPS, type BugGroup, type BugList } from '../bugs/types.ts';
+import {
+  BUG_GROUPS,
+  type BugGroup,
+  type BugList,
+  type BugListResponse,
+} from '../bugs/types.ts';
 import { GroupStrip } from './components/GroupStrip.tsx';
-import { PageHeader } from './components/PageHeader.tsx';
+import { PageHeader, type PageHeaderProps } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -23,6 +28,11 @@ import {
   bugSummary,
   withBugStage,
 } from './bugs-view.ts';
+import {
+  StripSkeleton,
+  SummarySkeleton,
+  TableSkeleton,
+} from './FeaturesSkeleton.tsx';
 import { useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useRefreshingState, useSkillFilters } from './skills-api.ts';
@@ -60,10 +70,13 @@ function BugsList({
   return <BugsTable list={list} groups={groups} view={view} builds={builds} />;
 }
 
+function BugsCard({ children }: { children: ReactNode }): ReactElement {
+  return <div className="fd-bugs-card">{children}</div>;
+}
+
 function BugsBody({
   list,
   view,
-  onStage,
   builds,
   reloading,
   previous,
@@ -71,30 +84,48 @@ function BugsBody({
   list: BugList;
   view: ListView;
   previous: BugList | undefined;
-  onStage: (stage: BugGroup | null) => void;
   builds: Builds;
   reloading: boolean;
 }): ReactElement {
-  if (!list.bugTickets) {
-    return (
-      <ReloadVeil reloading={reloading}>
-        <StatusLine>{NO_BUG_TICKETS_TEXT}</StatusLine>
-      </ReloadVeil>
-    );
-  }
   return (
-    <>
+    <BugsCard>
+      <ReloadVeil reloading={reloading}>
+        {list.bugTickets ? (
+          <BugsList list={list} view={{ ...view, previous }} builds={builds} />
+        ) : (
+          <StatusLine>{NO_BUG_TICKETS_TEXT}</StatusLine>
+        )}
+      </ReloadVeil>
+    </BugsCard>
+  );
+}
+
+function headerParts(
+  response: BugListResponse | undefined,
+  stage: BugGroup | null,
+  onStage: (stage: BugGroup | null) => void,
+): Pick<PageHeaderProps, 'summary' | 'pending' | 'controls'> {
+  if (response === undefined) {
+    return {
+      summary: <SummarySkeleton />,
+      pending: true,
+      controls: <StripSkeleton count={BUG_GROUPS.length} />,
+    };
+  }
+  if (response.status !== 'ok') return {};
+  const { list } = response;
+  if (!list.bugTickets) return { pending: true };
+  return {
+    summary: bugSummary(list.counts),
+    controls: (
       <GroupStrip
         label="Stages"
         items={bugStageItems(list.groups)}
-        value={view.stage}
+        value={stage}
         onChange={onStage}
       />
-      <ReloadVeil reloading={reloading}>
-        <BugsList list={list} view={{ ...view, previous }} builds={builds} />
-      </ReloadVeil>
-    </>
-  );
+    ),
+  };
 }
 
 function useShownRows(
@@ -148,12 +179,9 @@ export function BugsPage({
     <div className="fd-features">
       <PageHeader
         title="Bugs"
-        summary={
-          list === undefined || !list.bugTickets
-            ? undefined
-            : bugSummary(list.counts)
-        }
-        pending={response === undefined || list?.bugTickets === false}
+        {...headerParts(response, stage, (next) => {
+          setParams((current) => withBugStage(current, next));
+        })}
         reloading={reloading}
         slot={
           <PeriodPills
@@ -165,9 +193,11 @@ export function BugsPage({
         }
       />
       {response === undefined ? (
-        <StatusLine>Loading…</StatusLine>
+        <TableSkeleton />
       ) : list === undefined ? (
-        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+        <BugsCard>
+          <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+        </BugsCard>
       ) : (
         <BugsBody
           list={list}
@@ -175,9 +205,6 @@ export function BugsPage({
           previous={previous?.status === 'ok' ? previous.list : undefined}
           builds={builds}
           reloading={reloading}
-          onStage={(next) => {
-            setParams((current) => withBugStage(current, next));
-          }}
         />
       )}
     </div>
