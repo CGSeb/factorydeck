@@ -37,22 +37,35 @@ async function expectWeeks(canvasElement: HTMLElement): Promise<void> {
   await expect(weeks[11]).toHaveTextContent('this week');
 }
 
+function meterTexts(canvasElement: HTMLElement, selector: string): string[] {
+  return [...canvasElement.querySelectorAll(`${FLOW} .fd-stats-meters li`)].map(
+    (row) => row.querySelector(selector)?.textContent ?? '',
+  );
+}
+
+function meterSample(canvasElement: HTMLElement): string {
+  return (
+    canvasElement.querySelector(`${FLOW} .fd-stats-meters [data-sample]`)
+      ?.textContent ?? ''
+  );
+}
+
 async function expectFigures(canvasElement: HTMLElement): Promise<void> {
   await expect(figureTexts(canvasElement, '[data-value]', FLOW)).toEqual([
     '1 d 18 h',
     '18 h 00 min',
     '1.2M',
+  ]);
+  await expect(meterTexts(canvasElement, '[data-value]')).toEqual([
     '5%',
     '15%',
     '11%',
   ]);
+  await expect(meterSample(canvasElement)).toBe('n = 1200 API calls');
   await expect(figureTexts(canvasElement, '[data-sample]', FLOW)).toEqual([
     'n = 10 merged issues',
     'n = 9 merged issues with agent work',
     'n = 9 merged issues with agent work',
-    'n = 1200 API calls',
-    'n = 1200 API calls',
-    'n = 1200 API calls',
   ]);
 }
 
@@ -61,6 +74,8 @@ async function expectChanges(canvasElement: HTMLElement): Promise<void> {
     '▼down 35% vs previous 30 days',
     '▼down 31% vs previous 30 days',
     '▼down 20% vs previous 30 days',
+  ]);
+  await expect(meterTexts(canvasElement, '[data-change]')).toEqual([
     '▼down 5 pts vs previous 30 days',
     '▲up 3 pts vs previous 30 days',
     '▼down 5 pts vs previous 30 days',
@@ -139,7 +154,9 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'Flow and cost' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.getByRole('status', { name: 'Loading' }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -196,8 +213,9 @@ export const BelowMinimumSample: Story = {
   play: async ({ canvasElement }) => {
     await flowLoaded(canvasElement);
     await expect(figureTexts(canvasElement, '[data-sample]', FLOW)).toEqual(
-      Array.from({ length: 6 }, () => 'Not enough data'),
+      Array.from({ length: 3 }, () => 'Not enough data'),
     );
+    await expect(meterSample(canvasElement)).toBe('Not enough data');
     await expect(
       canvasElement.querySelector('.fd-stats-flow [data-change]'),
     ).toBeNull();
@@ -250,6 +268,8 @@ export const NoCallInPeriod: Story = {
       '2 d 2 h',
       '—',
       '—',
+    ]);
+    await expect(meterTexts(canvasElement, '[data-value]')).toEqual([
       '—',
       '—',
       '—',
@@ -258,10 +278,8 @@ export const NoCallInPeriod: Story = {
       'n = 5 merged issues',
       'Not enough data',
       'Not enough data',
-      'Not enough data',
-      'Not enough data',
-      'Not enough data',
     ]);
+    await expect(meterSample(canvasElement)).toBe('Not enough data');
     await expect(
       strip(canvasElement, 'Tokens per merged issue').getByText('No data'),
     ).toBeVisible();

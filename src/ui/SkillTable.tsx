@@ -6,6 +6,7 @@ import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { MISSING, formatCount } from './format.ts';
 import { sortedSkills, tokenTotal, tokensPerLaunch } from './skill-view.ts';
 import { skillPath } from './skills-api.ts';
+import { skillColor } from './skill-share.ts';
 import './skills.css';
 
 export interface SkillTableProps {
@@ -32,6 +33,11 @@ function SkillRow({
           <span className="fd-skill-none">{NO_SKILL_LABEL}</span>
         ) : (
           <Link className="fd-skill-name" to={skillPath(row.skill, search)}>
+            <span
+              aria-hidden="true"
+              className="fd-skill-dot"
+              style={{ background: skillColor(index) }}
+            />
             {row.skill}
           </Link>
         )}

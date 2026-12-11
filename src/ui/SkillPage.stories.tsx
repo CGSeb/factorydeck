@@ -190,7 +190,7 @@ export const NoLaunch: Story = {
 export const Loading: Story = {
   args: { loadSkill: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
+    await within(canvasElement).findByRole('status', { name: 'Loading' });
   },
 };
 

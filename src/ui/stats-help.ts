@@ -52,3 +52,5 @@ export const JOB_HELP = {
   'Tokens per run':
     "Median tokens of a run's agent session, sub-agents included, with the period's total.",
 } as const;
+
+export const PALE_BARS_NOTE = 'Pale bars: a small sample (fewer than 5).';

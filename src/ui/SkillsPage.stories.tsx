@@ -15,7 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function bodyRows(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement)
+  return within(within(canvasElement).getByRole('table', { name: 'Skills' }))
     .getAllByRole('row')
     .slice(1)
     .filter((row) => row.closest('tbody') !== null);
@@ -116,7 +116,7 @@ export const NoActivity: Story = {
 export const Loading: Story = {
   args: { loadSkills: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
+    await within(canvasElement).findByRole('status', { name: 'Loading' });
   },
 };
 
@@ -129,5 +129,46 @@ export const DatabaseUnreachable: Story = {
     await within(canvasElement).findByText(
       'Database unreachable. Try again in a moment.',
     );
+  },
+};
+
+export const ShareBar: Story = {
+  name: 'Where the tokens of skill sessions go',
+  args: { loadSkills: skillsLoader(someSkills) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('heading', {
+        name: 'Where the tokens of skill sessions go',
+      }),
+    ).toBeVisible();
+    await waitFor(async () => {
+      await expect(
+        canvasElement.querySelector('.fd-skeleton-leaving'),
+      ).toBeNull();
+    });
+    await expect(canvas.getByText('sorted by tokens')).toBeVisible();
+    const bar = await canvas.findByRole('img', {
+      name: /^Tokens of skill sessions by skill: /,
+    });
+    const segments = [
+      ...bar.querySelectorAll<HTMLElement>('[data-share-segment]'),
+    ];
+    const dots = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-skill-dot'),
+    ];
+    await expect(dots.map((dot) => dot.style.background)).toEqual(
+      segments.map((segment) => segment.style.background),
+    );
+  },
+};
+
+export const NoSkillTokens: Story = {
+  name: 'No share bar without skill tokens',
+  args: { loadSkills: skillsLoader([noSkillUsage]) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table', { name: 'Skills' });
+    await expect(canvas.queryByRole('img')).toBeNull();
   },
 };

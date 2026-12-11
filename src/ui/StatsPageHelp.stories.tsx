@@ -90,11 +90,9 @@ export const SixRows: Story = {
       'Spec questions',
       'Waiting for a person',
     ]);
-    await expect(figureTexts(canvasElement, '[data-note]')).toEqual([
-      '',
-      '',
-      '2 still waiting',
-    ]);
+    await expect(figureTexts(canvasElement, '[data-sample]')[2]).toBe(
+      'n = 6 answered stops · 2 still waiting',
+    );
     await expect(figureTexts(canvasElement, '[data-value]', QUALITY)).toEqual([
       '68%',
       '1.4',

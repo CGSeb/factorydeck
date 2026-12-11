@@ -266,7 +266,7 @@ export const NoRun: Story = {
 export const Loading: Story = {
   args: { loadJobStats: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
+    await within(canvasElement).findByRole('status', { name: 'Loading' });
   },
 };
 

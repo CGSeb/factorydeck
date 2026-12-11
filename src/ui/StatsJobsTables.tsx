@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { JobStats, RunKindCounts } from '../stats/types.ts';
 import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
+import { Meter } from './components/Meter.tsx';
 import { isEnough } from './components/stats-math.ts';
 import { MISSING, formatElapsed, formatTokens } from './format.ts';
 import {
@@ -79,6 +80,7 @@ export function KindsTable({ jobs }: { jobs: JobStats }): ReactElement {
 }
 
 export function RunnersTable({ jobs }: { jobs: JobStats }): ReactElement {
+  const busiest = Math.max(0, ...jobs.runners.map(({ busyMs }) => busyMs));
   return (
     <>
       <DataTable label="Runs by runner">
@@ -89,7 +91,7 @@ export function RunnersTable({ jobs }: { jobs: JobStats }): ReactElement {
               <th scope="col" className={NUMERIC_CELL}>
                 Runs
               </th>
-              <th scope="col" className={NUMERIC_CELL}>
+              <th scope="col" className="fd-stats-busy">
                 Busy time
               </th>
               <th scope="col" className={NUMERIC_CELL}>
@@ -101,11 +103,21 @@ export function RunnersTable({ jobs }: { jobs: JobStats }): ReactElement {
             </tr>
           </thead>
           <tbody>
-            {jobs.runners.map((runner) => (
+            {jobs.runners.map((runner, index) => (
               <tr key={runner.name}>
                 <th scope="row">{runner.name}</th>
                 <td className={NUMERIC_CELL}>{runner.runs}</td>
-                <td className={NUMERIC_CELL}>{formatElapsed(runner.busyMs)}</td>
+                <td className="fd-stats-busy">
+                  <Meter
+                    value={runner.busyMs}
+                    max={busiest}
+                    color="var(--fd-stage-working)"
+                    row={index}
+                    amountWidth="88px"
+                  >
+                    {formatElapsed(runner.busyMs)}
+                  </Meter>
+                </td>
                 <td className={NUMERIC_CELL}>
                   {isEnough(runner.runs)
                     ? wholePercent(runner.failed / runner.runs)

@@ -6,6 +6,7 @@ export interface StatsHeader {
   pending: boolean;
   reloading?: boolean;
   controls?: ReactNode;
+  below?: ReactNode;
 }
 
 export type SetStatsHeader = (header: StatsHeader) => void;

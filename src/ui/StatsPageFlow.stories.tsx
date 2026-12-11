@@ -84,7 +84,7 @@ export const At1024: Story = {
     await qualityLoaded(canvasElement);
     await flowLoaded(canvasElement);
     await expect(
-      canvasElement.querySelectorAll('.fd-stats-flow .fd-stats-figures > div'),
-    ).toHaveLength(6);
+      canvasElement.querySelectorAll('.fd-stats-flow .fd-stats-figures > *'),
+    ).toHaveLength(4);
   },
 };

@@ -65,16 +65,22 @@
 }
 
 .fd-skill-top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fd-space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fd-space-6);
+}
+
+@media (min-width: 768px) {
+  .fd-skill-top {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 28px;
+  }
 }
 
 .fd-skill-figures {
-  display: grid;
-  flex: 1 1 400px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--fd-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   min-width: 0;
   margin: 0;
 }
@@ -82,46 +88,98 @@
 .fd-skill-figures > div {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
-  padding: var(--fd-space-4) var(--fd-space-3);
-  background: var(--fd-page);
-}
-
-.fd-skill-figures > div:first-child {
-  border-radius: var(--fd-radius-panel) 0 0 var(--fd-radius-panel);
-}
-
-.fd-skill-figures > div:last-child {
-  border-radius: 0 var(--fd-radius-panel) var(--fd-radius-panel) 0;
 }
 
 .fd-skill-figures dt {
-  font-size: var(--fd-text-sm);
+  font-size: 13px;
+  font-weight: 700;
   color: var(--fd-muted);
 }
 
 .fd-skill-figures dd {
   margin: 0;
   font-family: var(--fd-font-display);
-  font-size: 30px;
-  font-weight: 600;
+  font-size: 28px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .fd-skill-launches {
   display: flex;
-  flex: 2 1 440px;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: var(--fd-space-4) 18px;
-  background: var(--fd-page);
-  border-radius: var(--fd-radius-panel);
 }
 
 .fd-skill-launches h2 {
   margin: 0;
-  font-size: var(--fd-text-md);
+  font-family: var(--fd-font-display);
+  font-size: var(--fd-title-sm);
   font-weight: 600;
+}
+
+.fd-skill-tokens {
+  min-width: 200px;
+}
+
+.fd-skill-figures-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fd-skill-share {
+  margin-bottom: var(--fd-space-4);
+}
+
+.fd-skill-share-bar {
+  display: flex;
+  gap: 3px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.fd-skill-share-segment {
+  flex: 1 1 0px;
+  box-sizing: border-box;
+  min-width: 6px;
+  padding: 0 10px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 44px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform-origin: left;
+}
+
+.fd-skill-share-segment:empty {
+  padding: 0;
+}
+
+.fd-skill-share-shape {
+  height: 44px;
+  margin-bottom: var(--fd-space-2);
+  border-radius: 12px;
+}
+
+.fd-skill-share-caption {
+  font-size: 12px;
+  color: var(--fd-muted);
+}
+
+.fd-skills .fd-table-scroll .fd-skill-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fd-skill-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }

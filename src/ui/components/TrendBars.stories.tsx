@@ -169,6 +169,28 @@ export const MixedSamplesDark: Story = {
   globals: { theme: 'dark' },
 };
 
+const PALE_NOTE = 'Pale bars: a small sample (fewer than 5).';
+
+export const WithPaleBarsNote: Story = {
+  name: 'Note under pale bars',
+  args: {
+    buckets: shareWeeks([6, 2, 7, 9, 0, 10, 8, 12, 4, 11, 10, 14]),
+    smallSampleNote: PALE_NOTE,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(PALE_NOTE)).toBeVisible();
+  },
+};
+
+export const WithoutPaleBarsNote: Story = {
+  name: 'No note without pale bars',
+  args: { smallSampleNote: PALE_NOTE },
+  play: async ({ canvasElement }) => {
+    await expect(columns(canvasElement)).toHaveLength(12);
+    await expect(within(canvasElement).queryByText(PALE_NOTE)).toBeNull();
+  },
+};
+
 export const AllZero: Story = {
   name: 'All zero',
   args: {
