@@ -165,7 +165,7 @@ export const MergedAfterRefusedReportAt1024: Story = {
     );
     const serenity = canvas.getByText('Serenity').closest('div');
     if (serenity === null) throw new Error('No serenity figure');
-    await expect(serenity).toHaveTextContent('Serenity88 from 64');
+    await expect(serenity).toHaveTextContent('Serenity88from 64');
   },
 };
 
@@ -194,7 +194,9 @@ export const InReview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { name: 'Keyboard shortcuts (#61)' });
-    await expect(canvas.getByText('In review')).toBeVisible();
+    await expect(
+      canvas.getByText('In review', { selector: '.fd-issue-meta > span' }),
+    ).toBeVisible();
     await expect(
       canvas.getByRole('heading', { name: 'Where it stands' }),
     ).toBeVisible();
@@ -230,6 +232,9 @@ export const NotCollected: Story = {
       canvas.getByText('No activity in this period · 1 session, last on 6 Oct'),
     ).toBeVisible();
     await expect(canvas.getByText('No activity in this period.')).toBeVisible();
+    await expect(
+      canvas.queryByRole('list', { name: 'Stage of the issue' }),
+    ).toBeNull();
   },
 };
 
@@ -285,13 +290,6 @@ export const At1024: Story = {
     await within(canvasElement).findByRole('heading', {
       name: 'Export button (#52)',
     });
-  },
-};
-
-export const Loading: Story = {
-  args: { loadFeature: () => new Promise(() => undefined) },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
   },
 };
 

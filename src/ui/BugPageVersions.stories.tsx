@@ -162,6 +162,23 @@ export const StepBack: Story = {
       ),
     );
     await expect(address(canvasElement)).toHaveTextContent(/&version=1$/);
+    const strip = canvas.getByRole('list', { name: 'Stage of the issue' });
+    await waitFor(() =>
+      expect(
+        within(strip)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        'Backlog',
+        'Ready',
+        'Working10 – 11 Nov',
+        'In review11 – 12 Nov',
+        'Merged12 Nov',
+      ]),
+    );
+    await expect(
+      canvasElement.querySelector('[aria-current="step"]'),
+    ).toHaveTextContent(/^Merged/);
     await expect(
       canvas.getByRole('link', { name: '← Example App bugs' }),
     ).toHaveAttribute(

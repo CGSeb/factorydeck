@@ -4,10 +4,10 @@ import type {
   IssueAssignee,
   RequestState,
 } from '../../git-host/types.ts';
-import { MISSING, formatCount } from '../format.ts';
+import { formatCount } from '../format.ts';
 import { assigneesFullText } from './assignees.ts';
 import { Aside } from './Aside.tsx';
-import { type ChartSegment, wholePercent } from './chart-math.ts';
+import type { ChartSegment } from './chart-math.ts';
 import {
   NO_BLOCKER,
   type Row,
@@ -18,21 +18,14 @@ import type { SummaryJob } from './IssueSummaryJobs.tsx';
 import { type RenderLink, renderAnchor } from './link.ts';
 import { CHECKS_TEXT, requestStateText } from './request-text.ts';
 import type { SerenityScore } from './SerenityBadge.tsx';
-import { SplitBar } from './SplitBar.tsx';
-import { SplitLegend } from './SplitLegend.tsx';
 import {
-  TokenAmount,
-  type TokenAmountPlacement,
-  type TokenAmountSize,
-} from './TokenAmount.tsx';
-import { type TokenCounts, totalTokens } from './token-amount.ts';
+  ORCHESTRATION_SHARE,
+  type SummaryAmount,
+  type SummaryShare,
+  SummarySplit,
+  SummaryTiles,
+} from './IssueSummaryFigures.tsx';
 import './work.css';
-
-export interface SummaryAmount {
-  counts: TokenCounts;
-  costUsd: number | null;
-  unknownPriceCalls?: number;
-}
 
 export interface SummaryPullRequest {
   number: number;
@@ -52,10 +45,11 @@ export const IGNORED_LABELS_TITLE =
   'The workflow status sets the flow state of a Linear or Jira ticket, so a label named like a status is ignored.';
 
 export { NO_BLOCKER, type SummaryBlocker };
+export { ORCHESTRATION_SHARE, type SummaryAmount, type SummaryShare };
 
 export interface IssueSummaryProps {
   total: SummaryAmount;
-  orchestration: SummaryAmount | null;
+  orchestration: SummaryShare | null;
   roles: ChartSegment[];
   serenity: SerenityScore | null;
   rounds: number | null;
@@ -70,54 +64,6 @@ export interface IssueSummaryProps {
   jobs?: readonly SummaryJob[] | null | undefined;
   lead?: ReactNode;
   renderLink?: RenderLink;
-}
-
-function Amount({
-  amount,
-  size = 'inline',
-  placement = 'above',
-}: {
-  amount: SummaryAmount;
-  size?: TokenAmountSize;
-  placement?: TokenAmountPlacement;
-}): ReactElement {
-  return (
-    <TokenAmount
-      counts={amount.counts}
-      costUsd={amount.costUsd}
-      unknownPriceCalls={amount.unknownPriceCalls ?? 0}
-      size={size}
-      placement={placement}
-    />
-  );
-}
-
-function SerenityFigure({
-  serenity,
-}: {
-  serenity: SerenityScore | null;
-}): ReactElement {
-  if (serenity === null) {
-    return <span className="fd-summary-figure">{MISSING}</span>;
-  }
-  const below = serenity.score < serenity.threshold;
-  return (
-    <span className="fd-summary-figure" data-below={below}>
-      {serenity.score}
-      {below ? (
-        <>
-          {' '}
-          <span className="fd-summary-below">below threshold</span>
-        </>
-      ) : null}
-      {serenity.firstScore === undefined ? null : (
-        <>
-          {' '}
-          <span className="fd-summary-from">from {serenity.firstScore}</span>
-        </>
-      )}
-    </span>
-  );
 }
 
 function PullRequestValue({
@@ -220,42 +166,6 @@ function Details({
   );
 }
 
-function RoleSplit({ roles }: { roles: ChartSegment[] }): ReactElement {
-  if (roles.length === 0) {
-    return (
-      <div role="group" aria-label="Tokens by role">
-        <span className="fd-summary-figure">{MISSING}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="fd-summary-split">
-      <SplitBar label="Tokens by role" segments={roles} height="medium" />
-      <SplitLegend segments={roles} />
-    </div>
-  );
-}
-
-function Figures({
-  serenity,
-  rounds,
-}: Pick<IssueSummaryProps, 'serenity' | 'rounds'>): ReactElement {
-  return (
-    <div className="fd-summary-figures">
-      <div>
-        <p className="fd-summary-label">Serenity</p>
-        <SerenityFigure serenity={serenity} />
-      </div>
-      <div>
-        <p className="fd-summary-label">Review rounds</p>
-        <span className="fd-summary-figure">
-          {rounds === null ? MISSING : rounds}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function IssueSummary({
   total,
   orchestration,
@@ -277,22 +187,8 @@ export function IssueSummary({
   return (
     <Aside>
       {lead}
-      <div>
-        <p className="fd-summary-label">Tokens</p>
-        <Amount amount={total} size="figure" placement="below" />
-        {orchestration === null ? null : (
-          <p className="fd-summary-orchestration">
-            Orchestration <Amount amount={orchestration} /> ·{' '}
-            {wholePercent(
-              totalTokens(orchestration.counts),
-              totalTokens(total.counts),
-            )}
-            % of the tokens
-          </p>
-        )}
-      </div>
-      <RoleSplit roles={roles} />
-      <Figures serenity={serenity} rounds={rounds} />
+      <SummaryTiles total={total} serenity={serenity} rounds={rounds} />
+      <SummarySplit roles={roles} orchestration={orchestration} total={total} />
       <Details
         assignees={assignees}
         blockedBy={blockedBy}

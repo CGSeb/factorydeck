@@ -252,19 +252,24 @@
 
 .fd-split {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--fd-space-8);
+  flex-direction: column;
+  gap: var(--fd-space-5);
 }
 
 .fd-split-main {
-  flex: 999 1 600px;
   min-width: 0;
 }
 
 .fd-split > .fd-aside {
-  flex: 1 1 320px;
   min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .fd-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
 }
 
 .fd-table-scroll {

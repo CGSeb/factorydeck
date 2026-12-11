@@ -1,0 +1,65 @@
+.fd-stage-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--fd-space-1);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--fd-font-body);
+  list-style: none;
+  border-radius: var(--fd-radius-panel);
+}
+
+.fd-stage-strip-group {
+  --fd-stage-strip-ink: var(--fd-stage-strip-ink-light, var(--fd-ink));
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  color: var(--fd-muted);
+  background: var(--fd-neutral-bg);
+}
+
+:root[data-theme='dark'] .fd-stage-strip-group {
+  --fd-stage-strip-ink: var(--fd-stage-strip-ink-dark, var(--fd-ink));
+}
+
+.fd-stage-strip-group[data-tone='stage'] {
+  color: var(--fd-stage-strip-ink);
+  background: var(--fd-stage-strip-bg);
+}
+
+.fd-stage-strip-group[aria-current='step'] {
+  box-shadow: inset 0 -5px 0 var(--fd-ink);
+}
+
+.fd-stage-strip-name {
+  font-size: var(--fd-text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.fd-stage-strip-dates {
+  min-height: 1lh;
+  font-size: var(--fd-text-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fd-stage-strip-shape {
+  border-radius: 0;
+}
+
+@media (max-width: 639.98px) {
+  .fd-stage-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fd-stage-strip-group {
+    padding: var(--fd-space-2) var(--fd-space-3);
+  }
+}
