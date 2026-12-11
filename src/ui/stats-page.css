@@ -224,9 +224,14 @@
 
 .fd-stats-section-title {
   margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fd-ink);
+}
+
+.fd-stats-delivery .fd-stats-section-title {
   font-size: 14px;
   font-weight: 700;
-  color: var(--fd-ink);
 }
 
 .fd-stats-rounds {
