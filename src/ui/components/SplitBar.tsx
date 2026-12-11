@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { labelTextColor } from '../colors.ts';
+import { staggerStyle } from '../design/motion.ts';
 import {
   type ChartSegment,
   MIN_SEGMENT_PX,
@@ -9,6 +10,7 @@ import {
   splitParts,
   visuallyHidden,
 } from './chart-math.ts';
+import { GROW_CLASS, hoverAndResize, labelKeys } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -22,6 +24,7 @@ export interface SplitBarProps {
   label: string;
   segments: readonly ChartSegment[];
   height: SplitBarHeight;
+  row?: number;
 }
 
 const HEIGHT_PX: Record<SplitBarHeight, number> = {
@@ -159,13 +162,59 @@ function HitZones({
   );
 }
 
+function Track({
+  parts,
+  height,
+  hovered,
+  row,
+}: {
+  parts: readonly SplitPart<ChartSegment>[];
+  height: SplitBarHeight;
+  hovered: number | null;
+  row: number;
+}): ReactElement {
+  const keys = labelKeys(parts.map((part) => part.label));
+  return (
+    <div
+      aria-hidden="true"
+      data-split-track=""
+      className={GROW_CLASS}
+      style={{
+        ...trackStyle(HEIGHT_PX[height], parts.length === 0),
+        ...staggerStyle(row),
+      }}
+    >
+      {parts.map((part, index) => (
+        <div
+          key={keys[index]}
+          data-segment={part.label}
+          style={{
+            ...segmentStyle(part.weight, part.color),
+            opacity: hovered !== null && hovered !== index ? 0.45 : 1,
+            transition: hoverAndResize('flex-grow'),
+          }}
+        >
+          {height === 'tall' ? (
+            <span
+              className={SHARE_CLASS}
+              style={{ ...share, color: labelTextColor(part.color) }}
+            >
+              {part.share}%
+            </span>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SplitBar({
   label,
   segments,
   height,
+  row = 0,
 }: SplitBarProps): ReactElement {
   const parts = splitParts(segments);
-  const heightPx = HEIGHT_PX[height];
   const [hovered, setHovered] = useHoverAnchor<Hovered>();
   const hoveredPart = hovered === null ? undefined : parts[hovered.index];
   return (
@@ -175,28 +224,12 @@ export function SplitBar({
           {SHARE_CSS}
         </style>
       ) : null}
-      <div aria-hidden="true" style={trackStyle(heightPx, parts.length === 0)}>
-        {parts.map((part, index) => (
-          <div
-            key={`${String(index)} ${part.label}`}
-            data-segment={part.label}
-            style={{
-              ...segmentStyle(part.weight, part.color),
-              opacity: hovered !== null && hovered.index !== index ? 0.45 : 1,
-              transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
-            }}
-          >
-            {height === 'tall' ? (
-              <span
-                className={SHARE_CLASS}
-                style={{ ...share, color: labelTextColor(part.color) }}
-              >
-                {part.share}%
-              </span>
-            ) : null}
-          </div>
-        ))}
-      </div>
+      <Track
+        parts={parts}
+        height={height}
+        hovered={hovered === null ? null : hovered.index}
+        row={row}
+      />
       {parts.length > 0 ? (
         <HitZones parts={parts} onHover={setHovered} />
       ) : null}

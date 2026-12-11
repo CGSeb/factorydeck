@@ -15,10 +15,12 @@ export interface SkillTableProps {
 
 function SkillRow({
   row,
+  index,
   total,
   search,
 }: {
   row: SkillUsage;
+  index: number;
   total: number;
   search: string;
 }): ReactElement {
@@ -50,6 +52,7 @@ function SkillRow({
           costUsd={row.costUsd}
           total={total}
           color={named ? 'var(--fd-accent-ink)' : 'var(--fd-stage-backlog)'}
+          row={index}
         />
       </td>
     </tr>
@@ -80,10 +83,11 @@ export function SkillTable({ skills, search }: SkillTableProps): ReactElement {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <SkillRow
               key={row.skill ?? ''}
               row={row}
+              index={index}
               total={total}
               search={search}
             />

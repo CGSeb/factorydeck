@@ -1,4 +1,5 @@
 import { type ReactElement, useRef, useState } from 'react';
+import { labelKeys } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -202,13 +203,14 @@ function Dots({
   const activeItem =
     activeDot === undefined ? undefined : ordered[activeDot.item];
   const foldedStack = foldedStackOf(dots, focused);
+  const keys = labelKeys(dots.map((dot) => ordered[dot.item]?.href ?? ''));
   return (
     <>
-      {dots.map((dot) => {
+      {dots.map((dot, index) => {
         const item = ordered[dot.item];
         return item === undefined ? null : (
           <Dot
-            key={`${String(dot.item)} ${item.href}`}
+            key={keys[index]}
             dot={dot}
             item={item}
             format={format}

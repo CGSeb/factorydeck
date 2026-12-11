@@ -5,6 +5,7 @@ import {
   edgeLabels,
   visuallyHidden,
 } from './chart-math.ts';
+import { GROW_UP_CLASS, hoverAndResize } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -184,13 +185,14 @@ function Column({
       <div
         data-column=""
         data-draw={draw}
+        className={GROW_UP_CLASS}
         style={{
           width: '100%',
           height: `${String(height)}px`,
           borderRadius: '4px 4px 0 0',
           background: draw === 'empty' ? 'var(--fd-line)' : color,
           opacity,
-          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
+          transition: hoverAndResize('height'),
         }}
       />
     </div>
@@ -213,7 +215,7 @@ export function TrendBars({
         <div style={{ ...columns, height: `${String(height)}px` }}>
           {buckets.map((bucket, index) => (
             <Column
-              key={`${String(index)} ${bucket.label}`}
+              key={index}
               bucket={bucket}
               height={heights[index] ?? COLUMN_STUB_PX}
               color={color}

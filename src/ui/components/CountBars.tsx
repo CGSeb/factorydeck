@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { staggerStyle } from '../design/motion.ts';
 import { barPercent, shareText } from './chart-math.ts';
+import { GROW_CLASS, labelKeys, resizing } from './chart-motion.ts';
 import { type Noun, countText, isEnough } from './stats-math.ts';
 
 export interface CountRow {
@@ -58,38 +60,63 @@ function sortedRows(rows: readonly CountRow[]): CountRow[] {
     .map(({ item }) => item);
 }
 
+function Row({
+  item,
+  index,
+  total,
+  enough,
+}: {
+  item: CountRow;
+  index: number;
+  total: number;
+  enough: boolean;
+}): ReactElement {
+  const width = enough ? barPercent(item.count, total) : 0;
+  return (
+    <li style={row}>
+      <span style={labelStyle}>{item.label}</span>
+      <span data-track="" aria-hidden="true" style={track}>
+        {width > 0 ? (
+          <span
+            data-bar=""
+            className={GROW_CLASS}
+            style={{
+              ...staggerStyle(index),
+              display: 'block',
+              height: '100%',
+              width: `${String(width)}%`,
+              borderRadius: 'var(--fd-radius-pill)',
+              background: 'var(--fd-warning)',
+              transition: resizing('width'),
+            }}
+          />
+        ) : null}
+      </span>
+      <span data-figure="" style={figure}>
+        {enough
+          ? `${String(item.count)} · ${shareText(item.count, total)}`
+          : 'Not enough data'}
+      </span>
+    </li>
+  );
+}
+
 export function CountBars({ rows, total, noun }: CountBarsProps): ReactElement {
   const enough = isEnough(total);
+  const sorted = sortedRows(rows);
+  const keys = labelKeys(sorted.map((item) => item.label));
   return (
     <div style={{ minWidth: 0 }}>
       <ul style={list}>
-        {sortedRows(rows).map((item, index) => {
-          const width = enough ? barPercent(item.count, total) : 0;
-          return (
-            <li key={`${String(index)} ${item.label}`} style={row}>
-              <span style={labelStyle}>{item.label}</span>
-              <span data-track="" aria-hidden="true" style={track}>
-                {width > 0 ? (
-                  <span
-                    data-bar=""
-                    style={{
-                      display: 'block',
-                      height: '100%',
-                      width: `${String(width)}%`,
-                      borderRadius: 'var(--fd-radius-pill)',
-                      background: 'var(--fd-warning)',
-                    }}
-                  />
-                ) : null}
-              </span>
-              <span data-figure="" style={figure}>
-                {enough
-                  ? `${String(item.count)} · ${shareText(item.count, total)}`
-                  : 'Not enough data'}
-              </span>
-            </li>
-          );
-        })}
+        {sorted.map((item, index) => (
+          <Row
+            key={keys[index]}
+            item={item}
+            index={index}
+            total={total}
+            enough={enough}
+          />
+        ))}
       </ul>
       <p
         data-among=""

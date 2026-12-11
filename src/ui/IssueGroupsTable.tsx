@@ -23,6 +23,7 @@ import {
   type ListGroup,
   groupRows,
   neverWorkedOn,
+  roleSegments,
   rowRoleColors,
 } from './features-list.ts';
 import {
@@ -182,6 +183,7 @@ function IssueBuildCell({
 
 function IssueRow({
   row,
+  position,
   filters,
   roleColors,
   projectColor,
@@ -189,6 +191,7 @@ function IssueRow({
   builds,
 }: {
   row: FeatureRow;
+  position: number;
   filters: SkillFilters;
   roleColors: Map<string, string>;
   projectColor: string | undefined;
@@ -216,11 +219,8 @@ function IssueRow({
             <SplitBar
               label={`Tokens by role for ${displayReference(row.reference)}`}
               height="thin"
-              segments={row.roles.map((share) => ({
-                label: share.role,
-                value: share.tokens,
-                color: roleColors.get(share.role) ?? 'var(--fd-line)',
-              }))}
+              row={position}
+              segments={roleSegments(row, roleColors)}
             />
           </div>
         )}
@@ -282,10 +282,11 @@ export function IssueGroupsTable({
                 {...fold}
               />
               {fold.expanded &&
-                rows.map((row) => (
+                rows.map((row, position) => (
                   <IssueRow
                     key={`${row.project} ${row.reference}`}
                     row={row}
+                    position={position}
                     filters={filters}
                     roleColors={roleColors}
                     now={now}

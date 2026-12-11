@@ -5,6 +5,7 @@ import {
   useState,
 } from 'react';
 import { visuallyHidden } from './chart-math.ts';
+import { resizing } from './chart-motion.ts';
 import {
   type PlacedDot,
   type StackLayout,
@@ -207,6 +208,7 @@ export function dotStyle(dot: PlacedDot, active: boolean): CSSProperties {
     background: 'var(--fd-ink-2)',
     outline: 'none',
     boxShadow: active ? ring : 'none',
+    transition: resizing('left', 'top'),
   };
 }
 
