@@ -66,6 +66,7 @@ export interface AppOptions {
   admin?: AdminSource | undefined;
   cli?: CliSource | undefined;
   runners?: RunnerSource | undefined;
+  cliLatestVersion?: (() => string | null) | undefined;
   runnerTokens?: RunnerTokens | undefined;
   jobs?: JobStore | undefined;
   answers?: AnswerSource | undefined;
@@ -102,7 +103,10 @@ function mountRunners(
   context: ApiContext,
 ): void {
   if (options.runners !== undefined) {
-    app.route('/api/runners', runnerListRoutes(options.runners, context));
+    app.route(
+      '/api/runners',
+      runnerListRoutes(options.runners, context, options.cliLatestVersion),
+    );
   }
   if (options.runnerTokens !== undefined) {
     app.route(

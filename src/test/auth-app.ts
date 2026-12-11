@@ -84,6 +84,7 @@ export interface AuthHarness {
   linear: LinearTransport;
   jira: JiraTransport;
   databaseUp: () => boolean;
+  cliLatestVersion: string | null;
   app: (up?: boolean) => Server;
   addAccount: (
     email: string,
@@ -210,16 +211,21 @@ function accountSources(
   };
 }
 
-export async function authHarness(
-  options: ScratchOptions = {},
-): Promise<AuthHarness> {
-  const { db, close } = await createTestDatabase(options);
+async function builtUiDir(): Promise<string> {
   const uiDir = await mkdtemp(join(tmpdir(), 'factorydeck-ui-'));
   await writeFile(
     join(uiDir, 'index.html'),
     '<!doctype html><title>UI</title>',
   );
   await writeFile(join(uiDir, 'app.js'), 'console.log(1);');
+  return uiDir;
+}
+
+export async function authHarness(
+  options: ScratchOptions = {},
+): Promise<AuthHarness> {
+  const { db, close } = await createTestDatabase(options);
+  const uiDir = await builtUiDir();
   const harness: AuthHarness = {
     db,
     clock: START,
@@ -233,6 +239,7 @@ export async function authHarness(
     linear: () => Promise.reject(new Error('Not used')),
     jira: () => Promise.reject(new Error('Not used')),
     databaseUp: () => true,
+    cliLatestVersion: null,
     close,
     app: (up = true) =>
       createApp({
@@ -248,6 +255,7 @@ export async function authHarness(
         gitHost: unusedGitHost,
         stats: unusedStats,
         runners: runnerList(db, () => harness.clock),
+        cliLatestVersion: () => harness.cliLatestVersion,
         runnerTokens: runnerTokens(db, () => harness.clock),
         ...accountSources(db, harness),
         pullRequests: pullRequestSources(db, harness),

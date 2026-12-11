@@ -11,6 +11,7 @@ import { storeBatch } from '../cli-ingest/store-batch.ts';
 import { cliConnections } from '../cli-login/connections.ts';
 import { pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
+import { serverCliLatest } from '../runners/cli-latest.ts';
 import { dispatchAll } from '../runners/dispatch.ts';
 import { jobStore } from '../runners/jobs.ts';
 import { answerSource } from '../features/answers.ts';
@@ -64,8 +65,7 @@ import {
   thenDispatch,
 } from './dispatch-loop.ts';
 import { type DatabaseCheck, databaseCheck } from './health.ts';
-import { instanceAddress, startLine } from './instance-address.ts';
-import { listen } from './listen.ts';
+import { instanceAddress, listenAndAnnounce } from './instance-address.ts';
 import { applyMigrations, migrateUntilApplied } from './migrations.ts';
 import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 
@@ -243,12 +243,10 @@ async function main(): Promise<void> {
   loadRootEnvFile();
   const env = validateEnv(process.env);
   const address = instanceAddress(process.env);
+  const cliLatest = serverCliLatest(env);
   const { db } = createDatabase(env.DATABASE_URL);
   const checkDatabase = databaseCheck(db);
   const rules = () => withProjectRules(db, DEFAULT_CONFIG);
-  const stateOptions = {
-    inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
-  };
   let schemaReady = false;
   const loops: { collection?: CollectLoop; leases?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
@@ -261,7 +259,9 @@ async function main(): Promise<void> {
       load: (query) => overviewData(db, query),
       refreshSeconds: env.FACTORYDECK_REFRESH_SECONDS,
     },
-    ...ruledSources(db, rules, stateOptions),
+    ...ruledSources(db, rules, {
+      inactiveAfterMinutes: env.FACTORYDECK_INACTIVE_AFTER_MINUTES,
+    }),
     skills: {
       list: (query) => listSkills(db, query),
       detail: (skill, query) => skillDetail(db, skill, query),
@@ -279,13 +279,13 @@ async function main(): Promise<void> {
       jobs: (project) => jobCounts(db, project),
     },
     runners: runnerList(db),
+    cliLatestVersion: cliLatest.version,
     runnerTokens: runnerTokens(db),
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
     ...accountSources(db, env),
   });
   for (const line of removedVariableLines(process.env)) console.error(line);
-  await listen(app, address.host, env.FACTORYDECK_PORT);
-  console.log(startLine(address, env.FACTORYDECK_PORT));
+  await listenAndAnnounce(app, address, env.FACTORYDECK_PORT, cliLatest.stop);
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);

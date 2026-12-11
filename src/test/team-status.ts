@@ -43,6 +43,12 @@ export const h: AuthHarness = {
   get publicUrl() {
     return harness().publicUrl;
   },
+  get cliLatestVersion() {
+    return harness().cliLatestVersion;
+  },
+  set cliLatestVersion(value) {
+    harness().cliLatestVersion = value;
+  },
   set publicUrl(value) {
     harness().publicUrl = value;
   },

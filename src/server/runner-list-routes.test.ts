@@ -26,6 +26,7 @@ describe('GET /api/runners', () => {
       body: {
         status: 'ok',
         refreshSeconds: 10,
+        cliLatestVersion: null,
         runners: [
           {
             id,
@@ -53,6 +54,7 @@ describe('GET /api/runners', () => {
               },
             ],
             version: '2.2.0',
+            updateAvailable: false,
             ownProjects: null,
             allowedProjects: 'all',
           },
@@ -64,8 +66,57 @@ describe('GET /api/runners', () => {
   it('answers an empty list with no runner', async () => {
     expect(await answer(await r.list())).toEqual({
       status: 200,
-      body: { status: 'ok', refreshSeconds: 10, runners: [] },
+      body: {
+        status: 'ok',
+        refreshSeconds: 10,
+        cliLatestVersion: null,
+        runners: [],
+      },
     });
+  });
+
+  it('says which runner is older than the latest CLI version, online or not', async () => {
+    t.h.cliLatestVersion = '2.4.0';
+    await r.startRunner('older', t.cookie, { ...BEAT, version: '2.3.9' });
+    t.later(NOT_RESPONDING_MS);
+    await r.startRunner('latest', t.cookie, { ...BEAT, version: '2.4.0' });
+    await r.startRunner('newer', t.cookie, { ...BEAT, version: '2.10.0' });
+    await r.startRunner('candidate', t.cookie, {
+      ...BEAT,
+      version: '2.4.0-rc.1',
+    });
+    await r.startRunner('custom', t.cookie, { ...BEAT, version: 'dev' });
+    const body = (await (await r.list()).json()) as {
+      cliLatestVersion: unknown;
+      runners: { name: string; online: boolean; updateAvailable: unknown }[];
+    };
+    expect(body.cliLatestVersion).toBe('2.4.0');
+    expect(
+      body.runners.map(({ name, online, updateAvailable }) => [
+        name,
+        online,
+        updateAvailable,
+      ]),
+    ).toEqual([
+      ['candidate', true, true],
+      ['custom', true, false],
+      ['latest', true, false],
+      ['newer', true, false],
+      ['older', false, true],
+    ]);
+  });
+
+  it('says no runner has an update while the latest CLI version is unknown', async () => {
+    t.h.cliLatestVersion = null;
+    await r.startRunner('older', t.cookie, { ...BEAT, version: '0.0.1' });
+    const body = (await (await r.list()).json()) as {
+      cliLatestVersion: unknown;
+      runners: { updateAvailable: unknown }[];
+    };
+    expect(body.cliLatestVersion).toBeNull();
+    expect(body.runners.map(({ updateAvailable }) => updateAvailable)).toEqual([
+      false,
+    ]);
   });
 
   it('counts a runner online under 90 seconds and not responding from then on', async () => {

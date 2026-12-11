@@ -29,6 +29,7 @@ import { demoJira } from '../src/demo/jira-demo.ts';
 import { demoLinear } from '../src/demo/linear-demo.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
+import { addDemoRunners } from '../src/demo/runners.ts';
 import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
 import { writeDemoCodexSessions } from '../src/demo/codex-sessions.ts';
 import {
@@ -95,6 +96,7 @@ try {
     await addDemoProjects(db, now, projects);
     await addDemoJobs(db, now);
   }
+  await addDemoRunners(db, now, manager);
   if (!values['no-factory']) {
     const sent = await pushDemoSessions(
       db,
@@ -132,6 +134,8 @@ const server = spawn(
     pathToFileURL(join(ROOT, 'src', 'demo', 'fake-linear-preload.ts')).href,
     '--import',
     pathToFileURL(join(ROOT, 'src', 'demo', 'fake-jira-preload.ts')).href,
+    '--import',
+    pathToFileURL(join(ROOT, 'src', 'demo', 'cli-latest-preload.ts')).href,
     join(ROOT, 'src', 'server', 'main.ts'),
   ],
   {
@@ -142,6 +146,7 @@ const server = spawn(
       DATABASE_URL: demoUrl,
       FACTORYDECK_PORT: String(port),
       FACTORYDECK_SECRET_KEY: FAKE_SECRET_KEY,
+      FACTORYDECK_CLI_UPDATE_CHECK: 'off',
       PATH: [
         dirname(fakeCollection.hostCli.commands.github),
         process.env['PATH'] ?? '',

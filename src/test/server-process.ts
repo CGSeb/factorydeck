@@ -34,6 +34,7 @@ export function start(
       FACTORYDECK_INGEST_INTERVAL_SECONDS: '',
       CLAUDE_PROJECTS_DIR: '',
       CODEX_SESSIONS_DIR: '',
+      FACTORYDECK_CLI_UPDATE_CHECK: 'off',
       ...env,
     },
     cwd,
