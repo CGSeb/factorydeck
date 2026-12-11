@@ -77,9 +77,9 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('link', { name: '← Projects' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
   },
 };

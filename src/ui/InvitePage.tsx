@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import type { ReactElement } from 'react';
 import { DEAD_INVITATION } from '../team/types.ts';
 import type { SessionGate } from './auth-gate.ts';
@@ -109,9 +110,10 @@ function FieldRow({
 }
 
 function DeadLink(): ReactElement {
+  const rise = useCardRise();
   return (
     <main className="fd-setup">
-      <section className="fd-setup-card" aria-label={JOIN_TITLE}>
+      <section className="fd-setup-card" {...rise} aria-label={JOIN_TITLE}>
         <AuthBrand />
         <h1 className="fd-setup-title fd-auth-title">{JOIN_TITLE}</h1>
         <p className="fd-invite-dead" role="alert">
@@ -138,10 +140,12 @@ function JoinForm({
   onDead: () => void;
 }): ReactElement {
   const form = useAcceptForm(token, acceptInvitation, onCreated, onDead);
+  const rise = useCardRise();
   return (
     <main className="fd-setup">
       <form
         className="fd-setup-card"
+        {...rise}
         aria-labelledby="fd-invite-title"
         aria-busy={form.sending}
         noValidate

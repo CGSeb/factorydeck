@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import {
   useEffect,
   useRef,
@@ -114,10 +115,12 @@ export function SignInPage(props: SignInPageProps): ReactElement {
   const { values, error, sending, inputs, button, change, submit } =
     useSignInForm(props);
   useDocumentTitle(screenTitle(SIGN_IN_TITLE));
+  const rise = useCardRise();
   return (
     <main className="fd-setup">
       <form
         className="fd-setup-card"
+        {...rise}
         aria-labelledby="fd-sign-in-title"
         aria-busy={sending}
         noValidate

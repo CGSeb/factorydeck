@@ -422,6 +422,22 @@
   animation: fd-wash 1.6s ease-out both;
 }
 
+.fd-table-scroll tr.fd-row-arrive {
+  animation: fd-fade var(--fd-motion-appear) var(--fd-ease) both;
+}
+
+.fd-table-scroll tr.fd-row-leave {
+  pointer-events: none;
+  animation: fd-fade-out var(--fd-motion-appear) var(--fd-ease) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-table-scroll tr.fd-row-arrive,
+  .fd-table-scroll tr.fd-row-leave {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fd-table-group-chevron,
   .fd-table-scroll tbody tr {
@@ -431,6 +447,47 @@
   .fd-table-group-rows[data-fold],
   .fd-table-scroll tr.fd-row-wash {
     animation: none;
+  }
+}
+
+.fd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 22px 26px;
+  font-family: var(--fd-font-body);
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border-radius: var(--fd-radius-header);
+}
+
+.fd-card-heading {
+  margin: 0;
+  font-family: var(--fd-font-display);
+  font-size: var(--fd-title-sm);
+  font-weight: 800;
+}
+
+.fd-card-hint {
+  margin: calc(var(--fd-space-1) - var(--fd-space-3)) 0 0;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+}
+
+.fd-raised {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--fd-space-4) 18px;
+  background: var(--fd-surface-2);
+  border-radius: var(--fd-radius-panel);
+}
+
+@media (max-width: 479.98px) {
+  .fd-card {
+    padding: var(--fd-space-5) var(--fd-space-4);
   }
 }
 

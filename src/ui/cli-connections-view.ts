@@ -18,3 +18,7 @@ export function loginCommand(origin: string): string {
 export function disconnectTitle(machine: string): string {
   return `Disconnect ${machine}?`;
 }
+
+export function cliRowKey(id: number): string {
+  return `cli:${String(id)}`;
+}

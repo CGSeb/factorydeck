@@ -92,3 +92,81 @@
 .fd-cli-connections-page:focus {
   outline: none;
 }
+
+.fd-card .fd-cli-guide {
+  max-width: none;
+  background: var(--fd-surface-2);
+}
+
+.fd-cli-another-chevron {
+  flex: none;
+  transition: transform var(--fd-motion-open) var(--fd-ease-panel);
+}
+
+.fd-cli-another[aria-expanded='false'] .fd-cli-another-chevron {
+  transform: rotate(-90deg);
+  transition-duration: var(--fd-motion-close);
+  transition-timing-function: var(--fd-ease);
+}
+
+.fd-cli-guide-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+}
+
+.fd-cli-guide-fold-inner {
+  min-width: 0;
+  min-height: 0;
+}
+
+.fd-cli-guide-fold[data-fold] > .fd-cli-guide-fold-inner {
+  overflow: hidden;
+}
+
+.fd-cli-guide-fold[data-fold='opening'] {
+  animation: fd-guide-unfold var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-cli-guide-fold[data-fold='opening'] > .fd-cli-guide-fold-inner > * {
+  animation: fd-fold-in var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-cli-guide-fold[data-fold='closing'] {
+  animation: fd-guide-fold var(--fd-motion-close) var(--fd-ease) both;
+}
+
+.fd-cli-guide-fold[data-fold='closing'] > .fd-cli-guide-fold-inner > * {
+  animation: fd-fade-out 220ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-cli-another-chevron {
+    transition: none;
+  }
+
+  .fd-cli-guide-fold[data-fold],
+  .fd-cli-guide-fold[data-fold] > .fd-cli-guide-fold-inner > * {
+    animation: none;
+  }
+}
+
+@keyframes fd-guide-unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes fd-guide-fold {
+  from {
+    grid-template-rows: 1fr;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+  }
+}

@@ -11,7 +11,12 @@ import type { TeamAccountRow } from '../team/types.ts';
 import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { Icon } from './components/Icon.tsx';
 import { useLeaveSoftly } from './components/leave-softly.ts';
-import { formatAgo, formatDateTime } from './format.ts';
+import {
+  LastSignIn,
+  TeamPerson,
+  TeamRoleBadge,
+  TeamStatusBadge,
+} from './TeamPerson.tsx';
 import type { RowMessage } from './team-changes.ts';
 import {
   closeOnKey,
@@ -21,13 +26,7 @@ import {
 } from './team-row-focus.ts';
 
 export { menuTarget } from './team-row-focus.ts';
-import {
-  NEVER,
-  busyLabelOf,
-  cliCountLabel,
-  roleLabel,
-  statusLabel,
-} from './team-view.ts';
+import { busyLabelOf, cliCountLabel } from './team-view.ts';
 import './team.css';
 
 export interface TeamAction {
@@ -51,21 +50,6 @@ export interface TeamTableProps {
 const NO_ACTIONS: TeamActionsFor = () => [];
 const NONE_BUSY: ReadonlySet<number> = new Set();
 const COLUMNS = 6;
-
-function LastSignIn({
-  at,
-  now,
-}: {
-  at: string | null;
-  now: Date;
-}): ReactElement {
-  if (at === null) return <>{NEVER}</>;
-  return (
-    <time dateTime={at} title={formatDateTime(at)}>
-      {formatAgo(at, now)}
-    </time>
-  );
-}
 
 function useCloseOnOutside(
   open: boolean,
@@ -212,12 +196,15 @@ function TeamRow({
     <>
       <tr data-deactivated={account.active ? undefined : ''}>
         <th scope="row">
-          <span className="fd-team-name">{account.name}</span>
-          {account.you && <span className="fd-team-you">You</span>}
+          <TeamPerson name={account.name} you={account.you} />
         </th>
         <td className="fd-team-email">{account.email}</td>
-        <td>{roleLabel(account.role)}</td>
-        <td>{statusLabel(account.active)}</td>
+        <td>
+          <TeamRoleBadge role={account.role} />
+        </td>
+        <td>
+          <TeamStatusBadge active={account.active} />
+        </td>
         <td>
           <LastSignIn at={account.lastSignInAt} now={now} />
         </td>

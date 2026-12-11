@@ -291,3 +291,7 @@ export function trackerFields(
     ? JIRA_FIELDS.filter((spec) => spec !== JIRA_SITE_FIELD)
     : JIRA_FIELDS;
 }
+
+export function trackerRowKey(id: number): string {
+  return `tracker:${String(id)}`;
+}

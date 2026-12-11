@@ -134,7 +134,12 @@ export const WrongEmailOrPassword: Story = {
     await waitFor(() =>
       expect(canvas.getByLabelText('Password')).toHaveFocus(),
     );
-    await expect(canvas.getByRole('button', { name: SIGN_IN })).toBeEnabled();
+    const button = canvas.getByRole('button', { name: SIGN_IN });
+    await expect(button).toBeEnabled();
+    await expect(formError(canvasElement)?.previousElementSibling).toBe(button);
+    await expect(
+      formError(canvasElement)?.querySelector('.fd-answer'),
+    ).not.toBeNull();
     await expect(args.onSignedIn).not.toHaveBeenCalled();
   },
 };

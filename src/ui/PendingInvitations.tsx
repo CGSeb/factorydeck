@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import type { TeamInvitation } from '../team/types.ts';
 import { DataTable } from './components/DataTable.tsx';
+import { useLeavingHold, useRowMotion } from './components/row-motion.ts';
+import { invitationRowKey } from './use-invitations.ts';
 import { MISSING, formatDateTime } from './format.ts';
 import { roleLabel } from './team-view.ts';
 import { Answer } from './components/Answer.tsx';
@@ -39,7 +41,7 @@ function InvitationRow({
   const error = feedback?.error;
   const described = error === undefined ? undefined : errorId;
   return (
-    <tr>
+    <tr ref={useRowMotion(invitationRowKey(invitation.id))}>
       <th scope="row" className="fd-team-email">
         {invitation.email}
       </th>
@@ -89,10 +91,13 @@ export function PendingInvitations({
   onNewLink,
   onRevoke,
 }: PendingInvitationsProps): ReactElement | null {
-  if (invitations.length === 0) return null;
+  const holding = useLeavingHold(
+    invitations.map(({ id }) => invitationRowKey(id)),
+  );
+  if (invitations.length === 0 && !holding) return null;
   return (
-    <div className="fd-invitations">
-      <h2 id="fd-invitations-title" className="fd-invitations-title">
+    <div className="fd-card fd-invitations">
+      <h2 id="fd-invitations-title" className="fd-card-heading">
         {PENDING_TITLE}
       </h2>
       <DataTable label={PENDING_TITLE}>

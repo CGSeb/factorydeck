@@ -24,8 +24,35 @@
   color: var(--fd-muted);
 }
 
-.fd-team-name {
-  margin-right: var(--fd-space-2);
+.fd-team-table tr[data-deactivated] .fd-team-avatar {
+  opacity: 0.6;
+}
+
+.fd-team-person {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-1) 10px;
+}
+
+.fd-team-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: var(--fd-text-xs);
+  font-weight: 800;
+  color: var(--fd-accent-ink);
+  white-space: nowrap;
+  background: var(--fd-accent-soft);
+  border-radius: 50%;
+}
+
+.fd-team-table tbody th .fd-team-name {
+  min-width: 0;
+  font-weight: 700;
 }
 
 .fd-team-you {

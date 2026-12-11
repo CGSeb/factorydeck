@@ -46,7 +46,7 @@ const BRUNO = 'Actions for Bruno Delacroix-Montgomery the Second';
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
   const row = [...canvasElement.querySelectorAll('tbody tr')].find((tr) =>
-    tr.textContent.startsWith(name),
+    tr.querySelector('.fd-team-name')?.textContent.startsWith(name),
   );
   if (!(row instanceof HTMLElement)) throw new Error(`No row for ${name}`);
   return row;

@@ -55,9 +55,9 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Issue trackers' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
     await expect(
       canvas.queryByRole('button', { name: ADD_CONNECTION }),

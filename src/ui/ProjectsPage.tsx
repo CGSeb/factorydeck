@@ -1,17 +1,13 @@
 import { type ReactElement, useCallback, useState } from 'react';
-import { Link } from 'react-router';
 import { AddProjectDialog, ADD_PROJECT_TITLE } from './AddProjectDialog.tsx';
-import { DataTable } from './components/DataTable.tsx';
 import {
   DefaultTokensSlot,
   type MaybeDefaultTokensSources,
 } from './DefaultTokensSection.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { formatDateTime } from './format.ts';
-import { GIT_HOST, gitHostCell } from './git-host-view.ts';
-import { useProject, withProject } from './project-param.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
+import { ProjectsTable } from './ProjectsTable.tsx';
 import type {
   AddProject,
   LoadProjects,
@@ -20,11 +16,21 @@ import type {
 import {
   NO_PROJECT,
   PROJECTS_REFUSED,
-  formatAddedDate,
-  projectSettingsPath,
   addRemoteValue,
+  projectRowKey,
   projectsSummary,
 } from './projects-view.ts';
+import {
+  RowMotionContext,
+  useLeavingHold,
+  useRowMotionStore,
+} from './components/row-motion.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import {
+  PROJECTS_COLUMNS,
+  TableCardSkeleton,
+  headerSummary,
+} from './PageSkeletons.tsx';
 import {
   type ProjectRow,
   useFocusedRemoval,
@@ -47,107 +53,42 @@ export interface ProjectsPageProps extends MaybeDefaultTokensSources {
   now?: Date | undefined;
 }
 
-const LOADING = 'Loading…';
+const PROJECTS_SKELETON = <TableCardSkeleton columns={PROJECTS_COLUMNS} />;
 
-function RemoveCell({
-  project,
-  onRemove,
-}: {
-  project: ProjectRow;
-  onRemove: (project: ProjectRow) => void;
-}): ReactElement {
-  return (
-    <td className="fd-projects-actions">
-      <button
-        type="button"
-        className="fd-control fd-invitation-button"
-        aria-label={`Remove ${project.name}`}
-        onClick={() => {
-          onRemove(project);
-        }}
-      >
-        Remove
-      </button>
-    </td>
-  );
-}
-
-function ProjectsTable({
-  projects,
-  onRemove,
-}: {
-  projects: readonly ProjectRow[];
-  onRemove: ((project: ProjectRow) => void) | undefined;
-}): ReactElement {
-  const selected = useProject();
-  return (
-    <DataTable label="Projects">
-      <table className="fd-projects-table" aria-label="Projects">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Remote</th>
-            <th scope="col">{GIT_HOST}</th>
-            <th scope="col">Slug</th>
-            <th scope="col">Added</th>
-            {onRemove !== undefined && (
-              <th scope="col">
-                <span className="fd-visually-hidden">Actions</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {projects.map((project) => (
-            <tr key={project.id}>
-              <th scope="row">
-                <Link
-                  className="fd-projects-link"
-                  to={withProject(projectSettingsPath(project.slug), selected)}
-                >
-                  {project.name}
-                </Link>
-              </th>
-              <td className="fd-projects-remote">{project.remote}</td>
-              <td>{gitHostCell(project)}</td>
-              <td>{project.slug}</td>
-              <td>
-                <time
-                  dateTime={project.createdAt}
-                  title={formatDateTime(project.createdAt)}
-                >
-                  {formatAddedDate(project.createdAt)}
-                </time>
-              </td>
-              {onRemove !== undefined && (
-                <RemoveCell project={project} onRemove={onRemove} />
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </DataTable>
-  );
-}
-
-function ProjectsContent({
-  view,
-  onRemove,
-}: {
+interface ProjectsContentProps {
   view: ListView | undefined;
   onRemove: ((project: ProjectRow) => void) | undefined;
-}): ReactElement {
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
+}
+
+function ProjectsContent(props: ProjectsContentProps): ReactElement {
+  return (
+    <SkeletonSwap ready={props.view !== undefined} skeleton={PROJECTS_SKELETON}>
+      <ProjectsState {...props} />
+    </SkeletonSwap>
+  );
+}
+
+function ProjectsState({ view, onRemove }: ProjectsContentProps): ReactElement {
+  const holding = useLeavingHold(
+    view?.status === 'ok'
+      ? view.projects.map(({ id }) => projectRowKey(id))
+      : [],
+  );
+  if (view === undefined) return PROJECTS_SKELETON;
   if (view.status === 'refused') {
     return <StatusLine>{PROJECTS_REFUSED}</StatusLine>;
   }
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
-  if (view.projects.length === 0) {
+  if (view.projects.length === 0 && !holding) {
     return <StatusLine>{NO_PROJECT}</StatusLine>;
   }
-  return <ProjectsTable projects={view.projects} onRemove={onRemove} />;
+  return (
+    <div className="fd-card">
+      <ProjectsTable projects={view.projects} onRemove={onRemove} />
+    </div>
+  );
 }
 
 function RemovalDialog({
@@ -212,12 +153,12 @@ function ProjectsHeader({
     <PageHeader
       title="Projects"
       titleRef={focus.title}
-      {...(view?.status === 'ok'
-        ? {
-            summary: projectsSummary(view.projects, view.pendingRemotes.length),
-          }
-        : {})}
-      pending={view === undefined}
+      {...headerSummary(
+        view === undefined,
+        view?.status === 'ok'
+          ? projectsSummary(view.projects, view.pendingRemotes.length)
+          : undefined,
+      )}
       {...(onAdd !== undefined && view?.status === 'ok'
         ? {
             slot: (
@@ -236,7 +177,15 @@ function ProjectsHeader({
   );
 }
 
-export function ProjectsPage({
+export function ProjectsPage(props: ProjectsPageProps): ReactElement {
+  return (
+    <RowMotionContext value={useRowMotionStore()}>
+      <ProjectsPageBody {...props} />
+    </RowMotionContext>
+  );
+}
+
+function ProjectsPageBody({
   loadProjects,
   addProject,
   removeProject,

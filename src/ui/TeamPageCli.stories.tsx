@@ -52,7 +52,7 @@ type Story = StoryObj<typeof meta>;
 
 function cliCell(canvasElement: HTMLElement, name: string): string | null {
   const row = [...canvasElement.querySelectorAll('tbody tr')].find((tr) =>
-    tr.textContent.startsWith(name),
+    tr.querySelector('.fd-team-name')?.textContent.startsWith(name),
   );
   return row?.children[5]?.textContent ?? null;
 }

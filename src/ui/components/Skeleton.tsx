@@ -24,8 +24,56 @@ export interface SkeletonBarProps {
   width?: string;
 }
 
+export interface SkeletonColumn {
+  label: string;
+  width: string;
+  numeric?: boolean;
+}
+
+export interface SkeletonTableProps {
+  columns: readonly SkeletonColumn[];
+  rows?: number;
+}
+
 export interface SkeletonTextProps {
   width?: string;
+}
+
+function SkeletonTable({
+  columns,
+  rows = 3,
+}: SkeletonTableProps): ReactElement {
+  const cellClass = (numeric: boolean | undefined): string =>
+    numeric === true
+      ? 'fd-skeleton-table-cell fd-skeleton-table-num'
+      : 'fd-skeleton-table-cell';
+  return (
+    <div aria-hidden="true" className="fd-skeleton-table-box">
+      <div className="fd-skeleton-table">
+        <div className="fd-skeleton-table-head">
+          {columns.map(({ label, numeric }, index) => (
+            <div key={index} className={cellClass(numeric)}>
+              {label}
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="fd-skeleton-table-row">
+            {columns.map(({ width, numeric }, index) => (
+              <div key={index} className={cellClass(numeric)}>
+                {width === '' ? null : (
+                  <div
+                    className="fd-skeleton-shape fd-skeleton-line"
+                    style={{ width }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function SkeletonText({ width = '12rem' }: SkeletonTextProps): ReactElement {
@@ -94,6 +142,7 @@ Skeleton.Line = SkeletonLine;
 Skeleton.Row = SkeletonRow;
 Skeleton.Card = SkeletonCard;
 Skeleton.Bar = SkeletonBar;
+Skeleton.Table = SkeletonTable;
 Skeleton.Text = SkeletonText;
 
 export interface SkeletonSwapProps {

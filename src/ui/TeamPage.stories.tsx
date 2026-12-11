@@ -44,10 +44,21 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Team' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-skeleton-table-row'),
+    ).toHaveLength(3);
+    await expect(
+      [
+        ...canvasElement.querySelectorAll(
+          '.fd-skeleton-table-head > .fd-skeleton-table-cell',
+        ),
+      ].map((cell) => cell.textContent),
+    ).toEqual(['Name', 'Email', 'Role', 'Status', 'Last sign-in', 'CLI', '']);
+    await expect(canvas.queryByRole('button', { name: 'Invite' })).toBeNull();
     await expect(canvas.queryByRole('table')).toBeNull();
   },
 };
@@ -59,8 +70,13 @@ export const OneManagerAlone: Story = {
     await canvas.findByRole('table', { name: 'Team' });
     await expect(canvas.getByText('1 account · 1 manager')).toBeVisible();
     await expect(rowTexts(canvasElement)).toEqual([
-      ['AdaYou', 'ada@example.test', 'Manager', 'Active', 'just now', '1'],
+      ['AAdaYou', 'ada@example.test', 'Manager', 'Active', 'just now', '1'],
     ]);
+    await expect(
+      canvasElement
+        .querySelector('.fd-team-avatar')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
     await expect(canvas.queryByRole('button', { name: /^Actions/ })).toBeNull();
   },
 };
@@ -86,6 +102,24 @@ export const TeamWithDeactivatedAccounts: Story = {
     const deactivated = canvasElement.querySelectorAll('tr[data-deactivated]');
     await expect(deactivated).toHaveLength(1);
     await expect(deactivated[0]?.textContent).toContain('Eve');
+    const avatars = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-team-avatar'),
+    ];
+    await expect(avatars).toHaveLength(5);
+    await expect(avatars.every(({ textContent }) => textContent !== '')).toBe(
+      true,
+    );
+    const badges = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-team-badge'),
+    ].map(({ textContent, style }) => [textContent, style.background]);
+    await expect(badges.slice(0, 2)).toEqual([
+      ['Manager', 'var(--fd-accent-soft)'],
+      ['Active', 'var(--fd-success-bg)'],
+    ]);
+    await expect(badges.slice(-2)).toEqual([
+      ['Dev', 'var(--fd-neutral-bg)'],
+      ['Deactivated', 'var(--fd-neutral-bg)'],
+    ]);
     const minutes = canvas.getByText('3 min ago');
     await expect(minutes.getAttribute('title')).toMatch(/^\d{1,2} \w{3}, /);
   },

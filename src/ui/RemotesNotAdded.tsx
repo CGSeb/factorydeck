@@ -1,8 +1,14 @@
 import type { ReactElement } from 'react';
 import { DataTable } from './components/DataTable.tsx';
+import { useLeavingHold, useRowMotion } from './components/row-motion.ts';
 import { MISSING, formatAgo, formatDateTime } from './format.ts';
 import type { NoRemote, PendingRemote } from './projects-api.ts';
-import { NO_REMOTE, REMOTES_NOT_ADDED, counted } from './projects-view.ts';
+import {
+  NO_REMOTE,
+  REMOTES_NOT_ADDED,
+  counted,
+  remoteRowKey,
+} from './projects-view.ts';
 import './invitations.css';
 import './projects.css';
 
@@ -39,8 +45,9 @@ function RemoteRow({
   now: Date;
   onAdd: ((remote: string) => void) | undefined;
 }): ReactElement {
+  const row = useRowMotion<HTMLTableRowElement>(remoteRowKey(line.remote));
   return (
-    <tr>
+    <tr ref={row}>
       <th scope="row" className="fd-projects-remote">
         {line.remote}
       </th>
@@ -72,7 +79,7 @@ function RemoteRow({
 function NoRemoteRow({ noRemote }: { noRemote: NoRemote }): ReactElement {
   return (
     <tr>
-      <th scope="row" className="fd-projects-remote">
+      <th scope="row">
         {NO_REMOTE}{' '}
         <span className="fd-projects-folders">
           {counted(noRemote.folders, 'folder')}
@@ -92,12 +99,20 @@ export function RemotesNotAdded({
   now,
   onAdd,
 }: RemotesNotAddedProps): ReactElement | null {
-  if (pendingRemotes.length === 0 && noRemote === null) return null;
+  const holding = useLeavingHold(
+    pendingRemotes.map(({ remote }) => remoteRowKey(remote)),
+  );
+  if (pendingRemotes.length === 0 && noRemote === null && !holding) {
+    return null;
+  }
   return (
-    <div className="fd-invitations">
-      <h2 className="fd-invitations-title">{REMOTES_NOT_ADDED}</h2>
+    <div className="fd-card fd-invitations">
+      <h2 className="fd-card-heading">{REMOTES_NOT_ADDED}</h2>
       <DataTable label={REMOTES_NOT_ADDED}>
-        <table className="fd-projects-table" aria-label={REMOTES_NOT_ADDED}>
+        <table
+          className="fd-projects-table fd-remotes-table"
+          aria-label={REMOTES_NOT_ADDED}
+        >
           <thead>
             <tr>
               <th scope="col">Remote</th>

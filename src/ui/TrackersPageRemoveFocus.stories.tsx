@@ -90,9 +90,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowNames(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll('tbody th')].map(
-    (cell) => cell.textContent,
-  );
+  return [
+    ...canvasElement.querySelectorAll('tbody tr:not([data-leaving]) th'),
+  ].map((cell) => cell.textContent);
 }
 
 async function removeWithKeyboard(
@@ -201,7 +201,9 @@ export const FocusStaysInAnotherDialog: Story = {
       await removeWithKeyboard(canvasElement),
     );
     await userEvent.click(canvas.getByRole('button', { name: ADD_CONNECTION }));
-    const kind = await canvas.findByRole('combobox', { name: KIND });
+    const kind = within(
+      await canvas.findByRole('group', { name: KIND }),
+    ).getByRole('button', { name: 'Linear' });
     await waitFor(() => expect(kind).toHaveFocus());
     inDialog.answer({ status: 'removed' });
     await waitFor(() =>

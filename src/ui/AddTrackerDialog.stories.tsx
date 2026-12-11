@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { AddTrackerDialog } from './AddTrackerDialog.tsx';
-import { optionTexts } from './components/select-test.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import type { TrackerField } from './trackers-api.ts';
 import {
@@ -94,19 +93,43 @@ async function expectFieldsKept(canvasElement: HTMLElement): Promise<void> {
   await expect(canvas.getByLabelText('API key')).toHaveValue('lin_api_example');
 }
 
+async function expectKindSwitch(canvasElement: HTMLElement): Promise<void> {
+  const kind = within(canvasElement).getByRole('group', { name: KIND });
+  const options = within(kind).getAllByRole('button');
+  await expect(options.map((option) => option.textContent)).toEqual([
+    'Linear',
+    'Jira',
+  ]);
+  await expect(
+    options.map((option) => option.getAttribute('aria-pressed')),
+  ).toEqual(['true', 'false']);
+  await waitFor(() => expect(options[0]).toHaveFocus());
+  await userEvent.tab();
+  await expect(options[1]).toHaveFocus();
+  await userEvent.tab({ shift: true });
+  await expect(options[0]).toHaveFocus();
+}
+
+async function expectLinearLayout(dialog: HTMLElement): Promise<void> {
+  await expect(
+    [...dialog.querySelectorAll('label')].map((label) => label.textContent),
+  ).toEqual(['Name', 'Default team', 'API key']);
+  await expect(
+    [...dialog.querySelectorAll('.fd-tracker-fields > .fd-setup-field')].map(
+      (field) => field.classList.contains('fd-tracker-field-wide'),
+    ),
+  ).toEqual([false, false, true]);
+  await expect(dialog.querySelectorAll('.fd-fade')).toHaveLength(0);
+}
+
 export const AddForm: Story = {
   name: 'Add form: Save once the three fields are filled',
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const dialog = canvas.getByRole('dialog', { name: ADD_CONNECTION });
     await expect(dialog).toHaveAccessibleDescription(LINEAR_KEY_HINT);
-    const kind = canvas.getByRole('combobox', { name: KIND });
-    await waitFor(() => expect(kind).toHaveFocus());
-    await expect(kind).toHaveTextContent('Linear');
-    await expect(await optionTexts(kind)).toEqual(['Linear', 'Jira']);
-    await expect(
-      [...dialog.querySelectorAll('label')].map((label) => label.textContent),
-    ).toEqual(['Kind', 'Name', 'Default team', 'API key']);
+    await expectKindSwitch(canvasElement);
+    await expectLinearLayout(dialog);
     const key = canvas.getByLabelText('API key');
     await expect(key).toHaveAttribute('type', 'password');
     await expect(key).toHaveAttribute('autocomplete', 'new-password');

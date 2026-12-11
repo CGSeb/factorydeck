@@ -225,9 +225,13 @@ export function DefaultTokensSection({
   const tokens = useDefaultTokens(loadDefaultTokens, onChanged);
   const { typed, onTyped } = useTyped();
   return (
-    <div className="fd-invitations" id={DEFAULT_TOKENS_ID} ref={section}>
-      <h2 className="fd-invitations-title">{DEFAULT_TOKENS}</h2>
-      <p className="fd-setup-hint">{DEFAULT_TOKENS_HINT}</p>
+    <div
+      className="fd-card fd-invitations fd-default-tokens"
+      id={DEFAULT_TOKENS_ID}
+      ref={section}
+    >
+      <h2 className="fd-card-heading">{DEFAULT_TOKENS}</h2>
+      <p className="fd-setup-hint fd-card-hint">{DEFAULT_TOKENS_HINT}</p>
       {tokens.keyMissing && (
         <p className="fd-setup-hint fd-git-host-no-key">{NO_KEY_MESSAGE}</p>
       )}

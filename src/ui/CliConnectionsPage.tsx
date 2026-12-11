@@ -1,9 +1,21 @@
-import { type ReactElement, useId, useRef, useState } from 'react';
+import { type ReactElement, useRef } from 'react';
 import { Route } from 'react-router';
+import { CliGuideFold, useCliGuide } from './CliGuideFold.tsx';
 import { DataTable } from './components/DataTable.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
-import { CliInstallGuide } from './CliInstallGuide.tsx';
+import {
+  RowMotionContext,
+  useLeavingHold,
+  useRowMotion,
+  useRowMotionStore,
+} from './components/row-motion.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import {
+  CLI_COLUMNS,
+  TableCardSkeleton,
+  headerSummary,
+} from './PageSkeletons.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import type {
   CliConnectionItem,
@@ -13,10 +25,10 @@ import type {
 } from './cli-connections-api.ts';
 import {
   CLI_CONNECTIONS_TITLE,
-  CONNECT_ANOTHER,
   DISCONNECT,
   DISCONNECTING,
   DISCONNECT_TEXT,
+  cliRowKey,
   disconnectTitle,
   machinesSummary,
 } from './cli-connections-view.ts';
@@ -25,6 +37,7 @@ import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
 import {
+  rowIndex,
   useConnections,
   useDisconnect,
   useRowFocus,
@@ -42,7 +55,7 @@ export interface CliConnectionsPageProps {
   now?: Date | undefined;
 }
 
-const LOADING = 'Loading…';
+const CLI_SKELETON = <TableCardSkeleton columns={CLI_COLUMNS} />;
 
 function ConnectionRow({
   connection,
@@ -53,8 +66,9 @@ function ConnectionRow({
   now: Date;
   onDisconnect: (connection: CliConnectionItem) => void;
 }): ReactElement {
+  const row = useRowMotion<HTMLTableRowElement>(cliRowKey(connection.id));
   return (
-    <tr>
+    <tr ref={row}>
       <th scope="row">{connection.machine}</th>
       <td>
         <time
@@ -128,17 +142,6 @@ function ConnectionsTable({
   );
 }
 
-function useGuide(empty: boolean): { open: boolean; toggle: () => void } {
-  const [open, setOpen] = useState(false);
-  if (empty && !open) setOpen(true);
-  return {
-    open,
-    toggle: () => {
-      setOpen((previous) => !previous);
-    },
-  };
-}
-
 function stayOpen(): void {}
 
 function DisconnectDialog({
@@ -188,37 +191,27 @@ function ConnectionsContent({
   now: Date;
   onDisconnect: (connection: CliConnectionItem) => void;
 }): ReactElement {
-  const guideId = useId();
-  const empty = view?.status === 'ok' && view.connections.length === 0;
-  const guide = useGuide(empty);
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
-  if (view.status === 'unreachable') {
+  const connections = view?.status === 'ok' ? view.connections : undefined;
+  const holding = useLeavingHold(
+    (connections ?? []).map(({ id }) => cliRowKey(id)),
+  );
+  const empty = connections?.length === 0 && !holding;
+  const guide = useCliGuide(empty);
+  if (view === undefined) return CLI_SKELETON;
+  if (connections === undefined) {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   return (
-    <>
+    <div className={empty ? 'fd-cli-empty fd-fade' : 'fd-card'}>
       {!empty && (
         <ConnectionsTable
-          connections={view.connections}
+          connections={connections}
           now={now}
           onDisconnect={onDisconnect}
         />
       )}
-      {!empty && (
-        <button
-          type="button"
-          className="fd-control fd-cli-guide-button fd-cli-another"
-          aria-expanded={guide.open}
-          aria-controls={guide.open ? guideId : undefined}
-          onClick={guide.toggle}
-        >
-          {CONNECT_ANOTHER}
-        </button>
-      )}
-      {guide.open && (
-        <CliInstallGuide id={guideId} origin={origin} copy={copy} />
-      )}
-    </>
+      <CliGuideFold guide={guide} empty={empty} origin={origin} copy={copy} />
+    </div>
   );
 }
 
@@ -232,46 +225,47 @@ export function CliConnectionsPage({
   const now = useNow(fixedNow);
   const page = useRef<HTMLDivElement>(null);
   const focusRow = useRowFocus(page);
-  const { view, removed } = useConnections(loadCliConnections);
+  const motion = useRowMotionStore();
+  const { view, removed } = useConnections(loadCliConnections, motion);
   const { confirming, ask, cancel, confirm } = useDisconnect(
     disconnectCliConnection,
-    (connection) => {
-      const rows = view?.status === 'ok' ? view.connections : [];
-      focusRow(
-        Math.max(
-          0,
-          rows.findIndex(({ id }) => id === connection.id),
-        ),
-      );
-      removed(connection.id);
+    ({ id }) => {
+      focusRow(rowIndex(view, id));
+      removed(id);
     },
   );
   return (
-    <div ref={page} className="fd-cli-connections-page" tabIndex={-1}>
-      <PageHeader
-        title={CLI_CONNECTIONS_TITLE}
-        {...(view?.status === 'ok'
-          ? { summary: machinesSummary(view.connections.length) }
-          : {})}
-        pending={view === undefined}
-      />
-      <ConnectionsContent
-        view={view}
-        origin={origin}
-        copy={copy}
-        now={now}
-        onDisconnect={ask}
-      />
-      {confirming !== undefined && (
-        <DisconnectDialog
-          machine={confirming.connection.machine}
-          busy={confirming.busy}
-          error={confirming.error}
-          onCancel={cancel}
-          onConfirm={confirm}
+    <RowMotionContext value={motion}>
+      <div ref={page} className="fd-cli-connections-page" tabIndex={-1}>
+        <PageHeader
+          title={CLI_CONNECTIONS_TITLE}
+          {...headerSummary(
+            view === undefined,
+            view?.status === 'ok'
+              ? machinesSummary(view.connections.length)
+              : undefined,
+          )}
         />
-      )}
-    </div>
+        <SkeletonSwap ready={view !== undefined} skeleton={CLI_SKELETON}>
+          <ConnectionsContent
+            view={view}
+            origin={origin}
+            copy={copy}
+            now={now}
+            onDisconnect={ask}
+          />
+        </SkeletonSwap>
+        {confirming !== undefined && (
+          <DisconnectDialog
+            machine={confirming.connection.machine}
+            busy={confirming.busy}
+            error={confirming.error}
+            onCancel={cancel}
+            onConfirm={confirm}
+          />
+        )}
+      </div>
+    </RowMotionContext>
   );
 }
 

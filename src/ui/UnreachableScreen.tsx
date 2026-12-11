@@ -1,3 +1,4 @@
+import { useCardRise } from './card-rise.ts';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { AuthBrand } from './SignInPage.tsx';
 import { APP_TITLE, useDocumentTitle } from './tab-title.ts';
@@ -22,6 +23,7 @@ export function UnreachableScreen({
   onRetry,
 }: UnreachableScreenProps): ReactElement {
   const button = useRef<HTMLButtonElement | null>(null);
+  const rise = useCardRise();
   useDocumentTitle(APP_TITLE);
   useEffect(() => {
     button.current?.focus();
@@ -30,6 +32,7 @@ export function UnreachableScreen({
     <main className="fd-setup">
       <section
         className="fd-setup-card"
+        {...rise}
         aria-label="FactoryDeck unavailable"
         aria-busy={retrying}
       >

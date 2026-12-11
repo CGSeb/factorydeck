@@ -1,4 +1,4 @@
-import { type ReactElement, useId, useRef } from 'react';
+import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { type RenderLink, renderAnchor } from './components/link.ts';
 import { Panel } from './components/Panel.tsx';
@@ -198,6 +198,37 @@ function RemoveTokenDialog({
   );
 }
 
+function TokenBlock({
+  id,
+  project,
+  form,
+  link,
+  token,
+}: {
+  id: string;
+  project: ListedProject;
+  form: GitHostForm;
+  link: { href: string; renderLink: RenderLink };
+  token: RefObject<HTMLInputElement | null>;
+}): ReactElement {
+  return (
+    <div className="fd-raised fd-git-host-token">
+      <TokenStateLine project={project} link={link} />
+      {form.keyMissing && (
+        <p className="fd-setup-hint fd-git-host-no-key">{NO_KEY_MESSAGE}</p>
+      )}
+      <TokenField
+        id={id}
+        form={form}
+        input={(element) => {
+          token.current = element;
+        }}
+      />
+      <TokenActions form={form} />
+    </div>
+  );
+}
+
 export function GitHostSection({
   project,
   secretKey,
@@ -237,21 +268,13 @@ export function GitHostSection({
             gitHost.current = element;
           }}
         />
-        <TokenStateLine
-          project={project}
-          link={{ href: defaultTokensHref, renderLink }}
-        />
-        {form.keyMissing && (
-          <p className="fd-setup-hint fd-git-host-no-key">{NO_KEY_MESSAGE}</p>
-        )}
-        <TokenField
+        <TokenBlock
           id={id}
+          project={project}
           form={form}
-          input={(element) => {
-            token.current = element;
-          }}
+          link={{ href: defaultTokensHref, renderLink }}
+          token={token}
         />
-        <TokenActions form={form} />
       </form>
       <RemoveTokenDialog form={form} name={project.name} host={fallback} />
     </Panel>
