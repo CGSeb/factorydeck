@@ -44,9 +44,9 @@ const EXPECTED: Record<string, string> = {
   '--fd-banner-border': '#f0d6a8',
   '--fd-banner-ink': '#4d2c00',
   '--fd-stage-backlog': '#7f918b',
-  '--fd-stage-ready': '#b8c9c2',
+  '--fd-stage-ready': '#4f8f78',
   '--fd-stage-working': '#2f66c8',
-  '--fd-stage-review': '#e09b2d',
+  '--fd-stage-review': '#b87a14',
   '--fd-stage-merged': '#0f3b32',
   '--fd-kind-cache-read': '#0f766e',
   '--fd-kind-cache-write': '#5fb3a6',
@@ -185,9 +185,12 @@ describe('design tokens', () => {
     },
   );
 
-  it('keeps the backlog stage dot at 3:1 on the surface', () => {
-    expect(
-      contrastRatio(token('--fd-stage-backlog'), token('--fd-surface')),
-    ).toBeGreaterThanOrEqual(3);
-  });
+  it.each(['backlog', 'ready', 'working', 'review', 'merged'])(
+    'keeps the %s stage dot at 3:1 on the surface',
+    (stage) => {
+      expect(
+        contrastRatio(token(`--fd-stage-${stage}`), token('--fd-surface')),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

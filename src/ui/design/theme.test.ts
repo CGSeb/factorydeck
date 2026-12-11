@@ -115,11 +115,14 @@ describe('dark theme tokens', () => {
     expect(rings.filter((line) => /--fd-accent\b/.test(line))).toEqual([]);
   });
 
-  it('keeps the backlog stage dot at 3:1 on the surface', () => {
-    expect(
-      contrastRatio(token('--fd-stage-backlog'), token('--fd-surface')),
-    ).toBeGreaterThanOrEqual(3);
-  });
+  it.each(['backlog', 'ready', 'working', 'review', 'merged'])(
+    'keeps the %s stage dot at 3:1 on the surface',
+    (stage) => {
+      expect(
+        contrastRatio(token(`--fd-stage-${stage}`), token('--fd-surface')),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
 
   it('maps the mockup red #C4453A to no token', () => {
     expect([...darkTokens.values()]).not.toContain('#c4453a');
