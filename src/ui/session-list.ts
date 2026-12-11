@@ -161,7 +161,7 @@ export function useSessionList(
     const current: SessionFilters = { period, project, state };
     const currentChoice = JSON.stringify(current);
     const currentKey = JSON.stringify({ ...current, limit });
-    let gap = false;
+    let gap = true;
     async function refresh(): Promise<void> {
       const next = await loadSessions(current, limit);
       if (!active) return;

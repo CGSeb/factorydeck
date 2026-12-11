@@ -224,6 +224,16 @@ describe('useRefreshingState previous data', () => {
     expect(hook.result.current.previous).toBeUndefined();
   });
 
+  it('gives no previous data after a change of choice and back before the other choice loads', async () => {
+    const { hook, settle } = setUpState({ choice: '7d' });
+    await settle('7d', 'before');
+    hook.rerender({ choice: '30d' });
+    hook.rerender({ choice: '7d' });
+    await settle('7d', 'again');
+    expect(hook.result.current.response?.value).toBe('again');
+    expect(hook.result.current.previous).toBeUndefined();
+  });
+
   it('gives no previous data to the first answer after a failed load', async () => {
     const { hook, settle } = setUpState({ choice: '7d' });
     await settle('7d', 'before');

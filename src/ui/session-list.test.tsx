@@ -139,6 +139,18 @@ describe('useSessionList previous data', () => {
     expect(hook.result.current.previous).toBeDefined();
   });
 
+  it('gives no previous list after a change of period and back before the other period loads', async () => {
+    const first = { filters: WEEK, limit: 10 };
+    const { hook, settle } = setUp(first);
+    await settle(first);
+    const before = hook.result.current.response;
+    hook.rerender({ filters: { ...WEEK, period: '30d' as const }, limit: 10 });
+    hook.rerender(first);
+    await settle(first);
+    expect(hook.result.current.response).not.toBe(before);
+    expect(hook.result.current.previous).toBeUndefined();
+  });
+
   it('gives no previous list after the state filter or Show more changes the key', async () => {
     const first = { filters: WEEK, limit: 10 };
     const { hook, settle } = setUp(first);

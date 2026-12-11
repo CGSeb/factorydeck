@@ -157,7 +157,7 @@ export function useRefreshingState<T extends { refreshSeconds: number }>(
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let gap = false;
+    let gap = true;
     async function refresh(): Promise<void> {
       const next = await load();
       if (!active) return;
