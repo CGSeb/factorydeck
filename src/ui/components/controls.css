@@ -58,6 +58,7 @@ button.fd-build {
 }
 
 .fd-dialog-button[data-primary='true'],
+.fd-invitation-button[data-primary='true'],
 .fd-invite-button,
 .fd-setup-submit,
 .fd-pr-primary,
@@ -67,7 +68,8 @@ button.fd-build {
   background: var(--fd-accent);
 }
 
-.fd-dialog-button[data-danger='true'] {
+.fd-dialog-button[data-danger='true'],
+.fd-invitation-button[data-danger='true'] {
   color: var(--fd-danger);
   background: transparent;
   border-color: var(--fd-danger);
@@ -117,6 +119,7 @@ button.fd-build {
 
 :is(
     .fd-dialog-button[data-primary='true'],
+    .fd-invitation-button[data-primary='true'],
     .fd-invite-button,
     .fd-setup-submit,
     .fd-pr-primary,
@@ -126,7 +129,10 @@ button.fd-build {
   filter: brightness(1.1);
 }
 
-.fd-dialog-button[data-danger='true']:hover:not(:disabled) {
+:is(
+    .fd-dialog-button[data-danger='true'],
+    .fd-invitation-button[data-danger='true']
+  ):hover:not(:disabled) {
   background: var(--fd-danger-bg);
 }
 

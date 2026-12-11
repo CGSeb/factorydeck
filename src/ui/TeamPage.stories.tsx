@@ -118,14 +118,21 @@ export const TeamWithDeactivatedAccounts: Story = {
     const badges = [
       ...canvasElement.querySelectorAll<HTMLElement>('.fd-team-badge'),
     ].map(({ textContent, style }) => [textContent, style.background]);
-    await expect(badges.slice(0, 2)).toEqual([
-      ['Manager', 'var(--fd-accent-soft)'],
-      ['Active', 'var(--fd-success-bg)'],
+    await expect(badges[0]).toEqual(['Manager', 'var(--fd-accent-soft)']);
+    await expect(badges.at(-1)).toEqual(['Dev', 'var(--fd-neutral-bg)']);
+    const statuses = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-team-status'),
+    ];
+    await expect(statuses.map(({ textContent }) => textContent)).toEqual([
+      'Active',
+      'Active',
+      'Active',
+      'Active',
+      'Deactivated',
     ]);
-    await expect(badges.slice(-2)).toEqual([
-      ['Dev', 'var(--fd-neutral-bg)'],
-      ['Deactivated', 'var(--fd-neutral-bg)'],
-    ]);
+    await expect(
+      statuses.map((status) => status.hasAttribute('data-active')),
+    ).toEqual([true, true, true, true, false]);
     const minutes = canvas.getByText('3 min ago');
     await expect(minutes.getAttribute('title')).toMatch(/^\d{1,2} \w{3}, /);
   },

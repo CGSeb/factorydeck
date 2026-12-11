@@ -20,6 +20,7 @@ import './setup-page.css';
 export const SIGN_IN_TITLE = 'Sign in to FactoryDeck';
 export const SIGN_IN = 'Sign in';
 export const SIGNING_IN = 'Signing in…';
+export const FORGOT_HINT = 'Forgot it? Ask a manager for a new link.';
 
 type Field = keyof SignInInput;
 
@@ -159,6 +160,7 @@ export function SignInPage(props: SignInPageProps): ReactElement {
           />
         </button>
         <Answer className="fd-setup-error fd-setup-form-error" text={error} />
+        <p className="fd-setup-hint">{FORGOT_HINT}</p>
       </form>
     </main>
   );

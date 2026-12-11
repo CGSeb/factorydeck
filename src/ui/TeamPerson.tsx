@@ -1,16 +1,15 @@
 import type { CSSProperties, ReactElement } from 'react';
 import type { TeamAccountRow } from '../team/types.ts';
-import { initialsOf } from './components/account.ts';
+import { avatarToneOf, initialsOf } from './components/account.ts';
 import { accentPillStyle, pillStyle } from './components/label-styles.ts';
 import { formatAgo, formatDateTime } from './format.ts';
 import { NEVER, roleLabel, statusLabel } from './team-view.ts';
 import './team.css';
 
-export type TeamBadgeTone = 'accent' | 'success' | 'neutral';
+export type TeamBadgeTone = 'accent' | 'neutral';
 
 const BADGE_STYLES: Readonly<Record<TeamBadgeTone, CSSProperties>> = {
   accent: accentPillStyle,
-  success: pillStyle('success'),
   neutral: pillStyle('neutral'),
 };
 
@@ -27,12 +26,11 @@ export function TeamRoleBadge({
   );
 }
 
-export function TeamStatusBadge({ active }: { active: boolean }): ReactElement {
+export function TeamStatus({ active }: { active: boolean }): ReactElement {
   return (
-    <TeamBadge
-      text={statusLabel(active)}
-      tone={active ? 'success' : 'neutral'}
-    />
+    <span className="fd-team-status" data-active={active ? '' : undefined}>
+      {statusLabel(active)}
+    </span>
   );
 }
 
@@ -60,7 +58,11 @@ export function TeamPerson({
 }): ReactElement {
   return (
     <span className="fd-team-person">
-      <span className="fd-team-avatar" aria-hidden="true">
+      <span
+        className="fd-team-avatar"
+        data-tone={avatarToneOf(name)}
+        aria-hidden="true"
+      >
         {initialsOf(name)}
       </span>
       <span className="fd-team-name">{name}</span>

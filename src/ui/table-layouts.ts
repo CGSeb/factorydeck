@@ -6,39 +6,39 @@ function actions(width: string): TableColumn {
 }
 
 export const TEAM_TABLE: TableLayout = {
-  minWidth: '54rem',
+  minWidth: '40rem',
   columns: [
     { label: 'Name', width: '' },
     { label: 'Email', width: '' },
-    { label: 'Role', width: '7.5rem' },
-    { label: 'Status', width: '8.5rem' },
-    { label: 'Last sign-in', width: '8.5rem' },
-    { label: 'CLI', width: '4rem', numeric: true },
-    actions('4rem'),
+    { label: 'Role', width: '6.5rem' },
+    { label: 'Status', width: '7.5rem' },
+    { label: 'Last sign-in', width: '7.5rem' },
+    { label: 'CLI', width: '3.5rem', numeric: true },
+    actions('3.5rem'),
   ],
 };
 
 export const PROJECTS_TABLE: TableLayout = {
-  minWidth: '60rem',
+  minWidth: '40rem',
   columns: [
     { label: 'Name', width: '20%' },
     { label: 'Remote', width: '' },
-    { label: GIT_HOST, width: '9rem' },
-    { label: 'Slug', width: '9rem' },
-    { label: 'Added', width: '8rem' },
-    actions('8rem'),
+    { label: GIT_HOST, width: '7.5rem' },
+    { label: 'Slug', width: '7.5rem' },
+    { label: 'Added', width: '6.5rem' },
+    actions('7rem'),
   ],
 };
 
 export const TRACKERS_TABLE: TableLayout = {
-  minWidth: '64rem',
+  minWidth: '40rem',
   columns: [
     { label: 'Name', width: '15%' },
-    { label: 'Kind', width: '6rem' },
-    { label: 'Site', width: '14rem' },
-    { label: 'Default team or project', width: '11rem' },
+    { label: 'Kind', width: '5rem' },
+    { label: 'Site', width: '10rem' },
+    { label: 'Default team or project', width: '7rem' },
     { label: 'Key', width: '' },
-    actions('11rem'),
+    actions('9.5rem'),
   ],
 };
 

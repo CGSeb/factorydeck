@@ -69,6 +69,7 @@ function InvitationRow({
           <button
             type="button"
             className="fd-control fd-invitation-button"
+            data-danger="true"
             aria-label={`${REVOKE} the invitation of ${invitation.email}`}
             aria-describedby={described}
             disabled={busy}

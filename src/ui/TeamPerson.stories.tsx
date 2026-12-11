@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { TeamBadge, TeamPerson } from './TeamPerson.tsx';
+import { TeamBadge, TeamPerson, TeamStatus } from './TeamPerson.tsx';
 
 const meta = {
   component: TeamPerson,
@@ -42,9 +42,8 @@ export const Badges: Story = {
   render: () => (
     <p>
       <TeamBadge text="Manager" tone="accent" />{' '}
-      <TeamBadge text="Dev" tone="neutral" />{' '}
-      <TeamBadge text="Active" tone="success" />{' '}
-      <TeamBadge text="Deactivated" tone="neutral" />
+      <TeamBadge text="Dev" tone="neutral" /> <TeamStatus active />{' '}
+      <TeamStatus active={false} />
     </p>
   ),
   play: async ({ canvasElement }) => {
@@ -54,8 +53,13 @@ export const Badges: Story = {
     await expect(badges).toEqual([
       ['Manager', 'var(--fd-accent-soft)'],
       ['Dev', 'var(--fd-neutral-bg)'],
-      ['Active', 'var(--fd-success-bg)'],
-      ['Deactivated', 'var(--fd-neutral-bg)'],
+    ]);
+    const statuses = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-team-status'),
+    ];
+    await expect(statuses.map(({ textContent }) => textContent)).toEqual([
+      'Active',
+      'Deactivated',
     ]);
   },
 };

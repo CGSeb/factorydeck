@@ -25,6 +25,23 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase();
 }
 
+export type AvatarTone = 'accent' | 'info' | 'success' | 'warning';
+
+const AVATAR_TONES: readonly AvatarTone[] = [
+  'accent',
+  'info',
+  'success',
+  'warning',
+];
+
+export function avatarToneOf(name: string): AvatarTone {
+  let hash = 0;
+  for (const char of name.trim().toLowerCase()) {
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 1_000_003;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length] ?? 'accent';
+}
+
 export function accountName(account: Account): string {
   return `Account: ${account.name}, ${ROLE_LABELS[account.role]}`;
 }

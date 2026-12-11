@@ -63,6 +63,7 @@ function RemoteRow({
           <button
             type="button"
             className="fd-control fd-invitation-button"
+            data-primary="true"
             aria-label={`${ADD_REMOTE} ${line.remote}`}
             onClick={() => {
               onAdd(line.remote);

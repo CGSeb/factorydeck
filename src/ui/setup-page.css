@@ -130,6 +130,14 @@
   }
 }
 
+.fd-setup-hint {
+  margin: var(--fd-space-4) 0 0;
+  font-size: var(--fd-text-sm);
+  line-height: 1.4;
+  color: var(--fd-muted);
+  text-align: center;
+}
+
 .fd-auth-title {
   margin-bottom: var(--fd-space-6);
 }

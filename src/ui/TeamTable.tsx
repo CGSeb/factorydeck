@@ -15,7 +15,7 @@ import {
   LastSignIn,
   TeamPerson,
   TeamRoleBadge,
-  TeamStatusBadge,
+  TeamStatus,
 } from './TeamPerson.tsx';
 import type { RowMessage } from './team-changes.ts';
 import {
@@ -211,7 +211,7 @@ function TeamRow({
           <TeamRoleBadge role={account.role} />
         </td>
         <td>
-          <TeamStatusBadge active={account.active} />
+          <TeamStatus active={account.active} />
         </td>
         <td>
           <LastSignIn at={account.lastSignInAt} now={now} />

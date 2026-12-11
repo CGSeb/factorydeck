@@ -50,6 +50,30 @@
   border-radius: 50%;
 }
 
+.fd-team-avatar[data-tone='info'] {
+  color: var(--fd-info);
+  background: var(--fd-info-bg);
+}
+
+.fd-team-avatar[data-tone='success'] {
+  color: var(--fd-success);
+  background: var(--fd-success-bg);
+}
+
+.fd-team-avatar[data-tone='warning'] {
+  color: var(--fd-warning);
+  background: var(--fd-warning-bg);
+}
+
+.fd-team-status {
+  font-weight: 600;
+  color: var(--fd-muted);
+}
+
+.fd-team-status[data-active] {
+  color: var(--fd-success);
+}
+
 .fd-team-table tbody th .fd-team-name {
   min-width: 0;
   font-weight: 700;
