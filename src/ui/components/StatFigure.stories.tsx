@@ -171,6 +171,17 @@ export const OneItem: Story = {
   },
 };
 
+export const WithSampleNote: Story = {
+  name: 'With a note on the sample line',
+  args: { sampleNote: '4 still waiting' },
+  play: async ({ canvasElement }) => {
+    await expect(text(canvasElement, '[data-sample]')).toBe(
+      'n = 14 merged issues · 4 still waiting',
+    );
+    await expect(canvasElement.querySelector('[data-note]')).toBeNull();
+  },
+};
+
 const LEAD_HELP =
   "Median time from an issue's creation to its merge, including the time it waited before any agent started.";
 

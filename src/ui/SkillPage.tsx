@@ -8,6 +8,8 @@ import type {
 } from '../skills/types.ts';
 import { DataTable, NUMERIC_CELL } from './components/DataTable.tsx';
 import { DayBars } from './components/DayBars.tsx';
+import { Meter } from './components/Meter.tsx';
+import { Skeleton, SkeletonSwap } from './components/Skeleton.tsx';
 import type { RenderLink } from './components/link.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
@@ -93,10 +95,14 @@ function SessionRow({
   row,
   project,
   color,
+  largest,
+  index,
 }: {
   row: SkillSession;
   project: string | undefined;
   color: string | undefined;
+  largest: number;
+  index: number;
 }): ReactElement {
   return (
     <tr>
@@ -113,12 +119,20 @@ function SessionRow({
         </td>
       )}
       <td className={NUMERIC_CELL}>{formatCount(row.launches)}</td>
-      <td className={NUMERIC_CELL}>
-        <TokenAmount
-          counts={row.tokenCounts}
-          costUsd={row.costUsd}
-          size="strong"
-        />
+      <td className="fd-skill-tokens">
+        <Meter
+          value={row.tokens}
+          max={largest}
+          color="var(--fd-accent-ink)"
+          row={index}
+          amountWidth="72px"
+        >
+          <TokenAmount
+            counts={row.tokenCounts}
+            costUsd={row.costUsd}
+            size="strong"
+          />
+        </Meter>
       </td>
     </tr>
   );
@@ -128,6 +142,7 @@ function SkillSessions({ skill }: { skill: SkillDetail }): ReactElement {
   const project = useProject();
   const allProjects = project === undefined;
   const colors = projectColors(skill.projects.map((option) => option.project));
+  const largest = Math.max(0, ...skill.sessions.map(({ tokens }) => tokens));
   return (
     <Panel>
       <div className="fd-panel-head">
@@ -148,17 +163,19 @@ function SkillSessions({ skill }: { skill: SkillDetail }): ReactElement {
                 <th scope="col" className={NUMERIC_CELL}>
                   Launches
                 </th>
-                <th scope="col" className={NUMERIC_CELL}>
+                <th scope="col" className="fd-skill-tokens">
                   Tokens
                 </th>
               </tr>
             </thead>
             <tbody>
-              {sortedSessions(skill.sessions).map((row) => (
+              {sortedSessions(skill.sessions).map((row, index) => (
                 <SessionRow
                   key={row.id}
                   row={row}
                   project={project}
+                  largest={largest}
+                  index={index}
                   color={
                     allProjects
                       ? (colors.get(row.project) ?? UNASSIGNED_COLOR)
@@ -174,6 +191,31 @@ function SkillSessions({ skill }: { skill: SkillDetail }): ReactElement {
   );
 }
 
+const SKELETON_ROWS = 6;
+const SKELETON_COLUMNS = ['34%', '16%', '10%', '26%'];
+
+function SkillSkeleton(): ReactElement {
+  return (
+    <Skeleton>
+      <Panel>
+        <div className="fd-skill-top">
+          <div className="fd-skill-figures-skeleton">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton.Card key={index} height="52px" />
+            ))}
+          </div>
+          <Skeleton.Card height="150px" />
+        </div>
+      </Panel>
+      <Panel>
+        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+          <Skeleton.Row key={index} columns={SKELETON_COLUMNS} />
+        ))}
+      </Panel>
+    </Skeleton>
+  );
+}
+
 function SkillContent({
   response,
   period,
@@ -181,13 +223,13 @@ function SkillContent({
   response: SkillResponse | undefined;
   period: Period;
 }): ReactElement {
-  if (response === undefined) return <StatusLine>Loading…</StatusLine>;
+  if (response === undefined) return <SkillSkeleton />;
   if (response.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   const { skill } = response;
   return (
-    <>
+    <div className="fd-skills">
       <Panel>
         <div className="fd-skill-top">
           <SkillFigures skill={skill} />
@@ -195,7 +237,7 @@ function SkillContent({
         </div>
       </Panel>
       <SkillSessions skill={skill} />
-    </>
+    </div>
   );
 }
 
@@ -222,8 +264,13 @@ export function SkillPage({ loadSkill }: SkillPageProps): ReactElement {
         reloading={reloading}
         renderLink={renderRouterLink}
       />
-      <ReloadVeil reloading={reloading} stack>
-        <SkillContent response={response} period={filters.period} />
+      <ReloadVeil reloading={reloading}>
+        <SkeletonSwap
+          ready={response !== undefined}
+          skeleton={<SkillSkeleton />}
+        >
+          <SkillContent response={response} period={filters.period} />
+        </SkeletonSwap>
       </ReloadVeil>
     </div>
   );

@@ -32,6 +32,7 @@ export interface TrendBarsProps {
   color: string;
   height: number;
   noun?: Noun | undefined;
+  smallSampleNote?: string | undefined;
 }
 
 export const COLUMN_GAP = '6px';
@@ -62,6 +63,12 @@ const labelRow: CSSProperties = {
   fontSize: 'var(--fd-text-xs)',
   color: 'var(--fd-muted)',
   fontVariantNumeric: 'tabular-nums',
+};
+
+const smallNote: CSSProperties = {
+  margin: 'var(--fd-space-1) 0 0',
+  fontSize: 'var(--fd-text-xs)',
+  color: 'var(--fd-muted)',
 };
 
 const columnLabel: CSSProperties = {
@@ -206,9 +213,11 @@ export function TrendBars({
   color,
   height,
   noun,
+  smallSampleNote,
 }: TrendBarsProps): ReactElement {
   const [hovered, setHovered] = useState<number | null>(null);
   const heights = trendHeights(buckets, scale, height);
+  const pale = buckets.some((bucket) => trendDraw(bucket) === 'small');
   return (
     <div style={{ position: 'relative', minWidth: 0 }}>
       <div role="img" aria-label={label}>
@@ -233,6 +242,11 @@ export function TrendBars({
         </div>
         <TrendLabels buckets={buckets} />
       </div>
+      {smallSampleNote !== undefined && pale ? (
+        <p data-small-note="" style={smallNote}>
+          {smallSampleNote}
+        </p>
+      ) : null}
       {buckets.length > 0 ? (
         <div style={visuallyHidden}>
           <table aria-label={label}>

@@ -20,10 +20,21 @@ import {
   STATS_SKILLS_PATH,
   StatsViews,
 } from './StatsViews.tsx';
+import './components/skeleton.css';
 import './stats-page.css';
 
 const DELIVERY_PARAMS = [KIND_PARAM];
 const SKILLS_PARAMS: readonly string[] = [];
+
+function SummarySkeleton(): ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      data-summary-pending=""
+      className="fd-skeleton-shape fd-skeleton-line fd-stats-summary-shape"
+    />
+  );
+}
 
 export function StatsLayout(): ReactElement {
   const onSkills = useMatch(STATS_SKILLS_PATH) !== null;
@@ -40,7 +51,9 @@ export function StatsLayout(): ReactElement {
     <div className="fd-stats">
       <PageHeader
         title="Stats"
-        summary={header.summary}
+        summary={
+          header.summary ?? (header.pending ? <SummarySkeleton /> : undefined)
+        }
         pending={header.pending}
         reloading={header.reloading ?? false}
         slot={
@@ -51,8 +64,11 @@ export function StatsLayout(): ReactElement {
         }
         controls={
           <>
-            <StatsViews />
-            {header.controls}
+            <div className="fd-stats-views-row">
+              <StatsViews />
+              {header.controls}
+            </div>
+            {header.below}
           </>
         }
       />

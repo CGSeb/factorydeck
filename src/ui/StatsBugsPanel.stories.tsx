@@ -194,7 +194,9 @@ export const NotEnoughData: Story = {
 export const Loading: Story = {
   args: { response: undefined },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+    await expect(
+      within(canvasElement).getByRole('status', { name: 'Loading' }),
+    ).toBeInTheDocument();
   },
 };
 

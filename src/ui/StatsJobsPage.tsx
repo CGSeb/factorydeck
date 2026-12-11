@@ -6,7 +6,9 @@ import { Panel } from './components/Panel.tsx';
 import { StackBars } from './components/StackBars.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { isEnough } from './components/stats-math.ts';
+import { countText, isEnough } from './components/stats-math.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import { StatsJobsSkeleton } from './StatsPanelSkeleton.tsx';
 import { formatElapsed, formatTokens } from './format.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useRefreshingState, useSkillFilters } from './skills-api.ts';
@@ -28,7 +30,6 @@ import {
 } from './stats-jobs-view.ts';
 import { comparer, wholePercent } from './stats-view.ts';
 import { KindsTable, RunnersTable } from './StatsJobsTables.tsx';
-import { StatsSection } from './StatsSection.tsx';
 
 const NO_RUN = 'No run ended in this period.';
 const SERIES = [
@@ -199,28 +200,41 @@ function JobsBody({
   period: Period;
   now: Date;
 }): ReactElement {
-  if (runsEnded(jobs.current) === 0) return <StatusLine>{NO_RUN}</StatusLine>;
+  if (runsEnded(jobs.current) === 0) {
+    return (
+      <Panel>
+        <StatusLine>{NO_RUN}</StatusLine>
+      </Panel>
+    );
+  }
   const trend = `Runs by ${jobs.unit}`;
   return (
     <div className="fd-stats-jobs">
-      <FiguresRow jobs={jobs} period={period} />
-      <StatsSection title={trend}>
+      <div className="fd-stats-jobs-figures">
+        <FiguresRow jobs={jobs} period={period} />
+      </div>
+      <Panel heading={trend}>
         <StackBars
           label={trend}
           series={SERIES}
           buckets={runBuckets(jobs, now)}
-          height={64}
+          height={150}
         />
-      </StatsSection>
-      <StatsSection title="Why runs fail">
-        <Causes jobs={jobs} />
-      </StatsSection>
-      <StatsSection title="By kind">
-        <KindsTable jobs={jobs} />
-      </StatsSection>
-      <StatsSection title="Runners">
+      </Panel>
+      <div className="fd-stats-jobs-pair">
+        <Panel heading="Why runs fail">
+          <p className="fd-stats-panel-sub">
+            {countText(jobs.current.failed, FAILED_RUN_NOUN)}
+          </p>
+          <Causes jobs={jobs} />
+        </Panel>
+        <Panel heading="By kind">
+          <KindsTable jobs={jobs} />
+        </Panel>
+      </div>
+      <Panel heading="Runners">
         <RunnersTable jobs={jobs} />
-      </StatsSection>
+      </Panel>
     </div>
   );
 }
@@ -234,9 +248,13 @@ function JobsContent({
   period: Period;
   now: Date;
 }): ReactElement {
-  if (response === undefined) return <StatusLine>Loading…</StatusLine>;
+  if (response === undefined) return <StatsJobsSkeleton />;
   if (response.status === 'unreachable') {
-    return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
+    return (
+      <Panel>
+        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+      </Panel>
+    );
   }
   return <JobsBody jobs={response.jobs} period={period} now={now} />;
 }
@@ -267,9 +285,12 @@ export function StatsJobsPage({
   return (
     <ReloadVeil reloading={reloading}>
       <div className="fd-stats-jobs-page">
-        <Panel heading="Jobs">
+        <SkeletonSwap
+          ready={response !== undefined}
+          skeleton={<StatsJobsSkeleton />}
+        >
           <JobsContent response={response} period={filters.period} now={now} />
-        </Panel>
+        </SkeletonSwap>
       </div>
     </ReloadVeil>
   );

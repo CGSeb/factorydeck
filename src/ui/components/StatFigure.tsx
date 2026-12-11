@@ -41,6 +41,7 @@ export interface StatFigureProps {
   comparison?: string;
   better?: BetterDirection;
   note?: string;
+  sampleNote?: string | undefined;
   help?: string;
   sample?: string | undefined;
 }
@@ -155,7 +156,7 @@ function useTriggers(
   };
 }
 
-function FigureHelp({
+export function FigureHelp({
   label,
   text,
 }: {
@@ -215,7 +216,7 @@ const TONE_COLOR: Record<Change['tone'], string> = {
   none: 'var(--fd-muted)',
 };
 
-function ChangeLine({ change }: { change: Change }): ReactElement {
+export function ChangeLine({ change }: { change: Change }): ReactElement {
   const style = { ...small, color: TONE_COLOR[change.tone] };
   if (change.direction === null) {
     return (
@@ -254,6 +255,7 @@ export function StatFigure({
   comparison = '',
   better = 'higher',
   note,
+  sampleNote,
   help,
   sample,
 }: StatFigureProps): ReactElement {
@@ -283,7 +285,9 @@ export function StatFigure({
       </span>
       <span data-sample-row="" style={sampleRow}>
         <span data-sample="" style={{ ...small, color: 'var(--fd-muted)' }}>
-          {sampleLine(shown, sample, n, noun)}
+          {sampleNote === undefined
+            ? sampleLine(shown, sample, n, noun)
+            : `${sampleLine(shown, sample, n, noun)} · ${sampleNote}`}
         </span>
         {change === null ? null : <ChangeLine change={change} />}
       </span>

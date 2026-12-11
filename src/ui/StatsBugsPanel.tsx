@@ -9,7 +9,9 @@ import { StatusLine } from './components/StatusLine.tsx';
 import { TrendBars } from './components/TrendBars.tsx';
 import { formatElapsed } from './format.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { FIGURE_HELP, MERGED_NOUN } from './stats-help.ts';
+import { FIGURE_HELP, MERGED_NOUN, PALE_BARS_NOTE } from './stats-help.ts';
+import { SkeletonSwap } from './components/Skeleton.tsx';
+import { StatsPanelSkeleton } from './StatsPanelSkeleton.tsx';
 import {
   bugBuckets,
   bugFigures,
@@ -25,7 +27,6 @@ import {
 } from './stats-reported.ts';
 import { StatsSection } from './StatsSection.tsx';
 
-const LOADING = 'Loading…';
 const BUG_NOUN = { one: 'merged bug', other: 'merged bugs' };
 const FIX_TITLE = 'Time to fix';
 const SHARE_BASE = 'Bugs in delivered work';
@@ -121,7 +122,7 @@ function BugsContent({
   period: Period;
   now: Date;
 }): ReactElement {
-  if (response === undefined) return <StatusLine>{LOADING}</StatusLine>;
+  if (response === undefined) return <StatsPanelSkeleton tiles={4} />;
   if (response.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
@@ -144,6 +145,7 @@ function BugsContent({
           buckets={bugBuckets(bugs, now)}
           scale="share"
           color="var(--fd-danger)"
+          smallSampleNote={PALE_BARS_NOTE}
           height={64}
         />
       </StatsSection>
@@ -170,7 +172,12 @@ export function StatsBugsPanel({
 }): ReactElement {
   return (
     <Panel heading="Bugs">
-      <BugsContent response={response} period={period} now={now} />
+      <SkeletonSwap
+        ready={response !== undefined}
+        skeleton={<StatsPanelSkeleton tiles={4} />}
+      >
+        <BugsContent response={response} period={period} now={now} />
+      </SkeletonSwap>
     </Panel>
   );
 }

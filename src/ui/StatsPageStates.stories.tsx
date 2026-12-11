@@ -59,6 +59,7 @@ export const NoMergedIssue: Story = {
       canvas.getByRole('img', { name: 'Merged without a person, by week' }),
     ).toBeInTheDocument();
     await expect(canvas.getByText('No person had to step in.')).toBeVisible();
+    await expect(canvas.queryByText(/merges? happened/)).toBeNull();
   },
 };
 
@@ -98,7 +99,9 @@ export const Loading: Story = {
       canvas.getByRole('heading', { name: 'Autonomy' }),
     ).toBeVisible();
     await expect(
-      within(panelOf(canvasElement, 'Autonomy')).getByText('Loading…'),
+      within(panelOf(canvasElement, 'Autonomy')).getByRole('status', {
+        name: 'Loading',
+      }),
     ).toBeVisible();
   },
 };

@@ -8,7 +8,7 @@ import {
   previousMonthCounts,
   qualityLoaderOf,
 } from './stats-fixtures.ts';
-import { figureTexts, loaded, statsRouter } from './stats-story.ts';
+import { figureTexts, loaded, panelOf, statsRouter } from './stats-story.ts';
 import { flowLoaderOf } from './flow-fixtures.ts';
 import { StatsPage } from './StatsPage.tsx';
 
@@ -57,7 +57,7 @@ export const RisingMonth: Story = {
     await expect(figureTexts(canvasElement, '[data-sample]')).toEqual([
       'n = 24 merged issues',
       'n = 24 merged issues',
-      'n = 6 answered stops',
+      'n = 6 answered stops · 2 still waiting',
     ]);
     await expect(figureTexts(canvasElement, '[data-change]')).toEqual([
       '▲up 20 pts vs previous 30 days',
@@ -72,7 +72,7 @@ export const RisingMonth: Story = {
     await expect(figureTexts(canvasElement, '[data-note]')).toEqual([
       '',
       '',
-      '2 still waiting',
+      '',
     ]);
     const trend = canvas.getByRole('table', {
       name: 'Merged without a person, by week',
@@ -82,7 +82,9 @@ export const RisingMonth: Story = {
     await expect(rows[0]).toHaveTextContent('Sep 7');
     await expect(rows[11]).toHaveTextContent('this week');
     await expect(rows[10]).toHaveTextContent('86% · 6 of 7');
-    const reasons = canvas.getAllByRole('listitem');
+    const reasons = within(panelOf(canvasElement, 'Autonomy')).getAllByRole(
+      'listitem',
+    );
     await expect(reasons.map((item) => item.textContent)).toEqual([
       expect.stringContaining('6–15 pts below threshold'),
       expect.stringContaining('1–5 pts below threshold'),
@@ -158,7 +160,7 @@ export const BelowMinimumSample: Story = {
     await expect(figureTexts(canvasElement, '[data-sample]')).toEqual([
       'Not enough data',
       'Not enough data',
-      'Not enough data',
+      'Not enough data · 2 still waiting',
     ]);
     await expect(
       canvasElement.querySelector(
@@ -192,10 +194,40 @@ export const AllTime: Story = {
         '.fd-stats-autonomy .fd-stats-figures [data-change]',
       ),
     ).toBeNull();
-    await expect(figureTexts(canvasElement, '[data-note]')).toEqual([
-      '',
-      '',
-      '1 still waiting',
+    await expect(figureTexts(canvasElement, '[data-sample]')).toEqual([
+      'n = 24 merged issues',
+      'n = 24 merged issues',
+      'n = 6 answered stops · 1 still waiting',
     ]);
+  },
+};
+
+export const MergesInHeader: Story = {
+  name: 'How the merges happened, in the header card',
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement);
+    const header = canvasElement.querySelector<HTMLElement>('.fd-page-header');
+    if (header === null) throw new Error('No header');
+    const card = within(header);
+    await expect(card.getByText('How the 24 merges happened')).toBeVisible();
+    await expect(
+      card.getByRole('img', {
+        name: '18 merged without a person, 4 merged after a person, 2 merged by a person',
+      }),
+    ).toBeVisible();
+    await expect(card.getByRole('navigation', { name: 'Stats views' })).toBe(
+      header.querySelector('.fd-stats-views-row nav'),
+    );
+  },
+};
+
+export const PaleBarsNote: Story = {
+  name: 'A caption under trends with pale bars',
+  play: async ({ canvasElement }) => {
+    await loaded(canvasElement);
+    const autonomy = within(panelOf(canvasElement, 'Autonomy'));
+    await expect(
+      autonomy.getByText('Pale bars: a small sample (fewer than 5).'),
+    ).toBeVisible();
   },
 };
