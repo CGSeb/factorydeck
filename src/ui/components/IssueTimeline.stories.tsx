@@ -44,7 +44,7 @@ export const FiveSteps: Story = {
     await expect(steps).toHaveLength(5);
     const [first, second] = steps;
     await expect(first?.querySelector('.fd-timeline-marker')).toHaveStyle({
-      borderColor: TIMELINE_STEPS[0]?.color,
+      backgroundColor: TIMELINE_STEPS[0]?.color,
     });
     await expect(first).toHaveAttribute('data-role', 'spec checker');
     await expect(
@@ -194,5 +194,59 @@ export const SeveralReports: Story = {
     );
     await expect(canvas.queryByRole('dialog')).toBeNull();
     await expect(details).toHaveFocus();
+  },
+};
+
+export const LiveStepPulses: Story = {
+  name: 'Pulse on the live step',
+  args: {
+    steps: TIMELINE_STEPS.map((item, index) =>
+      index === 2 ? { ...item, live: true } : item,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const markers = [
+      ...canvasElement.querySelectorAll(
+        '.fd-timeline-step .fd-timeline-marker',
+      ),
+    ];
+    await expect(
+      markers.map((marker) => marker.classList.contains('fd-pulse')),
+    ).toEqual([false, false, true, false, false]);
+  },
+};
+
+export const NoLiveStep: Story = {
+  name: 'Pulse off',
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('.fd-pulse')).toBeNull();
+  },
+};
+
+export const OrchestrationShare: Story = {
+  name: 'Orchestration row last',
+  args: {
+    steps: [
+      ...TIMELINE_STEPS.slice(0, 2),
+      {
+        id: 'orchestration',
+        role: 'Orchestration',
+        color: 'var(--fd-accent)',
+        title: 'Orchestration',
+        detail: 'Share of the orchestrating sessions',
+        counts: { input: 0, cacheWrite: 0, cacheRead: 300_000, output: 0 },
+        costUsd: 0.4,
+        threads: [],
+        share: true,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const steps = canvasElement.querySelectorAll('.fd-timeline-step');
+    await expect(steps[2]).toHaveAttribute('data-share', 'true');
+    await expect(steps[0]).not.toHaveAttribute('data-share');
+    await expect(steps[2]).toHaveTextContent(
+      'Share of the orchestrating sessions',
+    );
   },
 };

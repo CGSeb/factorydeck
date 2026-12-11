@@ -10,26 +10,17 @@ import type { FeatureDetail, FeatureResponse } from '../features/types.ts';
 import { parseReference } from '../issues/reference.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
-import { PageHeader } from './components/PageHeader.tsx';
-import { PeriodPills } from './components/PeriodPills.tsx';
 import { SplitPage } from './components/SplitPage.tsx';
-import { StageBadge } from './components/StageBadge.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
+import { type LoadFeature, issuePageBase } from './features-api.ts';
 import {
-  type LoadFeature,
-  bugsPath,
-  featuresPath,
-  issuePageBase,
-} from './features-api.ts';
-import {
-  BuildSlot,
-  IssueAside,
-  IssueTitle,
-  TimelinePanel,
-} from './IssueParts.tsx';
-import { issueActivity } from './issue-activity.ts';
+  ISSUE_LISTS,
+  IssueBackLink,
+  IssueFirstLoad,
+  IssueHeader,
+} from './IssueLayout.tsx';
+import { IssueAside, TimelinePanel } from './IssueParts.tsx';
 import { issueColors, issueSteps } from './issue-page.ts';
-import { renderRouterLink } from './Layout.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
 import { PullRequestSlot } from './PullRequestBlock.tsx';
@@ -70,27 +61,19 @@ interface PageContext {
   sources: IssueSources;
 }
 
-const LISTS: Record<
-  IssueKind,
-  { label: string; back: string; path: typeof featuresPath }
-> = {
-  feature: { label: 'Features', back: 'features', path: featuresPath },
-  bug: { label: 'Bugs', back: 'bugs', path: bugsPath },
-};
-
 function NotFound({ kind }: { kind: IssueKind }): ReactElement {
   const project = useProject();
   return (
     <div className="fd-issue-page">
       <Link className="fd-back" to={withProject(issuePageBase(kind), project)}>
-        ← {LISTS[kind].label}
+        ← {ISSUE_LISTS[kind].label}
       </Link>
       <StatusLine>Issue not found.</StatusLine>
     </div>
   );
 }
 
-function IssueHeader({
+function Header({
   feature,
   page,
   actions,
@@ -99,28 +82,64 @@ function IssueHeader({
   page: PageContext;
   actions: IssueActions;
 }): ReactElement {
-  const { kind, period } = page;
-  const stage = feature.detail?.outcome.stage;
+  const { kind, step } = page;
+  const { bar } = versionView(feature, kind, step);
   return (
-    <PageHeader
-      back={{
-        label: `${feature.projectName} ${LISTS[kind].back}`,
-        href: LISTS[kind].path({ period, project: feature.project }),
-      }}
-      title={<IssueTitle feature={feature} />}
-      summary={
-        <span className="fd-issue-meta">
-          {stage === undefined ? null : <StageBadge stage={stage} />}
-          {page.step.requested === undefined ? (
-            <BuildSlot feature={feature} actions={actions} />
-          ) : null}
-          <span>{issueActivity(feature, { kind, now: page.now })}</span>
-        </span>
-      }
-      slot={<PeriodPills value={period} onChange={page.onPeriod} />}
+    <IssueHeader
+      feature={feature}
+      kind={kind}
+      period={page.period}
+      onPeriod={page.onPeriod}
+      now={page.now}
       reloading={page.reloading}
-      renderLink={renderRouterLink}
+      requested={step.requested}
+      actions={actions}
+      versionBar={
+        bar === null ? null : (
+          <VersionBar
+            shown={bar.shown}
+            count={bar.count}
+            onChange={(next) => {
+              step.onChange(next, bar.count);
+            }}
+          />
+        )
+      }
     />
+  );
+}
+
+function Body({
+  feature,
+  page,
+}: {
+  feature: FeatureDetail;
+  page: PageContext;
+}): ReactElement {
+  const { kind, reloading } = page;
+  const colors = issueColors(feature);
+  const { busy } = versionView(feature, kind, page.step);
+  return (
+    <SplitPage
+      reloading={reloading}
+      aside={
+        <IssueAside
+          feature={feature}
+          colors={colors}
+          period={page.period}
+          bug={kind === 'bug' ? { now: page.now } : null}
+          now={page.now}
+        />
+      }
+    >
+      <div className="fd-issue-content" aria-busy={busy || reloading}>
+        <TimelinePanel
+          feature={feature}
+          kind={kind}
+          steps={issueSteps(feature, colors)}
+        />
+      </div>
+    </SplitPage>
   );
 }
 
@@ -133,53 +152,29 @@ function FeatureContent({
   page: PageContext;
   actions: IssueActions;
 }): ReactElement {
-  const { kind, period, step, reloading } = page;
+  const { kind } = page;
   useIssueTabItem(feature.reference, feature.issue);
-  const colors = issueColors(feature);
-  const { bar, busy } = versionView(feature, kind, step);
   return (
-    <SplitPage
-      reloading={reloading}
-      aside={
-        <IssueAside
-          feature={feature}
-          colors={colors}
-          period={period}
-          bug={kind === 'bug' ? { now: page.now } : null}
-          now={page.now}
-        />
-      }
-    >
-      <div className="fd-issue-page">
-        <IssueHeader feature={feature} page={page} actions={actions} />
-        {bar === null ? null : (
-          <VersionBar
-            shown={bar.shown}
-            count={bar.count}
-            onChange={(next) => {
-              step.onChange(next, bar.count);
-            }}
-          />
-        )}
-        <QuestionsSlot
-          feature={feature}
-          questions={actions.questions}
-          kind={kind}
-          now={page.now}
-        />
-        <PullRequestSlot
-          pullRequest={actions.pullRequest}
-          job={workingJob(feature, actions)}
-        />
-        <div className="fd-issue-content" aria-busy={busy || reloading}>
-          <TimelinePanel
-            feature={feature}
-            kind={kind}
-            steps={issueSteps(feature, colors)}
-          />
-        </div>
-      </div>
-    </SplitPage>
+    <div className="fd-issue-page">
+      <IssueBackLink
+        kind={kind}
+        period={page.period}
+        project={feature.project}
+        projectName={feature.projectName}
+      />
+      <Header feature={feature} page={page} actions={actions} />
+      <QuestionsSlot
+        feature={feature}
+        questions={actions.questions}
+        kind={kind}
+        now={page.now}
+      />
+      <PullRequestSlot
+        pullRequest={actions.pullRequest}
+        job={workingJob(feature, actions)}
+      />
+      <Body feature={feature} page={page} />
+    </div>
   );
 }
 
@@ -187,14 +182,26 @@ function Loaded({
   response,
   page,
   actions,
+  issue,
 }: {
   response: FeatureResponse | undefined;
   page: PageContext;
   actions: IssueActions;
+  issue: { project: string; reference: string };
 }): ReactElement {
   const { pathname, search } = useLocation();
   const { kind } = page;
-  if (response === undefined) return <StatusLine>Loading…</StatusLine>;
+  if (response === undefined) {
+    return (
+      <IssueFirstLoad
+        kind={kind}
+        period={page.period}
+        onPeriod={page.onPeriod}
+        project={issue.project}
+        reference={issue.reference}
+      />
+    );
+  }
   if (dropsVersion(response, { step: page.step, kind, search })) {
     return <Navigate replace to={withoutVersion(pathname, search)} />;
   }
@@ -238,7 +245,14 @@ function FeatureLoader({
     ...page.sources,
   });
   const shown = { ...page, reloading };
-  return <Loaded response={response} page={shown} actions={actions} />;
+  return (
+    <Loaded
+      response={response}
+      page={shown}
+      actions={actions}
+      issue={{ project, reference }}
+    />
+  );
 }
 
 export function FeaturePage({

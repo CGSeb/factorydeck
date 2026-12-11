@@ -28,6 +28,8 @@ export interface TimelineStep {
   costUsd: number | null;
   unknownPriceCalls?: number;
   threads: TimelineThread[];
+  live?: boolean;
+  share?: boolean;
 }
 
 export interface TimelineMilestone {
@@ -57,33 +59,35 @@ function Milestone({
   return (
     <li className="fd-timeline-milestone" data-tone={milestone.tone}>
       <span aria-hidden="true" className="fd-timeline-milestone-marker" />
-      <span className="fd-timeline-milestone-title">{milestone.title}</span>
-      <p className="fd-timeline-detail">
-        {milestone.detail}
-        {milestone.link === undefined ? null : (
-          <>
-            {' · '}
-            <a href={milestone.link.href} target="_blank" rel="noreferrer">
-              {milestone.link.text}
-            </a>
-          </>
-        )}
-        {report === undefined ? null : (
-          <>
-            {' · '}
-            <button
-              type="button"
-              className="fd-timeline-details"
-              aria-label={`Details of the serenity report of ${report.dateTime}`}
-              onClick={() => {
-                onDetails(report.key);
-              }}
-            >
-              Details
-            </button>
-          </>
-        )}
-      </p>
+      <div className="fd-timeline-milestone-box">
+        <span className="fd-timeline-milestone-title">{milestone.title}</span>
+        <p className="fd-timeline-detail">
+          {milestone.detail}
+          {milestone.link === undefined ? null : (
+            <>
+              {' · '}
+              <a href={milestone.link.href} target="_blank" rel="noreferrer">
+                {milestone.link.text}
+              </a>
+            </>
+          )}
+          {report === undefined ? null : (
+            <>
+              {' · '}
+              <button
+                type="button"
+                className="fd-timeline-details"
+                aria-label={`Details of the serenity report of ${report.dateTime}`}
+                onClick={() => {
+                  onDetails(report.key);
+                }}
+              >
+                Details
+              </button>
+            </>
+          )}
+        </p>
+      </div>
     </li>
   );
 }
@@ -128,6 +132,51 @@ function Thread({
   );
 }
 
+function Step({
+  step,
+  renderLink,
+}: {
+  step: TimelineStep;
+  renderLink: RenderLink;
+}): ReactElement {
+  return (
+    <li
+      className="fd-timeline-step"
+      data-role={step.role}
+      data-share={step.share === true ? true : undefined}
+    >
+      <span
+        aria-hidden="true"
+        className={
+          step.live === true
+            ? 'fd-timeline-marker fd-pulse'
+            : 'fd-timeline-marker'
+        }
+        style={{ background: step.color }}
+      />
+      <div className="fd-timeline-body">
+        <span className="fd-timeline-title">{step.title}</span>
+        <p className="fd-timeline-detail">{step.detail}</p>
+        {step.threads.length > 0 ? (
+          <ul className="fd-timeline-threads">
+            {step.threads.map((thread) => (
+              <Thread key={thread.id} thread={thread} renderLink={renderLink} />
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <span className="fd-timeline-amount">
+        <TokenAmount
+          counts={step.counts}
+          costUsd={step.costUsd}
+          unknownPriceCalls={step.unknownPriceCalls ?? 0}
+          size="strong"
+        />
+      </span>
+    </li>
+  );
+}
+
 function useOpenReport(milestones: TimelineMilestone[]): {
   open: TimelineReport | undefined;
   setOpenKey: (key: string | null) => void;
@@ -154,34 +203,7 @@ export function IssueTimeline({
         {milestonesAfter(milestones, null, setOpenKey)}
         {steps.map((step) => (
           <Fragment key={step.id}>
-            <li className="fd-timeline-step" data-role={step.role}>
-              <span
-                aria-hidden="true"
-                className="fd-timeline-marker"
-                style={{ borderColor: step.color }}
-              />
-              <div className="fd-timeline-head">
-                <span className="fd-timeline-title">{step.title}</span>
-                <TokenAmount
-                  counts={step.counts}
-                  costUsd={step.costUsd}
-                  unknownPriceCalls={step.unknownPriceCalls ?? 0}
-                  size="strong"
-                />
-              </div>
-              <p className="fd-timeline-detail">{step.detail}</p>
-              {step.threads.length > 0 ? (
-                <ul className="fd-timeline-threads">
-                  {step.threads.map((thread) => (
-                    <Thread
-                      key={thread.id}
-                      thread={thread}
-                      renderLink={renderLink}
-                    />
-                  ))}
-                </ul>
-              ) : null}
-            </li>
+            <Step step={step} renderLink={renderLink} />
             {milestonesAfter(milestones, step.id, setOpenKey)}
           </Fragment>
         ))}
