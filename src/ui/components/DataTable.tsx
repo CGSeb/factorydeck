@@ -91,6 +91,7 @@ export interface GroupHeaderRowProps {
   count: number;
   colSpan: number;
   marker: GroupMarker;
+  note?: ReactNode;
   /** With `onToggle`, the header becomes a button that folds the group's rows. */
   expanded?: boolean;
   onToggle?: (() => void) | undefined;
@@ -117,6 +118,7 @@ export function GroupHeaderRow({
   count,
   colSpan,
   marker,
+  note,
   expanded = true,
   onToggle,
 }: GroupHeaderRowProps): ReactElement {
@@ -127,21 +129,30 @@ export function GroupHeaderRow({
       <span className="fd-table-group-count">{count}</span>
     </span>
   );
+  const head =
+    onToggle === undefined ? (
+      label
+    ) : (
+      <button
+        type="button"
+        className="fd-table-group-toggle"
+        aria-expanded={expanded}
+        onClick={onToggle}
+      >
+        <Icon name="chevron" size={14} className="fd-table-group-chevron" />
+        {label}
+      </button>
+    );
   return (
     <tr className="fd-table-group">
       <th scope="colgroup" colSpan={colSpan}>
-        {onToggle === undefined ? (
-          label
+        {note === undefined ? (
+          head
         ) : (
-          <button
-            type="button"
-            className="fd-table-group-toggle"
-            aria-expanded={expanded}
-            onClick={onToggle}
-          >
-            <Icon name="chevron" size={14} className="fd-table-group-chevron" />
-            {label}
-          </button>
+          <span className="fd-table-group-head">
+            {head}
+            <span className="fd-table-group-note">{note}</span>
+          </span>
         )}
       </th>
     </tr>

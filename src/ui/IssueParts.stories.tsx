@@ -154,9 +154,16 @@ export const BugAsideWithVersions: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Fix')).toBeVisible();
     await expect(canvas.getByText('Version 1')).toBeVisible();
+    const links = canvas.getAllByRole('link', { name: '7' });
+    await expect(links).toHaveLength(2);
+    for (const link of links) {
+      await expect(link.getAttribute('href')).toContain('period=all');
+    }
+    const version = canvasElement.querySelector<HTMLElement>('.fd-version');
+    if (version === null) throw new Error('No version block');
     await expect(
-      canvas.getByRole('link', { name: '7' }).getAttribute('href'),
-    ).toContain('period=all');
+      [...version.querySelectorAll('dt')].map((term) => term.textContent),
+    ).toEqual(['Started', 'Ended', 'Duration', 'Tokens', 'Frictions']);
   },
 };
 

@@ -11,13 +11,13 @@ import { parseReference } from '../issues/reference.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import { SplitPage } from './components/SplitPage.tsx';
-import { StatusLine } from './components/StatusLine.tsx';
 import { type LoadFeature, issuePageBase } from './features-api.ts';
 import {
   ISSUE_LISTS,
   IssueBackLink,
   IssueFirstLoad,
   IssueHeader,
+  PageMessage,
 } from './IssueLayout.tsx';
 import { IssueAside, TimelinePanel } from './IssueParts.tsx';
 import { issueColors, issueSteps } from './issue-page.ts';
@@ -68,7 +68,7 @@ function NotFound({ kind }: { kind: IssueKind }): ReactElement {
       <Link className="fd-back" to={withProject(issuePageBase(kind), project)}>
         ← {ISSUE_LISTS[kind].label}
       </Link>
-      <StatusLine>Issue not found.</StatusLine>
+      <PageMessage kind={kind}>Issue not found.</PageMessage>
     </div>
   );
 }
@@ -191,7 +191,13 @@ function Loaded({
 }): ReactElement {
   const { pathname, search } = useLocation();
   const { kind } = page;
-  if (response === undefined) {
+  if (
+    response !== undefined &&
+    dropsVersion(response, { step: page.step, kind, search })
+  ) {
+    return <Navigate replace to={withoutVersion(pathname, search)} />;
+  }
+  if (response === undefined || response.status === 'invalid-version') {
     return (
       <IssueFirstLoad
         kind={kind}
@@ -202,14 +208,8 @@ function Loaded({
       />
     );
   }
-  if (dropsVersion(response, { step: page.step, kind, search })) {
-    return <Navigate replace to={withoutVersion(pathname, search)} />;
-  }
   if (response.status === 'unreachable') {
-    return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
-  }
-  if (response.status === 'invalid-version') {
-    return <StatusLine>Loading…</StatusLine>;
+    return <PageMessage kind={kind}>{UNREACHABLE_MESSAGE}</PageMessage>;
   }
   if (response.status === 'not-found') return <NotFound kind={kind} />;
   const { feature } = response;

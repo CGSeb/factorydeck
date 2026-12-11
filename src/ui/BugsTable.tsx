@@ -1,6 +1,4 @@
-import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
-import { Link } from 'react-router';
 import {
   BUG_GROUPS,
   type BugGroup,
@@ -13,8 +11,6 @@ import {
   NUMERIC_CELL,
   WASH_CLASS,
 } from './components/DataTable.tsx';
-import { FailedJobsBadge } from './components/FailedJobsBadge.tsx';
-import { shownFailedJobs } from './components/failed-jobs.ts';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { ShowMore } from './components/ShowMore.tsx';
@@ -22,17 +18,17 @@ import { SerenityCell } from './components/SerenityBadge.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
+import { BugAgeCell, BugTitleCell } from './BugCells.tsx';
 import { BuildCell } from './BuildControl.tsx';
 import {
   BUG_GROUP_LABELS,
   BUG_GROUP_MARKERS,
   type ShownRows,
-  ageText,
+  ageShares,
+  groupNote,
 } from './bugs-view.ts';
-import { featurePath } from './features-api.ts';
 import { ReproducedValue } from './FixBlock.tsx';
 import type { GroupFoldView } from './group-folds.ts';
-import { renderRouterLink } from './Layout.tsx';
 import type { SkillFilters } from './skills-api.ts';
 import { type Builds, NO_BUILDS } from './use-builds.ts';
 import './features-page.css';
@@ -71,22 +67,6 @@ function BugBuildCell({
   );
 }
 
-function BugFailedJobs({ row }: { row: BugRow }): ReactElement | null {
-  const failed = shownFailedJobs(row);
-  if (failed === 0) return null;
-  return (
-    <>
-      {' '}
-      <FailedJobsBadge
-        count={failed}
-        project={row.project}
-        reference={row.reference}
-        renderLink={renderRouterLink}
-      />
-    </>
-  );
-}
-
 function BugTableHead({ showProject }: { showProject: boolean }): ReactElement {
   return (
     <thead>
@@ -115,6 +95,7 @@ interface RowContext {
   projectColor: (project: string) => string | undefined;
   builds: Builds;
   isWashed: IsWashed;
+  ageShare: (row: BugRow) => number | null;
 }
 
 function rowKey(row: BugRow): string {
@@ -129,30 +110,10 @@ function BugTableRow({
   context: RowContext;
 }): ReactElement {
   const color = context.projectColor(row.project);
-  const shown = displayReference(row.reference);
   const washed = context.isWashed(rowKey(row), context.group);
   return (
     <tr className={washed ? WASH_CLASS : undefined}>
-      <th scope="row">
-        <Link
-          className="fd-issue-link"
-          to={featurePath({ ...row, kind: 'bug' }, context.filters)}
-        >
-          {row.title} <span className="fd-issue-number">({shown})</span>
-          {row.version.number > 1 && (
-            <>
-              {' '}
-              <span className="fd-bug-version" aria-hidden="true">
-                v{row.version.number}
-              </span>
-              <span className="fd-visually-hidden">
-                Version {row.version.number}
-              </span>
-            </>
-          )}
-        </Link>
-        <BugFailedJobs row={row} />
-      </th>
+      <BugTitleCell row={row} filters={context.filters} />
       {color !== undefined && (
         <td>
           <ProjectTag
@@ -163,9 +124,12 @@ function BugTableRow({
         </td>
       )}
       <StageCell row={row} />
-      <td className="fd-bugs-age">
-        {ageText(row, context.group, context.now)}
-      </td>
+      <BugAgeCell
+        row={row}
+        group={context.group}
+        now={context.now}
+        share={context.ageShare(row)}
+      />
       <ReproducedCell row={row} />
       <SerenityCell
         report={
@@ -195,8 +159,9 @@ function BugGroupRows({
   fold: GroupFoldView;
   shown: number;
   onMore: () => void;
-  context: RowContext;
+  context: Omit<RowContext, 'ageShare'>;
 }): ReactElement {
+  const ageShare = ageShares(rows, context.group, context.now);
   const visible = rows.slice(0, shown);
   return (
     <GroupRows
@@ -204,10 +169,15 @@ function BugGroupRows({
       count={rows.length}
       colSpan={columns}
       marker={BUG_GROUP_MARKERS[context.group]}
+      note={groupNote(context.group, context.filters.period)}
       fold={fold}
     >
       {visible.map((row) => (
-        <BugTableRow key={rowKey(row)} row={row} context={context} />
+        <BugTableRow
+          key={rowKey(row)}
+          row={row}
+          context={{ ...context, ageShare }}
+        />
       ))}
       {rows.length > shown && (
         <tr className="fd-bugs-more">

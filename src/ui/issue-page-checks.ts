@@ -7,7 +7,7 @@ export async function expectNoTokens(
   await expect(
     canvas.getByRole('group', { name: 'Tokens by role' }),
   ).toHaveTextContent(/^—$/);
-  await expect(canvas.getByText('Tokens').closest('div')).toHaveTextContent(
-    /^Tokens0/,
-  );
+  await expect(
+    canvas.getByText('Tokens', { selector: 'p' }).closest('div'),
+  ).toHaveTextContent(/^Tokens0/);
 }

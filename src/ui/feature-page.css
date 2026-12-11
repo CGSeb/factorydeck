@@ -92,3 +92,20 @@
 .fd-issue-page .fd-page-summary {
   min-height: 23px;
 }
+
+.fd-issue-summary-skeleton {
+  display: inline-block;
+  width: min(260px, 100%);
+  height: 1em;
+  vertical-align: middle;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-issue-message {
+  box-sizing: border-box;
+  padding: 0 var(--fd-space-7);
+  font-family: var(--fd-font-body);
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border-radius: var(--fd-radius-header);
+}

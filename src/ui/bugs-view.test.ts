@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { bugList, bugRow, fixRequest } from './bug-fixtures.ts';
 import { bugsLoader } from './bugs-api.ts';
 import {
+  ageShares,
   ageText,
   bugStageItems,
   bugStageOf,
   bugSummary,
+  groupNote,
   reproducedOf,
   withBugStage,
 } from './bugs-view.ts';
@@ -237,5 +239,63 @@ describe('bugStageItems', () => {
     expect(
       items.every((item) => item.tokens?.unknownPriceCalls === undefined),
     ).toBe(true);
+  });
+});
+
+describe('ageShares', () => {
+  const at = (hours: number): string =>
+    new Date(NOW.getTime() - hours * 3_600_000).toISOString();
+
+  it('scales each open age to the longest of its group', () => {
+    const rows = [
+      bugRow(1, 'A', { createdAt: at(40) }),
+      bugRow(2, 'B', { createdAt: at(10) }),
+    ];
+    const share = ageShares(rows, 'open', NOW);
+    expect(rows.map(share)).toEqual([1, 0.25]);
+  });
+
+  it('gives a lone row the full width, whatever its age', () => {
+    const rows = [bugRow(1, 'A', { createdAt: at(2) })];
+    expect(rows.map(ageShares(rows, 'fixing', NOW))).toEqual([1]);
+  });
+
+  it('measures a fixed bug to its merge or close, and skips one with neither', () => {
+    const rows = [
+      bugRow(1, 'A', { createdAt: at(30), mergedAt: at(10) }),
+      bugRow(2, 'B', { createdAt: at(30), closedAt: at(20) }),
+      bugRow(3, 'C', { createdAt: at(30) }),
+    ];
+    expect(rows.map(ageShares(rows, 'fixed', NOW))).toEqual([1, 0.5, null]);
+  });
+
+  it('gives every row the full width when the longest age is zero', () => {
+    const rows = [
+      bugRow(1, 'A', { createdAt: NOW.toISOString() }),
+      bugRow(2, 'B', { createdAt: at(-1) }),
+    ];
+    expect(rows.map(ageShares(rows, 'open', NOW))).toEqual([1, 1]);
+  });
+
+  it('skips a row whose start cannot be read', () => {
+    const rows = [
+      bugRow(1, 'A', { createdAt: at(4) }),
+      bugRow(2, 'B', { createdAt: 'not a date' }),
+    ];
+    expect(rows.map(ageShares(rows, 'open', NOW))).toEqual([1, null]);
+  });
+});
+
+describe('groupNote', () => {
+  it('names the order of the open groups', () => {
+    expect(groupNote('open', '7d')).toBe('longest open first');
+    expect(groupNote('fixing', 'all')).toBe('latest activity first');
+  });
+
+  it('names the period on Fixed', () => {
+    expect(groupNote('fixed', 'today')).toBe('today');
+    expect(groupNote('fixed', '7d')).toBe('in the last 7 days');
+    expect(groupNote('fixed', '30d')).toBe('in the last 30 days');
+    expect(groupNote('fixed', 'all')).toBe('all time');
   });
 });
