@@ -6,6 +6,11 @@
     --fd-motion-close: 0ms;
     --fd-motion-appear: 0ms;
     --fd-motion-stagger: 0ms;
+    --fd-motion-dialog-open: 0ms;
+    --fd-motion-dialog-close: 0ms;
+    --fd-motion-menu-open: 0ms;
+    --fd-motion-menu-close: 0ms;
+    --fd-press-scale: 1;
   }
 }
 
@@ -15,6 +20,10 @@
 
 .fd-fade {
   animation: fd-fade var(--fd-motion-appear) var(--fd-ease) both;
+}
+
+.fd-answer {
+  animation: fd-fade var(--fd-motion-state) var(--fd-ease) both;
 }
 
 .fd-grow {
@@ -29,6 +38,7 @@
 @media (prefers-reduced-motion: reduce) {
   .fd-rise,
   .fd-fade,
+  .fd-answer,
   .fd-grow,
   .fd-pulse {
     animation: none;
@@ -75,5 +85,66 @@
 
   50% {
     opacity: 0.45;
+  }
+}
+
+@keyframes fd-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fd-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes fd-menu-down {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-menu-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-menu-right {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

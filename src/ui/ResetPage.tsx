@@ -13,6 +13,8 @@ import { PASSWORD_HINT } from './SetupPage.tsx';
 import { AuthBrand } from './SignInPage.tsx';
 import { APP_TITLE, screenTitle, useDocumentTitle } from './tab-title.ts';
 import { UnreachableScreen } from './UnreachableScreen.tsx';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -100,15 +102,17 @@ function ResetForm(props: ResetFormProps): ReactElement {
           className="fd-control fd-setup-submit"
           disabled={sending}
         >
-          {sending ? SAVING : SAVE_PASSWORD}
+          <ButtonLabel
+            label={SAVE_PASSWORD}
+            waitingLabel={SAVING}
+            waiting={sending}
+          />
         </button>
-        <p
+        <Answer
           id="fd-reset-error"
           className="fd-setup-error fd-setup-form-error"
-          role="alert"
-        >
-          {error}
-        </p>
+          text={error}
+        />
       </form>
     </main>
   );

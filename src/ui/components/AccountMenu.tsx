@@ -12,9 +12,12 @@ import type { Account } from '../../auth/types.ts';
 import type { SignOut } from '../auth-api.ts';
 import { ROLE_LABELS, accountName, accountTip, initialsOf } from './account.ts';
 import { Icon } from './Icon.tsx';
+import { useLeaveSoftly } from './leave-softly.ts';
 import { type RenderLink, renderAnchor } from './link.ts';
 import { useDismiss, useMenuPlace } from './account-menu-state.ts';
 import type { TipHandlers } from './sidebar-state.ts';
+import { ButtonLabel } from './ButtonLabel.tsx';
+import { Answer } from './Answer.tsx';
 import './account-menu.css';
 
 export type AccountView =
@@ -190,8 +193,11 @@ function MenuPanel({
   renderLink: RenderLink;
 }): ReactElement {
   const errorId = `${id}-error`;
+  const panel = useRef<HTMLDivElement>(null);
+  useLeaveSoftly(panel, 'menu');
   return (
     <div
+      ref={panel}
       id={id}
       className="fd-account-menu"
       data-folded={folded}
@@ -211,12 +217,14 @@ function MenuPanel({
         onClick={run}
       >
         <Icon name="sign-out" size={16} />
-        {busy ? SIGNING_OUT : SIGN_OUT}
+        <ButtonLabel
+          label={SIGN_OUT}
+          waitingLabel={SIGNING_OUT}
+          waiting={busy}
+        />
       </button>
       {error !== undefined && (
-        <p id={errorId} className="fd-account-error" role="alert">
-          {error}
-        </p>
+        <Answer id={errorId} className="fd-account-error" text={error} />
       )}
     </div>
   );

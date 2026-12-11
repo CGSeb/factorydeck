@@ -9,6 +9,8 @@ import {
 import type { SetupField, SetupInput, SetupManager } from './auth-api.ts';
 import { Logo } from './components/Logo.tsx';
 import { screenTitle, useDocumentTitle } from './tab-title.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './shell.css';
@@ -214,11 +216,16 @@ export function SetupPage({
           className="fd-control fd-setup-submit"
           disabled={sending}
         >
-          {sending ? CREATING : CREATE}
+          <ButtonLabel
+            label={CREATE}
+            waitingLabel={CREATING}
+            waiting={sending}
+          />
         </button>
-        <p className="fd-setup-error fd-setup-form-error" role="alert">
-          {errors.form}
-        </p>
+        <Answer
+          className="fd-setup-error fd-setup-form-error"
+          text={errors.form}
+        />
       </form>
     </main>
   );

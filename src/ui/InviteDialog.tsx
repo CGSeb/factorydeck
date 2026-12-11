@@ -6,6 +6,8 @@ import {
   useRef,
 } from 'react';
 import type { Role } from './auth-api.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { DialogShell } from './components/DialogShell.tsx';
 import { Select } from './components/Select.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
@@ -34,6 +36,7 @@ export {
   COPY_LINK,
   FAILED_MS,
 } from './invite-dialog-state.ts';
+import { Answer } from './components/Answer.tsx';
 
 export const INVITE_TITLE = 'Invite';
 export const INVITE_TEXT =
@@ -144,9 +147,10 @@ function InviteForm({
         }}
         role={role}
       />
-      <p className="fd-setup-error fd-invite-form-error" role="alert">
-        {form.errors.form}
-      </p>
+      <Answer
+        className="fd-setup-error fd-invite-form-error"
+        text={form.errors.form}
+      />
       <div className="fd-dialog-actions">
         <button
           type="button"
@@ -161,7 +165,11 @@ function InviteForm({
           data-primary="true"
           disabled={form.sending}
         >
-          {form.sending ? CREATING : CREATE_INVITATION}
+          <ButtonLabel
+            label={CREATE_INVITATION}
+            waitingLabel={CREATING}
+            waiting={form.sending}
+          />
         </button>
       </div>
     </form>
@@ -196,38 +204,29 @@ export function InviteDialog({
   const first = useDialogFocus<HTMLElement>(cancel, dialog, false, FORM_STOPS);
   const ids = { title, text };
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) cancel();
-      }}
+    <DialogShell
+      panel={dialog}
+      labelledBy={title}
+      describedBy={text}
+      onBackdrop={cancel}
     >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title}
-        aria-describedby={text}
-      >
-        {view.kind === 'form' ? (
-          <InviteForm
-            ids={ids}
-            invite={invite}
-            onCreated={onCreated}
-            onClose={onClose}
-            first={first}
-          />
-        ) : (
-          <InviteLink
-            ids={ids}
-            invitation={view.invitation}
-            origin={origin}
-            copy={copy}
-            onClose={onClose}
-          />
-        )}
-      </div>
-    </div>
+      {view.kind === 'form' ? (
+        <InviteForm
+          ids={ids}
+          invite={invite}
+          onCreated={onCreated}
+          onClose={onClose}
+          first={first}
+        />
+      ) : (
+        <InviteLink
+          ids={ids}
+          invitation={view.invitation}
+          origin={origin}
+          copy={copy}
+          onClose={onClose}
+        />
+      )}
+    </DialogShell>
   );
 }

@@ -5,6 +5,8 @@ import {
   useId,
   useRef,
 } from 'react';
+import { ButtonLabel } from './ButtonLabel.tsx';
+import { DialogShell } from './DialogShell.tsx';
 import { useDialogFocus } from './dialog-focus.ts';
 import './controls.css';
 import './layout.css';
@@ -13,6 +15,8 @@ export interface DialogDanger {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  waitingLabel?: string | undefined;
+  waiting?: boolean | undefined;
 }
 
 export interface DialogProps {
@@ -24,6 +28,18 @@ export interface DialogProps {
   danger?: DialogDanger | undefined;
   children?: ReactNode;
   withLinks?: boolean;
+}
+
+function DangerLabel({ danger }: { danger: DialogDanger }): ReactNode {
+  return danger.waitingLabel === undefined ? (
+    danger.label
+  ) : (
+    <ButtonLabel
+      label={danger.label}
+      waitingLabel={danger.waitingLabel}
+      waiting={danger.waiting === true}
+    />
+  );
 }
 
 function DialogActions({
@@ -55,7 +71,7 @@ function DialogActions({
           disabled={danger.disabled === true}
           onClick={danger.onClick}
         >
-          {danger.label}
+          <DangerLabel danger={danger} />
         </button>
       )}
     </div>
@@ -77,36 +93,27 @@ export function Dialog({
   const dialog = useRef<HTMLDivElement>(null);
   const cancel = useDialogFocus(onCancel, dialog, withLinks);
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onCancel();
-      }}
+    <DialogShell
+      panel={dialog}
+      labelledBy={titleId}
+      describedBy={textId}
+      onBackdrop={onCancel}
     >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={textId}
-      >
-        <h2 id={titleId} className="fd-dialog-title" title={titleTooltip}>
-          {title}
-        </h2>
-        <p id={textId} className="fd-dialog-text">
-          {text}
-        </p>
-        {children !== undefined && (
-          <div className="fd-dialog-body">{children}</div>
-        )}
-        <DialogActions
-          cancel={cancel}
-          cancelLabel={cancelLabel}
-          onCancel={onCancel}
-          danger={danger}
-        />
-      </div>
-    </div>
+      <h2 id={titleId} className="fd-dialog-title" title={titleTooltip}>
+        {title}
+      </h2>
+      <p id={textId} className="fd-dialog-text">
+        {text}
+      </p>
+      {children !== undefined && (
+        <div className="fd-dialog-body">{children}</div>
+      )}
+      <DialogActions
+        cancel={cancel}
+        cancelLabel={cancelLabel}
+        onCancel={onCancel}
+        danger={danger}
+      />
+    </DialogShell>
   );
 }

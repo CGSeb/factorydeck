@@ -7,6 +7,7 @@ import {
   REMOVING,
   removeTitle,
 } from './trackers-view.ts';
+import { Answer } from './components/Answer.tsx';
 
 export interface RemoveTrackerDialogProps {
   name: string;
@@ -30,15 +31,15 @@ export function RemoveTrackerDialog({
       cancelLabel={CANCEL}
       onCancel={onCancel}
       danger={{
-        label: removing ? REMOVING : REMOVE,
+        label: REMOVE,
+        waitingLabel: REMOVING,
+        waiting: removing,
         onClick: onConfirm,
         disabled: removing,
       }}
     >
       {message === undefined ? undefined : (
-        <p className="fd-dialog-message" role="alert">
-          {message}
-        </p>
+        <Answer className="fd-dialog-message" text={message} />
       )}
     </Dialog>
   );

@@ -34,6 +34,8 @@ import {
 } from './questions-view.ts';
 import type { AnswerRefusal, Questions } from './use-questions.ts';
 import { useGrowing, useHashScroll } from './use-questions-block.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './questions-block.css';
 
 export interface QuestionsBlockProps {
@@ -104,6 +106,7 @@ function AnswerForm({
   kind: IssueKind;
 }): ReactElement {
   const { text, sending, refusal } = questions;
+  const label = answerButtonText(kind);
   const area = useGrowing(text);
   const button = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
@@ -142,12 +145,12 @@ function AnswerForm({
           className="fd-control fd-questions-send"
           disabled={sending || text.trim() === ''}
         >
-          {sending ? SENDING : answerButtonText(kind)}
+          <ButtonLabel label={label} waitingLabel={SENDING} waiting={sending} />
         </button>
       </div>
-      <p className="fd-questions-error" role="alert">
+      <Answer className="fd-questions-error" text={refusal?.message}>
         {refusal === null ? null : <Refusal refusal={refusal} />}
-      </p>
+      </Answer>
     </form>
   );
 }
@@ -166,7 +169,7 @@ function Posted({
   const { posted } = questions;
   if (posted === null) return null;
   return (
-    <div className="fd-questions-posted" role="status">
+    <div className="fd-questions-posted fd-answer" role="status">
       <p>
         {postedText(kind)}{' '}
         <Link ref={link} to={jobPath(posted.jobId)}>

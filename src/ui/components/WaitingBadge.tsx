@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 import { pillStyle } from './label-styles.ts';
+import { useLeaveSoftly } from './leave-softly.ts';
 import {
   closeWaiting,
   openWaiting,
@@ -128,6 +129,7 @@ function WaitingDialog({
   focus: ReturnType<typeof useLineFocus>;
   children: ReactNode;
 }): ReactElement {
+  useLeaveSoftly(dialog, 'menu');
   return (
     <div
       ref={dialog}

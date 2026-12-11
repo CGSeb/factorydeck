@@ -40,6 +40,7 @@ import {
   UnclosedLine,
 } from './TrackerSummary.tsx';
 import { useTrackerEdit } from './use-tracker-edit.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/work.css';
 import './projects.css';
 import './setup-page.css';
@@ -73,15 +74,15 @@ function SwitchDialog({
       cancelLabel="Cancel"
       onCancel={state.closeSwitch}
       danger={{
-        label: busy ? SWITCHING : USE_GIT_HOST,
+        label: USE_GIT_HOST,
+        waitingLabel: SWITCHING,
+        waiting: busy,
         onClick: () => void state.confirmSwitch(),
         disabled: busy,
       }}
     >
       {switching.state === 'failed' ? (
-        <p className="fd-dialog-message" role="alert">
-          {switching.message}
-        </p>
+        <Answer className="fd-dialog-message" text={switching.message} />
       ) : undefined}
     </Dialog>
   );
@@ -248,9 +249,7 @@ export function IssueTrackerSection(
         <SectionBody props={props} state={state} tracker={tracker} />
       )}
       {failure !== undefined && (
-        <p className="fd-setup-error fd-tracker-failure" role="alert">
-          {failure}
-        </p>
+        <Answer className="fd-setup-error fd-tracker-failure" text={failure} />
       )}
     </Panel>
   );

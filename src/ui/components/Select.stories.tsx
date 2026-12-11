@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Select } from './Select.tsx';
 import { surfaceFrame } from './story-frame.ts';
+import { reducedMotionFrame } from './story-motion.ts';
 
 const meta = {
   title: 'Components/Select',
@@ -169,6 +170,79 @@ export const ClosedByAResize: Story = {
     window.dispatchEvent(new Event('resize'));
     await waitFor(() =>
       expect(trigger).toHaveAttribute('aria-expanded', 'false'),
+    );
+  },
+};
+
+function placeTrigger(trigger: HTMLElement, top: number): void {
+  Object.defineProperty(trigger, 'getBoundingClientRect', {
+    configurable: true,
+    value: () => new DOMRect(16, top, 160, 36),
+  });
+}
+
+export const OpenBelow: Story = {
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    placeTrigger(trigger, 16);
+    await userEvent.click(trigger);
+    const list = within(canvasElement).getByRole('listbox', {
+      name: 'Sort by',
+    });
+    await waitFor(() => expect(list).toHaveAttribute('data-side', 'below'));
+  },
+};
+
+export const OpenAbove: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ position: 'fixed', bottom: 16, left: 16 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    placeTrigger(trigger, window.innerHeight - 52);
+    await userEvent.click(trigger);
+    const list = within(canvasElement).getByRole('listbox', {
+      name: 'Sort by',
+    });
+    await waitFor(() => expect(list).toHaveAttribute('data-side', 'above'));
+  },
+};
+
+export const OpenDark: Story = {
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(combobox(canvasElement));
+    await expect(
+      within(canvasElement).getByRole('listbox', { name: 'Sort by' }),
+    ).toBeVisible();
+  },
+};
+
+export const ChosenAtThePress: Story = {
+  play: async ({ canvasElement, args }) => {
+    const trigger = combobox(canvasElement);
+    await userEvent.click(trigger);
+    await userEvent.click(
+      within(canvasElement).getByRole('option', { name: 'Last activity' }),
+    );
+    await expect(args.onChange).toHaveBeenCalledWith('activity');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(within(canvasElement).queryByRole('listbox')).toBeNull();
+  },
+};
+
+export const ReducedMotion: Story = {
+  decorators: [reducedMotionFrame],
+  play: async ({ canvasElement }) => {
+    const trigger = combobox(canvasElement);
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll('.fd-select-list')).toHaveLength(0),
     );
   },
 };

@@ -13,6 +13,7 @@ import {
 import { OPEN_ITS_JOB, QUEUING } from './job-view.ts';
 import { jobPath } from './jobs-view.ts';
 import type { Builds } from './use-builds.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
 import './build-control.css';
 
 export type BuildVariant = 'page' | 'card';
@@ -58,6 +59,22 @@ function useBuildFocus() {
     target.focus();
   });
   return { link, button, focus, buttonFocused };
+}
+
+function BuildLabel({
+  action,
+  queuing,
+}: {
+  action: IssueAction;
+  queuing: boolean;
+}): ReactElement {
+  return (
+    <ButtonLabel
+      label={actionText(action)}
+      waitingLabel={QUEUING}
+      waiting={queuing}
+    />
+  );
 }
 
 export function BuildControl({
@@ -114,7 +131,7 @@ export function BuildControl({
         });
       }}
     >
-      {queuing ? QUEUING : actionText(action)}
+      <BuildLabel action={action} queuing={queuing} />
     </button>
   );
 }
@@ -132,7 +149,12 @@ export function BuildMessage({
   if (view?.state !== 'refused') return null;
   const Tag = variant === 'card' ? 'p' : 'span';
   return (
-    <Tag className="fd-build-message" data-variant={variant} role="alert">
+    <Tag
+      key={view.message}
+      className="fd-build-message fd-answer"
+      data-variant={variant}
+      role="alert"
+    >
       {view.message}
       {view.jobId === undefined ? null : (
         <>

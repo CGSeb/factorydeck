@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { errorProps } from './invite-dialog-state.ts';
 import { DialogHeading } from './InviteLink.tsx';
@@ -16,6 +18,7 @@ import type {
   ProjectInput,
   TeamProject,
 } from './projects-api.ts';
+import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
 import './setup-page.css';
@@ -183,9 +186,7 @@ function FormActions({
 }): ReactElement {
   return (
     <>
-      <p className="fd-setup-error fd-invite-form-error" role="alert">
-        {error}
-      </p>
+      <Answer className="fd-setup-error fd-invite-form-error" text={error} />
       <div className="fd-dialog-actions">
         <button
           type="button"
@@ -200,7 +201,7 @@ function FormActions({
           data-primary="true"
           disabled={sending}
         >
-          {sending ? ADDING : ADD}
+          <ButtonLabel label={ADD} waitingLabel={ADDING} waiting={sending} />
         </button>
       </div>
     </>
@@ -219,23 +220,14 @@ function DialogFrame({
   children: ReactNode;
 }): ReactElement {
   return (
-    <div
-      className="fd-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <DialogShell
+      panel={dialog}
+      labelledBy={ids.title}
+      describedBy={ids.text}
+      onBackdrop={onClose}
     >
-      <div
-        ref={dialog}
-        className="fd-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={ids.title}
-        aria-describedby={ids.text}
-      >
-        {children}
-      </div>
-    </div>
+      {children}
+    </DialogShell>
   );
 }
 

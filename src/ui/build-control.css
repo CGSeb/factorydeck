@@ -15,28 +15,18 @@
   text-decoration: none;
 }
 
-.fd-build[data-variant='page'] {
+a.fd-build[data-variant='page'] {
   height: 21px;
   min-height: 21px;
   padding: 0 var(--fd-space-3);
   font-size: var(--fd-text-sm);
 }
 
-.fd-build[data-variant='card'] {
+a.fd-build[data-variant='card'] {
   height: 21px;
   min-height: 21px;
   padding: 0 9px;
   font-size: var(--fd-text-xs);
-}
-
-button.fd-build {
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border-color: var(--fd-field-border);
-}
-
-button.fd-build:disabled {
-  color: var(--fd-muted);
 }
 
 a.fd-build:focus-visible {

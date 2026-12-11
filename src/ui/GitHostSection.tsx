@@ -31,6 +31,8 @@ import type {
   DefaultTokensSet,
   ListedProject,
 } from './projects-api.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './projects.css';
 import './setup-page.css';
@@ -134,7 +136,11 @@ function TokenActions({ form }: { form: GitHostForm }): ReactElement {
           data-primary="true"
           disabled={!form.canSave}
         >
-          {form.checking ? CHECKING : SAVE_TOKEN}
+          <ButtonLabel
+            label={SAVE_TOKEN}
+            waitingLabel={CHECKING}
+            waiting={form.checking}
+          />
         </button>
         <button
           type="button"
@@ -144,13 +150,17 @@ function TokenActions({ form }: { form: GitHostForm }): ReactElement {
         >
           {REMOVE_TOKEN}
         </button>
-        <span className="fd-project-settings-saved" role="status">
-          {form.checked}
-        </span>
+        <Answer
+          as="span"
+          className="fd-project-settings-saved"
+          role="status"
+          text={form.checked}
+        />
       </div>
-      <p className="fd-setup-error fd-project-settings-missing" role="alert">
-        {form.errors.form}
-      </p>
+      <Answer
+        className="fd-setup-error fd-project-settings-missing"
+        text={form.errors.form}
+      />
     </>
   );
 }
@@ -174,15 +184,15 @@ function RemoveTokenDialog({
       cancelLabel="Cancel"
       onCancel={form.closeRemoval}
       danger={{
-        label: removing ? REMOVING : REMOVE_TOKEN,
+        label: REMOVE_TOKEN,
+        waitingLabel: REMOVING,
+        waiting: removing,
         onClick: () => void form.confirmRemoval(),
         disabled: removing,
       }}
     >
       {removal.state === 'failed' ? (
-        <p className="fd-dialog-message" role="alert">
-          {removal.message}
-        </p>
+        <Answer className="fd-dialog-message" text={removal.message} />
       ) : undefined}
     </Dialog>
   );

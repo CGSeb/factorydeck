@@ -178,14 +178,5 @@
   position: absolute;
   right: var(--fd-space-4);
   bottom: var(--fd-space-3);
-  height: 32px;
-  min-height: 32px;
-  padding: 0 var(--fd-space-4);
-  font-size: var(--fd-text-sm);
-  font-weight: 600;
-  color: var(--fd-on-accent);
-  background: var(--fd-accent);
-  border: 0;
-  border-radius: var(--fd-radius-pill);
   box-shadow: var(--fd-shadow-pop);
 }

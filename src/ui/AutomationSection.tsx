@@ -39,6 +39,8 @@ import { useReportChanged } from './leave-guard.ts';
 import { SAVED, SAVING } from './project-settings-form.ts';
 import type { SaveAutomation } from './automation-api.ts';
 import type { ListedProject } from './projects-api.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './projects.css';
 import './setup-page.css';
@@ -97,15 +99,23 @@ function AutomationActions({ form }: { form: AutomationForm }): ReactElement {
           data-primary="true"
           disabled={form.saving || !form.changed}
         >
-          {form.saving ? SAVING : SAVE_AUTOMATION}
+          <ButtonLabel
+            label={SAVE_AUTOMATION}
+            waitingLabel={SAVING}
+            waiting={form.saving}
+          />
         </button>
-        <span className="fd-project-settings-saved" role="status">
-          {form.saved ? SAVED : ''}
-        </span>
+        <Answer
+          as="span"
+          className="fd-project-settings-saved"
+          role="status"
+          text={form.saved ? SAVED : ''}
+        />
       </div>
-      <p className="fd-setup-error fd-project-settings-missing" role="alert">
-        {form.errors.form}
-      </p>
+      <Answer
+        className="fd-setup-error fd-project-settings-missing"
+        text={form.errors.form}
+      />
     </>
   );
 }

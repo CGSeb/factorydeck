@@ -73,11 +73,22 @@ export function placementStyle(
   };
 }
 
+export type ListSide = 'below' | 'above';
+
+function sideOf(placement: Placement | undefined): ListSide | undefined {
+  if (placement === undefined) return undefined;
+  return placement.below ? 'below' : 'above';
+}
+
 export function useListPlacement(
   open: boolean,
   anchor: RefObject<HTMLElement | null>,
   align: 'start' | 'end',
-): { list: RefObject<HTMLUListElement | null>; style: CSSProperties } {
+): {
+  list: RefObject<HTMLUListElement | null>;
+  style: CSSProperties;
+  side: ListSide | undefined;
+} {
   const list = useRef<HTMLUListElement>(null);
   const [placement, setPlacement] = useState<Placement>();
   useLayoutEffect(() => {
@@ -97,5 +108,10 @@ export function useListPlacement(
       ),
     );
   }, [open, anchor, list, align]);
-  return { list, style: placementStyle(open ? placement : undefined) };
+  const shown = open ? placement : undefined;
+  return {
+    list,
+    style: placementStyle(shown),
+    side: sideOf(shown),
+  };
 }

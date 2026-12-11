@@ -46,6 +46,8 @@ import type {
   SaveWorkItemRules,
 } from './work-item-rules-api.ts';
 import { useTabItem } from './tab-title.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './projects.css';
 
@@ -81,15 +83,23 @@ function SaveActions({ form }: { form: SettingsForm }): ReactElement {
           data-primary="true"
           disabled={form.saving || !form.changed}
         >
-          {form.saving ? SAVING : SAVE}
+          <ButtonLabel
+            label={SAVE}
+            waitingLabel={SAVING}
+            waiting={form.saving}
+          />
         </button>
-        <span className="fd-project-settings-saved" role="status">
-          {form.saved ? SAVED : ''}
-        </span>
+        <Answer
+          as="span"
+          className="fd-project-settings-saved"
+          role="status"
+          text={form.saved ? SAVED : ''}
+        />
       </div>
-      <p className="fd-setup-error fd-project-settings-missing" role="alert">
-        {form.errors.missing}
-      </p>
+      <Answer
+        className="fd-setup-error fd-project-settings-missing"
+        text={form.errors.missing}
+      />
     </>
   );
 }

@@ -4,6 +4,8 @@ import {
   type RefObject,
   useEffect,
 } from 'react';
+import { useLeaveSoftly } from './leave-softly.ts';
+import type { ListSide } from './select-placement.ts';
 import type { SelectOption, SelectState } from './select-state.ts';
 
 function Check(): ReactElement {
@@ -76,10 +78,12 @@ export function SelectList<T extends string>({
   labelProps,
   options,
   style,
+  side,
   listRef,
 }: {
   select: SelectState;
   style: CSSProperties;
+  side?: ListSide | undefined;
   listRef: RefObject<HTMLUListElement | null>;
   labelProps: { 'aria-label'?: string; 'aria-labelledby'?: string };
   options: readonly SelectOption<T>[];
@@ -87,6 +91,7 @@ export function SelectList<T extends string>({
   const { listId: id, optionId, active, selectedIndex } = select;
   const onActive = select.setActive;
   const onChoose = select.choose;
+  useLeaveSoftly(listRef, 'menu');
   useEffect(() => {
     const element = listRef.current?.querySelector<HTMLElement>(
       `[data-index="${String(active)}"]`,
@@ -100,6 +105,7 @@ export function SelectList<T extends string>({
       role="listbox"
       {...labelProps}
       className="fd-select-list"
+      data-side={side}
       style={style}
       tabIndex={-1}
     >

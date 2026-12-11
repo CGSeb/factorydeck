@@ -116,7 +116,9 @@ function MergeDialog({
       cancelLabel={CANCEL}
       onCancel={pullRequest.cancelMerge}
       danger={{
-        label: pullRequest.merging ? MERGING : MERGE,
+        label: MERGE,
+        waitingLabel: MERGING,
+        waiting: pullRequest.merging,
         onClick: pullRequest.confirmMerge,
         disabled: pullRequest.merging,
       }}

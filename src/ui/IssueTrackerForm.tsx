@@ -19,6 +19,7 @@ import {
   type TrackerFormState,
   useTrackerForm,
 } from './use-tracker-form.ts';
+import { ButtonLabel } from './components/ButtonLabel.tsx';
 import './projects.css';
 import './setup-page.css';
 
@@ -85,7 +86,11 @@ function FormActions({
         data-primary="true"
         disabled={blocked}
       >
-        {saving ? checkingLabel(kind) : SAVE}
+        <ButtonLabel
+          label={SAVE}
+          waitingLabel={checkingLabel(kind)}
+          waiting={saving}
+        />
       </button>
       <button
         type="button"

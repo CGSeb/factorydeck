@@ -3,6 +3,7 @@ import type { TeamInvitation } from '../team/types.ts';
 import { DataTable } from './components/DataTable.tsx';
 import { MISSING, formatDateTime } from './format.ts';
 import { roleLabel } from './team-view.ts';
+import { Answer } from './components/Answer.tsx';
 import './team.css';
 import './invitations.css';
 
@@ -35,7 +36,8 @@ function InvitationRow({
 }): ReactElement {
   const busy = feedback?.busy === true;
   const errorId = `fd-invitation-${invitation.id}-error`;
-  const described = feedback?.error === undefined ? undefined : errorId;
+  const error = feedback?.error;
+  const described = error === undefined ? undefined : errorId;
   return (
     <tr>
       <th scope="row" className="fd-team-email">
@@ -75,9 +77,7 @@ function InvitationRow({
             {REVOKE}
           </button>
         </div>
-        <p id={errorId} className="fd-invitation-error" role="alert">
-          {feedback?.error}
-        </p>
+        <Answer id={errorId} className="fd-invitation-error" text={error} />
       </td>
     </tr>
   );

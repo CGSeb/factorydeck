@@ -360,28 +360,9 @@
   max-width: 100%;
 }
 
-.fd-friction-report-button.fd-control {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  font-size: var(--fd-text-sm);
-  font-weight: 600;
-  color: var(--fd-ink);
-  white-space: nowrap;
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-friction-report-button.fd-control:hover:not([aria-disabled='true']) {
-  background: var(--fd-surface-2);
-}
-
 .fd-friction-report-button.fd-control[aria-disabled='true'] {
   color: var(--fd-ink-2);
   cursor: default;
-  background: var(--fd-surface-2);
 }
 
 .fd-friction-report-labels {

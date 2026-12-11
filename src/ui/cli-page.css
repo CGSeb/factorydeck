@@ -28,21 +28,6 @@
   margin-top: 0;
 }
 
-.fd-cli-cancel {
-  height: 42px;
-  padding: 0 var(--fd-space-5);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-cli-cancel:disabled {
-  opacity: 0.7;
-}
-
 .fd-cli-submit {
   width: 100%;
 }

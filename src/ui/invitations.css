@@ -17,27 +17,6 @@
   min-width: 9.5rem;
 }
 
-.fd-dialog-button[data-primary='true'] {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border-color: var(--fd-ink);
-}
-
-.fd-dialog-button[data-primary='true']:disabled {
-  opacity: 0.7;
-}
-
-.fd-invite-button {
-  height: 36px;
-  padding: 0 var(--fd-space-4);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border: 1px solid var(--fd-ink);
-  border-radius: var(--fd-radius-pill);
-}
-
 .fd-invitations {
   display: flex;
   flex-direction: column;
@@ -63,25 +42,6 @@
 .fd-invitation-buttons {
   display: inline-flex;
   gap: var(--fd-space-2);
-}
-
-.fd-invitation-button {
-  height: 32px;
-  padding: 0 var(--fd-space-3);
-  font-size: var(--fd-text-sm);
-  font-weight: 600;
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-invitation-button:hover:not(:disabled) {
-  background: var(--fd-surface-2);
-}
-
-.fd-invitation-button:disabled {
-  opacity: 0.6;
 }
 
 .fd-invitation-error {

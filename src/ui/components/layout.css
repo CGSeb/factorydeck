@@ -370,18 +370,6 @@
   text-underline-offset: 2px;
 }
 
-.fd-banner-action {
-  height: 36px;
-  padding: 0 var(--fd-space-4);
-  font-size: var(--fd-text-sm);
-  font-weight: 600;
-  color: var(--fd-banner-ink);
-  white-space: nowrap;
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-banner-border);
-  border-radius: var(--fd-radius-pill);
-}
-
 .fd-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -391,6 +379,7 @@
   justify-content: center;
   padding: var(--fd-space-4);
   background: var(--fd-overlay);
+  animation: fd-fade var(--fd-motion-state) var(--fd-ease) backwards;
 }
 
 .fd-dialog {
@@ -399,19 +388,30 @@
   max-width: 480px;
   max-height: 100%;
   overflow-y: auto;
-  padding: var(--fd-space-7);
+  padding: var(--fd-space-6);
   font-family: var(--fd-font-body);
   font-size: var(--fd-text-md);
   color: var(--fd-ink);
   background: var(--fd-surface);
   border-radius: var(--fd-radius-dialog);
+  box-shadow: var(--fd-shadow-pop), var(--fd-shadow-tooltip);
+  animation: fd-dialog-in var(--fd-motion-dialog-open) var(--fd-ease-appear)
+    backwards;
+}
+
+.fd-dialog-backdrop[data-leaving] {
+  animation: fd-fade-out var(--fd-motion-dialog-close) ease-in both;
+}
+
+.fd-dialog-backdrop[data-leaving] > .fd-dialog {
+  animation: fd-dialog-out var(--fd-motion-dialog-close) ease-in both;
 }
 
 .fd-dialog-title {
   margin: 0 0 var(--fd-space-3);
   font-family: var(--fd-font-display);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: var(--fd-title-dialog);
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -438,23 +438,6 @@
   justify-content: flex-end;
   gap: var(--fd-space-2);
   margin-top: var(--fd-space-6);
-}
-
-.fd-dialog-button {
-  height: 42px;
-  padding: 0 var(--fd-space-5);
-  font-size: var(--fd-text-md);
-  font-weight: 600;
-  color: var(--fd-ink);
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
-}
-
-.fd-dialog-button[data-danger='true'] {
-  color: var(--fd-surface);
-  background: var(--fd-danger-strong);
-  border-color: var(--fd-danger-strong);
 }
 
 .fd-empty {

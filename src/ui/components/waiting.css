@@ -33,6 +33,16 @@ button.fd-waiting-badge:focus-visible {
   border: 1px solid var(--fd-border);
   border-radius: var(--fd-radius-card);
   box-shadow: var(--fd-shadow-pop);
+  animation: fd-menu-down var(--fd-motion-menu-open) var(--fd-ease-appear)
+    backwards;
+}
+
+.fd-waiting-pop[data-side='above'] {
+  animation-name: fd-menu-up;
+}
+
+.fd-waiting-pop[data-leaving] {
+  animation: fd-fade-out var(--fd-motion-menu-close) var(--fd-ease) both;
 }
 
 .fd-waiting-pop:focus {

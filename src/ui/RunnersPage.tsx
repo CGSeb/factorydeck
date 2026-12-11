@@ -44,6 +44,7 @@ import {
   useRunners,
 } from './runners-state.ts';
 import { useNow } from './use-now.ts';
+import { Answer } from './components/Answer.tsx';
 import './invitations.css';
 import './cli-connections.css';
 import './runners.css';
@@ -113,15 +114,15 @@ function RemoveDialog({
       cancelLabel="Cancel"
       onCancel={busy ? stayOpen : onCancel}
       danger={{
-        label: busy ? REMOVING : REMOVE,
+        label: REMOVE,
+        waitingLabel: REMOVING,
+        waiting: busy,
         onClick: onConfirm,
         disabled: busy,
       }}
     >
       {error === undefined ? undefined : (
-        <p className="fd-dialog-message" role="alert">
-          {error}
-        </p>
+        <Answer className="fd-dialog-message" text={error} />
       )}
     </Dialog>
   );
