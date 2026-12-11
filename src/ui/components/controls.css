@@ -73,6 +73,10 @@ button.fd-build {
   border-color: var(--fd-danger);
 }
 
+button.fd-build {
+  border-color: var(--fd-field-border);
+}
+
 .fd-pr-primary,
 .fd-pr-secondary,
 .fd-questions-send,
