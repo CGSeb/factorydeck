@@ -7,11 +7,7 @@ import {
   useRowMotionStore,
 } from './components/row-motion.ts';
 import { SkeletonSwap } from './components/Skeleton.tsx';
-import {
-  TRACKERS_COLUMNS,
-  TableCardSkeleton,
-  headerSummary,
-} from './PageSkeletons.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { useLeaveGuard } from './leave-guard.ts';
@@ -38,6 +34,7 @@ import {
 } from './trackers-view.ts';
 import { type OpenDialog, useFocusedRemoval } from './use-tracker-actions.ts';
 import { useTrackers } from './use-trackers.ts';
+import { TRACKERS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 import './setup-page.css';
@@ -49,7 +46,7 @@ export interface TrackersPageProps {
   removeTracker?: RemoveTracker | undefined;
 }
 
-const TRACKERS_SKELETON = <TableCardSkeleton columns={TRACKERS_COLUMNS} />;
+const TRACKERS_SKELETON = <TableCardSkeleton layout={TRACKERS_TABLE} />;
 
 function TrackersContent({
   view,

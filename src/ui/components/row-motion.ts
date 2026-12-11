@@ -127,7 +127,12 @@ export function useRowMotion<T extends HTMLElement = HTMLTableRowElement>(
   useLayoutEffect(() => {
     const element = ref.current;
     if (motion === null || element === null) return undefined;
-    const arrived = motion.arriving.delete(key);
+    const arrived = motion.arriving.has(key);
+    if (arrived) {
+      queueMicrotask(() => {
+        motion.arriving.delete(key);
+      });
+    }
     const stop =
       arrived && !prefersReducedMotion()
         ? arriveSoftly(element, timer)

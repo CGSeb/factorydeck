@@ -1,5 +1,13 @@
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { prefersReducedMotion } from '../design/motion.ts';
+import { NUMERIC_CELL } from './DataTable.tsx';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  type TableLayout,
+  fixedTableStyle,
+} from './table-columns.ts';
 import './skeleton.css';
 
 export const SKELETON_FADE_MS = 200;
@@ -24,14 +32,8 @@ export interface SkeletonBarProps {
   width?: string;
 }
 
-export interface SkeletonColumn {
-  label: string;
-  width: string;
-  numeric?: boolean;
-}
-
 export interface SkeletonTableProps {
-  columns: readonly SkeletonColumn[];
+  layout: TableLayout;
   rows?: number;
 }
 
@@ -39,39 +41,30 @@ export interface SkeletonTextProps {
   width?: string;
 }
 
-function SkeletonTable({
-  columns,
-  rows = 3,
-}: SkeletonTableProps): ReactElement {
-  const cellClass = (numeric: boolean | undefined): string =>
-    numeric === true
-      ? 'fd-skeleton-table-cell fd-skeleton-table-num'
-      : 'fd-skeleton-table-cell';
+function SkeletonTable({ layout, rows = 3 }: SkeletonTableProps): ReactElement {
+  const { columns } = layout;
   return (
-    <div aria-hidden="true" className="fd-skeleton-table-box">
-      <div className="fd-skeleton-table">
-        <div className="fd-skeleton-table-head">
-          {columns.map(({ label, numeric }, index) => (
-            <div key={index} className={cellClass(numeric)}>
-              {label}
-            </div>
+    <div aria-hidden="true" className="fd-table-scroll fd-skeleton-table-box">
+      <table className={FIXED_COLUMNS_CLASS} style={fixedTableStyle(layout)}>
+        <ColumnWidths columns={columns} />
+        <ColumnHead columns={columns} />
+        <tbody>
+          {Array.from({ length: rows }, (_, row) => (
+            <tr key={row} className="fd-skeleton-table-row">
+              {columns.map(({ label, numeric, hiddenLabel }) => (
+                <td
+                  key={label}
+                  className={numeric === true ? NUMERIC_CELL : undefined}
+                >
+                  {hiddenLabel === true ? null : (
+                    <div className="fd-skeleton-shape fd-skeleton-line" />
+                  )}
+                </td>
+              ))}
+            </tr>
           ))}
-        </div>
-        {Array.from({ length: rows }, (_, row) => (
-          <div key={row} className="fd-skeleton-table-row">
-            {columns.map(({ width, numeric }, index) => (
-              <div key={index} className={cellClass(numeric)}>
-                {width === '' ? null : (
-                  <div
-                    className="fd-skeleton-shape fd-skeleton-line"
-                    style={{ width }}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+        </tbody>
+      </table>
     </div>
   );
 }

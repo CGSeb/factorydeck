@@ -1,39 +1,49 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import {
-  CLI_COLUMNS,
-  PROJECTS_COLUMNS,
   SettingsSkeleton,
   SummarySkeleton,
-  TEAM_COLUMNS,
-  TRACKERS_COLUMNS,
   TableCardSkeleton,
 } from './PageSkeletons.tsx';
-import type { SkeletonColumn } from './components/Skeleton.tsx';
+import type { TableLayout } from './components/table-columns.ts';
+import {
+  CLI_TABLE,
+  PROJECTS_TABLE,
+  TEAM_TABLE,
+  TRACKERS_TABLE,
+} from './table-layouts.ts';
 
 const meta = {
   component: TableCardSkeleton,
-  args: { columns: TEAM_COLUMNS },
+  args: { layout: TEAM_TABLE },
 } satisfies Meta<typeof TableCardSkeleton>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function tableSkeleton(columns: readonly SkeletonColumn[]): Partial<Story> {
+function tableSkeleton(layout: TableLayout): Partial<Story> {
   return {
-    args: { columns },
+    args: { layout },
     play: async ({ canvasElement }) => {
       await expect(
         within(canvasElement).getByRole('status', { name: 'Loading' }),
       ).toBeVisible();
       await expect(
         [
-          ...canvasElement.querySelectorAll(
-            '.fd-skeleton-table-head > .fd-skeleton-table-cell',
-          ),
+          ...canvasElement.querySelectorAll('.fd-skeleton-table-box thead th'),
         ].map((cell) => cell.textContent),
-      ).toEqual(columns.map(({ label }) => label));
+      ).toEqual(layout.columns.map(({ label }) => label));
+      await expect(
+        [...canvasElement.querySelectorAll('col')].map(
+          (col) => col.style.width,
+        ),
+      ).toEqual(layout.columns.map(({ width }) => width));
+      const table = canvasElement.querySelector('table.fd-fixed-columns');
+      await expect(table).toBeInstanceOf(HTMLTableElement);
+      await expect(
+        table instanceof HTMLTableElement ? table.style.minWidth : '',
+      ).toBe(layout.minWidth);
       await expect(
         canvasElement.querySelectorAll('.fd-skeleton-table-row'),
       ).toHaveLength(3);
@@ -41,13 +51,13 @@ function tableSkeleton(columns: readonly SkeletonColumn[]): Partial<Story> {
   };
 }
 
-export const Team: Story = tableSkeleton(TEAM_COLUMNS);
+export const Team: Story = tableSkeleton(TEAM_TABLE);
 
-export const Projects: Story = tableSkeleton(PROJECTS_COLUMNS);
+export const Projects: Story = tableSkeleton(PROJECTS_TABLE);
 
-export const Trackers: Story = tableSkeleton(TRACKERS_COLUMNS);
+export const Trackers: Story = tableSkeleton(TRACKERS_TABLE);
 
-export const CliConnections: Story = tableSkeleton(CLI_COLUMNS);
+export const CliConnections: Story = tableSkeleton(CLI_TABLE);
 
 export const ProjectSettings: Story = {
   render: () => <SettingsSkeleton />,

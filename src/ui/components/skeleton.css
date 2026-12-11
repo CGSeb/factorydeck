@@ -31,51 +31,18 @@
   flex: none;
 }
 
-.fd-skeleton-table-box {
-  max-width: 100%;
+.fd-table-scroll.fd-skeleton-table-box {
   overflow: hidden;
-  font-family: var(--fd-font-body);
 }
 
-.fd-skeleton-table {
-  display: table;
-  width: 100%;
-  font-size: var(--fd-text-md);
-}
-
-.fd-skeleton-table-head,
-.fd-skeleton-table-row {
-  display: table-row;
-}
-
-.fd-skeleton-table-cell {
-  display: table-cell;
-  padding: 11px var(--fd-space-3);
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--fd-line);
-}
-
-.fd-skeleton-table-head > .fd-skeleton-table-cell {
-  font-size: var(--fd-text-xs);
-  font-weight: 600;
-  color: var(--fd-muted);
-  white-space: nowrap;
-  border-bottom-color: var(--fd-border);
-}
-
-.fd-skeleton-table-row:last-child > .fd-skeleton-table-cell {
-  border-bottom: 0;
-}
-
-.fd-skeleton-table-num {
-  text-align: right;
-}
-
-.fd-skeleton-table-cell .fd-skeleton-line {
+.fd-skeleton-table-row .fd-skeleton-line {
   display: inline-block;
-  max-width: 100%;
+  width: min(70%, 9rem);
   vertical-align: middle;
+}
+
+.fd-skeleton-table-row .fd-num .fd-skeleton-line {
+  width: min(70%, 1.5rem);
 }
 
 .fd-skeleton-card {

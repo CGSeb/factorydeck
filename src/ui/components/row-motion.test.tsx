@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { type ReactElement, StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REDUCED_MOTION_QUERY } from '../design/motion.ts';
 import { MotionTimerContext, heldMotionTimer } from './motion-timer.ts';
@@ -75,7 +75,7 @@ async function settle(): Promise<void> {
 }
 
 describe('rows that arrive and leave', () => {
-  it('fades in only the row the person added, the first time it shows', () => {
+  it('fades in only the row the person added, the first time it shows', async () => {
     const motion = createRowMotion();
     const { held, page } = setup(motion);
     const { container, rerender } = render(page(['a']));
@@ -93,6 +93,28 @@ describe('rows that arrive and leave', () => {
     expect(rowOf(container, 'b')?.classList.contains(ROW_ARRIVE_CLASS)).toBe(
       false,
     );
+    await settle();
+    expect(motion.arriving.size).toBe(0);
+    rerender(page(['a']));
+    await settle();
+    rerender(page(['a', 'b']));
+    expect(rowOf(container, 'b')?.classList.contains(ROW_ARRIVE_CLASS)).toBe(
+      false,
+    );
+  });
+
+  it('fades in an added row under StrictMode, which mounts it twice', async () => {
+    const motion = createRowMotion();
+    const { page } = setup(motion);
+    const { container, rerender } = render(
+      <StrictMode>{page(['a'])}</StrictMode>,
+    );
+    motion.arrive('b');
+    rerender(<StrictMode>{page(['a', 'b'])}</StrictMode>);
+    expect(rowOf(container, 'b')?.classList.contains(ROW_ARRIVE_CLASS)).toBe(
+      true,
+    );
+    await settle();
     expect(motion.arriving.size).toBe(0);
   });
 

@@ -291,6 +291,15 @@
   font-size: var(--fd-text-md);
 }
 
+.fd-table-scroll table.fd-fixed-columns {
+  table-layout: fixed;
+}
+
+.fd-table-scroll .fd-fixed-columns tbody > tr > * {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .fd-table-scroll th,
 .fd-table-scroll td {
   padding: 11px var(--fd-space-3);

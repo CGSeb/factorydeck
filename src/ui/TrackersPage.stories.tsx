@@ -39,8 +39,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
-    [...row.children].map((cell) => cell.textContent),
+  return [...canvasElement.querySelectorAll('[role="region"] tbody tr')].map(
+    (row) => [...row.children].map((cell) => cell.textContent),
   );
 }
 

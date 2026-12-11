@@ -8,11 +8,7 @@ import {
   useRowMotionStore,
 } from './components/row-motion.ts';
 import { SkeletonSwap } from './components/Skeleton.tsx';
-import {
-  TEAM_COLUMNS,
-  TableCardSkeleton,
-  headerSummary,
-} from './PageSkeletons.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
 import type { InvitationActions } from './invitations-api.ts';
@@ -41,6 +37,7 @@ import {
 } from './use-invitations.ts';
 import { useStatusActions } from './team-status-actions.ts';
 import { useNow } from './use-now.ts';
+import { TEAM_TABLE } from './table-layouts.ts';
 import './team.css';
 
 export interface TeamSources {
@@ -66,7 +63,7 @@ export interface TeamPageProps {
 
 export const INVITE = 'Invite';
 
-const TEAM_SKELETON = <TableCardSkeleton columns={TEAM_COLUMNS} />;
+const TEAM_SKELETON = <TableCardSkeleton layout={TEAM_TABLE} />;
 
 interface TeamContentProps {
   view: TeamView | undefined;

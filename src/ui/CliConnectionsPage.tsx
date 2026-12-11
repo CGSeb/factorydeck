@@ -11,11 +11,7 @@ import {
   useRowMotionStore,
 } from './components/row-motion.ts';
 import { SkeletonSwap } from './components/Skeleton.tsx';
-import {
-  CLI_COLUMNS,
-  TableCardSkeleton,
-  headerSummary,
-} from './PageSkeletons.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import type {
   CliConnectionItem,
@@ -44,6 +40,13 @@ import {
 } from './cli-connections-state.ts';
 import { useNow } from './use-now.ts';
 import { Answer } from './components/Answer.tsx';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  fixedTableStyle,
+} from './components/table-columns.ts';
+import { CLI_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './cli-connections.css';
 
@@ -55,7 +58,7 @@ export interface CliConnectionsPageProps {
   now?: Date | undefined;
 }
 
-const CLI_SKELETON = <TableCardSkeleton columns={CLI_COLUMNS} />;
+const CLI_SKELETON = <TableCardSkeleton layout={CLI_TABLE} />;
 
 function ConnectionRow({
   connection,
@@ -114,19 +117,12 @@ function ConnectionsTable({
   return (
     <DataTable label={CLI_CONNECTIONS_TITLE}>
       <table
-        className="fd-cli-connections-table"
+        className={`fd-cli-connections-table ${FIXED_COLUMNS_CLASS}`}
+        style={fixedTableStyle(CLI_TABLE)}
         aria-label={CLI_CONNECTIONS_TITLE}
       >
-        <thead>
-          <tr>
-            <th scope="col">Machine</th>
-            <th scope="col">Connected</th>
-            <th scope="col">Last used</th>
-            <th scope="col">
-              <span className="fd-visually-hidden">Actions</span>
-            </th>
-          </tr>
-        </thead>
+        <ColumnWidths columns={CLI_TABLE.columns} />
+        <ColumnHead columns={CLI_TABLE.columns} />
         <tbody>
           {connections.map((connection) => (
             <ConnectionRow

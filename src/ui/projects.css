@@ -295,24 +295,26 @@
 
 .fd-table-scroll .fd-remotes-table tbody > tr > * {
   padding: 14px var(--fd-space-3);
-  border-top: 1px solid var(--fd-border);
-  border-bottom: 1px solid var(--fd-border);
+  border-bottom: 0;
+  box-shadow:
+    inset 0 1px 0 var(--fd-border),
+    inset 0 -1px 0 var(--fd-border);
 }
 
 .fd-table-scroll .fd-remotes-table tbody > tr > :first-child {
   padding-left: 18px;
-  border-left: 1px solid var(--fd-border);
   border-radius: var(--fd-radius-panel) 0 0 var(--fd-radius-panel);
+  box-shadow:
+    inset 1px 1px 0 var(--fd-border),
+    inset 0 -1px 0 var(--fd-border);
 }
 
 .fd-table-scroll .fd-remotes-table tbody > tr > :last-child {
   padding-right: 18px;
-  border-right: 1px solid var(--fd-border);
   border-radius: 0 var(--fd-radius-panel) var(--fd-radius-panel) 0;
-}
-
-.fd-table-scroll .fd-remotes-table tbody:last-child > tr:last-child > * {
-  border-bottom: 1px solid var(--fd-border);
+  box-shadow:
+    inset -1px 1px 0 var(--fd-border),
+    inset 0 -1px 0 var(--fd-border);
 }
 
 .fd-table-scroll .fd-remotes-table tbody tr:not(.fd-table-group):hover {

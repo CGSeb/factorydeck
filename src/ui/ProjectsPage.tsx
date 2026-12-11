@@ -26,11 +26,7 @@ import {
   useRowMotionStore,
 } from './components/row-motion.ts';
 import { SkeletonSwap } from './components/Skeleton.tsx';
-import {
-  PROJECTS_COLUMNS,
-  TableCardSkeleton,
-  headerSummary,
-} from './PageSkeletons.tsx';
+import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import {
   type ProjectRow,
   useFocusedRemoval,
@@ -41,6 +37,7 @@ import { RemoveProjectDialog } from './RemoveProjectDialog.tsx';
 import { RemotesNotAdded } from './RemotesNotAdded.tsx';
 import { type ListView, useProjects } from './use-projects.ts';
 import { useNow } from './use-now.ts';
+import { PROJECTS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 
@@ -53,7 +50,7 @@ export interface ProjectsPageProps extends MaybeDefaultTokensSources {
   now?: Date | undefined;
 }
 
-const PROJECTS_SKELETON = <TableCardSkeleton columns={PROJECTS_COLUMNS} />;
+const PROJECTS_SKELETON = <TableCardSkeleton layout={PROJECTS_TABLE} />;
 
 interface ProjectsContentProps {
   view: ListView | undefined;

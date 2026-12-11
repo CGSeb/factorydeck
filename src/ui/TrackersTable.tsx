@@ -16,6 +16,14 @@ import {
   siteText,
   trackerRowKey,
 } from './trackers-view.ts';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  fixedTableStyle,
+  visibleColumns,
+} from './components/table-columns.ts';
+import { TRACKERS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 
@@ -101,21 +109,13 @@ export function TrackersTable({
     actions.onEdit !== undefined || actions.onRemove !== undefined;
   return (
     <DataTable label={TRACKERS_TITLE}>
-      <table className="fd-projects-table" aria-label={TRACKERS_TITLE}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Kind</th>
-            <th scope="col">Site</th>
-            <th scope="col">Default team or project</th>
-            <th scope="col">Key</th>
-            {withActions && (
-              <th scope="col">
-                <span className="fd-visually-hidden">Actions</span>
-              </th>
-            )}
-          </tr>
-        </thead>
+      <table
+        className={`fd-projects-table ${FIXED_COLUMNS_CLASS}`}
+        style={fixedTableStyle(TRACKERS_TABLE)}
+        aria-label={TRACKERS_TITLE}
+      >
+        <ColumnWidths columns={visibleColumns(TRACKERS_TABLE, withActions)} />
+        <ColumnHead columns={visibleColumns(TRACKERS_TABLE, withActions)} />
         <tbody>
           {connections.map((connection) => (
             <TrackerRow

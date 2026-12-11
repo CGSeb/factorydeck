@@ -44,9 +44,10 @@ const QUESTION = 'Disconnect ada-laptop?';
 const TEXT = 'Its CLI stops sending until you log in again.';
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [
-    ...canvasElement.querySelectorAll('tbody tr:not([data-leaving])'),
-  ].map((row) => [...row.children].map((cell) => cell.textContent));
+  const rows = '[role="region"] tbody tr:not([data-leaving])';
+  return [...canvasElement.querySelectorAll(rows)].map((row) =>
+    [...row.children].map((cell) => cell.textContent),
+  );
 }
 
 async function askToDisconnect(

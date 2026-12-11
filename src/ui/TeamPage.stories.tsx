@@ -32,8 +32,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
-    [...row.children].map((cell) => cell.textContent),
+  return [...canvasElement.querySelectorAll('[role="region"] tbody tr')].map(
+    (row) => [...row.children].map((cell) => cell.textContent),
   );
 }
 
@@ -53,11 +53,17 @@ export const Loading: Story = {
     ).toHaveLength(3);
     await expect(
       [
-        ...canvasElement.querySelectorAll(
-          '.fd-skeleton-table-head > .fd-skeleton-table-cell',
-        ),
+        ...canvasElement.querySelectorAll('.fd-skeleton-table-box thead th'),
       ].map((cell) => cell.textContent),
-    ).toEqual(['Name', 'Email', 'Role', 'Status', 'Last sign-in', 'CLI', '']);
+    ).toEqual([
+      'Name',
+      'Email',
+      'Role',
+      'Status',
+      'Last sign-in',
+      'CLI',
+      'Actions',
+    ]);
     await expect(canvas.queryByRole('button', { name: 'Invite' })).toBeNull();
     await expect(canvas.queryByRole('table')).toBeNull();
   },

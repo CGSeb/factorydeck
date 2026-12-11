@@ -27,6 +27,14 @@ import {
 
 export { menuTarget } from './team-row-focus.ts';
 import { busyLabelOf, cliCountLabel } from './team-view.ts';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  fixedTableStyle,
+  visibleColumns,
+} from './components/table-columns.ts';
+import { TEAM_TABLE } from './table-layouts.ts';
 import './team.css';
 
 export interface TeamAction {
@@ -253,24 +261,13 @@ export function TeamTable({
   return (
     <>
       <DataTable label="Team">
-        <table className="fd-team-table" aria-label="Team">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Last sign-in</th>
-              <th scope="col" className={NUMERIC_CELL}>
-                CLI
-              </th>
-              {withActions && (
-                <th scope="col">
-                  <span className="fd-visually-hidden">Actions</span>
-                </th>
-              )}
-            </tr>
-          </thead>
+        <table
+          className={`fd-team-table ${FIXED_COLUMNS_CLASS}`}
+          style={fixedTableStyle(TEAM_TABLE)}
+          aria-label="Team"
+        >
+          <ColumnWidths columns={visibleColumns(TEAM_TABLE, withActions)} />
+          <ColumnHead columns={visibleColumns(TEAM_TABLE, withActions)} />
           <tbody>
             {rows.map(({ account, actions }) => (
               <TeamRow

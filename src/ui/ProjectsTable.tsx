@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { DataTable } from './components/DataTable.tsx';
 import { useRowMotion } from './components/row-motion.ts';
 import { formatDateTime } from './format.ts';
-import { GIT_HOST, gitHostCell } from './git-host-view.ts';
+import { gitHostCell } from './git-host-view.ts';
 import { useProject, withProject } from './project-param.ts';
 import type { ProjectRow } from './project-removal.ts';
 import {
@@ -11,6 +11,14 @@ import {
   projectRowKey,
   projectSettingsPath,
 } from './projects-view.ts';
+import {
+  ColumnHead,
+  ColumnWidths,
+  FIXED_COLUMNS_CLASS,
+  fixedTableStyle,
+  visibleColumns,
+} from './components/table-columns.ts';
+import { PROJECTS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 
@@ -47,21 +55,17 @@ export function ProjectsTable({
   const selected = useProject();
   return (
     <DataTable label="Projects">
-      <table className="fd-projects-table" aria-label="Projects">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Remote</th>
-            <th scope="col">{GIT_HOST}</th>
-            <th scope="col">Slug</th>
-            <th scope="col">Added</th>
-            {onRemove !== undefined && (
-              <th scope="col">
-                <span className="fd-visually-hidden">Actions</span>
-              </th>
-            )}
-          </tr>
-        </thead>
+      <table
+        className={`fd-projects-table ${FIXED_COLUMNS_CLASS}`}
+        style={fixedTableStyle(PROJECTS_TABLE)}
+        aria-label="Projects"
+      >
+        <ColumnWidths
+          columns={visibleColumns(PROJECTS_TABLE, onRemove !== undefined)}
+        />
+        <ColumnHead
+          columns={visibleColumns(PROJECTS_TABLE, onRemove !== undefined)}
+        />
         <tbody>
           {projects.map((project) => (
             <ProjectTableRow

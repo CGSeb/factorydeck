@@ -46,7 +46,9 @@ type Story = StoryObj<typeof meta>;
 
 function rowTexts(canvasElement: HTMLElement): string[][] {
   return [
-    ...canvasElement.querySelectorAll('tbody tr:not([data-leaving])'),
+    ...canvasElement.querySelectorAll(
+      '[role="region"] tbody tr:not([data-leaving])',
+    ),
   ].map((row) => [...row.children].map((cell) => cell.textContent));
 }
 
