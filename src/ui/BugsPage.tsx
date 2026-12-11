@@ -66,9 +66,11 @@ function BugsBody({
   onStage,
   builds,
   reloading,
+  previous,
 }: {
   list: BugList;
   view: ListView;
+  previous: BugList | undefined;
   onStage: (stage: BugGroup | null) => void;
   builds: Builds;
   reloading: boolean;
@@ -89,7 +91,7 @@ function BugsBody({
         onChange={onStage}
       />
       <ReloadVeil reloading={reloading}>
-        <BugsList list={list} view={view} builds={builds} />
+        <BugsList list={list} view={{ ...view, previous }} builds={builds} />
       </ReloadVeil>
     </>
   );
@@ -131,15 +133,14 @@ export function BugsPage({
   const [params, setParams] = useSearchParams();
   const stage = bugStageOf(params);
   const now = useNow(fixedNow);
-  const scope = JSON.stringify(filters);
   const [version, reload] = useReload();
-  const { response, reloading } = useRefreshingState(
+  const { response, reloading, previous } = useRefreshingState(
     JSON.stringify(filters),
     () => loadBugs(filters),
     'bugs',
     { counter: version },
   );
-  const [shown, onMore] = useShownRows(scope, response);
+  const [shown, onMore] = useShownRows(JSON.stringify(filters), response);
   const foldOf = useGroupFolds(BUG_GROUP_FOLDS, stage);
   const list = response?.status === 'ok' ? response.list : undefined;
   const builds = useBuilds(buildIssue, list, reload);
@@ -171,6 +172,7 @@ export function BugsPage({
         <BugsBody
           list={list}
           view={{ filters, stage, now, shown, onMore, foldOf }}
+          previous={previous?.status === 'ok' ? previous.list : undefined}
           builds={builds}
           reloading={reloading}
           onStage={(next) => {

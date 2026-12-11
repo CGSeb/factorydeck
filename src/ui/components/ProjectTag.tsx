@@ -14,10 +14,7 @@ export function ProjectTag({
   const { text, title } = projectText(project, name);
   const unassigned = project === UNASSIGNED_PROJECT;
   return (
-    <span
-      title={unassigned ? undefined : title}
-      style={{ ...tagStyle, color: 'var(--fd-ink-2)' }}
-    >
+    <span title={unassigned ? undefined : title} style={tagStyle}>
       {unassigned ? null : (
         <span aria-hidden="true" style={dotStyle(8, '2px', color)} />
       )}

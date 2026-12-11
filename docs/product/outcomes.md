@@ -16,7 +16,7 @@ Each collected issue has one stage, the first that applies:
 
 A missing label key is a collection error of that project. An issue not found among the collected ones shows `#<n> (not found)` and has no stage; before a project's first collection, `#<n>` alone.
 
-Tones: the three merged stages success; `Closed without merge` and `Blocked` danger; `Needs spec` warning; the others neutral. The text always says the stage.
+Tones: the three merged stages a solid green with white text; `Working` a solid blue with white text; `In review` a solid amber and `Ready` a solid grey-green, both with dark text; `Needs spec` warning; `Blocked` danger; `Closed without merge` and `Open` neutral. The same colours in both themes. The text always says the stage.
 
 **Board groups**, used on the [overview](overview.md) and the [features list](features.md): `Backlog` (`Needs spec`, `Blocked`, `Open`), `Ready` (stage `Ready` only, so the `Ready` group counts the issues of the [sidebar badges](navigation.md#sidebar)), `Working`, `In review`, `Merged` (the three merged stages). `Closed without merge` and unknown issues are in no group.
 

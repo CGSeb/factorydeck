@@ -8,10 +8,12 @@ import { AssigneeList } from './components/AssigneeList.tsx';
 import {
   DataTable,
   type GroupMarker,
-  GroupHeaderRow,
+  GroupRows,
   NUMERIC_CELL,
+  WASH_CLASS,
 } from './components/DataTable.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
+import { SerenityCell } from './components/SerenityBadge.tsx';
 import { SplitBar } from './components/SplitBar.tsx';
 import type { StageGroup } from './components/StageDot.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
@@ -22,9 +24,11 @@ import {
   LIST_GROUP_LABELS,
   type ListGroup,
   groupRows,
+  issueKey,
   neverWorkedOn,
   roleSegments,
   rowRoleColors,
+  useIssueWash,
 } from './features-list.ts';
 import {
   MISSING,
@@ -92,23 +96,6 @@ function IssueCell({
         <span className="fd-issue-no-session">No session yet</span>
       )}
     </th>
-  );
-}
-
-export function SerenityCell({
-  report,
-}: {
-  report: { score: number; threshold: number } | null;
-}): ReactElement {
-  if (report === null) return <td className={NUMERIC_CELL}>{MISSING}</td>;
-  const passed = report.score >= report.threshold;
-  return (
-    <td
-      className={`${NUMERIC_CELL} fd-serenity`}
-      data-tone={passed ? 'success' : 'warning'}
-    >
-      {passed ? report.score : `${String(report.score)} below threshold`}
-    </td>
   );
 }
 
@@ -189,6 +176,7 @@ function IssueRow({
   projectColor,
   now,
   builds,
+  washed,
 }: {
   row: FeatureRow;
   position: number;
@@ -197,10 +185,11 @@ function IssueRow({
   projectColor: string | undefined;
   now: Date;
   builds: Builds;
+  washed: boolean;
 }): ReactElement {
   const rounds = row.outcome?.report?.rounds ?? null;
   return (
-    <tr>
+    <tr className={washed ? WASH_CLASS : undefined}>
       <IssueCell row={row} filters={filters} builds={builds} />
       {projectColor !== undefined && (
         <td>
@@ -248,6 +237,7 @@ export interface IssueGroupsTableProps {
   milestone?: string | null;
   now?: Date;
   builds?: Builds;
+  previous?: FeatureList | undefined;
 }
 
 export function IssueGroupsTable({
@@ -259,6 +249,7 @@ export function IssueGroupsTable({
   milestone = null,
   now: fixedNow,
   builds = NO_BUILDS,
+  previous,
 }: IssueGroupsTableProps): ReactElement {
   const now = useNow(fixedNow);
   const showProject = filters.project === undefined;
@@ -266,41 +257,41 @@ export function IssueGroupsTable({
   const roleColors = rowRoleColors(list.rows);
   const columns = showProject ? 9 : 8;
   const foldOf = useGroupFolds(ISSUE_GROUP_FOLDS, stage);
+  const isWashed = useIssueWash(list, previous, {
+    sort,
+    stage,
+    isOpen: (group) => foldOf(group).expanded,
+  });
+  const colorOf = (project: string): string | undefined =>
+    showProject ? (projects.get(project) ?? 'var(--fd-muted)') : undefined;
   return (
     <DataTable label="Issues">
       <table className="fd-features-table">
         <IssueTableHead showProject={showProject} />
-        {groupRows(list.rows, sort, stage).map(({ group, rows }) => {
-          const fold = foldOf(group);
-          return (
-            <tbody key={group}>
-              <GroupHeaderRow
-                name={LIST_GROUP_LABELS[group]}
-                count={rows.length}
-                colSpan={columns}
-                marker={markerOf(group)}
-                {...fold}
+        {groupRows(list.rows, sort, stage).map(({ group, rows }) => (
+          <GroupRows
+            key={group}
+            name={LIST_GROUP_LABELS[group]}
+            count={rows.length}
+            colSpan={columns}
+            marker={markerOf(group)}
+            fold={foldOf(group)}
+          >
+            {rows.map((row, position) => (
+              <IssueRow
+                key={issueKey(row)}
+                row={row}
+                washed={isWashed(issueKey(row), group)}
+                position={position}
+                filters={filters}
+                roleColors={roleColors}
+                now={now}
+                builds={builds}
+                projectColor={colorOf(row.project)}
               />
-              {fold.expanded &&
-                rows.map((row, position) => (
-                  <IssueRow
-                    key={`${row.project} ${row.reference}`}
-                    row={row}
-                    position={position}
-                    filters={filters}
-                    roleColors={roleColors}
-                    now={now}
-                    builds={builds}
-                    projectColor={
-                      showProject
-                        ? (projects.get(row.project) ?? 'var(--fd-muted)')
-                        : undefined
-                    }
-                  />
-                ))}
-            </tbody>
-          );
-        })}
+            ))}
+          </GroupRows>
+        ))}
         {stage === null && kind === null && milestone === null && (
           <IssueTableOtherRows list={list} blanks={showProject ? 2 : 1} />
         )}

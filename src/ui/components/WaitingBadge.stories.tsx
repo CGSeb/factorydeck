@@ -42,3 +42,19 @@ export const ThreeIssues: Story = {
     ).toHaveClass('fd-visually-hidden');
   },
 };
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const badge = within(canvasElement)
+        .getByText('#12', { exact: false })
+        .closest<HTMLElement>('[data-tone]');
+      await expect(badge?.style.fontWeight).toBe('700');
+      await expect(badge?.style.fontSize).toBe('var(--fd-text-xs)');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

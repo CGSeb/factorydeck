@@ -69,6 +69,12 @@ export function jobBadge(job: IssueJob): { label: string; tone: Tone } {
     : { label: PAUSED, tone: 'warning' };
 }
 
+export function jobRunning(job: IssueJob): boolean {
+  return (
+    !job.cancelRequested && job.state === 'running' && job.pausedUntil === null
+  );
+}
+
 export function jobBadgeLabel(job: IssueJob, reference: string): string {
   return `${jobBadge(job).label} job of issue ${displayReference(reference)}`;
 }

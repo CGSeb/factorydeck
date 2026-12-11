@@ -151,6 +151,14 @@ export function stateBadge(job: PauseFields): Badge {
   }
 }
 
+export function runsNow(job: PauseFields): boolean {
+  return (
+    job.state === 'running' &&
+    !job.cancelRequested &&
+    pausedUntilOf(job) === undefined
+  );
+}
+
 export interface HeldText {
   shown: string;
   spoken: string;

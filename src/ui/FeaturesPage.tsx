@@ -99,11 +99,13 @@ function IssuesBody({
   view,
   kind,
   builds,
+  previous,
 }: {
   list: FeatureList;
   view: ListView;
   kind: IssueKind | null;
   builds: Builds;
+  previous: FeatureList | undefined;
 }): ReactElement {
   if (view.milestone !== null && list.rows.length === 0) {
     return <StatusLine>{NO_ISSUE_IN_MILESTONE_TEXT}</StatusLine>;
@@ -126,7 +128,42 @@ function IssuesBody({
       kind={kind}
       milestone={view.milestone}
       builds={builds}
+      previous={previous}
     />
+  );
+}
+
+function FeaturesFilters({
+  list,
+  view,
+  kind,
+  setStage,
+  setKind,
+  setMilestone,
+}: {
+  list: FeatureList;
+  view: ListView;
+  kind: IssueKind | null;
+} & Omit<ListSetters, 'setSort'>): ReactElement {
+  return (
+    <div className="fd-features-filters">
+      {list.bugTickets && (
+        <KindFilter kinds={list.kinds} value={kind} onChange={setKind} />
+      )}
+      {showsMilestones(list, view.milestone) && (
+        <MilestoneFilter
+          milestones={list.milestones}
+          value={view.milestone}
+          onChange={setMilestone}
+        />
+      )}
+      <GroupStrip
+        label="Stages"
+        items={stageItems(list.rows)}
+        value={view.stage}
+        onChange={setStage}
+      />
+    </div>
   );
 }
 
@@ -139,11 +176,13 @@ function FeaturesContent({
   setMilestone,
   builds,
   reloading,
+  previous,
 }: {
   list: FeatureList;
   view: ListView;
   builds: Builds;
   reloading: boolean;
+  previous: FeatureList | undefined;
 } & ListSetters): ReactElement {
   if (view.milestone === null && hasNoActivity(list)) {
     return (
@@ -155,24 +194,14 @@ function FeaturesContent({
   const kind = shownKind(list, view.kind);
   return (
     <>
-      <div className="fd-features-filters">
-        {list.bugTickets && (
-          <KindFilter kinds={list.kinds} value={kind} onChange={setKind} />
-        )}
-        {showsMilestones(list, view.milestone) && (
-          <MilestoneFilter
-            milestones={list.milestones}
-            value={view.milestone}
-            onChange={setMilestone}
-          />
-        )}
-        <GroupStrip
-          label="Stages"
-          items={stageItems(list.rows)}
-          value={view.stage}
-          onChange={setStage}
-        />
-      </div>
+      <FeaturesFilters
+        list={list}
+        view={view}
+        kind={kind}
+        setStage={setStage}
+        setKind={setKind}
+        setMilestone={setMilestone}
+      />
       <div className="fd-features-issues">
         <div className="fd-features-issues-head">
           <h2 className="fd-features-issues-title">Issues</h2>
@@ -183,7 +212,13 @@ function FeaturesContent({
           />
         </div>
         <ReloadVeil reloading={reloading}>
-          <IssuesBody list={list} view={view} kind={kind} builds={builds} />
+          <IssuesBody
+            list={list}
+            view={view}
+            kind={kind}
+            builds={builds}
+            previous={previous}
+          />
         </ReloadVeil>
       </div>
     </>
@@ -197,7 +232,7 @@ export function FeaturesPage({
   const { setPeriod, setSort, setStage, setKind, setMilestone, ...view } =
     useListParams();
   const [version, reload] = useReload();
-  const { response, reloading } = useRefreshingState(
+  const { response, reloading, previous } = useRefreshingState(
     JSON.stringify({
       ...view.filters,
       kind: view.kind,
@@ -236,6 +271,7 @@ export function FeaturesPage({
           setMilestone={setMilestone}
           builds={builds}
           reloading={reloading}
+          previous={previous?.status === 'ok' ? previous.list : undefined}
         />
       )}
     </div>

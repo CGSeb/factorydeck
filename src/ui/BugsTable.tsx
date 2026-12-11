@@ -1,16 +1,24 @@
 import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import type { BugGroup, BugList, BugRow } from '../bugs/types.ts';
+import {
+  BUG_GROUPS,
+  type BugGroup,
+  type BugList,
+  type BugRow,
+} from '../bugs/types.ts';
 import {
   DataTable,
-  GroupHeaderRow,
+  GroupRows,
   NUMERIC_CELL,
+  WASH_CLASS,
 } from './components/DataTable.tsx';
 import { FailedJobsBadge } from './components/FailedJobsBadge.tsx';
 import { shownFailedJobs } from './components/failed-jobs.ts';
 import { ProjectTag } from './components/ProjectTag.tsx';
+import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { ShowMore } from './components/ShowMore.tsx';
+import { SerenityCell } from './components/SerenityBadge.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
@@ -24,7 +32,6 @@ import {
 import { featurePath } from './features-api.ts';
 import { ReproducedValue } from './FixBlock.tsx';
 import type { GroupFoldView } from './group-folds.ts';
-import { SerenityCell } from './IssueGroupsTable.tsx';
 import { renderRouterLink } from './Layout.tsx';
 import type { SkillFilters } from './skills-api.ts';
 import { type Builds, NO_BUILDS } from './use-builds.ts';
@@ -107,6 +114,11 @@ interface RowContext {
   now: Date;
   projectColor: (project: string) => string | undefined;
   builds: Builds;
+  isWashed: IsWashed;
+}
+
+function rowKey(row: BugRow): string {
+  return `${row.project} ${row.reference}`;
 }
 
 function BugTableRow({
@@ -118,8 +130,9 @@ function BugTableRow({
 }): ReactElement {
   const color = context.projectColor(row.project);
   const shown = displayReference(row.reference);
+  const washed = context.isWashed(rowKey(row), context.group);
   return (
-    <tr>
+    <tr className={washed ? WASH_CLASS : undefined}>
       <th scope="row">
         <Link
           className="fd-issue-link"
@@ -186,23 +199,17 @@ function BugGroupRows({
 }): ReactElement {
   const visible = rows.slice(0, shown);
   return (
-    <tbody>
-      <GroupHeaderRow
-        name={BUG_GROUP_LABELS[context.group]}
-        count={rows.length}
-        colSpan={columns}
-        marker={BUG_GROUP_MARKERS[context.group]}
-        {...fold}
-      />
-      {fold.expanded &&
-        visible.map((row) => (
-          <BugTableRow
-            key={`${row.project} ${row.reference}`}
-            row={row}
-            context={context}
-          />
-        ))}
-      {fold.expanded && rows.length > shown && (
+    <GroupRows
+      name={BUG_GROUP_LABELS[context.group]}
+      count={rows.length}
+      colSpan={columns}
+      marker={BUG_GROUP_MARKERS[context.group]}
+      fold={fold}
+    >
+      {visible.map((row) => (
+        <BugTableRow key={rowKey(row)} row={row} context={context} />
+      ))}
+      {rows.length > shown && (
         <tr className="fd-bugs-more">
           <td colSpan={columns}>
             <ShowMore
@@ -213,7 +220,7 @@ function BugGroupRows({
           </td>
         </tr>
       )}
-    </tbody>
+    </GroupRows>
   );
 }
 
@@ -224,12 +231,13 @@ export interface ListView {
   shown: ShownRows;
   onMore: (group: BugGroup) => void;
   foldOf: (group: BugGroup) => GroupFoldView;
+  previous?: BugList | undefined;
 }
 
 export function BugsTable({
   list,
   groups,
-  view: { filters, now, shown, onMore, foldOf },
+  view: { filters, now, shown, onMore, foldOf, previous },
   builds = NO_BUILDS,
 }: {
   list: BugList;
@@ -242,6 +250,19 @@ export function BugsTable({
   const columns = showProject ? 8 : 7;
   const projectColor = (project: string): string | undefined =>
     showProject ? (colors.get(project) ?? 'var(--fd-muted)') : undefined;
+  const isWashed = useGroupedWash(
+    groups
+      .filter((group) => foldOf(group).expanded)
+      .map((group) => ({
+        group,
+        rows: list.groups[group].slice(0, shown[group]),
+      })),
+    previous === undefined
+      ? undefined
+      : BUG_GROUPS.map((group) => ({ group, rows: previous.groups[group] })),
+    rowKey,
+    list,
+  );
   return (
     <DataTable label="Bugs">
       <table className="fd-features-table fd-bugs-table">
@@ -256,7 +277,7 @@ export function BugsTable({
             onMore={() => {
               onMore(group);
             }}
-            context={{ filters, group, now, projectColor, builds }}
+            context={{ filters, group, now, projectColor, builds, isWashed }}
           />
         ))}
       </table>

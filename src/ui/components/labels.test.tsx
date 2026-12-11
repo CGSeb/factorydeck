@@ -8,7 +8,7 @@ import { StageBadge } from './StageBadge.tsx';
 afterEach(cleanup);
 
 describe('labels', () => {
-  it('draws a stage badge as a 12 px, 600 weight pill that does not wrap', () => {
+  it('draws a stage badge as a 12 px bold pill that does not wrap', () => {
     render(<StageBadge stage="needs-spec" />);
     const { style } = screen.getByText('Needs spec');
     expect({
@@ -22,13 +22,60 @@ describe('labels', () => {
     }).toEqual({
       borderRadius: 'var(--fd-radius-pill)',
       fontSize: 'var(--fd-text-xs)',
-      fontWeight: '600',
-      padding: '3px 9px',
+      fontWeight: '700',
+      padding: '3px 10px',
       whiteSpace: 'nowrap',
       background: 'var(--fd-warning-bg)',
       color: 'var(--fd-warning)',
     });
   });
+
+  it.each([
+    ['ready', 'Ready', 'var(--fd-pill-ready-bg)', 'var(--fd-pill-ready)'],
+    [
+      'working',
+      'Working',
+      'var(--fd-pill-working-bg)',
+      'var(--fd-pill-working)',
+    ],
+    [
+      'in-review',
+      'In review',
+      'var(--fd-pill-review-bg)',
+      'var(--fd-pill-review)',
+    ],
+    ['merged', 'Merged', 'var(--fd-pill-merged-bg)', 'var(--fd-pill-merged)'],
+    [
+      'merged-by-person',
+      'Merged by a person',
+      'var(--fd-pill-merged-bg)',
+      'var(--fd-pill-merged)',
+    ],
+    [
+      'merged-after-person',
+      'Merged after a person',
+      'var(--fd-pill-merged-bg)',
+      'var(--fd-pill-merged)',
+    ],
+    [
+      'closed',
+      'Closed without merge',
+      'var(--fd-neutral-bg)',
+      'var(--fd-neutral)',
+    ],
+    ['blocked', 'Blocked', 'var(--fd-danger-bg)', 'var(--fd-danger)'],
+    ['open', 'Open', 'var(--fd-neutral-bg)', 'var(--fd-neutral)'],
+  ] as const)(
+    'draws the %s stage badge in the colours of the mockups',
+    (stage, text, background, color) => {
+      render(<StageBadge stage={stage} />);
+      const { style } = screen.getByText(text);
+      expect({ background: style.background, color: style.color }).toEqual({
+        background,
+        color,
+      });
+    },
+  );
 
   it('renders no serenity badge without a report', () => {
     const { container } = render(<SerenityBadge report={null} />);

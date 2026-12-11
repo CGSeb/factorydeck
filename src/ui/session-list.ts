@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { DEFAULT_PERIOD, isPeriod } from '../overview/types.ts';
 import {
   SESSION_STATES,
+  type SessionList,
   type SessionListResponse,
   type SessionState,
   type SessionSummary,
@@ -11,6 +12,8 @@ import {
 } from '../sessions/types.ts';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
 import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
+import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
+import { noteAnswer, useTableRise } from './components/table-rise.ts';
 import { formatCount } from './format.ts';
 import type { GroupFoldsConfig } from './group-folds.ts';
 import { projectOf } from './project-param.ts';
@@ -79,6 +82,62 @@ export interface SessionListView {
   response: SessionListResponse | undefined;
   counts: StateCounts | undefined;
   reloading: boolean;
+  previous?: SessionListResponse | undefined;
+}
+
+export function sessionColumns(
+  showAgent: boolean,
+  showProject: boolean,
+): number {
+  return 5 + (showAgent ? 1 : 0) + (showProject ? 1 : 0);
+}
+
+export function okList(
+  response: SessionListResponse | undefined,
+): SessionList | undefined {
+  return response?.status === 'ok' ? response.list : undefined;
+}
+
+export function useSessionWash(
+  list: SessionList,
+  previous: SessionList | undefined,
+  isOpen: (state: SessionState) => boolean,
+): IsWashed {
+  const asGroups = (sessions: SessionSummary[]) =>
+    sessionGroups(sessions).map(({ state, rows }) => ({ group: state, rows }));
+  const known = new Set(previous?.sessions.map(({ id }) => id));
+  const cutInactive =
+    previous !== undefined &&
+    previous.counts.inactive >
+      previous.sessions.filter((row) => row.state === 'inactive').length;
+  const slidIn = (row: SessionSummary): boolean =>
+    cutInactive && row.state === 'inactive' && !known.has(row.id);
+  return useGroupedWash(
+    asGroups(list.sessions.filter((row) => !slidIn(row))).filter(({ group }) =>
+      isOpen(group),
+    ),
+    previous === undefined ? undefined : asGroups(previous.sessions),
+    (row) => row.id,
+    list,
+  );
+}
+
+interface LoadedList {
+  key: string;
+  response: SessionListResponse;
+  previous: SessionListResponse | undefined;
+}
+
+function loadedAfter(
+  key: string,
+  response: SessionListResponse,
+  gap: boolean,
+): (before: LoadedList | undefined) => LoadedList {
+  return (before) => ({
+    key,
+    response,
+    previous: before?.key === key && !gap ? before.response : undefined,
+  });
 }
 
 export function useSessionList(
@@ -88,10 +147,8 @@ export function useSessionList(
 ): SessionListView {
   const choice = JSON.stringify({ period, project, state });
   const key = JSON.stringify({ period, project, state, limit });
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    response: SessionListResponse;
-  }>();
+  const rise = useTableRise();
+  const [loaded, setLoaded] = useState<LoadedList>();
   const [last, setLast] = useState<{
     choice: string;
     response: SessionListResponse;
@@ -104,11 +161,15 @@ export function useSessionList(
     const current: SessionFilters = { period, project, state };
     const currentChoice = JSON.stringify(current);
     const currentKey = JSON.stringify({ ...current, limit });
+    let gap = true;
     async function refresh(): Promise<void> {
       const next = await loadSessions(current, limit);
       if (!active) return;
-      if (next !== undefined) {
-        setLoaded({ key: currentKey, response: next });
+      if (next === undefined) gap = true;
+      else {
+        noteAnswer(rise, next);
+        setLoaded(loadedAfter(currentKey, next, gap));
+        gap = false;
         setLast({ choice: currentChoice, response: next });
         if (next.status === 'ok') {
           setCounts(next.list.counts);
@@ -129,6 +190,7 @@ export function useSessionList(
   const fresh = loaded?.key === key;
   return {
     response: fresh ? loaded.response : last?.response,
+    previous: fresh ? loaded.previous : undefined,
     counts,
     reloading: !fresh && last !== undefined && last.choice !== choice,
   };

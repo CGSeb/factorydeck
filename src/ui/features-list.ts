@@ -11,6 +11,7 @@ import {
   type StageGroup,
 } from './components/StageDot.tsx';
 import { formatTokens } from './format.ts';
+import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 
 export const STAGE_PARAM = 'stage';
 export const SORT_PARAM = 'sort';
@@ -194,6 +195,31 @@ export function groupRows(
       ),
     }))
     .filter(({ rows: grouped }) => grouped.length > 0);
+}
+
+export function issueKey(row: FeatureRow): string {
+  return `${row.project} ${row.reference}`;
+}
+
+export function useIssueWash(
+  list: FeatureList,
+  previous: FeatureList | undefined,
+  {
+    sort,
+    stage,
+    isOpen,
+  }: {
+    sort: FeatureSortKey;
+    stage: StageGroup | null;
+    isOpen: (group: ListGroup) => boolean;
+  },
+): IsWashed {
+  return useGroupedWash(
+    groupRows(list.rows, sort, stage).filter(({ group }) => isOpen(group)),
+    previous === undefined ? undefined : groupRows(previous.rows, sort, stage),
+    issueKey,
+    list,
+  );
 }
 
 const STRIP_GROUPS: readonly StageGroup[] = [

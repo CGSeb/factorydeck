@@ -27,7 +27,11 @@ export function SessionStateBadge({
   const { text, tone, dot } = SESSION_STATE_BADGES[state];
   return (
     <span data-tone={tone} style={pillStyle(tone)}>
-      <span aria-hidden="true" style={dotStyle(7, '50%', dot)} />
+      <span
+        aria-hidden="true"
+        className={state === 'working' ? 'fd-pulse' : undefined}
+        style={dotStyle(7, '50%', dot)}
+      />
       {text}
     </span>
   );

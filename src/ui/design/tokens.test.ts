@@ -50,6 +50,14 @@ const EXPECTED: Record<string, string> = {
   '--fd-stage-working': '#2f66c8',
   '--fd-stage-review': '#b87a14',
   '--fd-stage-merged': '#0f3b32',
+  '--fd-pill-ready-bg': '#b8c9c2',
+  '--fd-pill-ready': '#16221f',
+  '--fd-pill-working-bg': '#2f66c8',
+  '--fd-pill-working': '#ffffff',
+  '--fd-pill-review-bg': '#e09b2d',
+  '--fd-pill-review': '#16221f',
+  '--fd-pill-merged-bg': '#2c7a64',
+  '--fd-pill-merged': '#ffffff',
   '--fd-kind-cache-read': '#0f766e',
   '--fd-kind-cache-write': '#5fb3a6',
   '--fd-kind-input': '#b9d8d2',
@@ -142,6 +150,10 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-tooltip-ink', '--fd-tooltip-bg'],
   ['--fd-tooltip-muted', '--fd-tooltip-bg'],
   ['--fd-logo-mark', '--fd-logo-tile'],
+  ['--fd-pill-ready', '--fd-pill-ready-bg'],
+  ['--fd-pill-working', '--fd-pill-working-bg'],
+  ['--fd-pill-review', '--fd-pill-review-bg'],
+  ['--fd-pill-merged', '--fd-pill-merged-bg'],
 ];
 
 describe('design tokens', () => {
@@ -156,7 +168,7 @@ describe('design tokens', () => {
     expect(names).toContain('--fd-overlay');
     expect(names).toContain('--fd-tooltip-line');
     expect(names).not.toContain('--fd-font-body');
-    expect(names).toHaveLength(48);
+    expect(names).toHaveLength(56);
   });
 
   it.each(PAIRS)('%s on %s reaches 4.5:1', (text, background) => {

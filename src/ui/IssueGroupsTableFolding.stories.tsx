@@ -11,6 +11,10 @@ import {
   writeGroupFolds,
 } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
+import { heldMotionTimer } from './components/motion-timer.ts';
+import { heldMotionFrame, settleMotion } from './components/story-motion.ts';
+
+const foldMotion = heldMotionTimer();
 
 function storedGroups(): string | null {
   try {
@@ -116,6 +120,7 @@ export const MergedStageSelected: Story = {
 
 export const FoldGroup: Story = {
   args: { sort: 'tokens' },
+  decorators: [heldMotionFrame(foldMotion)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole('button', { name: 'Working 2' });
@@ -129,6 +134,7 @@ export const FoldGroup: Story = {
       canvas.queryByRole('rowheader', { name: 'Typed errors (#58)' }),
     ).toBeNull();
     await expect(storedGroups()).toBe('{"working":"folded"}');
+    await settleMotion(foldMotion, canvasElement);
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(
