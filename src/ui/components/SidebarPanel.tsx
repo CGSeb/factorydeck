@@ -253,7 +253,6 @@ export function SidebarPanel({
       data-motion={frame?.motion === 'still' ? undefined : frame?.motion}
       data-instant={frame?.instant === true ? true : undefined}
       onTransitionEnd={frame?.onMotionEnd}
-      onTransitionCancel={frame?.onMotionEnd}
     >
       <div className="fd-sidebar-brand">
         <Brand folded={folded} />

@@ -180,6 +180,11 @@ export const FoldedDev: Story = {
   },
 };
 
+export const FoldedDevDark: Story = {
+  ...FoldedDev,
+  globals: { theme: 'dark' },
+};
+
 export const AccountLoading: Story = {
   args: { links: links(false), account: slotOf({ status: 'loading' }) },
   play: async ({ canvasElement }) => {

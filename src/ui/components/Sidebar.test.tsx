@@ -152,8 +152,11 @@ function shownFolded(): string | null {
   return screen.getByRole('complementary').getAttribute('data-folded');
 }
 
-function transitionEnd(propertyName: string): Event {
-  const event = new Event('transitionend', { bubbles: true });
+function transitionEnd(
+  propertyName: string,
+  type: 'transitionend' | 'transitioncancel' = 'transitionend',
+): Event {
+  const event = new Event(type, { bubbles: true });
   Object.defineProperty(event, 'propertyName', { value: propertyName });
   return event;
 }
@@ -215,6 +218,30 @@ describe('Sidebar fold motion', () => {
         .dispatchEvent(transitionEnd('background-color'));
     });
     expect(shownFolded()).toBe('true');
+    act(() => {
+      screen.getByRole('complementary').dispatchEvent(transitionEnd('width'));
+    });
+    expect(shownFolded()).toBe('false');
+    expect(motion()).toBeNull();
+  });
+
+  it('keeps the folded layout when a fold reversed mid-motion cancels its transition', () => {
+    withDuration('280ms');
+    render(<Sidebar links={links} />);
+    act(() => {
+      screen.getByRole('button', { name: 'Collapse sidebar' }).click();
+    });
+    act(() => {
+      screen.getByRole('button', { name: 'Expand sidebar' }).click();
+    });
+    expect(motion()).toBe('unfolding');
+    act(() => {
+      screen
+        .getByRole('complementary')
+        .dispatchEvent(transitionEnd('width', 'transitioncancel'));
+    });
+    expect(shownFolded()).toBe('true');
+    expect(motion()).toBe('unfolding');
     act(() => {
       screen.getByRole('complementary').dispatchEvent(transitionEnd('width'));
     });
