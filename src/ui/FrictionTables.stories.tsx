@@ -88,3 +88,68 @@ export const ToolErrorsWithoutRows: Story = {
     ]);
   },
 };
+
+function pairOf(canvasElement: HTMLElement): HTMLElement | null {
+  return canvasElement.querySelector<HTMLElement>('.fd-friction-pair');
+}
+
+export const BothCommandTables: Story = {
+  name: 'Failed commands and Repeated failures side by side',
+  play: async ({ canvasElement }) => {
+    const pair = pairOf(canvasElement);
+    await expect(pair).toHaveAttribute('data-count', '2');
+    await expect(
+      within(pair ?? canvasElement)
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Failed commands', 'Repeated failures']);
+    const repeated = within(canvasElement).getByRole('table', {
+      name: 'Repeated failures',
+    });
+    await expect(repeated.querySelectorAll('thead th')).toHaveLength(6);
+    await expect(
+      within(repeated).getByRole('link', { name: 'Build the frictions page' }),
+    ).toHaveAttribute('title', 'Build the frictions page');
+    await expect(
+      within(repeated).getByText('pnpm', { selector: '.fd-friction-cut' }),
+    ).toHaveAttribute('title', 'pnpm');
+  },
+};
+
+export const OneCommandTable: Story = {
+  name: 'Only Repeated failures, full width',
+  args: { stats: { ...frictionStats, commands: [] } },
+  play: async ({ canvasElement }) => {
+    const pair = pairOf(canvasElement);
+    await expect(pair).toHaveAttribute('data-count', '1');
+    await expect(pair?.children).toHaveLength(1);
+  },
+};
+
+export const At360: Story = {
+  name: 'At 360 px',
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(pairOf(canvasElement)).toHaveAttribute('data-count', '2');
+    await expect(
+      within(canvasElement).getByRole('table', { name: 'Repeated failures' }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const ShareMeters: Story = {
+  name: 'Share drawn as meters',
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', {
+      name: 'By category',
+    });
+    await expect(columnTexts(table, 2)).toEqual(['54%', '22%', '22%', '2%']);
+    await expect(table.querySelectorAll('[data-meter-bar]')).toHaveLength(4);
+  },
+};

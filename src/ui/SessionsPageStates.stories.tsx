@@ -148,7 +148,15 @@ export const NoMatch: Story = {
 export const Loading: Story = {
   args: { loadSessions: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
+    const canvas = within(canvasElement);
+    await canvas.findByRole('status', { name: 'Loading' });
+    await expect(
+      canvasElement.querySelector('.fd-sessions-summary-skeleton'),
+    ).not.toBeNull();
+    await expect(canvas.queryByText('Loading…')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-sessions-pending'),
+    ).not.toBeNull();
     await expect(stripTexts(canvasElement)).toEqual([
       'Working',
       'Waiting for you',
@@ -166,6 +174,9 @@ export const DatabaseUnreachable: Story = {
     await within(canvasElement).findByText(
       'Database unreachable. Try again in a moment.',
     );
+    await expect(
+      canvasElement.querySelector('.fd-sessions-pending'),
+    ).toBeNull();
     await expect(stripTexts(canvasElement)).toEqual([
       'Working',
       'Waiting for you',

@@ -7,6 +7,7 @@ import {
   type BugRow,
 } from '../bugs/types.ts';
 import type { Reproduced } from '../git-host/types.ts';
+import type { Period } from '../overview/types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
 import type { Tone } from './components/label-styles.ts';
@@ -132,6 +133,55 @@ export function ageText(row: BugRow, group: BugGroup, now: Date): string {
     return `Closed after ${between(start, row.closedAt)}`;
   }
   return MISSING;
+}
+
+function endOf(row: BugRow, group: BugGroup, now: Date): number | null {
+  if (group !== 'fixed') return now.getTime();
+  const end = row.mergedAt ?? row.closedAt;
+  return end === null ? null : Date.parse(end);
+}
+
+export function ageSpan(
+  row: BugRow,
+  group: BugGroup,
+  now: Date,
+): number | null {
+  const end = endOf(row, group, now);
+  if (end === null) return null;
+  const span = end - Date.parse(row.version.startedAt);
+  return Number.isFinite(span) ? Math.max(0, span) : null;
+}
+
+export function ageShares(
+  rows: readonly BugRow[],
+  group: BugGroup,
+  now: Date,
+): (row: BugRow) => number | null {
+  const spans = rows.map((row) => ageSpan(row, group, now));
+  const longest = Math.max(0, ...spans.map((span) => span ?? 0));
+  return (row) => {
+    const span = ageSpan(row, group, now);
+    if (span === null) return null;
+    return longest === 0 ? 1 : span / longest;
+  };
+}
+
+export const BUG_GROUP_NOTES: Record<Exclude<BugGroup, 'fixed'>, string> = {
+  open: 'longest open first',
+  fixing: 'latest activity first',
+};
+
+export const FIXED_PERIOD_NOTES: Record<Period, string> = {
+  today: 'today',
+  '7d': 'in the last 7 days',
+  '30d': 'in the last 30 days',
+  all: 'all time',
+};
+
+export function groupNote(group: BugGroup, period: Period): string {
+  return group === 'fixed'
+    ? FIXED_PERIOD_NOTES[period]
+    : BUG_GROUP_NOTES[group];
 }
 
 export function bugSummary({ open, fixed, closed }: BugCounts): string {

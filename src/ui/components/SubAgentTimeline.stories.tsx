@@ -150,8 +150,7 @@ export const MissingTimesAndShortBar: Story = {
     ).toBe(false);
     await expect(barOf(waiting)).toBeNull();
     await expect(metaOf(waiting)).toBe('builder · #7 · — · —');
-    await expect(barOf(running)?.dataset['bar']).toBe('mark');
-    await expect(barOf(running)?.style.width).toBe('4px');
+    await expect(barOf(running)).toBeNull();
   },
 };
 
@@ -191,7 +190,7 @@ export const ZeroLengthSpan: Story = {
     subAgents: timelineAgents([{ ...EXPLORE, start: 5, end: 5 }]),
   },
   play: async ({ canvasElement }) => {
-    await expect(marks(canvasElement)).toEqual(['14:05', '', '', '']);
+    await expect(marks(canvasElement)).toEqual([]);
     const bar = barOf(lines(canvasElement)[0]);
     await expect(bar?.style.left).toBe('0%');
     await expect(bar?.style.width).toBe('0%');
@@ -223,7 +222,9 @@ export const UnknownSpan: Story = {
   play: async ({ canvasElement }) => {
     await expect(marks(canvasElement)).toEqual([]);
     for (const line of lines(canvasElement)) {
-      await expect(barOf(line)).toBeNull();
+      const bar = barOf(line);
+      await expect(bar?.style.left).toBe('0%');
+      await expect(bar?.style.minWidth).toBe('4px');
     }
   },
 };

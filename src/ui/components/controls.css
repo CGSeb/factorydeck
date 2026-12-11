@@ -203,30 +203,35 @@ button.fd-build {
   display: inline-flex;
   align-items: center;
   gap: var(--fd-space-2);
-  height: 36px;
-  padding: 0 14px;
+  min-height: var(--fd-button-height);
+  padding: 0 var(--fd-space-3);
   font-size: var(--fd-text-sm);
   font-weight: 600;
   color: var(--fd-ink-2);
   white-space: nowrap;
-  background: var(--fd-surface);
-  border: 1px solid var(--fd-field-border);
-  border-radius: var(--fd-radius-pill);
+  background: transparent;
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-button);
   transition:
-    border-color var(--fd-motion-press) var(--fd-ease),
-    background-color var(--fd-motion-press) var(--fd-ease);
+    border-color var(--fd-motion-state) var(--fd-ease),
+    background-color var(--fd-motion-state) var(--fd-ease),
+    color var(--fd-motion-state) var(--fd-ease),
+    transform var(--fd-motion-press) var(--fd-ease);
 }
 
 .fd-pill:hover:not([aria-pressed='true']) {
   color: var(--fd-ink);
   background: var(--fd-surface-2);
-  border-color: var(--fd-muted);
+}
+
+.fd-pill:active {
+  transform: scale(var(--fd-press-scale));
 }
 
 .fd-pill[aria-pressed='true'] {
-  color: var(--fd-surface);
-  background: var(--fd-ink);
-  border-color: var(--fd-ink);
+  color: var(--fd-ink);
+  background: var(--fd-accent-soft);
+  border-color: var(--fd-accent);
 }
 
 .fd-pill-dot {

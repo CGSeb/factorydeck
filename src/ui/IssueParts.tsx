@@ -5,7 +5,10 @@ import type { IssueKind } from '../git-host/kind.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import type { Period } from '../overview/types.ts';
 import { issueTitleText } from './components/IssueCard.tsx';
-import { IssueSummary } from './components/IssueSummary.tsx';
+import {
+  IssueSummary,
+  type SummaryFrictions,
+} from './components/IssueSummary.tsx';
 import {
   IssueTimeline,
   type TimelineStep,
@@ -83,16 +86,6 @@ export function IssueTitle({
   );
 }
 
-function bugLead(feature: FeatureDetail, bug: { now: Date } | null): ReactNode {
-  if (bug === null) return null;
-  return (
-    <>
-      <FixBlock fix={feature.fix} />
-      <VersionBlock version={feature.version} now={bug.now} />
-    </>
-  );
-}
-
 function frictionsLink(
   feature: FeatureDetail,
   period: Period,
@@ -103,6 +96,28 @@ function frictionsLink(
     project: feature.project,
     issue: feature.reference,
   });
+}
+
+function bugLead(
+  feature: FeatureDetail,
+  bug: { now: Date } | null,
+  frictions: SummaryFrictions,
+): ReactNode {
+  if (bug === null) return null;
+  return (
+    <>
+      <FixBlock fix={feature.fix} />
+      <VersionBlock
+        version={feature.version}
+        now={bug.now}
+        figures={{
+          tokens: issueTotal(feature),
+          frictions,
+          renderLink: renderRouterLink,
+        }}
+      />
+    </>
+  );
 }
 
 export function IssueAside({
@@ -121,6 +136,10 @@ export function IssueAside({
   const { detail } = feature;
   const report = detail?.outcome.report ?? null;
   const request = issuePullRequest(detail);
+  const frictions = {
+    count: feature.frictions,
+    href: frictionsLink(feature, period, bug),
+  };
   return (
     <IssueSummary
       total={issueTotal(feature)}
@@ -133,14 +152,11 @@ export function IssueAside({
       labels={detail === null ? null : detail.labels.map(({ name }) => name)}
       ignoredLabels={feature.ignoredLabels}
       reworked={detail?.outcome.reworked ?? null}
-      frictions={{
-        count: feature.frictions,
-        href: frictionsLink(feature, period, bug),
-      }}
+      frictions={frictions}
       assignees={summaryAssignees(feature)}
       blockedBy={summaryBlockers(feature, period)}
       jobs={summaryJobs(feature, now)}
-      lead={bugLead(feature, bug)}
+      lead={bugLead(feature, bug, frictions)}
       renderLink={renderRouterLink}
     />
   );

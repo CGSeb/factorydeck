@@ -375,6 +375,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fd-table-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-1) var(--fd-space-4);
+}
+
+.fd-table-group-note {
+  margin-left: auto;
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+  color: var(--fd-muted);
+}
+
 .fd-table-dot {
   display: inline-block;
   flex: none;

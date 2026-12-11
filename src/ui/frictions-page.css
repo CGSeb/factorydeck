@@ -202,8 +202,8 @@
 }
 
 .fd-table-scroll .fd-occurrences > td {
-  padding-top: var(--fd-space-3);
-  padding-bottom: var(--fd-space-4);
+  padding-top: 0;
+  padding-bottom: 0;
   background: var(--fd-surface-2);
   white-space: normal;
 }
@@ -436,5 +436,162 @@
   margin: 0;
   font-size: var(--fd-text-sm);
   color: var(--fd-ink-2);
+  white-space: nowrap;
+}
+
+.fd-occurrences-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.fd-occurrences-fold-inner {
+  min-height: 0;
+  padding: var(--fd-space-3) 0 var(--fd-space-4);
+  overflow: hidden;
+}
+
+.fd-occurrences[data-fold='opening'] .fd-occurrences-fold {
+  animation: fd-occurrences-open var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-occurrences[data-fold='opening'] .fd-occurrences-box {
+  animation: fd-occurrences-in var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-occurrences[data-fold='closing'] .fd-occurrences-fold {
+  animation: fd-occurrences-close var(--fd-motion-close) var(--fd-ease) both;
+}
+
+.fd-occurrences[data-fold='closing'] .fd-occurrences-box {
+  animation: fd-occurrences-out var(--fd-motion-close) ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-occurrences[data-fold] .fd-occurrences-fold,
+  .fd-occurrences[data-fold] .fd-occurrences-box {
+    animation: none;
+  }
+}
+
+@keyframes fd-occurrences-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes fd-occurrences-close {
+  from {
+    grid-template-rows: 1fr;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes fd-occurrences-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fd-occurrences-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.fd-friction-pair {
+  display: grid;
+  gap: var(--fd-space-5);
+}
+
+.fd-friction-pair > * {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .fd-friction-pair[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .fd-friction-pair[data-count='2'] .fd-friction-table,
+  .fd-friction-pair[data-count='2'] .fd-friction-table-wide {
+    min-width: 0;
+  }
+}
+
+.fd-friction-repeated .fd-friction-cut-cell {
+  width: 30%;
+  max-width: 0;
+}
+
+.fd-friction-cut {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fd-friction-repeated .fd-occurrence-toggle {
+  display: flex;
+  width: 100%;
+}
+
+.fd-friction-meter-col {
+  width: 34%;
+}
+
+@media (max-width: 479.98px) {
+  .fd-friction-filters .fd-switch,
+  .fd-friction-filters .fd-switch-track {
+    width: 100%;
+  }
+}
+
+.fd-frictions-summary-skeleton {
+  display: inline-block;
+  width: min(300px, 100%);
+  height: 1em;
+  vertical-align: middle;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-frictions-switch-skeleton {
+  width: min(320px, 100%);
+}
+
+.fd-frictions-pills-skeleton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fd-frictions-pills-skeleton > * {
+  width: 96px;
+}
+
+.fd-friction-roles {
+  min-width: 560px;
+}
+
+.fd-friction-roles tbody th {
   white-space: nowrap;
 }

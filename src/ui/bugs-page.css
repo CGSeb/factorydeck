@@ -2,14 +2,75 @@
   min-width: 960px;
 }
 
+.fd-bugs-card {
+  min-width: 0;
+  padding: var(--fd-space-2) var(--fd-space-5) var(--fd-space-4);
+  background: var(--fd-surface);
+  border-radius: var(--fd-radius-panel);
+}
+
 .fd-bugs-age {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.fd-bugs-age-text {
+  display: block;
+}
+
+.fd-bugs-age-bar {
+  display: block;
+  width: 90px;
+  height: 6px;
+  margin-top: 5px;
+  overflow: hidden;
+  background: var(--fd-neutral-bg);
+  border-radius: 3px;
+}
+
+.fd-bugs-age-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transform-origin: left;
+  animation: fd-bugs-age-grow 480ms var(--fd-ease-appear) both;
+}
+
+.fd-bugs-age-bar[data-group='open'] > span {
+  background: var(--fd-stage-ready);
+}
+
+.fd-bugs-age-bar[data-group='fixing'] > span {
+  background: var(--fd-stage-working);
+}
+
+.fd-bugs-age-bar[data-group='fixed'] > span {
+  background: var(--fd-stage-merged);
+}
+
+@keyframes fd-bugs-age-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-bugs-age-bar > span {
+    animation: none;
+  }
+}
+
+.fd-table-scroll tbody tr.fd-bugs-more:hover {
+  background-color: transparent;
+}
+
 .fd-bugs-more > td {
-  padding-top: var(--fd-space-2);
-  padding-bottom: var(--fd-space-2);
+  padding-top: var(--fd-space-3);
+  padding-bottom: var(--fd-space-3);
 }
 
 .fd-bug-version {

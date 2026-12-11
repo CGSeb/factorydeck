@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback } from 'react';
+import { type ReactElement, type ReactNode, useCallback } from 'react';
 import { hookParam } from '../frictions/occurrence-types.ts';
 import type {
   FrictionKind,
@@ -101,6 +101,23 @@ function useOccurrenceControls(
   return { scope, isOpen, toggle, load, loadOutput };
 }
 
+function CommandPair({
+  commands,
+  repeated,
+}: {
+  commands: ReactNode;
+  repeated: ReactNode;
+}): ReactElement | null {
+  const count = (commands === null ? 0 : 1) + (repeated === null ? 0 : 1);
+  if (count === 0) return null;
+  return (
+    <div className="fd-friction-pair" data-count={count}>
+      {commands}
+      {repeated}
+    </div>
+  );
+}
+
 export function FrictionTables({
   stats,
   kind,
@@ -125,10 +142,18 @@ export function FrictionTables({
           <CategoryTable rows={stats.categories} />
         )}
         {shown('tool-error', stats.tools) && <ToolTable rows={stats.tools} />}
-        {shown('tool-error', stats.commands) && (
-          <CommandTable rows={stats.commands} />
-        )}
-        {toolErrors && <RepeatedTable rows={stats.repeated} scope={scope} />}
+        <CommandPair
+          commands={
+            shown('tool-error', stats.commands) ? (
+              <CommandTable rows={stats.commands} />
+            ) : null
+          }
+          repeated={
+            toolErrors ? (
+              <RepeatedTable rows={stats.repeated} scope={scope} />
+            ) : null
+          }
+        />
         {shown('stop-blocked', stats.hooks) && <HookTable rows={stats.hooks} />}
       </div>
     </OccurrencesProvider>

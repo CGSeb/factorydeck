@@ -52,7 +52,17 @@ export function groupHeaders(canvasElement: HTMLElement): string[] {
   return within(canvasElement)
     .getAllByRole('columnheader')
     .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
+    .map(
+      (cell) =>
+        cell.querySelector('.fd-table-group-label')?.textContent ??
+        cell.textContent,
+    );
+}
+
+export function groupNotes(canvasElement: HTMLElement): string[] {
+  return [...canvasElement.querySelectorAll('.fd-table-group-note')].map(
+    (note) => note.textContent,
+  );
 }
 
 export function stageStrip(canvasElement: HTMLElement): HTMLElement {

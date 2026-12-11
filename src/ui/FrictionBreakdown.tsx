@@ -9,6 +9,7 @@ import type {
 } from '../frictions/types.ts';
 import type { Period } from '../overview/types.ts';
 import { NUMERIC_CELL } from './components/DataTable.tsx';
+import { Meter } from './components/Meter.tsx';
 import { Panel } from './components/Panel.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { RangeStrip } from './components/RangeStrip.tsx';
@@ -50,22 +51,25 @@ export function RoleFrictionTable({
   rows: readonly RoleFrictionRow[];
   colors?: ReadonlyMap<string, string>;
 }): ReactElement {
+  const largest = Math.max(0, ...rows.map((row) => row.perThread));
   return (
     <PagedTable
       title={ROLES_TITLE}
       rows={rows}
       paged={false}
-      className="fd-friction-table"
+      className="fd-friction-table fd-friction-roles"
       head={
         <>
           <th scope="col">Role</th>
           <Numeric label="Threads" />
           <Numeric label="Frictions" />
-          <Numeric label="Per thread" />
+          <th scope="col" className="fd-friction-meter-col">
+            Per thread
+          </th>
           <th scope="col">Main kind</th>
         </>
       }
-      renderRow={(row) => (
+      renderRow={(row, index) => (
         <tr key={row.role}>
           <th scope="row">
             <RoleTag
@@ -75,7 +79,16 @@ export function RoleFrictionTable({
           </th>
           <td className={NUMERIC_CELL}>{formatCount(row.threads)}</td>
           <td className={NUMERIC_CELL}>{formatCount(row.frictions)}</td>
-          <td className={NUMERIC_CELL}>{perThreadText(row.perThread)}</td>
+          <td>
+            <Meter
+              value={row.perThread}
+              max={largest}
+              color={colors.get(row.role) ?? 'var(--fd-line)'}
+              row={index}
+            >
+              {perThreadText(row.perThread)}
+            </Meter>
+          </td>
           <td>{mainKindText(row.mainKind)}</td>
         </tr>
       )}

@@ -19,14 +19,28 @@ export function SummarySkeleton(): ReactElement {
   );
 }
 
+function StripCardsSkeleton({ count }: { count: number }): ReactElement {
+  return (
+    <div className="fd-features-strip-skeleton">
+      {SKELETON_STRIP.slice(0, count).map((key) => (
+        <Skeleton.Card key={key} height="72px" />
+      ))}
+    </div>
+  );
+}
+
+export function StripSkeleton({ count }: { count: number }): ReactElement {
+  return (
+    <Skeleton>
+      <StripCardsSkeleton count={count} />
+    </Skeleton>
+  );
+}
+
 export function ControlsSkeleton(): ReactElement {
   return (
     <Skeleton>
-      <div className="fd-features-strip-skeleton">
-        {SKELETON_STRIP.map((key) => (
-          <Skeleton.Card key={key} height="72px" />
-        ))}
-      </div>
+      <StripCardsSkeleton count={5} />
       <div className="fd-features-filters">
         <Skeleton.Line width="200px" />
         <Skeleton.Line width="150px" />

@@ -27,7 +27,6 @@ import {
   chipText,
   frictionBuckets,
   frictionRoleColors,
-  frictionSummary,
   frictionTrendTitle,
   kindOptions,
   roleOptions,
@@ -41,6 +40,11 @@ import {
 } from './FrictionReportActions.tsx';
 import type { ReportBlock } from './FrictionReportButton.tsx';
 import { FrictionTables } from './FrictionTables.tsx';
+import {
+  FrictionFiltersSkeleton,
+  FrictionsBodySkeleton,
+  frictionsHeaderSummary,
+} from './FrictionsSkeleton.tsx';
 import type { LoadOccurrences, LoadOutput } from './occurrences-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { type RefreshingState, useRefreshingState } from './skills-api.ts';
@@ -171,7 +175,8 @@ function frictionControls({
   filters: FrictionFilters;
   onFilters: (next: FrictionFilters) => void;
 }): ReactElement | undefined {
-  if (response?.status !== 'ok') return undefined;
+  if (response === undefined) return <FrictionFiltersSkeleton />;
+  if (response.status !== 'ok') return undefined;
   const stats = response.frictions;
   const chip = chipText(filters, stats.subject);
   const withFilters = stats.apiCalls > 0 || stats.role !== null;
@@ -241,15 +246,6 @@ function PageReportActions({
   );
 }
 
-function summaryOf(response: FrictionsResponse | undefined): {
-  summary?: string;
-  pending: boolean;
-} {
-  return response?.status === 'ok'
-    ? { summary: frictionSummary(response.frictions), pending: false }
-    : { pending: response === undefined };
-}
-
 export function FrictionsPage({
   loadFrictions,
   loadOccurrences,
@@ -265,7 +261,7 @@ export function FrictionsPage({
     <div className="fd-frictions">
       <PageHeader
         title="Frictions"
-        {...summaryOf(response)}
+        {...frictionsHeaderSummary(response)}
         reloading={reloading}
         slot={
           <PeriodPills
@@ -300,10 +296,10 @@ export function FrictionsPage({
             loadOutput={loadOutput}
           />
         </ReloadVeil>
+      ) : response === undefined ? (
+        <FrictionsBodySkeleton />
       ) : (
-        <StatusLine>
-          {response === undefined ? 'Loading…' : UNREACHABLE_MESSAGE}
-        </StatusLine>
+        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
       )}
     </div>
   );

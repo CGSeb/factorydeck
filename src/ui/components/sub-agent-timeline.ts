@@ -16,9 +16,7 @@ export interface TimelineTimes {
 }
 
 export type Placement =
-  | { kind: 'empty' }
-  | { kind: 'mark'; left: number }
-  | { kind: 'bar'; left: number; width: number };
+  { kind: 'empty' } | { kind: 'bar'; left: number; width: number };
 
 interface Range {
   from: number;
@@ -42,19 +40,26 @@ function sameDay(from: number, to: number): boolean {
   return new Date(from).toDateString() === new Date(to).toDateString();
 }
 
+function openRange(span: TimelineSpan): Range | null {
+  const range = spanRange(span);
+  return range === null || range.to === range.from ? null : range;
+}
+
+export function spanWithDay(span: TimelineSpan): boolean | null {
+  const range = openRange(span);
+  return range === null ? null : !sameDay(range.from, range.to);
+}
+
 export function timeMarks(
   span: TimelineSpan,
   format: (at: string, withDay: boolean) => string,
 ): string[] {
-  const range = spanRange(span);
+  const range = openRange(span);
   if (range === null) return [];
   const withDay = !sameDay(range.from, range.to);
   const step = (range.to - range.from) / (MARK_COUNT - 1);
-  const texts = Array.from({ length: MARK_COUNT }, (_, index) =>
+  return Array.from({ length: MARK_COUNT }, (_, index) =>
     format(new Date(range.from + step * index).toISOString(), withDay),
-  );
-  return texts.map((text, index) =>
-    index > 0 && text === texts[index - 1] ? '' : text,
   );
 }
 
@@ -79,12 +84,12 @@ export function placement(
   agent: Pick<TimelineTimes, 'firstAt' | 'lastAt'>,
   span: TimelineSpan,
 ): Placement {
-  const range = spanRange(span);
   const start = time(agent.firstAt);
-  if (range === null || start === null) return { kind: 'empty' };
-  const left = percentOf(start, range);
   const end = time(agent.lastAt);
-  if (end === null) return { kind: 'mark', left };
+  if (start === null || end === null) return { kind: 'empty' };
+  const range = openRange(span);
+  if (range === null) return { kind: 'bar', left: 0, width: 0 };
+  const left = percentOf(start, range);
   return {
     kind: 'bar',
     left,
