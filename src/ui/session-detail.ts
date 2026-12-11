@@ -6,7 +6,16 @@ import type {
   SubAgentSummary,
 } from '../sessions/types.ts';
 import type { ChartSegment } from './components/chart-math.ts';
-import { MISSING } from './format.ts';
+import {
+  type TimelineSpan,
+  spanWithDay,
+} from './components/sub-agent-timeline.ts';
+import {
+  MISSING,
+  formatDateTime,
+  formatDuration,
+  formatTime,
+} from './format.ts';
 import type { LoadSession } from './sessions-api.ts';
 
 const RETRY_SECONDS = 10;
@@ -43,6 +52,18 @@ export function byStart<T extends Pick<SubAgentSummary, 'firstAt'>>(
       return Date.parse(left) - Date.parse(right) || a.index - b.index;
     })
     .map(({ agent }) => agent);
+}
+
+export function markText(at: string, withDay: boolean): string {
+  return withDay ? formatDateTime(at) : formatTime(at);
+}
+
+export function spanLine(span: TimelineSpan): string | null {
+  const withDay = spanWithDay(span);
+  if (withDay === null || span.firstAt === null || span.lastAt === null) {
+    return null;
+  }
+  return `${markText(span.firstAt, withDay)} → ${markText(span.lastAt, withDay)} · ${formatDuration(span.firstAt, span.lastAt)}`;
 }
 
 export function hasSkill(skills: SkillUsage[]): boolean {

@@ -1,0 +1,83 @@
+import type { ReactElement } from 'react';
+import { Link } from 'react-router';
+import type { SessionSummary } from '../sessions/types.ts';
+import { AgentTag } from './components/AgentTag.tsx';
+import { NUMERIC_CELL, WASH_CLASS } from './components/DataTable.tsx';
+import { ProjectTag } from './components/ProjectTag.tsx';
+import type { IsWashed } from './components/row-wash.ts';
+import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
+import { formatAgo, formatDuration } from './format.ts';
+import { IssueNumberLink } from './IssueNumberLink.tsx';
+import { sessionHref, sessionTitle } from './session-links.ts';
+import type { SessionFilters } from './sessions-api.ts';
+import { ThreadTokensCell } from './ThreadTokens.tsx';
+import './sessions.css';
+
+export interface RowContext {
+  filters: SessionFilters;
+  colors: Map<string, string>;
+  now: Date;
+  showAgent: boolean;
+  isWashed: IsWashed;
+}
+
+export function SessionRow({
+  row,
+  filters,
+  colors,
+  now,
+  showAgent,
+  isWashed,
+}: RowContext & { row: SessionSummary }): ReactElement {
+  const scope = { project: filters.project, period: filters.period };
+  return (
+    <tr className={isWashed(row.id, row.state) ? WASH_CLASS : undefined}>
+      <th scope="row">
+        <Link to={sessionHref(row.id, scope)}>
+          {row.state === 'working' && (
+            <span
+              aria-hidden="true"
+              className="fd-pulse fd-session-pulse"
+              style={{ background: SESSION_STATE_BADGES.working.dot }}
+            />
+          )}
+          {sessionTitle(row)}
+        </Link>
+      </th>
+      {showAgent && (
+        <td>
+          <AgentTag agent={row.agent} />
+        </td>
+      )}
+      {filters.project === undefined && (
+        <td>
+          <ProjectTag
+            project={row.project}
+            name={row.projectName}
+            color={colors.get(row.project) ?? 'var(--fd-muted)'}
+          />
+        </td>
+      )}
+      <td>
+        <IssueNumberLink
+          reference={row.workItemReference}
+          issue={row.issue}
+          kind={row.kind}
+          project={row.project}
+          scope={scope}
+        />
+      </td>
+      <td className={NUMERIC_CELL}>{formatAgo(row.lastAt, now)}</td>
+      <td className={NUMERIC_CELL}>
+        {formatDuration(row.firstAt, row.lastAt)}
+      </td>
+      <td className={NUMERIC_CELL}>
+        <ThreadTokensCell
+          counts={row.tokenCounts}
+          costUsd={row.costUsd}
+          threadTokens={row.threadTokens}
+        />
+      </td>
+    </tr>
+  );
+}

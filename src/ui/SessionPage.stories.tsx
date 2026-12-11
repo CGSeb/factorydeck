@@ -98,7 +98,7 @@ export const WithSubAgentsAndSkills: Story = {
       canvas.getByRole('heading', { name: 'Sub-agents 3' }),
     ).toBeVisible();
     const rows = within(
-      canvas.getByRole('region', { name: 'Sub-agents' }),
+      canvas.getByRole('group', { name: 'Sub-agents' }),
     ).getAllByRole('row');
     await expect(rows[0]).toHaveTextContent(
       'Sub-agentRoleWork itemStartedDurationTokens',
@@ -139,7 +139,7 @@ export const WorkingOnABug: Story = {
       'href',
       '/bugs/52?project=%2Fhome%2Fdev%2Fexample-app&period=7d',
     );
-    const agents = within(canvas.getByRole('region', { name: 'Sub-agents' }));
+    const agents = within(canvas.getByRole('group', { name: 'Sub-agents' }));
     await expect(
       agents
         .getAllByRole('link', { name: '#52' })
@@ -210,9 +210,11 @@ export const CodexSession: Story = {
     const line = canvasElement.querySelector('.fd-session-line');
     const tags = [...(line?.children ?? [])].map((tag) => tag.textContent);
     await expect(tags.slice(0, 2)).toEqual(['Waiting for you', 'Codex']);
-    const subAgents = canvas.getByRole('region', { name: 'Sub-agents' });
+    const subAgents = canvas.getByRole('group', { name: 'Sub-agents' });
     await expect(
-      within(subAgents).getByText('/root/import_worker'),
+      within(subAgents).getByText('/root/import_worker', {
+        selector: 'strong',
+      }),
     ).toBeVisible();
     await expect(within(subAgents).getAllByText('worker')).not.toHaveLength(0);
   },
@@ -243,7 +245,17 @@ export const NotFound: Story = {
 export const Loading: Story = {
   args: { loadSession: () => new Promise(() => undefined) },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Loading…');
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findAllByRole('status', { name: 'Loading' }),
+    ).toHaveLength(2);
+    await expect(
+      canvas.getByRole('link', { name: '← Sessions' }),
+    ).toBeVisible();
+    await expect(
+      canvasElement.querySelector('.fd-session-title-skeleton'),
+    ).not.toBeNull();
+    await expect(canvas.queryByText('Loading…')).toBeNull();
   },
 };
 

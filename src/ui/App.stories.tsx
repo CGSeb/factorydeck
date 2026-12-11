@@ -57,7 +57,9 @@ export const Sessions: Story = {
       level: 1,
       name: 'Add the export button',
     });
-    await expect(canvas.getByText('Find the export code')).toBeVisible();
+    await expect(
+      canvas.getByText('Find the export code', { selector: 'strong' }),
+    ).toBeVisible();
   },
 };
 

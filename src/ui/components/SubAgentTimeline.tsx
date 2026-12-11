@@ -84,7 +84,7 @@ function barStyle(
   return {
     ...staggerStyle(index),
     left: `${String(place.left)}%`,
-    width: place.kind === 'mark' ? min : `${String(place.width)}%`,
+    width: `${String(place.width)}%`,
     minWidth: min,
     background: color,
     transition: easing ? resizing('left', 'width') : 'none',

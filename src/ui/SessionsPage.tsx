@@ -1,35 +1,23 @@
 import { type ReactElement, useState } from 'react';
-import { Link } from 'react-router';
 import {
   SESSION_PAGE_SIZE,
   type SessionList,
+  type SessionListResponse,
   type SessionState,
-  type SessionSummary,
+  type StateCounts,
 } from '../sessions/types.ts';
-import { AgentTag } from './components/AgentTag.tsx';
-import {
-  DataTable,
-  GroupRows,
-  NUMERIC_CELL,
-  WASH_CLASS,
-} from './components/DataTable.tsx';
+import { DataTable, GroupRows, NUMERIC_CELL } from './components/DataTable.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
-import { ProjectTag } from './components/ProjectTag.tsx';
-import type { IsWashed } from './components/row-wash.ts';
 import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
-import { formatAgo, formatDuration } from './format.ts';
 import { type GroupFoldView, useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import { IssueNumberLink } from './IssueNumberLink.tsx';
-import { sessionHref, sessionTitle } from './session-links.ts';
 import {
   SESSION_GROUP_FOLDS,
   type SessionGroup,
@@ -43,67 +31,18 @@ import {
   useSessionList,
 } from './session-list.ts';
 import { canShowMore, nextLimit } from './session-paging.ts';
+import {
+  SessionListSkeleton,
+  SessionsSummarySkeleton,
+} from './SessionsSkeleton.tsx';
+import { type RowContext, SessionRow } from './SessionRow.tsx';
+import { ThreadLegend } from './ThreadTokens.tsx';
+import { showsThreadBar } from './thread-tokens.ts';
 import type { LoadSessions, SessionFilters } from './sessions-api.ts';
 import './sessions.css';
 
 export interface SessionsPageProps {
   loadSessions: LoadSessions;
-}
-
-interface RowContext {
-  filters: SessionFilters;
-  colors: Map<string, string>;
-  now: Date;
-  showAgent: boolean;
-  isWashed: IsWashed;
-}
-
-function SessionRow({
-  row,
-  filters,
-  colors,
-  now,
-  showAgent,
-  isWashed,
-}: RowContext & { row: SessionSummary }): ReactElement {
-  const scope = { project: filters.project, period: filters.period };
-  return (
-    <tr className={isWashed(row.id, row.state) ? WASH_CLASS : undefined}>
-      <th scope="row">
-        <Link to={sessionHref(row.id, scope)}>{sessionTitle(row)}</Link>
-      </th>
-      {showAgent && (
-        <td>
-          <AgentTag agent={row.agent} />
-        </td>
-      )}
-      {filters.project === undefined && (
-        <td>
-          <ProjectTag
-            project={row.project}
-            name={row.projectName}
-            color={colors.get(row.project) ?? 'var(--fd-muted)'}
-          />
-        </td>
-      )}
-      <td>
-        <IssueNumberLink
-          reference={row.workItemReference}
-          issue={row.issue}
-          kind={row.kind}
-          project={row.project}
-          scope={scope}
-        />
-      </td>
-      <td className={NUMERIC_CELL}>{formatAgo(row.lastAt, now)}</td>
-      <td className={NUMERIC_CELL}>
-        {formatDuration(row.firstAt, row.lastAt)}
-      </td>
-      <td className={NUMERIC_CELL}>
-        <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
-      </td>
-    </tr>
-  );
 }
 
 interface TableProps {
@@ -215,6 +154,10 @@ function SessionRows({
   if (list.sessions.length === 0) {
     return <StatusLine>No sessions match these filters.</StatusLine>;
   }
+  const withBars = list.sessions.some(
+    (row) =>
+      table.foldOf(row.state).expanded && showsThreadBar(row.threadTokens),
+  );
   return (
     <Panel>
       <SessionsTable
@@ -225,7 +168,54 @@ function SessionRows({
         showAgent={list.agents.length > 1}
         {...table}
       />
+      {withBars && <ThreadLegend />}
     </Panel>
+  );
+}
+
+function SessionsHeader({
+  response,
+  counts,
+  reloading,
+  filters,
+  setFilters,
+}: {
+  response: SessionListResponse | undefined;
+  counts: StateCounts | undefined;
+  reloading: boolean;
+  filters: SessionFilters;
+  setFilters: (next: SessionFilters) => void;
+}): ReactElement {
+  const list = okList(response);
+  return (
+    <PageHeader
+      title="Sessions"
+      summary={
+        response === undefined ? (
+          <SessionsSummarySkeleton />
+        ) : list === undefined ? undefined : (
+          sessionCountText(list.total)
+        )
+      }
+      pending={response === undefined}
+      reloading={reloading}
+      slot={
+        <PeriodPills
+          value={filters.period}
+          onChange={(period) => setFilters({ ...filters, period })}
+        />
+      }
+      controls={
+        <GroupStrip
+          label="States"
+          items={stateItems(counts)}
+          value={filters.state ?? null}
+          onChange={(state) =>
+            setFilters({ ...filters, state: state ?? undefined })
+          }
+        />
+      }
+    />
   );
 }
 
@@ -248,29 +238,22 @@ export function SessionsPage({
   const foldOf = useGroupFolds(SESSION_GROUP_FOLDS, filters.state ?? null);
 
   return (
-    <div className="fd-sessions">
-      <PageHeader
-        title="Sessions"
-        summary={list === undefined ? undefined : sessionCountText(list.total)}
-        pending={response === undefined}
+    <div
+      className={
+        response === undefined
+          ? 'fd-sessions fd-sessions-pending'
+          : 'fd-sessions'
+      }
+    >
+      <SessionsHeader
+        response={response}
+        counts={counts}
         reloading={reloading}
-        slot={
-          <PeriodPills
-            value={filters.period}
-            onChange={(period) => setFilters({ ...filters, period })}
-          />
-        }
-      />
-      <GroupStrip
-        label="States"
-        items={stateItems(counts)}
-        value={filters.state ?? null}
-        onChange={(state) =>
-          setFilters({ ...filters, state: state ?? undefined })
-        }
+        filters={filters}
+        setFilters={setFilters}
       />
       {response === undefined ? (
-        <StatusLine>Loading…</StatusLine>
+        <SessionListSkeleton />
       ) : (
         <ReloadVeil reloading={reloading} stack>
           {response.status === 'unreachable' && (

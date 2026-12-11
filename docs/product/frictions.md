@@ -34,8 +34,8 @@ The header `Frictions` says `<n> frictions · <r> per 100 API calls` (one decima
 
 ### Filters
 
-- `Kind`: a [sliding switch](interface.md#components) of `All`, `Tool errors`, `Stop blocked`, each with its count. URL parameter `kind` (`tool-error`, `stop-blocked`); another value means `All`.
-- `Role`: wrapping pills (not a switch): `All`, then one pill per role with a thread that has a call in the period, with its frictions, sorted by frictions then name, `unassigned` last. Each role pill has a dot of the role's colour, the same as its tag in `By role`: the roles of the page take the role colours in the order of their names, so a filter never changes a role's colour (`unassigned` is grey). URL parameter `role`, matched exactly. With a role, every figure counts only that role's threads, calls and frictions, and `By role` is left out.
+- `Kind`: a [sliding switch](interface.md#components) of `All`, `Tool errors`, `Stop blocked`, each with its count. URL parameter `kind` (`tool-error`, `stop-blocked`); another value means `All`. Below 480 px window width the switch takes the full width of the header card, with smaller option padding; the counts stay.
+- `Role`: wrapping pills (not a switch), each a rounded button outlined in the border colour, the pressed one filled with the soft accent and outlined in the accent: `All`, then one pill per role with a thread that has a call in the period, with its frictions, sorted by frictions then name, `unassigned` last. Each role pill has a dot of the role's colour, the same as its tag in `By role`: the roles of the page take the role colours in the order of their names, so a filter never changes a role's colour (`unassigned` is grey). URL parameter `role`, matched exactly. With a role, every figure counts only that role's threads, calls and frictions, and `By role` is left out.
 - `session=<id>`, or `issue=<n>` with `project=<slug>`, opened from the [session page](sessions.md#session-page) or the [issue page](features.md#summary): a chip `Session: <title>` or `Issue: #<n> <title>` (`Issue: ENG-7 <title>` for a key reference) with a remove button (`Remove filter`). Every figure then counts that session's or issue's frictions, calls and threads only; `session` wins over `issue`; `issue` without `project` or not an [issue reference](data.md#what-is-stored) (`012` included) is ignored. The address and the API take `issue=<reference>`, a key reference included (`issue=ENG-7`), which matches the threads whose work item is that key. An unknown session or issue shows its chip with the raw value and `No activity in this period.`
 
 All filters combine. Changing one closes every open row.
@@ -48,19 +48,21 @@ Beside it, `Copy and mark as reported` copies the same report and records it as 
 
 ### Blocks
 
-One full-width column, in this order; a block left out leaves no gap:
+Each block is its own card, in this order; a block left out leaves no gap. Blocks take the full width, except `Failed commands` and `Repeated failures`: from a 1280 px window width they stand side by side, each half the width, and below that one under the other; when only one of them shows, it takes the full width.
 
 - **Trend**: `Frictions per 100 API calls, by <unit>`, cut as on [Stats](stats.md#trend-cut), n = the bucket's API calls, tooltip `2.4 · 12 frictions`. Under `All time`, the first bucket holds the earliest API call of the selection.
-- **By category** (with `All` or `Tool errors`): `Category`, `Errors`, `Share` (whole percent, `<1%` above 0), sorted by errors, ties in the category order above.
+- **By category** (with `All` or `Tool errors`): `Category`, `Errors`, `Share` (whole percent, `<1%` above 0, drawn as a meter whose bar is the row's share of the errors of the table), sorted by errors, ties in the category order above.
 - **By tool**: `Tool`, `Errors`, `Main category`, `Threads`, sorted by errors then name.
 - **Failed commands** (category `command-failed`): `Program` (`—` for none), `Failures`, `Exit codes` (distinct, ascending, at most 5 then `, …`), `Distinct commands`, sorted by failures then program.
-- **Repeated failures**: one row per thread and command with 3 failures or more: `Program`, `Failures`, `Role`, `Issue`, `Session`, `Last`. With none: `No command failed 3 times in one thread.`
+- **Repeated failures**: one row per thread and command with 3 failures or more: `Program`, `Failures`, `Role`, `Issue`, `Session`, `Last`. The `Program` and the `Session` title are cut with an ellipsis when they do not fit, their full text in a native tooltip, so the table fits its half width without sideways scroll. With none: `No command failed 3 times in one thread.`
 - **Stop blocked** (with `All` or `Stop blocked`): `Hook` (ellipsed, full text in its tooltip; `—` without a command), `Blocks`, `Sessions`, `Last`.
-- **By role**: `Role`, `Threads` (as [Roles and work items](roles-and-work-items.md#roles) defines them), `Frictions`, `Per thread` (one decimal), `Main kind`; sorted by per thread, then frictions, then name.
+- **By role**: `Role`, `Threads` (as [Roles and work items](roles-and-work-items.md#roles) defines them), `Frictions`, `Per thread` (one decimal, drawn as a meter in the role's colour against the largest per thread of the table), `Main kind`; sorted by per thread, then frictions, then name.
 - **Issues with the most frictions**: `Issue`, `Project` (only with `All projects`), `Stage`, `Frictions`, `Repeated failures`; sorted by frictions then number; left out under an issue filter.
 - **Context peaks** (with `All` only).
 
 Tables show 10 rows, then `Show more`. A table with no row is left out. With no API call in the period: `No activity in this period.`; with calls but no friction: `No friction in this period.` under the filters and the trend.
+
+Until the first answer arrives, the page shows skeleton shapes for the summary, the filters, the trend and two tables. Later reloads keep the last figures on screen; a reload under another period or filter shows the reload line of the header card and dims the blocks.
 
 ### Context peaks
 
@@ -68,7 +70,7 @@ The **context peak** of a thread is the largest input-side size (input, cache wr
 
 ## Occurrences
 
-Each row of `By category`, `By tool`, `Failed commands`, `Repeated failures` and `Stop blocked` opens (`Show occurrences of <row>`) to `Latest occurrences`: its 5 latest frictions under the page's filters, latest first. Several rows can be open.
+Each row of `By category`, `By tool`, `Failed commands`, `Repeated failures` and `Stop blocked` opens (`Show occurrences of <row>`) to `Latest occurrences`: its 5 latest frictions under the page's filters, latest first. Several rows can be open. The panel unfolds in 360 ms and folds back in 280 ms before it leaves, at once under reduced motion; reopened, it loads again.
 
 Each occurrence shows its date and time, role, issue and session, then:
 
