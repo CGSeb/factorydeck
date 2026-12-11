@@ -156,7 +156,12 @@ export const OlderVersion: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { level: 1 });
-    await expect(canvas.getByText('Ready')).toBeVisible();
+    await expect(
+      canvas.getByText('Ready', { selector: '.fd-issue-meta > span' }),
+    ).toBeVisible();
+    await expect(
+      canvasElement.querySelector('[aria-current="step"]'),
+    ).toHaveTextContent(/^Ready/);
     await expect(canvas.queryByRole('button', { name: 'Fix' })).toBeNull();
   },
 };

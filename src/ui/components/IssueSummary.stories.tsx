@@ -17,17 +17,12 @@ const meta = {
   ],
   args: {
     total: { counts: countsOf(10_000_000), costUsd: 25 },
-    orchestration: { counts: countsOf(1_200_000), costUsd: 3 },
-    roles: [
-      ...ROLE_SEGMENTS,
-      {
-        label: 'Orchestration',
-        value: 1_200_000,
-        color: ORCHESTRATION_COLOR,
-        counts: countsOf(1_200_000),
-        costUsd: 3,
-      },
-    ],
+    orchestration: {
+      counts: countsOf(1_200_000),
+      costUsd: 3,
+      color: ORCHESTRATION_COLOR,
+    },
+    roles: [...ROLE_SEGMENTS].reverse(),
     serenity: { score: 88, threshold: 80 },
     rounds: 2,
     pullRequest: {
@@ -51,21 +46,36 @@ export const MergedAboveThreshold: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const blocks = canvasElement.querySelectorAll<HTMLElement>('.fd-aside > *');
-    await expect(blocks).toHaveLength(4);
-    await expect(blocks[0]).toHaveTextContent(/^Tokens10\.0M/);
+    await expect(blocks).toHaveLength(3);
+    await expect(blocks[0]).toHaveTextContent(
+      /^Tokens10\.0M.*Serenity88Rounds2$/,
+    );
     await expect(
       within(blocks[0] ?? canvasElement).getAllByRole('tooltip', {
         hidden: true,
       })[0]?.dataset.side,
     ).toBe('below');
-    await expect(
-      canvasElement.querySelector('.fd-summary-orchestration'),
-    ).toHaveTextContent(/^Orchestration 1\.2M.* · 12% of the tokens$/);
+    await expect(canvasElement).not.toHaveTextContent('of the tokens');
+    await expect(blocks[1]).toHaveTextContent(/^Split by role/);
     await expect(
       canvas.getByRole('group', { name: 'Tokens by role' }),
     ).toBeInTheDocument();
-    await expect(blocks[2]).toHaveTextContent('Serenity88Review rounds2');
-    await expect(blocks[2]?.querySelector('[data-below="true"]')).toBeNull();
+    const legend = [
+      ...canvasElement.querySelectorAll('.fd-summary-legend-item'),
+    ].map((item) => item.textContent.replace(/\s+/g, ' '));
+    await expect(legend.map((item) => item.split(/\d/)[0])).toEqual([
+      'builder',
+      'reviewer',
+      'shipper',
+      'spec checker',
+      'Orchestration share',
+    ]);
+    await expect(legend.at(-1)).toMatch(/^Orchestration share1\.2M.* · 12%$/);
+    await expect(canvas.getByText('Serenity').closest('div')).toHaveAttribute(
+      'data-tone',
+      'success',
+    );
+    await expect(blocks[0]?.querySelector('[data-below="true"]')).toBeNull();
     const terms = [...canvasElement.querySelectorAll('dt')].map(
       (term) => term.textContent,
     );
@@ -79,7 +89,7 @@ export const MergedAboveThreshold: Story = {
       'href',
       'https://git.example.com/demo/pull/57',
     );
-    await expect(blocks[3]).toHaveTextContent(
+    await expect(blocks[2]).toHaveTextContent(
       'Pull request#57 MergedChecksPassingLabelsspec, agent:reviewReworkedNo',
     );
   },
@@ -94,8 +104,11 @@ export const MergedByPersonBelowThreshold: Story = {
   },
   play: async ({ canvasElement }) => {
     const figure = canvasElement.querySelector('[data-below="true"]');
-    await expect(figure).toHaveTextContent('64 below threshold');
+    await expect(figure).toHaveTextContent(/^64$/);
     await expect(figure).toHaveClass('fd-summary-figure');
+    const tile = figure?.closest('.fd-summary-tile');
+    await expect(tile).toHaveAttribute('data-tone', 'warning');
+    await expect(tile).toHaveTextContent(/^Serenity64below threshold$/);
     await expect(within(canvasElement).getByText('Yes')).toBeInTheDocument();
   },
 };
@@ -116,9 +129,10 @@ export const InReviewWithoutReport: Story = {
     labels: [],
   },
   play: async ({ canvasElement }) => {
-    const figures = canvasElement.querySelectorAll('.fd-summary-figure');
-    await expect(figures[0]).toHaveTextContent('—');
-    await expect(figures[1]).toHaveTextContent('—');
+    const tiles = canvasElement.querySelectorAll('.fd-summary-tile');
+    await expect(tiles[1]).toHaveTextContent(/^Serenity—$/);
+    await expect(tiles[2]).toHaveTextContent(/^Rounds—$/);
+    await expect(tiles[1]).not.toHaveAttribute('data-tone');
     const terms = [...canvasElement.querySelectorAll('dt')].map(
       (term) => term.textContent,
     );
@@ -141,7 +155,7 @@ export const NoOrchestrationShare: Story = {
     await expect(canvasElement).not.toHaveTextContent('Orchestration');
     await expect(canvasElement.querySelector('dl')).toBeNull();
     await expect(canvasElement.querySelectorAll('.fd-aside > *')).toHaveLength(
-      3,
+      2,
     );
   },
 };
@@ -152,8 +166,8 @@ export const WithScorePath: Story = {
   play: async ({ canvasElement }) => {
     const from = within(canvasElement).getByText('from 64');
     await expect(from).toHaveClass('fd-summary-from');
-    await expect(from.closest('.fd-summary-figure')).toHaveTextContent(
-      '88 from 64',
+    await expect(from.closest('.fd-summary-tile')).toHaveTextContent(
+      /^Serenity88from 64$/,
     );
   },
 };
@@ -263,7 +277,7 @@ export const WithoutCalls: Story = {
     await expect(canvas.getByText('Tokens').closest('div')).toHaveTextContent(
       /^Tokens0/,
     );
-    await expect(canvasElement.querySelector('.fd-summary-split')).toBeNull();
+    await expect(canvasElement.querySelector('.fd-summary-legend')).toBeNull();
     await expect(canvas.getByText('spec, agent:ready')).toBeVisible();
   },
 };

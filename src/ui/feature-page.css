@@ -1,13 +1,15 @@
 .fd-issue-page {
   display: flex;
   flex-direction: column;
-  gap: var(--fd-space-6);
+  gap: var(--fd-space-5);
   min-width: 0;
 }
 
 .fd-issue-page > .fd-back {
   align-self: flex-start;
   margin-bottom: 0;
+  font-size: var(--fd-text-md);
+  font-weight: 700;
 }
 
 .fd-issue-number {
@@ -54,4 +56,39 @@
 
 .fd-issue-content[aria-busy='true'] {
   opacity: 0.55;
+}
+
+.fd-issue-page .fd-split > .fd-aside {
+  background: var(--fd-surface);
+}
+
+.fd-issue-title-skeleton {
+  display: inline-block;
+  width: min(60%, 320px);
+  height: 0.8em;
+  vertical-align: -0.05em;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-timeline-skeleton-step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--fd-space-3);
+  padding-bottom: var(--fd-space-4);
+}
+
+.fd-timeline-skeleton-marker {
+  width: 14px;
+  height: 14px;
+  margin: 4px 4px 0;
+  border-radius: 50%;
+}
+
+.fd-timeline-skeleton-body {
+  display: grid;
+  gap: var(--fd-space-2);
+}
+
+.fd-issue-page .fd-page-summary {
+  min-height: 23px;
 }

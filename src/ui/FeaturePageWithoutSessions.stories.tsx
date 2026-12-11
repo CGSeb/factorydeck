@@ -72,7 +72,9 @@ export const SessionsOutsideThePeriod: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { name: 'Import button (#71)' });
-    await expect(canvas.getByText('Ready')).toBeVisible();
+    await expect(
+      canvas.getByText('Ready', { selector: '.fd-issue-meta > span' }),
+    ).toBeVisible();
     await expect(
       canvas.getByText(
         'No activity in this period · 2 sessions, last on 22 Nov',

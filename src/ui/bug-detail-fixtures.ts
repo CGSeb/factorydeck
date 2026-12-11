@@ -1,3 +1,4 @@
+import type { StagePeriod } from '../git-host/stage-periods.ts';
 import type { BugVersionSpan } from '../bugs/types.ts';
 import type { FeatureDetail, FeatureResponse } from '../features/types.ts';
 import type { ClosingRequest, IssueOutcome } from '../git-host/types.ts';
@@ -168,29 +169,51 @@ function versionOf(
   };
 }
 
+function withPeriods(
+  feature: FeatureDetail,
+  stagePeriods: StagePeriod[],
+): FeatureDetail {
+  return { ...feature, stagePeriods };
+}
+
 export const versionedBug: readonly FeatureDetail[] = [
-  versionOf(
-    {
-      number: 1,
-      count: 3,
-      startedAt: '2026-11-10T09:00:00.000Z',
-      endedAt: '2026-11-12T09:00:00.000Z',
-      reopenedAt: '2026-11-14T09:00:00.000Z',
-    },
-    {
-      fix: {
-        rootCause: 'The import adds each row twice.',
-        reproduced: 'no-test',
-        request: fixRequest(91),
+  withPeriods(
+    versionOf(
+      {
+        number: 1,
+        count: 3,
+        startedAt: '2026-11-10T09:00:00.000Z',
+        endedAt: '2026-11-12T09:00:00.000Z',
+        reopenedAt: '2026-11-14T09:00:00.000Z',
       },
-      outcome: {
-        stage: 'merged',
-        report: { score: 84, threshold: 80, rounds: 1 },
-        reworked: true,
+      {
+        fix: {
+          rootCause: 'The import adds each row twice.',
+          reproduced: 'no-test',
+          request: fixRequest(91),
+        },
+        outcome: {
+          stage: 'merged',
+          report: { score: 84, threshold: 80, rounds: 1 },
+          reworked: true,
+        },
+        requests: [versionRequest(91, 'merged')],
+        threads: exportFeature.threads.slice(0, 1),
       },
-      requests: [versionRequest(91, 'merged')],
-      threads: exportFeature.threads.slice(0, 1),
-    },
+    ),
+    [
+      {
+        group: 'working',
+        from: '2026-11-10T09:00:00.000Z',
+        until: '2026-11-11T09:00:00.000Z',
+      },
+      {
+        group: 'in-review',
+        from: '2026-11-11T09:00:00.000Z',
+        until: '2026-11-12T09:00:00.000Z',
+      },
+      { group: 'merged', from: '2026-11-12T09:00:00.000Z', until: null },
+    ],
   ),
   versionOf(
     {
@@ -207,28 +230,38 @@ export const versionedBug: readonly FeatureDetail[] = [
       threads: [],
     },
   ),
-  versionOf(
-    {
-      number: 3,
-      count: 3,
-      startedAt: '2026-11-17T09:00:00.000Z',
-      endedAt: null,
-      reopenedAt: null,
-    },
-    {
-      fix: {
-        rootCause: 'The totals read the rows before the import dedupes them.',
-        reproduced: 'failed-on-main',
-        request: fixRequest(93),
+  withPeriods(
+    versionOf(
+      {
+        number: 3,
+        count: 3,
+        startedAt: '2026-11-17T09:00:00.000Z',
+        endedAt: null,
+        reopenedAt: null,
       },
-      outcome: {
-        stage: 'working',
-        report: { score: 88, threshold: 80, rounds: 1 },
-        reworked: true,
+      {
+        fix: {
+          rootCause: 'The totals read the rows before the import dedupes them.',
+          reproduced: 'failed-on-main',
+          request: fixRequest(93),
+        },
+        outcome: {
+          stage: 'working',
+          report: { score: 88, threshold: 80, rounds: 1 },
+          reworked: true,
+        },
+        requests: [versionRequest(93, 'open')],
+        threads: exportFeature.threads,
       },
-      requests: [versionRequest(93, 'open')],
-      threads: exportFeature.threads,
-    },
+    ),
+    [
+      {
+        group: 'backlog',
+        from: '2026-11-17T09:00:00.000Z',
+        until: '2026-11-18T09:00:00.000Z',
+      },
+      { group: 'working', from: '2026-11-18T09:00:00.000Z', until: null },
+    ],
   ),
 ];
 

@@ -163,6 +163,9 @@ export const StepBack: Story = {
     );
     await expect(address(canvasElement)).toHaveTextContent(/&version=1$/);
     await expect(
+      canvasElement.querySelector('[aria-current="step"]'),
+    ).toHaveTextContent(/^Merged/);
+    await expect(
       canvas.getByRole('link', { name: '← Example App bugs' }),
     ).toHaveAttribute(
       'href',

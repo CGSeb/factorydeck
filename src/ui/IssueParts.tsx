@@ -23,6 +23,7 @@ import {
   roleSegments,
   summaryAssignees,
   summaryPullRequest,
+  summaryShare,
 } from './issue-page.ts';
 import { summaryBlockers } from './issue-blockers.ts';
 import { summaryJobs } from './issue-jobs.ts';
@@ -117,20 +118,13 @@ export function IssueAside({
   bug: { now: Date } | null;
   now: Date;
 }): ReactElement {
-  const { detail, orchestration } = feature;
+  const { detail } = feature;
   const report = detail?.outcome.report ?? null;
   const request = issuePullRequest(detail);
   return (
     <IssueSummary
       total={issueTotal(feature)}
-      orchestration={
-        orchestration === null
-          ? null
-          : {
-              counts: orchestration.tokenCounts,
-              costUsd: orchestration.costUsd,
-            }
-      }
+      orchestration={summaryShare(feature, colors)}
       roles={roleSegments(feature, colors)}
       serenity={report === null ? null : serenityScore(report)}
       rounds={report?.rounds ?? null}

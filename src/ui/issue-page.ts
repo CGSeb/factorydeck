@@ -14,6 +14,7 @@ import type { ChartSegment } from './components/chart-math.ts';
 import type {
   SummaryAmount,
   SummaryPullRequest,
+  SummaryShare,
 } from './components/IssueSummary.tsx';
 import type {
   TimelineMilestone,
@@ -148,32 +149,42 @@ export function groupThreads(threads: FeatureThread[]): FeatureThread[][] {
   return groups;
 }
 
+function liveStep(feature: FeatureDetail, groups: FeatureThread[][]): number {
+  const working = new Set(
+    feature.sessions
+      .filter((session) => session.state === 'working')
+      .map((session) => session.id),
+  );
+  return groups.findLastIndex((threads) =>
+    threads.some((thread) => working.has(thread.sessionId)),
+  );
+}
+
 export function issueSteps(
   feature: FeatureDetail,
   colors: Map<string, string> = issueColors(feature),
 ): TimelineStep[] {
-  const steps = groupThreads(feature.threads).map(
-    (threads, index): TimelineStep => {
-      const role = threads[0]?.role ?? '';
-      const count = threads.length;
-      const amount = sumAmounts(threads);
-      const range = threadsRange(threads, timeRange);
-      return {
-        id: `step-${String(index)}`,
-        role,
-        color: colors.get(role) ?? '',
-        title: count >= 2 ? `${role} ×${String(count)}` : role,
-        detail: [`${role} · ${plural(count, 'thread')}`, range]
-          .filter((part) => part !== null)
-          .join(' · '),
-        counts: amount.counts,
-        costUsd: amount.costUsd,
-        threads: threads.map((thread) =>
-          timelineThread(thread, feature.project),
-        ),
-      };
-    },
-  );
+  const groups = groupThreads(feature.threads);
+  const live = liveStep(feature, groups);
+  const steps = groups.map((threads, index): TimelineStep => {
+    const role = threads[0]?.role ?? '';
+    const count = threads.length;
+    const amount = sumAmounts(threads);
+    const range = threadsRange(threads, timeRange);
+    return {
+      id: `step-${String(index)}`,
+      role,
+      color: colors.get(role) ?? '',
+      title: count >= 2 ? `${role} ×${String(count)}` : role,
+      detail: [`${role} · ${plural(count, 'thread')}`, range]
+        .filter((part) => part !== null)
+        .join(' · '),
+      counts: amount.counts,
+      costUsd: amount.costUsd,
+      threads: threads.map((thread) => timelineThread(thread, feature.project)),
+      live: index === live,
+    };
+  });
   if (feature.orchestration !== null) {
     steps.push({
       id: 'orchestration',
@@ -184,6 +195,7 @@ export function issueSteps(
       counts: feature.orchestration.tokenCounts,
       costUsd: feature.orchestration.costUsd,
       threads: [],
+      share: true,
     });
   }
   return steps;
@@ -203,13 +215,27 @@ export function roleSegments(
   feature: FeatureDetail,
   colors: Map<string, string> = issueColors(feature),
 ): ChartSegment[] {
-  return allRoles(feature).map((role) => ({
+  return feature.roles.map((role) => ({
     label: role.role,
     value: role.tokens,
     color: colors.get(role.role) ?? '',
     counts: role.tokenCounts,
     costUsd: role.costUsd,
   }));
+}
+
+export function summaryShare(
+  feature: FeatureDetail,
+  colors: Map<string, string> = issueColors(feature),
+): SummaryShare | null {
+  const { orchestration } = feature;
+  return orchestration === null
+    ? null
+    : {
+        counts: orchestration.tokenCounts,
+        costUsd: orchestration.costUsd,
+        color: colors.get(ORCHESTRATION_ROLE) ?? '',
+      };
 }
 
 function mainRequest(requests: ClosingRequest[]): ClosingRequest | null {
