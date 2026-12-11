@@ -73,6 +73,9 @@ export const FirstLoadOfABug: Story = {
     const aside = canvasElement.querySelector('.fd-split .fd-aside');
     await expect(aside?.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
     await expect(aside?.querySelectorAll('.fd-skeleton-card')).toHaveLength(1);
+    await expect(aside?.querySelector('.fd-skeleton')?.children).toHaveLength(
+      4,
+    );
   },
 };
 

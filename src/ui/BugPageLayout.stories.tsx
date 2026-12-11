@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import { versionedBugLoader } from './bug-detail-fixtures.ts';
 import { APP } from './feature-fixtures.ts';
 import { FeaturePage } from './FeaturePage.tsx';
+import type { LoadFeature } from './features-api.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
+import { afterRefreshes } from './story-gate.ts';
 
 const NOW = new Date('2026-11-20T09:00:00.000Z');
 
@@ -111,20 +113,19 @@ export const FirstLoadSkeleton: Story = {
 export const InvalidVersionSkeleton: Story = {
   name: 'Invalid version answer shows the skeleton',
   args: {
-    loadFeature: () =>
+    loadFeature: fn<LoadFeature>(() =>
       Promise.resolve({
         status: 'invalid-version',
         error: 'Expected a version',
-        refreshSeconds: 3600,
+        refreshSeconds: 0.02,
       }),
+    ),
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await waitFor(() =>
-      expect(
-        canvasElement.querySelectorAll('.fd-timeline-skeleton-step'),
-      ).toHaveLength(4),
-    );
-    await expect(canvas.queryByText('Loading…')).toBeNull();
+  play: async ({ args, canvasElement }) => {
+    await afterRefreshes([args.loadFeature], 2);
+    await expect(
+      canvasElement.querySelectorAll('.fd-timeline-skeleton-step'),
+    ).toHaveLength(4);
+    await expect(within(canvasElement).queryByText('Loading…')).toBeNull();
   },
 };

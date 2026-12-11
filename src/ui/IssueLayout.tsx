@@ -182,7 +182,6 @@ function IssueAsideSkeleton(): ReactElement {
 function BugAsideSkeleton(): ReactElement {
   return (
     <Skeleton>
-      <Skeleton.Line width="30%" />
       {SKELETON_FIX.map((key) => (
         <Skeleton.Row key={key} columns={['30%', '60%']} />
       ))}

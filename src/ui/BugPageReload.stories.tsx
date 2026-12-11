@@ -105,6 +105,8 @@ export const VersionLoading: Story = {
     const title = await loaded(canvasElement);
     const card = header(canvasElement);
     const bar = versionBar(canvasElement);
+    const timeline = canvasElement.querySelector('.fd-timeline');
+    await expect(timeline).not.toBeNull();
     await expect(reloadLine(canvasElement)).toBeNull();
     await userEvent.click(
       within(bar).getByRole('button', { name: 'Previous version' }),
@@ -119,8 +121,9 @@ export const VersionLoading: Story = {
     await waitFor(() => expect(reloadLine(canvasElement)).toBeNull());
     await expect(veiled(canvasElement)).toBe(false);
     await expect(header(canvasElement)).toBe(card);
+    await expect(canvasElement.querySelector('.fd-timeline')).toBe(timeline);
     await expect(
-      canvasElement.querySelectorAll('.fd-timeline .fd-rise'),
+      timeline?.querySelectorAll('.fd-rise, .fd-fade, .fd-grow, .fd-answer'),
     ).toHaveLength(0);
   },
 };
