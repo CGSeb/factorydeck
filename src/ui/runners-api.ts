@@ -1,17 +1,16 @@
-import type {
-  RunnerItem,
-  RunnersResponse,
-  RunningJob,
-} from '../runners/types.ts';
+import type { RunnerListItem, RunningJob } from '../runners/types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { isJobIssue, isJobKind } from './job-shape.ts';
 import { isProjectList } from './runner-projects-api.ts';
 
-export type { RunnerItem };
+export type RunnerItem = RunnerListItem;
+export type { RunningJob };
 
 export const RUNNERS_URL = '/api/runners';
 
-export type RunnersView = RunnersResponse;
+export type RunnersView =
+  | { status: 'ok'; refreshSeconds: number; runners: RunnerItem[] }
+  | { status: 'unreachable'; refreshSeconds: number };
 
 export type LoadRunners = () => Promise<RunnersView | undefined>;
 
@@ -94,6 +93,7 @@ function isRunner(value: unknown): value is RunnerItem {
     isTextList(value['labels']) &&
     hasLoad(value) &&
     typeof value['version'] === 'string' &&
+    typeof value['updateAvailable'] === 'boolean' &&
     hasProjects(value)
   );
 }

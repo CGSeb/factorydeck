@@ -82,3 +82,11 @@
     opacity: 0;
   }
 }
+
+.fd-skeleton-text {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.9em;
+  vertical-align: middle;
+  border-radius: var(--fd-radius-sm);
+}

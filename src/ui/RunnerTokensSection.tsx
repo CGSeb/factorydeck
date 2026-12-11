@@ -183,7 +183,7 @@ function TokensBlock({
 }): ReactElement | null {
   if (view?.status === 'forbidden') return null;
   return (
-    <div ref={section} className="fd-runner-tokens">
+    <div ref={section} className="fd-panel fd-runner-tokens">
       <TokensHead onNew={onNew} />
       <TokensContent
         view={view}

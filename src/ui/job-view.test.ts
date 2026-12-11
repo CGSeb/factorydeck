@@ -16,8 +16,10 @@ import {
   emptyOutput,
   heldLine,
   hiddenLine,
+  currentStep,
   jobFacts,
   jobIdOf,
+  lifeSteps,
   jobLead,
   keepLast,
   pausedLine,
@@ -86,7 +88,6 @@ describe('jobFacts', () => {
     const facts = factsOf(queuedJobView, [failedRun], JOB_NOW);
     expect(facts).toEqual({
       Runner: '—',
-      Queued: expect.any(String) as string,
       Started: '—',
       Ended: '—',
       Duration: '—',
@@ -213,5 +214,79 @@ describe('jobLead', () => {
     expect(jobLead({ ...queuedJobView, model: null, effort: null })).toBe(
       'Claude Code · Example App',
     );
+  });
+});
+
+describe('lifeSteps', () => {
+  const TIME = /^12 Mar, \d\d:\d\d$/;
+
+  it('reads every step of an ended run, the wait after Running', () => {
+    const steps = lifeSteps(failedJob, [{ ...failedRun, waitedMs: 30_000 }], {
+      ...failedRun,
+      waitedMs: 30_000,
+    });
+    expect(steps.map(({ label }) => label)).toEqual([
+      'Queued',
+      'Running',
+      'Ended',
+    ]);
+    expect(steps[0]?.text).toMatch(TIME);
+    expect(steps[1]?.text).toMatch(/^12 Mar, \d\d:\d\d · waited 30 s$/);
+    expect(steps[2]?.text).toMatch(TIME);
+    expect(currentStep(steps)).toBe(2);
+  });
+
+  it('reads a dash for the steps a running job has not reached', () => {
+    const latest = run(3, { attempt: 1, waitedMs: 60_000 });
+    const steps = lifeSteps(runningJob, [latest], latest);
+    expect(steps[0]?.at).toBe(runningJob.queuedAt);
+    expect(steps[1]?.text).toMatch(/ · waited 1 min$/);
+    expect(steps[2]?.text).toBe('—');
+    expect(currentStep(steps)).toBe(1);
+  });
+
+  it('keeps Running and reads Ended as a dash during a pause', () => {
+    const latest = run(3, { attempt: 1 });
+    const steps = lifeSteps(pausedJobView, [latest], latest);
+    expect(steps[1]?.at).toBe(latest.startedAt);
+    expect(steps[1]?.text).toMatch(/ · waited —$/);
+    expect(steps[2]?.text).toBe('—');
+  });
+
+  it('reads only Queued for a queued job with no run', () => {
+    const steps = lifeSteps(queuedJobView, [], undefined);
+    expect(steps.map(({ text }) => text.match(TIME) !== null)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(steps[1]?.text).toBe('—');
+    expect(currentStep(steps)).toBe(0);
+  });
+
+  it('reads an earlier run from its own queue time', () => {
+    const earlier = run(21, {
+      attempt: 1,
+      queuedAt: '2026-03-12T07:55:00Z',
+      endedAt: '2026-03-12T08:04:00Z',
+    });
+    const latest = run(22, { attempt: 2 });
+    expect(lifeSteps(runningJob, [earlier, latest], earlier)[0]?.at).toBe(
+      '2026-03-12T07:55:00Z',
+    );
+    expect(lifeSteps(runningJob, [earlier, latest], latest)[0]?.at).toBe(
+      runningJob.queuedAt,
+    );
+    expect(
+      lifeSteps(runningJob, [{ ...earlier, queuedAt: null }, latest], {
+        ...earlier,
+        queuedAt: null,
+      })[0]?.text,
+    ).toBe('—');
+  });
+
+  it('ends a job cancelled before any run at its end time', () => {
+    const steps = lifeSteps(cancelledJob, [], undefined);
+    expect(steps[2]?.at).toBe(cancelledJob.finishedAt);
   });
 });

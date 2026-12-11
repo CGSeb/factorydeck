@@ -1,5 +1,13 @@
+import { projectColors } from './design/palette.ts';
+import { useProjectOptions } from './layout-outlet.ts';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
-import type { LoadRunners, RemoveOutcome, RunnersView } from './runners-api.ts';
+import type {
+  LoadRunners,
+  RemoveOutcome,
+  RemoveRunner,
+  RunnerItem,
+  RunnersView,
+} from './runners-api.ts';
 import { useRefreshing } from './skills-api.ts';
 
 export interface Confirming<T> {
@@ -69,6 +77,8 @@ export function useRemove<T extends { id: number }>(
   };
 }
 
+const ROW_SELECTOR = 'tbody tr, [data-row]';
+
 export function useRowButtonFocus(
   page: RefObject<HTMLElement | null>,
   rows: RefObject<HTMLElement | null> = page,
@@ -78,7 +88,7 @@ export function useRowButtonFocus(
     const root = page.current;
     if (target === undefined || root === null) return;
     const table = [
-      ...(rows.current ?? root).querySelectorAll<HTMLElement>('tbody tr'),
+      ...(rows.current ?? root).querySelectorAll<HTMLElement>(ROW_SELECTOR),
     ];
     const row = table[Math.min(target, table.length - 1)];
     (row?.querySelector<HTMLElement>('button[data-removal]') ?? root).focus();
@@ -111,4 +121,41 @@ export function useEditing<T>(focusRow: (index: number) => void): {
       setEditing(undefined);
     },
   };
+}
+
+export function useColorOf(
+  view: RunnersView | undefined,
+): (slug: string) => string {
+  const options = useProjectOptions();
+  const colors = projectColors([
+    ...options.map(({ project }) => project),
+    ...(view?.status === 'ok'
+      ? view.runners.flatMap(({ runningJobs }) =>
+          runningJobs.map(({ project }) => project),
+        )
+      : []),
+  ]);
+  return (slug) => colors.get(slug) ?? 'var(--fd-muted)';
+}
+
+export function useRunnerRemoval(
+  removeRunner: RemoveRunner,
+  view: RunnersView | undefined,
+  removed: (id: number) => void,
+  rows: {
+    page: RefObject<HTMLElement | null>;
+    table: RefObject<HTMLElement | null>;
+  },
+): ReturnType<typeof useRemove<RunnerItem>> {
+  const focusRow = useRowButtonFocus(rows.page, rows.table);
+  return useRemove<RunnerItem>(removeRunner, (runner) => {
+    const rows = view?.status === 'ok' ? view.runners : [];
+    focusRow(
+      Math.max(
+        0,
+        rows.findIndex(({ id }) => id === runner.id),
+      ),
+    );
+    removed(runner.id);
+  });
 }

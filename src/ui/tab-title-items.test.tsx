@@ -103,7 +103,7 @@ describe('the tab title of a detail page', () => {
   it('reads Job while the job loads', async () => {
     const answer = held<undefined>();
     renderInLayout('/jobs/3', [jobPage(() => answer.promise)]);
-    await screen.findByText('Loading…');
+    await screen.findAllByRole('status', { name: 'Loading' });
     expect(document.title).toBe('Job · FactoryDeck');
   });
 

@@ -142,7 +142,7 @@ Once a row is removed, the focus goes to one of two places, by page:
 - **The add button**: on the [Issue trackers](trackers.md#removing-a-connection) and [Projects](projects.md#removing-a-project) pages, and for the [pending invitations](accounts.md#invitations) of the Team page. The focus moves only when it would be lost, nowhere without a usable add button, and to the page title when the add button leaves the page.
 - **The row's place**: on the [Runners](runners.md#removing-a-runner) page, for `Remove` and for [`Revoke`](runners.md#the-runner-tokens-section). The focus goes to the `Remove` or `Revoke` button of the row that took the removed row's place, and to the page itself when that row has no such button or no row is left.
 
-A runner is never added by hand (it registers itself), so the runners table has no add button to land on. A person who cleans up the Runners page removes or revokes several rows in a row: staying at the same place in the list keeps the keyboard where they were.
+A runner is never added by hand (it registers itself), so the Runners page has no add button to land on. A person who cleans up the Runners page removes or revokes several rows in a row: staying at the same place in the list keeps the keyboard where they were.
 
 A new management page follows the add-button rule, unless its rows are removed in a series like the Runners page's. The page's own product document says which rule it follows.
 

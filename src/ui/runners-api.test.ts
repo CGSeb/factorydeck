@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { runnerRemover, runnersLoader } from './runners-api.ts';
 import {
+  RUNNERS_NOW,
   onlineRunner,
   quietRunner,
+  runningJob,
   someRunners,
   tokenRunner,
 } from './runners-fixtures.ts';
-import { removable, runnersSummary, slotsText } from './runners-view.ts';
+import {
+  freeSlotsText,
+  removable,
+  runningJobHref,
+  runningJobPhase,
+  runningJobStatus,
+  runningJobSubject,
+  runnersSummary,
+} from './runners-view.ts';
 import { opensUnderWelcome } from './welcome-routes.ts';
 import { sectionLinks } from './section-links.ts';
 
@@ -81,6 +91,26 @@ describe('runnersLoader', () => {
       withJobs([{ ...running, projectName: undefined }]),
     ];
     for (const bad of malformed) {
+      expect(
+        await runnersLoader(answering(200, bad).fetchImpl)(),
+      ).toBeUndefined();
+    }
+  });
+
+  it('reads whether a runner has an update and rejects a runner without it', async () => {
+    const withUpdate = (updateAvailable: unknown) => ({
+      status: 'ok',
+      refreshSeconds: 10,
+      runners: [{ ...onlineRunner, updateAvailable }],
+    });
+    const body = withUpdate(true);
+    expect(await runnersLoader(answering(200, body).fetchImpl)()).toEqual(body);
+    const { updateAvailable: _dropped, ...missing } = onlineRunner;
+    for (const bad of [
+      { status: 'ok', refreshSeconds: 10, runners: [missing] },
+      withUpdate(null),
+      withUpdate('true'),
+    ]) {
       expect(
         await runnersLoader(answering(200, bad).fetchImpl)(),
       ).toBeUndefined();
@@ -169,8 +199,51 @@ describe('runners view', () => {
     expect(runnersSummary([])).toBe('0 online · 0 runners');
   });
 
-  it('shows the busy runs as they are, even above the slots', () => {
-    expect(slotsText({ ...quietRunner, busy: 2, slots: 1 })).toBe('2 / 1');
+  it('counts the free slots, singular for one slot, nothing when none is free', () => {
+    expect(freeSlotsText({ busy: 1, slots: 3 })).toBe('2 of 3 slots free');
+    expect(freeSlotsText({ busy: 0, slots: 1 })).toBe('1 of 1 slot free');
+    expect(freeSlotsText({ busy: 0, slots: 2 })).toBe('2 of 2 slots free');
+    expect(freeSlotsText({ busy: 2, slots: 2 })).toBeUndefined();
+    expect(freeSlotsText({ busy: 2, slots: 1 })).toBeUndefined();
+    expect(freeSlotsText({ busy: 0, slots: 0 })).toBeUndefined();
+  });
+
+  it('reads a running job for how long it ran, its pause, or its cancel', () => {
+    const job = runningJob(41);
+    expect(runningJobStatus(job, RUNNERS_NOW)).toEqual({
+      text: 'running for 42 min',
+      tone: undefined,
+    });
+    const paused = { ...job, pausedUntil: '2026-03-12T14:05:00Z' };
+    expect(runningJobPhase(paused)).toBe('paused');
+    expect(runningJobStatus(paused, RUNNERS_NOW).text).toMatch(
+      /^Paused · Resumes 12 Mar, \d\d:\d\d$/,
+    );
+    expect(runningJobStatus(paused, RUNNERS_NOW).tone).toBe('warning');
+    const cancelling = { ...paused, cancelRequested: true };
+    expect(runningJobPhase(cancelling)).toBe('cancelling');
+    expect(runningJobStatus(cancelling, RUNNERS_NOW)).toEqual({
+      text: 'Cancelling…',
+      tone: 'danger',
+    });
+  });
+
+  it('names a running job by its kind and issue and links its page', () => {
+    expect(runningJobSubject(runningJob(41))).toBe(
+      'Build Sample feature 41 (#41)',
+    );
+    expect(
+      runningJobSubject(
+        runningJob(44, {
+          kind: 'changes',
+          issue: { number: null, reference: 'ENG-12', title: null },
+        }),
+      ),
+    ).toBe('Changes ENG-12');
+    expect(runningJobSubject(runningJob(43, { kind: 'answer' }))).toMatch(
+      /^Answer /,
+    );
+    expect(runningJobHref(runningJob(41))).toBe('/jobs/41');
   });
 
   it('offers Remove only to a not-responding runner without a run', () => {

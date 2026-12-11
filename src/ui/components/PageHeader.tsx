@@ -20,6 +20,7 @@ export interface PageHeaderProps {
   reloading?: boolean;
   renderLink?: RenderLink;
   titleRef?: Ref<HTMLHeadingElement> | undefined;
+  children?: ReactNode;
 }
 
 function Summary({
@@ -50,8 +51,10 @@ export function PageHeader({
   reloading = false,
   renderLink = renderAnchor,
   titleRef,
+  children,
 }: PageHeaderProps): ReactElement {
-  const sticky = slot !== undefined || controls !== undefined;
+  const sticky =
+    children === undefined && (slot !== undefined || controls !== undefined);
   return (
     <div
       className="fd-page-header"
@@ -83,6 +86,7 @@ export function PageHeader({
       {controls !== undefined && (
         <div className="fd-page-header-controls">{controls}</div>
       )}
+      {children}
       {reloading && (
         <span className="fd-reload-line" aria-hidden="true">
           <span className="fd-reload-line-bar" />

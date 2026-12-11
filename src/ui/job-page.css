@@ -57,36 +57,122 @@
 }
 
 .fd-job-waiting-line {
-  margin: 0 0 var(--fd-space-3);
+  margin: 0;
   font-size: var(--fd-text-md);
   color: var(--fd-ink-2);
 }
 
-.fd-job-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: var(--fd-space-3) var(--fd-space-5);
-  margin: 0;
+.fd-job-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-4);
+  min-width: 0;
 }
 
-.fd-job-facts dt {
-  font-size: var(--fd-text-sm);
+.fd-job-life {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.fd-job-life-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--fd-space-3) var(--fd-space-4);
+  background: var(--fd-surface-2);
   color: var(--fd-muted);
 }
 
-.fd-job-facts dd {
-  margin: 2px 0 0;
+.fd-job-life-step[data-done='true'] {
+  color: var(--fd-ink);
+}
+
+.fd-job-life-step[aria-current='step'] {
+  box-shadow: inset 0 -4px 0 var(--fd-accent);
+}
+
+.fd-job-life-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fd-space-2);
   font-size: var(--fd-text-md);
+}
+
+.fd-job-life-time {
+  font-size: var(--fd-text-xs);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.fd-job-output-heading {
-  margin: 0 0 var(--fd-space-3);
+.fd-job-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 10px;
+  margin: 0;
 }
 
-.fd-job-tabs {
-  margin-bottom: var(--fd-space-3);
+.fd-job-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--fd-space-3) 14px;
+  background: var(--fd-surface-2);
+  border-radius: 12px;
+}
+
+.fd-job-fact[data-wide='true'] {
+  grid-column: 1 / -1;
+}
+
+.fd-job-facts dt {
+  font-size: var(--fd-text-xs);
+  color: var(--fd-muted);
+}
+
+.fd-job-facts dd {
+  margin: 0;
+  font-family: var(--fd-font-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-fact[data-wide='true'] dd {
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-md);
+  font-weight: 400;
+}
+
+.fd-job-output-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fd-job-output-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-3);
+}
+
+.fd-job-output-heading {
+  margin: 0;
+}
+
+@media (max-width: 479.98px) {
+  .fd-job-life {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .fd-job-output-frame {

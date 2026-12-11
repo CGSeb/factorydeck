@@ -156,6 +156,23 @@ export const Bar: Story = {
   },
 };
 
+export const TextInALine: Story = {
+  name: 'Text in a line',
+  args: {
+    children: (
+      <p style={{ margin: 0, fontSize: 'var(--fd-text-lg)' }}>
+        <Skeleton.Text width="14rem" />
+      </p>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expectOneStatus(canvasElement);
+    const text = canvasElement.querySelector('.fd-skeleton-text');
+    await expect(text?.tagName).toBe('SPAN');
+    await expect(text).toHaveAttribute('aria-hidden', 'true');
+  },
+};
+
 export const FadesOutWhenReady: Story = {
   render: () => <LoadingFeatures />,
   play: async ({ canvasElement }) => {

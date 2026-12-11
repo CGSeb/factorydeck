@@ -143,7 +143,9 @@ describe('JobPage', () => {
     await flush();
     await flush(5000);
     await flush(10_000);
-    expect(screen.getByText('Running')).toBeTruthy();
+    expect(
+      screen.getByText('Running', { selector: '[data-tone]' }),
+    ).toBeTruthy();
   });
 
   it('sends no request for an id that is not a positive whole number', async () => {

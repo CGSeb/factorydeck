@@ -1,4 +1,4 @@
-import { type ReactElement, type RefObject, useId, useRef } from 'react';
+import { type ReactElement, useId, useRef } from 'react';
 import { Route } from 'react-router';
 import {
   RunnerProjectsEditor,
@@ -6,6 +6,7 @@ import {
 } from './RunnerProjectsDialog.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
+import { Skeleton, SkeletonSwap } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { CopyBlock } from './CliInstallGuide.tsx';
 import { loginCommand } from './cli-connections-view.ts';
@@ -31,7 +32,12 @@ import {
   runnerStartCommand,
   runnersSummary,
 } from './runners-view.ts';
-import { type EditRunnerProjects, RunnersTable } from './RunnersTable.tsx';
+import {
+  type EditRunnerProjects,
+  RunnerCards,
+  RunnersSkeleton,
+} from './RunnerCards.tsx';
+import { renderRouterLink } from './Layout.tsx';
 import {
   RunnerTokensSection,
   type RunnerTokensSources,
@@ -39,8 +45,8 @@ import {
 import { TOKEN_HINT } from './runner-tokens-view.ts';
 import {
   type Confirming,
-  useRemove,
-  useRowButtonFocus,
+  useColorOf,
+  useRunnerRemoval,
   useRunners,
 } from './runners-state.ts';
 import { useNow } from './use-now.ts';
@@ -58,8 +64,6 @@ export interface RunnersPageProps {
   copy?: WriteClipboard | undefined;
   now?: Date | undefined;
 }
-
-const LOADING = 'Loading…';
 
 function NoRunner({
   origin,
@@ -128,6 +132,21 @@ function RemoveDialog({
   );
 }
 
+type RunnersContentProps = Parameters<typeof RunnersContent>[0];
+
+function RunnersBody({
+  view,
+  ...props
+}: Omit<RunnersContentProps, 'view'> & {
+  view: RunnersView | undefined;
+}): ReactElement {
+  return (
+    <SkeletonSwap ready={view !== undefined} skeleton={<RunnersSkeleton />}>
+      {view !== undefined && <RunnersContent view={view} {...props} />}
+    </SkeletonSwap>
+  );
+}
+
 function RunnersContent({
   view,
   origin,
@@ -136,8 +155,10 @@ function RunnersContent({
   manager,
   onRemove,
   onEditProjects,
+  colorOf,
 }: {
-  view: RunnersView | undefined;
+  colorOf: (slug: string) => string;
+  view: RunnersView;
   origin: string;
   copy: WriteClipboard;
   now: Date;
@@ -145,43 +166,22 @@ function RunnersContent({
   onRemove: (runner: RunnerItem) => void;
   onEditProjects: EditRunnerProjects | undefined;
 }): ReactElement {
-  if (view === undefined) return <StatusLine>{LOADING}</StatusLine>;
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   if (view.runners.length === 0)
     return <NoRunner origin={origin} copy={copy} manager={manager} />;
   return (
-    <RunnersTable
+    <RunnerCards
       runners={view.runners}
       now={now}
       manager={manager}
       onRemove={onRemove}
       onEditProjects={onEditProjects}
+      colorOf={colorOf}
+      renderLink={renderRouterLink}
     />
   );
-}
-
-function useRunnerRemoval(
-  removeRunner: RemoveRunner,
-  view: RunnersView | undefined,
-  removed: (id: number) => void,
-  rows: {
-    page: RefObject<HTMLElement | null>;
-    table: RefObject<HTMLElement | null>;
-  },
-): ReturnType<typeof useRemove<RunnerItem>> {
-  const focusRow = useRowButtonFocus(rows.page, rows.table);
-  return useRemove<RunnerItem>(removeRunner, (runner) => {
-    const rows = view?.status === 'ok' ? view.runners : [];
-    focusRow(
-      Math.max(
-        0,
-        rows.findIndex(({ id }) => id === runner.id),
-      ),
-    );
-    removed(runner.id);
-  });
 }
 
 function RunnersHeading({
@@ -194,7 +194,9 @@ function RunnersHeading({
       title={RUNNERS_TITLE}
       {...(view?.status === 'ok'
         ? { summary: runnersSummary(view.runners) }
-        : {})}
+        : view === undefined
+          ? { summary: <Skeleton.Text width="11rem" /> }
+          : {})}
       pending={view === undefined}
     />
   );
@@ -213,6 +215,7 @@ export function RunnersPage({
   const page = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLDivElement>(null);
   const { view, removed, reload } = useRunners(loadRunners);
+  const colorOf = useColorOf(view);
   const projects = useRunnerProjectsEdit(page, table, reload);
   const { confirming, ask, cancel, confirm } = useRunnerRemoval(
     removeRunner,
@@ -224,12 +227,13 @@ export function RunnersPage({
     <div ref={page} className="fd-runners-page" tabIndex={-1}>
       <RunnersHeading view={view} />
       <div ref={table}>
-        <RunnersContent
+        <RunnersBody
           view={view}
           origin={origin}
           copy={copy}
           now={now}
           manager={manager}
+          colorOf={colorOf}
           onRemove={ask}
           onEditProjects={
             manager && tokens !== undefined ? projects.edit : undefined

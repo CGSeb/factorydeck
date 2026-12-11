@@ -33,7 +33,7 @@ The header reads `Jobs` with the summary `<q> queued · <r> running`, where `<q>
 
 ## State strip
 
-Under the header, the [group strip](navigation.md#grouped-lists) shows `Queued`, `Running` and `Ended`, in three equal columns at every width, each with the marker of its [group](#the-table) and how many jobs of the selected projects are in that state (`Ended` counts the finished, failed and cancelled ones). It has no token line. The counts are every job, beyond the 200 ended ones the table lists, and do not depend on the selected state. The strip shows from the first paint, without counts until the first answer (and while the database does not answer at first), and with zeros when there is no job yet.
+Under the header, the [group strip](navigation.md#grouped-lists) shows `Queued`, `Running` and `Ended`, in three equal columns at every width, each with the marker of its [group](#the-table) and how many jobs of the selected projects are in that state (`Ended` counts the finished, failed and cancelled ones). It has no token line. The counts are every job, beyond the 200 ended ones the table lists, and do not depend on the selected state. Beside the `Ended` count, a muted line reads `<a> finished · <b> failed · <c> cancelled` (`3 finished · 0 failed · 1 cancelled`), from `counts.succeeded`, `counts.failed` and `counts.cancelled` of [`GET /api/jobs`](runners.md#get-apijobs): all three parts always show, `0` included. It follows the project select like the other counts, and does not change with the selected state. The strip shows from the first paint, with a placeholder shape in place of each count and the breakdown hidden until the first answer (and while the database does not answer at first), and with zeros when there is no job yet.
 
 - Selecting a state shows only its group, open, and sets the `state` URL parameter: `queued`, `running` or `ended`. Selecting it again removes it, and every group shows again. A link or a reload keeps it, and choosing a project keeps it too.
 - The [`Failed jobs` badge](overview.md#failed-jobs) of an issue on the board, `/features` and `/bugs` links to `/jobs?project=<slug>&state=ended`: the jobs of the issue's project, on the `Ended` group.
@@ -86,7 +86,7 @@ When the `Ended` group holds 200 jobs and is open, a muted line under the table 
 
 - With no job in the selected projects (an unknown project included): `No job yet.` and `Open an issue and choose Build, or press Build on a Ready card of the overview.`
 - With jobs, but none in the chosen state: `No job in this state.`
-- Before the first answer: `Loading…`, with the header's summary line kept at its height and the strip without counts. `Database unreachable. Try again in a moment.` when the database does not answer at first (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
+- Before the first answer: placeholder shapes, with a shape in the header's summary line, the strip without counts, and two groups of rows in the table's card. `Database unreachable. Try again in a moment.` when the database does not answer at first (see [Loading, empty and errors](navigation.md#loading-empty-and-errors)).
 
 ## Refresh
 
@@ -98,6 +98,8 @@ The list reloads every 5 seconds while a job of the selected projects is queued 
 
 ### Header
 
+The header card holds the back link, the title, the line under it, the buttons, the [paused](#paused-jobs) or waiting line, `Life of the job` and the [figures](#details); the `Output` block is a card of its own under it.
+
 - The back link `← Jobs` opens `/jobs` with the [project select](navigation.md#project-select). Choosing a project on the job page opens `/jobs` with that project.
 - The title reads what the job does, as in the `Issue` column of the [table](#the-table): `Build <title> (#<n>)`, `Fix <title> (#<n>)`, `Answer and fix <title> (#<n>)` or `Answer and build <title> (#<n>)`, `Changes on #<p> for <title> (#<n>)`, with `#<n>` in place of `<title> (#<n>)` when the issue's title was not collected. Only `<title> (#<n>)` (or `#<n>`) links, to the issue's page, `/features/<n>?project=<slug>` (a bug's page opens from there); the words before it, `#<p>` included, are plain text. `issueKind` is read at each request, so a relabel on the git host changes the `answer` wording at the next collection.
 - Under it: the state badge, as on the [table](#the-table) (`Queued`, `Running`, `Paused`, `Cancelling…`, `Finished`, `Failed`, `Cancelled`), then `<agent> · <model> · <effort> · <project name> · started by <name> · <time>` (`Claude Code · opus · medium · Demo · started by Ana · 12 min ago`). `<agent>` reads like the agent tags (`Claude Code`, `Codex`); `<model>` and `<effort>` are the job's [`model` and `effort`](runners.md#jobs), what the job asked for even when an older runner ran it with the agent's default, and an empty one is left out of the line (`Claude Code · Demo · …` with neither); `started by` names the account that created the job, `started by —` once that account is deleted, and stays the creator after Run again. A job the [automatic dispatch](#the-automatic-dispatch) queued reads `<agent> · <model> · <effort> · <project name> · started automatically · <time>`. `<time>` is when the job was created, as relative activity (`just now`, `12 min ago`, `Today, 14:05`, then a date), with the exact date and time in a tooltip.
@@ -107,7 +109,7 @@ The list reloads every 5 seconds while a job of the selected projects is queued 
 
 A running job is paused when its runner [paused its latest run](runners.md#pausing-a-run) on a usage limit of its agent: its state is `running`, no cancel was asked and its [`pausedUntil`](runners.md#a-job) is set. FactoryDeck reads it from the job APIs and from the `job` field of the features and bugs APIs; it stores nothing more.
 
-- Its badge reads `Paused` (warning) in place of `Running` on the [table](#the-table) and the job page, with when it resumes, in the browser's time zone: `Resumes 9 Dec, 21:10` under the badge on the table, `Paused on a usage limit. Resumes 9 Dec, 21:10.` above the [details](#details) on its page. Its muted line in the `Issue` column keeps its last action.
+- Its badge reads `Paused` (warning) in place of `Running` on the [table](#the-table) and the job page, with when it resumes, in the browser's time zone: `Resumes 9 Dec, 21:10` under the badge on the table, `Paused on a usage limit. Resumes 9 Dec, 21:10.` inside the header card, above `Life of the job` and the [figures](#details), on its page. Its muted line in the `Issue` column keeps its last action.
 - It stays a running job: in the `Running` group at the same place, in the `Running` count of the strip, the header summary and the [sidebar badge](navigation.md#sidebar).
 - On its issue page, its board card and its rows of `/features` and `/bugs`, the job link reads `Paused` (warning) in place of `Building`, `Fixing`, `Answering` or `Revising`, and still opens the job; in the `Jobs` list of its [issue page](features.md#issue-page), its line reads `Paused` (warning) in place of `Running`.
 - A job with a cancel asked reads `Cancelling…` everywhere, paused or not, with no resume time.
@@ -122,13 +124,22 @@ Beside the title, for every account:
 
 The dialog closes on any answer, and stays open if the job ends meanwhile (confirming then reads `This job has already ended`). On success the page shows the job of the answer at once, and reloads it 5 seconds later. A refusal shows the server's message under the buttons, with `Open its job` to the other job when Run again finds the issue already has one; `Database unreachable. Try again in a moment.` when the database does not answer, `Could not reach the server` when the server does not; the page then reloads the job at once. A message stays until the next action.
 
+### Life of the job
+
+Above the figures, `Life of the job` shows three steps side by side (one under the other under 480 px wide), for the run of the selected [tab](#output):
+
+- `Queued`: when the job was last queued for the latest run (or a job with no run), when that run was queued for an earlier run.
+- `Running`: when the run started, then `waited <d>`, read like `Waited` below (`12 Mar, 14:05 · waited 2 min`).
+- `Ended`: when the run ended; for a job that ended with no run (cancelled while queued), when the job ended.
+
+A step that has not happened yet reads `—`, and the last step that happened is marked as the current one. A [paused](#paused-jobs) run changes nothing: `Running` keeps its time and `Ended` reads `—`. The steps use only the times the page already loads; times read `12 Mar, 14:05`.
+
 ### Details
 
-- A [paused](#paused-jobs) job shows, above the details, `Paused on a usage limit. Resumes <d Mon, HH:MM>.` (`Paused on a usage limit. Resumes 9 Dec, 21:10.`).
-- `Runner`, `Started`, `Ended`, `Duration`, `Waited` and `Tokens` are those of the job's latest run, `—` when there is none. The duration of a running run grows live, every second.
+- A [paused](#paused-jobs) job shows, above `Life of the job`, `Paused on a usage limit. Resumes <d Mon, HH:MM>.` (`Paused on a usage limit. Resumes 9 Dec, 21:10.`).
+- A row of figures, each in its own tile: `Runner`, `Started`, `Ended`, `Duration`, `Waited` and `Tokens`, those of the job's latest run, `—` when there is none, then `Exit code` and `Reason` when they show (`Reason` on a full line of its own). The duration of a running run grows live, every second.
 - `Waited`: how long the job's latest run waited from its job being queued to a runner starting it, the time it was [held](runners.md#claiming-a-job) included (`2 min`; a negative time reads `0 s`), `—` while the job is queued, for a run from before the wait was recorded and when there is no run.
 - `Tokens`: the tokens of the agent session of the latest run, sub-agents included and counted as on the [sessions pages](sessions.md) (`1.5M`), a link to that session's page `/sessions/<id>`; `—` while queued, without a run, for a run with no session and when its session is not stored in FactoryDeck. A stored session with no tokens reads `0`. Both sit after `Duration`.
-- `Queued`: when the job was last queued.
 - `Exit code`: the agent's exit code, when its latest run has one.
 - `Reason`: for a failed or cancelled job, why it failed or who cancelled it (`Cancelled by Grace`), `—` when nothing says why.
 - While the job is queued, Run again included, `Runner`, `Started`, `Ended`, `Duration`, `Waited` and `Tokens` read `—` and `Exit code` and `Reason` are hidden: nothing of an earlier run shows. A queued job that no online runner can take reads `Waiting for a runner with <agent>.`, `Waiting for a runner with the labels <a>, <b>.`, `Waiting for a runner that takes <project name>.`, `Waiting for a runner with a Linear API key.` or `Waiting for a runner with a Jira API token.`, above them, as on the Jobs page. A held job reads `Waiting on #<n>.` (or `Waiting on #<n> +<k>.`) there in its place.
@@ -146,10 +157,10 @@ The `Output` block shows the events of the latest run, in order, one per line wi
 - With no line yet: `No output yet.` while the job is queued or running, `No output.` once the job or the shown run has ended (a job cancelled before any run included).
 - Screen readers find it as a log named `Output`, reachable with the keyboard, that does not announce each new line.
 
-When the job has more than one run, tabs `Run 1`, `Run 2`… above the output show each run's lines; a queued job that already ran adds the tab of its next run, with `No output yet.` Under the tab of a run that is not the one the details show (an earlier run, or every run while the job is queued again), a line above its output reads `Waited <duration> · Tokens <n>`, each `—` when the run lacks it, with `<n>` linking to the session's page like `Tokens` above. A session shared by several runs shows its tokens on each of them here, whereas [the stats](stats.md#jobs) count it once. The tabs are a [sliding switch](interface.md#components): the arrow keys move between them, and when they do not fit (many runs, a narrow screen) they scroll sideways inside their own box, the chosen run scrolled into view. The latest tab is shown, and the page moves to a new run when a runner takes the job again. `?run=<n>` shows run `<n>` and stays on it; a value that is not a whole number or names no run of the job is removed from the address.
+When the job has more than one run, tabs `Run 1`, `Run 2`… beside the `Output` heading show each run's lines, and choose the run `Life of the job` shows; a queued job that already ran adds the tab of its next run, with `No output yet.` Under the tab of a run that is not the one the details show (an earlier run, or every run while the job is queued again), a line above its output reads `Waited <duration> · Tokens <n>`, each `—` when the run lacks it, with `<n>` linking to the session's page like `Tokens` above. A session shared by several runs shows its tokens on each of them here, whereas [the stats](stats.md#jobs) count it once. The tabs are a [sliding switch](interface.md#components): the arrow keys move between them, and when they do not fit (many runs, a narrow screen) they scroll sideways inside their own box, the chosen run scrolled into view. The latest tab is shown, and the page moves to a new run when a runner takes the job again. `?run=<n>` shows run `<n>` and stays on it; a value that is not a whole number or names no run of the job is removed from the address.
 
 ### Refresh
 
 The job reloads every 5 seconds while it is queued or running, then every `refreshSeconds`. The lines of a running run come every 2 seconds, after the last one shown; a run's lines stop loading once it has ended. Nothing moves while the page reloads, and a failed reload keeps what is shown.
 
-Before the first answer the page reads `Loading…`, and `Database unreachable. Try again in a moment.` when the database does not answer. An unknown job, or an address whose id is not a positive whole number, reads `Job not found.` Each shows `← Jobs`.
+Before the first answer the page shows placeholder shapes where the title, its line, `Life of the job`, the six figures and the output will be, under `← Jobs`, and `Database unreachable. Try again in a moment.` when the database does not answer. An unknown job, or an address whose id is not a positive whole number, reads `Job not found.` Each shows `← Jobs`.

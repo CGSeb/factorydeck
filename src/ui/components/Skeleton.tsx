@@ -24,6 +24,20 @@ export interface SkeletonBarProps {
   width?: string;
 }
 
+export interface SkeletonTextProps {
+  width?: string;
+}
+
+function SkeletonText({ width = '12rem' }: SkeletonTextProps): ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className="fd-skeleton-shape fd-skeleton-text"
+      style={{ width }}
+    />
+  );
+}
+
 function SkeletonLine({ width = '100%' }: SkeletonLineProps): ReactElement {
   return (
     <div
@@ -80,6 +94,7 @@ Skeleton.Line = SkeletonLine;
 Skeleton.Row = SkeletonRow;
 Skeleton.Card = SkeletonCard;
 Skeleton.Bar = SkeletonBar;
+Skeleton.Text = SkeletonText;
 
 export interface SkeletonSwapProps {
   ready: boolean;

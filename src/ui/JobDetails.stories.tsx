@@ -66,15 +66,55 @@ function resultBlock(canvasElement: HTMLElement): HTMLElement {
 
 const meta = {
   component: JobDetails,
-  args: { job: runningJob, runs: [run(3)], now: JOB_NOW },
+  args: { job: runningJob, runs: [run(3)], run: run(3), now: JOB_NOW },
 } satisfies Meta<typeof JobDetails>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+function lifeSteps(canvasElement: HTMLElement): string[] {
+  const life = within(canvasElement).getByRole('list', {
+    name: 'Life of the job',
+  });
+  return [...life.querySelectorAll('li')].map((step) => step.textContent);
+}
+
+const TIME = String.raw`\d{1,2} Mar, \d\d:\d\d`;
+
+export const EveryLifeStep: Story = {
+  name: 'Life of the job, every step',
+  args: {
+    job: finishedJob,
+    runs: [{ ...finishedRun, waitedMs: 95_000 }],
+    run: { ...finishedRun, waitedMs: 95_000 },
+  },
+  play: async ({ canvasElement }) => {
+    const [queued, running, ended] = lifeSteps(canvasElement);
+    await expect(queued).toMatch(new RegExp(`^Queued${TIME}$`));
+    await expect(running).toMatch(
+      new RegExp(`^Running${TIME} · waited 1 min$`),
+    );
+    await expect(ended).toMatch(new RegExp(`^Ended${TIME}$`));
+    await expect(
+      canvasElement.querySelector('[aria-current="step"]'),
+    ).toHaveAttribute('data-step', 'ended');
+  },
+};
+
+export const LifeStepsNotYet: Story = {
+  name: 'Life of the job, steps not reached',
+  args: { job: waitingJobView, runs: [], run: undefined },
+  play: async ({ canvasElement }) => {
+    const [queued, running, ended] = lifeSteps(canvasElement);
+    await expect(queued).toMatch(new RegExp(`^Queued${TIME}$`));
+    await expect(running).toBe('Running—');
+    await expect(ended).toBe('Ended—');
+  },
+};
+
 function text(canvasElement: HTMLElement): string {
-  return canvasElement.querySelector('dl')?.textContent ?? '';
+  return canvasElement.querySelector('dl.fd-job-facts')?.textContent ?? '';
 }
 
 export const Running: Story = {
@@ -101,6 +141,7 @@ export const WaitedWithTokens: Story = {
         sessionId: 'a1b2',
       },
     ],
+    run: undefined,
   },
   play: async ({ canvasElement }) => {
     await expect(text(canvasElement)).toContain('Waited1 min');
@@ -141,6 +182,7 @@ export const WaitedWithoutSession: Story = {
   args: {
     job: finishedJob,
     runs: [{ ...finishedRun, waitedMs: 0, sessionId: 'gone', tokens: null }],
+    run: { ...finishedRun, waitedMs: 0, sessionId: 'gone', tokens: null },
   },
   play: async ({ canvasElement }) => {
     await expect(text(canvasElement)).toContain('Waited0 s');
@@ -150,7 +192,7 @@ export const WaitedWithoutSession: Story = {
 };
 
 export const Waiting: Story = {
-  args: { job: waitingJobView, runs: [] },
+  args: { job: waitingJobView, runs: [], run: undefined },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText('Waiting for a runner with codex.'),
@@ -159,7 +201,7 @@ export const Waiting: Story = {
 };
 
 export const Failed: Story = {
-  args: { job: failedJob, runs: [failedRun] },
+  args: { job: failedJob, runs: [failedRun], run: failedRun },
   play: async ({ canvasElement }) => {
     await expect(text(canvasElement)).toContain('Exit code1');
     await expect(text(canvasElement)).toContain('Duration3 min');
@@ -167,7 +209,7 @@ export const Failed: Story = {
 };
 
 export const CancelledBeforeAnyRun: Story = {
-  args: { job: cancelledJob, runs: [] },
+  args: { job: cancelledJob, runs: [], run: undefined },
   play: async ({ canvasElement }) => {
     await expect(text(canvasElement)).toContain('ReasonCancelled by Grace');
     await expect(text(canvasElement)).toContain('Runner—');
@@ -175,7 +217,7 @@ export const CancelledBeforeAnyRun: Story = {
 };
 
 export const WithResult: Story = {
-  args: { job: finishedJob, runs: [finishedRun] },
+  args: { job: finishedJob, runs: [finishedRun], run: finishedRun },
   render: (args) => (
     <>
       <JobDetails {...args} />
@@ -190,7 +232,7 @@ export const WithResult: Story = {
 };
 
 export const MarkdownResult: Story = {
-  args: { job: withResult(REPORT), runs: [finishedRun] },
+  args: { job: withResult(REPORT), runs: [finishedRun], run: finishedRun },
   render: (args) => <JobResult job={args.job} />,
   play: async ({ canvasElement }) => {
     const block = within(resultBlock(canvasElement));
@@ -216,7 +258,7 @@ export const MarkdownResult: Story = {
 };
 
 export const PlainTextResult: Story = {
-  args: { job: withResult(PLAIN), runs: [finishedRun] },
+  args: { job: withResult(PLAIN), runs: [finishedRun], run: finishedRun },
   render: (args) => <JobResult job={args.job} />,
   play: async ({ canvasElement }) => {
     const paragraphs = resultBlock(canvasElement).querySelectorAll('p');
@@ -229,7 +271,7 @@ export const PlainTextResult: Story = {
 };
 
 export const UnsafeResult: Story = {
-  args: { job: withResult(UNSAFE), runs: [finishedRun] },
+  args: { job: withResult(UNSAFE), runs: [finishedRun], run: finishedRun },
   render: (args) => <JobResult job={args.job} />,
   play: async ({ canvasElement }) => {
     const block = resultBlock(canvasElement);

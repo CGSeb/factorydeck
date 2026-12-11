@@ -59,3 +59,20 @@
   font-size: var(--fd-text-sm);
   color: var(--fd-ink-2);
 }
+
+.fd-jobs-card {
+  padding: 10px var(--fd-space-6) var(--fd-space-5);
+  min-width: 0;
+}
+
+.fd-jobs-skeleton-group {
+  display: grid;
+  gap: var(--fd-space-1);
+  padding-top: var(--fd-space-3);
+}
+
+@media (max-width: 479.98px) {
+  .fd-jobs-card {
+    padding: var(--fd-space-2) var(--fd-space-3) var(--fd-space-4);
+  }
+}

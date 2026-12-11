@@ -85,7 +85,16 @@ export function stripItems(
     label: JOB_GROUP_LABELS[group],
     marker: JOB_GROUP_MARKERS[group],
     ...(counts === undefined ? {} : { count: counts[group] }),
+    ...(group === 'ended' ? { note: endedBreakdown(counts ?? NO_ENDED) } : {}),
   }));
+}
+
+const NO_ENDED = { succeeded: 0, failed: 0, cancelled: 0 };
+
+export function endedBreakdown(
+  counts: Pick<JobCounts, 'succeeded' | 'failed' | 'cancelled'>,
+): string {
+  return `${formatCount(counts.succeeded)} finished · ${formatCount(counts.failed)} failed · ${formatCount(counts.cancelled)} cancelled`;
 }
 
 export function jobsSummary(counts: JobCounts): string {
@@ -222,6 +231,10 @@ function since(from: string, to: Date): string {
   return formatElapsed(to.getTime() - new Date(from).getTime());
 }
 
+export function runningForText(startedAt: string, now: Date): string {
+  return `running for ${since(startedAt, now)}`;
+}
+
 function ranSinceQueued(job: Job): boolean {
   return (
     job.startedAt !== null &&
@@ -235,7 +248,7 @@ export function whenText(job: Job, now: Date): string {
   if (job.state === 'running') {
     return job.startedAt === null
       ? `queued ${formatAgo(job.queuedAt, now)}`
-      : `running for ${since(job.startedAt, now)}`;
+      : runningForText(job.startedAt, now);
   }
   const ended = job.finishedAt ?? job.queuedAt;
   const ago = formatAgo(ended, now);

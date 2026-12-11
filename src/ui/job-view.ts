@@ -152,21 +152,22 @@ export function jobFacts(
 ): Fact[] {
   const run = summaryRun(job, runs);
   return [
-    ...runFacts(job, run, now),
+    ...runFacts(run, now),
     ...(run?.exitCode == null
       ? []
       : [{ label: 'Exit code', value: String(run.exitCode) }]),
     ...(job.state === 'failed' || job.state === 'cancelled'
-      ? [{ label: 'Reason', value: job.failure ?? MISSING }]
+      ? [{ label: REASON, value: job.failure ?? MISSING }]
       : []),
   ];
 }
 
-function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
+export const REASON = 'Reason';
+
+function runFacts(run: JobRunItem | undefined, now: Date): Fact[] {
   const figures = runFigures(run);
   return [
     { label: 'Runner', value: run?.runner ?? MISSING },
-    timeFact('Queued', job.queuedAt),
     timeFact('Started', run?.startedAt ?? null),
     timeFact('Ended', run?.endedAt ?? null),
     { label: 'Duration', value: durationOf(run, now) },
@@ -178,6 +179,52 @@ function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
 export interface RunTab {
   attempt: number;
   run: JobRunItem | undefined;
+}
+
+export const LIFE_OF_THE_JOB = 'Life of the job';
+
+export interface LifeStep {
+  label: 'Queued' | 'Running' | 'Ended';
+  at: string | null;
+  text: string;
+}
+
+function queuedAtOf(
+  job: Job,
+  runs: readonly JobRunItem[],
+  run: JobRunItem | undefined,
+): string | null {
+  return run === undefined || run.id === summaryRun(job, runs)?.id
+    ? job.queuedAt
+    : run.queuedAt;
+}
+
+function endedAtOf(job: Job, run: JobRunItem | undefined): string | null {
+  if (run !== undefined) return run.endedAt;
+  return isEnded(job) ? job.finishedAt : null;
+}
+
+function runningText(run: JobRunItem | undefined): string {
+  if (run === undefined) return MISSING;
+  return `${formatDateTime(run.startedAt)} · waited ${runFigures(run).waited}`;
+}
+
+export function lifeSteps(
+  job: Job,
+  runs: readonly JobRunItem[],
+  run: JobRunItem | undefined,
+): LifeStep[] {
+  const queuedAt = queuedAtOf(job, runs, run);
+  const endedAt = endedAtOf(job, run);
+  return [
+    { label: 'Queued', at: queuedAt, text: formatDateTime(queuedAt) },
+    { label: 'Running', at: run?.startedAt ?? null, text: runningText(run) },
+    { label: 'Ended', at: endedAt, text: formatDateTime(endedAt) },
+  ];
+}
+
+export function currentStep(steps: readonly LifeStep[]): number {
+  return steps.findLastIndex((step) => step.at !== null);
 }
 
 export function runTabs(job: Job, runs: readonly JobRunItem[]): RunTab[] {

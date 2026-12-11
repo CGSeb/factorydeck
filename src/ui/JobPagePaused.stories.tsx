@@ -49,6 +49,15 @@ export const PausedJob: Story = {
     await expect(line).toHaveClass('fd-job-waiting-line');
     const details = canvas.getByRole('region', { name: 'Details' });
     await expect(details.firstElementChild?.nextElementSibling).toBe(line);
+    const life = within(details).getByRole('list', { name: 'Life of the job' });
+    await expect(line.compareDocumentPosition(life)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const steps = [...life.querySelectorAll('li')].map(
+      (step) => step.querySelector('.fd-job-life-time')?.textContent,
+    );
+    await expect(steps[1]).toMatch(/^12 Mar, \d\d:\d\d · waited /);
+    await expect(steps[2]).toBe('—');
     const badge = canvasElement.querySelector(
       '.fd-job-line-summary [data-tone]',
     );

@@ -42,10 +42,17 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Jobs' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
+    await expect(canvas.queryByText('Loading…')).toBeNull();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-group-strip-count-skeleton'),
+    ).toHaveLength(3);
+    await expect(
+      canvasElement.querySelectorAll('.fd-jobs-skeleton-group'),
+    ).toHaveLength(2);
     await expect(pillTexts(canvasElement)).toEqual([
       'Queued',
       'Running',
