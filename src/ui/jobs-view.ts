@@ -26,6 +26,7 @@ export const NO_JOB_HINT =
   'Open an issue and choose Build, or press Build on a Ready card of the overview.';
 export const NO_JOB_IN_STATE = 'No job in this state.';
 export const LIMIT_LINE = `Showing the ${formatCount(JOB_LIST_LIMIT)} most recently ended jobs.`;
+export const STATE_HINT = 'Click a state to see only its jobs.';
 export const ACTIVE_REFRESH_SECONDS = 5;
 export const AUTOMATIC = 'Automatic';
 
@@ -85,7 +86,16 @@ export function stripItems(
     label: JOB_GROUP_LABELS[group],
     marker: JOB_GROUP_MARKERS[group],
     ...(counts === undefined ? {} : { count: counts[group] }),
+    ...(group === 'ended' ? { note: endedBreakdown(counts ?? NO_ENDED) } : {}),
   }));
+}
+
+const NO_ENDED = { succeeded: 0, failed: 0, cancelled: 0 };
+
+export function endedBreakdown(
+  counts: Pick<JobCounts, 'succeeded' | 'failed' | 'cancelled'>,
+): string {
+  return `${formatCount(counts.succeeded)} finished · ${formatCount(counts.failed)} failed · ${formatCount(counts.cancelled)} cancelled`;
 }
 
 export function jobsSummary(counts: JobCounts): string {
@@ -222,6 +232,10 @@ function since(from: string, to: Date): string {
   return formatElapsed(to.getTime() - new Date(from).getTime());
 }
 
+export function runningForText(startedAt: string, now: Date): string {
+  return `running for ${since(startedAt, now)}`;
+}
+
 function ranSinceQueued(job: Job): boolean {
   return (
     job.startedAt !== null &&
@@ -235,7 +249,7 @@ export function whenText(job: Job, now: Date): string {
   if (job.state === 'running') {
     return job.startedAt === null
       ? `queued ${formatAgo(job.queuedAt, now)}`
-      : `running for ${since(job.startedAt, now)}`;
+      : runningForText(job.startedAt, now);
   }
   const ended = job.finishedAt ?? job.queuedAt;
   const ago = formatAgo(ended, now);

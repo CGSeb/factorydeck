@@ -1,6 +1,11 @@
-import type { ReactElement } from 'react';
+import {
+  type ReactElement,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { Link } from 'react-router';
-import { Dialog } from './components/Dialog.tsx';
 import type { Job } from './job-api.ts';
 import type { ActionMessage } from './job-page-state.ts';
 import {
@@ -24,6 +29,7 @@ export interface JobActionsProps {
   job: Job;
   busy: 'cancel' | 'rerun' | undefined;
   message: ActionMessage | undefined;
+  confirming: boolean;
   onAsk: () => void;
   onRerun: () => void;
 }
@@ -32,16 +38,25 @@ export function JobActions({
   job,
   busy,
   message,
+  confirming,
   onAsk,
   onRerun,
 }: JobActionsProps): ReactElement {
+  const cancel = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (wasConfirming.current && !confirming) cancel.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
   return (
     <div className="fd-job-actions">
       <div className="fd-job-buttons">
-        {canCancel(job) && (
+        {canCancel(job) && !confirming && (
           <button
+            ref={cancel}
             type="button"
-            className="fd-control fd-dialog-button"
+            className="fd-control fd-dialog-button fd-job-cancel"
+            data-danger="true"
             disabled={busy !== undefined}
             onClick={onAsk}
           >
@@ -82,7 +97,26 @@ export function JobActions({
 
 function stayOpen(): void {}
 
-export function CancelJobDialog({
+function usePromptFocus(
+  leave: () => void,
+): RefObject<HTMLButtonElement | null> {
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    keep.current?.focus();
+  }, []);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape' && !event.defaultPrevented) leave();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [leave]);
+  return keep;
+}
+
+export function CancelJobPrompt({
   busy,
   onKeep,
   onConfirm,
@@ -91,19 +125,47 @@ export function CancelJobDialog({
   onKeep: () => void;
   onConfirm: () => void;
 }): ReactElement {
+  const titleId = useId();
+  const textId = useId();
+  const leave = busy ? stayOpen : onKeep;
+  const keep = usePromptFocus(leave);
   return (
-    <Dialog
-      title={CANCEL_TITLE}
-      text={CANCEL_TEXT}
-      cancelLabel={KEEP_IT}
-      onCancel={busy ? stayOpen : onKeep}
-      danger={{
-        label: CANCEL_JOB,
-        waitingLabel: CANCELLING,
-        waiting: busy,
-        onClick: onConfirm,
-        disabled: busy,
-      }}
-    />
+    <div
+      role="alertdialog"
+      className="fd-job-confirm"
+      aria-labelledby={titleId}
+      aria-describedby={textId}
+    >
+      <div className="fd-job-confirm-text">
+        <p id={titleId} className="fd-job-confirm-title">
+          {CANCEL_TITLE}
+        </p>
+        <p id={textId} className="fd-job-confirm-detail">
+          {CANCEL_TEXT}
+        </p>
+      </div>
+      <div className="fd-job-confirm-buttons">
+        <button
+          ref={keep}
+          type="button"
+          className="fd-control fd-job-confirm-keep"
+          onClick={leave}
+        >
+          {KEEP_IT}
+        </button>
+        <button
+          type="button"
+          className="fd-control fd-job-confirm-go"
+          disabled={busy}
+          onClick={onConfirm}
+        >
+          <ButtonLabel
+            label={CANCEL_JOB}
+            waitingLabel={CANCELLING}
+            waiting={busy}
+          />
+        </button>
+      </div>
+    </div>
   );
 }

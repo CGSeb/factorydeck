@@ -1,17 +1,36 @@
+@import './design/job-colors.css';
+
 .fd-job-page {
   display: flex;
   flex-direction: column;
-  gap: var(--fd-space-4);
+  gap: var(--fd-space-5);
   min-width: 0;
 }
 
+.fd-job-page > .fd-back {
+  align-self: flex-start;
+  margin: 0;
+  font-size: var(--fd-text-md);
+  font-weight: 700;
+}
+
+.fd-job-page .fd-page-title {
+  font-size: 30px;
+}
+
+.fd-job-page .fd-page-summary {
+  margin: 10px 0 0;
+  font-size: var(--fd-text-md);
+}
+
 .fd-job-issue {
-  color: var(--fd-link);
+  color: inherit;
   overflow-wrap: anywhere;
 }
 
-.fd-job-issue:hover {
-  color: var(--fd-link-hover);
+.fd-job-issue-reference {
+  font-weight: 500;
+  color: var(--fd-muted);
 }
 
 .fd-job-link {
@@ -22,25 +41,18 @@
   color: var(--fd-link-hover);
 }
 
-.fd-job-run-line {
-  margin: 0 0 var(--fd-space-3);
-  font-size: var(--fd-text-md);
-  color: var(--fd-ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
 .fd-job-line-summary {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--fd-space-2);
+  gap: 10px;
 }
 
 .fd-job-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--fd-space-2);
+  gap: 6px;
   max-width: 24rem;
 }
 
@@ -48,7 +60,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--fd-space-2);
-  min-height: 42px;
+  min-height: var(--fd-page-action-height);
 }
 
 .fd-job-message {
@@ -56,37 +68,270 @@
   text-align: right;
 }
 
+.fd-job-cancel.fd-dialog-button {
+  background: var(--fd-surface);
+  border-color: var(--fd-job-danger-line);
+  border-radius: 10px;
+}
+
+.fd-job-cancel.fd-dialog-button:hover:not(:disabled) {
+  background: var(--fd-job-danger-fill);
+}
+
+.fd-job-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 18px 20px;
+  background: var(--fd-job-danger-fill);
+  border: 1px solid var(--fd-job-danger-line);
+  border-radius: 14px;
+}
+
+.fd-job-confirm-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.fd-job-confirm-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.fd-job-confirm-detail {
+  margin: 4px 0 0;
+  font-size: var(--fd-text-md);
+  color: var(--fd-muted);
+}
+
+.fd-job-confirm-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.fd-job-confirm-keep,
+.fd-job-confirm-go {
+  min-height: var(--fd-page-action-height);
+  padding: 10px 18px;
+  font-size: var(--fd-text-md);
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+.fd-job-confirm-keep {
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border: 1px solid var(--fd-pill-ready-bg);
+}
+
+.fd-job-confirm-go {
+  color: var(--fd-on-accent);
+  background: var(--fd-job-danger-solid);
+  border: 0;
+}
+
+.fd-job-confirm-go:disabled {
+  opacity: 0.7;
+}
+
 .fd-job-waiting-line {
-  margin: 0 0 var(--fd-space-3);
+  margin: 0;
   font-size: var(--fd-text-md);
   color: var(--fd-ink-2);
 }
 
-.fd-job-facts {
+.fd-job-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-5);
+  min-width: 0;
+}
+
+.fd-job-life {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: var(--fd-space-3) var(--fd-space-5);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.fd-job-facts dt {
-  font-size: var(--fd-text-sm);
+.fd-job-life-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--fd-space-3) var(--fd-space-4);
   color: var(--fd-muted);
+  background: var(--fd-neutral-bg);
 }
 
-.fd-job-facts dd {
-  margin: 2px 0 0;
+.fd-job-life-step[data-tone='queued'] {
+  color: var(--fd-pill-review);
+  background: var(--fd-pill-review-bg);
+}
+
+.fd-job-life-step[data-tone='running'] {
+  color: var(--fd-pill-working);
+  background: var(--fd-pill-working-bg);
+}
+
+.fd-job-life-step[data-tone='succeeded'] {
+  color: var(--fd-pill-merged);
+  background: var(--fd-pill-merged-bg);
+}
+
+.fd-job-life-step:is([data-tone='cancelling'], [data-tone='failed']) {
+  color: var(--fd-on-accent);
+  background: var(--fd-job-danger-solid);
+}
+
+.fd-job-life-step[aria-current='step'] {
+  box-shadow: inset 0 -5px 0 var(--fd-ink);
+}
+
+.fd-job-life-label {
   font-size: var(--fd-text-md);
+}
+
+.fd-job-life-time {
+  font-size: var(--fd-text-xs);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.fd-job-output-heading {
-  margin: 0 0 var(--fd-space-3);
+.fd-job-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
 }
 
-.fd-job-tabs {
-  margin-bottom: var(--fd-space-3);
+.fd-job-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--fd-space-3) 14px;
+  background: var(--fd-surface-2);
+  border-radius: 12px;
+}
+
+.fd-job-fact[data-wide='true'] {
+  grid-column: 1 / -1;
+}
+
+.fd-job-facts dt {
+  font-size: var(--fd-text-xs);
+  color: var(--fd-muted);
+}
+
+.fd-job-facts dd {
+  margin: 0;
+  font-family: var(--fd-font-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-fact[data-wide='true'] dd {
+  font-family: var(--fd-font-body);
+  font-size: var(--fd-text-md);
+  font-weight: 400;
+}
+
+.fd-job-output-block {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px var(--fd-space-6);
+  font-family: var(--fd-font-body);
+  color: var(--fd-ink);
+  background: var(--fd-surface);
+  border-radius: var(--fd-radius-header);
+}
+
+.fd-job-output-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-3);
+}
+
+.fd-job-output-head .fd-job-output-heading {
+  margin: 0;
+  font-weight: 800;
+}
+
+.fd-job-output-spacer {
+  flex: 1;
+}
+
+.fd-job-output-note {
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-job-tabs .fd-switch-option {
+  gap: var(--fd-space-2);
+  min-height: 0;
+  padding: 7px 14px;
+}
+
+.fd-job-tab-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fd-stage-backlog);
+}
+
+.fd-job-tab[data-state='queued'] .fd-job-tab-dot {
+  background: var(--fd-pill-review-bg);
+}
+
+.fd-job-tab[data-state='running'] .fd-job-tab-dot {
+  background: var(--fd-pill-working-bg);
+}
+
+.fd-job-tab[data-state='succeeded'] .fd-job-tab-dot {
+  background: var(--fd-pill-merged-bg);
+}
+
+.fd-job-tab[data-state='failed'] .fd-job-tab-dot {
+  background: var(--fd-job-danger-solid);
+}
+
+.fd-job-tabs-skeleton {
+  width: 9rem;
+}
+
+.fd-job-result {
+  padding-top: 14px;
+  font-size: var(--fd-text-md);
+  line-height: 1.55;
+  border-top: 1px solid var(--fd-border-2);
+}
+
+.fd-job-result-heading {
+  margin: 0 0 var(--fd-space-2);
+  font-size: var(--fd-text-lg);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+@media (max-width: 479.98px) {
+  .fd-job-life {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .fd-job-output-frame {
@@ -95,15 +340,15 @@
 
 .fd-job-output {
   box-sizing: border-box;
-  height: 480px;
+  height: 440px;
   overflow-y: auto;
-  padding: var(--fd-space-3);
-  font-family: var(--fd-font-mono);
+  padding: var(--fd-space-4) 18px;
+  font-family: 'JetBrains Mono', var(--fd-font-mono);
   font-size: var(--fd-text-sm);
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--fd-ink);
-  background: var(--fd-surface-2);
-  border: 1px solid var(--fd-border);
+  background: var(--fd-job-log-bg);
+  border: 1px solid var(--fd-job-log-line);
   border-radius: var(--fd-radius-panel);
 }
 
@@ -128,12 +373,13 @@
 
 .fd-job-line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 76px minmax(0, 1fr);
   gap: var(--fd-space-3);
+  padding: 2px 0;
 }
 
 .fd-job-line-time {
-  color: var(--fd-muted);
+  color: var(--fd-job-log-dim);
   font-variant-numeric: tabular-nums;
 }
 
@@ -143,7 +389,7 @@
 }
 
 .fd-job-line[data-kind='action'] .fd-job-line-text {
-  color: var(--fd-muted);
+  color: var(--fd-job-log-action);
 }
 
 .fd-job-line[data-kind='failure'] .fd-job-line-text {
@@ -158,11 +404,15 @@
   font-weight: 700;
 }
 
-.fd-job-output-hidden,
+.fd-job-output-hidden {
+  margin: 0 0 var(--fd-space-2);
+  color: var(--fd-job-log-dim);
+}
+
 .fd-job-output-empty {
   margin: 0;
   font-family: var(--fd-font-body);
-  color: var(--fd-muted);
+  color: var(--fd-job-log-dim);
 }
 
 .fd-job-output-new {

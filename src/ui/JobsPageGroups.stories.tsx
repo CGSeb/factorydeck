@@ -15,8 +15,10 @@ import {
   address,
   atJobsPath,
   groupButton,
+  groupHeading,
   groupHeaders,
   jobRows,
+  jobStates,
   pill,
   pillTexts,
   storedJobGroups,
@@ -44,7 +46,8 @@ export const ThreeGroupsEndedFolded: Story = {
   name: 'All three groups, Ended folded',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = canvasElement;
     await expect(groupHeaders(table)).toEqual([
       'Running3',
       'Queued2',
@@ -62,11 +65,21 @@ export const ThreeGroupsEndedFolded: Story = {
       'aria-expanded',
       'false',
     );
+    await expect(jobStates(canvasElement)).toEqual([
+      'Running',
+      'Cancelling…',
+      'Running',
+      'Queued',
+      'Queued',
+    ]);
     await expect(
-      jobRows(table).map(
-        (row) => row.querySelector('[data-tone]')?.textContent,
+      within(groupHeading(canvasElement, /^Ended/)).getByText(
+        '1 finished · 1 failed · 1 cancelled',
       ),
-    ).toEqual(['Running', 'Cancelling…', 'Running', 'Queued', 'Queued']);
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole('table', { name: 'Ended jobs' }),
+    ).toBeNull();
     await expect(pillTexts(canvasElement)).toEqual([
       'Queued2',
       'Running3',
@@ -81,20 +94,21 @@ export const EndedOpened: Story = {
   name: 'Ended opened and remembered',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = canvasElement;
     await userEvent.click(groupButton(table, /^Ended/));
     await expect(groupButton(table, /^Ended/)).toHaveAttribute(
       'aria-expanded',
       'true',
     );
     await expect(
-      jobRows(table)
-        .slice(5)
-        .map((row) => row.querySelector('[data-tone]')?.textContent),
+      jobRows(await canvas.findByRole('table', { name: 'Ended jobs' })).map(
+        (row) => row.querySelector('[data-tone]')?.textContent,
+      ),
     ).toEqual(['Finished', 'Cancelled', 'Failed']);
     await expect(storedJobGroups()).toBe('{"ended":"open"}');
     await userEvent.click(groupButton(table, /^Running/));
-    await expect(jobRows(table)).toHaveLength(5);
+    await expect(canvas.queryAllByRole('article')).toHaveLength(0);
     await expect(storedJobGroups()).toBe('{"running":"folded","ended":"open"}');
   },
 };
@@ -104,7 +118,8 @@ export const RememberedFolds: Story = {
   parameters: { groupFolds: { running: 'folded', ended: 'open' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Ended jobs' });
+    const table = canvasElement;
     await expect(groupButton(table, /^Running/)).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -113,7 +128,7 @@ export const RememberedFolds: Story = {
       'aria-expanded',
       'true',
     );
-    await expect(jobRows(table)).toHaveLength(5);
+    await expect(jobStates(canvasElement)).toHaveLength(5);
   },
 };
 
@@ -122,13 +137,13 @@ export const EndedOnly: Story = {
   args: { loadJobs: filteringLoader([finishedJob, failedJob]) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
-    await expect(groupHeaders(table)).toEqual(['Ended2']);
-    await expect(groupButton(table, /^Ended/)).toHaveAttribute(
+    await canvas.findByRole('heading', { level: 2, name: /^Ended/ });
+    await expect(groupHeaders(canvasElement)).toEqual(['Ended2']);
+    await expect(groupButton(canvasElement, /^Ended/)).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    await expect(jobRows(table)).toHaveLength(0);
+    await expect(canvas.queryByRole('table')).toBeNull();
   },
 };
 
@@ -138,7 +153,7 @@ export const SelectedState: Story = {
   parameters: { path: '/jobs?project=example-app&state=ended' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    const table = await canvas.findByRole('table', { name: 'Ended jobs' });
     await expect(args.loadJobs).toHaveBeenLastCalledWith({
       project: 'example-app',
       state: 'ended',
@@ -147,8 +162,10 @@ export const SelectedState: Story = {
       'aria-pressed',
       'true',
     );
-    await expect(groupHeaders(table)).toEqual(['Ended3']);
-    await expect(within(table).queryByRole('button')).toBeNull();
+    await expect(groupHeaders(canvasElement)).toEqual(['Ended3']);
+    await expect(
+      canvasElement.querySelector('.fd-jobs-group-heading button'),
+    ).toBeNull();
     await expect(jobRows(table)).toHaveLength(3);
   },
 };
@@ -158,7 +175,7 @@ export const SelectingAState: Story = {
   args: { loadJobs: fn(filteringLoader(someJobs)) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(args.loadJobs).toHaveBeenLastCalledWith({
       project: 'example-app',
       state: undefined,
@@ -168,9 +185,7 @@ export const SelectingAState: Story = {
       '/jobs?project=example-app&state=running',
     );
     await waitFor(() =>
-      expect(groupHeaders(canvas.getByRole('table', { name: 'Jobs' }))).toEqual(
-        ['Running3'],
-      ),
+      expect(groupHeaders(canvasElement)).toEqual(['Running3']),
     );
     await expect(pill(canvasElement, /^Ended/)).toHaveTextContent('Ended3');
     await userEvent.click(pill(canvasElement, /^Running/));
@@ -178,9 +193,11 @@ export const SelectingAState: Story = {
       /^\/jobs\?project=example-app$/,
     );
     await waitFor(() =>
-      expect(groupHeaders(canvas.getByRole('table', { name: 'Jobs' }))).toEqual(
-        ['Running3', 'Queued2', 'Ended3'],
-      ),
+      expect(groupHeaders(canvasElement)).toEqual([
+        'Running3',
+        'Queued2',
+        'Ended3',
+      ]),
     );
   },
 };
@@ -191,7 +208,7 @@ export const UnknownState: Story = {
   parameters: { path: '/jobs?state=Running' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
     await expect(
       within(strip(canvasElement)).queryByRole('button', { pressed: true }),
     ).toBeNull();
@@ -219,7 +236,8 @@ export const KeepsRowsWhileReloading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = canvasElement;
     await userEvent.click(pill(canvasElement, /^Queued/));
     await expect(pill(canvasElement, /^Queued/)).toHaveAttribute(
       'aria-pressed',
@@ -237,9 +255,7 @@ export const KeepsRowsWhileReloading: Story = {
     ]);
     reloaded.open();
     await waitFor(() =>
-      expect(groupHeaders(canvas.getByRole('table', { name: 'Jobs' }))).toEqual(
-        ['Queued2'],
-      ),
+      expect(groupHeaders(canvasElement)).toEqual(['Queued2']),
     );
   },
 };
@@ -262,7 +278,8 @@ export const TwoHundredJobs: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Jobs' });
+    await canvas.findByRole('heading', { level: 2, name: /^Ended/ });
+    const table = canvasElement;
     await expect(groupHeaders(table)).toEqual(['Ended230']);
     await expect(canvas.queryByText(LIMIT_LINE)).toBeNull();
     await userEvent.click(groupButton(table, /^Ended/));

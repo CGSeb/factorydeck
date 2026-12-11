@@ -49,6 +49,15 @@ export const PausedJob: Story = {
     await expect(line).toHaveClass('fd-job-waiting-line');
     const details = canvas.getByRole('region', { name: 'Details' });
     await expect(details.firstElementChild?.nextElementSibling).toBe(line);
+    const life = within(details).getByRole('list', { name: 'Life of the job' });
+    await expect(line.compareDocumentPosition(life)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const steps = [...life.querySelectorAll('li')].map(
+      (step) => step.querySelector('.fd-job-life-time')?.textContent,
+    );
+    await expect(steps[1]).toMatch(/^run \d · since 12 Mar, \d\d:\d\d · /);
+    await expect(steps[2]).toBe('not yet');
     const badge = canvasElement.querySelector(
       '.fd-job-line-summary [data-tone]',
     );
@@ -63,14 +72,16 @@ export const CancelPausedJob: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(PAUSED_LINE);
     await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
-    const dialog = canvas.getByRole('dialog', { name: 'Cancel this job?' });
+    const dialog = canvas.getByRole('alertdialog', {
+      name: 'Cancel this job?',
+    });
     await expect(dialog).toHaveTextContent(
       'A running agent is stopped. Its branch and pull request stay as they are.',
     );
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Cancel job' }),
     );
-    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole('alertdialog')).toBeNull());
     await expect(canvas.getByText('Cancelling…')).toBeVisible();
     await expect(canvas.queryByText(/Paused on a usage limit/)).toBeNull();
   },

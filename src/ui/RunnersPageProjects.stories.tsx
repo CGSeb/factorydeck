@@ -66,13 +66,13 @@ async function edit(canvasElement: HTMLElement, name: string) {
 }
 
 export const TablesWithProjects: Story = {
-  name: 'Projects in the runners and tokens tables',
+  name: 'Projects on the runner cards and in the tokens table',
   args: freshArgs(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Runners' });
-    await expect(within(table).getByText('alpha, gamma')).toBeVisible();
-    await expect(within(table).getAllByText('Own choice')).toHaveLength(2);
+    const list = await canvas.findByRole('list', { name: 'Runners' });
+    await expect(within(list).getByText('alpha, gamma')).toBeVisible();
+    await expect(within(list).getAllByText('Own choice')).toHaveLength(2);
     const tokens = await canvas.findByRole('table', { name: 'Runner tokens' });
     await expect(within(tokens).getByText('alpha, Beta')).toBeVisible();
     await expect(within(tokens).getByText('None')).toBeVisible();

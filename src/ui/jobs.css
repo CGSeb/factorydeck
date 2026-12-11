@@ -1,52 +1,288 @@
 .fd-jobs-page {
   display: flex;
   flex-direction: column;
-  gap: var(--fd-space-4);
+  gap: 22px;
   min-width: 0;
 }
 
-.fd-jobs-queue {
+.fd-jobs-queue-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  min-height: 22px;
   margin: 0;
-  min-height: 1.5em;
+  font-size: var(--fd-text-md);
+  color: var(--fd-ink);
+}
+
+.fd-jobs-queue {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.fd-jobs-queue-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--fd-stage-review);
+  border-radius: 50%;
+}
+
+.fd-jobs-hint {
   font-size: var(--fd-text-sm);
-  color: var(--fd-ink-2);
+  color: var(--fd-muted);
+}
+
+.fd-jobs-groups {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 10px var(--fd-space-6) var(--fd-space-5);
+}
+
+.fd-jobs-group-heading {
+  margin: 0;
+}
+
+.fd-jobs-group-toggle {
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 4px;
+  font: 800 var(--fd-text-lg) var(--fd-font-body);
+  color: var(--fd-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+button.fd-jobs-group-toggle {
+  cursor: pointer;
+}
+
+.fd-jobs-group-toggle:focus-visible {
+  outline: 3px solid var(--fd-focus);
+  border-radius: 8px;
+}
+
+.fd-jobs-group-chevron {
+  flex: none;
+  color: var(--fd-ink);
+  transition: transform var(--fd-motion-open) var(--fd-ease-panel);
+}
+
+.fd-jobs-group-toggle[aria-expanded='false'] .fd-jobs-group-chevron {
+  transform: rotate(-90deg);
+  transition-duration: var(--fd-motion-close);
+  transition-timing-function: var(--fd-ease);
+}
+
+.fd-jobs-group-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.fd-jobs-group-count {
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-jobs-group-note {
+  margin-left: 8px;
+  font-size: var(--fd-text-sm);
+  font-weight: 500;
+  color: var(--fd-muted);
+}
+
+.fd-jobs-group > .fd-table-scroll {
+  padding-bottom: 14px;
+}
+
+.fd-table-scroll .fd-jobs-table th,
+.fd-table-scroll .fd-jobs-table td {
+  padding: 12px 10px;
+  vertical-align: top;
+}
+
+.fd-table-scroll .fd-jobs-table thead th {
+  padding: 8px 10px;
+  font-weight: 700;
+  color: var(--fd-muted);
+}
+
+.fd-jobs-table thead th:first-child {
+  width: 40%;
 }
 
 .fd-jobs-table tbody th[scope='row'] {
   min-width: 14rem;
-  vertical-align: top;
+  font-weight: 700;
   white-space: normal;
 }
 
 .fd-jobs-table td {
   white-space: nowrap;
-  vertical-align: top;
+}
+
+.fd-jobs-table .fd-job-none {
+  color: var(--fd-muted);
+}
+
+.fd-job-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: var(--fd-text-xs);
+  font-weight: 700;
+  color: var(--fd-neutral);
+  white-space: nowrap;
+  background: var(--fd-neutral-bg);
+  border-radius: var(--fd-radius-sm);
 }
 
 .fd-job-note {
   display: block;
   width: 0;
   min-width: 100%;
+  margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fd-text-xs);
+  font-size: var(--fd-text-sm);
   font-weight: 400;
-  color: var(--fd-ink-2);
+  color: var(--fd-muted);
 }
 
 .fd-job-state {
   display: flex;
   flex-direction: column;
-  gap: var(--fd-space-1);
+  gap: 4px;
   align-items: flex-start;
 }
 
 .fd-job-waiting {
-  max-width: 10rem;
-  font-size: var(--fd-text-xs);
-  color: var(--fd-ink-2);
+  max-width: 14rem;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
   white-space: normal;
+}
+
+.fd-job-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  padding: 4px 0 18px;
+}
+
+.fd-job-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-panel);
+}
+
+.fd-job-card.fd-row-wash {
+  animation: fd-wash 1.6s ease-out both;
+}
+
+.fd-job-card-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.fd-job-card-title {
+  min-width: 0;
+  font-size: var(--fd-text-lg);
+  font-weight: 700;
+  color: var(--fd-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.fd-job-card-title:hover {
+  text-decoration: underline;
+}
+
+.fd-job-card-head > [data-tone] {
+  flex: none;
+}
+
+.fd-job-card-action {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: var(--fd-text-md);
+  color: var(--fd-ink);
+  background: var(--fd-info-bg);
+  border-radius: 10px;
+}
+
+.fd-job-card-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--fd-stage-working);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px
+    color-mix(in srgb, var(--fd-stage-working) 45%, var(--fd-info-bg));
+}
+
+.fd-job-card-line {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fd-job-card-label {
+  flex: none;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+}
+
+.fd-job-card-line .fd-job-note {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+  font-size: inherit;
+  color: var(--fd-ink);
+}
+
+.fd-job-card-action .fd-job-waiting {
+  flex: none;
+  max-width: none;
+  margin-left: auto;
+}
+
+.fd-job-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+}
+
+.fd-job-card-meta time {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--fd-ink);
 }
 
 .fd-jobs-empty {
@@ -57,5 +293,44 @@
 .fd-jobs-limit {
   margin: 0;
   font-size: var(--fd-text-sm);
-  color: var(--fd-ink-2);
+  color: var(--fd-muted);
+}
+
+.fd-jobs-skeleton-group {
+  display: grid;
+  gap: var(--fd-space-1);
+}
+
+.fd-jobs-skeleton-heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 4px;
+}
+
+.fd-jobs-skeleton-heading .fd-skeleton-line {
+  height: 18px;
+}
+
+.fd-jobs-skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  padding: 4px 0 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-jobs-group-chevron {
+    transition: none;
+  }
+
+  .fd-job-card.fd-row-wash {
+    animation: none;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .fd-jobs-groups {
+    padding: var(--fd-space-2) var(--fd-space-3) var(--fd-space-4);
+  }
 }

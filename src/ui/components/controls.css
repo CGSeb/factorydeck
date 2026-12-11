@@ -737,6 +737,37 @@ button.fd-build {
   font-variant-numeric: tabular-nums;
 }
 
+.fd-group-strip-cell:has(> .fd-group-strip-note) {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  column-gap: var(--fd-space-3);
+}
+
+.fd-group-strip-cell:has(> .fd-group-strip-note) > .fd-group-strip-button {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.fd-group-strip-note {
+  flex: 1 1 12rem;
+  padding-bottom: 3px;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-group-strip-note[data-pending='true'] {
+  visibility: hidden;
+}
+
+.fd-group-strip-count-skeleton {
+  display: inline-block;
+  width: 2.5rem;
+  height: 0.9em;
+  vertical-align: middle;
+  border-radius: var(--fd-radius-sm);
+}
+
 @container (max-width: 520px) {
   .fd-group-strip-grid:has(> :nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

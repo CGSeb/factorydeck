@@ -68,6 +68,7 @@ describe('stripItems', () => {
         label: 'Ended',
         marker: { color: 'var(--fd-muted)' },
         count: 5,
+        note: '3 finished · 1 failed · 1 cancelled',
       },
     ]);
   });

@@ -56,11 +56,13 @@ export function pillTexts(canvasElement: HTMLElement): (string | null)[] {
     .map((button) => button.textContent);
 }
 
-export function groupHeaders(table: HTMLElement): (string | null)[] {
-  return within(table)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
+export function groupHeaders(root: HTMLElement): (string | null)[] {
+  return within(root)
+    .getAllByRole('heading', { level: 2 })
+    .map((heading) => {
+      const note = heading.querySelector('.fd-jobs-group-note');
+      return heading.textContent.replace(note?.textContent ?? '', '');
+    });
 }
 
 export function columns(table: HTMLElement): (string | null)[] {
@@ -80,8 +82,27 @@ export function jobRows(table: HTMLElement): HTMLElement[] {
     );
 }
 
-export function groupButton(table: HTMLElement, name: RegExp): HTMLElement {
-  return within(table).getByRole('button', { name });
+export function groupHeading(root: HTMLElement, name: RegExp): HTMLElement {
+  const heading = within(root)
+    .getAllByRole('heading', { level: 2 })
+    .find((item) => name.test(item.textContent));
+  if (heading === undefined)
+    throw new Error(`No group heading ${String(name)}`);
+  return heading;
+}
+
+export function groupButton(root: HTMLElement, name: RegExp): HTMLElement {
+  return within(groupHeading(root, name)).getByRole('button');
+}
+
+export function jobStates(root: HTMLElement): (string | null)[] {
+  return [...root.querySelectorAll('.fd-jobs-group [data-tone]')].map(
+    (badge) => badge.textContent,
+  );
+}
+
+export function jobCards(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>('article.fd-job-card')];
 }
 
 export function storedJobGroups(): string | null {

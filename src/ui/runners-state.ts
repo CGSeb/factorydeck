@@ -1,5 +1,18 @@
-import { type RefObject, useCallback, useEffect, useState } from 'react';
-import type { LoadRunners, RemoveOutcome, RunnersView } from './runners-api.ts';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { prefersReducedMotion } from './design/motion.ts';
+import type {
+  LoadRunners,
+  RemoveOutcome,
+  RemoveRunner,
+  RunnerItem,
+  RunnersView,
+} from './runners-api.ts';
 import { useRefreshing } from './skills-api.ts';
 
 export interface Confirming<T> {
@@ -8,13 +21,18 @@ export interface Confirming<T> {
   error?: string | undefined;
 }
 
+export const LEAVE_MS = 320;
+
 export function useRunners(load: LoadRunners): {
   view: RunnersView | undefined;
-  removed: (id: number) => void;
+  leaving: ReadonlySet<number>;
+  removed: (id: number, after?: () => void) => void;
   reload: () => void;
 } {
   const [version, setVersion] = useState(0);
   const [gone, setGone] = useState<ReadonlySet<number>>(new Set());
+  const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
+  const timers = useRef(new Set<number>());
   const loaded = useRefreshing(`runners:${String(version)}`, load, 'runners');
   const view =
     loaded?.status === 'ok'
@@ -23,14 +41,39 @@ export function useRunners(load: LoadRunners): {
           runners: loaded.runners.filter(({ id }) => !gone.has(id)),
         }
       : loaded;
-  const removed = useCallback((id: number) => {
-    setGone((previous) => new Set([...previous, id]));
-    setVersion((previous) => previous + 1);
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending) window.clearTimeout(timer);
+      pending.clear();
+    };
+  }, []);
+  const removed = useCallback((id: number, after?: () => void) => {
+    const finish = (): void => {
+      setGone((previous) => new Set([...previous, id]));
+      setLeaving((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+      setVersion((previous) => previous + 1);
+      after?.();
+    };
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    setLeaving((previous) => new Set([...previous, id]));
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      finish();
+    }, LEAVE_MS);
+    timers.current.add(timer);
   }, []);
   const reload = useCallback(() => {
     setVersion((previous) => previous + 1);
   }, []);
-  return { view, removed, reload };
+  return { view, leaving, removed, reload };
 }
 
 export function useRemove<T extends { id: number }>(
@@ -69,6 +112,8 @@ export function useRemove<T extends { id: number }>(
   };
 }
 
+const ROW_SELECTOR = 'tbody tr, [data-row]';
+
 export function useRowButtonFocus(
   page: RefObject<HTMLElement | null>,
   rows: RefObject<HTMLElement | null> = page,
@@ -78,7 +123,7 @@ export function useRowButtonFocus(
     const root = page.current;
     if (target === undefined || root === null) return;
     const table = [
-      ...(rows.current ?? root).querySelectorAll<HTMLElement>('tbody tr'),
+      ...(rows.current ?? root).querySelectorAll<HTMLElement>(ROW_SELECTOR),
     ];
     const row = table[Math.min(target, table.length - 1)];
     (row?.querySelector<HTMLElement>('button[data-removal]') ?? root).focus();
@@ -111,4 +156,26 @@ export function useEditing<T>(focusRow: (index: number) => void): {
       setEditing(undefined);
     },
   };
+}
+
+export function useRunnerRemoval(
+  removeRunner: RemoveRunner,
+  view: RunnersView | undefined,
+  removed: (id: number, after?: () => void) => void,
+  rows: {
+    page: RefObject<HTMLElement | null>;
+    table: RefObject<HTMLElement | null>;
+  },
+): ReturnType<typeof useRemove<RunnerItem>> {
+  const focusRow = useRowButtonFocus(rows.page, rows.table);
+  return useRemove<RunnerItem>(removeRunner, (runner) => {
+    const rows = view?.status === 'ok' ? view.runners : [];
+    const index = Math.max(
+      0,
+      rows.findIndex(({ id }) => id === runner.id),
+    );
+    removed(runner.id, () => {
+      focusRow(index);
+    });
+  });
 }

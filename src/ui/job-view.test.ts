@@ -15,6 +15,9 @@ import {
   MAX_LINES,
   emptyOutput,
   heldLine,
+  issueTitle,
+  liveNote,
+  runState,
   hiddenLine,
   jobFacts,
   jobIdOf,
@@ -86,7 +89,6 @@ describe('jobFacts', () => {
     const facts = factsOf(queuedJobView, [failedRun], JOB_NOW);
     expect(facts).toEqual({
       Runner: '—',
-      Queued: expect.any(String) as string,
       Started: '—',
       Ended: '—',
       Duration: '—',
@@ -213,5 +215,37 @@ describe('jobLead', () => {
     expect(jobLead({ ...queuedJobView, model: null, effort: null })).toBe(
       'Claude Code · Example App',
     );
+  });
+});
+
+describe('runState', () => {
+  it('names where a run is, for the dot of its tab', () => {
+    expect(runState({ attempt: 2, run: undefined })).toBe('queued');
+    expect(runState({ attempt: 1, run: run(1) })).toBe('running');
+    expect(
+      runState({ attempt: 1, run: run(1, { endedAt: 'x', exitCode: 0 }) }),
+    ).toBe('succeeded');
+    expect(
+      runState({ attempt: 1, run: run(1, { endedAt: 'x', exitCode: 2 }) }),
+    ).toBe('failed');
+  });
+});
+
+describe('issueTitle', () => {
+  it('splits the issue title from its reference', () => {
+    expect(
+      issueTitle({ number: 9, reference: '9', title: 'Export the board' }),
+    ).toEqual({ link: 'Export the board', reference: '(#9)' });
+    expect(issueTitle({ number: 9, reference: '9', title: null })).toEqual({
+      link: '#9',
+      reference: undefined,
+    });
+  });
+});
+
+describe('liveNote', () => {
+  it('names the real polling interval', () => {
+    expect(liveNote(2000)).toBe('Live · new lines every 2 s');
+    expect(liveNote(500)).toBe('Live · new lines every 0.5 s');
   });
 });

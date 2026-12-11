@@ -1,10 +1,9 @@
-import { type ReactElement, useId } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { Link, Route, useParams } from 'react-router';
-import { pillStyle } from './components/label-styles.ts';
 import type { RenderLink } from './components/link.ts';
-import { PageHeader } from './components/PageHeader.tsx';
+import { JobHeader } from './JobHeader.tsx';
+import { JobSkeleton } from './JobSkeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { formatActivity, formatDateTime } from './format.ts';
 import type {
   Job,
   JobAction,
@@ -19,27 +18,17 @@ import {
   JOB_NOT_FOUND,
   backHref,
   emptyOutput,
-  issueHref,
   jobIdOf,
+  type RunTab,
   runTabs,
-  jobLead,
-  startedBy,
-  summaryRun,
 } from './job-view.ts';
-import { CancelJobDialog, JobActions } from './JobActions.tsx';
-import { EarlierRunLine, JobDetails, JobResult } from './JobDetails.tsx';
+import { JobResult, RunNote } from './JobDetails.tsx';
 import { JobOutput } from './JobOutput.tsx';
 import { JobRunTabs } from './JobRunTabs.tsx';
-import {
-  jobAction,
-  jobIssueText,
-  jobSubject,
-  stateBadge,
-} from './jobs-view.ts';
+import { jobSubject } from './jobs-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject } from './project-param.ts';
 import { useTabItem } from './tab-title.ts';
-import { useNow } from './use-now.ts';
 import './jobs.css';
 import './job-page.css';
 
@@ -52,84 +41,97 @@ export interface JobPageProps {
   eventsPollMs?: number | undefined;
 }
 
-const LOADING = 'Loading…';
-
 const routerLink: RenderLink = ({ href, ...props }) => (
   <Link to={href} {...props} />
 );
 
-function JobTitle({ job }: { job: Job }): ReactElement {
+function OutputHead({
+  headingId,
+  panelId,
+  idOf,
+  tabs,
+  selected,
+  choose,
+  note,
+}: {
+  headingId: string;
+  panelId: string;
+  idOf: (attempt: number) => string;
+  tabs: readonly RunTab[];
+  selected: number | undefined;
+  choose: (tab: RunTab) => void;
+  note: ReactNode;
+}): ReactElement {
   return (
-    <>
-      {jobAction(job)}{' '}
-      <Link className="fd-job-issue" to={issueHref(job)}>
-        {jobIssueText(job.issue)}
-      </Link>
-    </>
+    <div className="fd-job-output-head">
+      <h2 id={headingId} className="fd-panel-heading fd-job-output-heading">
+        Output
+      </h2>
+      {selected !== undefined && (
+        <JobRunTabs
+          tabs={tabs}
+          selected={selected}
+          idOf={idOf}
+          panelId={panelId}
+          onSelect={choose}
+        />
+      )}
+      <span className="fd-job-output-spacer" />
+      {note}
+    </div>
   );
 }
 
-function JobLine({ job, now }: { job: Job; now: Date }): ReactElement {
-  const badge = stateBadge(job);
+function runNote(
+  job: Job,
+  run: JobRunItem | undefined,
+  pollMs: number | undefined,
+): ReactNode {
   return (
-    <span className="fd-job-line-summary">
-      <span data-tone={badge.tone} style={pillStyle(badge.tone)}>
-        {badge.label}
-      </span>
-      <span>
-        {jobLead(job)} · {startedBy(job)} ·{' '}
-        <time dateTime={job.createdAt} title={formatDateTime(job.createdAt)}>
-          {formatActivity(job.createdAt, now)}
-        </time>
-      </span>
-    </span>
+    <RunNote job={job} run={run} pollMs={pollMs} renderLink={routerLink} />
   );
 }
 
 function OutputBlock({
   job,
   runs,
+  tabs,
+  tab,
+  choose,
   loadRunEvents,
   eventsPollMs,
 }: {
   job: Job;
   runs: readonly JobRunItem[];
+  tabs: readonly RunTab[];
+  tab: RunTab | undefined;
+  choose: (tab: RunTab) => void;
   loadRunEvents: LoadRunEvents;
   eventsPollMs: number | undefined;
 }): ReactElement {
   const headingId = useId();
   const panelId = useId();
-  const tabs = runTabs(job, runs);
-  const [tab, choose] = useRunChoice(tabs);
-  const run = tab?.run;
-  const earlier = run !== undefined && run !== summaryRun(job, runs);
-  const output = useRunEvents(loadRunEvents, job.id, run?.id, eventsPollMs);
   const idOf = (attempt: number) => `${panelId}-tab-${String(attempt)}`;
   const withTabs = tabs.length >= 2 && tab !== undefined;
+  const run = tab?.run;
+  const output = useRunEvents(loadRunEvents, job.id, run?.id, eventsPollMs);
   return (
-    <section
-      className="fd-panel fd-job-output-block"
-      aria-labelledby={headingId}
-    >
-      <h2 id={headingId} className="fd-panel-heading fd-job-output-heading">
-        Output
-      </h2>
-      {withTabs && (
-        <JobRunTabs
-          tabs={tabs}
-          selected={tab.attempt}
-          idOf={idOf}
-          panelId={panelId}
-          onSelect={choose}
-        />
-      )}
+    <section className="fd-job-output-block" aria-labelledby={headingId}>
+      <OutputHead
+        headingId={headingId}
+        panelId={panelId}
+        idOf={idOf}
+        tabs={tabs}
+        selected={withTabs ? tab.attempt : undefined}
+        choose={choose}
+        note={runNote(job, run, eventsPollMs)}
+      />
       <div
         id={panelId}
         {...(withTabs
           ? { role: 'tabpanel', 'aria-labelledby': idOf(tab.attempt) }
           : {})}
       >
-        {earlier && <EarlierRunLine run={run} renderLink={routerLink} />}
         <JobOutput
           key={`${String(job.id)}:${String(tab?.attempt)}`}
           lines={output.lines}
@@ -143,6 +145,7 @@ function OutputBlock({
           labelledBy={headingId}
         />
       </div>
+      <JobResult job={job} run={run} runs={runs} />
     </section>
   );
 }
@@ -160,50 +163,33 @@ function JobContent({
   state: ReturnType<typeof useJob>;
   project: string | undefined;
 }): ReactElement {
-  const now = useNow(props.now);
   useTabItem(jobSubject(job));
   const actions = useJobActions(
     job,
     { cancel: props.cancelJob, rerun: props.rerunJob },
     state,
   );
+  const tabs = runTabs(job, runs);
+  const [tab, choose] = useRunChoice(tabs);
   return (
     <div className="fd-job-page">
-      <PageHeader
-        back={{ label: BACK_LABEL, href: backHref(project) }}
-        title={<JobTitle job={job} />}
-        summary={<JobLine job={job} now={now} />}
-        slot={
-          <JobActions
-            job={job}
-            busy={actions.busy}
-            message={actions.message}
-            onAsk={actions.ask}
-            onRerun={actions.rerun}
-          />
-        }
-        renderLink={routerLink}
-      />
-      <JobDetails
+      <JobHeader
         job={job}
         runs={runs}
-        now={props.now}
-        renderLink={routerLink}
+        run={tab?.run}
+        fixedNow={props.now}
+        project={project}
+        actions={actions}
       />
-      <JobResult job={job} />
       <OutputBlock
         job={job}
         runs={runs}
+        tabs={tabs}
+        tab={tab}
+        choose={choose}
         loadRunEvents={props.loadRunEvents}
         eventsPollMs={props.eventsPollMs}
       />
-      {actions.confirming && (
-        <CancelJobDialog
-          busy={actions.busy === 'cancel'}
-          onKeep={actions.keep}
-          onConfirm={actions.confirm}
-        />
-      )}
     </div>
   );
 }
@@ -214,13 +200,14 @@ export function JobPage(props: JobPageProps): ReactElement {
   const project = useProject();
   const state = useJob(props.loadJob, id);
   const { view } = state;
+  if (id !== undefined && view === undefined) {
+    return <JobSkeleton project={project} />;
+  }
   if (id === undefined || view?.status !== 'ok') {
     const text =
       id === undefined || view?.status === 'not-found'
         ? JOB_NOT_FOUND
-        : view === undefined
-          ? LOADING
-          : UNREACHABLE_MESSAGE;
+        : UNREACHABLE_MESSAGE;
     return (
       <div className="fd-job-page">
         <Link className="fd-back" to={backHref(project)}>

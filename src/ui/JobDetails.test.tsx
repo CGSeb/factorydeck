@@ -11,7 +11,7 @@ function withResult(result: string | null, job: Job = finishedJob): Job {
 
 function block(): HTMLElement {
   const section = screen
-    .getByRole('heading', { level: 2, name: 'Result' })
+    .getByRole('heading', { level: 3, name: 'Result' })
     .closest('section');
   if (section === null) throw new Error('No Result block');
   return section;
@@ -46,13 +46,13 @@ describe('JobResult', () => {
     expect(block().textContent).toContain('Run it');
   });
 
-  it('starts the headings at h3 with no gap', () => {
+  it('starts the headings at h4 with no gap', () => {
     render(<JobResult job={withResult('## Report\n\n#### Details')} />);
     expect(
-      within(block()).getByRole('heading', { level: 3, name: 'Report' }),
+      within(block()).getByRole('heading', { level: 4, name: 'Report' }),
     ).toBeTruthy();
     expect(
-      within(block()).getByRole('heading', { level: 4, name: 'Details' }),
+      within(block()).getByRole('heading', { level: 5, name: 'Details' }),
     ).toBeTruthy();
   });
 

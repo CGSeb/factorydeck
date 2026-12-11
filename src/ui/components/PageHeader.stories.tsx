@@ -263,3 +263,20 @@ export const ReducedMotionReloading: Story = {
   args: { summary: '25 issues · 14 merged', slot: pills, reloading: true },
   decorators: [reducedMotionFrame],
 };
+
+export const WithBody: Story = {
+  name: 'With a body, not sticky',
+  args: {
+    title: 'Build Sample issue (#12)',
+    summary: 'Claude Code · Demo · started by Ana · 12 min ago',
+    slot: <button type="button">Cancel</button>,
+    children: <p style={{ margin: 0 }}>Body of the header card</p>,
+  },
+  play: async ({ canvasElement }) => {
+    const header = canvasElement.querySelector<HTMLElement>('.fd-page-header');
+    await expect(header).toHaveAttribute('data-sticky', 'false');
+    await expect(
+      within(header ?? canvasElement).getByText('Body of the header card'),
+    ).toBeVisible();
+  },
+};

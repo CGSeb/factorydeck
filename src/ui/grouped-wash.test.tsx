@@ -20,6 +20,12 @@ function washedRows(): string[] {
   );
 }
 
+function washedCards(): string[] {
+  return [...document.querySelectorAll(`article.${WASH_CLASS}`)].map(
+    (card) => card.querySelector('a')?.textContent ?? '',
+  );
+}
+
 function jobs(list: readonly Job[], previous?: readonly Job[]): ReactElement {
   const view = countsOf(list);
   return (
@@ -60,10 +66,8 @@ describe('the wash of the jobs table', () => {
     const { rerender } = render(jobs(before));
     expect(washedRows()).toEqual([]);
     rerender(jobs([started, other, added], before));
-    expect(washedRows()).toEqual([
-      expect.stringContaining('Sort by day'),
-      expect.stringContaining('Count the runs'),
-    ]);
+    expect(washedCards()).toEqual([expect.stringContaining('Sort by day')]);
+    expect(washedRows()).toEqual([expect.stringContaining('Count the runs')]);
   });
 
   it('washes nothing when the refresh changes nothing', () => {

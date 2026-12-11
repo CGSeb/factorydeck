@@ -41,7 +41,7 @@ const QUESTION = 'Remove old-box?';
 const TEXT = 'It comes back if it asks for work again.';
 
 function rowNames(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll('tbody tr > th')].map(
+  return [...canvasElement.querySelectorAll('.fd-runner-name')].map(
     (cell) => cell.textContent,
   );
 }

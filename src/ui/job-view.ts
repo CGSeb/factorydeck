@@ -1,3 +1,4 @@
+import { displayReference } from '../issues/reference.ts';
 import { agentLabel } from '../sessions/types.ts';
 import { ENDED_STATES, OPEN_STATES } from '../runners/job-types.ts';
 import {
@@ -152,21 +153,22 @@ export function jobFacts(
 ): Fact[] {
   const run = summaryRun(job, runs);
   return [
-    ...runFacts(job, run, now),
+    ...runFacts(run, now),
     ...(run?.exitCode == null
       ? []
       : [{ label: 'Exit code', value: String(run.exitCode) }]),
     ...(job.state === 'failed' || job.state === 'cancelled'
-      ? [{ label: 'Reason', value: job.failure ?? MISSING }]
+      ? [{ label: REASON, value: job.failure ?? MISSING }]
       : []),
   ];
 }
 
-function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
+export const REASON = 'Reason';
+
+function runFacts(run: JobRunItem | undefined, now: Date): Fact[] {
   const figures = runFigures(run);
   return [
     { label: 'Runner', value: run?.runner ?? MISSING },
-    timeFact('Queued', job.queuedAt),
     timeFact('Started', run?.startedAt ?? null),
     timeFact('Ended', run?.endedAt ?? null),
     { label: 'Duration', value: durationOf(run, now) },
@@ -178,6 +180,31 @@ function runFacts(job: Job, run: JobRunItem | undefined, now: Date): Fact[] {
 export interface RunTab {
   attempt: number;
   run: JobRunItem | undefined;
+}
+
+export type RunState = 'queued' | 'running' | 'succeeded' | 'failed';
+
+export function runState(tab: RunTab): RunState {
+  const { run } = tab;
+  if (run === undefined) return 'queued';
+  if (run.endedAt === null) return 'running';
+  return run.exitCode === 0 ? 'succeeded' : 'failed';
+}
+
+export function liveNote(pollMs: number): string {
+  return `Live · new lines every ${String(pollMs / 1000)} s`;
+}
+
+export interface IssueTitle {
+  link: string;
+  reference: string | undefined;
+}
+
+export function issueTitle({ reference, title }: Job['issue']): IssueTitle {
+  const shown = displayReference(reference);
+  return title === null
+    ? { link: shown, reference: undefined }
+    : { link: title, reference: `(${shown})` };
 }
 
 export function runTabs(job: Job, runs: readonly JobRunItem[]): RunTab[] {

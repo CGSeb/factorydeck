@@ -79,7 +79,7 @@ export const Queued: Story = {
       await canvas.findByRole('heading', { level: 1 }),
     ).toHaveTextContent('Build Export the board as CSV (#41)');
     await expect(
-      canvas.getByRole('link', { name: 'Export the board as CSV (#41)' }),
+      canvas.getByRole('link', { name: 'Export the board as CSV' }),
     ).toHaveAttribute('href', '/features/41?project=example-app');
     await expect(canvas.getByRole('link', { name: '← Jobs' })).toHaveAttribute(
       'href',
@@ -141,7 +141,9 @@ export const RunningLive: Story = {
   args: { loadRunEvents: arrivingEvents(endingEvents, 3), eventsPollMs: 100 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('Running')).toBeVisible();
+    await expect(
+      await canvas.findByText('Running', { selector: '[data-tone]' }),
+    ).toBeVisible();
     await waitFor(() =>
       expect(log(canvasElement)).toHaveTextContent(
         'Read docs/agents/factory.yml',
@@ -278,7 +280,9 @@ export const Loading: Story = {
   args: { loadJob: pendingJob() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.getAllByRole('status', { name: 'Loading' }),
+    ).toHaveLength(2);
     await expect(canvas.getByRole('link', { name: '← Jobs' })).toBeVisible();
   },
 };

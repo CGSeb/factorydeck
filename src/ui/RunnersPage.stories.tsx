@@ -38,66 +38,65 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function rowTexts(canvasElement: HTMLElement): string[][] {
-  return [...canvasElement.querySelectorAll('tbody tr')].map((row) =>
-    [...row.children].map((cell) => cell.textContent),
+function cardTexts(canvasElement: HTMLElement): string[][] {
+  return [...canvasElement.querySelectorAll('article.fd-runner-card')].map(
+    (card) =>
+      [
+        card.querySelector('.fd-runner-name'),
+        card.querySelector('.fd-runner-account'),
+        card.querySelector('.fd-runner-state'),
+        card.querySelector('.fd-runner-facts'),
+        card.querySelector('.fd-runner-jobs'),
+        card.querySelector('.fd-runner-free'),
+        card.querySelector('.fd-runner-card-actions'),
+      ].map((part) => part?.textContent ?? ''),
   );
 }
 
-const ROWS = [
+const CARDS = [
   [
     'build-box',
     'Ada',
-    'OnlineLast seen just now',
-    'Claude CodeCodex',
-    'gpulinux',
-    'All projects',
-    '2 / 4',
-    '2.2.0',
+    'Online · just now',
+    'AgentsClaude CodeCodexLabelsgpulinuxProjectsAll projectsVersion2.2.0',
+    'Sample feature 41 (#41)42 minBuilding · Alpha · job 41Sample bug (#7)5 minFixing · Beta · job 42',
+    '2 of 4 slots free',
     '',
   ],
   [
     'ci-vm',
     'Grace',
-    'OnlineLast seen just now',
-    'Claude Code',
-    '',
-    'All projects',
-    '2 / 1',
-    '2.3.0',
+    'Online · just now',
+    'AgentsClaude CodeLabelsProjectsAll projectsVersion2.3.0',
+    'Sample feature 43 (#43)2 h 00 minAnswering · Alpha · job 43ENG-121 minRevising · Alpha · job 44',
+    'Its only slot is busy',
     '',
   ],
   [
     'old-box',
     'Ada',
-    'Not respondingLast seen 3 h ago',
-    'Claude Code',
+    'Not responding · 3 h ago',
+    'AgentsClaude CodeLabelsProjectsAll projectsVersion2.2.0',
     '',
-    'All projects',
-    '0 / 2',
-    '2.2.0',
+    '2 slots · idle while not responding',
     'Remove',
   ],
   [
     'spare-vm',
     'Grace',
-    'Not respondingLast seen 2 d ago',
-    'None',
+    'Not responding · 2 d ago',
+    'AgentsNoneLabelsProjectsAll projectsVersion2.2.0',
     '',
-    'All projects',
-    '0 / 2',
-    '2.2.0',
+    '2 slots · idle while not responding',
     'Remove',
   ],
   [
     'stuck-vm',
     'Ada',
-    'Not respondingLast seen 5 min ago',
-    'Claude Code',
-    '',
-    'All projects',
-    '1 / 2',
-    '2.2.0',
+    'Not responding · 5 min ago',
+    'AgentsClaude CodeLabelsProjectsAll projectsVersion2.2.0',
+    'Sample feature 45 (#45)30 minBuilding · Alpha · job 45',
+    '1 of 2 slots free',
     '',
   ],
 ];
@@ -109,11 +108,19 @@ export const Loading: Story = {
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Runners' }),
     ).toBeVisible();
-    await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(canvas.getByRole('status', { name: 'Loading' })).toBeVisible();
+    await expect(canvas.queryByText('Loading…')).toBeNull();
     await expect(
-      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+      canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
-    await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(
+      canvasElement.querySelectorAll('.fd-runner-card .fd-skeleton-card'),
+    ).toHaveLength(3);
+    await expect(canvas.queryByRole('article')).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-runner-capacity .fd-skeleton-shape'),
+    ).not.toBeNull();
+    await expect(canvas.queryByText(/^Slots in use/)).toBeNull();
   },
 };
 
@@ -148,7 +155,7 @@ export const Empty: Story = {
     );
     await expect(guide).toHaveAttribute('target', '_blank');
     await expect(guide).toHaveAttribute('rel', 'noreferrer');
-    await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(canvas.queryByRole('article')).toBeNull();
   },
 };
 
@@ -156,28 +163,46 @@ export const OnlineAndNotResponding: Story = {
   name: 'Online and not-responding runners',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Runners' });
+    const list = await canvas.findByRole('list', { name: 'Runners' });
     await expect(canvas.getByText('2 online · 5 runners')).toBeVisible();
+    await expect(canvas.queryByRole('table', { name: 'Runners' })).toBeNull();
+    await expect(cardTexts(canvasElement)).toEqual(CARDS);
     await expect(
-      [...table.querySelectorAll('thead th')].map((cell) => cell.textContent),
-    ).toEqual([
-      'Runner',
-      'Account',
-      'State',
-      'Agents',
-      'Labels',
-      'Projects',
-      'Slots',
-      'Version',
-      'Actions',
-    ]);
-    await expect(rowTexts(canvasElement)).toEqual(ROWS);
-    const online = canvas.getAllByText('Online')[0];
+      [...list.querySelectorAll('article.fd-runner-card')].map((card) =>
+        card.getAttribute('data-online'),
+      ),
+    ).toEqual(['true', 'true', 'false', 'false', 'false']);
+    await expect(
+      canvas.getByRole('link', { name: 'Build Sample feature 41 (#41)' }),
+    ).toHaveAttribute('href', '/jobs/41');
+    const online = canvas.getAllByText(/^Online · /)[0];
     await expect(online).toHaveAttribute('data-tone', 'success');
-    const quiet = canvas.getAllByText('Not responding')[0];
+    const quiet = canvas.getAllByText(/^Not responding · /)[0];
     await expect(quiet).toHaveAttribute('data-tone', 'neutral');
-    const seen = table.querySelector('time[datetime="2026-03-12T07:00:00Z"]');
+    const seen = list.querySelector('time[datetime="2026-03-12T07:00:00Z"]');
     await expect(seen?.getAttribute('title')).not.toBe('');
+  },
+};
+
+export const CapacityMeter: Story = {
+  name: 'Slots in use in the header',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('list', { name: 'Runners' });
+    const header = canvasElement.querySelector('.fd-page-header');
+    await expect(header).toContainElement(
+      canvas.getByRole('list', { name: 'Runners' }),
+    );
+    await expect(canvas.getByText('Slots in use · 4 of 11')).toBeVisible();
+    const segments = [
+      ...canvasElement.querySelectorAll('.fd-runner-capacity-segments > span'),
+    ];
+    await expect(segments).toHaveLength(11);
+    await expect(
+      segments.filter(
+        (segment) => segment.getAttribute('data-busy') === 'true',
+      ),
+    ).toHaveLength(4);
   },
 };
 
@@ -185,7 +210,7 @@ export const OneRunner: Story = {
   args: { loadRunners: runnersLoaderOf(runnersResponse([quietRunner])) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Runners' });
+    await canvas.findByRole('list', { name: 'Runners' });
     await expect(canvas.getByText('0 online · 1 runner')).toBeVisible();
   },
 };
@@ -195,8 +220,9 @@ export const BusyRunner: Story = {
   args: { loadRunners: runnersLoaderOf(runnersResponse([onlineRunner])) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Runners' });
-    await expect(rowTexts(canvasElement)[0]?.[6]).toBe('2 / 4');
+    await canvas.findByRole('list', { name: 'Runners' });
+    await expect(canvas.queryByText('2 / 4')).toBeNull();
+    await expect(cardTexts(canvasElement)[0]?.[5]).toBe('2 of 4 slots free');
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
   },
 };
@@ -206,9 +232,10 @@ export const WithoutAgents: Story = {
   args: { loadRunners: runnersLoaderOf(runnersResponse([agentlessRunner])) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Runners' });
-    await expect(rowTexts(canvasElement)[0]?.[3]).toBe('None');
-    await expect(rowTexts(canvasElement)[0]?.[4]).toBe('');
+    await canvas.findByRole('list', { name: 'Runners' });
+    await expect(cardTexts(canvasElement)[0]?.[3]).toBe(
+      'AgentsNoneLabelsProjectsAll projectsVersion2.2.0',
+    );
   },
 };
 
@@ -217,8 +244,10 @@ export const DevView: Story = {
   args: { manager: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Runners' });
-    await expect(table.querySelectorAll('thead th')).toHaveLength(8);
+    await canvas.findByRole('list', { name: 'Runners' });
+    await expect(
+      canvasElement.querySelector('.fd-runner-card-actions'),
+    ).toBeNull();
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
   },
 };
@@ -233,6 +262,6 @@ export const LoadError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(UNREACHABLE_MESSAGE)).toBeVisible();
-    await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(canvas.queryByRole('article')).toBeNull();
   },
 };

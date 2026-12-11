@@ -46,27 +46,34 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const CancelDialog: Story = {
+export const CancelPrompt: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Cancel' }),
     );
-    const dialog = canvas.getByRole('dialog', { name: 'Cancel this job?' });
+    const dialog = canvas.getByRole('alertdialog', {
+      name: 'Cancel this job?',
+    });
+    await expect(
+      within(dialog).getByRole('button', { name: 'Keep it' }),
+    ).toHaveFocus();
+    await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull();
     await expect(dialog).toHaveTextContent(
       'A running agent is stopped. Its branch and pull request stay as they are.',
     );
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Keep it' }),
     );
-    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(canvas.queryByRole('alertdialog')).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(
-      within(canvas.getByRole('dialog')).getByRole('button', {
+      within(canvas.getByRole('alertdialog')).getByRole('button', {
         name: 'Cancel job',
       }),
     );
-    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole('alertdialog')).toBeNull());
     await expect(canvas.getByText('Cancelling…')).toBeVisible();
     await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull();
   },
@@ -80,14 +87,14 @@ export const CancelAfterItEnded: Story = {
       await canvas.findByRole('button', { name: 'Cancel' }),
     );
     await userEvent.click(
-      within(canvas.getByRole('dialog')).getByRole('button', {
+      within(canvas.getByRole('alertdialog')).getByRole('button', {
         name: 'Cancel job',
       }),
     );
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'This job has already ended',
     );
-    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(canvas.queryByRole('alertdialog')).toBeNull();
   },
 };
 

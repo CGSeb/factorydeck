@@ -57,7 +57,7 @@ describe('the running dot', () => {
     ]);
   });
 
-  it('pulses in the running state badge of the jobs table only', () => {
+  it('pulses in the last action of a running job card only', () => {
     expect(
       [runningJob, queuedJob, cancellingJob, pausedJob].map(runsNow),
     ).toEqual([true, false, false, false]);
@@ -73,9 +73,9 @@ describe('the running dot', () => {
         />
       </MemoryRouter>,
     );
-    expect(pulsing().map((dot) => dot.parentElement?.textContent)).toEqual([
-      'Running',
-    ]);
+    expect(pulsing().map((dot) => dot.closest('article')?.textContent)).toEqual(
+      [expect.stringContaining(runningJob.lastAction ?? '')],
+    );
   });
 
   it('pulses the dot of a working session, not the others', () => {

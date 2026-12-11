@@ -1,0 +1,23 @@
+:root {
+  --fd-job-danger-line: color-mix(
+    in srgb,
+    var(--fd-danger) 45%,
+    var(--fd-surface)
+  );
+  --fd-job-danger-fill: var(--fd-danger-bg);
+  --fd-job-danger-solid: var(--fd-danger-strong);
+  --fd-job-log-bg: var(--fd-surface-2);
+  --fd-job-log-line: var(--fd-border);
+  --fd-job-log-dim: var(--fd-muted);
+  --fd-job-log-action: var(--fd-muted);
+}
+
+:root[data-theme='dark'] {
+  --fd-job-danger-line: #6b2a24;
+  --fd-job-danger-fill: #2a1614;
+  --fd-job-danger-solid: #c4453a;
+  --fd-job-log-bg: #0f1916;
+  --fd-job-log-line: transparent;
+  --fd-job-log-dim: #7e978f;
+  --fd-job-log-action: #8fb0a6;
+}
