@@ -69,13 +69,15 @@ export const RefusedTwice: Story = {
     await waitFor(() =>
       expect(canvas.getByRole('alert')).toHaveTextContent(REFUSED),
     );
-    const first = canvas.getByRole('alert');
-    await expect(first).toHaveClass('fd-answer');
+    const region = canvas.getByRole('alert');
+    const first = region.querySelector('.fd-answer');
+    await expect(first).toHaveTextContent(REFUSED);
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(canvas.getByRole('alert')).toHaveTextContent(REFUSED),
     );
-    await expect(canvas.getByRole('alert')).not.toBe(first);
+    await expect(canvas.getByRole('alert')).toBe(region);
+    await expect(region.querySelector('.fd-answer')).not.toBe(first);
   },
 };
 
@@ -83,11 +85,14 @@ export const Saved: Story = {
   args: { outcome: 'saved' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const region = canvas.getByRole('status');
+    await expect(region).toBeEmptyDOMElement();
     answered.open();
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(canvas.getByRole('status')).toHaveTextContent('Saved'),
     );
-    await expect(canvas.getByRole('status')).toHaveClass('fd-answer');
+    await expect(canvas.getByRole('status')).toBe(region);
+    await expect(region.querySelector('.fd-answer')).toHaveTextContent('Saved');
   },
 };

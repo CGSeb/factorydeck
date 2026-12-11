@@ -64,18 +64,16 @@ export function JobActions({
         )}
       </div>
       {message !== undefined && (
-        <p
-          key={message.text}
-          className="fd-dialog-message fd-job-message fd-answer"
-          role="alert"
-        >
-          {message.text}
-          {message.jobId !== undefined && (
-            <>
-              {' '}
-              <Link to={jobPath(message.jobId)}>{OPEN_ITS_JOB}</Link>
-            </>
-          )}
+        <p className="fd-dialog-message fd-job-message" role="alert">
+          <span key={message.text} className="fd-answer">
+            {message.text}
+            {message.jobId !== undefined && (
+              <>
+                {' '}
+                <Link to={jobPath(message.jobId)}>{OPEN_ITS_JOB}</Link>
+              </>
+            )}
+          </span>
         </p>
       )}
     </div>

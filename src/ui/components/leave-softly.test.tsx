@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from '@testing-library/react';
 import { type ReactElement, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,6 +88,26 @@ function Page(): ReactElement {
           title={open}
           onClose={() => {
             setOpen(undefined);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function StackedPage(): ReactElement {
+  const [prompt, setPrompt] = useState(false);
+  return (
+    <div>
+      <TestDialog title="tracker" onClose={() => {}} />
+      <button type="button" onClick={() => setPrompt(true)}>
+        Ask
+      </button>
+      {prompt && (
+        <TestDialog
+          title="prompt"
+          onClose={() => {
+            setPrompt(false);
           }}
         />
       )}
@@ -209,6 +230,21 @@ describe('useLeaveSoftly', () => {
     expect(ghosts()).toEqual([]);
     expect(document.querySelectorAll('.fd-dialog-backdrop')).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: 'second' })).toBeTruthy();
+  });
+
+  it('fades a dialog that closes over a dialog still open under it', async () => {
+    render(<StackedPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask', hidden: true }));
+    const prompt = screen.getByRole('dialog', { name: 'prompt' });
+    fireEvent.click(
+      within(prompt).getByRole('button', { name: 'Cancel', hidden: true }),
+    );
+    await settle();
+    expect(screen.queryByRole('dialog', { name: 'prompt' })).toBeNull();
+    expect(
+      screen.getByRole('dialog', { name: 'tracker', hidden: true }),
+    ).toBeTruthy();
+    expect(ghosts()).toHaveLength(1);
   });
 
   it('removes a fading dialog when another one opens', async () => {

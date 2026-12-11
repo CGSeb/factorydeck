@@ -17,9 +17,14 @@ export function Answer({
   as: Tag = 'p',
   children,
 }: AnswerProps): ReactElement {
+  const content = children ?? text;
   return (
-    <Tag key={text} id={id} className={`${className} fd-answer`} role={role}>
-      {children ?? text}
+    <Tag id={id} className={className} role={role}>
+      {content === undefined || content === null || content === '' ? null : (
+        <span key={text} className="fd-answer">
+          {content}
+        </span>
+      )}
     </Tag>
   );
 }

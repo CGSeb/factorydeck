@@ -3,6 +3,7 @@ import { type RefObject, useLayoutEffect } from 'react';
 export type LeaveKind = 'dialog' | 'menu';
 
 const ghosts = new Map<HTMLElement, LeaveKind>();
+const shown = new Map<HTMLElement, LeaveKind>();
 const SWALLOWED = [
   'click',
   'dblclick',
@@ -133,10 +134,20 @@ interface Leaving {
   next: ChildNode | null;
   positions: [number, number, number][];
   kind: LeaveKind;
+  under: ReadonlySet<HTMLElement>;
 }
 
-function anotherOpen(kind: LeaveKind): boolean {
-  return document.querySelector(`[data-leave="${kind}"]`) !== null;
+function shownOf(kind: LeaveKind): HTMLElement[] {
+  return [...shown]
+    .filter(([element, shownKind]) => shownKind === kind && element.isConnected)
+    .map(([element]) => element);
+}
+
+function anotherOpened(
+  kind: LeaveKind,
+  under: ReadonlySet<HTMLElement>,
+): boolean {
+  return shownOf(kind).some((element) => !under.has(element));
 }
 
 function leave({
@@ -146,9 +157,10 @@ function leave({
   next,
   positions,
   kind,
+  under,
 }: Leaving): void {
   if (element.isConnected || parent === null || !parent.isConnected) return;
-  if (anotherOpen(kind)) return;
+  if (anotherOpened(kind, under)) return;
   parent.insertBefore(ghost, next?.parentNode === parent ? next : null);
   restoreScroll(ghost, positions);
   if (animationTime(ghost) <= 0) {
@@ -172,7 +184,9 @@ export function useLeaveSoftly(
     if (element === null) return undefined;
     dropGhosts(kind);
     element.dataset.leave = kind;
+    shown.set(element, kind);
     return () => {
+      shown.delete(element);
       const leaving: Leaving = {
         element,
         ghost: snapshot(element, kind === 'dialog'),
@@ -180,6 +194,7 @@ export function useLeaveSoftly(
         next: element.nextSibling,
         positions: scrolled(element),
         kind,
+        under: new Set(shownOf(kind)),
       };
       queueMicrotask(() => {
         leave(leaving);

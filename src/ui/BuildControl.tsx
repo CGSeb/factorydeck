@@ -149,19 +149,16 @@ export function BuildMessage({
   if (view?.state !== 'refused') return null;
   const Tag = variant === 'card' ? 'p' : 'span';
   return (
-    <Tag
-      key={view.message}
-      className="fd-build-message fd-answer"
-      data-variant={variant}
-      role="alert"
-    >
-      {view.message}
-      {view.jobId === undefined ? null : (
-        <>
-          {' '}
-          <Link to={jobPath(view.jobId)}>{OPEN_ITS_JOB}</Link>
-        </>
-      )}
+    <Tag className="fd-build-message" data-variant={variant} role="alert">
+      <span key={view.message} className="fd-answer">
+        {view.message}
+        {view.jobId === undefined ? null : (
+          <>
+            {' '}
+            <Link to={jobPath(view.jobId)}>{OPEN_ITS_JOB}</Link>
+          </>
+        )}
+      </span>
     </Tag>
   );
 }
