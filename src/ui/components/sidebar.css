@@ -152,7 +152,7 @@
 }
 
 .fd-sidebar-link:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -266,7 +266,7 @@
 
 .fd-sidebar-credit-link:focus-visible,
 .fd-sidebar-credit-icon:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 

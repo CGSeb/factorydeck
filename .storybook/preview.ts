@@ -1,7 +1,7 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/albert-sans';
 import '../src/ui/design/tokens.css';
 import '../src/ui/design/theme-dark.css';
+import '../src/ui/design/motion.css';
 import type { Preview } from '@storybook/react-vite';
 import {
   THEMES,

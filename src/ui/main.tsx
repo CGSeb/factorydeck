@@ -1,8 +1,8 @@
 import { issueBuilder } from './build-api.ts';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/albert-sans';
 import './design/tokens.css';
 import './design/theme-dark.css';
+import './design/motion.css';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { App } from './App.tsx';

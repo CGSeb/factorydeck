@@ -78,7 +78,7 @@ describe('controls', () => {
 
   it('draws a 2 px accent focus ring 2 px away from every control', () => {
     const focus = rule('.fd-control:focus-visible');
-    expect(focus).toContain('outline: 2px solid var(--fd-accent);');
+    expect(focus).toContain('outline: 2px solid var(--fd-focus);');
     expect(focus).toContain('outline-offset: 2px;');
     for (const control of controls()) {
       expect(control.classList).toContain('fd-control');

@@ -17,7 +17,7 @@
 }
 
 .fd-pull-request a:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .fd-pr-area:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 1px;
 }
 

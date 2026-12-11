@@ -183,7 +183,7 @@ export function SplitBar({
             style={{
               ...segmentStyle(part.weight, part.color),
               opacity: hovered !== null && hovered.index !== index ? 0.45 : 1,
-              transition: 'opacity 120ms ease',
+              transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
             }}
           >
             {height === 'tall' ? (

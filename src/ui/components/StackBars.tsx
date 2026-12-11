@@ -191,7 +191,7 @@ function Column({
       style={{
         ...column,
         opacity: dimmed ? DIMMED_OPACITY : 1,
-        transition: 'opacity 120ms ease',
+        transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
       }}
       onPointerEnter={() => {
         onHover(true);

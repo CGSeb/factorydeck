@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { contrastRatio } from '../colors.ts';
+import { WHITE, contrastRatio } from '../colors.ts';
 import {
   DARK_QUERY,
   THEME_KEY,
@@ -40,6 +40,8 @@ const PAIRS: [text: string, background: string][] = [
       (background): [string, string] => [text, background],
     ),
   ),
+  ['--fd-accent-ink', '--fd-surface'],
+  ['--fd-on-accent', '--fd-accent'],
   ['--fd-link', '--fd-surface'],
   ['--fd-link', '--fd-surface-2'],
   ['--fd-surface', '--fd-ink'],
@@ -81,6 +83,49 @@ describe('dark theme tokens', () => {
     expect(
       contrastRatio(token(text), token(background)),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps white text on the accent at 4.5:1', () => {
+    expect(contrastRatio(WHITE, token('--fd-accent'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  it.each(['--fd-page', '--fd-surface', '--fd-surface-2'])(
+    'draws the focus ring at 3:1 on %s',
+    (background) => {
+      expect(
+        contrastRatio(token('--fd-focus'), token(background)),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('draws every outline and box-shadow ring of src/ui with --fd-focus, never --fd-accent', () => {
+    const uiRoot = join(ROOT, 'src', 'ui');
+    const sources = readdirSync(uiRoot, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.(css|tsx?)$/.test(file))
+      .filter((file) => !/\.(test|stories)\.tsx?$/.test(file));
+    const rings = sources.flatMap((file) =>
+      readFileSync(join(uiRoot, file), 'utf8')
+        .split('\n')
+        .filter((line) => /outline:|0 0 0 \d+px/.test(line))
+        .filter((line) => line.includes('var(--fd-')),
+    );
+    expect(rings.length).toBeGreaterThan(0);
+    expect(rings.filter((line) => /--fd-accent\b/.test(line))).toEqual([]);
+  });
+
+  it.each(['backlog', 'ready', 'working', 'review', 'merged'])(
+    'keeps the %s stage dot at 3:1 on the surface',
+    (stage) => {
+      expect(
+        contrastRatio(token(`--fd-stage-${stage}`), token('--fd-surface')),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('maps the mockup red #C4453A to no token', () => {
+    expect([...darkTokens.values()]).not.toContain('#c4453a');
   });
 
   it.each([

@@ -48,7 +48,7 @@ const NUMBER_STYLES: Record<TokenAmountSize, CSSProperties> = {
     fontFamily: 'var(--fd-font-display)',
     fontSize: 'var(--fd-figure)',
     fontWeight: 600,
-    color: 'var(--fd-accent)',
+    color: 'var(--fd-accent-ink)',
   },
 };
 

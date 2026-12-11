@@ -135,7 +135,7 @@
 .fd-thread-link:focus-visible,
 .fd-timeline-milestone a:focus-visible,
 .fd-summary-list a:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
@@ -396,7 +396,7 @@
 .fd-timeline-details:focus-visible,
 .fd-report-dialog .fd-dialog-text a:focus-visible,
 .fd-report-dialog-body:focus-visible {
-  outline: 2px solid var(--fd-accent);
+  outline: 2px solid var(--fd-focus);
   outline-offset: 2px;
 }
 
