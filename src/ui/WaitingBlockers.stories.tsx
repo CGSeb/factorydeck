@@ -262,3 +262,12 @@ export const CannotQueueJobs: Story = {
     ).toHaveAttribute('href', '/jobs/31');
   },
 };
+
+export const OpenDark: Story = {
+  name: 'Open, dark',
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    const dialog = await openPopover(canvasElement);
+    await expect(dialog).toHaveAccessibleName('Waiting on 1 issue');
+  },
+};
