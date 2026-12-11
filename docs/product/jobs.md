@@ -98,7 +98,7 @@ The list reloads every 5 seconds while a job of the selected projects is queued 
 
 ### Header
 
-The header card holds the back link, the title, the line under it, the buttons, the [paused](#paused-jobs) or waiting line, `Life of the job` and the [figures](#details); the `Output` block is a card of its own under it.
+The header card holds the back link, the title, the line under it, the buttons, the [paused](#paused-jobs) or waiting line, `Life of the job` and the [figures](#details); the `Output` block is a card of its own under it. The header card scrolls with the page: it does not stay in view like the header of a list page.
 
 - The back link `← Jobs` opens `/jobs` with the [project select](navigation.md#project-select). Choosing a project on the job page opens `/jobs` with that project.
 - The title reads what the job does, as in the `Issue` column of the [table](#the-table): `Build <title> (#<n>)`, `Fix <title> (#<n>)`, `Answer and fix <title> (#<n>)` or `Answer and build <title> (#<n>)`, `Changes on #<p> for <title> (#<n>)`, with `#<n>` in place of `<title> (#<n>)` when the issue's title was not collected. Only `<title> (#<n>)` (or `#<n>`) links, to the issue's page, `/features/<n>?project=<slug>` (a bug's page opens from there); the words before it, `#<p>` included, are plain text. `issueKind` is read at each request, so a relabel on the git host changes the `answer` wording at the next collection.
@@ -132,7 +132,7 @@ Above the figures, `Life of the job` shows three steps side by side (one under t
 - `Running`: when the run started, then `waited <d>`, read like `Waited` below (`12 Mar, 14:05 · waited 2 min`).
 - `Ended`: when the run ended; for a job that ended with no run (cancelled while queued), when the job ended.
 
-A step that has not happened yet reads `—`, and the last step that happened is marked as the current one. A [paused](#paused-jobs) run changes nothing: `Running` keeps its time and `Ended` reads `—`. The steps use only the times the page already loads; times read `12 Mar, 14:05`.
+A step that has not happened yet reads `—`, as does the `Queued` step of an earlier run recorded without a queue time, and the last step that happened is marked as the current one. A [paused](#paused-jobs) run changes nothing: `Running` keeps its time and `Ended` reads `—`. The steps use only the times the page already loads; times read `12 Mar, 14:05`.
 
 ### Details
 
