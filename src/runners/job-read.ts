@@ -9,7 +9,7 @@ import {
   jobRun,
   project,
 } from '../db/schema.ts';
-import { kindOf } from '../git-host/kind.ts';
+import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { projectNames } from '../projects/names.ts';
 import { waitOf } from '../stats/run-wait.ts';
@@ -79,6 +79,16 @@ function jobRows(db: Reader, where: SQL | undefined) {
     .leftJoin(gitHostIssue, jobIssueJoin)
     .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
     .where(where);
+}
+
+export function issueKindOfRow(row: {
+  collected: number | null;
+  labels: readonly { name: string }[] | null;
+  bugLabel: string | null;
+}): IssueKind | null {
+  return row.collected === null || row.labels === null
+    ? null
+    : kindOf({ labels: row.labels }, row.bugLabel);
 }
 
 export function jobIssueOf(
@@ -152,10 +162,7 @@ function jobOf(row: JobRow, context: JobContext): Job {
     project: row.project,
     projectName: context.projectName,
     issue: jobIssueOf(row.issueRef, row.title),
-    issueKind:
-      row.collected === null || row.labels === null
-        ? null
-        : kindOf({ labels: row.labels }, row.bugLabel),
+    issueKind: issueKindOfRow(row),
     agent: row.agent,
     model: row.model,
     effort: storedEffort(row.effort),

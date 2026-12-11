@@ -48,6 +48,8 @@ describe('GET /api/runners', () => {
                 project: 'shop',
                 projectName: 'Shop',
                 issue: { number: 1, reference: '1', title: null },
+                issueKind: null,
+                pullRequest: null,
                 startedAt: START.toISOString(),
                 pausedUntil: null,
                 cancelRequested: false,

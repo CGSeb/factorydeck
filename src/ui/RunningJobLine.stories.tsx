@@ -43,6 +43,42 @@ export const Running: Story = {
   },
 };
 
+export const AnswerOnBug: Story = {
+  name: 'An answer job on a bug',
+  args: { job: runningJob(51, { kind: 'answer', issueKind: 'bug' }) },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', {
+        name: 'Answer and fix Sample feature 51 (#51)',
+      }),
+    ).toHaveAttribute('href', '/jobs/51');
+  },
+};
+
+export const AnswerOnFeature: Story = {
+  name: 'An answer job on a feature',
+  args: { job: runningJob(52, { kind: 'answer', issueKind: 'feature' }) },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', {
+        name: 'Answer and build Sample feature 52 (#52)',
+      }),
+    ).toHaveAttribute('href', '/jobs/52');
+  },
+};
+
+export const Changes: Story = {
+  name: 'A changes job on a pull request',
+  args: { job: runningJob(53, { kind: 'changes', pullRequest: 57 }) },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', {
+        name: 'Changes on #57 for Sample feature 53 (#53)',
+      }),
+    ).toHaveAttribute('href', '/jobs/53');
+  },
+};
+
 export const LongTitle: Story = {
   name: 'A long title cut to two lines',
   args: {

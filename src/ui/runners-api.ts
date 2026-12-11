@@ -1,5 +1,6 @@
 import type { RunnerListItem, RunningJob } from '../runners/types.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import { isIssueKind } from '../git-host/kind.ts';
 import { isJobIssue, isJobKind } from './job-shape.ts';
 import { isProjectList } from './runner-projects-api.ts';
 
@@ -55,6 +56,14 @@ function isWholeNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
+function hasIssueAndPullRequest(value: Record<string, unknown>): boolean {
+  const { issueKind, pullRequest } = value;
+  return (
+    (issueKind === null || isIssueKind(issueKind)) &&
+    (pullRequest === null || isWholeNumber(pullRequest))
+  );
+}
+
 function isRunningJob(value: unknown): value is RunningJob {
   if (!isRecord(value)) return false;
   const { pausedUntil } = value;
@@ -65,6 +74,7 @@ function isRunningJob(value: unknown): value is RunningJob {
     typeof value['project'] === 'string' &&
     typeof value['projectName'] === 'string' &&
     isJobIssue(value['issue']) &&
+    hasIssueAndPullRequest(value) &&
     typeof value['startedAt'] === 'string' &&
     (pausedUntil === null || typeof pausedUntil === 'string') &&
     typeof value['cancelRequested'] === 'boolean'

@@ -11,6 +11,8 @@ export interface RunningJob {
   project: string;
   projectName: string;
   issue: Job['issue'];
+  issueKind: Job['issueKind'];
+  pullRequest: Job['pullRequest'];
   startedAt: string;
   pausedUntil: string | null;
   cancelRequested: boolean;

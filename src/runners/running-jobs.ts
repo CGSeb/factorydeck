@@ -1,8 +1,14 @@
 import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { gitHostIssue, job, jobRun, project } from '../db/schema.ts';
+import {
+  gitHostIssue,
+  gitHostProject,
+  job,
+  jobRun,
+  project,
+} from '../db/schema.ts';
 import { projectNames } from '../projects/names.ts';
-import { jobIssueJoin, jobIssueOf } from './job-read.ts';
+import { issueKindOfRow, jobIssueJoin, jobIssueOf } from './job-read.ts';
 import { jobKindOf } from './job-types.ts';
 import type { RunningJob } from './types.ts';
 
@@ -18,12 +24,17 @@ function openRunRows(db: Database) {
       project: project.slug,
       issueRef: job.issueRef,
       title: gitHostIssue.title,
+      collected: gitHostIssue.number,
+      labels: gitHostIssue.labels,
+      bugLabel: gitHostProject.bugLabel,
+      pullRequest: job.pullRequest,
       cancelRequestedAt: job.cancelRequestedAt,
     })
     .from(jobRun)
     .innerJoin(job, eq(job.id, jobRun.jobId))
     .innerJoin(project, eq(project.id, job.projectId))
     .leftJoin(gitHostIssue, jobIssueJoin)
+    .leftJoin(gitHostProject, eq(gitHostProject.remote, project.remote))
     .where(and(isNull(jobRun.endedAt), isNotNull(jobRun.runnerId)))
     .orderBy(asc(jobRun.startedAt), asc(jobRun.id));
 }
@@ -43,6 +54,8 @@ export async function runningJobsByRunner(
       project: row.project,
       projectName: names.label(row.project),
       issue: jobIssueOf(row.issueRef, row.title),
+      issueKind: issueKindOfRow(row),
+      pullRequest: row.pullRequest,
       startedAt: row.startedAt.toISOString(),
       pausedUntil: row.pausedUntil?.toISOString() ?? null,
       cancelRequested: row.cancelRequestedAt !== null,

@@ -117,7 +117,10 @@ export const JobsFillEverySlot: Story = {
     const restarted = card(canvasElement, 'ci-vm');
     await expect(
       jobLinks(restarted).map((link) => link.getAttribute('aria-label')),
-    ).toEqual(['Answer Sample feature 43 (#43)', 'Changes ENG-12']);
+    ).toEqual([
+      'Answer and fix Sample feature 43 (#43)',
+      'Changes on #57 for ENG-12',
+    ]);
     await expect(
       within(restarted).getByText('Its only slot is busy'),
     ).toBeVisible();
