@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { noteAnswer, useTableRise } from './components/table-rise.ts';
 import { projectOf } from './project-param.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { SkillListResponse, SkillResponse } from '../skills/types.ts';
@@ -133,6 +134,7 @@ export interface RefreshingOptions<T> {
 export interface RefreshingState<T> {
   response: T | undefined;
   reloading: boolean;
+  previous?: T | undefined;
 }
 
 export function useRefreshingState<T extends { refreshSeconds: number }>(
@@ -143,21 +145,35 @@ export function useRefreshingState<T extends { refreshSeconds: number }>(
 ): RefreshingState<T> {
   const key =
     counter === undefined ? choice : JSON.stringify([choice, counter]);
+  const rise = useTableRise();
   const [loaded, setLoaded] = useState<{
     key: string;
     choice: string;
     scope: string;
     response: T;
+    previous: T | undefined;
   }>();
 
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let gap = false;
     async function refresh(): Promise<void> {
       const next = await load();
       if (!active) return;
-      if (next !== undefined) {
-        setLoaded({ key, choice, scope, response: next });
+      if (next === undefined) {
+        gap = true;
+      } else {
+        noteAnswer(rise, next);
+        const after = gap;
+        gap = false;
+        setLoaded((last) => ({
+          key,
+          choice,
+          scope,
+          response: next,
+          previous: last?.key === key && !after ? last.response : undefined,
+        }));
       }
       if (next !== undefined && goOn?.(next) === false) return;
       timer = setTimeout(
@@ -174,7 +190,11 @@ export function useRefreshingState<T extends { refreshSeconds: number }>(
 
   if (loaded === undefined) return { response: undefined, reloading: false };
   if (loaded.key === key)
-    return { response: loaded.response, reloading: false };
+    return {
+      response: loaded.response,
+      reloading: false,
+      previous: loaded.previous,
+    };
   if (loaded.scope !== scope) return { response: undefined, reloading: false };
   return { response: loaded.response, reloading: loaded.choice !== choice };
 }

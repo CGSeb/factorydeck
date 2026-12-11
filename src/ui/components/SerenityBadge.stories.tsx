@@ -50,3 +50,19 @@ export const PathBelowThreshold: Story = {
     ).toHaveAttribute('data-tone', 'warning');
   },
 };
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const badge = within(canvasElement)
+        .getByText('serenity 92')
+        .closest<HTMLElement>('[data-tone]');
+      await expect(badge?.style.fontWeight).toBe('700');
+      await expect(badge?.style.fontSize).toBe('var(--fd-text-xs)');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

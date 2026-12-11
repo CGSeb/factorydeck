@@ -1,4 +1,6 @@
 import type { ReactElement } from 'react';
+import { MISSING } from '../format.ts';
+import { NUMERIC_CELL } from './DataTable.tsx';
 import { pillStyle } from './label-styles.ts';
 
 export interface SerenityScore {
@@ -33,5 +35,22 @@ export function SerenityBadge({
     <span data-tone={tone} style={pillStyle(tone)}>
       {passed ? score : `${score} · below threshold`}
     </span>
+  );
+}
+
+export function SerenityCell({
+  report,
+}: {
+  report: { score: number; threshold: number } | null;
+}): ReactElement {
+  if (report === null) return <td className={NUMERIC_CELL}>{MISSING}</td>;
+  const passed = report.score >= report.threshold;
+  return (
+    <td
+      className={`${NUMERIC_CELL} fd-serenity`}
+      data-tone={passed ? 'success' : 'warning'}
+    >
+      {passed ? report.score : `${String(report.score)} below threshold`}
+    </td>
   );
 }

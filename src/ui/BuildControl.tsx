@@ -9,11 +9,13 @@ import {
   actionText,
   jobBadge,
   jobBadgeLabel,
+  jobRunning,
 } from './issue-build.ts';
 import { OPEN_ITS_JOB, QUEUING } from './job-view.ts';
 import { jobPath } from './jobs-view.ts';
 import type { Builds } from './use-builds.ts';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
+import { LiveDot } from './components/LiveDot.tsx';
 import './build-control.css';
 
 export type BuildVariant = 'page' | 'card';
@@ -101,6 +103,7 @@ export function BuildControl({
           variant === 'card' ? jobBadgeLabel(shown, issue.reference) : undefined
         }
       >
+        {jobRunning(shown) && <LiveDot />}
         {label}
       </Link>
     );

@@ -4,12 +4,13 @@
   flex: none;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-width: 8.5em;
   margin: 0;
   border: 1px solid transparent;
   border-radius: var(--fd-radius-pill);
   font-family: var(--fd-font-body);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;

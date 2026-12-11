@@ -53,3 +53,17 @@ export const Unassigned: Story = {
     await expect(tag.style.color).toBe('var(--fd-muted)');
   },
 };
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const tag = within(canvasElement).getByText('Builder');
+      await expect(tag.style.color).toBe('var(--fd-ink)');
+      await expect(tag.style.fontWeight).toBe('500');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

@@ -90,10 +90,12 @@ function QueueLine({
 
 function JobsContent({
   view,
+  previous,
   now,
   colorOf,
 }: {
   view: ShownJobs | undefined;
+  previous: ShownJobs | undefined;
   now: Date;
   colorOf: (jobs: JobsView & { status: 'ok' }) => (slug: string) => string;
 }): ReactElement {
@@ -119,6 +121,7 @@ function JobsContent({
       project={project}
       projectColor={project === undefined ? colorOf(view) : undefined}
       now={now}
+      previous={previous?.status === 'ok' ? previous.jobs : undefined}
     />
   );
 }
@@ -129,7 +132,7 @@ export function JobsPage({
 }: JobsPageProps): ReactElement {
   const now = fixedNow ?? new Date();
   const [query, setState] = useJobsQuery();
-  const { response: view, reloading } = useJobs(query, loadJobs);
+  const { response: view, reloading, previous } = useJobs(query, loadJobs);
   const options = useProjectOptions();
   const counts = view?.status === 'ok' ? view.counts : undefined;
   const colorOf = (list: JobsView & { status: 'ok' }) => {
@@ -157,7 +160,12 @@ export function JobsPage({
       />
       <ReloadVeil reloading={reloading} stack>
         <QueueLine view={view} now={now} />
-        <JobsContent view={view} now={now} colorOf={colorOf} />
+        <JobsContent
+          view={view}
+          previous={previous}
+          now={now}
+          colorOf={colorOf}
+        />
       </ReloadVeil>
     </div>
   );

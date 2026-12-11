@@ -22,7 +22,7 @@ export const ShortName: Story = {
   play: async ({ canvasElement }) => {
     const tag = within(canvasElement).getByText('shop');
     await expect(tag).toHaveAttribute('title', '/work/shop');
-    await expect(tag.style.color).toBe('var(--fd-ink-2)');
+    await expect(tag.style.color).toBe('var(--fd-ink)');
     await expect(tag.querySelector('[aria-hidden="true"]')).toHaveStyle({
       width: '8px',
       height: '8px',
@@ -65,3 +65,17 @@ export const Unassigned: Story = {
     await expect(tag.querySelector('[aria-hidden="true"]')).toBeNull();
   },
 };
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const tag = within(canvasElement).getByText('shop');
+      await expect(tag.style.color).toBe('var(--fd-ink)');
+      await expect(tag.style.fontWeight).toBe('500');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

@@ -32,8 +32,8 @@ import {
   skillHref,
 } from './session-links.ts';
 import type { LoadSession } from './sessions-api.ts';
-import { IssueNumberLink } from './SessionsPage.tsx';
 import { useTabItem } from './tab-title.ts';
+import { IssueNumberLink } from './IssueNumberLink.tsx';
 import './sessions.css';
 
 export interface SessionPageProps {

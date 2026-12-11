@@ -16,6 +16,10 @@ import { NO_BUG_IN_STAGE_TEXT, NO_BUG_TEXT } from './bugs-view.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { address, rowHeaders } from './features-story.ts';
 import { heldAfterFirst, storyGate } from './story-gate.ts';
+import { heldMotionTimer } from './components/motion-timer.ts';
+import { heldMotionFrame, settleMotion } from './components/story-motion.ts';
+
+const showMoreMotion = heldMotionTimer();
 
 const meta = {
   title: 'BugsPage/Groups',
@@ -218,6 +222,7 @@ const manyOpen = Array.from({ length: 25 }, (_, index) =>
 
 export const ShowMoreKept: Story = {
   args: { loadBugs: bugsLoaderOf(bugList({ open: manyOpen })) },
+  decorators: [heldMotionFrame(showMoreMotion)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
@@ -225,6 +230,7 @@ export const ShowMoreKept: Story = {
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(groupToggle(canvasElement, 'Open'));
     await expect(canvas.queryAllByRole('rowheader')).toHaveLength(0);
+    await settleMotion(showMoreMotion, canvasElement);
     await userEvent.click(groupToggle(canvasElement, 'Open'));
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(stageButton(canvasElement, 'Fixing'));

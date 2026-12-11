@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useMemo } from 'react';
 import {
   Link,
   Outlet,
@@ -15,6 +15,7 @@ import type { ProjectOption } from '../projects/label.ts';
 import type { FactoryResponse } from '../projects/types.ts';
 import type { RenderLink } from './components/link.ts';
 import { ProjectPill } from './components/ProjectPill.tsx';
+import { TableRiseContext } from './components/table-rise.ts';
 import {
   RefreshControl,
   collectionText,
@@ -202,10 +203,13 @@ function LayoutMain({
   const shown = welcome === undefined ? '' : ' fd-main-welcome';
   const { pathname } = useLocation();
   const reportTabItem = useLayoutTabTitle(pathname, welcome !== undefined);
+  const rise = useMemo(() => ({ quiet: false, pathname }), [pathname]);
   return (
     <main className={`fd-column fd-main${shown}`}>
       {welcome === undefined ? (
-        <TabItemContext value={reportTabItem}>{page}</TabItemContext>
+        <TabItemContext value={reportTabItem}>
+          <TableRiseContext value={rise}>{page}</TableRiseContext>
+        </TabItemContext>
       ) : (
         <WelcomePanel {...welcome} />
       )}

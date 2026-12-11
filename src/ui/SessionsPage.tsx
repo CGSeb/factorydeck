@@ -1,8 +1,5 @@
-import { displayReference } from '../issues/reference.ts';
 import { type ReactElement, useState } from 'react';
 import { Link } from 'react-router';
-import type { IssueKind } from '../git-host/kind.ts';
-import type { WorkItemIssue } from '../git-host/types.ts';
 import {
   SESSION_PAGE_SIZE,
   type SessionList,
@@ -12,8 +9,9 @@ import {
 import { AgentTag } from './components/AgentTag.tsx';
 import {
   DataTable,
-  GroupHeaderRow,
+  GroupRows,
   NUMERIC_CELL,
+  WASH_CLASS,
 } from './components/DataTable.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
@@ -21,20 +19,17 @@ import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
+import type { IsWashed } from './components/row-wash.ts';
 import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
-import { MISSING, formatAgo, formatDuration } from './format.ts';
+import { formatAgo, formatDuration } from './format.ts';
 import { type GroupFoldView, useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
-import {
-  type LinkScope,
-  issueHref,
-  sessionHref,
-  sessionTitle,
-} from './session-links.ts';
+import { IssueNumberLink } from './IssueNumberLink.tsx';
+import { sessionHref, sessionTitle } from './session-links.ts';
 import {
   SESSION_GROUP_FOLDS,
   type SessionGroup,
@@ -42,6 +37,9 @@ import {
   sessionGroups,
   stateItems,
   useFilters,
+  okList,
+  sessionColumns,
+  useSessionWash,
   useSessionList,
 } from './session-list.ts';
 import { canShowMore, nextLimit } from './session-paging.ts';
@@ -52,35 +50,12 @@ export interface SessionsPageProps {
   loadSessions: LoadSessions;
 }
 
-export function IssueNumberLink({
-  reference,
-  issue,
-  kind,
-  project,
-  scope,
-}: {
-  reference: string | null;
-  issue: WorkItemIssue | null;
-  kind: IssueKind | null;
-  project: string;
-  scope: Pick<LinkScope, 'period'>;
-}): ReactElement {
-  if (reference === null) return <>{MISSING}</>;
-  return (
-    <Link
-      to={issueHref(reference, project, scope, kind)}
-      title={issue?.status === 'found' ? issue.title : undefined}
-    >
-      {displayReference(reference)}
-    </Link>
-  );
-}
-
 interface RowContext {
   filters: SessionFilters;
   colors: Map<string, string>;
   now: Date;
   showAgent: boolean;
+  isWashed: IsWashed;
 }
 
 function SessionRow({
@@ -89,10 +64,11 @@ function SessionRow({
   colors,
   now,
   showAgent,
+  isWashed,
 }: RowContext & { row: SessionSummary }): ReactElement {
   const scope = { project: filters.project, period: filters.period };
   return (
-    <tr>
+    <tr className={isWashed(row.id, row.state) ? WASH_CLASS : undefined}>
       <th scope="row">
         <Link to={sessionHref(row.id, scope)}>{sessionTitle(row)}</Link>
       </th>
@@ -132,6 +108,7 @@ function SessionRow({
 
 interface TableProps {
   list: SessionList;
+  previous: SessionList | undefined;
   foldOf: (state: SessionState) => GroupFoldView;
   onMore: () => void;
 }
@@ -151,39 +128,43 @@ function SessionGroupBody({
   onMore: () => void;
 }): ReactElement {
   return (
-    <tbody>
-      <GroupHeaderRow
-        name={SESSION_STATE_BADGES[state].text}
-        count={total}
-        colSpan={columns}
-        marker={{ color: SESSION_STATE_BADGES[state].dot }}
-        {...fold}
-      />
-      {fold.expanded &&
-        rows.map((row) => <SessionRow key={row.id} row={row} {...context} />)}
-      {fold.expanded &&
-        state === 'inactive' &&
-        canShowMore(rows.length, total) && (
-          <tr>
-            <td colSpan={columns}>
-              <ShowMore shown={rows.length} total={total} onShowMore={onMore} />
-            </td>
-          </tr>
-        )}
-    </tbody>
+    <GroupRows
+      name={SESSION_STATE_BADGES[state].text}
+      count={total}
+      colSpan={columns}
+      marker={{ color: SESSION_STATE_BADGES[state].dot }}
+      fold={fold}
+    >
+      {rows.map((row) => (
+        <SessionRow key={row.id} row={row} {...context} />
+      ))}
+      {state === 'inactive' && canShowMore(rows.length, total) && (
+        <tr>
+          <td colSpan={columns}>
+            <ShowMore shown={rows.length} total={total} onShowMore={onMore} />
+          </td>
+        </tr>
+      )}
+    </GroupRows>
   );
 }
 
 function SessionsTable({
   list,
+  previous,
   foldOf,
   onMore,
   ...context
-}: RowContext & TableProps): ReactElement {
-  const columns =
-    5 +
-    (context.showAgent ? 1 : 0) +
-    (context.filters.project === undefined ? 1 : 0);
+}: Omit<RowContext, 'isWashed'> & TableProps): ReactElement {
+  const columns = sessionColumns(
+    context.showAgent,
+    context.filters.project === undefined,
+  );
+  const isWashed = useSessionWash(
+    list,
+    previous,
+    (state) => foldOf(state).expanded,
+  );
   return (
     <DataTable label="Sessions">
       <table className="fd-session-list-table">
@@ -214,6 +195,7 @@ function SessionsTable({
             columns={columns}
             fold={foldOf(group.state)}
             onMore={onMore}
+            isWashed={isWashed}
             {...context}
           />
         ))}
@@ -257,12 +239,12 @@ export function SessionsPage({
     setShown({ filterKey, limit: SESSION_PAGE_SIZE });
   }
   const limit = shown.filterKey === filterKey ? shown.limit : SESSION_PAGE_SIZE;
-  const { response, counts, reloading } = useSessionList(
+  const { response, counts, reloading, previous } = useSessionList(
     loadSessions,
     filters,
     limit,
   );
-  const list = response?.status === 'ok' ? response.list : undefined;
+  const list = okList(response);
   const foldOf = useGroupFolds(SESSION_GROUP_FOLDS, filters.state ?? null);
 
   return (
@@ -297,6 +279,7 @@ export function SessionsPage({
           {list !== undefined && (
             <SessionRows
               list={list}
+              previous={okList(previous)}
               filters={filters}
               foldOf={foldOf}
               onMore={() => setShown({ filterKey, limit: nextLimit(limit) })}

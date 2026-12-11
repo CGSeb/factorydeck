@@ -62,3 +62,19 @@ export const AboveNinetyNine: Story = {
     ).toBeInTheDocument();
   },
 };
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const badge = within(canvasElement)
+        .getByRole('link')
+        .closest<HTMLElement>('[data-tone]');
+      await expect(badge?.style.fontWeight).toBe('700');
+      await expect(badge?.style.fontSize).toBe('var(--fd-text-xs)');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

@@ -38,3 +38,20 @@ export const InReview = stageStory('in-review');
 export const Working = stageStory('working');
 export const Ready = stageStory('ready');
 export const Open = stageStory('open');
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    args: { stage: 'working' },
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const badge = within(canvasElement)
+        .getByText('Working')
+        .closest<HTMLElement>('[data-tone]');
+      await expect(badge?.style.fontWeight).toBe('700');
+      await expect(badge?.style.fontSize).toBe('var(--fd-text-xs)');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');

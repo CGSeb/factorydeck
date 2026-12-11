@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type TableRise, TableRiseContext } from './components/table-rise.ts';
 import { useRefreshing, useRefreshingState } from './skills-api.ts';
 
 interface Response {
@@ -174,5 +176,112 @@ describe('useRefreshingState', () => {
       response: undefined,
       reloading: false,
     });
+  });
+});
+
+describe('useRefreshingState previous data', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  async function refreshAfter(seconds: number): Promise<void> {
+    await act(async () => {
+      vi.advanceTimersByTime(seconds * 1000);
+      await Promise.resolve();
+    });
+  }
+
+  it('gives an automatic refresh of the same key the data it replaces', async () => {
+    const { hook, settle } = setUpState({ choice: '7d', counter: 0 });
+    await settle('7d', 'first', 0);
+    expect(hook.result.current.previous).toBeUndefined();
+    await refreshAfter(3600);
+    await settle('7d', 'second', 0);
+    expect(hook.result.current.response?.value).toBe('second');
+    expect(hook.result.current.previous?.value).toBe('first');
+  });
+
+  it('gives no previous data to the first answer of another choice', async () => {
+    const { hook, settle } = setUpState({ choice: '7d' });
+    await settle('7d', 'last week');
+    hook.rerender({ choice: '30d' });
+    expect(hook.result.current.previous).toBeUndefined();
+    await settle('30d', 'last month');
+    expect(hook.result.current.previous).toBeUndefined();
+  });
+
+  it('gives no previous data to the reload that follows an action', async () => {
+    const { hook, settle } = setUpState({ choice: '7d', counter: 0 });
+    await settle('7d', 'before', 0);
+    hook.rerender({ choice: '7d', counter: 1 });
+    await settle('7d', 'after', 1);
+    expect(hook.result.current.response?.value).toBe('after');
+    expect(hook.result.current.previous).toBeUndefined();
+  });
+
+  it('gives no previous data to the first answer after a failed load', async () => {
+    const { hook, settle } = setUpState({ choice: '7d' });
+    await settle('7d', 'before');
+    await refreshAfter(3600);
+    await settle('7d', undefined);
+    await refreshAfter(10);
+    await settle('7d', 'after');
+    expect(hook.result.current.response?.value).toBe('after');
+    expect(hook.result.current.previous).toBeUndefined();
+  });
+});
+
+describe('useRefreshingState and the first paint of tables', () => {
+  afterEach(cleanup);
+
+  function renderWith(rise: TableRise, status: string) {
+    let answer: (value: {
+      refreshSeconds: number;
+      status: string;
+    }) => void = () => undefined;
+    const hook = renderHook(
+      () =>
+        useRefreshingState(
+          'all',
+          () =>
+            new Promise<{ refreshSeconds: number; status: string }>((done) => {
+              answer = done;
+            }),
+          'list',
+        ),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <TableRiseContext value={rise}>{children}</TableRiseContext>
+        ),
+      },
+    );
+    return {
+      hook,
+      settle: async () => {
+        await act(async () => {
+          answer({ refreshSeconds: 3600, status });
+          await Promise.resolve();
+        });
+      },
+    };
+  }
+
+  it('quiets the rise of the page once the database was unreachable', async () => {
+    const rise = { quiet: false };
+    const { settle } = renderWith(rise, 'unreachable');
+    await settle();
+    expect(rise.quiet).toBe(true);
+  });
+
+  it('keeps the rise for an answer with data', async () => {
+    const rise = { quiet: false };
+    const { settle } = renderWith(rise, 'ok');
+    await settle();
+    expect(rise.quiet).toBe(false);
   });
 });

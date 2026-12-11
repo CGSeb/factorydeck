@@ -64,7 +64,7 @@ The table scrolls inside its box on a narrow screen. Its columns:
 - `Project`: with `All projects` only, the job's project as a project tag.
 - `State`: a badge.
   - `Queued` (warning). When no online runner can take the job, a line shows under it from its [`waitingFor`](runners.md#a-job): `Waiting for a runner with <agent>` when no online runner reports the job's agent (`Waiting for a runner with claude-code`), else `Waiting for a runner with the labels <a>, <b>`, the labels the closest runner lacks joined by `, ` (`Waiting for a runner with the labels gpu, linux`). When `waitingFor.project` is true (no online runner that reports the agent is [allowed](runners.md#allowed-projects) the job's project), the line reads `Waiting for a runner that takes <project name>`, chosen before the labels sentence. When `waitingFor.tracker` is `"linear"` (the job's project has a Linear [tracker connection](trackers.md) and no online runner that reports the agent and is allowed the project has a Linear API key), the line reads `Waiting for a runner with a Linear API key`, in place of the labels sentence; when it is `"jira"` (a Jira connection, and no such runner has both `JIRA_EMAIL` and `JIRA_API_TOKEN`), it reads `Waiting for a runner with a Jira API token`. When the job is [held](runners.md#claiming-a-job) (a non-empty `waitingOnReferences`), the line reads `Waiting on #<n>`, or `Waiting on #<n> +<k>` (a key reference as it is, `Waiting on ENG-123`), with the same issues as the board's `Waiting on` badge, not a link, and assistive technology reads it like the badge (`Waiting on issue 12 and 1 more`); it takes the place of the runner line, which shows again once the job is no longer held.
-  - `Running` (info), or `Cancelling…` (danger) while a cancel waits for its runner to stop it, or `Paused` (warning) while its run is [paused on a usage limit](#paused-jobs), with the line `Resumes <d Mon, HH:MM>` under it (`Resumes 9 Dec, 21:10`).
+  - `Running` (info), with a dot before the text that pulses slowly (`fd-pulse`, every 2 s; still under reduced motion), or `Cancelling…` (danger) while a cancel waits for its runner to stop it, or `Paused` (warning) while its run is [paused on a usage limit](#paused-jobs), with the line `Resumes <d Mon, HH:MM>` under it (`Resumes 9 Dec, 21:10`).
   - `Finished` (success): the agent exited with code 0. It does not mean the issue was built: the job's result and the issue's [stage](outcomes.md#stages) say what happened. No screen reads `Succeeded`.
   - `Failed` (danger), `Cancelled` (danger).
 - `Agent`: the coding agent the job runs, read like the agent tags of the sessions pages (`Claude Code`, `Codex`).
@@ -75,6 +75,8 @@ The table scrolls inside its box on a narrow screen. Its columns:
   - a running job: `running for <duration>` since its run started;
   - an ended job: `<relative time> · <duration>`, when it ended and how long its last run lasted (`1 h ago · 1 h 20 min`); a job that ended with no run since it was last queued (cancelled while queued) shows `<relative time>` alone.
   - The tooltip lists the exact times that exist, one per line: `Queued <date, time>`, `Started <date, time>`, `Ended <date, time>` (`Queued 22 Nov, 17:33`).
+
+The job link of a running job on the features list, the bugs list, the board and the issue page (`Building`, `Fixing`, `Answering`, `Revising`) has the same pulsing dot; `Queued`, `Cancelling…` and `Paused` have none.
 
 Durations read `12 s`, `4 min`, `1 h 20 min` (`1 h 05 min`), `2 d 3 h`; relative times `just now`, `12 min ago`, `3 h ago`, `2 d ago`.
 

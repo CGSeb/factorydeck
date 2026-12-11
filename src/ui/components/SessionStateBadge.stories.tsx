@@ -37,3 +37,20 @@ function stateStory(state: SessionState): Story {
 export const Working = stateStory('working');
 export const WaitingForYou = stateStory('waiting');
 export const Inactive = stateStory('inactive');
+
+function themeStory(theme: 'light' | 'dark'): Story {
+  return {
+    args: { state: 'working' },
+    globals: { theme },
+    play: async ({ canvasElement }) => {
+      const badge = within(canvasElement)
+        .getByText('Working')
+        .closest<HTMLElement>('[data-tone]');
+      await expect(badge?.style.fontWeight).toBe('700');
+      await expect(badge?.style.fontSize).toBe('var(--fd-text-xs)');
+    },
+  };
+}
+
+export const InLightTheme = themeStory('light');
+export const InDarkTheme = themeStory('dark');
