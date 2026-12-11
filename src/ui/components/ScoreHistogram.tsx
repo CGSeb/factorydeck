@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactElement, useState } from 'react';
 import { COLUMN_STUB_PX, visuallyHidden } from './chart-math.ts';
+import { GROW_UP_CLASS, hoverAndResize, resizing } from './chart-motion.ts';
 import {
   SCORE_BIN_COUNT,
   type ScoreBin,
@@ -96,6 +97,7 @@ function BinColumn({
       ) : null}
       <div
         data-column=""
+        className={GROW_UP_CLASS}
         style={{
           display: 'flex',
           flexDirection: 'column-reverse',
@@ -105,7 +107,7 @@ function BinColumn({
           borderRadius: '4px 4px 0 0',
           background: bin.total === 0 ? 'var(--fd-line)' : 'var(--fd-success)',
           opacity: dimmed ? 0.45 : 1,
-          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
+          transition: hoverAndResize('height'),
         }}
       >
         {bin.below > 0 ? (
@@ -115,6 +117,7 @@ function BinColumn({
               flex: 'none',
               height: `${String(below)}px`,
               background: 'var(--fd-warning)',
+              transition: resizing('height'),
             }}
           />
         ) : null}

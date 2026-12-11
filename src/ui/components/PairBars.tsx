@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactElement, useState } from 'react';
 import { COLUMN_STUB_PX, visuallyHidden } from './chart-math.ts';
+import { GROW_UP_CLASS, resizing } from './chart-motion.ts';
 import { dotStyle } from './label-styles.ts';
 import { type TooltipAlign, alignAt } from './stats-math.ts';
 import {
@@ -91,12 +92,14 @@ function Bar({
     <div
       data-bar={series}
       data-draw={value > 0 ? 'full' : 'empty'}
+      className={GROW_UP_CLASS}
       style={{
         flex: '1 1 0px',
         minWidth: 0,
         height: `${String(height)}px`,
         borderRadius: '3px 3px 0 0',
         background: value > 0 ? color : 'var(--fd-line)',
+        transition: resizing('height'),
       }}
     />
   );
@@ -217,7 +220,7 @@ export function PairBars({
         <div style={{ ...columns, height: `${String(height)}px` }}>
           {buckets.map((bucket, index) => (
             <Column
-              key={`${String(index)} ${bucket.label}`}
+              key={index}
               bucket={bucket}
               heights={heights[index] ?? [COLUMN_STUB_PX, COLUMN_STUB_PX]}
               series={series}

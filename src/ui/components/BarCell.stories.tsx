@@ -84,7 +84,7 @@ export const InATable: Story = {
     ).toEqual(['62%', '31%', '8%', '0%']);
     const [first] = cells;
     const track = first?.querySelector<HTMLElement>('[data-bar-track]');
-    await expect(track).toHaveStyle({ height: '10px' });
+    await expect(track).toHaveStyle({ height: '8px' });
     await expect(track?.style.background).toBe('var(--fd-line)');
     await expect(cells.map((cell) => cell.textContent)).toEqual([
       expect.stringMatching(/^62%8\.0M/),

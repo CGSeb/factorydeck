@@ -110,6 +110,8 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-warning', '--fd-warning-bg'],
   ['--fd-info', '--fd-info-bg'],
   ['--fd-danger', '--fd-danger-bg'],
+  ['--fd-danger', '--fd-surface-2'],
+  ['--fd-success', '--fd-surface-2'],
   ['--fd-neutral', '--fd-neutral-bg'],
   ...['--fd-ink', '--fd-ink-2', '--fd-muted'].flatMap((text) =>
     ['--fd-page', '--fd-surface', '--fd-surface-2'].map(

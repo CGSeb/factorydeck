@@ -32,6 +32,7 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-info', '--fd-info-bg'],
   ['--fd-danger', '--fd-danger-bg'],
   ['--fd-danger', '--fd-surface-2'],
+  ['--fd-success', '--fd-surface-2'],
   ['--fd-neutral', '--fd-neutral-bg'],
   ['--fd-banner-ink', '--fd-warning-bg'],
   ['--fd-accent-ink', '--fd-accent-soft'],

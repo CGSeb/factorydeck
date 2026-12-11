@@ -48,16 +48,26 @@ export interface StatFigureProps {
 const figure: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: '2px',
+  gap: '3px',
   minWidth: 0,
+  padding: '14px',
+  borderRadius: '12px',
+  background: 'var(--fd-surface-2)',
 };
 
 const labelStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: '4px',
-  fontSize: '13px',
+  fontSize: '12px',
   color: 'var(--fd-muted)',
+};
+
+const sampleRow: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'baseline',
+  gap: '2px 8px',
 };
 
 const helpTooltip: CSSProperties = {
@@ -188,7 +198,7 @@ function FigureHelp({
 const valueStyle: CSSProperties = {
   fontFamily: 'var(--fd-font-display)',
   fontSize: 'var(--fd-title-md)',
-  fontWeight: 600,
+  fontWeight: 800,
   lineHeight: 1.2,
   color: 'var(--fd-ink)',
   fontVariantNumeric: 'tabular-nums',
@@ -271,10 +281,12 @@ export function StatFigure({
       <span data-value="" style={valueStyle}>
         {shown === null ? '—' : format(shown)}
       </span>
-      <span data-sample="" style={{ ...small, color: 'var(--fd-muted)' }}>
-        {sampleLine(shown, sample, n, noun)}
+      <span data-sample-row="" style={sampleRow}>
+        <span data-sample="" style={{ ...small, color: 'var(--fd-muted)' }}>
+          {sampleLine(shown, sample, n, noun)}
+        </span>
+        {change === null ? null : <ChangeLine change={change} />}
       </span>
-      {change === null ? null : <ChangeLine change={change} />}
       {note === undefined ? null : (
         <span data-note="" style={{ ...small, color: 'var(--fd-ink-2)' }}>
           {note}

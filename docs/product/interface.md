@@ -72,11 +72,35 @@ Components live in `src/ui/components/`; each has Storybook stories, one per sta
 - **Drop-down menus**: every drop-down menu of the app is the one `Select` component, the look and behaviour of the project select, never the browser's own list: in a form (the milestone of a project's automation, the host of its Git host section, the role of the invite dialog) it takes the width, height, font and border of the field it replaces, and in a table cell (the rules tables) the height of the cell's other fields. It works with the keyboard (`ArrowUp`, `ArrowDown`, `Home`, `End`, `Enter`, `Space`; `Escape` closes the list without closing a dialog around it). The list opens below its field, or above when there is more room there, is never cut by a dialog, a scroll box or the edge of the window, fits the room it has and scrolls beyond it, and on a phone is no wider than the window less its side margins. It closes when the page, a table or a dialog around it scrolls, or when the window is resized; scrolling the list itself keeps it open. An option can be disabled: it is dimmed, reached with the arrows but chosen neither by `Enter` nor by a click, and still shown when it is the current value. A refused field is announced invalid, with its error attached, and shows a red border.
 - **Layout**: `Sidebar`, `PageHeader`, `Panel`, `DataTable`, `SplitPage`, `StatusLine`, `WarningBanner`, `Dialog`, `EmptyState`, `Icon` (inline SVG, no icon package).
 - **Work**: `IssueCard`, `StageColumn`, `IssueTimeline`, `IssueSummary`.
-- **Charts**: `SplitBar` and `SplitLegend`, `DayBars`, `BarCell`, and for stats `StatFigure`, `TrendBars`, `ScoreHistogram`, `CountBars`, `RangeStrip`. The stats components hold no workflow vocabulary; the caller writes labels, nouns and help texts.
+- **Charts**: `SplitBar` and `SplitLegend`, `DayBars`, `BarCell`, `SubAgentTimeline`, and for stats `StatFigure`, `TrendBars`, `StackBars`, `PairBars`, `ScoreHistogram`, `CountBars`, `RangeStrip`. The stats components and `SubAgentTimeline` hold no workflow vocabulary; the caller writes labels, nouns, help texts and formatters.
 
 ## Charts
 
-Charts are plain HTML and CSS, with no chart library and no canvas. They size to their container, never cause a horizontal scroll at 360 px, have no axes, gridlines or zoom, and read well with a screen reader: each has an accessible name and a hidden table of its values. Tooltips share one style.
+Charts are plain HTML and CSS, with no chart library and no canvas. They size to their container, never cause a horizontal scroll at 360 px, have no axes, gridlines or zoom, and read well with a screen reader: each has an accessible name and a hidden table of its values. Tooltips share one style. Colours are tokens, or the palette colours the caller gives.
+
+### Shapes
+
+- `StatFigure` is a tile on `--fd-surface-2`, 12 px radius and 14 px padding: its label in muted 12 px, its value in 28 px extra-bold, then one line with its `n` first and its variation after it, which wraps to two lines when the tile is too narrow. An optional note sits on its own line below. With too little data, the value is `—` and that line says only `Not enough data`.
+- Horizontal bars have rounded ends. The meter of a table cell (`BarCell`) is 8 px tall; the bars of `CountBars` are 10 px. Column bars (`TrendBars`, `DayBars`, `ScoreHistogram`, `StackBars`, `PairBars`) have rounded tops.
+- `SplitBar` leaves a 2 px gap between its parts; for token kinds it keeps the four kinds and their `--fd-kind-*` tokens.
+
+### First paint and later data
+
+- **First paint**: bars grow from zero only when the chart mounts. Horizontal bars (`BarCell`, `CountBars`, `SplitBar`, `SubAgentTimeline`) grow from their left edge with `fd-grow`, rows 35 ms apart, the stagger stopping after row 8; column bars grow upward from their base in the same 320 ms and curve (`fd-grow-up`, `src/ui/components/charts.css`), all at once.
+- **Later data**: a reload under `useRefreshing` (a period or a filter, an automatic refresh) keeps the chart mounted. A bar whose size changed eases to its new size in `--fd-motion-appear`; a bar that did not change does not move; a row a refresh adds grows alone; a row a refresh removes leaves without animation. A `RangeStrip` dot whose value changed eases to its new place.
+- Under reduced motion every bar appears at its size, horizontal and column alike.
+
+### Sub-agent timeline
+
+`SubAgentTimeline` draws a session's sub-agents on the session's own clock: one line per sub-agent, every sub-agent of the session (no cap, no `Show more`), sorted by start, sub-agents with no start last and ties in the order given. A session with no sub-agents is not drawn by it.
+
+- Each line shows the description in bold, cut with an ellipsis, its full text in the chart tooltip on hover (an empty description falls back to the agent type, then `—`); a muted line `<role> · <work item> · <start> · <duration>`, the work item a link to its issue page or `—`; a track with a bar in the role's colour from its start to its end on the session's span; and its tokens on the right.
+- Above the lines, four muted time marks spread evenly from the session's first to its last activity: `HH:MM` when the span falls within one day, `<day>, HH:MM` when it crosses midnight. A mark identical to the one before it is left blank.
+- **Missing times**: a sub-agent with no start keeps its line, with start and duration `—` and an empty track; a sub-agent with a start and no end shows a 4 px mark at its start; when the session span is unknown, no time marks show and every track is empty.
+- **Minimum bar**: a bar is never narrower than 4 px, so a very short sub-agent stays visible. A span of zero length puts every bar at the left edge at that minimum, with one time mark.
+- **Motion**: bars grow on first paint and again when the session drawn changes. When only the span moves (the last activity of a live session), bars and marks take their new place at once; a bar eases only when its own start, end or tokens change, and a sub-agent a refresh adds grows alone.
+- The track is on `--fd-page`, 26 px tall with an 8 px radius; bars sit 4 px inside it with a 6 px radius.
+- **Narrow widths**: below 560 px wide, each line stacks, the description and the muted line on top, the track and the tokens on a row below.
 
 ## Layout
 

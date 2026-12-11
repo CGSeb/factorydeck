@@ -9,6 +9,7 @@ import {
   splitParts,
   visuallyHidden,
 } from './chart-math.ts';
+import { GROW_CLASS, hoverAndResize, labelKeys } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -159,13 +160,53 @@ function HitZones({
   );
 }
 
+function Track({
+  parts,
+  height,
+  hovered,
+}: {
+  parts: readonly SplitPart<ChartSegment>[];
+  height: SplitBarHeight;
+  hovered: number | null;
+}): ReactElement {
+  const keys = labelKeys(parts.map((part) => part.label));
+  return (
+    <div
+      aria-hidden="true"
+      data-split-track=""
+      className={GROW_CLASS}
+      style={trackStyle(HEIGHT_PX[height], parts.length === 0)}
+    >
+      {parts.map((part, index) => (
+        <div
+          key={keys[index]}
+          data-segment={part.label}
+          style={{
+            ...segmentStyle(part.weight, part.color),
+            opacity: hovered !== null && hovered !== index ? 0.45 : 1,
+            transition: hoverAndResize('flex-grow'),
+          }}
+        >
+          {height === 'tall' ? (
+            <span
+              className={SHARE_CLASS}
+              style={{ ...share, color: labelTextColor(part.color) }}
+            >
+              {part.share}%
+            </span>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SplitBar({
   label,
   segments,
   height,
 }: SplitBarProps): ReactElement {
   const parts = splitParts(segments);
-  const heightPx = HEIGHT_PX[height];
   const [hovered, setHovered] = useHoverAnchor<Hovered>();
   const hoveredPart = hovered === null ? undefined : parts[hovered.index];
   return (
@@ -175,28 +216,11 @@ export function SplitBar({
           {SHARE_CSS}
         </style>
       ) : null}
-      <div aria-hidden="true" style={trackStyle(heightPx, parts.length === 0)}>
-        {parts.map((part, index) => (
-          <div
-            key={`${String(index)} ${part.label}`}
-            data-segment={part.label}
-            style={{
-              ...segmentStyle(part.weight, part.color),
-              opacity: hovered !== null && hovered.index !== index ? 0.45 : 1,
-              transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
-            }}
-          >
-            {height === 'tall' ? (
-              <span
-                className={SHARE_CLASS}
-                style={{ ...share, color: labelTextColor(part.color) }}
-              >
-                {part.share}%
-              </span>
-            ) : null}
-          </div>
-        ))}
-      </div>
+      <Track
+        parts={parts}
+        height={height}
+        hovered={hovered === null ? null : hovered.index}
+      />
       {parts.length > 0 ? (
         <HitZones parts={parts} onHover={setHovered} />
       ) : null}

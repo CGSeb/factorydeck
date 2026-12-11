@@ -1,0 +1,20 @@
+.fd-grow-up {
+  transform-origin: center bottom;
+  animation: fd-grow-up var(--fd-motion-appear) var(--fd-ease-appear) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-grow-up {
+    animation: none;
+  }
+}
+
+@keyframes fd-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: none;
+  }
+}

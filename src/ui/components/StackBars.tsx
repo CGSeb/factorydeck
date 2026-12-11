@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactElement, useState } from 'react';
 import { COLUMN_STUB_PX, visuallyHidden } from './chart-math.ts';
+import { GROW_UP_CLASS, resizing } from './chart-motion.ts';
 import { dotStyle } from './label-styles.ts';
 import type { PairSeries } from './PairBars.tsx';
 import { type TooltipAlign, alignAt } from './stats-math.ts';
@@ -131,10 +132,12 @@ function Stack({
       <div
         data-stack=""
         data-draw="empty"
+        className={GROW_UP_CLASS}
         style={{
           height: `${String(px)}px`,
           borderRadius: '4px 4px 0 0',
           background: 'var(--fd-line)',
+          transition: resizing('height'),
         }}
       />
     );
@@ -143,12 +146,14 @@ function Stack({
     <div
       data-stack=""
       data-draw="full"
+      className={GROW_UP_CLASS}
       style={{
         height: `${String(px)}px`,
         display: 'flex',
         flexDirection: 'column-reverse',
         borderRadius: '4px 4px 0 0',
         overflow: 'hidden',
+        transition: resizing('height'),
       }}
     >
       {series.map((item, index) => {
@@ -160,6 +165,7 @@ function Stack({
             style={{
               height: `${String((value / sum) * px)}px`,
               background: item.color,
+              transition: resizing('height'),
             }}
           />
         ) : null;
@@ -230,7 +236,7 @@ export function StackBars({
         <div style={{ ...columns, height: `${String(height)}px` }}>
           {buckets.map((bucket, index) => (
             <Column
-              key={`${String(index)} ${bucket.label}`}
+              key={index}
               bucket={bucket}
               series={series}
               px={stackHeight(bucket, largest, height)}

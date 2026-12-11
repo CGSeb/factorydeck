@@ -6,6 +6,7 @@ import {
   edgeLabels,
   visuallyHidden,
 } from './chart-math.ts';
+import { GROW_UP_CLASS, hoverAndResize } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -201,13 +202,14 @@ function Column({
       ) : null}
       <div
         data-column=""
+        className={GROW_UP_CLASS}
         style={{
           width: '100%',
           height: `${String(height)}px`,
           borderRadius: '4px 4px 0 0',
           background: color,
           opacity: dimmed ? 0.45 : 1,
-          transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
+          transition: hoverAndResize('height'),
         }}
       />
     </div>
@@ -237,7 +239,7 @@ export function DayBars({
         >
           {buckets.map((bucket, index) => (
             <Column
-              key={`${String(index)} ${bucket.label}`}
+              key={index}
               bucket={bucket}
               height={heights[index] ?? 0}
               color={color}

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { formatTokens } from '../format.ts';
+import { staggerStyle } from '../design/motion.ts';
 import { barPercent, shareText } from './chart-math.ts';
+import { GROW_CLASS, resizing } from './chart-motion.ts';
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -17,9 +19,10 @@ export interface BarCellProps {
   unknownPriceCalls?: number;
   total: number;
   color: string;
+  row?: number;
 }
 
-/** Extra px above and below the 10 px track that still count as hovering it. */
+/** Extra px above and below the 8 px track that still count as hovering it. */
 const HIT_SLOP_PX = 8;
 
 const cell: CSSProperties = {
@@ -36,7 +39,7 @@ const hitArea: CSSProperties = {
 };
 
 const track: CSSProperties = {
-  height: '10px',
+  height: '8px',
   borderRadius: 'var(--fd-radius-pill)',
   background: 'var(--fd-line)',
   overflow: 'hidden',
@@ -112,10 +115,12 @@ function ShareTooltip({
 function ShareTrack({
   percent,
   color,
+  row,
   onHover,
 }: {
   percent: number;
   color: string;
+  row: number;
   onHover: (anchor: Anchor | null) => void;
 }): ReactElement {
   return (
@@ -135,11 +140,14 @@ function ShareTrack({
         {percent > 0 ? (
           <div
             data-bar=""
+            className={GROW_CLASS}
             style={{
+              ...staggerStyle(row),
               width: `${String(percent)}%`,
               height: '100%',
               borderRadius: 'var(--fd-radius-pill)',
               background: color,
+              transition: resizing('width'),
             }}
           />
         ) : null}
@@ -159,6 +167,7 @@ export function BarCell({
   unknownPriceCalls = 0,
   total,
   color,
+  row = 0,
 }: BarCellProps): ReactElement {
   const value = totalTokens(counts);
   const percent = barPercent(value, total);
@@ -166,7 +175,12 @@ export function BarCell({
   const [anchor, setAnchor] = useHoverAnchor<Anchor>();
   return (
     <div style={cell}>
-      <ShareTrack percent={percent} color={color} onHover={setAnchor} />
+      <ShareTrack
+        percent={percent}
+        color={color}
+        row={row}
+        onHover={setAnchor}
+      />
       {anchor !== null ? (
         <ShareTooltip
           anchor={anchor}

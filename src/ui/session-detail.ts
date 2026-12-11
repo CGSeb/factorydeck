@@ -29,7 +29,9 @@ export function kindSegments(session: SessionDetail): ChartSegment[] {
   ];
 }
 
-export function byStart(subAgents: SubAgentSummary[]): SubAgentSummary[] {
+export function byStart<T extends Pick<SubAgentSummary, 'firstAt'>>(
+  subAgents: readonly T[],
+): T[] {
   return subAgents
     .map((agent, index) => ({ agent, index }))
     .sort((a, b) => {
@@ -47,7 +49,9 @@ export function hasSkill(skills: SkillUsage[]): boolean {
   return skills.some((row) => row.skill !== null);
 }
 
-export function agentName(agent: SubAgentSummary): string {
+export function agentName(
+  agent: Pick<SubAgentSummary, 'description' | 'agentType'>,
+): string {
   return agent.description || agent.agentType || MISSING;
 }
 
