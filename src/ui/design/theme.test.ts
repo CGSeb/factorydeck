@@ -51,6 +51,10 @@ const PAIRS: [text: string, background: string][] = [
   ['--fd-tooltip-ink', '--fd-tooltip-bg'],
   ['--fd-tooltip-muted', '--fd-tooltip-bg'],
   ['--fd-logo-mark', '--fd-logo-tile'],
+  ['--fd-pill-ready', '--fd-pill-ready-bg'],
+  ['--fd-pill-working', '--fd-pill-working-bg'],
+  ['--fd-pill-review', '--fd-pill-review-bg'],
+  ['--fd-pill-merged', '--fd-pill-merged-bg'],
   ['--fd-page', '--fd-link'],
 ];
 

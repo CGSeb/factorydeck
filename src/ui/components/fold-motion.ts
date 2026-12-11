@@ -43,13 +43,25 @@ function animate(
   return animation;
 }
 
+const motionsRunning = new WeakMap<Element, number>();
+
+function holdFolding(scroll: Element): () => void {
+  motionsRunning.set(scroll, (motionsRunning.get(scroll) ?? 0) + 1);
+  scroll.classList.add(FOLDING_CLASS);
+  return () => {
+    const left = (motionsRunning.get(scroll) ?? 1) - 1;
+    motionsRunning.set(scroll, left);
+    if (left === 0) scroll.classList.remove(FOLDING_CLASS);
+  };
+}
+
 function startMotion(
   rows: HTMLElement,
   phase: 'opening' | 'closing',
 ): () => void {
   const table = rows.closest('table');
   const scroll = rows.closest('.fd-table-scroll');
-  scroll?.classList.add(FOLDING_CLASS);
+  const release = scroll === null ? undefined : holdFolding(scroll);
   const height = rows.getBoundingClientRect().height;
   const shifted = { transform: `translateY(${String(-height)}px)` };
   const placed = { transform: 'none' };
@@ -69,7 +81,7 @@ function startMotion(
   ];
   return () => {
     for (const animation of animations) animation?.cancel();
-    scroll?.classList.remove(FOLDING_CLASS);
+    release?.();
   };
 }
 

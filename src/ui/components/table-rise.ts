@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 
 export interface TableRise {
   quiet: boolean;
+  risen?: Set<string>;
 }
 
 export const TableRiseContext = createContext<TableRise | null>(null);

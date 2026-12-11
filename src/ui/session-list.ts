@@ -105,8 +105,17 @@ export function useSessionWash(
 ): IsWashed {
   const asGroups = (sessions: SessionSummary[]) =>
     sessionGroups(sessions).map(({ state, rows }) => ({ group: state, rows }));
+  const known = new Set(previous?.sessions.map(({ id }) => id));
+  const cutInactive =
+    previous !== undefined &&
+    previous.counts.inactive >
+      previous.sessions.filter((row) => row.state === 'inactive').length;
+  const slidIn = (row: SessionSummary): boolean =>
+    cutInactive && row.state === 'inactive' && !known.has(row.id);
   return useGroupedWash(
-    asGroups(list.sessions).filter(({ group }) => isOpen(group)),
+    asGroups(list.sessions.filter((row) => !slidIn(row))).filter(({ group }) =>
+      isOpen(group),
+    ),
     previous === undefined ? undefined : asGroups(previous.sessions),
     (row) => row.id,
     list,

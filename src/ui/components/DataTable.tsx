@@ -16,6 +16,7 @@ import './layout.css';
 export const NUMERIC_CELL = 'fd-num';
 export const RISE_CLASS = 'fd-rise';
 export const WASH_CLASS = 'fd-row-wash';
+export const SUMMARY_ROW_CLASS = 'fd-table-summary';
 export const RISE_MS = 320 + STAGGERED_ROWS * 35;
 
 export interface DataTableProps {
@@ -27,6 +28,7 @@ function dataRows(region: HTMLElement): HTMLTableRowElement[] {
   return [...region.querySelectorAll<HTMLTableRowElement>('tbody > tr')].filter(
     (row) =>
       !row.classList.contains('fd-table-group') &&
+      !row.classList.contains(SUMMARY_ROW_CLASS) &&
       row.querySelector('.fd-show-more') === null,
   );
 }
@@ -42,25 +44,33 @@ function settle(row: HTMLTableRowElement): void {
   row.style.removeProperty('animation-delay');
 }
 
-function useFirstPaintRise(region: RefObject<HTMLDivElement | null>): void {
+function useFirstPaintRise(
+  region: RefObject<HTMLDivElement | null>,
+  label: string,
+): void {
   const store = useTableRise();
   const timer = useMotionTimer();
-  const quiet = store?.quiet === true;
+  const quiet = store?.quiet === true || store?.risen?.has(label) === true;
   useLayoutEffect(() => {
     const element = region.current;
     if (quiet || element === null) return undefined;
     const rows = dataRows(element).slice(0, STAGGERED_ROWS);
     if (rows.length === 0) return undefined;
+    store?.risen?.add(label);
     rows.forEach(rise);
-    return timer(RISE_MS, () => {
+    const cancel = timer(RISE_MS, () => {
       rows.forEach(settle);
     });
+    return () => {
+      cancel();
+      rows.forEach(settle);
+    };
   }, []);
 }
 
 export function DataTable({ label, children }: DataTableProps): ReactElement {
   const region = useRef<HTMLDivElement>(null);
-  useFirstPaintRise(region);
+  useFirstPaintRise(region, label);
   return (
     <div
       ref={region}
@@ -178,5 +188,5 @@ export function GroupRows({
 }
 
 export function TotalRow({ children }: { children: ReactNode }): ReactElement {
-  return <tr className="fd-table-total">{children}</tr>;
+  return <tr className={`fd-table-total ${SUMMARY_ROW_CLASS}`}>{children}</tr>;
 }

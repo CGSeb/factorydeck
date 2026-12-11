@@ -16,14 +16,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function stageStory(stage: IssueStage): Story {
-  const { text, tone } = STAGE_BADGES[stage];
+  const { text, tone, fill } = STAGE_BADGES[stage];
+  const background =
+    fill === undefined ? `var(--fd-${tone}-bg)` : `var(--fd-pill-${fill}-bg)`;
+  const color =
+    fill === undefined ? `var(--fd-${tone})` : `var(--fd-pill-${fill})`;
   return {
     args: { stage },
     play: async ({ canvasElement }) => {
       const badge = within(canvasElement).getByText(text);
       await expect(badge).toHaveAttribute('data-tone', tone);
-      await expect(badge.style.background).toBe(`var(--fd-${tone}-bg)`);
-      await expect(badge.style.color).toBe(`var(--fd-${tone})`);
+      await expect(badge.style.background).toBe(background);
+      await expect(badge.style.color).toBe(color);
     },
   };
 }

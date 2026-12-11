@@ -203,7 +203,10 @@ function LayoutMain({
   const shown = welcome === undefined ? '' : ' fd-main-welcome';
   const { pathname } = useLocation();
   const reportTabItem = useLayoutTabTitle(pathname, welcome !== undefined);
-  const rise = useMemo(() => ({ quiet: false, pathname }), [pathname]);
+  const rise = useMemo(
+    () => ({ quiet: false, risen: new Set<string>(), pathname }),
+    [pathname],
+  );
   return (
     <main className={`fd-column fd-main${shown}`}>
       {welcome === undefined ? (

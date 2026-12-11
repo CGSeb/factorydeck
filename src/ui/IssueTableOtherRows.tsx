@@ -1,6 +1,10 @@
 import type { ReactElement } from 'react';
 import type { FeatureList, FeatureUsage } from '../features/types.ts';
-import { NUMERIC_CELL, TotalRow } from './components/DataTable.tsx';
+import {
+  NUMERIC_CELL,
+  SUMMARY_ROW_CLASS,
+  TotalRow,
+} from './components/DataTable.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { formatCount } from './format.ts';
 
@@ -45,7 +49,7 @@ export function IssueTableOtherRows({
   return (
     <tbody>
       {noWorkItem !== null && (
-        <tr>
+        <tr className={SUMMARY_ROW_CLASS}>
           <th scope="row">No work item</th>
           <UsageCells
             usage={noWorkItem}
