@@ -36,10 +36,23 @@ export const Loading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText('Loading…')).toHaveLength(4);
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Overview' }),
     ).toBeVisible();
+    await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument();
+    await expect(
+      canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
+    ).not.toBeNull();
+    const health = section(canvasElement, /^Health$/);
+    await expect(
+      within(health).getByRole('status', { name: 'Loading' }),
+    ).toBeVisible();
+    await expect(health.querySelectorAll('.fd-skeleton-card')).toHaveLength(3);
+    const needs = section(canvasElement, /^Needs a person$/);
+    await expect(needs.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
+    const board = canvas.getByRole('region', { name: 'Board' });
+    await expect(board.querySelectorAll('.fd-stage-column')).toHaveLength(5);
+    await expect(board.querySelectorAll('.fd-skeleton-card')).toHaveLength(10);
   },
 };
 
@@ -49,7 +62,9 @@ export const FeaturesLoading: Story = {
     const canvas = within(canvasElement);
     await headlineLoaded(canvasElement);
     const board = canvas.getByRole('region', { name: 'Board' });
-    await expect(within(board).getByText('Loading…')).toBeVisible();
+    await expect(
+      within(board).getByRole('status', { name: 'Loading' }),
+    ).toBeVisible();
     await canvas.findByText('Merged without a person');
   },
 };

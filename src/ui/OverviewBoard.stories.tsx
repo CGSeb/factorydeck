@@ -122,8 +122,52 @@ export const InReviewScores: Story = {
 
 export const Loading: Story = {
   args: { features: 'loading' },
+  decorators: [
+    (Story) => (
+      <>
+        <h2>Board</h2>
+        <Story />
+      </>
+    ),
+  ],
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument();
+    const skeleton = canvas.getByRole('status', { name: 'Loading' });
+    const columns = skeleton.querySelectorAll('.fd-stage-column');
+    await expect(columns).toHaveLength(5);
+    for (const column of columns) {
+      await expect(column.querySelectorAll('.fd-skeleton-card')).toHaveLength(
+        2,
+      );
+    }
+  },
+};
+
+export const FiveColumns: Story = {
+  name: 'Five columns in their stage colours',
+  args: { features: featureList(fullBoardFeatures, null) },
+  play: async ({ canvasElement }) => {
+    const columns = [
+      ...canvasElement.querySelectorAll<HTMLElement>('.fd-stage-column'),
+    ];
+    await expect(
+      columns.map((column) =>
+        column.querySelector('h2')?.textContent?.replace(/\d+$/, ''),
+      ),
+    ).toEqual(['Backlog', 'Ready', 'Working', 'In review', 'Merged']);
+    await expect(
+      columns.map((column) =>
+        column.style.getPropertyValue('--fd-stage-column-color'),
+      ),
+    ).toEqual([
+      'var(--fd-stage-backlog)',
+      'var(--fd-stage-ready)',
+      'var(--fd-stage-working)',
+      'var(--fd-stage-review)',
+      'var(--fd-stage-merged)',
+    ]);
+    await expect(columns[0]?.querySelector('article')).not.toBeNull();
   },
 };
 

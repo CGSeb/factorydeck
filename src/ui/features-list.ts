@@ -1,4 +1,8 @@
-import type { FeatureList, FeatureRow } from '../features/types.ts';
+import {
+  type FeatureList,
+  type FeatureRow,
+  ORCHESTRATION_ROLE,
+} from '../features/types.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import { compareReferences } from '../issues/reference.ts';
 import { roleColors } from './design/palette.ts';
@@ -283,6 +287,20 @@ export function rowRoleColors(
     )
     .map(([role]) => role);
   return roleColors(ordered);
+}
+
+export interface LegendRole {
+  role: string;
+  color: string;
+}
+
+export function legendRoles(rows: readonly FeatureRow[]): LegendRole[] {
+  const colors = rowRoleColors(rows);
+  const roles = [...colors.keys()];
+  return [
+    ...roles.filter((role) => role !== ORCHESTRATION_ROLE),
+    ...roles.filter((role) => role === ORCHESTRATION_ROLE),
+  ].map((role) => ({ role, color: colors.get(role) ?? 'var(--fd-line)' }));
 }
 
 export function roleSegments(

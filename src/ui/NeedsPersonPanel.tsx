@@ -5,6 +5,7 @@ import { type RenderLink, renderAnchor } from './components/link.ts';
 import { Panel } from './components/Panel.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
+import { Skeleton } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import {
   NEEDS_PERSON_ROWS,
@@ -129,6 +130,19 @@ function Rows({
   );
 }
 
+const SKELETON_ROWS = ['1', '2', '3'];
+const SKELETON_COLUMNS = ['40%', '30%', '10%'];
+
+function NeedsPersonSkeleton(): ReactElement {
+  return (
+    <Skeleton>
+      {SKELETON_ROWS.map((key) => (
+        <Skeleton.Row key={key} columns={SKELETON_COLUMNS} />
+      ))}
+    </Skeleton>
+  );
+}
+
 export function NeedsPersonPanel({
   response,
   filters,
@@ -141,7 +155,7 @@ export function NeedsPersonPanel({
   return (
     <Panel heading={HEADING}>
       {response === undefined ? (
-        <StatusLine>Loading…</StatusLine>
+        <NeedsPersonSkeleton />
       ) : response.status === 'unreachable' ? (
         <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
       ) : (

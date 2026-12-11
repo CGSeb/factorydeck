@@ -9,6 +9,7 @@ import type {
 } from '../stats/types.ts';
 import type { RenderLink } from './components/link.ts';
 import { Panel } from './components/Panel.tsx';
+import { Skeleton } from './components/Skeleton.tsx';
 import { StatFigure } from './components/StatFigure.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { TrendBars } from './components/TrendBars.tsx';
@@ -57,7 +58,7 @@ function Figures({
       ? undefined
       : qualityFigures(quality.previous);
   return (
-    <div className="fd-overview-health-figures">
+    <>
       <StatFigure
         label="Merged without a person"
         help={FIGURE_HELP['Merged without a person']}
@@ -80,7 +81,21 @@ function Figures({
         better="higher"
         {...compare(firstBefore?.firstTime, quality.previous?.mergedWithReport)}
       />
-    </div>
+    </>
+  );
+}
+
+export function HealthSkeleton(): ReactElement {
+  return (
+    <Skeleton>
+      <div className="fd-overview-health">
+        <Skeleton.Card height="112px" />
+        <Skeleton.Card height="112px" />
+        <div className="fd-overview-health-trend">
+          <Skeleton.Card height="112px" />
+        </div>
+      </div>
+    </Skeleton>
   );
 }
 
@@ -100,7 +115,7 @@ function Content({
     quality?.status !== 'ok' ||
     flow?.status !== 'ok'
   ) {
-    return <StatusLine>Loading…</StatusLine>;
+    return <HealthSkeleton />;
   }
   const title = mergedTitle(flow.flow.unit);
   return (
@@ -110,7 +125,7 @@ function Content({
         quality={quality.quality}
         period={period}
       />
-      <div className="fd-overview-health-trend">
+      <div className="fd-overview-health-tile fd-overview-health-trend">
         <StatsSection title={title}>
           <TrendBars
             label={title}

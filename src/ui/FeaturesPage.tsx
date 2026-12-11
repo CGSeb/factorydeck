@@ -4,9 +4,15 @@ import type { FeatureList } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { BuildIssue } from './build-api.ts';
-import { PageHeader } from './components/PageHeader.tsx';
+import { PageHeader, type PageHeaderProps } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
+import { RoleLegend } from './components/RoleLegend.tsx';
+import {
+  ControlsSkeleton,
+  SummarySkeleton,
+  TableSkeleton,
+} from './FeaturesSkeleton.tsx';
 import { SortSelect } from './components/SortSelect.tsx';
 import type { StageGroup } from './components/StageDot.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
@@ -18,6 +24,7 @@ import {
   featureSortOf,
   groupOf,
   hasNoActivity,
+  legendRoles,
   stageItems,
   stageOf,
   summaryText,
@@ -133,10 +140,11 @@ function IssuesBody({
   );
 }
 
-function FeaturesFilters({
+function FeaturesControls({
   list,
   view,
   kind,
+  setSort,
   setStage,
   setKind,
   setMilestone,
@@ -144,36 +152,41 @@ function FeaturesFilters({
   list: FeatureList;
   view: ListView;
   kind: IssueKind | null;
-} & Omit<ListSetters, 'setSort'>): ReactElement {
+} & ListSetters): ReactElement {
   return (
-    <div className="fd-features-filters">
-      {list.bugTickets && (
-        <KindFilter kinds={list.kinds} value={kind} onChange={setKind} />
-      )}
-      {showsMilestones(list, view.milestone) && (
-        <MilestoneFilter
-          milestones={list.milestones}
-          value={view.milestone}
-          onChange={setMilestone}
-        />
-      )}
+    <>
       <GroupStrip
         label="Stages"
         items={stageItems(list.rows)}
         value={view.stage}
         onChange={setStage}
       />
-    </div>
+      <div className="fd-features-filters">
+        {list.bugTickets && (
+          <KindFilter kinds={list.kinds} value={kind} onChange={setKind} />
+        )}
+        {showsMilestones(list, view.milestone) && (
+          <MilestoneFilter
+            milestones={list.milestones}
+            value={view.milestone}
+            onChange={setMilestone}
+          />
+        )}
+        <div className="fd-features-sort">
+          <SortSelect
+            options={FEATURE_SORT_OPTIONS}
+            value={view.sort}
+            onChange={setSort}
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
-function FeaturesContent({
+function FeaturesBody({
   list,
   view,
-  setSort,
-  setStage,
-  setKind,
-  setMilestone,
   builds,
   reloading,
   previous,
@@ -183,7 +196,7 @@ function FeaturesContent({
   builds: Builds;
   reloading: boolean;
   previous: FeatureList | undefined;
-} & ListSetters): ReactElement {
+}): ReactElement {
   if (view.milestone === null && hasNoActivity(list)) {
     return (
       <ReloadVeil reloading={reloading}>
@@ -191,38 +204,49 @@ function FeaturesContent({
       </ReloadVeil>
     );
   }
-  const kind = shownKind(list, view.kind);
   return (
-    <>
-      <FeaturesFilters
+    <div className="fd-features-issues">
+      <RoleLegend title="Split by role" roles={legendRoles(list.rows)} />
+      <ReloadVeil reloading={reloading}>
+        <IssuesBody
+          list={list}
+          view={view}
+          kind={shownKind(list, view.kind)}
+          builds={builds}
+          previous={previous}
+        />
+      </ReloadVeil>
+    </div>
+  );
+}
+
+function headerParts(
+  loaded: boolean,
+  list: FeatureList | undefined,
+  view: ListView,
+  setters: ListSetters,
+): Pick<PageHeaderProps, 'summary' | 'pending' | 'controls'> {
+  if (!loaded) {
+    return {
+      summary: <SummarySkeleton />,
+      pending: true,
+      controls: <ControlsSkeleton />,
+    };
+  }
+  if (list === undefined) return {};
+  const summary = summaryText(list.rows.length, list.merged);
+  if (view.milestone === null && hasNoActivity(list)) return { summary };
+  return {
+    summary,
+    controls: (
+      <FeaturesControls
         list={list}
         view={view}
-        kind={kind}
-        setStage={setStage}
-        setKind={setKind}
-        setMilestone={setMilestone}
+        kind={shownKind(list, view.kind)}
+        {...setters}
       />
-      <div className="fd-features-issues">
-        <div className="fd-features-issues-head">
-          <h2 className="fd-features-issues-title">Issues</h2>
-          <SortSelect
-            options={FEATURE_SORT_OPTIONS}
-            value={view.sort}
-            onChange={setSort}
-          />
-        </div>
-        <ReloadVeil reloading={reloading}>
-          <IssuesBody
-            list={list}
-            view={view}
-            kind={kind}
-            builds={builds}
-            previous={previous}
-          />
-        </ReloadVeil>
-      </div>
-    </>
-  );
+    ),
+  };
 }
 
 export function FeaturesPage({
@@ -248,27 +272,23 @@ export function FeaturesPage({
     <div className="fd-features">
       <PageHeader
         title="Features"
-        summary={
-          list === undefined
-            ? undefined
-            : summaryText(list.rows.length, list.merged)
-        }
-        pending={response === undefined}
+        {...headerParts(response !== undefined, list, view, {
+          setSort,
+          setStage,
+          setKind,
+          setMilestone,
+        })}
         reloading={reloading}
         slot={<PeriodPills value={view.filters.period} onChange={setPeriod} />}
       />
       {response === undefined ? (
-        <StatusLine>Loading…</StatusLine>
+        <TableSkeleton />
       ) : list === undefined ? (
         <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
       ) : (
-        <FeaturesContent
+        <FeaturesBody
           list={list}
           view={view}
-          setSort={setSort}
-          setStage={setStage}
-          setKind={setKind}
-          setMilestone={setMilestone}
           builds={builds}
           reloading={reloading}
           previous={previous?.status === 'ok' ? previous.list : undefined}

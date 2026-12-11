@@ -168,7 +168,12 @@ export const NobodyWaiting: Story = {
 export const Loading: Story = {
   args: { response: undefined },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('Loading…')).toBeVisible();
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('heading', { level: 2, name: 'Needs a person' }),
+    ).toBeVisible();
+    const skeleton = canvas.getByRole('status', { name: 'Loading' });
+    await expect(skeleton.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
   },
 };
 
