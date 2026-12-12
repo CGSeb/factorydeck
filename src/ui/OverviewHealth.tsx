@@ -10,9 +10,10 @@ import type {
 import type { RenderLink } from './components/link.ts';
 import { Panel } from './components/Panel.tsx';
 import { Skeleton } from './components/Skeleton.tsx';
-import { StatFigure } from './components/StatFigure.tsx';
+import { StatMeter } from './components/StatMeter.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { TrendBars } from './components/TrendBars.tsx';
+import { mergedCaption } from './merged-caption.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { FIGURE_HELP, MERGED_NOUN, REPORTED_NOUN } from './stats-help.ts';
 import {
@@ -23,9 +24,7 @@ import {
   qualityFigures,
   wholePercent,
 } from './stats-view.ts';
-import { StatsSection } from './StatsSection.tsx';
 import './overview-page.css';
-import './stats-page.css';
 
 export interface OverviewHealthProps {
   autonomy: AutonomyResponse | undefined;
@@ -59,7 +58,7 @@ function Figures({
       : qualityFigures(quality.previous);
   return (
     <>
-      <StatFigure
+      <StatMeter
         label="Merged without a person"
         help={FIGURE_HELP['Merged without a person']}
         value={merged.withoutPerson}
@@ -70,7 +69,7 @@ function Figures({
         better="higher"
         {...compare(mergedBefore?.withoutPerson, autonomy.previous?.merged)}
       />
-      <StatFigure
+      <StatMeter
         label="Right the first time"
         help={FIGURE_HELP['Right the first time']}
         value={first.firstTime}
@@ -85,14 +84,21 @@ function Figures({
   );
 }
 
+const SKELETON_METERS = ['1', '2'];
+
 export function HealthSkeleton(): ReactElement {
   return (
     <Skeleton>
       <div className="fd-overview-health">
-        <Skeleton.Card height="112px" />
-        <Skeleton.Card height="112px" />
+        {SKELETON_METERS.map((key) => (
+          <div key={key} className="fd-stat-meter">
+            <Skeleton.Line width="70%" />
+            <Skeleton.Bar />
+            <Skeleton.Line width="45%" />
+          </div>
+        ))}
         <div className="fd-overview-health-trend">
-          <Skeleton.Card height="112px" />
+          <Skeleton.Card height="98px" />
         </div>
       </div>
     </Skeleton>
@@ -118,6 +124,7 @@ function Content({
     return <HealthSkeleton />;
   }
   const title = mergedTitle(flow.flow.unit);
+  const buckets = mergedBuckets(flow.flow, now);
   return (
     <div className="fd-overview-health">
       <Figures
@@ -125,16 +132,17 @@ function Content({
         quality={quality.quality}
         period={period}
       />
-      <div className="fd-overview-health-tile fd-overview-health-trend">
-        <StatsSection title={title}>
-          <TrendBars
-            label={title}
-            buckets={mergedBuckets(flow.flow, now)}
-            scale="count"
-            color="var(--fd-stage-merged)"
-            height={64}
-          />
-        </StatsSection>
+      <div className="fd-overview-health-trend">
+        <TrendBars
+          label={title}
+          buckets={buckets}
+          scale="count"
+          color="var(--fd-stage-merged)"
+          height={64}
+        />
+        <p className="fd-overview-health-caption">
+          {mergedCaption(flow.flow.unit, buckets)}
+        </p>
       </div>
     </div>
   );

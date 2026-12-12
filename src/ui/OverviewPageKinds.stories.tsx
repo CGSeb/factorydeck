@@ -123,7 +123,7 @@ export const BugsSelected: Story = {
       within(review).getByText('No issue in In review in this period.'),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('heading', { name: 'Needs a person' }),
+      canvas.getByRole('heading', { name: /^Your move · \d+$/ }),
     ).toBeVisible();
     await expect(
       within(section(canvasElement, /^Health$/)).getByRole('link', {

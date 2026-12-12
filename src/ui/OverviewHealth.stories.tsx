@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import type { FlowBucket } from '../stats/types.ts';
 import { flowOf, flowResponse } from './flow-fixtures.ts';
 import { OverviewHealth } from './OverviewHealth.tsx';
 import {
@@ -33,11 +34,30 @@ function withoutPrevious<T extends { previous?: unknown }>(stats: T): T {
   return copy;
 }
 
-function figure(canvasElement: HTMLElement, label: string): HTMLElement {
-  const name = within(canvasElement).getByText(label);
-  const found = name.closest('.fd-overview-health > div');
-  if (!(found instanceof HTMLElement)) throw new Error(`No figure ${label}`);
+function meter(canvasElement: HTMLElement, label: string): HTMLElement {
+  const found = within(canvasElement)
+    .getByText(label)
+    .closest('.fd-stat-meter');
+  if (!(found instanceof HTMLElement)) throw new Error(`No meter ${label}`);
   return found;
+}
+
+function caption(canvasElement: HTMLElement): string | null {
+  return (
+    canvasElement.querySelector('.fd-overview-health-caption')?.textContent ??
+    null
+  );
+}
+
+function days(merged: readonly number[]): FlowBucket[] {
+  return merged.map((count, index) => ({
+    start: `2026-11-${String(20 + index)}`,
+    merged: count,
+  }));
+}
+
+function dailyFlow(merged: readonly number[]) {
+  return flowResponse(flowOf({ unit: 'day', buckets: days(merged) }));
 }
 
 export const Values: Story = {
@@ -50,15 +70,18 @@ export const Values: Story = {
       'href',
       '/stats?period=30d',
     );
-    const merged = figure(canvasElement, 'Merged without a person');
+    const merged = meter(canvasElement, 'Merged without a person');
     await expect(merged).toHaveTextContent('75%');
     await expect(merged).toHaveTextContent('n = 24 merged issues');
     await expect(merged).toHaveTextContent('vs previous 30 days');
-    const first = figure(canvasElement, 'Right the first time');
+    await expect(
+      merged.querySelector<HTMLElement>('[data-fill]')?.style.width,
+    ).toBe('75%');
+    const first = meter(canvasElement, 'Right the first time');
     await expect(first).toHaveTextContent('merged issues with a report');
     await expect(
-      canvas.getByRole('heading', { name: 'Merged per week' }),
-    ).toBeVisible();
+      canvas.queryByRole('heading', { name: 'Merged per week' }),
+    ).toBeNull();
     await expect(
       canvas.getByRole('table', { name: 'Merged per week' }),
     ).toBeInTheDocument();
@@ -106,6 +129,12 @@ export const NotEnoughData: Story = {
     await expect(
       within(canvasElement).getAllByText('Not enough data'),
     ).toHaveLength(2);
+    const merged = meter(canvasElement, 'Merged without a person');
+    await expect(merged.querySelector('[data-value]')).toHaveTextContent('—');
+    await expect(
+      merged.querySelector<HTMLElement>('[data-fill]')?.style.width,
+    ).toBe('0%');
+    await expect(canvasElement.querySelector('[data-change]')).toBeNull();
   },
 };
 
@@ -123,6 +152,52 @@ export const NoChangeLine: Story = {
   },
 };
 
+export const BusiestBar: Story = {
+  name: 'Caption with a busiest bar',
+  args: { period: '7d', flow: dailyFlow([2, 3, 1, 4, 2]) },
+  play: async ({ canvasElement }) => {
+    await expect(caption(canvasElement)).toBe(
+      'Merged per day, Nov 20 to today · busiest Nov 23',
+    );
+    await expect(
+      within(canvasElement).getByRole('table', { name: 'Merged per day' }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const BusiestTie: Story = {
+  name: 'Caption with a tie',
+  args: { period: '7d', flow: dailyFlow([4, 1, 4, 0, 2]) },
+  play: async ({ canvasElement }) => {
+    await expect(caption(canvasElement)).toBe(
+      'Merged per day, Nov 20 to today · busiest Nov 22',
+    );
+  },
+};
+
+export const AllZero: Story = {
+  name: 'Caption with every bar at 0',
+  args: { period: '7d', flow: dailyFlow([0, 0, 0, 0, 0]) },
+  play: async ({ canvasElement }) => {
+    await expect(caption(canvasElement)).toBe(
+      'Merged per day, Nov 20 to today',
+    );
+  },
+};
+
+export const SingleBar: Story = {
+  name: 'Caption with a single bar',
+  args: {
+    period: 'all',
+    flow: flowResponse(
+      flowOf({ unit: 'year', buckets: [{ start: '2026', merged: 5 }] }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(caption(canvasElement)).toBe('Merged per year, this year');
+  },
+};
+
 export const Loading: Story = {
   args: { flow: undefined },
   play: async ({ canvasElement }) => {
@@ -131,28 +206,12 @@ export const Loading: Story = {
       canvas.getByRole('heading', { level: 2, name: 'Health' }),
     ).toBeVisible();
     const skeleton = canvas.getByRole('status', { name: 'Loading' });
+    await expect(skeleton.querySelectorAll('.fd-stat-meter')).toHaveLength(2);
+    await expect(skeleton.querySelectorAll('.fd-skeleton-bar')).toHaveLength(2);
     await expect(skeleton.querySelectorAll('.fd-skeleton-card')).toHaveLength(
-      3,
+      1,
     );
     await expect(canvas.queryByText('Loading…')).not.toBeInTheDocument();
-  },
-};
-
-export const ThreeTiles: Story = {
-  name: 'Row of three tiles',
-  play: async ({ canvasElement }) => {
-    const row = canvasElement.querySelector('.fd-overview-health');
-    if (!(row instanceof HTMLElement)) throw new Error('No health row');
-    const tiles = [...row.querySelectorAll<HTMLElement>(':scope > *')];
-    await expect(tiles).toHaveLength(3);
-    await expect(tiles[0]).toHaveTextContent('Merged without a person');
-    await expect(tiles[1]).toHaveTextContent('Right the first time');
-    await expect(tiles[2]).toHaveClass('fd-overview-health-trend');
-    await expect(
-      within(tiles[2] ?? row).getByRole('heading', {
-        name: 'Merged per week',
-      }),
-    ).toBeVisible();
   },
 };
 

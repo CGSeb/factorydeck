@@ -14,7 +14,6 @@ import { KIND_PARAM, useKindParam } from './kind-filter.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { useRunningJobs } from './layout-outlet.ts';
 import { MILESTONE_PARAM, useMilestoneParam } from './milestone-filter.ts';
-import { NeedsPersonPanel } from './NeedsPersonPanel.tsx';
 import { OverviewBoard } from './OverviewBoard.tsx';
 import {
   headlineKinds,
@@ -24,6 +23,12 @@ import {
 } from './overview-board.ts';
 import { type LoadOverview, UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { OverviewHealth } from './OverviewHealth.tsx';
+import {
+  type HealthLoaders,
+  OVERVIEW_SCOPE,
+  blockOf,
+  useHealthData,
+} from './overview-data.ts';
 import type { LoadRoles } from './roles-api.ts';
 import {
   type SkillFilters,
@@ -31,36 +36,19 @@ import {
   useRefreshingState,
   useSkillFilters,
 } from './skills-api.ts';
-import type {
-  LoadAutonomy,
-  LoadFlow,
-  LoadQuality,
-  LoadWaiting,
-} from './stats-api.ts';
 import { flowFigures } from './stats-view.ts';
 import { type Block, TOKENS_TITLE, TokensDialog } from './TokensDialog.tsx';
 import { useReload } from './use-builds.ts';
 import { useNow } from './use-now.ts';
+import { YourMovePanel } from './YourMovePanel.tsx';
 import './overview-page.css';
 
-export interface OverviewPageProps {
+export interface OverviewPageProps extends HealthLoaders {
   loadOverview: LoadOverview;
   loadFeatures: LoadFeatures;
   loadRoles: LoadRoles;
-  loadAutonomy: LoadAutonomy;
-  loadQuality: LoadQuality;
-  loadFlow: LoadFlow;
-  loadWaiting: LoadWaiting;
   buildIssue?: BuildIssue | undefined;
   now?: Date | undefined;
-}
-
-function blockOf<T>(
-  response: { status: string } | undefined,
-  value: T | undefined,
-): Block<T> {
-  if (value !== undefined) return value;
-  return response === undefined ? 'loading' : 'unreachable';
 }
 
 function Headline({
@@ -172,32 +160,13 @@ function Header({
   );
 }
 
-const SCOPE = 'overview';
-
-function useHealthData(
-  { loadAutonomy, loadQuality, loadFlow, loadWaiting }: OverviewPageProps,
-  filters: SkillFilters,
-) {
-  const key = JSON.stringify(filters);
-  return {
-    autonomy: useRefreshingState(key, () => loadAutonomy(filters), SCOPE),
-    quality: useRefreshingState(key, () => loadQuality(filters), SCOPE),
-    flow: useRefreshingState(key, () => loadFlow(filters), SCOPE),
-    waiting: useRefreshingState(
-      filters.project ?? '',
-      () => loadWaiting(filters.project),
-      SCOPE,
-    ),
-  };
-}
-
 function useOverviewData(props: OverviewPageProps, filters: SkillFilters) {
   const { loadOverview, loadFeatures, loadRoles } = props;
   const [kind, setKind] = useKindParam();
   const [milestone, setMilestone] = useMilestoneParam();
   const [version, reloadFeatures] = useReload();
   const key = JSON.stringify(filters);
-  const scope = SCOPE;
+  const scope = OVERVIEW_SCOPE;
   const overview = useRefreshingState(
     key,
     () => loadOverview(filters.period, filters.project),
@@ -240,12 +209,47 @@ function useOverviewData(props: OverviewPageProps, filters: SkillFilters) {
       overview,
       features,
       roles,
-      ...Object.values(health),
+      autonomy,
+      quality,
+      flow,
+      waiting,
     ),
   };
 }
 
 const KEPT_PARAMS = [KIND_PARAM, MILESTONE_PARAM, STAGE_PARAM];
+
+function Panels({
+  data,
+  filters,
+  now,
+}: {
+  data: ReturnType<typeof useOverviewData>;
+  filters: SkillFilters;
+  now: Date;
+}): ReactElement {
+  return (
+    <ReloadVeil reloading={data.reloading}>
+      <div className="fd-overview-panels">
+        <YourMovePanel
+          response={data.waiting}
+          filters={filters}
+          now={now}
+          renderLink={renderRouterLink}
+        />
+        <OverviewHealth
+          autonomy={data.autonomy}
+          quality={data.quality}
+          flow={data.flow}
+          period={filters.period}
+          statsHref={listPath('/stats', filters)}
+          now={now}
+          renderLink={renderRouterLink}
+        />
+      </div>
+    </ReloadVeil>
+  );
+}
 
 export function OverviewPage(props: OverviewPageProps): ReactElement {
   const [filters, setFilters] = useSkillFilters(KEPT_PARAMS);
@@ -253,7 +257,7 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
   const [tokensOpen, setTokensOpen] = useState(false);
   const now = useNow(props.now);
   const data = useOverviewData(props, filters);
-  const { overview, features, roles, autonomy, quality, flow, waiting } = data;
+  const { overview, features, roles, autonomy, flow } = data;
   return (
     <div className="fd-overview">
       <Header
@@ -279,23 +283,7 @@ export function OverviewPage(props: OverviewPageProps): ReactElement {
           now={now}
         />
       </Header>
-      <ReloadVeil reloading={data.reloading} stack>
-        <OverviewHealth
-          autonomy={autonomy}
-          quality={quality}
-          flow={flow}
-          period={filters.period}
-          statsHref={listPath('/stats', filters)}
-          now={now}
-          renderLink={renderRouterLink}
-        />
-        <NeedsPersonPanel
-          response={waiting}
-          filters={filters}
-          now={now}
-          renderLink={renderRouterLink}
-        />
-      </ReloadVeil>
+      <Panels data={data} filters={filters} now={now} />
       {tokensOpen && (
         <TokensDialog
           overview={overview}

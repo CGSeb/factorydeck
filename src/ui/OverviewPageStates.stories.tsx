@@ -26,6 +26,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+async function expectPanelsLoading(canvasElement: HTMLElement): Promise<void> {
+  const health = section(canvasElement, /^Health$/);
+  await expect(
+    within(health).getByRole('status', { name: 'Loading' }),
+  ).toBeVisible();
+  await expect(health.querySelectorAll('.fd-stat-meter')).toHaveLength(2);
+  await expect(health.querySelectorAll('.fd-skeleton-card')).toHaveLength(1);
+  const needs = section(canvasElement, /^Your move$/);
+  await expect(needs.querySelectorAll('.fd-skeleton-card')).toHaveLength(3);
+  const panels = needs.parentElement;
+  await expect(panels).toHaveClass('fd-overview-panels');
+  await expect(panels?.lastElementChild).toBe(health);
+}
+
 export const Loading: Story = {
   args: {
     loadOverview: pending,
@@ -45,13 +59,7 @@ export const Loading: Story = {
     await expect(
       canvasElement.querySelector('.fd-page-summary[aria-hidden="true"]'),
     ).not.toBeNull();
-    const health = section(canvasElement, /^Health$/);
-    await expect(
-      within(health).getByRole('status', { name: 'Loading' }),
-    ).toBeVisible();
-    await expect(health.querySelectorAll('.fd-skeleton-card')).toHaveLength(3);
-    const needs = section(canvasElement, /^Needs a person$/);
-    await expect(needs.querySelectorAll('.fd-skeleton-row')).toHaveLength(3);
+    await expectPanelsLoading(canvasElement);
     const header = headerCard(canvasElement);
     await expect(
       header.querySelectorAll('.fd-stage-picker-shape'),
@@ -134,7 +142,7 @@ export const HealthUnreachable: Story = {
     const health = section(canvasElement, /^Health$/);
     await expect(within(health).getByText(UNREACHABLE_TEXT)).toBeVisible();
     await expect(
-      canvas.getByRole('heading', { name: 'Needs a person' }),
+      canvas.getByRole('heading', { name: /^Your move · \d+$/ }),
     ).toBeVisible();
   },
 };
