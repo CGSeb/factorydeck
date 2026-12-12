@@ -4,6 +4,7 @@ import { boardFeatures } from './feature-board-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
 import { IssueTableOtherRows } from './IssueTableOtherRows.tsx';
 import { titled } from './row-title.ts';
+import { bugBoardFeatures } from './overview-fixtures.ts';
 
 function cellsOf(canvasElement: HTMLElement, header: string): string[] {
   const row = within(canvasElement).getByRole('rowheader', {
@@ -56,6 +57,25 @@ export const TotalOnly: Story = {
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
       '24 sessions',
       expect.stringMatching(/^26\.7M.* tokens$/),
+    ]);
+  },
+};
+
+export const ListedTotals: Story = {
+  args: {
+    list: featureList(bugBoardFeatures, undefined, {
+      bugTickets: true,
+      kind: 'not-bug',
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(cellsOf(canvasElement, 'No work item')).toEqual([
+      '2 sessions',
+      expect.stringMatching(/^900\.0K.* tokens$/),
+    ]);
+    await expect(cellsOf(canvasElement, 'Total')).toEqual([
+      '16 sessions',
+      expect.stringMatching(/^15\.3M.* tokens$/),
     ]);
   },
 };

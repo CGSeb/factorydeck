@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeatureListResponse } from '../features/types.ts';
-import type { IssueKind } from '../git-host/kind.ts';
+import type { ListKind } from '../git-host/kind.ts';
 import { featureList, featuresResponse } from './feature-fixtures.ts';
 import {
   type LoadFeatures,
@@ -39,9 +39,11 @@ describe('features API', () => {
     );
     await load({ period: '7d', project: undefined }, 'bug');
     await load({ period: '7d', project: undefined }, null);
+    await load({ period: '7d', project: undefined }, 'not-bug');
     expect(urls).toEqual([
       '/api/features?period=7d&tz=UTC&kind=bug',
       '/api/features?period=7d&tz=UTC',
+      '/api/features?period=7d&tz=UTC&kind=not-bug',
     ]);
   });
 
@@ -153,10 +155,10 @@ describe('loadKindList', () => {
 
   function loader(bugTickets: boolean): {
     load: LoadFeatures;
-    kinds: (IssueKind | null | undefined)[];
+    kinds: (ListKind | null | undefined)[];
     milestones: (string | null | undefined)[];
   } {
-    const kinds: (IssueKind | null | undefined)[] = [];
+    const kinds: (ListKind | null | undefined)[] = [];
     const milestones: (string | null | undefined)[] = [];
     return {
       kinds,

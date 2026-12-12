@@ -3,9 +3,10 @@ import type {
   FeatureListResponse,
   FeatureRoleShare,
   FeatureRow,
+  FeatureTotals,
   FeatureUsage,
 } from '../features/types.ts';
-import type { IssueKind } from '../git-host/kind.ts';
+import { type ListKind, NOT_BUG, hasListKind } from '../git-host/kind.ts';
 import type { IssueOutcome } from '../git-host/types.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { nameOf, optionsOf } from './project-fixtures.ts';
@@ -188,7 +189,7 @@ export const noWorkItem: FeatureUsage = {
 
 export interface KindOptions {
   bugTickets?: boolean;
-  kind?: IssueKind | null | undefined;
+  kind?: ListKind | null | undefined;
 }
 
 export function asBug(row: FeatureRow): FeatureRow {
@@ -211,37 +212,46 @@ function kindsOf(rows: readonly FeatureRow[]): FeatureList['kinds'] {
   };
 }
 
+function totalsOfUsage(usage: readonly FeatureUsage[]): FeatureTotals {
+  return {
+    sessions: usage.reduce((sum, row) => sum + row.sessions, 0),
+    apiCalls: usage.reduce((sum, row) => sum + row.apiCalls, 0),
+    tokens: usage.reduce((sum, row) => sum + row.tokens, 0),
+    tokenCounts: {
+      input: usage.reduce((sum, row) => sum + row.tokenCounts.input, 0),
+      cacheWrite: usage.reduce(
+        (sum, row) => sum + row.tokenCounts.cacheWrite,
+        0,
+      ),
+      cacheRead: usage.reduce((sum, row) => sum + row.tokenCounts.cacheRead, 0),
+      output: usage.reduce((sum, row) => sum + row.tokenCounts.output, 0),
+    },
+    costUsd: usage.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
+    unknownPriceCalls: usage
+      .filter((row) => row.costUsd === null)
+      .reduce((sum, row) => sum + row.apiCalls, 0),
+  };
+}
+
 export function featureList(
   listed: FeatureRow[],
   unassigned: FeatureUsage | null = noWorkItem,
   { bugTickets = false, kind = null }: KindOptions = {},
 ): FeatureList {
   const rows =
-    kind === null ? listed : listed.filter((row) => row.kind === kind);
-  const all = [...listed, ...(unassigned === null ? [] : [unassigned])];
+    kind === null
+      ? listed
+      : listed.filter((row) => hasListKind(row.kind, kind));
+  const others = unassigned === null ? [] : [unassigned];
   const merged = rows.filter(isMergedWithCall);
   const mergedCost = merged.reduce((sum, row) => sum + (row.costUsd ?? 0), 0);
   return {
     rows,
     noWorkItem: unassigned,
-    totals: {
-      sessions: all.reduce((sum, row) => sum + row.sessions, 0),
-      apiCalls: all.reduce((sum, row) => sum + row.apiCalls, 0),
-      tokens: all.reduce((sum, row) => sum + row.tokens, 0),
-      tokenCounts: {
-        input: all.reduce((sum, row) => sum + row.tokenCounts.input, 0),
-        cacheWrite: all.reduce(
-          (sum, row) => sum + row.tokenCounts.cacheWrite,
-          0,
-        ),
-        cacheRead: all.reduce((sum, row) => sum + row.tokenCounts.cacheRead, 0),
-        output: all.reduce((sum, row) => sum + row.tokenCounts.output, 0),
-      },
-      costUsd: all.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
-      unknownPriceCalls: all
-        .filter((row) => row.costUsd === null)
-        .reduce((sum, row) => sum + row.apiCalls, 0),
-    },
+    totals: totalsOfUsage([...listed, ...others]),
+    ...(kind === NOT_BUG
+      ? { listedTotals: totalsOfUsage([...rows, ...others]) }
+      : {}),
     merged: {
       issues: merged.length,
       costPerIssueUsd: merged.length === 0 ? null : mergedCost / merged.length,

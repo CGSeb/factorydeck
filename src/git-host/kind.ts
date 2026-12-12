@@ -38,3 +38,19 @@ export const ISSUE_KINDS: readonly IssueKind[] = ['feature', 'bug'];
 export function isIssueKind(value: unknown): value is IssueKind {
   return ISSUE_KINDS.some((kind) => kind === value);
 }
+
+export const NOT_BUG = 'not-bug';
+
+export type ListKind = IssueKind | typeof NOT_BUG;
+
+export function isListKind(value: unknown): value is ListKind {
+  return value === NOT_BUG || isIssueKind(value);
+}
+
+export function hasListKind(
+  kind: IssueKind | null,
+  wanted: ListKind | undefined,
+): boolean {
+  if (wanted === undefined) return true;
+  return wanted === NOT_BUG ? kind !== 'bug' : kind === wanted;
+}

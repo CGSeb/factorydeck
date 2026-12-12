@@ -136,8 +136,8 @@ describe('GET /api/features', () => {
     );
   });
 
-  it('passes a kind of feature or bug to the list', async () => {
-    for (const kind of ['feature', 'bug']) {
+  it('passes a kind of feature, bug or not-bug to the list', async () => {
+    for (const kind of ['feature', 'bug', 'not-bug']) {
       const response = await app().request(
         `/api/features?period=7d&tz=UTC&kind=${kind}`,
       );
@@ -155,11 +155,22 @@ describe('GET /api/features', () => {
   });
 
   it('answers 400 for another kind', async () => {
-    for (const kind of ['', 'Bug', 'bugs', 'all', ' bug']) {
+    for (const kind of [
+      '',
+      'Bug',
+      'bugs',
+      'all',
+      ' bug',
+      'Not-bug',
+      'notbug',
+    ]) {
       const response = await app().request(
         `/api/features?period=7d&tz=UTC&kind=${encodeURIComponent(kind)}`,
       );
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: 'Expected kind to be feature, bug or not-bug',
+      });
     }
   });
 

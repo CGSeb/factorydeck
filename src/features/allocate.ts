@@ -22,6 +22,7 @@ import {
 } from '../roles/markers.ts';
 import { type FeatureTotals, ORCHESTRATION_ROLE } from './types.ts';
 import {
+  type AllocatedPart,
   type RoleAccumulator,
   type Share,
   type ThreadAccumulator,
@@ -83,6 +84,7 @@ export interface Allocation {
   issues: Map<string, IssueAccumulator>;
   noWorkItem: IssueAccumulator | null;
   pools: Pool[];
+  parts: AllocatedPart[];
   totals: FeatureTotals;
 }
 
@@ -243,20 +245,24 @@ class Allocator {
       issues: new Map(),
       noWorkItem: null,
       pools: [],
+      parts: [],
       totals,
     };
   }
 
-  issue(project: string, reference: string): IssueAccumulator {
-    const key = issueKey(project, reference);
+  issue(group: CallGroup, reference: string, weight: number): IssueAccumulator {
+    const key = issueKey(group.project, reference);
+    this.allocation.parts.push({ group, key, weight });
     const issue =
-      this.allocation.issues.get(key) ?? emptyAccumulator(project, reference);
+      this.allocation.issues.get(key) ??
+      emptyAccumulator(group.project, reference);
     this.allocation.issues.set(key, issue);
     return issue;
   }
 
   noWorkItem(group: CallGroup): void {
     this.allocation.noWorkItem ??= emptyAccumulator('', '');
+    this.allocation.parts.push({ group, key: null, weight: 1 });
     addGroup(this.allocation.noWorkItem, group, 1, false);
   }
 
@@ -270,7 +276,7 @@ class Allocator {
         else this.noWorkItem(group);
         continue;
       }
-      addGroup(this.issue(group.project, reference), group, 1, false);
+      addGroup(this.issue(group, reference, 1), group, 1, false);
       if (group.subAgent !== '') {
         weights.set(reference, (weights.get(reference) ?? 0) + group.tokens);
       }
@@ -289,12 +295,8 @@ class Allocator {
     if (first === undefined) return;
     for (const group of pool) {
       for (const [reference, weight] of shared) {
-        addGroup(
-          this.issue(group.project, reference),
-          group,
-          weight / total,
-          true,
-        );
+        const share = weight / total;
+        addGroup(this.issue(group, reference, share), group, share, true);
       }
     }
     this.allocation.pools.push({

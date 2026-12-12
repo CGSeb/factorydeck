@@ -11,7 +11,7 @@ import {
 } from '../features/types.ts';
 import { parseReference } from '../issues/reference.ts';
 import { milestoneFilter } from '../git-host/issue-milestones.ts';
-import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
+import { type ListKind, isListKind } from '../git-host/kind.ts';
 import type { ApiContext } from './api-context.ts';
 import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
 
@@ -26,7 +26,7 @@ export interface FeatureSource {
 
 function withFilters(
   query: FeatureQuery,
-  kind: IssueKind | undefined,
+  kind: ListKind | undefined,
   milestone: string | undefined,
 ): FeatureQuery {
   return {
@@ -54,8 +54,11 @@ export function featureRoutes(
     const kind = c.req.query('kind');
     const milestone = milestoneFilter(c.req.query('milestone'));
     if (query === undefined) return c.json(INVALID_QUERY, 400);
-    if (kind !== undefined && !isIssueKind(kind)) {
-      return c.json({ error: 'Expected kind to be feature or bug' }, 400);
+    if (kind !== undefined && !isListKind(kind)) {
+      return c.json(
+        { error: 'Expected kind to be feature, bug or not-bug' },
+        400,
+      );
     }
     const body: FeatureListResponse = await fromDatabase(async () => {
       const list = await features.list(withFilters(query, kind, milestone));

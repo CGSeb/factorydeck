@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useSearchParams } from 'react-router';
 import type { FeatureList } from '../features/types.ts';
-import type { IssueKind } from '../git-host/kind.ts';
+import { NOT_BUG } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { BuildIssue } from './build-api.ts';
 import { GroupedCard } from './components/GroupedTables.tsx';
@@ -18,7 +18,7 @@ import { SortSelect } from './components/SortSelect.tsx';
 import type { StageGroup } from './components/StageDot.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { type LoadFeatures, loadKindList } from './features-api.ts';
+import type { LoadFeatures } from './features-api.ts';
 import {
   FEATURE_SORT_OPTIONS,
   type FeatureSortKey,
@@ -32,8 +32,7 @@ import {
   withListParams,
 } from './features-list.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
-import { kindOf, noKindText, shownKind, withKind } from './kind-filter.ts';
-import { KindFilter } from './KindFilter.tsx';
+import { useKindParamDropped } from './kind-filter.ts';
 import { MilestoneFilter } from './MilestoneFilter.tsx';
 import {
   NO_ISSUE_IN_MILESTONE_TEXT,
@@ -56,19 +55,18 @@ interface ListView {
   filters: SkillFilters;
   sort: FeatureSortKey;
   stage: StageGroup | null;
-  kind: IssueKind | null;
   milestone: string | null;
 }
 
 interface ListSetters {
   setSort: (sort: FeatureSortKey) => void;
   setStage: (stage: StageGroup | null) => void;
-  setKind: (kind: IssueKind | null) => void;
   setMilestone: (milestone: string | null) => void;
 }
 
 function useListParams(): ListView &
   ListSetters & { setPeriod: (period: Period) => void } {
+  useKindParamDropped();
   const [params, setParams] = useSearchParams();
   const period = params.get('period');
   const view: ListView = {
@@ -78,7 +76,6 @@ function useListParams(): ListView &
     },
     sort: featureSortOf(params),
     stage: stageOf(params),
-    kind: kindOf(params),
     milestone: milestoneOf(params),
   };
   return {
@@ -93,8 +90,6 @@ function useListParams(): ListView &
       setParams((current) => withListParams(current, { ...view, sort })),
     setStage: (stage) =>
       setParams((current) => withListParams(current, { ...view, stage })),
-    setKind: (kind) =>
-      setParams((current) => withKind(withListParams(current, view), kind)),
     setMilestone: (milestone) =>
       setParams((current) =>
         withMilestone(withListParams(current, view), milestone),
@@ -105,13 +100,11 @@ function useListParams(): ListView &
 function IssuesBody({
   list,
   view,
-  kind,
   builds,
   previous,
 }: {
   list: FeatureList;
   view: ListView;
-  kind: IssueKind | null;
   builds: Builds;
   previous: FeatureList | undefined;
 }): ReactElement {
@@ -124,16 +117,12 @@ function IssuesBody({
   ) {
     return <StatusLine>No issue in this stage.</StatusLine>;
   }
-  if (kind !== null && list.rows.length === 0) {
-    return <StatusLine>{noKindText(kind)}</StatusLine>;
-  }
   return (
     <IssueGroupsTable
       list={list}
       filters={view.filters}
       sort={view.sort}
       stage={view.stage}
-      kind={kind}
       milestone={view.milestone}
       builds={builds}
       previous={previous}
@@ -144,15 +133,12 @@ function IssuesBody({
 function FeaturesControls({
   list,
   view,
-  kind,
   setSort,
   setStage,
-  setKind,
   setMilestone,
 }: {
   list: FeatureList;
   view: ListView;
-  kind: IssueKind | null;
 } & ListSetters): ReactElement {
   return (
     <>
@@ -163,9 +149,6 @@ function FeaturesControls({
         onChange={setStage}
       />
       <div className="fd-features-filters">
-        {list.bugTickets && (
-          <KindFilter kinds={list.kinds} value={kind} onChange={setKind} />
-        )}
         {showsMilestones(list, view.milestone) && (
           <MilestoneFilter
             milestones={list.milestones}
@@ -213,7 +196,6 @@ function FeaturesBody({
           <IssuesBody
             list={list}
             view={view}
-            kind={shownKind(list, view.kind)}
             builds={builds}
             previous={previous}
           />
@@ -241,14 +223,7 @@ function headerParts(
   if (view.milestone === null && hasNoActivity(list)) return { summary };
   return {
     summary,
-    controls: (
-      <FeaturesControls
-        list={list}
-        view={view}
-        kind={shownKind(list, view.kind)}
-        {...setters}
-      />
-    ),
+    controls: <FeaturesControls list={list} view={view} {...setters} />,
   };
 }
 
@@ -256,16 +231,12 @@ export function FeaturesPage({
   loadFeatures,
   buildIssue,
 }: FeaturesPageProps): ReactElement {
-  const { setPeriod, setSort, setStage, setKind, setMilestone, ...view } =
+  const { setPeriod, setSort, setStage, setMilestone, ...view } =
     useListParams();
   const [version, reload] = useReload();
   const { response, reloading, previous } = useRefreshingState(
-    JSON.stringify({
-      ...view.filters,
-      kind: view.kind,
-      milestone: view.milestone,
-    }),
-    () => loadKindList(loadFeatures, view.filters, view.kind, view.milestone),
+    JSON.stringify({ ...view.filters, milestone: view.milestone }),
+    () => loadFeatures(view.filters, NOT_BUG, view.milestone),
     'features',
     { counter: version },
   );
@@ -278,7 +249,6 @@ export function FeaturesPage({
         {...headerParts(response !== undefined, list, view, {
           setSort,
           setStage,
-          setKind,
           setMilestone,
         })}
         reloading={reloading}

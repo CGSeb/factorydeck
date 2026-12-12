@@ -2,7 +2,7 @@ import type {
   FeatureListResponse,
   FeatureResponse,
 } from '../features/types.ts';
-import type { IssueKind } from '../git-host/kind.ts';
+import type { IssueKind, ListKind } from '../git-host/kind.ts';
 import {
   type SkillFilters,
   browserTimeZone,
@@ -12,7 +12,7 @@ import {
 
 export type LoadFeatures = (
   filters: SkillFilters,
-  kind?: IssueKind | null,
+  kind?: ListKind | null,
   milestone?: string | null,
 ) => Promise<FeatureListResponse | undefined>;
 

@@ -119,13 +119,9 @@ export function neverWorkedOn(row: Pick<FeatureRow, 'allTime'>): boolean {
 }
 
 export function hasNoActivity(
-  list: Pick<FeatureList, 'rows' | 'kinds' | 'totals'>,
+  list: Pick<FeatureList, 'rows' | 'totals'>,
 ): boolean {
-  return (
-    list.rows.length === 0 &&
-    list.kinds.feature + list.kinds.bug === 0 &&
-    list.totals.apiCalls === 0
-  );
+  return list.rows.length === 0 && list.totals.apiCalls === 0;
 }
 
 export function groupOf(row: FeatureRow): ListGroup {
