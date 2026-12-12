@@ -189,10 +189,7 @@
 }
 
 .fd-your-move-reasons {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--fd-ink-2);
-  font-variant-numeric: tabular-nums;
+  max-width: 100%;
 }
 
 .fd-your-move-title {
@@ -220,11 +217,6 @@
   flex-wrap: wrap;
   gap: var(--fd-space-1) var(--fd-space-4);
   margin-top: var(--fd-space-1);
-}
-
-.fd-your-move-action {
-  font-weight: 700;
-  color: var(--fd-accent-ink);
 }
 
 .fd-your-move-title:focus-visible,
