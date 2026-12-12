@@ -676,6 +676,7 @@ button.fd-build {
   --fd-fill-hover-ink: var(--fd-fill-hover-ink-light, var(--fd-ink));
   --fd-fill-dim-ink: var(--fd-fill-dim-ink-light, var(--fd-ink));
 
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -742,6 +743,13 @@ button.fd-build {
   border-radius: var(--fd-radius-sm);
 }
 
+.fd-group-strip-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--fd-radius-sm);
+}
+
 .fd-group-strip-button:focus-visible {
   outline: none;
 }
@@ -761,6 +769,7 @@ button.fd-build {
 }
 
 .fd-group-strip-tokens {
+  position: relative;
   font-size: var(--fd-text-sm);
   font-variant-numeric: tabular-nums;
 }
