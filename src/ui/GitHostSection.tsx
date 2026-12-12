@@ -26,6 +26,9 @@ import {
 import { errorProps } from './invite-dialog-state.ts';
 import { useReportChanged } from './leave-guard.ts';
 import { TokenStateLine } from './TokenStateLine.tsx';
+import { TokenLinkLines } from './TokenLink.tsx';
+import { projectTokenLink } from './token-links.ts';
+import { described } from './automation-fields.tsx';
 import type {
   DefaultTokenHost,
   DefaultTokensSet,
@@ -94,15 +97,21 @@ function HostField({
 }
 
 function TokenField({
+  remote,
   id,
   form,
   input,
 }: {
+  remote: string;
   id: string;
   form: GitHostForm;
   input: (element: HTMLInputElement | null) => void;
 }): ReactElement {
   const fieldId = `${id}-token`;
+  const link = projectTokenLink(
+    remote,
+    form.readOnly ?? (form.host === '' ? undefined : form.host),
+  );
   return (
     <div className="fd-setup-field">
       <label htmlFor={fieldId}>Token</label>
@@ -114,11 +123,12 @@ function TokenField({
         autoComplete="new-password"
         spellCheck={false}
         value={form.token}
-        {...errorProps(fieldId, form.errors.token)}
+        {...described(fieldId, form.errors.token, link !== undefined)}
         onChange={(event) => {
           form.changeToken(event.currentTarget.value);
         }}
       />
+      {link !== undefined && <TokenLinkLines fieldId={fieldId} link={link} />}
       <p id={`${fieldId}-error`} className="fd-setup-error" role="alert">
         {form.errors.token}
       </p>
@@ -218,6 +228,7 @@ function TokenBlock({
         <p className="fd-setup-hint fd-git-host-no-key">{NO_KEY_MESSAGE}</p>
       )}
       <TokenField
+        remote={project.remote}
         id={id}
         form={form}
         input={(element) => {

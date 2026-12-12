@@ -15,6 +15,9 @@ import {
   teamOptions,
 } from './tracker-form-view.ts';
 import type { TrackerFormInput, TrackerFormState } from './use-tracker-form.ts';
+import { NewTabLink } from './TokenLink.tsx';
+import { LINEAR_KEY_URL } from './token-links.ts';
+import { LINEAR_KEY_LINK } from './trackers-view.ts';
 import './setup-page.css';
 
 export interface FieldsProps {
@@ -174,6 +177,9 @@ export function KeyFields({
             form.change({ token: event.currentTarget.value });
           }}
         />
+        <p className="fd-token-link">
+          <NewTabLink href={LINEAR_KEY_URL}>{LINEAR_KEY_LINK}</NewTabLink>
+        </p>
         <p id={`${fieldId}-hint`} className="fd-setup-hint">
           {ownKey ? KEEP_PROJECT_KEY : USE_CONNECTION_KEY}
         </p>
