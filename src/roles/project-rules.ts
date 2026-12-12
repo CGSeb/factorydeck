@@ -15,7 +15,6 @@ import {
   compiledRoleRule,
 } from './default-roles.ts';
 import {
-  DEFAULT_WORK_ITEM_RULES,
   type StoredWorkItemRule,
   compiledWorkItemRule,
   defaultWorkItemRules,
@@ -27,7 +26,7 @@ export const WORK_ITEM_KIND = 'work_item';
 export interface RuleStore<T> {
   rules: (projectId: number) => Promise<T[] | undefined>;
   replace: (projectId: number, rules: readonly T[]) => Promise<T[] | undefined>;
-  defaults?: (projectId: number) => Promise<T[]>;
+  builtIn: (projectId: number) => Promise<T[]>;
 }
 
 export type RoleRuleStore = RuleStore<StoredRoleRule>;
@@ -99,20 +98,6 @@ async function insertRules<T>(
   );
 }
 
-export function insertDefaultRoleRules(
-  tx: Database | Transaction,
-  projectId: number,
-): Promise<void> {
-  return insertRules(tx, ROLE_RULES, projectId, DEFAULT_ROLE_RULES);
-}
-
-export function insertDefaultWorkItemRules(
-  tx: Database | Transaction,
-  projectId: number,
-): Promise<void> {
-  return insertRules(tx, WORK_ITEM_RULES, projectId, DEFAULT_WORK_ITEM_RULES);
-}
-
 async function rulesOf<T>(
   db: Database | Transaction,
   { kind, of }: RuleKind<T>,
@@ -128,7 +113,11 @@ async function rulesOf<T>(
   return rows.map(of);
 }
 
-function ruleStore<T>(db: Database, ruleKind: RuleKind<T>): RuleStore<T> {
+function ruleStore<T>(
+  db: Database,
+  ruleKind: RuleKind<T>,
+  builtIn: (projectId: number) => Promise<T[]>,
+): RuleStore<T> {
   return {
     rules: async (projectId) => {
       const [found] = await db
@@ -157,21 +146,38 @@ function ruleStore<T>(db: Database, ruleKind: RuleKind<T>): RuleStore<T> {
         await insertRules(tx, ruleKind, projectId, rules);
         return rulesOf(tx, ruleKind, projectId);
       }),
+    builtIn,
   };
 }
 
 export function roleRuleStore(db: Database): RoleRuleStore {
-  return ruleStore(db, ROLE_RULES);
+  return ruleStore(db, ROLE_RULES, () =>
+    Promise.resolve(DEFAULT_ROLE_RULES.map((rule) => ({ ...rule }))),
+  );
 }
 
-export async function rulesWithDefaults<T>(
+export async function rulesWithBuiltIn<T>(
   store: RuleStore<T>,
   projectId: number,
-): Promise<{ rules: T[]; defaults?: T[] } | undefined> {
+): Promise<{ rules: T[]; builtIn: T[] } | undefined> {
   const rules = await store.rules(projectId);
   if (rules === undefined) return undefined;
-  const defaults = await store.defaults?.(projectId);
-  return { rules, ...(defaults === undefined ? {} : { defaults }) };
+  return { rules, builtIn: await store.builtIn(projectId) };
+}
+
+const teamColumns = {
+  team: project.trackerTeam,
+  defaultScope: trackerConnection.defaultScope,
+};
+
+function teamOf({
+  team,
+  defaultScope,
+}: {
+  team: string | null;
+  defaultScope: string | null;
+}): string | null {
+  return defaultScope === null ? null : (team ?? defaultScope);
 }
 
 async function effectiveTeam(
@@ -179,10 +185,7 @@ async function effectiveTeam(
   projectId: number,
 ): Promise<string | null> {
   const [found] = await db
-    .select({
-      team: project.trackerTeam,
-      defaultScope: trackerConnection.defaultScope,
-    })
+    .select(teamColumns)
     .from(project)
     .leftJoin(
       trackerConnection,
@@ -190,16 +193,13 @@ async function effectiveTeam(
     )
     .where(eq(project.id, projectId))
     .limit(1);
-  if (found?.defaultScope === null || found === undefined) return null;
-  return found.team ?? found.defaultScope;
+  return found === undefined ? null : teamOf(found);
 }
 
 export function workItemRuleStore(db: Database): WorkItemRuleStore {
-  return {
-    ...ruleStore(db, WORK_ITEM_RULES),
-    defaults: async (projectId) =>
-      defaultWorkItemRules(await effectiveTeam(db, projectId)),
-  };
+  return ruleStore(db, WORK_ITEM_RULES, async (projectId) =>
+    defaultWorkItemRules(await effectiveTeam(db, projectId)),
+  );
 }
 
 export interface ProjectRules {
@@ -207,10 +207,22 @@ export interface ProjectRules {
   workItems: Map<string, WorkItemRule[]>;
 }
 
+const BUILT_IN_ROLES: readonly RoleRule[] =
+  DEFAULT_ROLE_RULES.map(compiledRoleRule);
+
 export async function rulesByProject(db: Database): Promise<ProjectRules> {
   const rows = await db
-    .select({ slug: project.slug, kind: projectRule.kind, ...ruleColumns })
+    .select({
+      slug: project.slug,
+      kind: projectRule.kind,
+      ...ruleColumns,
+      ...teamColumns,
+    })
     .from(project)
+    .leftJoin(
+      trackerConnection,
+      eq(trackerConnection.id, project.trackerConnectionId),
+    )
     .leftJoin(projectRule, eq(projectRule.projectId, project.id))
     .orderBy(
       asc(project.slug),
@@ -219,16 +231,26 @@ export async function rulesByProject(db: Database): Promise<ProjectRules> {
     );
   const roles = new Map<string, RoleRule[]>();
   const workItems = new Map<string, WorkItemRule[]>();
+  const teams = new Map<string, string | null>();
   for (const row of rows) {
     const projectRoles = roles.get(row.slug) ?? [];
     const projectWorkItems = workItems.get(row.slug) ?? [];
     if (row.kind === ROLE_KIND) {
       projectRoles.push(compiledRoleRule(ROLE_RULES.of(row)));
-    } else if (row.kind === WORK_ITEM_KIND) {
+    } else if (row.kind === WORK_ITEM_KIND && row.source !== 'marker') {
       projectWorkItems.push(compiledWorkItemRule(WORK_ITEM_RULES.of(row)));
     }
     roles.set(row.slug, projectRoles);
     workItems.set(row.slug, projectWorkItems);
+    teams.set(row.slug, teamOf(row));
+  }
+  for (const added of roles.values()) added.push(...BUILT_IN_ROLES);
+  for (const [slug, added] of workItems) {
+    added.push(
+      ...defaultWorkItemRules(teams.get(slug) ?? null).map(
+        compiledWorkItemRule,
+      ),
+    );
   }
   return { roles, workItems };
 }
@@ -257,6 +279,9 @@ export async function roleOrder(
     )
     .orderBy(asc(project.name), asc(project.slug), asc(projectRule.position));
   return [
-    ...new Set(rows.flatMap(({ name }) => (name === null ? [] : [name]))),
+    ...new Set([
+      ...DEFAULT_ROLE_RULES.map(({ name }) => name),
+      ...rows.flatMap(({ name }) => (name === null ? [] : [name])),
+    ]),
   ];
 }

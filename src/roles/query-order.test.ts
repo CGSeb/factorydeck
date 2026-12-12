@@ -3,10 +3,12 @@ import type { Database } from '../db/client.ts';
 import { project } from '../db/schema.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { DEFAULT_CONFIG } from './config.ts';
+import { DEFAULT_ROLE_RULES } from './default-roles.ts';
 import { roleRuleStore } from './project-rules.ts';
 import { listRoles } from './query.ts';
 
 const query = { period: 'all' as const, timeZone: 'UTC' };
+const BUILT_IN = DEFAULT_ROLE_RULES.map(({ name }) => name);
 
 let db: Database;
 let close: () => Promise<void>;
@@ -37,7 +39,7 @@ beforeAll(async () => {
     rule('builder'),
   ]);
   await store.replace(await addProject('Alpha', 'alpha'), [
-    rule('builder'),
+    rule('checker'),
     rule('reviewer'),
   ]);
   await addProject('Empty', 'empty');
@@ -48,23 +50,23 @@ afterAll(async () => {
 });
 
 describe('order of the role list', () => {
-  it('gives the roles of all projects by project name, then position, once each, even with no activity', async () => {
+  it('gives the built-in roles in their order, then the added roles of all projects by project name, then position, once each, even with no activity', async () => {
     const list = await listRoles(db, query, DEFAULT_CONFIG);
-    expect(list.order).toEqual(['builder', 'reviewer', 'writer']);
+    expect(list.order).toEqual([...BUILT_IN, 'checker', 'writer']);
   });
 
-  it('gives the role rules of the selected project in their order', async () => {
+  it('gives the built-in roles, then the added roles of the selected project in their order', async () => {
     const zeta = await listRoles(
       db,
       { ...query, project: 'zeta' },
       DEFAULT_CONFIG,
     );
-    expect(zeta.order).toEqual(['writer', 'builder']);
+    expect(zeta.order).toEqual([...BUILT_IN, 'writer']);
     const empty = await listRoles(
       db,
       { ...query, project: 'empty' },
       DEFAULT_CONFIG,
     );
-    expect(empty.order).toEqual([]);
+    expect(empty.order).toEqual(BUILT_IN);
   });
 });

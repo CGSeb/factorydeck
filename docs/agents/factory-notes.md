@@ -32,7 +32,7 @@ On, through the `main` ruleset on GitHub. `main` cannot be deleted or force-push
 
 ## Reviewer rules
 
-- Nothing workflow-specific is hard-coded: no project, repository, path, role name, label, issue pattern or workflow step. It comes from user configuration, with defaults that work whatever coding agent the person uses.
+- Nothing workflow-specific is hard-coded: no project, repository, path, role name, label, issue pattern or workflow step. It comes from user configuration, with defaults that work whatever coding agent the person uses. The one exception: the names factorydeck-skills itself writes (its agent descriptions, its `Work item:` line, `#<n>` and the tracker team's keys) are built into the code, as the built-in role and work item rules; every other workflow-specific value still comes from user configuration.
 - No layout shift: a filter, a period or a page change does not move the header, the pills or the content that stays while data loads (see « Layout shift » under Proving work in the real app). A `useRefreshing` scope that would show one item's data on another item's page is a bug.
 - Open each real-app screenshot and judge the layout, not only overflow: alignment with the top bar and the content column, and how the empty space falls at the widest width.
 - A text may name a coding agent to describe it or compare agents; an instruction to the user (install, setup, next step) works whatever agent they use.

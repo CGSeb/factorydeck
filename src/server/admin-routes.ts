@@ -1,13 +1,8 @@
 import { type Context, Hono } from 'hono';
-import type { StoredRoleRule } from '../roles/default-roles.ts';
-import type { StoredWorkItemRule } from '../roles/default-work-items.ts';
-import {
-  type RoleRuleStore,
-  type RuleStore,
-  type WorkItemRuleStore,
-  rulesWithDefaults,
+import type {
+  RoleRuleStore,
+  WorkItemRuleStore,
 } from '../roles/project-rules.ts';
-import { roleRuleFields, workItemRuleFields } from '../roles/rule-fields.ts';
 import {
   BUSY,
   type AdminProjectsResponse,
@@ -34,6 +29,7 @@ import { checkToken, isRecord } from '../team/token-check.ts';
 import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
+import { roleRuleRoutes, workItemRuleRoutes } from './admin-rule-routes.ts';
 import { projectTrackerRoutes } from './admin-project-tracker-routes.ts';
 import { type TrackerSource, trackerRoutes } from './admin-tracker-routes.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
@@ -54,17 +50,6 @@ export interface AdminSource {
   gitHostTokens?: GitHostTokenSource | undefined;
   trackers?: TrackerSource | undefined;
 }
-
-export type RulesResponse<T> =
-  | { status: 'ok'; refreshSeconds: number; rules: T[]; defaults?: T[] }
-  | { status: 'unreachable'; refreshSeconds: number };
-
-export type RoleRulesResponse = RulesResponse<StoredRoleRule>;
-export type WorkItemRulesResponse = RulesResponse<StoredWorkItemRule>;
-
-type RuleFields<T> =
-  | { ok: true; rules: T[] }
-  | { ok: false; error: string; field: string; rule?: number };
 
 const NOT_FOUND = { error: 'Not found' };
 
@@ -150,43 +135,6 @@ function automationRoutes(
     }
     if ('status' in result) return c.json(result, 503);
     return c.json(result, 200);
-  });
-  return routes;
-}
-
-function ruleRoutes<T>(
-  kind: string,
-  store: RuleStore<T>,
-  fieldsOf: (body: Record<string, unknown>) => RuleFields<T>,
-  { refreshSeconds, fromDatabase }: ApiContext,
-): Hono<AuthEnv> {
-  const routes = new Hono<AuthEnv>();
-  routes.get(`/:id/rules/${kind}`, async (c) => {
-    const id = pathId(c.req.param('id'));
-    if (id === undefined) return c.json(NOT_FOUND, 404);
-    const found = await fromDatabase(() => rulesWithDefaults(store, id));
-    if (found === undefined) return c.json(NOT_FOUND, 404);
-    if ('status' in found) return c.json(found, 503);
-    const body: RulesResponse<T> = { status: 'ok', refreshSeconds, ...found };
-    return c.json(body, 200);
-  });
-  routes.put(`/:id/rules/${kind}`, async (c) => {
-    const id = pathId(c.req.param('id'));
-    if (id === undefined) return c.json(NOT_FOUND, 404);
-    const fields = fieldsOf(await jsonObject(c));
-    const rules = await fromDatabase(() =>
-      fields.ok ? store.replace(id, fields.rules) : store.rules(id),
-    );
-    if (rules === undefined) return c.json(NOT_FOUND, 404);
-    if ('status' in rules) return c.json(rules, 503);
-    if (!fields.ok) {
-      const { error, rule, field } = fields;
-      return c.json(
-        { error, ...(rule === undefined ? {} : { rule }), field },
-        400,
-      );
-    }
-    return c.json({ rules }, 200);
   });
   return routes;
 }
@@ -283,16 +231,10 @@ export function adminRoutes(
     return next();
   });
   if (admin?.roleRules !== undefined) {
-    routes.route(
-      '/projects',
-      ruleRoutes('role', admin.roleRules, roleRuleFields, context),
-    );
+    routes.route('/projects', roleRuleRoutes(admin.roleRules, context));
   }
   if (admin?.workItemRules !== undefined) {
-    routes.route(
-      '/projects',
-      ruleRoutes('work_item', admin.workItemRules, workItemRuleFields, context),
-    );
+    routes.route('/projects', workItemRuleRoutes(admin.workItemRules, context));
   }
   if (admin?.gitHostTokens !== undefined) {
     mountGitHostTokens(routes, admin.gitHostTokens, context);

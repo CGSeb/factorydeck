@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_ROLE_RULES } from '../roles/default-roles.ts';
 import { type AuthHarness, authHarness } from '../test/auth-app.ts';
 import { roleRule as rule, roleRuleClient } from '../test/role-rule-client.ts';
 
@@ -69,7 +68,7 @@ describe('PUT /api/admin/projects/<id>/rules/role refusals', () => {
       const response = await put(id, { rules }, cookie);
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error, rule: 0, field });
-      expect(await stored(cookie, id)).toEqual(DEFAULT_ROLE_RULES);
+      expect(await stored(cookie, id)).toEqual([]);
     },
   );
 
@@ -122,7 +121,7 @@ describe('PUT /api/admin/projects/<id>/rules/role refusals', () => {
         { name: 'b', description: 'x'.repeat(10), agentType: '(' },
       ]),
     ).toMatchObject({ rule: 0, field: 'agentType' });
-    expect(await stored(cookie, id)).toEqual(DEFAULT_ROLE_RULES);
+    expect(await stored(cookie, id)).toEqual([]);
   });
 
   it.each([
@@ -142,7 +141,7 @@ describe('PUT /api/admin/projects/<id>/rules/role refusals', () => {
       const response = await put(id, body, cookie);
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({ error, field: 'rules' });
-      expect(await stored(cookie, id)).toEqual(DEFAULT_ROLE_RULES);
+      expect(await stored(cookie, id)).toEqual([]);
     },
   );
 

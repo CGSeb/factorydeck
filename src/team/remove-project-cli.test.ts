@@ -25,6 +25,7 @@ import {
 } from '../test/cli-batch.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { seedGitHostRows } from '../test/project-rows.ts';
+import { roleRuleStore } from '../roles/project-rules.ts';
 import { projectStore } from './projects.ts';
 
 const AT = new Date('2026-03-12T10:00:00Z');
@@ -72,6 +73,10 @@ describe('removing a project whose sessions came from the CLI', () => {
       accountId,
     );
     if (added.status !== 'added') throw new Error('Project not added');
+    expect(await db.select().from(projectRule)).toEqual([]);
+    await roleRuleStore(db).replace(added.project.id, [
+      { name: 'maker', description: '^Make ', agentType: null },
+    ]);
     await send([mainThread('cli-1'), subAgentThread('cli-1', 'a1')]);
     expect(await store.list()).toMatchObject([{ slug: 'shop', sessions: 1 }]);
     const root = '/work/shop-clone';

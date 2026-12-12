@@ -1,12 +1,9 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { projectRule } from '../db/schema.ts';
+import { project } from '../db/schema.ts';
 import type { FakeJiraData } from '../demo/fake-jira.ts';
-import { threadPattern } from '../roles/default-work-items.ts';
-import {
-  WORK_ITEM_KIND,
-  insertDefaultWorkItemRules,
-} from '../roles/project-rules.ts';
+import { defaultWorkItemRules } from '../roles/default-work-items.ts';
+import { rulesByProject, workItemRuleStore } from '../roles/project-rules.ts';
 import {
   JIRA_DATA,
   JIRA_STATES,
@@ -28,8 +25,6 @@ import {
 
 useHarness();
 
-const CUSTOM = 'Ticket (\\d+)';
-const CHANGED = '(ABC-\\d+) ';
 const [ALPHA] = JIRA_DATA.projects;
 const DATA: FakeJiraData = {
   ...JIRA_DATA,
@@ -41,77 +36,60 @@ const DATA: FakeJiraData = {
   ],
 };
 
-async function rules(id: number): Promise<[string | null, string | null][]> {
-  const rows = await h.db
-    .select({ source: projectRule.source, pattern: projectRule.pattern })
-    .from(projectRule)
-    .where(
-      and(eq(projectRule.projectId, id), eq(projectRule.kind, WORK_ITEM_KIND)),
-    )
-    .orderBy(asc(projectRule.position));
-  return rows.map(({ source, pattern }) => [source, pattern]);
-}
+const ADDED = [
+  { from: 'description', pattern: '(ABC-\\d+) ' },
+  { from: 'title', pattern: 'Ticket (\\d+)' },
+] as const;
 
-async function withRules(id: number): Promise<void> {
-  await insertDefaultWorkItemRules(h.db, id);
-  await h.db.insert(projectRule).values({
-    projectId: id,
-    kind: WORK_ITEM_KIND,
-    position: 3,
-    source: 'title',
-    pattern: CUSTOM,
-  });
-}
-
-function expected(key: string | null, description = threadPattern(key)) {
-  return [
-    ['marker', expect.stringMatching(/^\^Work item: /) as unknown],
-    ['description', description],
-    ['title', threadPattern(key)],
-    ['title', CUSTOM],
-  ];
+async function expectKey(id: number, key: string | null): Promise<void> {
+  const [row] = await h.db
+    .select({ slug: project.slug })
+    .from(project)
+    .where(eq(project.id, id));
+  const { workItems } = await rulesByProject(h.db);
+  expect(await workItemRuleStore(h.db).rules(id)).toEqual(ADDED);
+  expect(await workItemRuleStore(h.db).builtIn(id)).toEqual(
+    defaultWorkItemRules(key),
+  );
+  expect(
+    (workItems.get(row?.slug ?? '') ?? []).map(({ from, pattern }) => ({
+      from,
+      pattern: pattern.source,
+    })),
+  ).toEqual([...ADDED, ...defaultWorkItemRules(key)]);
 }
 
 describe('the work item rules of a project whose Jira tracker changes', () => {
-  it('follow the Jira project key from the git host, between keys and back, keeping a changed rule', async () => {
+  it('rewrite no added rule, and the built-in rules follow the Jira project key from the git host, between keys and back', async () => {
     useFakeJira(DATA);
     const cookie = await asManager();
     const jira = await createdJira(cookie);
     const id = await collectedProject({ kind: 'jira', states: JIRA_STATES });
-    await withRules(id);
-    expect(await rules(id)).toEqual(expected(null));
+    await workItemRuleStore(h.db).replace(id, ADDED);
+    await expectKey(id, null);
 
     expect((await putTracker(cookie, id, { connection: jira })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected('ABC'));
+    await expectKey(id, 'ABC');
 
     expect(
       (await putTracker(cookie, id, { connection: jira, team: 'AB2' })).status,
     ).toBe(200);
-    expect(await rules(id)).toEqual(expected('AB2'));
+    await expectKey(id, 'AB2');
 
     expect(
       (await putTracker(cookie, id, { connection: jira, team: null })).status,
     ).toBe(200);
-    expect(await rules(id)).toEqual(expected('ABC'));
+    await expectKey(id, 'ABC');
 
-    await h.db
-      .update(projectRule)
-      .set({ pattern: CHANGED })
-      .where(
-        and(
-          eq(projectRule.projectId, id),
-          eq(projectRule.source, 'description'),
-        ),
-      );
     expect((await putTracker(cookie, id, { connection: null })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected(null, CHANGED));
+    await expectKey(id, null);
   });
 
-  it('follow the key from a Linear team to a Jira project key', async () => {
+  it('the built-in rules follow the key from a Linear team to a Jira project key', async () => {
     useFakeLinear();
     useFakeJira(JIRA_DATA);
     const cookie = await asManager();
@@ -121,16 +99,16 @@ describe('the work item rules of a project whose Jira tracker changes', () => {
       kind: 'linear',
       states: LINEAR_STATES,
     });
-    await withRules(id);
+    await workItemRuleStore(h.db).replace(id, ADDED);
     expect((await putTracker(cookie, id, { connection: linear })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected('ENG'));
+    await expectKey(id, 'ENG');
 
     await setFactory({ trackerKind: 'jira', stageLabels: JIRA_STATES });
     expect((await putTracker(cookie, id, { connection: jira })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected('ABC'));
+    await expectKey(id, 'ABC');
   });
 });

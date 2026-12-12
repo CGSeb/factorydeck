@@ -6,12 +6,7 @@ import { fakeGitHostToken } from './fake-git-host.ts';
 import { giveFakeToken } from './fake-git-host-token.ts';
 import type { StoredRoleRule } from '../roles/default-roles.ts';
 import type { StoredWorkItemRule } from '../roles/default-work-items.ts';
-import {
-  insertDefaultRoleRules,
-  insertDefaultWorkItemRules,
-  roleRuleStore,
-  workItemRuleStore,
-} from '../roles/project-rules.ts';
+import { roleRuleStore, workItemRuleStore } from '../roles/project-rules.ts';
 import {
   EXAMPLE_API,
   EXAMPLE_APP,
@@ -99,9 +94,6 @@ export async function addDemoProjects(
     if (slug === EXAMPLE_API) {
       await roleRuleStore(db).replace(id, API_ROLE_RULES);
       await workItemRuleStore(db).replace(id, API_WORK_ITEM_RULES);
-    } else {
-      await insertDefaultRoleRules(db, id);
-      await insertDefaultWorkItemRules(db, id);
     }
     if (slug === EXAMPLE_TICKETS) await linkDemoLinear(db, now, slug);
     if (slug === EXAMPLE_JIRA) await linkDemoJira(db, now, slug);

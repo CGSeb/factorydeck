@@ -6,7 +6,7 @@ Self-hosted team dashboard for an AI agent software factory, fed by the CLI in `
 
 FactoryDeck is a public tool for anyone's projects and sessions. It reads only the projects where the factorydeck-skills factory is installed (`docs/agents/factory.yml` at the project root); every other session is skipped.
 
-- Never hard-code a project, repository, path, role name, label, issue pattern or workflow step. Anything workflow-specific comes from user configuration, with sensible defaults that work on any project where the factory is installed.
+- Never hard-code a project, repository, path, role name, label, issue pattern or workflow step. Anything workflow-specific comes from user configuration, with sensible defaults that work on any project where the factory is installed. The one exception: the names factorydeck-skills itself writes (its agent descriptions, its `Work item:` line, `#<n>` and the tracker team's keys) are built into the code, as the built-in role and work item rules; every other workflow-specific value still comes from user configuration.
 - Never ship real session data, costs or project names in code, tests, fixtures or docs: use small synthetic examples.
 - Inside a factory project, data that does not match the configuration is still counted (as "unassigned"), never dropped.
 

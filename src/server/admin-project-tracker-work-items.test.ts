@@ -1,10 +1,11 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { projectRule } from '../db/schema.ts';
-import { threadPattern } from '../roles/default-work-items.ts';
+import { project, projectRule } from '../db/schema.ts';
+import { defaultWorkItemRules } from '../roles/default-work-items.ts';
 import {
   WORK_ITEM_KIND,
-  insertDefaultWorkItemRules,
+  rulesByProject,
+  workItemRuleStore,
 } from '../roles/project-rules.ts';
 import {
   addJob,
@@ -16,101 +17,71 @@ import { asManager, created, useFakeLinear } from '../test/trackers.ts';
 
 useHarness();
 
-const CUSTOM = 'Ticket (\\d+)';
+const ADDED = [
+  { from: 'description', pattern: '#(\\d+)' },
+  { from: 'title', pattern: 'Ticket (\\d+)' },
+] as const;
 
-async function rules(id: number): Promise<[string | null, string | null][]> {
+async function stored(id: number): Promise<unknown[]> {
   const rows = await h.db
-    .select({ source: projectRule.source, pattern: projectRule.pattern })
+    .select({ from: projectRule.source, pattern: projectRule.pattern })
     .from(projectRule)
     .where(
       and(eq(projectRule.projectId, id), eq(projectRule.kind, WORK_ITEM_KIND)),
     )
     .orderBy(asc(projectRule.position));
-  return rows.map(({ source, pattern }) => [source, pattern]);
+  return rows;
 }
 
-async function withRules(id: number): Promise<void> {
-  await insertDefaultWorkItemRules(h.db, id);
-  await h.db.insert(projectRule).values({
-    projectId: id,
-    kind: WORK_ITEM_KIND,
-    position: 3,
-    source: 'branch',
-    pattern: '#(\\d+)',
-  });
-  await h.db.insert(projectRule).values({
-    projectId: id,
-    kind: WORK_ITEM_KIND,
-    position: 4,
-    source: 'title',
-    pattern: CUSTOM,
-  });
+async function applied(id: number): Promise<unknown[]> {
+  const [row] = await h.db
+    .select({ slug: project.slug })
+    .from(project)
+    .where(eq(project.id, id));
+  const { workItems } = await rulesByProject(h.db);
+  return (workItems.get(row?.slug ?? '') ?? []).map(({ from, pattern }) => ({
+    from,
+    pattern: pattern.source,
+  }));
 }
 
-function expected(team: string | null) {
-  return [
-    ['marker', expect.stringMatching(/^\^Work item: /) as unknown],
-    ['description', threadPattern(team)],
-    ['title', threadPattern(team)],
-    ['branch', '#(\\d+)'],
-    ['title', CUSTOM],
-  ];
+async function expectTeam(id: number, team: string | null): Promise<void> {
+  expect(await stored(id)).toEqual(ADDED);
+  expect(await workItemRuleStore(h.db).builtIn(id)).toEqual(
+    defaultWorkItemRules(team),
+  );
+  expect(await applied(id)).toEqual([...ADDED, ...defaultWorkItemRules(team)]);
 }
 
 describe('the work item rules of a project whose team changes', () => {
-  it('follow the team from the git host to Linear, between teams and back, keeping the other rules', async () => {
+  it('rewrite no added rule, and the built-in rules follow the team from the git host to Linear, between teams and back', async () => {
     useFakeLinear();
     const cookie = await asManager();
     const eng = await created(cookie);
     const ops = await created(cookie, 'Ops Linear', 'OPS');
     const id = await collectedProject();
-    await withRules(id);
-    expect(await rules(id)).toEqual(expected(null));
+    await workItemRuleStore(h.db).replace(id, ADDED);
+    await expectTeam(id, null);
 
     expect((await putTracker(cookie, id, { connection: eng })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected('ENG'));
+    await expectTeam(id, 'ENG');
 
     expect(
       (await putTracker(cookie, id, { connection: eng, team: 'OPS' })).status,
     ).toBe(200);
-    expect(await rules(id)).toEqual(expected('OPS'));
+    await expectTeam(id, 'OPS');
 
     expect((await putTracker(cookie, id, { connection: ops })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected('OPS'));
+    await expectTeam(id, 'OPS');
 
     expect((await putTracker(cookie, id, { connection: null })).status).toBe(
       200,
     );
-    expect(await rules(id)).toEqual(expected(null));
-  });
-
-  it('keeps a rule whose pattern was changed', async () => {
-    useFakeLinear();
-    const cookie = await asManager();
-    const eng = await created(cookie);
-    const id = await collectedProject();
-    await withRules(id);
-    await h.db
-      .update(projectRule)
-      .set({ pattern: '#(\\d+) ' })
-      .where(
-        and(
-          eq(projectRule.projectId, id),
-          eq(projectRule.source, 'description'),
-        ),
-      );
-    await putTracker(cookie, id, { connection: eng });
-    expect(await rules(id)).toEqual([
-      expected(null)[0],
-      ['description', '#(\\d+) '],
-      ['title', threadPattern('ENG')],
-      ['branch', '#(\\d+)'],
-      ['title', CUSTOM],
-    ]);
+    await expectTeam(id, null);
   });
 
   it('changes nothing when the change is refused', async () => {
@@ -118,11 +89,11 @@ describe('the work item rules of a project whose team changes', () => {
     const cookie = await asManager();
     const eng = await created(cookie);
     const id = await collectedProject();
-    await withRules(id);
+    await workItemRuleStore(h.db).replace(id, ADDED);
     await addJob(id, 'queued');
     expect((await putTracker(cookie, id, { connection: eng })).status).toBe(
       409,
     );
-    expect(await rules(id)).toEqual(expected(null));
+    await expectTeam(id, null);
   });
 });

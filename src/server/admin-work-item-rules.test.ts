@@ -35,7 +35,7 @@ function title(pattern = '#(\\d+)') {
 }
 
 describe('GET /api/admin/projects/<id>/rules/work_item', () => {
-  it('answers the default work item rules of a project added through the API', async () => {
+  it('answers no added rule, the built-in rules and empty defaults for a project added through the API', async () => {
     const cookie = await manager();
     const id = await added(cookie);
 
@@ -45,20 +45,32 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
     expect(await response.json()).toEqual({
       status: 'ok',
       refreshSeconds: 10,
-      rules: DEFAULT_WORK_ITEM_RULES,
-      defaults: DEFAULT_WORK_ITEM_RULES,
+      rules: [],
+      builtIn: DEFAULT_WORK_ITEM_RULES,
+      defaults: [],
     });
-    const rows = await h.db
-      .select({ kind: projectRule.kind, source: projectRule.source })
-      .from(projectRule)
-      .where(eq(projectRule.projectId, id))
-      .orderBy(projectRule.kind, projectRule.position);
-    expect(rows.filter((row) => row.kind === 'work_item')).toEqual(
-      DEFAULT_WORK_ITEM_RULES.map(({ from }) => ({
-        kind: 'work_item',
-        source: from,
-      })),
-    );
+    expect(
+      await h.db
+        .select()
+        .from(projectRule)
+        .where(eq(projectRule.projectId, id)),
+    ).toEqual([]);
+  });
+
+  it('answers the added rules beside the built-in ones', async () => {
+    const cookie = await manager();
+    const id = await added(cookie);
+    await put(id, { rules: [title('Ticket (\\d+)')] }, cookie);
+
+    const response = await get(h.app(), path(id), cookie);
+
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      refreshSeconds: 10,
+      rules: [title('Ticket (\\d+)')],
+      builtIn: DEFAULT_WORK_ITEM_RULES,
+      defaults: [],
+    });
   });
 
   it('answers the defaults of the effective team of a Linear project', async () => {
@@ -82,8 +94,9 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       .where(eq(project.id, id));
     const engAnswer = await get(h.app(), path(id), cookie);
     expect(await engAnswer.json()).toMatchObject({
-      rules: DEFAULT_WORK_ITEM_RULES,
-      defaults: defaultWorkItemRules('ENG'),
+      rules: [],
+      builtIn: defaultWorkItemRules('ENG'),
+      defaults: [],
     });
     await h.db
       .update(project)
@@ -91,7 +104,7 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       .where(eq(project.id, id));
     const opsAnswer = await get(h.app(), path(id), cookie);
     expect(await opsAnswer.json()).toMatchObject({
-      defaults: defaultWorkItemRules('OPS'),
+      builtIn: defaultWorkItemRules('OPS'),
     });
   });
 
@@ -117,8 +130,9 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       .where(eq(project.id, id));
     const abcAnswer = await get(h.app(), path(id), cookie);
     expect(await abcAnswer.json()).toMatchObject({
-      rules: DEFAULT_WORK_ITEM_RULES,
-      defaults: defaultWorkItemRules('ABC'),
+      rules: [],
+      builtIn: defaultWorkItemRules('ABC'),
+      defaults: [],
     });
     await h.db
       .update(project)
@@ -126,7 +140,7 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       .where(eq(project.id, id));
     const ab2Answer = await get(h.app(), path(id), cookie);
     expect(await ab2Answer.json()).toMatchObject({
-      defaults: defaultWorkItemRules('AB2'),
+      builtIn: defaultWorkItemRules('AB2'),
     });
   });
 
@@ -174,8 +188,8 @@ describe('PUT /api/admin/projects/<id>/rules/work_item', () => {
     const id = await added(cookie);
     const rules = [
       { from: 'branch', pattern: '^[a-z]+/(\\d+)-', extra: 'x' },
-      { from: 'marker', pattern: ' Done: #(\\d+) \\((?<role>\\w+)\\)' },
-      { from: 'marker', pattern: '^Closes #(\\d+)$' },
+      { from: 'description', pattern: '^Closes #(\\d+)$' },
+      ...DEFAULT_WORK_ITEM_RULES.slice(1),
       { from: 'title', pattern: ' issue (\\d+) ' },
     ];
 
@@ -198,6 +212,8 @@ describe('PUT /api/admin/projects/<id>/rules/work_item', () => {
   it('saves an empty list and leaves the role rules alone', async () => {
     const cookie = await manager();
     const id = await added(cookie);
+    await roles.put(id, { rules: DEFAULT_ROLE_RULES }, cookie);
+    await put(id, { rules: [title()] }, cookie);
     const response = await put(id, { rules: [] }, cookie);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ rules: [] });
@@ -211,7 +227,7 @@ describe('PUT /api/admin/projects/<id>/rules/work_item', () => {
     const store = await added(cookie, 'https://github.com/owner/store');
     await put(shop, { rules: [title()] }, cookie);
     expect(await stored(cookie, shop)).toEqual([title()]);
-    expect(await stored(cookie, store)).toEqual(DEFAULT_WORK_ITEM_RULES);
+    expect(await stored(cookie, store)).toEqual([]);
   });
 
   it('lets the last save win', async () => {
@@ -270,6 +286,7 @@ describe('the work item rule routes', () => {
   it.each(['GET', 'PUT'])('answer a dev 403 on %s', async (method) => {
     const cookie = await manager();
     const id = await added(cookie);
+    await put(id, { rules: [title()] }, cookie);
     await h.addAccount('dev@example.test');
     const dev = await signedIn(h.app(), 'dev@example.test');
     const response = await Promise.resolve(
@@ -281,7 +298,7 @@ describe('the work item rule routes', () => {
     );
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: 'Managers only' });
-    expect(await stored(cookie, id)).toEqual(DEFAULT_WORK_ITEM_RULES);
+    expect(await stored(cookie, id)).toEqual([title()]);
   });
 
   it.each(['GET', 'PUT'])(
