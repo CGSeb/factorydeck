@@ -185,9 +185,9 @@
   display: block;
   width: 36px;
   height: 26px;
-  background: var(--fd-strip-ink);
+  background: currentcolor;
   border-radius: var(--fd-radius-sm);
-  opacity: 0.25;
+  opacity: 0.3;
 }
 
 .fd-sessions-list-skeleton {

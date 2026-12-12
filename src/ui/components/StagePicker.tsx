@@ -1,6 +1,4 @@
 import type { CSSProperties, ReactElement } from 'react';
-import { stageInk } from '../design/stage-ink.ts';
-import { THEME_TOKENS } from '../design/strip-ink.ts';
 import { formatCount } from '../format.ts';
 import { stageButtonName } from '../overview-stage.ts';
 import { Skeleton } from './Skeleton.tsx';
@@ -9,6 +7,7 @@ import {
   STAGE_GROUP_LABELS,
   type StageGroup,
 } from './StageDot.tsx';
+import { fillStyle } from './strip-ink.ts';
 import './stage-picker.css';
 
 export interface StagePickerGroup {
@@ -27,19 +26,7 @@ export const STAGE_PICKER_LABEL = 'Issues by stage';
 const SKELETON_GROUPS = ['1', '2', '3', '4', '5'];
 
 function buttonStyle(group: StageGroup, grow: number): CSSProperties {
-  const color = STAGE_GROUP_COLORS[group];
-  return {
-    flexGrow: grow,
-    ['--fd-stage-picker-bg' as string]: color,
-    ['--fd-stage-picker-ink-light' as string]: stageInk(
-      color,
-      THEME_TOKENS.light,
-    ),
-    ['--fd-stage-picker-ink-dark' as string]: stageInk(
-      color,
-      THEME_TOKENS.dark,
-    ),
-  };
+  return { ...fillStyle(STAGE_GROUP_COLORS[group]), flexGrow: grow };
 }
 
 export function StagePicker({

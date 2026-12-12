@@ -1,13 +1,11 @@
 .fd-stage-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--fd-space-1);
+  gap: var(--fd-space-2);
   min-width: 0;
 }
 
 .fd-stage-picker-button {
-  --fd-stage-picker-ink: var(--fd-stage-picker-ink-light, var(--fd-ink));
-
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -19,19 +17,54 @@
   margin: 0;
   padding: 14px var(--fd-space-4);
   font-family: var(--fd-font-body);
-  color: var(--fd-stage-picker-ink);
+  color: var(--fd-ink);
   text-align: left;
-  background: var(--fd-stage-picker-bg, var(--fd-neutral-bg));
+  background: var(--fd-neutral-bg);
   border: 0;
   border-radius: var(--fd-radius-sm);
 }
 
-:root[data-theme='dark'] .fd-stage-picker-button {
-  --fd-stage-picker-ink: var(--fd-stage-picker-ink-dark, var(--fd-ink));
+button.fd-stage-picker-button {
+  --fd-fill-ink: var(--fd-fill-ink-light, var(--fd-ink));
+  --fd-fill-hover-ink: var(--fd-fill-hover-ink-light, var(--fd-ink));
+  --fd-fill-dim-ink: var(--fd-fill-dim-ink-light, var(--fd-ink));
+
+  color: var(--fd-fill-dim-ink);
+  background: color-mix(in srgb, var(--fd-fill) 45%, var(--fd-surface));
+  transition:
+    background-color var(--fd-motion-state) var(--fd-ease),
+    color var(--fd-motion-state) var(--fd-ease),
+    box-shadow var(--fd-motion-state) var(--fd-ease);
 }
 
-.fd-stage-picker-button[aria-pressed='true'] {
-  box-shadow: inset 0 -5px 0 currentcolor;
+:root[data-theme='dark'] button.fd-stage-picker-button {
+  --fd-fill-ink: var(--fd-fill-ink-dark, var(--fd-ink));
+  --fd-fill-hover-ink: var(--fd-fill-hover-ink-dark, var(--fd-ink));
+  --fd-fill-dim-ink: var(--fd-fill-dim-ink-dark, var(--fd-ink));
+}
+
+button.fd-stage-picker-button:not([aria-pressed='true']):hover {
+  color: var(--fd-fill-hover-ink);
+  background: color-mix(in srgb, var(--fd-fill) 70%, var(--fd-surface));
+}
+
+button.fd-stage-picker-button[aria-pressed='true'] {
+  color: var(--fd-fill-ink);
+  background: var(--fd-fill);
+  box-shadow:
+    0 0 0 2px var(--fd-surface),
+    0 0 0 5px var(--fd-ink);
+}
+
+button.fd-stage-picker-button:focus-visible {
+  outline-offset: 6px;
+}
+
+@media (forced-colors: active) {
+  button.fd-stage-picker-button[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .fd-stage-picker-count {

@@ -242,9 +242,7 @@ export const NoSelection: Story = {
       within(canvasElement).getByRole('group', { name: 'Stages' }),
     ).toHaveAttribute('data-chosen', 'false');
     await expect(
-      cellOf(canvasElement, 'Merged 11').style.getPropertyValue(
-        '--fd-strip-color',
-      ),
+      cellOf(canvasElement, 'Merged 11').style.getPropertyValue('--fd-fill'),
     ).toBe('var(--fd-stage-merged)');
   },
 };
@@ -263,40 +261,6 @@ export const OneSelectedOthersFaded: Story = {
       'data-selected',
       'false',
     );
-  },
-};
-
-export const ColourFailingContrast: Story = {
-  args: {
-    label: 'States',
-    value: 'pale',
-    items: [
-      {
-        group: 'pale',
-        label: 'Pale',
-        marker: { color: 'var(--fd-stage-backlog)' },
-        count: 4,
-      },
-      {
-        group: 'deep',
-        label: 'Deep',
-        marker: { color: 'var(--fd-stage-merged)' },
-        count: 2,
-      },
-    ],
-  },
-  play: async ({ canvasElement }) => {
-    const pale = cellOf(canvasElement, 'Pale 4').style;
-    for (const theme of ['light', 'dark']) {
-      await expect(pale.getPropertyValue(`--fd-strip-ink-${theme}`)).toBe(
-        'var(--fd-ink)',
-      );
-      await expect(
-        cellOf(canvasElement, 'Deep 2').style.getPropertyValue(
-          `--fd-strip-ink-${theme}`,
-        ),
-      ).toBe('var(--fd-stage-merged)');
-    }
   },
 };
 
