@@ -1,11 +1,12 @@
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { defaultGitHostToken, project } from '../db/schema.ts';
+import { resolveToken } from '../github-app/project-token.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
 import {
   type StoredToken,
   defaultTokenColumns,
   defaultTokenOfProject,
-  effectiveToken,
 } from '../team/effective-token.ts';
 import { gitHostOf } from '../team/git-host-token.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
@@ -36,6 +37,7 @@ type Resolved = TokenProject | UnknownHost | { missing: MissingToken };
 export async function resolve(
   db: Database,
   { id, slug, name }: Target,
+  app?: GithubAppTokens,
 ): Promise<Resolved | undefined> {
   const [row] = await db
     .select({
@@ -51,7 +53,7 @@ export async function resolve(
     .where(eq(project.id, id));
   if (row === undefined) return undefined;
   const { remote, tokenRemovals, trackerChanges } = row;
-  const token = effectiveToken({ id, ...row });
+  const token = await resolveToken(db, { id, ...row }, app);
   if (token === undefined) return { missing: { project: slug, name } };
   const gitHost = gitHostOf(remote, row.storedGitHost);
   if (gitHost === null) return { slug, name, remote, gitHost, tokenRemovals };

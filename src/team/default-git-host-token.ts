@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, not, sql } from 'drizzle-orm';
+import { appInstalledForProject } from '../github-app/sql.ts';
 import type { Database } from '../db/client.ts';
 import {
   account,
@@ -102,7 +103,7 @@ async function entries(db: Pick<Database, 'select'>): Promise<DefaultToken[]> {
   const counts = await db
     .select({ host: hostOfRemote, projects: sql<number>`count(*)::int` })
     .from(project)
-    .where(isNull(project.tokenCiphertext))
+    .where(and(isNull(project.tokenCiphertext), not(appInstalledForProject)))
     .groupBy(hostOfRemote);
   return DEFAULT_TOKEN_HOSTS.map((host) => {
     const row = rows.find((stored) => stored.host === host);
@@ -172,5 +173,19 @@ export function defaultTokenStore(
             ),
           );
       }),
+  };
+}
+
+export async function defaultTokensSet(
+  db: Pick<Database, 'select'>,
+): Promise<Record<DefaultTokenHost, boolean>> {
+  const rows = await db
+    .select({ host: defaultGitHostToken.host })
+    .from(defaultGitHostToken)
+    .where(isNotNull(defaultGitHostToken.tokenCiphertext));
+  const stored = new Set(rows.map((row) => row.host));
+  return {
+    'github.com': stored.has('github.com'),
+    'gitlab.com': stored.has('gitlab.com'),
   };
 }

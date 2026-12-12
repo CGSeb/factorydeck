@@ -1,5 +1,8 @@
 import { repositoryPathOf, hostOf } from '../team/git-host-token.ts';
-import { type StoredToken, openToken } from '../team/effective-token.ts';
+import type { Database } from '../db/client.ts';
+import { openStoredToken } from '../github-app/project-token.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
+import type { StoredToken } from '../team/effective-token.ts';
 import type {
   GitHostKind,
   RunHostCli,
@@ -108,12 +111,23 @@ type ReadFactory =
   | { ok: true; token: string; factory: Extract<RemoteFactory, { ok: true }> }
   | { ok: false; reason: string };
 
+export interface FactoryContext {
+  db: Database;
+  secretKey: SecretKey;
+  runHostCli: RunHostCli;
+  githubApp?: GithubAppTokens | undefined;
+}
+
 export async function remoteFactory(
-  { secretKey, runHostCli }: { secretKey: SecretKey; runHostCli: RunHostCli },
-  { remote, gitHost }: ReaderTarget,
+  { db, secretKey, runHostCli, githubApp }: FactoryContext,
+  { remote, gitHost, name }: ReaderTarget & { name: string },
   stored: StoredToken,
 ): Promise<ReadFactory> {
-  const opened = openToken(secretKey, stored);
+  const opened = await openStoredToken(
+    db,
+    { key: secretKey, app: githubApp, name },
+    stored,
+  );
   if (!opened.ok) return { ok: false, reason: opened.error };
   const { token } = opened;
   const target = {

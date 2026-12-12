@@ -18,12 +18,12 @@ import type { Transaction } from '../ingest/store.ts';
 import { projectNames } from '../projects/names.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
 import { OPEN_STATES } from '../runners/job-types.ts';
+import { openStoredToken, resolveToken } from '../github-app/project-token.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
 import {
-  type StoredToken,
+  type TokenRow,
   defaultTokenColumns,
   defaultTokenOfProject,
-  effectiveToken,
-  openToken,
 } from '../team/effective-token.ts';
 import { gitHostOf, hostOf, repositoryPathOf } from '../team/git-host-token.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
@@ -43,7 +43,7 @@ export interface AnswerProject {
   model: string | null;
   effort: string | null;
   gitHost: GitHostKind | null;
-  token: StoredToken | undefined;
+  tokenRow: TokenRow;
   tracked: boolean;
 }
 
@@ -89,7 +89,7 @@ export async function answerProject(
     model: row.model,
     effort: row.effort,
     gitHost: gitHostOf(row.remote, row.storedGitHost),
-    token: effectiveToken(row),
+    tokenRow: row,
     tracked: row.trackerConnectionId !== null,
   };
 }
@@ -177,16 +177,20 @@ export async function hostAccess(
   db: Reader,
   found: AnswerProject,
   key: SecretKey,
+  app?: GithubAppTokens,
 ): Promise<HostAccess> {
-  const { gitHost, token: stored } = found;
+  const { gitHost } = found;
+  const stored =
+    gitHost === null ? undefined : await resolveToken(db, found.tokenRow, app);
+  const name = async () => (await projectNames(db)).label(found.slug);
   if (gitHost === null || stored === undefined) {
-    const names = await projectNames(db);
-    return {
-      ok: false,
-      error: missingTokenMessage({ name: names.label(found.slug) }),
-    };
+    return { ok: false, error: missingTokenMessage({ name: await name() }) };
   }
-  const opened = openToken(key, stored);
+  const opened = await openStoredToken(
+    db,
+    { key, app, name: stored.source === 'app' ? await name() : found.slug },
+    stored,
+  );
   if (!opened.ok) return opened;
   return {
     ok: true,

@@ -7,6 +7,7 @@ import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { MERGED_STAGES } from '../stats/autonomy.ts';
 import {
   type DefaultRemovals,
+  sameAppRemovals,
   sameDefaultRemovals,
 } from '../team/effective-token.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
@@ -65,6 +66,7 @@ export interface CleanupTarget {
   path: string;
   tokenRemovals: number;
   defaultRemovals?: DefaultRemovals | undefined;
+  appRemovals?: number | undefined;
 }
 
 type Failed = Extract<IssueCliResult, { ok: false }>;
@@ -165,7 +167,8 @@ async function stillCollected(
 ): Promise<boolean> {
   return (
     (await lockedRemote(tx, target.remote, target.tokenRemovals)) &&
-    (await sameDefaultRemovals(tx, target.defaultRemovals))
+    (await sameDefaultRemovals(tx, target.defaultRemovals)) &&
+    (await sameAppRemovals(tx, target.appRemovals))
   );
 }
 

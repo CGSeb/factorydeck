@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   decryptConnectionToken,
   decryptDefaultToken,
+  decryptGithubAppSecret,
   decryptToken,
   encryptConnectionToken,
   encryptDefaultToken,
+  encryptGithubAppSecret,
   encryptToken,
   secretKey,
 } from './token-cipher.ts';
@@ -119,6 +121,27 @@ describe('encryptConnectionToken', () => {
         1,
         encryptDefaultToken(KEY, 'github.com', 'ghp_default'),
       ),
+    ).toBeUndefined();
+  });
+});
+
+describe('the GitHub App secrets', () => {
+  it('bind the private key and the client secret each to its own context', () => {
+    const key = encryptGithubAppSecret(KEY, 'key', 'pem');
+    const secret = encryptGithubAppSecret(KEY, 'secret', 'shh');
+    expect(decryptGithubAppSecret(KEY, 'key', key)).toBe('pem');
+    expect(decryptGithubAppSecret(KEY, 'secret', secret)).toBe('shh');
+    expect(decryptGithubAppSecret(KEY, 'secret', key)).toBeUndefined();
+    expect(decryptGithubAppSecret(KEY, 'key', secret)).toBeUndefined();
+    expect(
+      decryptGithubAppSecret(
+        KEY,
+        'key',
+        encryptDefaultToken(KEY, 'github.com', 'pem'),
+      ),
+    ).toBeUndefined();
+    expect(
+      decryptGithubAppSecret(Buffer.alloc(32, 8), 'key', key),
     ).toBeUndefined();
   });
 });

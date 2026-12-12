@@ -19,7 +19,7 @@ import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
 import { type CliCaller, meOf } from './cli-caller.ts';
 import { RUN_LOGIN, jsonObject } from './cli-body.ts';
-import { overHttps } from './auth-routes.ts';
+import { originOf } from './origin.ts';
 import {
   type ReadOffsets,
   type StoreBatch,
@@ -73,13 +73,6 @@ function machineError(value: unknown): string | undefined {
   }
   if (value.includes('\0')) return 'Machine holds a NUL character';
   return undefined;
-}
-
-function originOf(c: Context, publicUrl: string | undefined): string {
-  if (publicUrl !== undefined) return publicUrl;
-  const url = new URL(c.req.url);
-  const host = c.req.header('host') ?? url.host;
-  return `${overHttps(c) ? 'https' : 'http'}://${host}`;
 }
 
 export function bearerToken(c: Context): string | undefined {

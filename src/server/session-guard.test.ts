@@ -30,6 +30,7 @@ describe('routes that need a session', () => {
     'POST /api/auth/invitation/accept',
     'POST /api/auth/reset',
     'POST /api/auth/reset/save',
+    'GET /api/admin/github-app/callback',
   ];
 
   function apiRoutes(server: Server) {

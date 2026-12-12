@@ -23,6 +23,7 @@ describe('PUT /api/admin/projects/:id/automation with the database down', () => 
       list: unused,
       remotesNotAdded: unused,
       defaultTokens: unused,
+      githubApp: unused,
       add: unused,
       update: unused,
       remove: unused,

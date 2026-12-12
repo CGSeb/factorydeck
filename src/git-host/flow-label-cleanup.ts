@@ -1,5 +1,5 @@
 import type { Database } from '../db/client.ts';
-import type { DefaultRemovals, StoredToken } from '../team/effective-token.ts';
+import { type StoredToken, sharedRemovalsOf } from '../team/effective-token.ts';
 import { hostOf, repositoryPathOf } from '../team/git-host-token.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
 import { firstLine } from './command.ts';
@@ -16,12 +16,6 @@ export interface CollectedProject {
 
 export function flowLabelsLine(project: string, message: string): string {
   return `Could not remove flow labels of ${project}: ${message}`;
-}
-
-function defaultRemovalsOf(token: StoredToken): DefaultRemovals | undefined {
-  return token.source === 'default'
-    ? { host: token.host, removals: token.removals }
-    : undefined;
 }
 
 function withoutToken(message: string, token: string): string {
@@ -53,7 +47,7 @@ export async function cleanAfterCollection(
         host,
         path: repositoryPathOf(project.remote),
         tokenRemovals: project.tokenRemovals,
-        defaultRemovals: defaultRemovalsOf(project.token),
+        ...sharedRemovalsOf(project.token),
       },
       settings,
     );

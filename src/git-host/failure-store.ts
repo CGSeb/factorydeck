@@ -2,6 +2,7 @@ import type { Database } from '../db/client.ts';
 import { gitHostProject } from '../db/schema.ts';
 import {
   type DefaultRemovals,
+  sameAppRemovals,
   sameDefaultRemovals,
 } from '../team/effective-token.ts';
 import { lockedRemote } from './store.ts';
@@ -14,6 +15,7 @@ export interface Failure {
   error: string;
   tokenRemovals: number;
   defaultRemovals?: DefaultRemovals;
+  appRemovals?: number;
   factoryTracker?: FactoryTracker;
 }
 
@@ -37,6 +39,7 @@ export async function saveFailure(
     error,
     tokenRemovals,
     defaultRemovals,
+    appRemovals,
     factoryTracker,
   }: Failure,
 ): Promise<void> {
@@ -44,6 +47,7 @@ export async function saveFailure(
   await db.transaction(async (tx) => {
     if (!(await lockedRemote(tx, remote, tokenRemovals))) return;
     if (!(await sameDefaultRemovals(tx, defaultRemovals))) return;
+    if (!(await sameAppRemovals(tx, appRemovals))) return;
     await tx
       .insert(gitHostProject)
       .values({
