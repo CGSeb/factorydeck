@@ -182,7 +182,6 @@ describe('GET /api/admin/github-app', () => {
       { status: 200, body: { installations: [] } },
       'Could not reach github.com',
     ],
-    [{ status: 200, body: [{ id: 1 }] }, 'Could not reach github.com'],
     [new Error('timeout'), 'Could not reach github.com'],
   ])('answers installationsError on %j', async (answer, error) => {
     const cookie = await manager(t);
@@ -203,6 +202,47 @@ describe('GET /api/admin/github-app', () => {
         "The app's private key cannot be decrypted: connect it again",
     });
     expect(api.calls).toEqual([]);
+  });
+
+  it('names the missing secret key in installationsError, without calling GitHub', async () => {
+    const cookie = await manager(t);
+    await storeApp(t.h.db, { key: KEY_BYTES });
+    t.h.secretKey = undefined;
+    expect(await appOf(cookie)).toMatchObject({
+      installations: null,
+      installationsError: 'No secret key: set FACTORYDECK_SECRET_KEY',
+    });
+    expect(api.calls).toEqual([]);
+  });
+
+  it('leaves out an installation in an unexpected shape', async () => {
+    const cookie = await manager(t);
+    await storeApp(t.h.db, { key: KEY_BYTES });
+    api.answer('GET', `${INSTALLATIONS}1`, {
+      status: 200,
+      body: [{ id: 1 }, installation(2, 'two'), 'odd'],
+    });
+    expect(await appOf(cookie)).toMatchObject({
+      installations: [listed(2, 'two')],
+      installationsError: null,
+    });
+  });
+
+  it('reads the installations again on the next request after a failed read', async () => {
+    const cookie = await manager(t);
+    await storeApp(t.h.db, { key: KEY_BYTES });
+    api.answer(
+      'GET',
+      `${INSTALLATIONS}1`,
+      { status: 401, body: {} },
+      { status: 200, body: [installation(1, 'one')] },
+    );
+    expect(await appOf(cookie)).toMatchObject({ installations: null });
+    expect(await appOf(cookie)).toMatchObject({
+      installations: [listed(1, 'one')],
+      installationsError: null,
+    });
+    expect(api.calls).toHaveLength(2);
   });
 
   it('answers 403 to a dev and 503 while the database is unreachable', async () => {

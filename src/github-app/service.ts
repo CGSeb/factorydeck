@@ -215,7 +215,7 @@ async function readInstallations(
   app: StoredApp,
 ): Promise<Installations> {
   const signed = jwtOf(state, app);
-  if (!signed.ok) return { ok: false, error: APP_KEY_UNREADABLE };
+  if (!signed.ok) return { ok: false, error: signed.error };
   const found: Installation[] = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const answer = await state.request(
@@ -226,17 +226,15 @@ async function readInstallations(
     if (answer.status === 401) {
       return { ok: false, error: APP_CREDENTIALS_REFUSED };
     }
-    const entries = Array.isArray(answer.body) ? answer.body : undefined;
-    const listed = entries?.map(installationOf);
-    if (
-      answer.status !== 200 ||
-      listed === undefined ||
-      listed.some((entry) => entry === undefined)
-    ) {
+    if (answer.status !== 200 || !Array.isArray(answer.body)) {
       return { ok: false, error: GITHUB_UNREACHABLE };
     }
-    found.push(...listed.filter((entry) => entry !== undefined));
-    if (listed.length < PAGE_SIZE) break;
+    const entries: unknown[] = answer.body;
+    for (const entry of entries) {
+      const listed = installationOf(entry);
+      if (listed !== undefined) found.push(listed);
+    }
+    if (entries.length < PAGE_SIZE) break;
   }
   return { ok: true, installations: found.sort(byAccount) };
 }
@@ -254,7 +252,7 @@ async function installations(
   }
   const started = state.generation;
   const value = await readInstallations(state, app);
-  if (started === state.generation) state.listed = { at, value };
+  if (value.ok && started === state.generation) state.listed = { at, value };
   return value;
 }
 
