@@ -4,6 +4,7 @@ import type { SidebarBadge, SidebarLink } from './components/Sidebar.tsx';
 import { withProject } from './project-param.ts';
 import type { SidebarCounts } from './sidebar-api.ts';
 
+const OVERVIEW_PATH = '/';
 const BUGS_PATH = '/bugs';
 const FEATURES_PATH = '/features';
 const JOBS_PATH = '/jobs';
@@ -22,7 +23,7 @@ const SECTIONS: readonly {
   icon: IconName;
   group: string;
 }[] = [
-  { path: '/', label: 'Overview', icon: 'overview', group: WORK },
+  { path: OVERVIEW_PATH, label: 'Overview', icon: 'overview', group: WORK },
   { path: FEATURES_PATH, label: 'Features', icon: 'features', group: WORK },
   { path: BUGS_PATH, label: 'Bugs', icon: 'bugs', group: WORK },
   { path: '/stats', label: 'Stats', icon: 'stats', group: INSIGHT },
@@ -43,8 +44,11 @@ export function hasBugTickets(
 
 function countBadge(
   path: string,
-  { ready, running }: SidebarCounts,
+  { ready, running, yourMove }: SidebarCounts,
 ): SidebarBadge | undefined {
+  if (path === OVERVIEW_PATH && yourMove !== undefined) {
+    return { count: yourMove, tone: 'warning', unit: 'waiting for you' };
+  }
   if (path === JOBS_PATH && running !== undefined) {
     return { count: running, tone: 'neutral', unit: 'running' };
   }
@@ -66,7 +70,8 @@ export function sectionLinks(
       icon,
       group,
       href: withProject(path, project),
-      current: matchPath({ path, end: path === '/' }, pathname) !== null,
+      current:
+        matchPath({ path, end: path === OVERVIEW_PATH }, pathname) !== null,
       badge: countBadge(path, counts),
     }),
   );

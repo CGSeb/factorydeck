@@ -37,6 +37,7 @@ describe('yourMoveCards', () => {
     ]);
     expect(cards[0]).toMatchObject({
       reasons: 'Below threshold (48)',
+      tone: 'warning',
       wait: '1 d 4 h',
       href: `/features/58?project=${encodeURIComponent(APP)}&period=7d`,
       links: [
@@ -53,6 +54,7 @@ describe('yourMoveCards', () => {
     const [, asking] = cardsOf(someWaiting.issues);
     expect(asking).toMatchObject({
       reasons: 'Blocked · Spec question',
+      tone: 'danger',
       wait: '3 h 05 min',
       links: [
         {
@@ -68,6 +70,7 @@ describe('yourMoveCards', () => {
     const [blocked] = cardsOf([issueAt(3)]);
     expect(blocked).toMatchObject({
       reasons: 'Blocked',
+      tone: 'danger',
       wait: null,
       links: [],
       blockedOnly: true,

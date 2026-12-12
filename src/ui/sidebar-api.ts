@@ -5,6 +5,7 @@ import { fetchJson } from './skills-api.ts';
 export interface SidebarCounts {
   ready?: ReadyCounts | undefined;
   running?: number | undefined;
+  yourMove?: number | undefined;
 }
 
 export interface RunningJobs {
@@ -46,6 +47,13 @@ export function runningOf(body: unknown): number | undefined {
   return isCount(jobs.running) ? jobs.running : undefined;
 }
 
+export function yourMoveOf(body: unknown): number | undefined {
+  if (typeof body !== 'object' || body === null || !('yourMove' in body)) {
+    return undefined;
+  }
+  return isCount(body.yourMove) ? body.yourMove : undefined;
+}
+
 export function sidebarLoader(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): LoadSidebar {
@@ -59,9 +67,12 @@ export function sidebarLoader(
     );
     const ready = readyOf(body);
     const running = runningOf(body);
-    return ready === undefined && running === undefined
+    const yourMove = yourMoveOf(body);
+    return ready === undefined &&
+      running === undefined &&
+      yourMove === undefined
       ? undefined
-      : { ready, running };
+      : { ready, running, yourMove };
   };
 }
 
@@ -84,6 +95,7 @@ export function useSidebarCounts(
         setCounts((last) => ({
           ready: next.ready ?? last.ready,
           running: running ?? last.running,
+          yourMove: next.yourMove ?? last.yourMove,
           runningJobs:
             running === undefined ? last.runningJobs : { project, running },
         }));

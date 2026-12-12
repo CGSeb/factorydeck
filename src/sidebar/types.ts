@@ -9,6 +9,7 @@ export interface JobCounts {
 export interface SidebarData {
   ready: ReadyCounts;
   jobs: JobCounts;
+  yourMove: number;
 }
 
 export type SidebarResponse =

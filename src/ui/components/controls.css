@@ -31,6 +31,7 @@
 .fd-friction-report-button.fd-control,
 .fd-banner-action,
 .fd-show-more button,
+.fd-your-move-action,
 button.fd-build {
   display: inline-flex;
   align-items: center;
@@ -63,7 +64,8 @@ button.fd-build {
 .fd-setup-submit,
 .fd-pr-primary,
 .fd-questions-send,
-.fd-job-output-new {
+.fd-job-output-new,
+.fd-your-move-action {
   color: var(--fd-on-accent);
   background: var(--fd-accent);
 }
@@ -124,7 +126,8 @@ button.fd-build {
     .fd-setup-submit,
     .fd-pr-primary,
     .fd-questions-send,
-    .fd-job-output-new
+    .fd-job-output-new,
+    .fd-your-move-action
   ):hover:not(:disabled, [aria-disabled='true']) {
   filter: brightness(1.1);
 }
