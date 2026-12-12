@@ -1,7 +1,8 @@
 import type { ReactElement, RefObject } from 'react';
 import type { TrackerKind } from '../trackers/connection-types.ts';
 import { SWITCH_OPTION, SlidingSwitch } from './components/SlidingSwitch.tsx';
-import { KIND, KIND_OPTIONS, keyLine } from './trackers-view.ts';
+import { NewTabLink } from './TokenLink.tsx';
+import { KIND, KIND_OPTIONS, keyHelp } from './trackers-view.ts';
 import './components/layout.css';
 import './projects.css';
 
@@ -73,8 +74,18 @@ export function TrackerKindHeading({
         id={ids.text}
         className={faded ? 'fd-dialog-text fd-fade' : 'fd-dialog-text'}
       >
-        {keyLine(props.kind)}
+        <KeyHelpLine kind={props.kind} />
       </p>
+    </>
+  );
+}
+
+export function KeyHelpLine({ kind }: { kind: TrackerKind }): ReactElement {
+  const { link, href, rest } = keyHelp(kind);
+  return (
+    <>
+      <NewTabLink href={href}>{link}</NewTabLink>
+      {rest}
     </>
   );
 }

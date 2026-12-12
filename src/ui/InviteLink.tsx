@@ -1,5 +1,6 @@
 import {
   type ReactElement,
+  type ReactNode,
   type RefObject,
   useEffect,
   useId,
@@ -28,7 +29,7 @@ export function DialogHeading({
 }: {
   ids: Ids;
   title: string;
-  text: string;
+  text: ReactNode;
 }): ReactElement {
   return (
     <>

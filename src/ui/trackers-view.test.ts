@@ -11,14 +11,11 @@ import {
   CHECKING_WITH_JIRA,
   CHECKING_WITH_LINEAR,
   EMPTY_TRACKER,
-  JIRA_TOKEN_HINT,
   KEEP_KEY_HINT,
   KEEP_TOKEN_HINT,
-  LINEAR_KEY_HINT,
   canSave,
   checkingWith,
   keepKeyHint,
-  keyLine,
   keyOwnerText,
   keySetByName,
   kindLabel,
@@ -105,9 +102,7 @@ describe('the issue trackers page', () => {
     ).toEqual([undefined, 'acme.atlassian.net', undefined, 'ABC', undefined]);
   });
 
-  it('names the key line, the check and the keep hint of each kind', () => {
-    expect(keyLine('linear')).toBe(LINEAR_KEY_HINT);
-    expect(keyLine('jira')).toBe(JIRA_TOKEN_HINT);
+  it('names the check and the keep hint of each kind', () => {
     expect(checkingWith('linear')).toBe(CHECKING_WITH_LINEAR);
     expect(checkingWith('jira')).toBe(CHECKING_WITH_JIRA);
     expect(keepKeyHint('linear')).toBe(KEEP_KEY_HINT);
