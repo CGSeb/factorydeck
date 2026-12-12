@@ -36,25 +36,24 @@ function milestoneSelect(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('combobox', { name: 'Milestone' });
 }
 
-const MILESTONE_ROWS = [
-  'Audit log (#63) Bug',
-  'Bulk import (#61)',
-  'Dark mode (#57) Bug',
-  'Export button (#52) Bug',
-];
+const MILESTONE_ROWS = ['Bulk import (#61)'];
 
 async function chooseMilestone(canvasElement: HTMLElement): Promise<void> {
   const select = milestoneSelect(canvasElement);
   const filters = select.closest('.fd-features-filters');
-  await expect(filters?.children[1]).toContainElement(select);
+  await expect(filters?.children).toHaveLength(2);
+  await expect(filters?.children[0]).toContainElement(select);
+  await expect(filters?.children[1]).toContainElement(
+    within(canvasElement).getByRole('combobox', { name: 'Sort by' }),
+  );
   await expect(await optionTexts(select)).toEqual([
     'All milestones',
-    '2.1 (4)',
+    '2.1 (1)',
     '3.0 (0)',
-    '2.0 (4) · closed',
+    '2.0 (1) · closed',
     'No milestone',
   ]);
-  await chooseOption(select, '2.1 (4)');
+  await chooseOption(select, '2.1 (1)');
   await expect(address(canvasElement)).toHaveTextContent(
     /^\/features\?period=all&milestone=2\.1$/,
   );
@@ -65,14 +64,15 @@ async function chooseMilestone(canvasElement: HTMLElement): Promise<void> {
 
 async function checkFilteredList(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText(/^4 issues · 1 merged/)).toBeVisible();
-  const kinds = within(canvas.getByRole('group', { name: 'Kind' }));
-  await expect(kinds.getByRole('button', { name: 'Bugs 3' })).toBeVisible();
-  await expect(kinds.getByRole('button', { name: 'Features 1' })).toBeVisible();
+  await expect(canvas.getByText(/^1 issue$/)).toBeVisible();
+  await expect(canvas.queryByRole('group', { name: 'Kind' })).toBeNull();
   const stages = within(canvas.getByRole('group', { name: 'Stages' }));
   await expect(
+    stages.getByRole('button', { name: /^In review/ }),
+  ).toHaveTextContent(/^In review1/);
+  await expect(
     stages.getByRole('button', { name: /^Merged/ }),
-  ).toHaveTextContent(/^Merged1/);
+  ).toHaveTextContent(/^Merged0/);
   await expect(
     canvas.queryByRole('rowheader', { name: titled('Total') }),
   ).toBeNull();
@@ -83,19 +83,14 @@ async function checkFilteredList(canvasElement: HTMLElement): Promise<void> {
 
 async function changeOtherFilters(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
-  const kinds = within(canvas.getByRole('group', { name: 'Kind' }));
-  await userEvent.click(kinds.getByRole('button', { name: 'Bugs 3' }));
-  await expect(address(canvasElement)).toHaveTextContent(
-    '/features?period=all&milestone=2.1&kind=bug',
-  );
   const stages = within(canvas.getByRole('group', { name: 'Stages' }));
-  await userEvent.click(stages.getByRole('button', { name: /^Working/ }));
+  await userEvent.click(stages.getByRole('button', { name: /^In review/ }));
   await expect(address(canvasElement)).toHaveTextContent(
-    '/features?period=all&milestone=2.1&kind=bug&stage=working',
+    '/features?period=all&milestone=2.1&stage=in-review',
   );
   await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
   await expect(address(canvasElement)).toHaveTextContent(
-    '/features?period=30d&milestone=2.1&kind=bug&stage=working',
+    '/features?period=30d&milestone=2.1&stage=in-review',
   );
 }
 
@@ -108,7 +103,7 @@ export const FilteredList: Story = {
     await changeOtherFilters(canvasElement);
     await chooseOption(milestoneSelect(canvasElement), 'All milestones');
     await expect(address(canvasElement)).toHaveTextContent(
-      /^\/features\?period=30d&kind=bug&stage=working$/,
+      /^\/features\?period=30d&stage=in-review$/,
     );
   },
 };
@@ -135,6 +130,11 @@ export const EmptyMilestone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText('No issue in this milestone.');
+    await waitFor(async () =>
+      expect(address(canvasElement)).toHaveTextContent(
+        /^\/features\?period=all&milestone=3\.0$/,
+      ),
+    );
     await expect(canvas.queryByText('No bug in this period.')).toBeNull();
     await expect(canvas.queryByRole('table')).toBeNull();
     await expect(milestoneSelect(canvasElement)).toHaveTextContent('3.0 (0)');
@@ -179,7 +179,7 @@ export const IdlePeriodWithoutMilestone: Story = {
 
 export const NoIssueInTheStage: Story = {
   parameters: {
-    entry: '/features?period=all&kind=bug&milestone=2.1&stage=in-review',
+    entry: '/features?period=all&milestone=2.1&stage=working',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -227,10 +227,10 @@ export const FilterWhileReloading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await ready(canvasElement);
-    await chooseOption(milestoneSelect(canvasElement), '2.1 (4)');
+    await chooseOption(milestoneSelect(canvasElement), '2.1 (1)');
     await expect(address(canvasElement)).toHaveTextContent('milestone=2.1');
     const select = milestoneSelect(canvasElement);
-    await expect(select).toHaveTextContent('2.1 (4)');
+    await expect(select).toHaveTextContent('2.1 (1)');
     await expect(await optionTexts(select)).toHaveLength(5);
     await expect(
       canvas.getByRole('rowheader', { name: titled('Retry policy (#60)') }),
@@ -248,7 +248,7 @@ export const MilestoneRestoredFromTheStore: Story = {
     await expect(address(canvasElement)).toHaveTextContent(
       /^\/features\?period=all&milestone=2\.1$/,
     );
-    await expect(milestoneSelect(canvasElement)).toHaveTextContent('2.1 (4)');
+    await expect(milestoneSelect(canvasElement)).toHaveTextContent('2.1 (1)');
     await chooseOption(milestoneSelect(canvasElement), 'All milestones');
     await expect(address(canvasElement)).toHaveTextContent(
       /^\/features\?period=all$/,
@@ -268,9 +268,9 @@ export const UnknownMilestoneRestoredFromTheStore: Story = {
     await expect(await optionTexts(milestoneSelect(canvasElement))).toEqual([
       '4.0 (0)',
       'All milestones',
-      '2.1 (4)',
+      '2.1 (1)',
       '3.0 (0)',
-      '2.0 (4) · closed',
+      '2.0 (1) · closed',
       'No milestone',
     ]);
   },

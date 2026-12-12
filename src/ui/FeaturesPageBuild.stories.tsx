@@ -130,11 +130,10 @@ export const RowsWithoutButton: Story = {
 };
 
 export const JobBadges: Story = {
-  name: 'Building, Fixing and Queued badges',
+  name: 'Building and Queued badges',
   play: async ({ canvasElement }) => {
     for (const [number, name, tone] of [
       [65, 'Building job of issue #65', 'info'],
-      [66, 'Fixing job of issue #66', 'info'],
       [67, 'Queued job of issue #67', 'warning'],
     ] as const) {
       const cell = jobCellOf(await rowOf(canvasElement, number));
@@ -160,22 +159,19 @@ export const PausedRow: Story = {
   },
 };
 
-export const FixOnReadyBugRow: Story = {
-  name: 'Fix on a Ready bug row',
-  args: queueing(),
+export const NoBugRow: Story = {
+  name: 'No Fix button, since no bug row is listed',
   play: async ({ canvasElement }) => {
-    const cell = jobCellOf(await rowOf(canvasElement, 63));
-    await expect(
-      within(cell).queryByRole('button', { name: /^Build/ }),
-    ).toBeNull();
-    await userEvent.click(
-      within(cell).getByRole('button', { name: 'Fix bug #63' }),
-    );
-    await expect(
-      await within(cell).findByRole('link', {
-        name: 'Queued job of issue #63',
-      }),
-    ).toBeInTheDocument();
+    const canvas = within(canvasElement);
+    await rowOf(canvasElement, 60);
+    for (const number of [readyBugRow.number, fixingBugRow.number]) {
+      await expect(
+        canvas.queryByRole('rowheader', {
+          name: new RegExp(`\\(#${String(number)}\\)`),
+        }),
+      ).toBeNull();
+    }
+    await expect(canvas.queryByRole('button', { name: /^Fix/ })).toBeNull();
   },
 };
 

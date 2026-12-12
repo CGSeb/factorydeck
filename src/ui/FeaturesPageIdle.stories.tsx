@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
+import type { FeatureRow } from '../features/types.ts';
 import {
   APP,
   featureList,
@@ -27,9 +28,21 @@ import {
 } from './features-story.ts';
 import { titled } from './row-title.ts';
 
+const featureWithoutSession: FeatureRow = {
+  ...bugWithoutSession,
+  kind: 'feature',
+};
+
 const meta = {
   component: FeaturesPage,
-  args: { loadFeatures: featuresLoaderOf(mixedFeatures, true) },
+  args: {
+    loadFeatures: featuresLoaderOf(
+      mixedFeatures.map((row) =>
+        row === bugWithoutSession ? featureWithoutSession : row,
+      ),
+      true,
+    ),
+  },
   decorators: [routed('/features?period=all')],
 } satisfies Meta<typeof FeaturesPage>;
 
@@ -109,7 +122,7 @@ export const WithAndWithoutSessions: Story = {
 };
 
 export const NoSessionYet: Story = {
-  args: { loadFeatures: featuresLoaderOf([bugWithoutSession], true) },
+  args: { loadFeatures: featuresLoaderOf([featureWithoutSession], true) },
   parameters: {
     entry: `/features?period=all&project=${encodeURIComponent(APP)}`,
   },
@@ -121,7 +134,6 @@ export const NoSessionYet: Story = {
     const link = within(header).getByRole('link');
     await expect(link).toHaveTextContent('Crash on save (#71)');
     await expect(link).not.toContainElement(note);
-    await expect(within(header).getByText('Bug')).toBeVisible();
     await expect(header.lastElementChild).toBe(note);
     await expect(note).toHaveClass('fd-issue-no-session');
     await expect(cellsOf(rowOf(canvasElement, /^Crash on save/)).at(-2)).toBe(

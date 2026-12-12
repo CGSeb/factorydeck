@@ -36,7 +36,8 @@ export function IssueTableOtherRows({
 }: {
   list: FeatureList;
 }): ReactElement {
-  const { noWorkItem, totals } = list;
+  const { noWorkItem } = list;
+  const totals = list.listedTotals ?? list.totals;
   return (
     <table className="fd-features-table fd-features-summary" aria-label="Total">
       <tbody>

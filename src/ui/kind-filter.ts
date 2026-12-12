@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import type { FeatureList, KindCounts } from '../features/types.ts';
 import { type IssueKind, isIssueKind } from '../git-host/kind.ts';
@@ -54,4 +55,13 @@ export function useKindParam(): [
       setParams((current) => withKind(current, kind));
     },
   ];
+}
+
+export function useKindParamDropped(): void {
+  const [params, setParams] = useSearchParams();
+  const present = params.has(KIND_PARAM);
+  useEffect(() => {
+    if (!present) return;
+    setParams((current) => withKind(current, null), { replace: true });
+  }, [present, setParams]);
 }

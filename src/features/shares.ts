@@ -51,6 +51,12 @@ interface PricedGroup {
   costUsd: number | undefined;
 }
 
+export interface AllocatedPart {
+  group: PricedGroup;
+  key: string | null;
+  weight: number;
+}
+
 export function addToThread(
   threads: Map<string, ThreadAccumulator>,
   group: ThreadGroup,

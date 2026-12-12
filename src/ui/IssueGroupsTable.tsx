@@ -2,7 +2,6 @@ import { displayReference } from '../issues/reference.ts';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import type { FeatureList, FeatureRow } from '../features/types.ts';
-import type { IssueKind } from '../git-host/kind.ts';
 import { BuildCell } from './BuildControl.tsx';
 import { AssigneeList } from './components/AssigneeList.tsx';
 import {
@@ -235,7 +234,6 @@ export interface IssueGroupsTableProps {
   filters: SkillFilters;
   sort: FeatureSortKey;
   stage: StageGroup | null;
-  kind?: IssueKind | null;
   milestone?: string | null;
   now?: Date;
   builds?: Builds;
@@ -247,7 +245,6 @@ export function IssueGroupsTable({
   filters,
   sort,
   stage,
-  kind = null,
   milestone = null,
   now: fixedNow,
   builds = NO_BUILDS,
@@ -294,7 +291,7 @@ export function IssueGroupsTable({
           ))}
         </GroupTable>
       ))}
-      {stage === null && kind === null && milestone === null && (
+      {stage === null && milestone === null && (
         <IssueTableOtherRows list={list} />
       )}
     </GroupedScroll>

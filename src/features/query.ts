@@ -39,7 +39,9 @@ import {
   allocate,
   emptyAccumulator,
 } from './allocate.ts';
+import { NOT_BUG, hasListKind } from '../git-host/kind.ts';
 import { allTimeOf } from './all-time.ts';
+import { listedTotalsOf } from './listed-totals.ts';
 import { mergedSummary } from './merged.ts';
 import { collectedIssuesIn } from './collected.ts';
 import type { RoleAccumulator } from './shares.ts';
@@ -205,7 +207,9 @@ function filtered(
   { kind, milestone }: FeatureQuery,
 ): Filtered {
   const byKind = (rows: FeatureRow[]): FeatureRow[] =>
-    kind === undefined ? rows : rows.filter((row) => row.kind === kind);
+    kind === undefined
+      ? rows
+      : rows.filter((row) => hasListKind(row.kind, kind));
   const inMilestone =
     milestone === undefined
       ? all
@@ -222,6 +226,18 @@ async function jobLookups(
     lookupFailedJobs(db, issues),
   ]);
   return { jobOf, failedJobsOf };
+}
+
+function listedTotals(
+  { kind }: FeatureQuery,
+  { parts }: Allocation,
+  listed: readonly FeatureRow[],
+): Pick<FeatureList, 'listedTotals'> {
+  if (kind !== NOT_BUG) return {};
+  const keys = new Set(
+    listed.map((row) => issueKey(row.project, row.reference)),
+  );
+  return { listedTotals: listedTotalsOf(parts, keys) };
 }
 
 export async function listFeatures(
@@ -281,6 +297,7 @@ export async function listFeatures(
     bugTickets,
     kinds: kindCounts(inMilestone),
     milestones: milestoneCounts(milestones, ofKind),
+    ...listedTotals(query, allocation, features),
   };
 }
 

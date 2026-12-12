@@ -2,7 +2,7 @@
 
 The list of bugs, `/bugs`: the bugs still open and for how long, those being fixed, and those fixed in the period, with whether each fix's test failed on the main branch before the fix. A bug is an issue of kind `bug` ([Kinds](outcomes.md#kinds)), by its current labels. Everything here comes from the [git host collection](data.md#git-host) and the session logs, and refreshes with them.
 
-The page has the `Bugs` link of the [sidebar](navigation.md#sidebar), right after `Features`, when at least one project of the selection has a bug label. `/features` keeps listing bugs with its kind filter ([Features](features.md)): `/bugs` adds a view.
+The page has the `Bugs` link of the [sidebar](navigation.md#sidebar), right after `Features`, when at least one project of the selection has a bug label. `/features` lists no bug ([Features](features.md)): the bugs are listed here alone.
 
 ## Header
 
@@ -66,7 +66,7 @@ The list has no `Tokens` column: the tokens of each group are on its card of the
 - A bug at stage `Needs spec` shows the [Questions block](features.md#answer-spec-questions), with `Answer and fix` and `… and fix the bug.`, only on its latest version; a page of an older version shows no block, even when that version's stage was `Needs spec`.
 - An open bug whose collected data shows an open closing pull or merge request shows the [Pull request block](features.md#merge-or-ask-for-changes), with `Merge` and `Ask for changes`, only on its latest version; a page of an older version shows no block.
 
-Every link to a bug's issue page goes to `/bugs/<n>`, at its latest version (no `version` parameter): the rows of `/bugs`, the rows of the overview board, the rows of `/features`, the `Your move` cards of the overview, and the work item links of the session list and of the session page (the session's and each sub-agent's). Any other link to an issue page opens `/features/<n>`, which moves a bug to its page.
+Every link to a bug's issue page goes to `/bugs/<n>`, at its latest version (no `version` parameter): the rows of `/bugs`, the rows of the overview board, the `Your move` cards of the overview, and the work item links of the session list and of the session page (the session's and each sub-agent's). Any other link to an issue page opens `/features/<n>`, which moves a bug to its page.
 
 ### Versions of the page
 

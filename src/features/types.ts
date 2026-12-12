@@ -11,7 +11,7 @@ import type {
 } from '../git-host/types.ts';
 import type { MilestoneCount } from '../git-host/issue-milestones.ts';
 import type { StagePeriod } from '../git-host/stage-periods.ts';
-import type { IssueKind } from '../git-host/kind.ts';
+import type { IssueKind, ListKind } from '../git-host/kind.ts';
 import type { Period, TokenCounts } from '../overview/types.ts';
 import type { SessionState } from '../sessions/types.ts';
 
@@ -100,13 +100,14 @@ export interface FeatureList {
   bugTickets: boolean;
   kinds: KindCounts;
   milestones: MilestoneCount[];
+  listedTotals?: FeatureTotals;
 }
 
 export interface FeatureQuery {
   period: Period;
   timeZone: string;
   project?: string | undefined;
-  kind?: IssueKind | undefined;
+  kind?: ListKind | undefined;
   milestone?: string | undefined;
   now?: Date;
 }

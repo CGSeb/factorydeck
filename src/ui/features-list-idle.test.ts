@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { FeatureRow } from '../features/types.ts';
-import { APP, featureList, found, withoutCall } from './feature-fixtures.ts';
+import {
+  APP,
+  asBug,
+  featureList,
+  found,
+  withoutCall,
+} from './feature-fixtures.ts';
 import {
   groupRows,
   hasNoActivity,
@@ -87,11 +93,14 @@ describe('hasNoActivity', () => {
     expect(hasNoActivity(featureList([]))).toBe(false);
   });
 
-  it('holds not when a kind hides the rows of the list', () => {
+  it('counts only the listed issues, and the calls of the period', () => {
+    const options = { bugTickets: true, kind: 'not-bug' } as const;
     expect(
-      hasNoActivity(
-        featureList(idleWorking, null, { bugTickets: true, kind: 'bug' }),
-      ),
-    ).toBe(false);
+      hasNoActivity(featureList(idleWorking.map(asBug), null, options)),
+    ).toBe(true);
+    expect(hasNoActivity(featureList(worked.map(asBug), null, options))).toBe(
+      false,
+    );
+    expect(hasNoActivity(featureList(idleWorking, null, options))).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import type { FeatureRow } from '../features/types.ts';
 import type { MilestoneCount } from '../git-host/issue-milestones.ts';
+import { hasListKind } from '../git-host/kind.ts';
 import type { GitHostMilestone } from '../git-host/types.ts';
 import { featureList, featuresResponse } from './feature-fixtures.ts';
 import type { LoadFeatures } from './features-api.ts';
@@ -56,7 +57,7 @@ export function milestoneLoaderOf(
   return (_filters, kind = null, milestone = null) => {
     const inMilestone = rows.filter((row) => matches(row, milestone));
     const ofKind =
-      kind === null ? rows : rows.filter((row) => row.kind === kind);
+      kind === null ? rows : rows.filter((row) => hasListKind(row.kind, kind));
     return Promise.resolve(
       featuresResponse({
         ...featureList(inMilestone, undefined, { bugTickets: true, kind }),
