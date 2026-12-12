@@ -29,6 +29,7 @@ function installation(id: number, login: string, type = 'Organization') {
   return {
     id,
     account: { login, type },
+    target_type: type,
     repository_selection: id % 2 === 0 ? 'all' : 'selected',
     html_url: `https://github.com/organizations/${login}/settings/installations/${String(id)}`,
   };
@@ -84,7 +85,11 @@ describe('GET /api/admin/github-app', () => {
         installation(2, 'zeta-org'),
         installation(3, 'Alpha-Org'),
         installation(4, 'someone', 'User'),
-        installation(5, 'beta-ent', 'Enterprise'),
+        {
+          ...installation(5, 'beta-ent', 'Enterprise'),
+          account: { id: 9, slug: 'beta-ent', name: 'Beta Enterprise' },
+        },
+        { ...installation(6, 'gone'), account: null },
       ],
     });
     expect(await read(cookie)).toEqual([
@@ -108,6 +113,7 @@ describe('GET /api/admin/github-app', () => {
             listed(5, 'beta-ent', 'Enterprise'),
             listed(4, 'someone', 'User'),
             listed(2, 'zeta-org'),
+            { ...listed(6, 'gone'), account: null },
           ],
           installationsError: null,
         },

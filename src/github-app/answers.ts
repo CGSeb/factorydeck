@@ -9,7 +9,7 @@ export const GITHUB_UNREACHABLE = unreachableHost('github.com');
 
 export interface Installation {
   id: number;
-  account: string;
+  account: string | null;
   accountType: string;
   repositorySelection: 'all' | 'selected';
   settingsUrl: string;
@@ -73,11 +73,27 @@ export function conversionOf(body: unknown): Conversion | undefined {
   return { status: 'ok', appId, ...fields };
 }
 
+function accountNameOf(account: unknown): string | null | undefined {
+  if (account === null) return null;
+  if (!isRecord(account)) return undefined;
+  return (
+    text(account['login']) ?? text(account['slug']) ?? text(account['name'])
+  );
+}
+
+function accountTypeOf(value: Record<string, unknown>): string | undefined {
+  const account = value['account'];
+  return (
+    text(value['target_type']) ??
+    (isRecord(account) ? text(account['type']) : undefined)
+  );
+}
+
 export function installationOf(value: unknown): Installation | undefined {
-  if (!isRecord(value) || !isRecord(value['account'])) return undefined;
+  if (!isRecord(value)) return undefined;
   const id = wholeNumber(value['id']);
-  const account = text(value['account']['login']);
-  const accountType = text(value['account']['type']);
+  const account = accountNameOf(value['account']);
+  const accountType = accountTypeOf(value);
   const selection = value['repository_selection'];
   const settingsUrl = text(value['html_url']);
   if (
@@ -99,6 +115,10 @@ export function installationOf(value: unknown): Installation | undefined {
 }
 
 export function byAccount(a: Installation, b: Installation): number {
+  if (a.account === null || b.account === null) {
+    if (a.account !== b.account) return a.account === null ? 1 : -1;
+    return a.id - b.id;
+  }
   const left = a.account.toLowerCase();
   const right = b.account.toLowerCase();
   if (left !== right) return left < right ? -1 : 1;

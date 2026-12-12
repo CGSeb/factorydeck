@@ -129,7 +129,7 @@ Want to look around first? In a [source checkout](docs/getting-started.md#instal
 ### 1. Run an instance
 
 - **For a team**: run the Docker image with Docker Compose, behind your HTTPS reverse proxy, by following the [hosting guide](docs/deploy.md).
-- **From source** (Node 24+, pnpm and Docker): follow [Getting started](docs/getting-started.md).
+- **From source** (Node 24.5+, pnpm and Docker): follow [Getting started](docs/getting-started.md).
 
 The server brings its database schema up to date at each start, so upgrading is updating it and restarting it.
 

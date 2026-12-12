@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.ts';
 import {
+  defaultGitHostToken,
   githubAppRepository,
   project as projectTable,
   rootRemote,
@@ -20,7 +21,8 @@ import {
   githubAppTokens,
 } from '../github-app/service.ts';
 import { removeApp } from '../github-app/store.ts';
-import { secretKey } from '../team/token-cipher.ts';
+import { defaultTokenStore } from '../team/default-git-host-token.ts';
+import { encryptDefaultToken, secretKey } from '../team/token-cipher.ts';
 import {
   deleteOf,
   labelsOf,
@@ -185,6 +187,39 @@ describe('a collection with the GitHub App', () => {
       failures: [],
       missingTokens: [{ project: slug, name: 'app' }],
     });
+  });
+
+  it('stores no failure when the default token it fell back to is removed during the run', async () => {
+    const slug = await onGitHubCom();
+    api.answer('GET', LOOKUP, installationAnswer(12));
+    api.answer('POST', MINT, { status: 404, body: {} });
+    await db.insert(defaultGitHostToken).values({
+      host: 'github.com',
+      tokenCiphertext: encryptDefaultToken(
+        KEY,
+        'github.com',
+        join(work, 'no-such-token'),
+      ),
+    });
+    const fake = fakeCollectionInProcess();
+    let removed: Promise<void> | undefined;
+
+    const result = await collectAll({
+      runHostCli: async (call) => {
+        removed ??= defaultTokenStore(db).forget('github.com');
+        await removed;
+        return fake.runHostCli(call);
+      },
+    });
+
+    expect(api.calls.map(({ method }) => method)).toEqual([
+      'GET',
+      'POST',
+      'GET',
+      'POST',
+    ]);
+    expect(result.failures).toMatchObject([{ project: slug }]);
+    expect(await status()).toMatchObject({ failures: [] });
   });
 
   it('stops the flow label cleanup when the app is removed during the run', async () => {

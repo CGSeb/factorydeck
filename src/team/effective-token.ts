@@ -174,6 +174,14 @@ export function sharedRemovalsOf(token: StoredToken): {
   if (token.source === 'default') {
     return { defaultRemovals: { host: token.host, removals: token.removals } };
   }
-  if (token.source === 'app') return { appRemovals: token.removals };
+  if (token.source === 'app') {
+    const { fallback } = token;
+    return {
+      appRemovals: token.removals,
+      ...(fallback !== undefined && {
+        defaultRemovals: { host: fallback.host, removals: fallback.removals },
+      }),
+    };
+  }
   return {};
 }
