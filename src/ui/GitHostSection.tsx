@@ -26,6 +26,7 @@ import {
 import { errorProps } from './invite-dialog-state.ts';
 import { useReportChanged } from './leave-guard.ts';
 import { TokenStateLine } from './TokenStateLine.tsx';
+import { TokenChecked } from './TokenChecked.tsx';
 import { TokenLinkLines } from './TokenLink.tsx';
 import { projectTokenLink } from './token-links.ts';
 import { described } from './automation-fields.tsx';
@@ -160,12 +161,7 @@ function TokenActions({ form }: { form: GitHostForm }): ReactElement {
         >
           {REMOVE_TOKEN}
         </button>
-        <Answer
-          as="span"
-          className="fd-project-settings-saved"
-          role="status"
-          text={form.checked}
-        />
+        <TokenChecked text={form.checked} warning={form.warning} />
       </div>
       <Answer
         className="fd-setup-error fd-project-settings-missing"

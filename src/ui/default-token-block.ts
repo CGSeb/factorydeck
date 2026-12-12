@@ -14,7 +14,7 @@ import type {
   SaveDefaultTokenOutcome,
 } from './default-tokens-api.ts';
 import type { TokenBlock } from './default-tokens-state.ts';
-import { DEFAULT_TOKENS_ID } from './git-host-view.ts';
+import { DEFAULT_TOKENS_ID, warningOf } from './git-host-view.ts';
 import { useHashScroll } from './use-questions-block.ts';
 
 export type BlockRemoval =
@@ -50,6 +50,7 @@ export interface BlockForm {
   token: string;
   checking: boolean;
   checked: boolean;
+  warning: string | undefined;
   errors: BlockErrors;
   loaded: boolean;
   canSave: boolean;
@@ -137,7 +138,7 @@ function useReportTyped(
 interface Settle {
   sent: string;
   setToken: (change: (current: string) => string) => void;
-  setChecked: (checked: boolean) => void;
+  setChecked: (checked: boolean, warning?: string) => void;
   setErrors: (errors: BlockErrors) => void;
   field: RefObject<HTMLInputElement | null>;
 }
@@ -150,7 +151,7 @@ function settle(
   if (outcome.status === 'saved') {
     setToken((current) => (current === sent ? '' : current));
     props.onSaved(outcome.token);
-    setChecked(true);
+    setChecked(true, warningOf(outcome.writeAccess, props.block.gitHost));
     return;
   }
   if (outcome.status === 'invalid') {
@@ -167,7 +168,12 @@ export function useBlockForm(props: BlockProps): BlockForm {
   const field = useRef<HTMLInputElement | null>(null);
   const [token, setToken] = useState('');
   const [checking, setChecking] = useState(false);
-  const [checked, setChecked] = useState(false);
+  const [checked, setCheckedState] = useState<{
+    warning: string | undefined;
+  }>();
+  const setChecked = (done: boolean, warning?: string): void => {
+    setCheckedState(done ? { warning } : undefined);
+  };
   const [errors, setErrors] = useState<BlockErrors>({});
   const busy = useRef(false);
   const focusField = useFocusRequest(field);
@@ -196,7 +202,8 @@ export function useBlockForm(props: BlockProps): BlockForm {
     field,
     token,
     checking,
-    checked,
+    checked: checked !== undefined,
+    warning: checked?.warning,
     errors,
     loaded,
     canSave,

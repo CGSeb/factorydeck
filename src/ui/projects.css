@@ -169,6 +169,15 @@
   flex-wrap: wrap;
 }
 
+.fd-git-host-checked {
+  display: contents;
+}
+
+.fd-git-host-read-only {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .fd-git-host-actions .fd-dialog-button {
   white-space: nowrap;
 }

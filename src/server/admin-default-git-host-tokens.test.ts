@@ -168,6 +168,7 @@ describe('PUT /api/admin/git-host-tokens/<host>', () => {
       tokenSetAt: t.h.clock.toISOString(),
       tokenSetBy: { name: 'Ada' },
       projects: 1,
+      writeAccess: 'unknown',
     });
     const stored = await row('github.com');
     const ciphertext = stored?.tokenCiphertext ?? '';
@@ -180,7 +181,13 @@ describe('PUT /api/admin/git-host-tokens/<host>', () => {
     const [call, ...more] = await t.fake.calls();
     expect(more).toEqual([]);
     expect(call?.cli).toBe('gh');
-    expect(call?.args).toEqual(['api', '--hostname', 'github.com', 'user']);
+    expect(call?.args).toEqual([
+      'api',
+      '--hostname',
+      'github.com',
+      '--include',
+      'user',
+    ]);
     expect(call?.env).toMatchObject({
       GH_TOKEN: 'ghp_default',
       GH_ENTERPRISE_TOKEN: 'ghp_default',

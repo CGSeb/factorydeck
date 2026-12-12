@@ -5,7 +5,7 @@ import {
   fakeHostCli,
   fakeRunner,
 } from '../test/fake-host-cli.ts';
-import { hostCliRunner } from './host-cli.ts';
+import { hostCliRunner, splitIncluded } from './host-cli.ts';
 
 let fake: FakeHostCli;
 
@@ -29,7 +29,78 @@ const SERVER_ENV = {
   HOME: '/home/server',
 };
 
+describe('splitIncluded', () => {
+  it('splits the status line and headers from the body at the first blank line', () => {
+    expect(
+      splitIncluded(
+        'HTTP/2.0 200 OK\r\nX-Oauth-Scopes: repo, gist\r\nContent-Type: application/json\r\n\r\n{"a":"x\\n\\ny"}',
+      ),
+    ).toEqual({
+      headers: {
+        'x-oauth-scopes': 'repo, gist',
+        'content-type': 'application/json',
+      },
+      body: '{"a":"x\\n\\ny"}',
+    });
+    expect(splitIncluded('HTTP/1.1 200 OK\nA: 1\nA: 2\nB:\n\n[]\n\n')).toEqual({
+      headers: { a: '1, 2', b: '' },
+      body: '[]\n\n',
+    });
+  });
+
+  it('gives an empty body when no blank line ends the headers', () => {
+    expect(splitIncluded('HTTP/2.0 200 OK\nA: 1')).toEqual({
+      headers: { a: '1' },
+      body: '',
+    });
+    expect(splitIncluded('')).toEqual({ headers: {}, body: '' });
+  });
+});
+
 describe('hostCliRunner', () => {
+  it('gives the headers and the parsed body of an included call', async () => {
+    await fake.answer('user', {
+      status: 200,
+      body: { login: 'someone' },
+      headers: { 'X-Oauth-Scopes': 'repo' },
+    });
+    const run = fakeRunner(fake, SERVER_ENV);
+    const call = {
+      gitHost: 'github',
+      host: 'github.com',
+      token: 'ghp_x',
+      args: ['api', '--include', 'user'],
+    } as const;
+    await expect(
+      run({ ...call, args: [...call.args], include: true }),
+    ).resolves.toEqual({
+      ok: true,
+      value: { login: 'someone' },
+      headers: { 'x-oauth-scopes': 'repo' },
+    });
+    await expect(run({ ...call, args: ['api', 'user'] })).resolves.toEqual({
+      ok: true,
+      value: { login: 'someone' },
+    });
+  });
+
+  it('answers unreachable when the body of an included call does not parse', async () => {
+    await fake.answer('user', {
+      status: 200,
+      text: 'HTTP/2.0 200 OK\nA: 1\n\nnot json',
+    });
+    const run = fakeRunner(fake, SERVER_ENV);
+    await expect(
+      run({
+        gitHost: 'github',
+        host: 'github.com',
+        token: 'ghp_x',
+        args: ['api', '--include', 'user'],
+        include: true,
+      }),
+    ).resolves.toEqual({ ok: false, failure: 'unreachable' });
+  });
+
   it('gives the raw output of a raw call', async () => {
     await fake.answer('repos/o/r/contents/f?ref=main', {
       status: 200,

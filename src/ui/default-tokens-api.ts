@@ -3,6 +3,8 @@ import type {
   DefaultTokenHost,
 } from '../team/default-git-host-token.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
+import type { WriteAccess } from '../team/write-access.ts';
+import { writeAccessOf } from './git-host-token-api.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 
 export type { DefaultToken, DefaultTokenHost };
@@ -21,7 +23,7 @@ export type DefaultTokensView =
 export type LoadDefaultTokens = () => Promise<DefaultTokensView | undefined>;
 
 export type SaveDefaultTokenOutcome =
-  | { status: 'saved'; token: DefaultToken }
+  | { status: 'saved'; token: DefaultToken; writeAccess?: WriteAccess }
   | { status: 'invalid'; message: string }
   | { status: 'no-key'; message: string }
   | { status: 'failed'; message: string };
@@ -137,9 +139,16 @@ export function defaultTokenSaver(
     }
     const body: unknown = await response.json().catch(() => undefined);
     if (response.status === 200) {
-      return isDefaultToken(body)
-        ? { status: 'saved', token: body }
-        : { status: 'failed', message: SERVER_UNREACHABLE };
+      if (!isDefaultToken(body)) {
+        return { status: 'failed', message: SERVER_UNREACHABLE };
+      }
+      const { host, gitHost, tokenSet, tokenSetAt, tokenSetBy, projects } =
+        body;
+      return {
+        status: 'saved',
+        token: { host, gitHost, tokenSet, tokenSetAt, tokenSetBy, projects },
+        writeAccess: writeAccessOf(body),
+      };
     }
     return refusalOf(response.status, body);
   };

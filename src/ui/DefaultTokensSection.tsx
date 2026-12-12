@@ -40,6 +40,7 @@ import { described } from './automation-fields.tsx';
 import { useLeaveGuard } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
+import { TokenChecked } from './TokenChecked.tsx';
 import { TokenLinkLines } from './TokenLink.tsx';
 import { defaultTokenLink } from './token-links.ts';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
@@ -168,11 +169,9 @@ function BlockActions({ form }: { form: BlockForm }): ReactElement {
         >
           {REMOVE_TOKEN}
         </button>
-        <Answer
-          as="span"
-          className="fd-project-settings-saved"
-          role="status"
-          text={form.checked ? TOKEN_CHECKED : ''}
+        <TokenChecked
+          text={form.checked ? TOKEN_CHECKED : undefined}
+          warning={form.warning}
         />
       </div>
       <Answer

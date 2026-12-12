@@ -47,6 +47,7 @@ describe('PUT /api/admin/projects/<id>/git-host', () => {
       tokenSetAt: t.h.clock.toISOString(),
       tokenSetBy: { name: 'Ada' },
       defaultBranch: 'trunk',
+      writeAccess: 'unknown',
     });
     const row = await stored(id);
     expect(row?.gitHost).toBeNull();

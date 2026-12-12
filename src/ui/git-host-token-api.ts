@@ -1,9 +1,10 @@
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
+import type { WriteAccess } from '../team/write-access.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import { PROJECTS_URL } from './projects-api.ts';
 
-export type { GitHostKind };
+export type { GitHostKind, WriteAccess };
 
 export type GitHostField = 'token' | 'gitHost';
 
@@ -20,7 +21,12 @@ export interface TokenInput {
 }
 
 export type SaveTokenOutcome =
-  | { status: 'saved'; token: TokenState; defaultBranch: string }
+  | {
+      status: 'saved';
+      token: TokenState;
+      defaultBranch: string;
+      writeAccess?: WriteAccess;
+    }
   | { status: 'invalid'; field: GitHostField; message: string }
   | { status: 'missing' }
   | { status: 'no-key' }
@@ -52,6 +58,11 @@ function isSetBy(value: unknown): value is { name: string } | null {
   );
 }
 
+export function writeAccessOf(body: unknown): WriteAccess {
+  const value = isRecord(body) ? body['writeAccess'] : undefined;
+  return value === 'yes' || value === 'no' ? value : 'unknown';
+}
+
 function savedOf(body: unknown): SaveTokenOutcome | undefined {
   if (!isRecord(body)) return undefined;
   const { gitHost, tokenSetAt, tokenSetBy, defaultBranch } = body;
@@ -68,6 +79,7 @@ function savedOf(body: unknown): SaveTokenOutcome | undefined {
     status: 'saved',
     token: { gitHost, tokenSet: true, tokenSetAt, tokenSetBy },
     defaultBranch,
+    writeAccess: writeAccessOf(body),
   };
 }
 

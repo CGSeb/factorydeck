@@ -4,6 +4,11 @@ import {
   type HostCliFailure,
   type RunHostCli,
 } from './host-cli.ts';
+import {
+  type WriteAccess,
+  githubWriteAccess,
+  gitlabWriteAccess,
+} from './write-access.ts';
 
 export const FACTORY_FILE = 'docs/agents/factory.yml';
 export const BAD_TOKEN = 'Bad token';
@@ -31,7 +36,7 @@ export interface TokenTarget {
 }
 
 export type TokenCheck =
-  | { status: 'ok'; defaultBranch: string }
+  | { status: 'ok'; defaultBranch: string; writeAccess: WriteAccess }
   | { status: 'cli-missing'; error: string }
   | { status: 'refused'; error: string };
 
@@ -131,14 +136,22 @@ export async function checkToken(
   if (urls === undefined) {
     return { status: 'refused', error: REPOSITORY_NOT_FOUND };
   }
-  const call = (path: string) =>
+  const call = (path: string, include = false) =>
     run({
       gitHost: target.gitHost,
       host: target.host,
       token,
-      args: ['api', '--hostname', target.host, path],
+      args: [
+        'api',
+        '--hostname',
+        target.host,
+        ...(include ? ['--include'] : []),
+        path,
+      ],
+      ...(include ? { include } : {}),
     });
-  const repository = await call(urls.repository);
+  const github = target.gitHost === 'github';
+  const repository = await call(urls.repository, github);
   if (!repository.ok) {
     return refusal(target, repository.failure, REPOSITORY_NOT_FOUND);
   }
@@ -150,5 +163,8 @@ export async function checkToken(
   if (!isFactoryFile(target, file.value)) {
     return { status: 'refused', error: noFactoryFile(branch) };
   }
-  return { status: 'ok', defaultBranch: branch };
+  const writeAccess = github
+    ? githubWriteAccess(token, repository.headers, repository.value)
+    : await gitlabWriteAccess(run, target.host, token);
+  return { status: 'ok', defaultBranch: branch, writeAccess };
 }

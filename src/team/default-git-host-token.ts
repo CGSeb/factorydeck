@@ -15,6 +15,11 @@ import {
   isRecord,
   unreachableHost,
 } from './token-check.ts';
+import {
+  type WriteAccess,
+  githubWriteAccess,
+  gitlabWriteAccess,
+} from './write-access.ts';
 
 export const DEFAULT_TOKEN_HOSTS = ['github.com', 'gitlab.com'] as const;
 
@@ -51,7 +56,7 @@ export interface DefaultTokenStore {
 }
 
 export type AccountCheck =
-  | { status: 'ok' }
+  | { status: 'ok'; writeAccess: WriteAccess }
   | { status: 'cli-missing'; error: string }
   | { status: 'refused'; error: string };
 
@@ -61,16 +66,22 @@ export async function checkAccountToken(
   token: string,
 ): Promise<AccountCheck> {
   const gitHost = GIT_HOST_OF[host];
+  const github = gitHost === 'github';
   const answer = await run({
     gitHost,
     host,
     token,
-    args: ['api', '--hostname', host, 'user'],
+    args: ['api', '--hostname', host, ...(github ? ['--include'] : []), 'user'],
+    ...(github ? { include: true } : {}),
   });
   if (answer.ok) {
-    return isRecord(answer.value)
-      ? { status: 'ok' }
-      : { status: 'refused', error: unreachableHost(host) };
+    if (!isRecord(answer.value)) {
+      return { status: 'refused', error: unreachableHost(host) };
+    }
+    const writeAccess = github
+      ? githubWriteAccess(token, answer.headers)
+      : await gitlabWriteAccess(run, host, token);
+    return { status: 'ok', writeAccess };
   }
   if (answer.failure === 'missing') {
     return { status: 'cli-missing', error: cliMissing(CLI_OF[gitHost]) };
