@@ -13,6 +13,9 @@ const { values, positionals } = parseArgs({
     height: { type: 'string', default: '900' },
     theme: { type: 'string', default: 'light' },
     out: { type: 'string' },
+    scale: { type: 'string', default: '1' },
+    'reduced-motion': { type: 'boolean', default: false },
+    'viewport-only': { type: 'boolean', default: false },
   },
 });
 
@@ -24,6 +27,9 @@ const targets = shotTargets({
   height: values.height,
   theme: values.theme,
   out: values.out,
+  scale: values.scale,
+  reducedMotion: values['reduced-motion'],
+  viewportOnly: values['viewport-only'],
 });
 
 loadRootEnvFile();
@@ -33,6 +39,8 @@ try {
     const context = await browser.newContext({
       viewport: { width: target.width, height: target.height },
       colorScheme: target.theme,
+      deviceScaleFactor: target.scale,
+      ...(target.reducedMotion ? { reducedMotion: 'reduce' as const } : {}),
     });
     const tab = await context.newPage();
     const errors: string[] = [];
@@ -46,11 +54,13 @@ try {
     const pageHeight = await tab.evaluate(
       () => document.documentElement.scrollHeight,
     );
-    /** A full-page screenshot keeps the viewport height, so a sticky `100vh` sidebar would end mid-page: grow the viewport to the page instead. */
-    await tab.setViewportSize({
-      width: target.width,
-      height: Math.max(target.height, pageHeight),
-    });
+    if (!target.viewportOnly) {
+      /** A full-page screenshot keeps the viewport height, so a sticky `100vh` sidebar would end mid-page: grow the viewport to the page instead. */
+      await tab.setViewportSize({
+        width: target.width,
+        height: Math.max(target.height, pageHeight),
+      });
+    }
     await tab.waitForLoadState('networkidle');
     await tab.screenshot({ path: target.file });
     const overflow =

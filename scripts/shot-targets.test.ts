@@ -65,13 +65,37 @@ describe('shotTargets', () => {
         height: 900,
         theme: 'light',
         file: 'a.png',
+        scale: 1,
+        reducedMotion: false,
+        viewportOnly: false,
       },
     ]);
+  });
+
+  it('takes the scale, reduced motion and viewport-only capture asked for', () => {
+    const [target] = shotTargets({
+      ...DEFAULTS,
+      widths: '1440',
+      scale: ' 2 ',
+      reducedMotion: true,
+      viewportOnly: true,
+    });
+    expect(target).toMatchObject({
+      width: 1440,
+      height: 900,
+      scale: 2,
+      reducedMotion: true,
+      viewportOnly: true,
+    });
   });
 
   it.each([
     [{ widths: '1280,wide' }, '--width must be a positive integer, not wide'],
     [{ port: '0' }, '--port must be a positive integer, not 0'],
+    [{ scale: '0' }, '--scale must be a positive integer, not 0'],
+    [{ scale: '1.5' }, '--scale must be a positive integer, not 1.5'],
+    [{ scale: 'two' }, '--scale must be a positive integer, not two'],
+    [{ scale: '-2' }, '--scale must be a positive integer, not -2'],
     [{ theme: 'sepia' }, '--theme must be light, dark or both, not sepia'],
     [{ theme: 'both', out: 'a.png' }, '--out names one file'],
   ])('refuses %o', (options, message) => {

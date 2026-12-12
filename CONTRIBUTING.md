@@ -51,6 +51,32 @@ To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip
 
 `pnpm collect` reads the repository of each project through `gh` or `glab`, with the project's token.
 
+## README images
+
+The README's screenshots show the synthetic data of `pnpm demo`, with all projects and the last 30 days. To take them again after a redesign:
+
+1. `pnpm build`, then `pnpm demo` (port 4318), and wait for `FactoryDeck on …`.
+2. Take each page in both themes, at 1440 × 900 with a device scale factor of 2 (2880 × 1800 files), with reduced motion and only the viewport, for `<theme>` `light` then `dark`:
+
+   ```sh
+   shot() { pnpm shot "$1" --width 1440 --height 900 --scale 2 --reduced-motion --viewport-only --theme "$3" --out "docs/assets/screenshots/$2-$3.png"; }
+   for theme in light dark; do
+     shot '/?period=30d' overview "$theme"
+     shot '/stats?period=30d' stats "$theme"
+     shot '/bugs/41?project=example-app&period=30d' issue "$theme"
+     shot '/frictions?period=30d' frictions "$theme"
+     shot '/features?period=30d' features "$theme"
+     shot '/bugs?period=30d' bugs "$theme"
+   done
+   ```
+
+3. Open each file and check that the page is settled: no skeleton, reload line or veil, no hover or focus ring, no open menu or tooltip, and the sidebar expanded.
+4. Optimise them losslessly with [oxipng](https://github.com/oxipng/oxipng), installed as a one-off tool outside the repository (it is not a dependency): `oxipng -o 4 --strip safe docs/assets/screenshots/*.png`.
+
+`pnpm shot` takes `--scale <n>` (the device scale factor, a positive integer, 1 by default), `--reduced-motion` (the browser asks for reduced motion) and `--viewport-only` (captures exactly the width × height asked for, instead of growing the viewport to the page's height).
+
+The banner (`docs/assets/banner-light.svg`, `banner-dark.svg`), the loop (`loop-light.svg`, `loop-dark.svg`) and `social-preview.svg` carry the resolved colours of `src/ui/design/tokens.css` and `theme-dark.css`, and embed the latin file of `@fontsource-variable/albert-sans` as a base64 `@font-face`, so they render the same on GitHub with no external request. After a change of `social-preview.svg`, `pnpm social-preview` renders `docs/assets/social-preview.png` (1280 × 640) with the Playwright browser of `pnpm shot`, and fails when it is over the 1 MB GitHub accepts; upload it by hand in the repository's settings, under Social preview.
+
 ## Getting data in development
 
 Neither `pnpm dev` nor `pnpm start` reads a session log. Two ways to get data:

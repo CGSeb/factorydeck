@@ -11,6 +11,9 @@ export interface ShotOptions {
   height: string;
   theme: string;
   out: string | undefined;
+  scale?: string;
+  reducedMotion?: boolean;
+  viewportOnly?: boolean;
 }
 
 export interface ShotTarget {
@@ -19,6 +22,9 @@ export interface ShotTarget {
   height: number;
   theme: ShotTheme;
   file: string;
+  scale: number;
+  reducedMotion: boolean;
+  viewportOnly: boolean;
 }
 
 function positiveInteger(name: string, value: string): number {
@@ -56,6 +62,7 @@ export function pageSlug(url: string): string {
 export function shotTargets(options: ShotOptions): ShotTarget[] {
   const port = positiveInteger('--port', options.port);
   const height = positiveInteger('--height', options.height);
+  const scale = positiveInteger('--scale', (options.scale ?? '1').trim());
   const widths = options.widths
     .split(',')
     .map((width) => positiveInteger('--width', width.trim()));
@@ -74,5 +81,8 @@ export function shotTargets(options: ShotOptions): ShotTarget[] {
     theme,
     file:
       options.out ?? join(SHOTS_DIR, `${slug}-${String(width)}-${theme}.png`),
+    scale,
+    reducedMotion: options.reducedMotion ?? false,
+    viewportOnly: options.viewportOnly ?? false,
   }));
 }

@@ -30,6 +30,7 @@
     "cli": "node cli/src/main.ts",
     "shot": "node scripts/shot.ts",
     "shift": "node scripts/shift.ts",
+    "social-preview": "node scripts/social-preview.ts",
     "stress": "node scripts/stress.ts"
   },
   "engines": {

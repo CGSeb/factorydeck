@@ -37,21 +37,23 @@ Once the factory runs, **FactoryDeck shows you how it runs**, so you can make it
 
 Each turn of the loop should leave fewer issues waiting for a person and fewer frictions per run. FactoryDeck tells you whether it did.
 
-FactoryDeck is one dashboard for the whole team, on an instance you host. [The CLI](docs/product/cli.md) on each developer's machine reads their Claude Code and Codex sessions and sends them to it, and the instance reads issues and pull or merge requests from GitHub or GitLab. Only the projects where the factory is installed, and that name your instance, are sent. The session logs stay on the machine: what is sent is their figures, labels and [friction details](docs/how-it-works.md#what-is-stored), which hold the failing commands and their output, with known secret formats masked.
+FactoryDeck is one dashboard for the whole team, on an instance you host. [The CLI](docs/product/cli.md) on each developer's machine reads their Claude Code and Codex sessions and sends them to it, and the instance reads issues and pull or merge requests from GitHub or GitLab, or the issues as Linear or Jira tickets. Only the projects where the factory is installed, and that name your instance, are sent. The session logs stay on the machine: what is sent is their figures, labels and [friction details](docs/how-it-works.md#what-is-stored), which hold the failing commands and their output, with known secret formats masked.
 
 ## What you get
 
-|                      |                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 📈 **Stats**         | Autonomy, quality, flow and tokens over time: merged without a person, why a person stepped in, right the first time. |
-| 🗂️ **Overview**      | The factory at a glance: its health, the issues waiting for a person, and a board from ready to merged.               |
-| 🧭 **Issue story**   | How one issue got merged: each agent thread, each review score, and where the factory stopped for a person.           |
-| ⚠️ **Frictions**     | Tool errors and blocked stops, with their occurrences and a report you can hand to an agent to fix them.              |
-| 🧩 **Features**      | Every issue with its sessions, review rounds, score and tokens split by role.                                         |
-| 🐞 **Bugs**          | Open, in progress and fixed bugs, and whether each fix's test failed on the main branch first.                        |
-| 🧵 **Sessions**      | Every session and sub-agent, with its model, its tokens and the issue it worked on.                                   |
-| ⚡ **Skills, roles** | Which skills your factory launches and how often, and where the tokens go by skill and role.                          |
-| 👥 **Team**          | Manager and developer accounts, invitation links, and the machines connected to the instance.                         |
+|                         |                                                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 📈 **Stats**            | Autonomy, quality, flow and tokens over time: merged without a person, why a person stepped in, right the first time.                    |
+| 🗂️ **Overview**         | The factory at a glance: the issues by stage with the chosen stage's list, your move on the issues waiting for a person, and its health. |
+| 🧭 **Issue story**      | How one issue got merged: each agent thread, each review score, and where the factory stopped for a person.                              |
+| ⚠️ **Frictions**        | Tool errors and blocked stops, with their occurrences and a report you can hand to an agent to fix them.                                 |
+| 🧩 **Features**         | Every feature with its sessions, review rounds, score and tokens split by role; bugs have their own page.                                |
+| 🐞 **Bugs**             | Open, in progress and fixed bugs, and whether each fix's test failed on the main branch first.                                           |
+| ⚙️ **Jobs and runners** | Queue a build or a fix from the site, follow each job, and see the jobs each runner is running.                                          |
+| 🔗 **Issue trackers**   | Issues on Linear or Jira, code on GitHub or GitLab.                                                                                      |
+| 🧵 **Sessions**         | Every session and sub-agent, with its model, its tokens and the issue it worked on.                                                      |
+| ⚡ **Skills, roles**    | Which skills your factory launches and how often, and where the tokens go by skill and role.                                             |
+| 👥 **Team**             | Manager and developer accounts, invitation links, and the machines connected to the instance.                                            |
 
 Token amounts show their estimated cost at API list prices on hover.
 
@@ -61,7 +63,7 @@ Token amounts show their estimated cost at API list prices on hover.
       <a href="docs/assets/screenshots/overview-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png" />
-          <img src="docs/assets/screenshots/overview-light.png" alt="Overview page: the share of issues merged without a person and right the first time, the issues that need a person, and the board by stage" />
+          <img src="docs/assets/screenshots/overview-light.png" alt="Overview page: the issues by stage with the Ready list, Your move with the issues waiting for a person, and Health with the share of issues merged without a person and right the first time" />
         </picture>
       </a>
       <p align="center"><b>Overview</b>: the factory at a glance</p>
@@ -70,7 +72,7 @@ Token amounts show their estimated cost at API list prices on hover.
       <a href="docs/assets/screenshots/stats-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/stats-dark.png" />
-          <img src="docs/assets/screenshots/stats-light.png" alt="Stats page: the autonomy figures over 30 days, their trend, and why a person stepped in" />
+          <img src="docs/assets/screenshots/stats-light.png" alt="Stats page: how the merges of the last 30 days happened, the autonomy and quality figures with their trend, and why a person stepped in" />
         </picture>
       </a>
       <p align="center"><b>Stats</b>: is it getting more autonomous?</p>
@@ -81,7 +83,7 @@ Token amounts show their estimated cost at API list prices on hover.
       <a href="docs/assets/screenshots/issue-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/issue-dark.png" />
-          <img src="docs/assets/screenshots/issue-light.png" alt="Page of bug 41: how it got merged, from the bug check to the debugger, the reviewer, the shipper and a merge score of 88, with its root cause" />
+          <img src="docs/assets/screenshots/issue-light.png" alt="Page of bug 41: its stages, how it got merged, from the bug check to the debugger, the reviewer, the shipper and a merge score of 88, with its root cause and tokens split by role" />
         </picture>
       </a>
       <p align="center"><b>Issue story</b>: how it got merged</p>
@@ -90,7 +92,7 @@ Token amounts show their estimated cost at API list prices on hover.
       <a href="docs/assets/screenshots/frictions-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/frictions-dark.png" />
-          <img src="docs/assets/screenshots/frictions-light.png" alt="Frictions page: frictions per 100 API calls by day, by category and by tool" />
+          <img src="docs/assets/screenshots/frictions-light.png" alt="Frictions page: the frictions by kind and role, frictions per 100 API calls by day, and by category" />
         </picture>
       </a>
       <p align="center"><b>Frictions</b>: what slows your agents down</p>
@@ -101,16 +103,16 @@ Token amounts show their estimated cost at API list prices on hover.
       <a href="docs/assets/screenshots/features-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/features-dark.png" />
-          <img src="docs/assets/screenshots/features-light.png" alt="Features page: issues grouped by state, with their tokens split by role, sessions, review rounds and score" />
+          <img src="docs/assets/screenshots/features-light.png" alt="Features page: the features by stage with their tokens, and one table per stage with each feature’s tokens split by role, review rounds, serenity score and job" />
         </picture>
       </a>
-      <p align="center"><b>Features</b>: every issue, its rounds and its tokens</p>
+      <p align="center"><b>Features</b>: every feature, its rounds and its tokens</p>
     </td>
     <td width="50%">
       <a href="docs/assets/screenshots/bugs-light.png">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/bugs-dark.png" />
-          <img src="docs/assets/screenshots/bugs-light.png" alt="Bugs page: open, fixing and fixed bugs, with their age and whether the fix was reproduced on the main branch" />
+          <img src="docs/assets/screenshots/bugs-light.png" alt="Bugs page: open, fixing and fixed bugs, one table each, with their stage, age, whether the fix was reproduced on the main branch, serenity score and job" />
         </picture>
       </a>
       <p align="center"><b>Bugs</b>: what is still broken</p>
