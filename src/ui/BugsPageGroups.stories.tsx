@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 const STRIP = ['Open2', 'Fixing2', 'Fixed5'];
 
 function table(canvasElement: HTMLElement): HTMLElement {
-  return within(canvasElement).getByRole('table');
+  return within(canvasElement).getByRole('region', { name: 'Bugs' });
 }
 
 function groupToggle(canvasElement: HTMLElement, name: string): HTMLElement {

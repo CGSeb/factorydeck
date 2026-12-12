@@ -135,7 +135,7 @@ export const Unreachable: Story = {
 export const OneProject: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued' });
     await expect(canvas.getByText('2 queued · 3 running')).toBeVisible();
     await expect(columns(table)).toEqual([
       'Issue',
@@ -157,7 +157,7 @@ export const HeaderHoldsTheStrip: Story = {
   name: 'The strip, the queue line and the hint sit inside the header',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     const header = canvasElement.querySelector<HTMLElement>('.fd-page-header');
     if (header === null) throw new Error('No page header');
     const inside = within(header);
@@ -176,7 +176,7 @@ export const RunningCards: Story = {
   name: 'Running jobs are cards',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     const cards = jobCards(canvasElement);
     await expect(cards).toHaveLength(3);
     const card = within(cards[0] ?? canvasElement);
@@ -226,7 +226,7 @@ export const AutomaticJob: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued' });
     const column = columns(table).indexOf('Started by');
     const startedBy = jobRows(table).map(
       (row) => row.children[column]?.textContent,
@@ -241,7 +241,7 @@ export const AllProjects: Story = {
   parameters: { path: '/jobs' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Queued jobs' });
+    const table = await canvas.findByRole('table', { name: 'Queued' });
     await expect(columns(table)).toEqual([
       'Issue',
       'Project',

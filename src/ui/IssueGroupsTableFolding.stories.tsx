@@ -25,9 +25,7 @@ function storedGroups(): string | null {
 }
 
 function groupHeaders(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup');
+  return [...canvasElement.querySelectorAll<HTMLElement>('.fd-group-toggle')];
 }
 
 const meta = {
@@ -105,10 +103,10 @@ export const MergedStageSelected: Story = {
   parameters: { groupFolds: { merged: 'folded' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvasElement.querySelector('[aria-expanded]')).toBeNull();
     const headers = groupHeaders(canvasElement);
     await expect(headers.map((cell) => cell.textContent)).toEqual(['Merged3']);
-    await expect(headers[0]?.querySelector('[aria-expanded]')).toBeNull();
+    await expect(headers[0]?.tagName).toBe('SPAN');
     await expect(headers[0]?.querySelector('svg')).toBeNull();
     await expect(
       canvas.getByRole('rowheader', { name: 'Export button (#52)' }),

@@ -53,7 +53,9 @@ async function expectOnlyTableVeiled(
   const canvas = within(canvasElement);
   const veiled = busyRegions(canvasElement);
   await expect(veiled).toHaveLength(1);
-  await expect(veiled[0]).toContainElement(canvas.getByRole('table'));
+  for (const table of canvas.getAllByRole('table')) {
+    await expect(veiled[0]).toContainElement(table);
+  }
   const header = canvasElement.querySelector('.fd-page-header');
   for (const control of [
     canvas.getByRole('group', { name: 'Stages' }),

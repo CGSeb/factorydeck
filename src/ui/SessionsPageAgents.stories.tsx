@@ -5,6 +5,7 @@ import { expect, within } from 'storybook/test';
 import { mixedSessions } from './codex-session-fixtures.ts';
 import { listLoader, someSessions } from './session-fixtures.ts';
 import { SessionsPage } from './SessionsPage.tsx';
+import { rowTexts } from './sessions-story.ts';
 
 function Location(): ReactElement {
   const { search } = useLocation();
@@ -47,14 +48,12 @@ export const BothAgents: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText('4 sessions');
-    const rows = within(
-      canvas.getByRole('region', { name: 'Sessions' }),
-    ).getAllByRole('row');
-    await expect(rows[0]).toHaveTextContent(
+    const rows = rowTexts(canvasElement);
+    await expect(rows[0]).toBe(
       'TitleAgentProjectWork itemLast activityDurationTokens',
     );
-    await expect(rows[1]).toHaveTextContent('Working1');
-    await expect(rows[2]).toHaveTextContent('Add the export buttonClaude Code');
+    await expect(rows[1]).toBe('Working1');
+    await expect(rows[2]).toMatch(/^Add the export buttonClaude Code/);
     const codex = canvas.getByRole('link', { name: 'Codex session d0d0cafe' });
     await expect(codex.closest('tr')).toHaveTextContent(
       'Codex session d0d0cafeCodex',

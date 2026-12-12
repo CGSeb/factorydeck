@@ -117,7 +117,7 @@ export const FixOnReadyBug: Story = {
   args: queueing(),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('columnheader', { name: 'Job' });
+    await canvas.findAllByRole('columnheader', { name: 'Job' });
     const ready = rowOf(canvasElement, 'Totals ignore refunds (#81)');
     await userEvent.click(
       within(ready).getByRole('button', { name: 'Fix bug #81' }),

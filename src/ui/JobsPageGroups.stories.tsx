@@ -46,7 +46,7 @@ export const ThreeGroupsEndedFolded: Story = {
   name: 'All three groups, Ended folded',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     const table = canvasElement;
     await expect(groupHeaders(table)).toEqual([
       'Running3',
@@ -77,9 +77,7 @@ export const ThreeGroupsEndedFolded: Story = {
         '1 finished · 1 failed · 1 cancelled',
       ),
     ).toBeVisible();
-    await expect(
-      canvas.queryByRole('table', { name: 'Ended jobs' }),
-    ).toBeNull();
+    await expect(canvas.queryByRole('table', { name: 'Ended' })).toBeNull();
     await expect(pillTexts(canvasElement)).toEqual([
       'Queued2',
       'Running3',
@@ -94,7 +92,7 @@ export const EndedOpened: Story = {
   name: 'Ended opened and remembered',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     const table = canvasElement;
     await userEvent.click(groupButton(table, /^Ended/));
     await expect(groupButton(table, /^Ended/)).toHaveAttribute(
@@ -102,7 +100,7 @@ export const EndedOpened: Story = {
       'true',
     );
     await expect(
-      jobRows(await canvas.findByRole('table', { name: 'Ended jobs' })).map(
+      jobRows(await canvas.findByRole('table', { name: 'Ended' })).map(
         (row) => row.querySelector('[data-tone]')?.textContent,
       ),
     ).toEqual(['Finished', 'Cancelled', 'Failed']);
@@ -118,7 +116,7 @@ export const RememberedFolds: Story = {
   parameters: { groupFolds: { running: 'folded', ended: 'open' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Ended jobs' });
+    await canvas.findByRole('table', { name: 'Ended' });
     const table = canvasElement;
     await expect(groupButton(table, /^Running/)).toHaveAttribute(
       'aria-expanded',
@@ -153,7 +151,7 @@ export const SelectedState: Story = {
   parameters: { path: '/jobs?project=example-app&state=ended' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole('table', { name: 'Ended jobs' });
+    const table = await canvas.findByRole('table', { name: 'Ended' });
     await expect(args.loadJobs).toHaveBeenLastCalledWith({
       project: 'example-app',
       state: 'ended',
@@ -164,7 +162,7 @@ export const SelectedState: Story = {
     );
     await expect(groupHeaders(canvasElement)).toEqual(['Ended3']);
     await expect(
-      canvasElement.querySelector('.fd-jobs-group-heading button'),
+      canvasElement.querySelector('.fd-group-heading button'),
     ).toBeNull();
     await expect(jobRows(table)).toHaveLength(3);
   },
@@ -175,7 +173,7 @@ export const SelectingAState: Story = {
   args: { loadJobs: fn(filteringLoader(someJobs)) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     await expect(args.loadJobs).toHaveBeenLastCalledWith({
       project: 'example-app',
       state: undefined,
@@ -208,7 +206,7 @@ export const UnknownState: Story = {
   parameters: { path: '/jobs?state=Running' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     await expect(
       within(strip(canvasElement)).queryByRole('button', { pressed: true }),
     ).toBeNull();
@@ -236,7 +234,7 @@ export const KeepsRowsWhileReloading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table', { name: 'Queued jobs' });
+    await canvas.findByRole('table', { name: 'Queued' });
     const table = canvasElement;
     await userEvent.click(pill(canvasElement, /^Queued/));
     await expect(pill(canvasElement, /^Queued/)).toHaveAttribute(

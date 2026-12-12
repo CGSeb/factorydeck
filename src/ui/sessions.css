@@ -19,8 +19,21 @@
   font-weight: 600;
 }
 
-.fd-sessions .fd-table-scroll .fd-session-list-table {
-  min-width: 900px;
+.fd-sessions .fd-table-scroll .fd-session-list-table th,
+.fd-sessions .fd-table-scroll .fd-session-list-table td {
+  border-bottom: 1px solid var(--fd-border-2);
+}
+
+.fd-sessions .fd-table-scroll .fd-session-list-table thead th {
+  border-bottom-color: var(--fd-border);
+}
+
+.fd-sessions .fd-table-scroll .fd-session-list-table tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.fd-sessions .fd-table-scroll .fd-session-list-table tbody th {
+  font-weight: 700;
 }
 
 .fd-sessions .fd-table-scroll .fd-skill-table {

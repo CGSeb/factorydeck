@@ -3,6 +3,10 @@ import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
 import {
+  type ShownColumn,
+  shownColumns,
+} from './components/grouped-columns.ts';
+import {
   waitingOfReferences,
   waitingShortText,
   waitingSpokenText,
@@ -278,4 +282,18 @@ export function whenTime(job: Job): string {
 
 export function jobPath(id: number): string {
   return `${JOBS_PATH}/${String(id)}`;
+}
+
+export const JOB_TABLE_MIN_WIDTH = '860px';
+
+export function jobColumns(showProject: boolean): ShownColumn[] {
+  return shownColumns([
+    { label: 'Issue', width: 40 },
+    { label: 'Project', width: 12, shown: showProject },
+    { label: 'State', width: 11 },
+    { label: 'Agent', width: 10 },
+    { label: 'Runner', width: 9 },
+    { label: 'Started by', width: 8 },
+    { label: 'When', width: 10 },
+  ]);
 }

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { groupToggleTexts } from './components/grouped-story.ts';
 import { chooseOption } from './components/select-test.ts';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import {
@@ -32,10 +33,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
+  return groupToggleTexts(canvasElement);
 }
 
 export const AllProjects: Story = {
@@ -52,7 +50,7 @@ export const AllProjects: Story = {
       ),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('columnheader', { name: 'Project' }),
+      canvas.getAllByRole('columnheader', { name: 'Project' })[0],
     ).toBeVisible();
     await expect(groupHeaders(canvasElement)).toEqual([
       'In review2',

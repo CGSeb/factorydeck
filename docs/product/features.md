@@ -22,7 +22,7 @@
 
 ## Features list
 
-The page reads, from top to bottom: the header card, then the `Split by role` legend, then the [issues table](#issues-table). The header card holds the title `Features`, its summary line and the period switch, then, under the summary, the [stage filter](#stage-filter) strip, then one line of controls: the [kind filter](#kind-filter), the [milestone select](#milestone-filter) and, at the end of the line, the [sort select](#issues-table) (the line wraps only when the page is too narrow). The strip and the controls stay in the header card, outside the reload veil: while the list reloads after a period, filter or sort change, only the table is veiled.
+The page reads, from top to bottom: the header card, then the `Issues` card, which holds the `Split by role` legend as its first row, then the [issues table](#issues-table). The header card holds the title `Features`, its summary line and the period switch, then, under the summary, the [stage filter](#stage-filter) strip, then one line of controls: the [kind filter](#kind-filter), the [milestone select](#milestone-filter) and, at the end of the line, the [sort select](#issues-table) (the line wraps only when the page is too narrow). The strip and the controls stay in the header card, outside the reload veil: while the list reloads after a period, filter or sort change, only the `Issues` card (legend and table) is veiled.
 
 The header `Features` sums up the period: `<n> issues · <m> merged, <k> without a person · <t> tokens per merged issue` (the last two parts left out with no merged issue). `<n>` counts every issue of [the list](#what-an-issue-counts), those with no call in the period included; `<m>`, `<k>` and `<t>` count only the [merged issues](#what-an-issue-counts) with a call in the period.
 
@@ -52,7 +52,7 @@ With a milestone selected, the header, the kind pills' counts, the stage filter'
 
 ### Split by role legend
 
-Above the table, outside its reload veil, `Split by role` followed by the roles of the table's `Split by role` bars, each with a square in its bar colour: the roles of every issue of the list, in the order of their tokens over the list (most first), the orchestration share last as `Orchestration`. A role that no issue of the list has is not named. The legend is left out when no issue of the list has a role. It follows the kind and milestone filters (it names the roles of the list they return) but not the stage filter, so its colours stay those of the bars.
+Inside the `Issues` card, as its first row above the first group, and inside the reload veil with the rest of the card, `Split by role` followed by the roles of the table's `Split by role` bars, each with a square in its bar colour: the roles of every issue of the list, in the order of their tokens over the list (most first), the orchestration share last as `Orchestration`. A role that no issue of the list has is not named. The legend is left out when no issue of the list has a role. It follows the kind and milestone filters (it names the roles of the list they return) but not the stage filter, so its colours stay those of the bars.
 
 ### Issues table
 
@@ -73,7 +73,9 @@ An issue with no call in the period shows `0` in `Sessions` and `Tokens`, and `�
 
 Groups fold as every [grouped list](navigation.md#grouped-lists) does. `Merged` and `Closed` start folded: their header row shows with its full count, without their rows; `In review`, `Working`, `Ready`, `Backlog` and `Unknown` start open. Pressing a group's header row (a button with a chevron) opens or folds it, and the browser remembers that choice for this page under `factorydeck.features.groups`, through a reload and a change of period, project, kind, milestone or sort; a group never toggled follows its default. The group selected in the [stage filter](#stage-filter) always shows its rows, and its header row is a plain label while it is selected; its remembered choice comes back when the stage is cleared. A choice kept by an earlier version (the list of folded groups under `factorydeck.features.collapsed`) is carried over once and the old entry removed.
 
-After the groups: a `No work item` row, then a bold `Total` row with all sessions and the period's tokens; both leave `Last activity` empty. Both are left out while a stage, a kind or a milestone is selected, and folding never hides them.
+Each group is a band edge to edge of the card, with its own table and column headings under it when open (see [Grouped lists](navigation.md#grouped-lists)). On its right, after the header button and outside its name, the band shows the group's tokens in muted 13 px (`2.9M tokens`), open or folded: the sum over every issue of the group, with the same rule as its card of the [stage filter](#stage-filter) (counts summed, cost unknown only when no issue of the group is priced, calls without price added), so band and strip show the same figure; `Closed` and `Unknown` follow the same rule, and a group with no token shows `0 tokens`. The amount has the tooltip of every token figure.
+
+After the groups, a summary table named `Total`, with a 2 px top line: its heading row names only `Issue`, `Sessions` and `Tokens`, and its columns take the widths of the group tables, so its figures sit under the groups' `Sessions` and `Tokens`. It holds a muted `No work item` row, then a `Total` row (weight 800) with all sessions and the period's tokens; both leave the other columns empty. The table is left out while a stage, a kind or a milestone is selected, and folding never hides it.
 
 ### Loading
 

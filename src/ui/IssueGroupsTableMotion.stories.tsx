@@ -44,8 +44,7 @@ function toggle(canvasElement: HTMLElement, name: string): HTMLElement {
 }
 
 function rowsOf(button: HTMLElement): Element | null {
-  const next = button.closest('tbody')?.nextElementSibling ?? null;
-  return next?.classList.contains('fd-table-group-rows') === true ? next : null;
+  return button.closest('.fd-grouped-group')?.querySelector('table') ?? null;
 }
 
 const foldMotion = heldMotionTimer();
@@ -133,10 +132,12 @@ export const FirstPaint: Story = {
     await expect(
       rows.filter(
         (row) =>
-          row.classList.contains('fd-table-group') &&
-          row.classList.contains(RISE_CLASS),
+          row.closest('thead') !== null && row.classList.contains(RISE_CLASS),
       ),
     ).toHaveLength(0);
+    await expect(
+      new Set(risen.map((row) => row.closest('table'))).size,
+    ).toBeGreaterThan(1);
     riseMotion.release();
     await expect(canvasElement.querySelector(`.${RISE_CLASS}`)).toBeNull();
   },

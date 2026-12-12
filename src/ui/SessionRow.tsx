@@ -67,10 +67,8 @@ export function SessionRow({
           scope={scope}
         />
       </td>
-      <td className={NUMERIC_CELL}>{formatAgo(row.lastAt, now)}</td>
-      <td className={NUMERIC_CELL}>
-        {formatDuration(row.firstAt, row.lastAt)}
-      </td>
+      <td>{formatAgo(row.lastAt, now)}</td>
+      <td>{formatDuration(row.firstAt, row.lastAt)}</td>
       <td className={NUMERIC_CELL}>
         <ThreadTokensCell
           counts={row.tokenCounts}

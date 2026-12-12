@@ -6,11 +6,12 @@ import {
   type BugRow,
 } from '../bugs/types.ts';
 import {
-  DataTable,
-  GroupRows,
+  GroupMarkerDot,
   NUMERIC_CELL,
   WASH_CLASS,
 } from './components/DataTable.tsx';
+import type { ShownColumn } from './components/grouped-columns.ts';
+import { GroupTable, GroupedScroll } from './components/GroupedTables.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { ShowMore } from './components/ShowMore.tsx';
@@ -23,8 +24,10 @@ import { BuildCell } from './BuildControl.tsx';
 import {
   BUG_GROUP_LABELS,
   BUG_GROUP_MARKERS,
+  BUG_TABLE_MIN_WIDTH,
   type ShownRows,
   ageShares,
+  bugColumns,
   groupNote,
 } from './bugs-view.ts';
 import { ReproducedValue } from './FixBlock.tsx';
@@ -64,27 +67,6 @@ function BugBuildCell({
       action={row.stage === 'ready' && row.job === null ? 'fix' : null}
       builds={builds}
     />
-  );
-}
-
-function BugTableHead({ showProject }: { showProject: boolean }): ReactElement {
-  return (
-    <thead>
-      <tr>
-        <th scope="col">Bug</th>
-        {showProject && <th scope="col">Project</th>}
-        <th scope="col">Stage</th>
-        <th scope="col">Age</th>
-        <th scope="col">Reproduced</th>
-        <th scope="col" className={NUMERIC_CELL}>
-          Serenity
-        </th>
-        <th scope="col" className={NUMERIC_CELL}>
-          Tokens
-        </th>
-        <th scope="col">Job</th>
-      </tr>
-    </thead>
   );
 }
 
@@ -155,7 +137,7 @@ function BugGroupRows({
   context,
 }: {
   rows: readonly BugRow[];
-  columns: number;
+  columns: readonly ShownColumn[];
   fold: GroupFoldView;
   shown: number;
   onMore: () => void;
@@ -164,13 +146,14 @@ function BugGroupRows({
   const ageShare = ageShares(rows, context.group, context.now);
   const visible = rows.slice(0, shown);
   return (
-    <GroupRows
+    <GroupTable
       name={BUG_GROUP_LABELS[context.group]}
       count={rows.length}
-      colSpan={columns}
-      marker={BUG_GROUP_MARKERS[context.group]}
+      marker={<GroupMarkerDot marker={BUG_GROUP_MARKERS[context.group]} />}
       note={groupNote(context.group, context.filters.period)}
       fold={fold}
+      columns={columns}
+      className="fd-features-table fd-bugs-table"
     >
       {visible.map((row) => (
         <BugTableRow
@@ -181,7 +164,7 @@ function BugGroupRows({
       ))}
       {rows.length > shown && (
         <tr className="fd-bugs-more">
-          <td colSpan={columns}>
+          <td colSpan={columns.length}>
             <ShowMore
               shown={visible.length}
               total={rows.length}
@@ -190,7 +173,7 @@ function BugGroupRows({
           </td>
         </tr>
       )}
-    </GroupRows>
+    </GroupTable>
   );
 }
 
@@ -217,7 +200,7 @@ export function BugsTable({
 }): ReactElement {
   const showProject = filters.project === undefined;
   const colors = projectColors(list.projects.map(({ project }) => project));
-  const columns = showProject ? 8 : 7;
+  const columns = bugColumns(showProject);
   const projectColor = (project: string): string | undefined =>
     showProject ? (colors.get(project) ?? 'var(--fd-muted)') : undefined;
   const isWashed = useGroupedWash(
@@ -234,23 +217,20 @@ export function BugsTable({
     list,
   );
   return (
-    <DataTable label="Bugs">
-      <table className="fd-features-table fd-bugs-table">
-        <BugTableHead showProject={showProject} />
-        {groups.map((group) => (
-          <BugGroupRows
-            key={group}
-            rows={list.groups[group]}
-            columns={columns}
-            fold={foldOf(group)}
-            shown={shown[group]}
-            onMore={() => {
-              onMore(group);
-            }}
-            context={{ filters, group, now, projectColor, builds, isWashed }}
-          />
-        ))}
-      </table>
-    </DataTable>
+    <GroupedScroll label="Bugs" minWidth={BUG_TABLE_MIN_WIDTH}>
+      {groups.map((group) => (
+        <BugGroupRows
+          key={group}
+          rows={list.groups[group]}
+          columns={columns}
+          fold={foldOf(group)}
+          shown={shown[group]}
+          onMore={() => {
+            onMore(group);
+          }}
+          context={{ filters, group, now, projectColor, builds, isWashed }}
+        />
+      ))}
+    </GroupedScroll>
   );
 }

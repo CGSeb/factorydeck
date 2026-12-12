@@ -98,7 +98,7 @@ export const BuildOnReadyRows: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByRole('columnheader', { name: 'Job' }),
+      (await canvas.findAllByRole('columnheader', { name: 'Job' }))[0],
     ).toBeInTheDocument();
     const ready = jobCellOf(await rowOf(canvasElement, 60));
     await userEvent.click(

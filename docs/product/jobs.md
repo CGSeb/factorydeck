@@ -45,7 +45,7 @@ Inside the header card, under the strip, while at least one job of the selected 
 
 ## The groups
 
-One card lists every queued and running job of the selected projects and the 200 most recently ended ones, in groups in this order. Each group starts with a heading that is its fold button: a chevron, its marker (a dot), its name and its count; a group with no job is left out. `Running` shows its jobs as cards, `Queued` and `Ended` each as a table of their own, with their own header row:
+One card lists every queued and running job of the selected projects and the 200 most recently ended ones, in groups in this order. Each group starts with a heading that is its fold button: a chevron, its marker (a dot), its name and its count; a group with no job is left out. `Running` shows its jobs as cards, above the sideways scroll box; `Queued` and `Ended` each show as a table of their own, named `Queued` and `Ended`, with their own row of column headings and the same column widths, inside that box:
 
 - `Running` (the blue marker of the `Working` stage): the running jobs, `Cancelling…` and `Paused` ones included, as cards, by the start of their latest run, latest first.
 - `Queued` (the amber marker of the `In review` stage): the queued jobs, by queue time, oldest first.
@@ -53,7 +53,7 @@ One card lists every queued and running job of the selected projects and the 200
 
 Ties go to the highest job id. Each header's count is every job of the selected projects in that state, as on the strip: the `Ended` header counts every ended job, beyond the 200 listed.
 
-Beside the `Ended` count, the heading repeats the muted breakdown of the [strip](#state-strip) (`31 finished · 4 failed · 2 cancelled`).
+On the right of the `Ended` heading, after its fold button, the heading repeats the muted breakdown of the [strip](#state-strip) (`31 finished · 4 failed · 2 cancelled`).
 
 The groups fold and open under the [shared rule](navigation.md#grouped-lists): `Ended` starts folded, even when it is the only group, and `Running` and `Queued` start open. Pressing a heading folds or opens its group (cards or table, header row included), and the choice is remembered in the browser under `factorydeck.jobs.groups`. With a state selected, only its group shows, open, with a plain heading.
 
@@ -95,6 +95,8 @@ Durations read `12 s`, `4 min`, `1 h 20 min` (`1 h 05 min`), `2 d 3 h`; relative
 When the `Ended` group holds 200 jobs and is open, a muted line under the groups reads `Showing the 200 most recently ended jobs.`
 
 ## Empty, loading and errors
+
+The texts below show inside the `Jobs` card.
 
 - With no job in the selected projects (an unknown project included): `No job yet.` and `Open an issue and choose Build, or press Build on a Ready row of the overview.`
 - With jobs, but none in the chosen state: `No job in this state.`

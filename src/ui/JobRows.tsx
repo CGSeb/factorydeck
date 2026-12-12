@@ -1,9 +1,9 @@
-import type { ComponentProps, ReactElement, Ref } from 'react';
+import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import { displayReference } from '../issues/reference.ts';
 import { UNASSIGNED_PROJECT, projectText } from '../projects/label.ts';
 import { agentLabel } from '../sessions/types.ts';
-import { DataTable, WASH_CLASS } from './components/DataTable.tsx';
+import { WASH_CLASS } from './components/DataTable.tsx';
 import { pillStyle } from './components/label-styles.ts';
 import type { IsWashed } from './components/row-wash.ts';
 import { MISSING } from './format.ts';
@@ -147,66 +147,35 @@ function JobRow({
   );
 }
 
-function JobsTableHead({
-  showProject,
-}: {
-  showProject: boolean;
-}): ReactElement {
-  return (
-    <thead>
-      <tr>
-        <th scope="col">Issue</th>
-        {showProject && <th scope="col">Project</th>}
-        <th scope="col">State</th>
-        <th scope="col">Agent</th>
-        <th scope="col">Runner</th>
-        <th scope="col">Started by</th>
-        <th scope="col">When</th>
-      </tr>
-    </thead>
-  );
-}
-
 export interface JobRowsProps {
-  label: string;
   group: JobFilter;
   jobs: readonly Job[];
   project: string | undefined;
   showProject: boolean;
   now: Date;
   isWashed: IsWashed;
-  bodyRef?: Ref<HTMLTableSectionElement> | undefined;
-  bodyProps?: ComponentProps<'tbody'> | undefined;
 }
 
 export function JobRows({
-  label,
   group,
   jobs,
   project,
   showProject,
   now,
   isWashed,
-  bodyRef,
-  bodyProps,
 }: JobRowsProps): ReactElement {
   return (
-    <DataTable label={label}>
-      <table className="fd-features-table fd-jobs-table" aria-label={label}>
-        <JobsTableHead showProject={showProject} />
-        <tbody ref={bodyRef} {...bodyProps}>
-          {jobs.map((job) => (
-            <JobRow
-              key={job.id}
-              job={job}
-              project={project}
-              showProject={showProject}
-              now={now}
-              washed={isWashed(String(job.id), group)}
-            />
-          ))}
-        </tbody>
-      </table>
-    </DataTable>
+    <>
+      {jobs.map((job) => (
+        <JobRow
+          key={job.id}
+          job={job}
+          project={project}
+          showProject={showProject}
+          now={now}
+          washed={isWashed(String(job.id), group)}
+        />
+      ))}
+    </>
   );
 }

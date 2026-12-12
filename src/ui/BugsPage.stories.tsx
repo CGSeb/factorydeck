@@ -63,7 +63,7 @@ export const ThreeGroups: Story = {
       'Crash on an empty file (#66)',
     ]);
     await expect(
-      canvas.getByRole('columnheader', { name: 'Project' }),
+      canvas.getAllByRole('columnheader', { name: 'Project' })[0],
     ).toBeVisible();
     const blocked = within(
       rowOf(canvasElement, 'Export drops the last row (#72)'),

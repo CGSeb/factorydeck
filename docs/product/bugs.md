@@ -12,7 +12,7 @@ On first load, until the list arrives, each block shows its own grey shapes, whi
 
 ## Groups
 
-The bugs of the selection in three groups, in this order, each under a header row with its count; an empty group is left out.
+The bugs of the selection in three groups, in this order, each under a heading with its count and, when open, in a table of its own named after the group, with its own column headings (see [Grouped lists](navigation.md#grouped-lists)); an empty group is left out.
 
 - `Open`: every open bug at stage `Open`, `Ready`, `Needs spec` or `Blocked`, whatever the period, longest open first, from the start of its current [version](#versions).
 - `Fixing`: every open bug at stage `Working` or `In review`, whatever the period, by latest activity in the period first (as the `Last activity` sort of the features list); bugs without activity in the period come last.

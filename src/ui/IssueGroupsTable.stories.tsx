@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, within } from 'storybook/test';
+import { GroupedCard } from './components/GroupedTables.tsx';
+import { groupTableNames } from './components/grouped-story.ts';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import { APP, featureList, found } from './feature-fixtures.ts';
 import {
@@ -17,9 +19,7 @@ import { ENDED_GROUPS_OPEN as ENDED_OPEN } from './features-story.ts';
 const EARLIER_DAY = /^\d{1,2} Jan, \d{2}:\d{2}$/;
 
 function groupHeaders(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup');
+  return [...canvasElement.querySelectorAll<HTMLElement>('.fd-group-toggle')];
 }
 
 const meta = {
@@ -38,7 +38,9 @@ const meta = {
       );
       return (
         <MemoryRouter>
-          <Story />
+          <GroupedCard label="Issues" look="band">
+            <Story />
+          </GroupedCard>
         </MemoryRouter>
       );
     },
@@ -60,6 +62,55 @@ function cellsOf(
   return within(row)
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
+}
+
+const FEATURE_HEADINGS = [
+  'Issue',
+  'Project',
+  'Split by role',
+  'Sessions',
+  'Rounds',
+  'Serenity',
+  'Tokens',
+  'Last activity',
+  'Job',
+];
+
+async function expectTableHeadings(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  const total = canvas.getByRole('table', { name: 'Total' });
+  for (const table of canvas.getAllByRole('table')) {
+    await expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(
+      table === total ? ['Issue', 'Sessions', 'Tokens'] : FEATURE_HEADINGS,
+    );
+  }
+}
+
+async function expectSummaryRows(canvasElement: HTMLElement): Promise<void> {
+  await expect(cellsOf(canvasElement, 'No work item')).toEqual([
+    '',
+    '',
+    '2',
+    '',
+    '',
+    expect.stringMatching(/^900\.0K/),
+    '',
+    '',
+  ]);
+  await expect(cellsOf(canvasElement, 'Total')).toEqual([
+    '',
+    '',
+    '26',
+    '',
+    '',
+    expect.stringMatching(/^27\.6M/),
+    '',
+    '',
+  ]);
 }
 
 export const GroupedWithTotal: Story = {
@@ -102,22 +153,17 @@ export const GroupedWithTotal: Story = {
         '',
       ],
     );
-    await expect(cellsOf(canvasElement, 'No work item')).toEqual([
-      '',
-      '2',
-      '',
-      expect.stringMatching(/^900\.0K/),
-      '',
-      '',
+    await expectSummaryRows(canvasElement);
+    await expect(groupTableNames(canvasElement)).toEqual([
+      'In review',
+      'Working',
+      'Backlog',
+      'Merged',
+      'Closed',
+      'Unknown',
+      'Total',
     ]);
-    await expect(cellsOf(canvasElement, 'Total')).toEqual([
-      '',
-      '26',
-      '',
-      expect.stringMatching(/^27\.6M/),
-      '',
-      '',
-    ]);
+    await expectTableHeadings(canvasElement);
   },
 };
 

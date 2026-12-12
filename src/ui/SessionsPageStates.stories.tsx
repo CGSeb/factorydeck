@@ -112,7 +112,7 @@ export const SelectedStateWithoutSession: Story = {
     await expect(
       within(strip(canvasElement)).getByRole('button', { pressed: true }),
     ).toHaveTextContent('Working0');
-    await expect(canvas.queryByRole('region', { name: 'Sessions' })).toBeNull();
+    await expect(canvas.queryByRole('table')).toBeNull();
   },
 };
 

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
+import { featureColumns } from './features-table.ts';
 import { IssueTableOtherRows } from './IssueTableOtherRows.tsx';
 
 function cellsOf(canvasElement: HTMLElement, header: string): string[] {
@@ -16,12 +17,12 @@ function cellsOf(canvasElement: HTMLElement, header: string): string[] {
 
 const meta = {
   component: IssueTableOtherRows,
-  args: { list: featureList(boardFeatures), blanks: 1 },
+  args: { list: featureList(boardFeatures), columns: featureColumns(false) },
   decorators: [
     (Story) => (
-      <table>
+      <div className="fd-table-scroll">
         <Story />
-      </table>
+      </div>
     ),
   ],
 } satisfies Meta<typeof IssueTableOtherRows>;
@@ -32,9 +33,16 @@ type Story = StoryObj<typeof meta>;
 
 export const WithNoWorkItem: Story = {
   play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', { name: 'Total' });
+    await expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Issue', 'Sessions', 'Tokens']);
     await expect(cellsOf(canvasElement, 'No work item')).toEqual([
       '',
       '2',
+      '',
       '',
       expect.stringMatching(/^900\.0K/),
       '',
@@ -43,6 +51,7 @@ export const WithNoWorkItem: Story = {
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
       '',
       '26',
+      '',
       '',
       expect.stringMatching(/^27\.6M/),
       '',
@@ -62,7 +71,24 @@ export const TotalOnly: Story = {
       '',
       '24',
       '',
+      '',
       expect.stringMatching(/^26\.7M/),
+      '',
+      '',
+    ]);
+  },
+};
+
+export const WithProjectColumn: Story = {
+  args: { columns: featureColumns(true) },
+  play: async ({ canvasElement }) => {
+    await expect(cellsOf(canvasElement, 'Total')).toEqual([
+      '',
+      '',
+      '26',
+      '',
+      '',
+      expect.stringMatching(/^27\.6M/),
       '',
       '',
     ]);

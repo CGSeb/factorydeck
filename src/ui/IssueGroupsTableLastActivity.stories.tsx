@@ -85,7 +85,7 @@ type Story = StoryObj<typeof meta>;
 export const WorkedJustNow: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const headers = canvas
+    const headers = within(canvas.getAllByRole('table')[0] ?? canvasElement)
       .getAllByRole('columnheader')
       .filter((cell) => cell.getAttribute('scope') === 'col');
     await expect(headers.at(-1)).toHaveTextContent('Job');

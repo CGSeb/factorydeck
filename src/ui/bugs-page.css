@@ -1,12 +1,5 @@
-.fd-bugs-table {
-  min-width: 960px;
-}
-
-.fd-bugs-card {
-  min-width: 0;
-  padding: var(--fd-space-2) var(--fd-space-5) var(--fd-space-4);
-  background: var(--fd-surface);
-  border-radius: var(--fd-radius-panel);
+.fd-features-table.fd-bugs-table tbody th[scope='row'] {
+  font-weight: 700;
 }
 
 .fd-bugs-age {
@@ -84,4 +77,8 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   white-space: nowrap;
+}
+
+.fd-table-scroll .fd-grouped-table .fd-bugs-age {
+  white-space: normal;
 }

@@ -16,6 +16,7 @@ import {
   readyWithoutSession,
   workedElsewhere,
 } from './feature-idle-fixtures.ts';
+import { groupToggleTexts } from './components/grouped-story.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
 import {
@@ -52,10 +53,7 @@ function cellsOf(row: HTMLElement): string[] {
 }
 
 function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
+  return groupToggleTexts(canvasElement);
 }
 
 function stages(canvasElement: HTMLElement) {
