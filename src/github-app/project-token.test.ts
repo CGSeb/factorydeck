@@ -18,7 +18,9 @@ import {
   useAppTokens,
   withDefault,
 } from '../test/github-app-tokens.ts';
+import { waitForLockWaiter } from '../test/team-status.ts';
 import { resolveToken } from './project-token.ts';
+import { removeApp } from './store.ts';
 
 const t: AppTokensTest = useAppTokens();
 
@@ -207,6 +209,20 @@ describe('the effective token with a GitHub App', () => {
     });
     const app = t.service();
     await app.lookup(t.db, REMOTE);
+    expect(await t.repositoryRows()).toEqual([]);
+  });
+
+  it('holds a removal until a lookup written in a transaction commits, then deletes its row', async () => {
+    await storeApp(t.db, { key: KEY });
+    t.api.answer('GET', LOOKUP, installationAnswer(77));
+    const app = t.service();
+    let removal: Promise<void> | undefined;
+    await t.db.transaction(async (tx) => {
+      await app.lookup(tx, REMOTE);
+      removal = removeApp(t.db);
+      await waitForLockWaiter(tx);
+    });
+    await removal;
     expect(await t.repositoryRows()).toEqual([]);
   });
 });

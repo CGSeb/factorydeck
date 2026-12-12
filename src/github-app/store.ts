@@ -163,6 +163,7 @@ export async function writeRepository(
       where ${githubApp.host} = ${GITHUB_APP_HOST}
         and ${githubApp.appId} is not null
         and ${githubApp.removals} = ${removals}
+      for share
     )
     on conflict (remote) do update
       set installation_id = excluded.installation_id,
