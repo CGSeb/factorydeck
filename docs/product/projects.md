@@ -484,4 +484,8 @@ The table `project` holds, for each project, its `id`, `name`, `slug` (unique), 
 
 A change of the project's remote keeps them as they are. Removing a project deletes them with its row.
 
-It also holds the project's [issue tracker](trackers.md#a-projects-issue-tracker): its git host, or a Linear connection with the project's own team, Linear project, label and API key, set through `/api/admin/projects/<id>/tracker` ([How a project's tracker is stored](trackers.md#how-a-projects-tracker-is-stored)). The table `removed_session` lists every session deleted with a project: its session id, the project's name and the time of the removal.
+It also holds the project's [issue tracker](trackers.md#a-projects-issue-tracker): its git host, or a Linear connection with the project's own team, Linear project, label and API key, set through `/api/admin/projects/<id>/tracker` ([How a project's tracker is stored](trackers.md#how-a-projects-tracker-is-stored)). And it holds `notify_since` (none by default), the time from which collected facts may notify; no feature sets it yet.
+
+A project has up to 10 [webhooks](notifications.md), in the table `notification_webhook`, each with its deliveries in `notification_delivery`, set through `/api/admin/projects/<id>/webhooks` ([How webhooks are stored](notifications.md#how-webhooks-are-stored)). A change of the project's remote keeps them; removing a project deletes them and their deliveries.
+
+The table `removed_session` lists every session deleted with a project: its session id, the project's name and the time of the removal.

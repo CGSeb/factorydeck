@@ -28,6 +28,8 @@ import { trackerConnectionStore } from '../trackers/connections.ts';
 import { fetchJira } from '../trackers/jira.ts';
 import { fetchLinear } from '../trackers/linear.ts';
 import { projectTrackerStore } from '../trackers/project-trackers.ts';
+import { defaultSender } from '../notifications/send.ts';
+import { webhookStore } from '../notifications/webhook-store.ts';
 import { githubAppStore } from './admin-github-app-routes.ts';
 import type { AppOptions } from './app.ts';
 import type { TeamSource } from './team-routes.ts';
@@ -85,6 +87,11 @@ export function accountSources(
         tokens: githubApp,
         states: manifestStates(),
         store: githubAppStore(db),
+      },
+      webhooks: {
+        secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
+        store: webhookStore(db),
+        sender: defaultSender(),
       },
     },
     cli: {

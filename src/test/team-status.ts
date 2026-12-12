@@ -58,6 +58,12 @@ export const h: AuthHarness = {
   set secretKey(value) {
     harness().secretKey = value;
   },
+  get webhookSender() {
+    return harness().webhookSender;
+  },
+  set webhookSender(value) {
+    harness().webhookSender = value;
+  },
   get hostCli() {
     return harness().hostCli;
   },

@@ -31,7 +31,13 @@ import { jobCounts } from '../sidebar/jobs.ts';
 import { yourMoveCount } from '../sidebar/your-move.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
-import { secretKey } from '../team/token-cipher.ts';
+import { deliveries } from '../notifications/deliver.ts';
+import {
+  type DeliveryLoop,
+  startDeliveryLoop,
+} from '../notifications/delivery-loop.ts';
+import { defaultSender } from '../notifications/send.ts';
+import { type SecretKey, secretKey } from '../team/token-cipher.ts';
 import { accountSources } from './account-sources.ts';
 import { type AppOptions, createApp } from './app.ts';
 import { statsSource } from './stats-source.ts';
@@ -43,7 +49,11 @@ import {
   thenDispatch,
 } from './dispatch-loop.ts';
 import { type DatabaseCheck, databaseCheck } from './health.ts';
-import { instanceAddress, listenAndAnnounce } from './instance-address.ts';
+import {
+  type InstanceAddress,
+  instanceAddress,
+  listenAndAnnounce,
+} from './instance-address.ts';
 import { applyMigrations, migrateUntilApplied } from './migrations.ts';
 import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 
@@ -97,6 +107,38 @@ function startCollectionAndDispatch(
     { secretKey: secretKey(env.FACTORYDECK_SECRET_KEY), githubApp },
     () => void dispatch.trigger(),
   );
+}
+
+function startDeliveries(
+  db: Database,
+  key: SecretKey,
+  publicUrl: string | undefined,
+): DeliveryLoop {
+  return startDeliveryLoop(
+    deliveries({
+      db,
+      secretKey: () => key,
+      sender: defaultSender(),
+      publicUrl: () => publicUrl,
+    }),
+    (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Notification delivery failed: ${message}`);
+    },
+  );
+}
+
+function startBackgroundLoops(
+  db: Database,
+  env: Pick<
+    Env,
+    'FACTORYDECK_COLLECT_INTERVAL_MINUTES' | 'FACTORYDECK_SECRET_KEY'
+  >,
+  githubApp: GithubAppTokens,
+  { publicUrl }: InstanceAddress,
+): CollectLoop {
+  startDeliveries(db, secretKey(env.FACTORYDECK_SECRET_KEY), publicUrl);
+  return startCollectionAndDispatch(db, env, githubApp);
 }
 
 function ruledSources(
@@ -216,7 +258,7 @@ async function main(): Promise<void> {
   console.log(`Database schema up to date (${applied} migrations applied).`);
   loops.leases = startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
-  loops.collection = startCollectionAndDispatch(db, env, githubApp);
+  loops.collection = startBackgroundLoops(db, env, githubApp, address);
 }
 
 main().catch((error: unknown) => {

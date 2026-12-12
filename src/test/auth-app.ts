@@ -18,6 +18,7 @@ import { runnerTokens } from '../runners/runner-tokens.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
 import type { GithubTransport } from '../github-app/api.ts';
+import type { Sender } from '../notifications/send.ts';
 import type { GithubAppTokens } from '../github-app/service.ts';
 import { type ManifestStates, manifestStates } from '../github-app/states.ts';
 import {
@@ -82,6 +83,7 @@ export interface AuthHarness {
   githubApi: GithubTransport;
   githubApp: () => GithubAppTokens;
   githubStates: ManifestStates;
+  webhookSender: Sender;
   databaseUp: () => boolean;
   cliLatestVersion: string | null;
   app: (up?: boolean) => Server;
@@ -107,6 +109,7 @@ function accountSources(
     | 'jira'
     | 'githubApp'
     | 'githubStates'
+    | 'webhookSender'
   >,
 ): Pick<
   AppOptions,
@@ -147,6 +150,30 @@ function accountSources(
   };
 }
 
+function unusedTransports(): Pick<
+  AuthHarness,
+  | 'hostCli'
+  | 'hostCliOptions'
+  | 'linear'
+  | 'jira'
+  | 'githubApi'
+  | 'webhookSender'
+> {
+  const unused = () => Promise.reject(new Error('Not used'));
+  return {
+    hostCli: unused,
+    hostCliOptions: {},
+    linear: unused,
+    jira: unused,
+    githubApi: unused,
+    webhookSender: {
+      fetch: unused,
+      userAgent: 'FactoryDeck/test',
+      timeout: () => new AbortController().signal,
+    },
+  };
+}
+
 async function builtUiDir(): Promise<string> {
   const uiDir = await mkdtemp(join(tmpdir(), 'factorydeck-ui-'));
   await writeFile(
@@ -170,11 +197,7 @@ export async function authHarness(
     lockWaitMs: 30_000,
     secretKey: undefined,
     publicUrl: undefined,
-    hostCli: () => Promise.reject(new Error('Not used')),
-    hostCliOptions: {},
-    linear: () => Promise.reject(new Error('Not used')),
-    jira: () => Promise.reject(new Error('Not used')),
-    githubApi: () => Promise.reject(new Error('Not used')),
+    ...unusedTransports(),
     githubApp: () => githubApp(),
     githubStates: manifestStates(() => harness.clock.getTime()),
     databaseUp: () => true,
