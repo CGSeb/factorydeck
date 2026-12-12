@@ -15,6 +15,7 @@ import { IssueGroupsTable } from './IssueGroupsTable.tsx';
 import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { ENDED_GROUPS_OPEN as ENDED_OPEN } from './features-story.ts';
+import { rowProject, titleText, titled } from './row-title.ts';
 
 const EARLIER_DAY = /^\d{1,2} Jan, \d{2}:\d{2}$/;
 
@@ -56,7 +57,7 @@ function cellsOf(
   header: string | RegExp,
 ): string[] {
   const row = within(canvasElement).getByRole('rowheader', {
-    name: header,
+    name: titled(header),
   }).parentElement;
   if (row === null) throw new Error(`No row ${String(header)}`);
   return within(row)
@@ -66,12 +67,9 @@ function cellsOf(
 
 const FEATURE_HEADINGS = [
   'Issue',
-  'Project',
   'Split by role',
-  'Sessions',
   'Rounds',
   'Serenity',
-  'Tokens',
   'Last activity',
   'Job',
 ];
@@ -82,35 +80,32 @@ async function expectTableHeadings(canvasElement: HTMLElement): Promise<void> {
   for (const table of canvas.getAllByRole('table')) {
     await expect(
       within(table)
-        .getAllByRole('columnheader')
+        .queryAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(
-      table === total ? ['Issue', 'Sessions', 'Tokens'] : FEATURE_HEADINGS,
-    );
+    ).toEqual(table === total ? [] : FEATURE_HEADINGS);
   }
 }
 
 async function expectSummaryRows(canvasElement: HTMLElement): Promise<void> {
   await expect(cellsOf(canvasElement, 'No work item')).toEqual([
-    '',
-    '',
-    '2',
-    '',
-    '',
-    expect.stringMatching(/^900\.0K/),
-    '',
-    '',
+    '2 sessions',
+    expect.stringMatching(/^900\.0K.* tokens$/),
   ]);
-  await expect(cellsOf(canvasElement, 'Total')).toEqual([
-    '',
-    '',
-    '26',
-    '',
-    '',
-    expect.stringMatching(/^27\.6M/),
-    '',
-    '',
+  await expect(cellsOf(canvasElement, titled('Total'))).toEqual([
+    '26 sessions',
+    expect.stringMatching(/^27\.6M.* tokens$/),
   ]);
+}
+
+async function expectProject(
+  canvasElement: HTMLElement,
+  title: string,
+  project: string,
+): Promise<void> {
+  const header = within(canvasElement).getByRole('rowheader', {
+    name: titled(title),
+  });
+  await expect(rowProject(header)).toBe(project);
 }
 
 export const GroupedWithTotal: Story = {
@@ -127,16 +122,16 @@ export const GroupedWithTotal: Story = {
     await expect(
       canvas.getByRole('group', { name: 'Tokens by role for #61' }),
     ).toHaveTextContent('builder 60%reviewer 25%Orchestration 15%');
-    await expect(cellsOf(canvasElement, 'Export button (#52)')).toEqual([
-      'Example App',
-      'builder 60%reviewer 25%Orchestration 15%',
-      '3',
-      '1',
-      '86',
-      expect.stringMatching(/^4\.2MCost ~\$8\.40/),
-      expect.stringMatching(EARLIER_DAY),
-      '',
-    ]);
+    await expectProject(canvasElement, 'Export button (#52)', 'Example App');
+    await expect(cellsOf(canvasElement, titled('Export button (#52)'))).toEqual(
+      [
+        'builder 60%reviewer 25%Orchestration 15%',
+        '1',
+        '86',
+        expect.stringMatching(EARLIER_DAY),
+        '',
+      ],
+    );
     await expect(canvas.getByRole('cell', { name: '86' })).toHaveAttribute(
       'data-tone',
       'success',
@@ -144,15 +139,9 @@ export const GroupedWithTotal: Story = {
     await expect(
       canvas.getByRole('cell', { name: '70 below threshold' }),
     ).toHaveAttribute('data-tone', 'warning');
-    await expect(cellsOf(canvasElement, 'Retry policy (#60)').slice(3)).toEqual(
-      [
-        '—',
-        '—',
-        expect.stringMatching(/^1\.9M/),
-        expect.stringMatching(EARLIER_DAY),
-        '',
-      ],
-    );
+    await expect(
+      cellsOf(canvasElement, titled('Retry policy (#60)')).slice(1),
+    ).toEqual(['—', '—', expect.stringMatching(EARLIER_DAY), '']);
     await expectSummaryRows(canvasElement);
     await expect(groupTableNames(canvasElement)).toEqual([
       'In review',
@@ -161,7 +150,6 @@ export const GroupedWithTotal: Story = {
       'Merged',
       'Closed',
       'Unknown',
-      'Total',
     ]);
     await expectTableHeadings(canvasElement);
   },
@@ -174,19 +162,16 @@ export const OneProject: Story = {
     filters: { period: 'all', project: APP },
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.queryByRole('columnheader', { name: 'Project' }),
-    ).toBeNull();
-    await expect(cellsOf(canvasElement, 'Export button (#52)')).toEqual([
-      'builder 60%reviewer 25%Orchestration 15%',
-      '3',
-      '1',
-      '86',
-      expect.stringMatching(/^4\.2M/),
-      expect.stringMatching(EARLIER_DAY),
-      '',
-    ]);
+    await expect(canvasElement.querySelector('.fd-row-project')).toBeNull();
+    await expect(cellsOf(canvasElement, titled('Export button (#52)'))).toEqual(
+      [
+        'builder 60%reviewer 25%Orchestration 15%',
+        '1',
+        '86',
+        expect.stringMatching(EARLIER_DAY),
+        '',
+      ],
+    );
   },
 };
 
@@ -194,10 +179,13 @@ export const StageSelected: Story = {
   args: { stage: 'working', sort: 'tokens' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('rowheader').map(titleText)).toEqual([
+      'Typed errors (#58)',
+      'Dark mode (#57)',
+    ]);
     await expect(
-      canvas.getAllByRole('rowheader').map((cell) => cell.textContent),
-    ).toEqual(['Typed errors (#58)', 'Dark mode (#57)']);
-    await expect(canvas.queryByRole('rowheader', { name: 'Total' })).toBeNull();
+      canvas.queryByRole('rowheader', { name: titled('Total') }),
+    ).toBeNull();
   },
 };
 
@@ -214,9 +202,11 @@ export const ClosedAndUnknown: Story = {
       groupHeaders(canvasElement).map((cell) => cell.textContent),
     ).toEqual(['Closed1', 'Unknown2']);
     await expect(
-      canvas.queryByRole('rowheader', { name: 'No work item' }),
+      canvas.queryByRole('rowheader', { name: titled('No work item') }),
     ).toBeNull();
-    await expect(canvas.getByRole('rowheader', { name: '#12' })).toBeVisible();
+    await expect(
+      canvas.getByRole('rowheader', { name: titled('#12') }),
+    ).toBeVisible();
   },
 };
 
@@ -252,9 +242,10 @@ export const IssueTitleFirst: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const exportRow = canvas.getByRole('rowheader', {
-      name: 'Export button (#52)',
+      name: titled('Export button (#52)'),
     });
-    await expect(exportRow).toHaveTextContent(/^Export button \(#52\)$/);
+    await expect(titleText(exportRow)).toBe('Export button (#52)');
+    await expect(rowProject(exportRow)).toBe('Example App');
     await expect(issueNumberOf(exportRow)).toBe('(#52)');
     await expect(
       canvas.getByRole('link', { name: 'Export button (#52)' }),
@@ -263,7 +254,7 @@ export const IssueTitleFirst: Story = {
       '/features/52?project=%2Fhome%2Fdev%2Fexample-app&period=all',
     );
     const longRow = canvas.getByRole('rowheader', {
-      name: `${LONG_TITLE} (#75)`,
+      name: titled(`${LONG_TITLE} (#75)`),
     });
     await expect(issueNumberOf(longRow)).toBe('(#75)');
     await expect(
@@ -273,10 +264,10 @@ export const IssueTitleFirst: Story = {
       '/features/75?project=%2Fhome%2Fdev%2Fexample-app&period=all',
     );
     const notFound = canvas.getByRole('rowheader', {
-      name: '#70 (not found)',
+      name: titled('#70 (not found)'),
     });
     await expect(issueNumberOf(notFound)).toBe('#70');
-    const notCollected = canvas.getByRole('rowheader', { name: '#12' });
+    const notCollected = canvas.getByRole('rowheader', { name: titled('#12') });
     await expect(issueNumberOf(notCollected)).toBe('#12');
     await expect(
       canvas.getByRole('group', { name: 'Tokens by role for #52' }),
@@ -294,9 +285,8 @@ export const RowsWithoutCall: Story = {
   parameters: { groupFolds: ENDED_OPEN },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(cellsOf(canvasElement, /^Legacy export/).slice(1, 5)).toEqual([
+    await expect(cellsOf(canvasElement, /^Legacy export/).slice(0, 3)).toEqual([
       '—',
-      '0',
       '—',
       '—',
     ]);

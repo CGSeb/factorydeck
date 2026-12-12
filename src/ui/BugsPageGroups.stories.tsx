@@ -18,6 +18,7 @@ import { address, rowHeaders } from './features-story.ts';
 import { heldAfterFirst, storyGate } from './story-gate.ts';
 import { heldMotionTimer } from './components/motion-timer.ts';
 import { heldMotionFrame, settleMotion } from './components/story-motion.ts';
+import { titled } from './row-title.ts';
 
 const showMoreMotion = heldMotionTimer();
 
@@ -225,7 +226,9 @@ export const ShowMoreKept: Story = {
   decorators: [heldMotionFrame(showMoreMotion)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Open bug 1 (#10000)'),
+    });
     await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(groupToggle(canvasElement, 'Open'));
@@ -274,7 +277,9 @@ export const ShowMoreKeptWhileReloading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Open bug 1 (#10000)'),
+    });
     await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));

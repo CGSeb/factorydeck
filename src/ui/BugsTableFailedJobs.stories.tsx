@@ -6,6 +6,7 @@ import { BUGS_NOW, bugList, bugRow, inVersion } from './bug-fixtures.ts';
 import { APP } from './feature-fixtures.ts';
 import { FIRST_SHOWN_ROWS } from './bugs-view.ts';
 import { BugsTable } from './BugsTable.tsx';
+import { titled } from './row-title.ts';
 
 const ENDED_JOBS = `/jobs?${new URLSearchParams({ project: APP, state: 'ended' }).toString()}`;
 
@@ -59,7 +60,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function headerOf(canvasElement: HTMLElement, title: RegExp): HTMLElement {
-  return within(canvasElement).getByRole('rowheader', { name: title });
+  return within(canvasElement).getByRole('rowheader', { name: titled(title) });
 }
 
 export const RowsWithFailedJobs: Story = {
@@ -67,7 +68,7 @@ export const RowsWithFailedJobs: Story = {
   play: async ({ canvasElement }) => {
     const open = headerOf(canvasElement, /^Export drops the last row/);
     await expect(open).toHaveAccessibleName(
-      'Export drops the last row (#72) Failed jobs, 1 failed job of issue #72',
+      'Export drops the last row (#72) Failed jobs, 1 failed job of issue #72 Example App',
     );
     const badge = open.querySelector('.fd-failed-jobs-badge');
     await expect(badge?.previousElementSibling).toHaveClass('fd-issue-link');
@@ -80,7 +81,7 @@ export const RowsWithFailedJobs: Story = {
     ).toHaveAttribute('href', ENDED_JOBS);
     const fixed = headerOf(canvasElement, /^Session expires early/);
     await expect(fixed).toHaveAccessibleName(
-      'Session expires early (#76) Version 2 Failed jobs, 120 failed jobs of issue #76',
+      'Session expires early (#76) Version 2 Failed jobs, 120 failed jobs of issue #76 Example App',
     );
     await expect(
       fixed.querySelector('.fd-failed-jobs-badge [aria-hidden="true"]'),

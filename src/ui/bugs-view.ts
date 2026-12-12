@@ -10,10 +10,7 @@ import type { Reproduced } from '../git-host/types.ts';
 import type { Period } from '../overview/types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
-import {
-  type ShownColumn,
-  shownColumns,
-} from './components/grouped-columns.ts';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import type { Tone } from './components/label-styles.ts';
 import { MISSING, formatElapsed } from './format.ts';
 import type { GroupFoldsConfig } from './group-folds.ts';
@@ -195,17 +192,13 @@ export function bugSummary({ open, fixed, closed }: BugCounts): string {
     : `${base} · ${String(closed)} closed without a fix`;
 }
 
-export const BUG_TABLE_MIN_WIDTH = '1200px';
-
-export function bugColumns(showProject: boolean): ShownColumn[] {
-  return shownColumns([
-    { label: 'Bug', width: 34 },
-    { label: 'Project', width: 7, shown: showProject },
-    { label: 'Stage', width: 14 },
-    { label: 'Age', width: 9 },
-    { label: 'Reproduced', width: 13 },
-    { label: 'Serenity', width: 7, numeric: true },
-    { label: 'Tokens', width: 6, numeric: true },
-    { label: 'Job', width: 10 },
-  ]);
+export function bugColumns(): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Bug' },
+    { key: 'stage', label: 'Stage' },
+    { key: 'age', label: 'Age' },
+    { key: 'reproduced', label: 'Reproduced' },
+    { key: 'serenity', label: 'Serenity', numeric: true },
+    { key: 'job', label: 'Job' },
+  ];
 }

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { MISSING } from '../format.ts';
 import { FigureText } from './FigureText.tsx';
+import { columnClass } from './grouped-columns.ts';
 import { MISSING_CELL, NUMERIC_CELL } from './DataTable.tsx';
 import { pillStyle } from './label-styles.ts';
 
@@ -45,12 +46,19 @@ export function SerenityCell({
   report: { score: number; threshold: number } | null;
 }): ReactElement {
   if (report === null) {
-    return <td className={`${NUMERIC_CELL} ${MISSING_CELL}`}>{MISSING}</td>;
+    return (
+      <td
+        className={`${columnClass('serenity')} ${NUMERIC_CELL} ${MISSING_CELL}`}
+      >
+        {MISSING}
+      </td>
+    );
   }
   const passed = report.score >= report.threshold;
   return (
     <td
-      className={`${NUMERIC_CELL} fd-serenity`}
+      className={`${columnClass('serenity')} ${NUMERIC_CELL} fd-serenity`}
+      data-label="Serenity"
       data-tone={passed ? 'success' : 'warning'}
     >
       <FigureText

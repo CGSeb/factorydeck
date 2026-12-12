@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import { GroupMarkerDot, NUMERIC_CELL, RISE_CLASS } from './DataTable.tsx';
-import { shownColumns } from './grouped-columns.ts';
+import { columnClass } from './grouped-columns.ts';
 import {
   type GroupedLook,
   GroupTable,
@@ -17,8 +17,8 @@ import type { StageGroup } from './StageDot.tsx';
 interface Row {
   name: string;
   project: string;
-  sessions: number;
-  tokens: string;
+  rounds: number;
+  age: string;
 }
 
 interface Group {
@@ -35,14 +35,14 @@ const GROUPS: Group[] = [
       {
         name: 'Weekly digest (#24)',
         project: 'atlas',
-        sessions: 7,
-        tokens: '340k',
+        rounds: 7,
+        age: '7 d',
       },
       {
         name: 'Archive projects (#27)',
         project: 'harbor',
-        sessions: 3,
-        tokens: '130k',
+        rounds: 3,
+        age: '3 d',
       },
     ],
   },
@@ -53,8 +53,8 @@ const GROUPS: Group[] = [
       {
         name: 'Keyboard shortcuts (#29)',
         project: 'atlas',
-        sessions: 4,
-        tokens: '96k',
+        rounds: 4,
+        age: '4 d',
       },
     ],
   },
@@ -65,8 +65,8 @@ const GROUPS: Group[] = [
       {
         name: 'Export as CSV (#32)',
         project: 'atlas',
-        sessions: 2,
-        tokens: '41k',
+        rounds: 2,
+        age: '2 d',
       },
     ],
   },
@@ -80,15 +80,14 @@ interface DemoProps {
 
 function Demo({ look, showProject, folded }: DemoProps): ReactElement {
   const [closed, setClosed] = useState<readonly string[]>(folded);
-  const columns = shownColumns([
-    { label: 'Issue', width: 60 },
-    { label: 'Project', width: 20, shown: showProject },
-    { label: 'Sessions', width: 10, numeric: true },
-    { label: 'Tokens', width: 10, numeric: true },
-  ]);
+  const columns = [
+    { key: 'title', label: 'Issue' },
+    { key: 'rounds', label: 'Rounds', numeric: true },
+    { key: 'age', label: 'Age' },
+  ];
   return (
     <GroupedCard label="Issues" look={look}>
-      <GroupedScroll label="Issues" minWidth="560px">
+      <GroupedScroll label="Issues">
         {GROUPS.map((group) => (
           <GroupTable
             key={group.name}
@@ -114,10 +113,19 @@ function Demo({ look, showProject, folded }: DemoProps): ReactElement {
           >
             {group.rows.map((row) => (
               <tr key={row.name}>
-                <th scope="row">{row.name}</th>
-                {showProject && <td>{row.project}</td>}
-                <td className={NUMERIC_CELL}>{row.sessions}</td>
-                <td className={NUMERIC_CELL}>{row.tokens}</td>
+                <th scope="row" className={columnClass('title')}>
+                  {row.name}
+                  {showProject && (
+                    <span className="fd-row-project">{row.project}</span>
+                  )}
+                </th>
+                <td
+                  className={`${columnClass('rounds')} ${NUMERIC_CELL}`}
+                  data-label="Rounds"
+                >
+                  {row.rounds}
+                </td>
+                <td className={columnClass('age')}>{row.age}</td>
               </tr>
             ))}
           </GroupTable>
@@ -136,7 +144,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const ALL_HEADINGS = ['Issue', 'Project', 'Sessions', 'Tokens'];
+const ALL_HEADINGS = ['Issue', 'Rounds', 'Age'];
 
 async function eachOpenGroupHasItsTable(
   canvasElement: HTMLElement,
@@ -234,25 +242,23 @@ export const FoldWholeTable: Story = {
   },
 };
 
-export const HiddenColumn: Story = {
-  name: 'Hidden Project column gives its width to the first column',
-  args: { showProject: false },
+export const ProjectUnderTitle: Story = {
+  name: 'The project sits under the title, not in a column',
   play: async ({ canvasElement }) => {
     await eachOpenGroupHasItsTable(
       canvasElement,
       ['In review', 'Working', 'Merged'],
-      ['Issue', 'Sessions', 'Tokens'],
+      ALL_HEADINGS,
     );
-    for (const table of canvasElement.querySelectorAll('table')) {
-      await expect(
-        [...table.querySelectorAll('col')].map((col) => col.style.width),
-      ).toEqual(['80%', '10%', '10%']);
-    }
+    const row = within(canvasElement).getByRole('rowheader', {
+      name: /Weekly digest/,
+    });
+    await expect(row).toHaveTextContent('atlas');
   },
 };
 
 export const At360px: Story = {
-  name: 'At 360 px, scrolling sideways in one box',
+  name: 'At 360 px, one card per row',
   decorators: [
     (Story) => (
       <div style={{ width: '360px', maxWidth: '100%' }}>
@@ -261,14 +267,13 @@ export const At360px: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const boxes = canvasElement.querySelectorAll('.fd-grouped-scroll');
-    await expect(boxes).toHaveLength(1);
-    for (const table of canvasElement.querySelectorAll('table')) {
-      await expect(boxes[0]).toContainElement(table);
-    }
-    for (const heading of canvasElement.querySelectorAll('h2')) {
-      await expect(boxes[0]).toContainElement(heading);
-    }
+    const box = canvasElement.querySelector('.fd-grouped-scroll');
+    await expect(box?.scrollWidth).toBe(box?.clientWidth);
+    await eachOpenGroupHasItsTable(
+      canvasElement,
+      ['In review', 'Working', 'Merged'],
+      ALL_HEADINGS,
+    );
   },
 };
 

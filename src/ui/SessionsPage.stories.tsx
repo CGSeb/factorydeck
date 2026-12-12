@@ -50,7 +50,7 @@ export const GroupsWithInactiveFolded: Story = {
       within(strip(canvasElement)).queryByRole('button', { pressed: true }),
     ).toBeNull();
     await expect(rowTexts(canvasElement)[0]).toBe(
-      'TitleProjectWork itemLast activityDurationTokens',
+      'TitleWork itemLast activityDurationTokens',
     );
     await expect(
       canvas.queryByRole('columnheader', { name: 'State' }),
@@ -62,7 +62,7 @@ export const GroupsWithInactiveFolded: Story = {
     ]);
     const rows = rowTexts(canvasElement);
     await expect(rows).toHaveLength(6);
-    await expect(rows[2]).toMatch(/^Add the export button/);
+    await expect(rows[2]).toMatch(/^Add the export button.*Example App/);
     await expect(rows[4]).toMatch(/^b81e44d0example-lib—/);
     await expect(
       canvas.queryByRole('link', { name: 'Fix the flaky test' }),

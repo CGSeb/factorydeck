@@ -50,13 +50,15 @@ export const BothAgents: Story = {
     await canvas.findByText('4 sessions');
     const rows = rowTexts(canvasElement);
     await expect(rows[0]).toBe(
-      'TitleAgentProjectWork itemLast activityDurationTokens',
+      'TitleAgentWork itemLast activityDurationTokens',
     );
     await expect(rows[1]).toBe('Working1');
-    await expect(rows[2]).toMatch(/^Add the export buttonClaude Code/);
+    await expect(rows[2]).toMatch(
+      /^Add the export buttonExample AppClaude Code/,
+    );
     const codex = canvas.getByRole('link', { name: 'Codex session d0d0cafe' });
     await expect(codex.closest('tr')).toHaveTextContent(
-      'Codex session d0d0cafeCodex',
+      /^Codex session d0d0cafe.*Example (App|Lib)Codex/,
     );
   },
 };

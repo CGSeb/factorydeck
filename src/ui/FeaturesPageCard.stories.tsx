@@ -24,12 +24,9 @@ type Story = StoryObj<typeof meta>;
 
 const HEADINGS = [
   'Issue',
-  'Project',
   'Split by role',
-  'Sessions',
   'Rounds',
   'Serenity',
-  'Tokens',
   'Last activity',
   'Job',
 ];
@@ -43,11 +40,8 @@ export const SeveralOpenGroups: Story = {
     await expect(open).toEqual(['In review', 'Working', 'Backlog', 'Unknown']);
     await expect(folded).toEqual(['Merged', 'Closed']);
     const total = within(card).getByRole('table', { name: 'Total' });
-    await expect(groupTableHeadings(total)).toEqual([
-      'Issue',
-      'Sessions',
-      'Tokens',
-    ]);
+    await expect(groupTableHeadings(total)).toEqual([]);
+    await expect(total).toHaveTextContent(/sessions.*tokens/);
     await expect(card.querySelectorAll('.fd-grouped-scroll')).toHaveLength(1);
     await expect(card.querySelector('.fd-role-legend')).not.toBeNull();
   },
@@ -60,26 +54,21 @@ export const SeveralOpenGroupsDark: Story = {
 };
 
 export const OneProject: Story = {
-  name: 'One project: no Project column in any group',
+  name: 'One project: no project under any title',
   parameters: {
     entry: `/features?period=all&project=${encodeURIComponent(APP)}`,
   },
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     const card = groupedCard(canvasElement, 'Issues');
-    const { open } = checkGroupTables(
-      card,
-      HEADINGS.filter((heading) => heading !== 'Project'),
-    );
+    const { open } = checkGroupTables(card, HEADINGS);
     await expect(open.length).toBeGreaterThan(1);
-    for (const table of card.querySelectorAll('table')) {
-      await expect(table.querySelector('col')?.style.width).toBe('38%');
-    }
+    await expect(card.querySelector('.fd-row-project')).toBeNull();
   },
 };
 
 export const At360px: Story = {
-  name: 'At 360 px, the card scrolls sideways in one box',
+  name: 'At 360 px, one card per row, nothing scrolls sideways',
   decorators: [
     (Story) => (
       <div style={{ width: '360px', maxWidth: '100%' }}>
@@ -97,6 +86,7 @@ export const At360px: Story = {
     for (const heading of card.querySelectorAll('h2')) {
       await expect(box).toContainElement(heading);
     }
+    await expect(box?.scrollWidth).toBe(box?.clientWidth);
   },
 };
 
@@ -107,10 +97,10 @@ export const At360pxDark: Story = {
 };
 
 export const AtMinimumWidth: Story = {
-  name: 'At the minimum table width, 1040 px: no badge, button or figure clipped or wrapped',
+  name: 'At the narrowest table, 600 px: no badge, button or figure clipped or wrapped',
   decorators: [
     (Story) => (
-      <div style={{ width: '360px', maxWidth: '100%' }}>
+      <div style={{ width: '660px', maxWidth: '100%' }}>
         <Story />
       </div>
     ),

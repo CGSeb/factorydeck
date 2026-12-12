@@ -1,9 +1,6 @@
 import type { FeatureRow } from '../features/types.ts';
 import type { GroupStripTokens } from './components/GroupStrip.tsx';
-import {
-  type ShownColumn,
-  shownColumns,
-} from './components/grouped-columns.ts';
+import type { GroupColumn } from './components/grouped-columns.ts';
 
 export function groupTokens(members: readonly FeatureRow[]): GroupStripTokens {
   const priced = members.filter((row) => row.costUsd !== null);
@@ -30,18 +27,13 @@ export function groupTokens(members: readonly FeatureRow[]): GroupStripTokens {
   };
 }
 
-export const FEATURE_TABLE_MIN_WIDTH = '1040px';
-
-export function featureColumns(showProject: boolean): ShownColumn[] {
-  return shownColumns([
-    { label: 'Issue', width: 30 },
-    { label: 'Project', width: 8, shown: showProject },
-    { label: 'Split by role', width: 12 },
-    { label: 'Sessions', width: 7, numeric: true },
-    { label: 'Rounds', width: 7, numeric: true },
-    { label: 'Serenity', width: 9, numeric: true },
-    { label: 'Tokens', width: 8, numeric: true },
-    { label: 'Last activity', width: 10 },
-    { label: 'Job', width: 9 },
-  ]);
+export function featureColumns(): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Issue' },
+    { key: 'split', label: 'Split by role' },
+    { key: 'rounds', label: 'Rounds', numeric: true },
+    { key: 'serenity', label: 'Serenity', numeric: true },
+    { key: 'activity', label: 'Last activity' },
+    { key: 'job', label: 'Job' },
+  ];
 }

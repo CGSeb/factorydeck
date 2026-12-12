@@ -15,6 +15,7 @@ import { NO_BUG_TEXT, NO_BUG_TICKETS_TEXT } from './bugs-view.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { APP } from './feature-fixtures.ts';
 import { rowHeaders } from './features-story.ts';
+import { rowProject, titled } from './row-title.ts';
 
 const meta = {
   component: BugsPage,
@@ -27,7 +28,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
-  const header = within(canvasElement).getByRole('rowheader', { name });
+  const header = within(canvasElement).getByRole('rowheader', {
+    name: titled(name),
+  });
   const row = header.closest('tr');
   if (row === null) throw new Error(`No row for ${name}`);
   return row;
@@ -52,7 +55,7 @@ export const ThreeGroups: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', {
-      name: 'Export drops the last row (#72)',
+      name: titled('Export drops the last row (#72)'),
     });
     await expect(
       canvas.getByRole('heading', { level: 1, name: 'Bugs' }),
@@ -77,8 +80,15 @@ export const ThreeGroups: Story = {
       'Crash on an empty file (#66)',
     ]);
     await expect(
-      canvas.getAllByRole('columnheader', { name: 'Project' })[0],
-    ).toBeVisible();
+      canvas.queryByRole('columnheader', { name: 'Project' }),
+    ).toBeNull();
+    await expect(
+      rowProject(
+        canvas.getByRole('rowheader', {
+          name: titled('Export drops the last row (#72)'),
+        }),
+      ),
+    ).toBe('Example App');
     const blocked = within(
       rowOf(canvasElement, 'Export drops the last row (#72)'),
     );
@@ -103,7 +113,7 @@ export const ReproducedValues: Story = {
   parameters: { fixedOpen: true },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('rowheader', {
-      name: 'Empty state shows twice (#70)',
+      name: titled('Empty state shows twice (#70)'),
     });
     const cases: [string, string, string | null][] = [
       ['Empty state shows twice (#70)', 'Failed on main', 'success'],
@@ -139,11 +149,9 @@ export const OneProject: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', {
-      name: 'Export drops the last row (#72)',
+      name: titled('Export drops the last row (#72)'),
     });
-    await expect(
-      canvas.queryByRole('columnheader', { name: 'Project' }),
-    ).toBeNull();
+    await expect(canvasElement.querySelector('.fd-row-project')).toBeNull();
     await expect(
       canvas.getByText('3 open · 4 fixed · 1 closed without a fix'),
     ).toBeVisible();
@@ -158,7 +166,9 @@ export const ShowMore: Story = {
   args: { loadBugs: bugsLoaderOf(bugList({ open: manyOpen })) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Open bug 1 (#10000)'),
+    });
     await expect(rowHeaders(canvasElement)).toHaveLength(20);
     await expect(canvas.getByText('20 of 25')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
@@ -173,7 +183,9 @@ export const ShowMoreResetsOnPeriodChange: Story = {
   args: { loadBugs: bugsLoaderOf(bugList({ open: manyOpen })) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Open bug 1 (#10000)'),
+    });
     await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(canvas.getByRole('button', { name: 'Last 30 days' }));
@@ -194,7 +206,9 @@ export const ShowMoreResetsOnProjectChange: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Open bug 1 (#10000)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Open bug 1 (#10000)'),
+    });
     await userEvent.click(canvas.getByRole('button', { name: 'Show more' }));
     await expect(rowHeaders(canvasElement)).toHaveLength(25);
     await userEvent.click(

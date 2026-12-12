@@ -2,10 +2,7 @@ import { displayReference } from '../issues/reference.ts';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
-import {
-  type ShownColumn,
-  shownColumns,
-} from './components/grouped-columns.ts';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import {
   waitingOfReferences,
   waitingShortText,
@@ -284,16 +281,13 @@ export function jobPath(id: number): string {
   return `${JOBS_PATH}/${String(id)}`;
 }
 
-export const JOB_TABLE_MIN_WIDTH = '860px';
-
-export function jobColumns(showProject: boolean): ShownColumn[] {
-  return shownColumns([
-    { label: 'Issue', width: 40 },
-    { label: 'Project', width: 13, shown: showProject },
-    { label: 'State', width: 12 },
-    { label: 'Agent', width: 8 },
-    { label: 'Runner', width: 9 },
-    { label: 'Started by', width: 8 },
-    { label: 'When', width: 10 },
-  ]);
+export function jobColumns(): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Issue' },
+    { key: 'state', label: 'State' },
+    { key: 'agent', label: 'Agent' },
+    { key: 'runner', label: 'Runner' },
+    { key: 'starter', label: 'Started by' },
+    { key: 'when', label: 'When' },
+  ];
 }

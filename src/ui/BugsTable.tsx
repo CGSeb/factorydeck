@@ -5,26 +5,20 @@ import {
   type BugList,
   type BugRow,
 } from '../bugs/types.ts';
-import {
-  GroupMarkerDot,
-  NUMERIC_CELL,
-  WASH_CLASS,
-} from './components/DataTable.tsx';
-import type { ShownColumn } from './components/grouped-columns.ts';
+import { GroupMarkerDot, WASH_CLASS } from './components/DataTable.tsx';
+import { type GroupColumn, columnClass } from './components/grouped-columns.ts';
 import { GroupTable, GroupedScroll } from './components/GroupedTables.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { ShowMore } from './components/ShowMore.tsx';
 import { SerenityCell } from './components/SerenityBadge.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
-import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
 import { BugAgeCell, BugTitleCell } from './BugCells.tsx';
 import { BuildCell } from './BuildControl.tsx';
 import {
   BUG_GROUP_LABELS,
   BUG_GROUP_MARKERS,
-  BUG_TABLE_MIN_WIDTH,
   type ShownRows,
   ageShares,
   bugColumns,
@@ -39,7 +33,7 @@ import './bugs-page.css';
 
 function ReproducedCell({ row }: { row: BugRow }): ReactElement {
   return (
-    <td>
+    <td className={columnClass('reproduced', row.fix === null)}>
       <ReproducedValue fix={row.fix} />
     </td>
   );
@@ -47,7 +41,7 @@ function ReproducedCell({ row }: { row: BugRow }): ReactElement {
 
 function StageCell({ row }: { row: BugRow }): ReactElement {
   return (
-    <td>
+    <td className={columnClass('stage')}>
       <StageBadge stage={row.stage} />
     </td>
   );
@@ -95,16 +89,17 @@ function BugTableRow({
   const washed = context.isWashed(rowKey(row), context.group);
   return (
     <tr className={washed ? WASH_CLASS : undefined}>
-      <BugTitleCell row={row} filters={context.filters} />
-      {color !== undefined && (
-        <td>
-          <ProjectTag
-            project={row.project}
-            name={row.projectName}
-            color={color}
-          />
-        </td>
-      )}
+      <BugTitleCell row={row} filters={context.filters}>
+        {color !== undefined && (
+          <span className="fd-row-project">
+            <ProjectTag
+              project={row.project}
+              name={row.projectName}
+              color={color}
+            />
+          </span>
+        )}
+      </BugTitleCell>
       <StageCell row={row} />
       <BugAgeCell
         row={row}
@@ -120,9 +115,6 @@ function BugTableRow({
             : { score: row.score, threshold: row.threshold }
         }
       />
-      <td className={NUMERIC_CELL}>
-        <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
-      </td>
       <BugBuildCell row={row} builds={context.builds} />
     </tr>
   );
@@ -137,7 +129,7 @@ function BugGroupRows({
   context,
 }: {
   rows: readonly BugRow[];
-  columns: readonly ShownColumn[];
+  columns: readonly GroupColumn[];
   fold: GroupFoldView;
   shown: number;
   onMore: () => void;
@@ -200,7 +192,7 @@ export function BugsTable({
 }): ReactElement {
   const showProject = filters.project === undefined;
   const colors = projectColors(list.projects.map(({ project }) => project));
-  const columns = bugColumns(showProject);
+  const columns = bugColumns();
   const projectColor = (project: string): string | undefined =>
     showProject ? (colors.get(project) ?? 'var(--fd-muted)') : undefined;
   const isWashed = useGroupedWash(
@@ -217,7 +209,7 @@ export function BugsTable({
     list,
   );
   return (
-    <GroupedScroll label="Bugs" minWidth={BUG_TABLE_MIN_WIDTH}>
+    <GroupedScroll label="Bugs">
       {groups.map((group) => (
         <BugGroupRows
           key={group}

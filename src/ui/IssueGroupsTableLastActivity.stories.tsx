@@ -9,6 +9,7 @@ import { ENDED_GROUPS_OPEN } from './features-story.ts';
 import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
+import { titled } from './row-title.ts';
 
 const NOW = new Date(2026, 10, 24, 14, 5, 0);
 
@@ -32,7 +33,7 @@ function lastActivityCell(
   header: RegExp,
 ): HTMLElement {
   const row = within(canvasElement).getByRole('rowheader', {
-    name: header,
+    name: titled(header),
   }).parentElement;
   if (row === null) throw new Error(`No row ${header.source}`);
   const cell = within(row).getAllByRole('cell').at(-2);
@@ -90,7 +91,7 @@ export const WorkedJustNow: Story = {
       .filter((cell) => cell.getAttribute('scope') === 'col');
     await expect(headers.at(-1)).toHaveTextContent('Job');
     await expect(headers.at(-2)).toHaveTextContent('Last activity');
-    await expect(headers.at(-3)).toHaveTextContent('Tokens');
+    await expect(headers.at(-3)).toHaveTextContent('Serenity');
     await expect(
       within(headers.at(-2) ?? canvasElement).queryByRole('button'),
     ).toBeNull();
@@ -163,11 +164,9 @@ export const NoSessionInEveryGroup: Story = {
       await expect(cell).toHaveTextContent(/^—$/);
       await expect(cell.querySelector('time')).toBeNull();
     }
-    for (const header of [/^No work item/, /^Total/]) {
-      await expect(lastActivityCell(canvasElement, header)).toHaveTextContent(
-        /^$/,
-      );
-    }
+    await expect(
+      canvas.getByRole('table', { name: 'Total' }).querySelector('time'),
+    ).toBeNull();
     await expect(canvas.getAllByText('No session yet')).toHaveLength(2);
   },
 };

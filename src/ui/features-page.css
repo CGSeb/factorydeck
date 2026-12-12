@@ -114,3 +114,30 @@
   flex-direction: column;
   gap: var(--fd-space-1);
 }
+
+.fd-features-summary {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fd-table-scroll .fd-features-summary tbody {
+  display: block;
+}
+
+.fd-table-scroll .fd-features-summary tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-1) var(--fd-space-5);
+  padding: var(--fd-space-3) var(--fd-space-4);
+}
+
+.fd-table-scroll .fd-features-summary tr > * {
+  padding: 0;
+  text-align: left;
+  border: 0;
+}
+
+.fd-table-scroll .fd-features-summary th {
+  flex: 1 1 200px;
+}

@@ -65,7 +65,7 @@ export const OneStateSelected: Story = {
       'Inactive1',
     ]);
     await expect(rowTexts(canvasElement)).toEqual([
-      'TitleProjectWork itemLast activityDurationTokens',
+      'TitleWork itemLast activityDurationTokens',
       'Waiting for you1',
       expect.stringMatching(/^b81e44d0/),
     ]);

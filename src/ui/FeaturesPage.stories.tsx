@@ -21,6 +21,7 @@ import {
   rowHeaders,
   withGroupFolds,
 } from './features-story.ts';
+import { rowProject, titled } from './row-title.ts';
 
 const meta = {
   component: FeaturesPage,
@@ -31,10 +32,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-function groupHeaders(canvasElement: HTMLElement): string[] {
-  return groupToggleTexts(canvasElement);
-}
 
 export const AllProjects: Story = {
   decorators: [withGroupFolds(ENDED_GROUPS_OPEN)],
@@ -50,9 +47,11 @@ export const AllProjects: Story = {
       ),
     ).toBeVisible();
     await expect(
-      canvas.getAllByRole('columnheader', { name: 'Project' })[0],
-    ).toBeVisible();
-    await expect(groupHeaders(canvasElement)).toEqual([
+      rowProject(
+        canvas.getByRole('rowheader', { name: titled('Export button (#52)') }),
+      ),
+    ).toBe('Example App');
+    await expect(groupToggleTexts(canvasElement)).toEqual([
       'In review2',
       'Working2',
       'Backlog2',
@@ -86,10 +85,10 @@ export const OneProject: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await ready(canvasElement);
+    await expect(canvasElement.querySelector('.fd-row-project')).toBeNull();
     await expect(
-      canvas.queryByRole('columnheader', { name: 'Project' }),
+      canvas.queryByRole('rowheader', { name: titled('#12') }),
     ).toBeNull();
-    await expect(canvas.queryByRole('rowheader', { name: '#12' })).toBeNull();
     await expect(
       canvas.getByText(
         '7 issues · 2 merged, 1 without a person · 5.7M tokens per merged issue',
@@ -118,7 +117,7 @@ export const BacklogSelected: Story = {
     await expect(address(canvasElement)).toHaveTextContent(
       '/features?period=all&stage=backlog',
     );
-    await expect(groupHeaders(canvasElement)).toEqual(['Backlog2']);
+    await expect(groupToggleTexts(canvasElement)).toEqual(['Backlog2']);
     await expect(rowHeaders(canvasElement)).toEqual([
       'Audit log (#63)',
       'Rate limits (#64)',
@@ -138,7 +137,7 @@ export const StageSelected: Story = {
       '/features?period=all&stage=merged',
     );
     await expect(merged).toHaveAttribute('aria-pressed', 'true');
-    await expect(groupHeaders(canvasElement)).toEqual(['Merged3']);
+    await expect(groupToggleTexts(canvasElement)).toEqual(['Merged3']);
     await expect(rowHeaders(canvasElement)).toEqual([
       'Config loader (#45)',
       'Export button (#52)',
@@ -199,7 +198,7 @@ function sorted(label: string, merged: readonly string[]): Story {
     },
     play: async ({ canvasElement }) => {
       const canvas = within(canvasElement);
-      await canvas.findByRole('rowheader', { name: EXPORT_BUTTON });
+      await canvas.findByRole('rowheader', { name: titled(EXPORT_BUTTON) });
       const sort = canvas.getByRole('combobox', { name: 'Sort by' });
       await expect(sort).toHaveTextContent(label);
       await expect(rowHeaders(canvasElement)).toEqual(merged);
@@ -253,8 +252,11 @@ export const ClosedAndUnknown: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('rowheader', { name: 'Old charts (#44)' });
-    await expect(groupHeaders(canvasElement)).toEqual(['Closed1', 'Unknown2']);
+    await canvas.findByRole('rowheader', { name: titled('Old charts (#44)') });
+    await expect(groupToggleTexts(canvasElement)).toEqual([
+      'Closed1',
+      'Unknown2',
+    ]);
     await expect(canvas.getByText('3 issues')).toBeVisible();
     await expect(
       canvas.getByRole('button', { name: /^Merged/ }),
@@ -315,8 +317,8 @@ export const RefreshesWithoutReload: Story = {
   args: { loadFeatures: refreshingLoader() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findAllByRole('cell', { name: '4' });
+    await canvas.findByRole('cell', { name: '4 sessions' });
     refreshed.open();
-    await waitFor(() => canvas.getAllByRole('cell', { name: '9' }));
+    await waitFor(() => canvas.getByRole('cell', { name: '9 sessions' }));
   },
 };

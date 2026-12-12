@@ -11,6 +11,7 @@ import {
 import { JOBS_NOW, filteringLoader, someJobs } from './jobs-fixtures.ts';
 import { atJobsPath } from './jobs-page-story.ts';
 import { JobsPage } from './JobsPage.tsx';
+import { rowProject } from './row-title.ts';
 
 const meta = {
   title: 'JobsPage/Card',
@@ -67,19 +68,19 @@ export const EndedFolded: Story = {
 };
 
 export const AllProjects: Story = {
-  name: 'All projects: the Project column in every group',
+  name: 'All projects: the project under each title',
   parameters: { path: '/jobs' },
   play: async ({ canvasElement }) => {
-    checkGroupTables(await card(canvasElement), [
-      'Issue',
-      'Project',
-      ...HEADINGS.slice(1),
-    ]);
+    const found = await card(canvasElement);
+    checkGroupTables(found, HEADINGS);
+    for (const header of found.querySelectorAll('tbody th')) {
+      await expect(rowProject(header)).not.toBeNull();
+    }
   },
 };
 
 export const At360px: Story = {
-  name: 'At 360 px, the tables scroll sideways in one box',
+  name: 'At 360 px, one card per row, nothing scrolls sideways',
   decorators: [
     (Story) => (
       <div style={{ width: '360px', maxWidth: '100%' }}>
@@ -89,7 +90,9 @@ export const At360px: Story = {
   ],
   play: async ({ canvasElement }) => {
     const found = await card(canvasElement);
-    await expect(found.querySelectorAll('.fd-grouped-scroll')).toHaveLength(1);
+    const boxes = found.querySelectorAll('.fd-grouped-scroll');
+    await expect(boxes).toHaveLength(1);
+    await expect(boxes[0]?.scrollWidth).toBe(boxes[0]?.clientWidth);
   },
 };
 
@@ -100,18 +103,18 @@ export const At360pxDark: Story = {
 };
 
 export const AtMinimumWidth: Story = {
-  name: 'At the minimum table width, 860 px: no badge, button or figure clipped or wrapped',
+  name: 'At the narrowest table, 600 px: no badge, button or figure clipped or wrapped',
   parameters: { path: '/jobs' },
   decorators: [
     (Story) => (
-      <div style={{ width: '360px', maxWidth: '100%' }}>
+      <div style={{ width: '660px', maxWidth: '100%' }}>
         <Story />
       </div>
     ),
   ],
   play: async ({ canvasElement }) => {
     const found = await card(canvasElement);
-    checkGroupTables(found, ['Issue', 'Project', ...HEADINGS.slice(1)]);
+    checkGroupTables(found, HEADINGS);
     checkNothingClipped(found);
   },
 };

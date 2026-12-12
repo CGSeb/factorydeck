@@ -7,7 +7,7 @@ import {
   type StateCounts,
 } from '../sessions/types.ts';
 import { GroupMarkerDot } from './components/DataTable.tsx';
-import type { ShownColumn } from './components/grouped-columns.ts';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import {
   GroupTable,
   GroupedCard,
@@ -25,7 +25,6 @@ import { type GroupFoldView, useGroupFolds } from './group-folds.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import {
   SESSION_GROUP_FOLDS,
-  SESSION_TABLE_MIN_WIDTH,
   type SessionGroup,
   sessionCountText,
   sessionGroups,
@@ -68,7 +67,7 @@ function SessionGroupBody({
 }: RowContext & {
   group: SessionGroup;
   total: number;
-  columns: readonly ShownColumn[];
+  columns: readonly GroupColumn[];
   fold: GroupFoldView;
   onMore: () => void;
 }): ReactElement {
@@ -104,17 +103,14 @@ function SessionsTable({
   onMore,
   ...context
 }: Omit<RowContext, 'isWashed'> & TableProps): ReactElement {
-  const columns = sessionColumns(
-    context.showAgent,
-    context.filters.project === undefined,
-  );
+  const columns = sessionColumns(context.showAgent);
   const isWashed = useSessionWash(
     list,
     previous,
     (state) => foldOf(state).expanded,
   );
   return (
-    <GroupedScroll label="Sessions" minWidth={SESSION_TABLE_MIN_WIDTH}>
+    <GroupedScroll label="Sessions">
       {sessionGroups(list.sessions).map((group) => (
         <SessionGroupBody
           key={group.state}

@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { columnClass } from './components/grouped-columns.ts';
+import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { displayReference } from '../issues/reference.ts';
 import { FailedJobsBadge } from './components/FailedJobsBadge.tsx';
@@ -25,7 +26,7 @@ export function BugAgeCell({
   share,
 }: BugAgeCellProps): ReactElement {
   return (
-    <td className="fd-bugs-age">
+    <td className={`${columnClass('age')} fd-bugs-age`}>
       <span className="fd-bugs-age-text">
         <FigureText text={ageText(row, group, now)} />
       </span>
@@ -59,13 +60,15 @@ function BugFailedJobs({ row }: { row: BugRow }): ReactElement | null {
 export function BugTitleCell({
   row,
   filters,
+  children,
 }: {
   row: BugRow;
   filters: SkillFilters;
+  children?: ReactNode;
 }): ReactElement {
   const shown = displayReference(row.reference);
   return (
-    <th scope="row">
+    <th scope="row" className={columnClass('title')}>
       <Link
         className="fd-issue-link"
         to={featurePath({ ...row, kind: 'bug' }, filters)}
@@ -84,6 +87,7 @@ export function BugTitleCell({
         )}
       </Link>
       <BugFailedJobs row={row} />
+      {children}
     </th>
   );
 }

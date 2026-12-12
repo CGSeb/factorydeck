@@ -33,16 +33,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const HEADINGS = [
-  'Bug',
-  'Project',
-  'Stage',
-  'Age',
-  'Reproduced',
-  'Serenity',
-  'Tokens',
-  'Job',
-];
+const HEADINGS = ['Bug', 'Stage', 'Age', 'Reproduced', 'Serenity', 'Job'];
 
 async function card(canvasElement: HTMLElement): Promise<HTMLElement> {
   await within(canvasElement).findAllByRole('table');
@@ -68,21 +59,16 @@ export const SeveralOpenGroupsDark: Story = {
 };
 
 export const OneProject: Story = {
-  name: 'One project: no Project column in any group',
+  name: 'One project: no project under any title',
   parameters: {
     fixedOpen: true,
     entry: `/bugs?period=7d&project=${encodeURIComponent(APP)}`,
   },
   play: async ({ canvasElement }) => {
     const found = await card(canvasElement);
-    const { open } = checkGroupTables(
-      found,
-      HEADINGS.filter((heading) => heading !== 'Project'),
-    );
+    const { open } = checkGroupTables(found, HEADINGS);
     await expect(open).toEqual(['Open', 'Fixing', 'Fixed']);
-    for (const table of found.querySelectorAll('table')) {
-      await expect(table.querySelector('col')?.style.width).toBe('41%');
-    }
+    await expect(found.querySelector('.fd-row-project')).toBeNull();
   },
 };
 
@@ -107,11 +93,11 @@ const widestBugs = bugList({
 
 export const AtMinimumWidth: Story = {
   args: { loadBugs: bugsLoaderOf(widestBugs) },
-  name: 'At the minimum table width, 1200 px: no badge, button or figure clipped or wrapped',
+  name: 'At the narrowest table, 600 px: no badge, button or figure clipped or wrapped',
   parameters: { fixedOpen: true },
   decorators: [
     (Story) => (
-      <div style={{ width: '360px', maxWidth: '100%' }}>
+      <div style={{ width: '660px', maxWidth: '100%' }}>
         <Story />
       </div>
     ),
@@ -124,7 +110,7 @@ export const AtMinimumWidth: Story = {
 };
 
 export const At360px: Story = {
-  name: 'At 360 px, the card scrolls sideways in one box',
+  name: 'At 360 px, one card per row, nothing scrolls sideways',
   decorators: [
     (Story) => (
       <div style={{ width: '360px', maxWidth: '100%' }}>
@@ -134,7 +120,9 @@ export const At360px: Story = {
   ],
   play: async ({ canvasElement }) => {
     const found = await card(canvasElement);
-    await expect(found.querySelectorAll('.fd-grouped-scroll')).toHaveLength(1);
+    const boxes = found.querySelectorAll('.fd-grouped-scroll');
+    await expect(boxes).toHaveLength(1);
+    await expect(boxes[0]?.scrollWidth).toBe(boxes[0]?.clientWidth);
   },
 };
 

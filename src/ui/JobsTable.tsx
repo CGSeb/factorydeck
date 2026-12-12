@@ -18,7 +18,6 @@ import {
   JOB_GROUP_FOLDS,
   JOB_GROUP_LABELS,
   JOB_GROUP_MARKERS,
-  JOB_TABLE_MIN_WIDTH,
   LIMIT_LINE,
   endedBreakdown,
   jobColumns,
@@ -137,7 +136,7 @@ function TableGroup(props: GroupSectionProps): ReactElement {
       marker={<GroupDot group={group} />}
       note={props.note}
       fold={fold}
-      columns={jobColumns(showProject)}
+      columns={jobColumns()}
       className="fd-jobs-table"
     >
       <JobRows
@@ -199,7 +198,7 @@ export function JobsTable({
         .filter(({ group }) => group === 'running')
         .map(({ group, jobs: rows }) => section(group, rows))}
       {tables.length > 0 && (
-        <GroupedScroll label={JOBS_TITLE} minWidth={JOB_TABLE_MIN_WIDTH}>
+        <GroupedScroll label={JOBS_TITLE}>
           {tables.map(({ group, jobs: rows }) => section(group, rows))}
         </GroupedScroll>
       )}

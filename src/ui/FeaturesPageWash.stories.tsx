@@ -22,6 +22,7 @@ import {
   heldAfterFirst,
   storyGate,
 } from './story-gate.ts';
+import { titleText, titled } from './row-title.ts';
 
 const BEFORE = [readyRow, secondReadyRow];
 const AFTER = [
@@ -58,18 +59,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement | null {
-  return within(canvasElement).getByRole('rowheader', { name }).closest('tr');
+  return within(canvasElement)
+    .getByRole('rowheader', { name: titled(name) })
+    .closest('tr');
 }
 
 function washed(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll(`tr.${WASH_CLASS}`)].map(
-    (row) => row.querySelector('th')?.textContent ?? '',
-  );
+  return [...canvasElement.querySelectorAll(`tr.${WASH_CLASS}`)].map((row) => {
+    const header = row.querySelector('th');
+    return header === null ? '' : titleText(header);
+  });
 }
 
 async function loaded(canvasElement: HTMLElement): Promise<void> {
   await within(canvasElement).findByRole('rowheader', {
-    name: 'Sort the jobs (#61)',
+    name: titled('Sort the jobs (#61)'),
   });
 }
 
@@ -88,7 +92,7 @@ export const NewAndMovedRowsWashed: Story = {
     await expect(washed(canvasElement)).toEqual([]);
     movedGate.open();
     await within(canvasElement).findByRole('rowheader', {
-      name: 'Count the stages (#69)',
+      name: titled('Count the stages (#69)'),
     });
     await expect(rowOf(canvasElement, 'Export the board (#60)')).toHaveClass(
       WASH_CLASS,
@@ -137,7 +141,7 @@ export const PeriodChangeWashesNothing: Story = {
     );
     periodGate.open();
     await within(canvasElement).findByRole('rowheader', {
-      name: 'Count the stages (#69)',
+      name: titled('Count the stages (#69)'),
     });
     await expect(washed(canvasElement)).toEqual([]);
   },

@@ -8,10 +8,10 @@ import { AssigneeList } from './components/AssigneeList.tsx';
 import {
   type GroupMarker,
   GroupMarkerDot,
-  MISSING_CELL,
   NUMERIC_CELL,
   WASH_CLASS,
 } from './components/DataTable.tsx';
+import { columnClass } from './components/grouped-columns.ts';
 import { GroupTable, GroupedScroll } from './components/GroupedTables.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { SerenityCell } from './components/SerenityBadge.tsx';
@@ -20,11 +20,7 @@ import type { StageGroup } from './components/StageDot.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { projectColors } from './design/palette.ts';
 import { featurePath } from './features-api.ts';
-import {
-  FEATURE_TABLE_MIN_WIDTH,
-  featureColumns,
-  groupTokens,
-} from './features-table.ts';
+import { featureColumns, groupTokens } from './features-table.ts';
 import {
   type FeatureSortKey,
   LIST_GROUP_LABELS,
@@ -86,13 +82,15 @@ function IssueCell({
   row,
   filters,
   builds,
+  projectColor,
 }: {
   row: FeatureRow;
   filters: SkillFilters;
   builds: Builds;
+  projectColor: string | undefined;
 }): ReactElement {
   return (
-    <th scope="row">
+    <th scope="row" className={columnClass('title')}>
       <Link className="fd-issue-link" to={featurePath(row, filters)}>
         <IssueName row={row} />
       </Link>
@@ -100,6 +98,15 @@ function IssueCell({
       <AssigneeList assignees={row.assignees} className="fd-issue-assignees" />
       {neverWorkedOn(row) && (
         <span className="fd-issue-no-session">No session yet</span>
+      )}
+      {projectColor !== undefined && (
+        <span className="fd-row-project">
+          <ProjectTag
+            project={row.project}
+            name={row.projectName}
+            color={projectColor}
+          />
+        </span>
       )}
     </th>
   );
@@ -121,9 +128,16 @@ function GroupTokens({ rows }: { rows: readonly FeatureRow[] }): ReactElement {
 
 function RoundsCell({ rounds }: { rounds: number | null }): ReactElement {
   return rounds === null ? (
-    <td className={`${NUMERIC_CELL} ${MISSING_CELL}`}>{MISSING}</td>
+    <td className={`${columnClass('rounds', true)} ${NUMERIC_CELL}`}>
+      {MISSING}
+    </td>
   ) : (
-    <td className={NUMERIC_CELL}>{formatCount(rounds)}</td>
+    <td
+      className={`${columnClass('rounds')} ${NUMERIC_CELL}`}
+      data-label="Rounds"
+    >
+      {formatCount(rounds)}
+    </td>
   );
 }
 
@@ -135,7 +149,7 @@ function LastActivityCell({
   now: Date;
 }): ReactElement {
   return (
-    <td className="fd-last-activity">
+    <td className={`${columnClass('activity', at === null)} fd-last-activity`}>
       {at === null ? (
         MISSING
       ) : (
@@ -188,17 +202,13 @@ function IssueRow({
   const rounds = row.outcome?.report?.rounds ?? null;
   return (
     <tr className={washed ? WASH_CLASS : undefined}>
-      <IssueCell row={row} filters={filters} builds={builds} />
-      {projectColor !== undefined && (
-        <td>
-          <ProjectTag
-            project={row.project}
-            name={row.projectName}
-            color={projectColor}
-          />
-        </td>
-      )}
-      <td>
+      <IssueCell
+        row={row}
+        filters={filters}
+        builds={builds}
+        projectColor={projectColor}
+      />
+      <td className={columnClass('split', row.roles.length === 0)}>
         {row.roles.length === 0 ? (
           MISSING
         ) : (
@@ -212,12 +222,8 @@ function IssueRow({
           </div>
         )}
       </td>
-      <td className={NUMERIC_CELL}>{formatCount(row.sessions)}</td>
       <RoundsCell rounds={rounds} />
       <SerenityCell report={row.outcome?.report ?? null} />
-      <td className={NUMERIC_CELL}>
-        <TokenAmount counts={row.tokenCounts} costUsd={row.costUsd} />
-      </td>
       <LastActivityCell at={row.allTime.lastAt} now={now} />
       <IssueBuildCell row={row} builds={builds} />
     </tr>
@@ -251,7 +257,7 @@ export function IssueGroupsTable({
   const showProject = filters.project === undefined;
   const projects = projectColors(list.projects.map(({ project }) => project));
   const roleColors = rowRoleColors(list.rows);
-  const columns = featureColumns(showProject);
+  const columns = featureColumns();
   const foldOf = useGroupFolds(ISSUE_GROUP_FOLDS, stage);
   const isWashed = useIssueWash(list, previous, {
     sort,
@@ -261,7 +267,7 @@ export function IssueGroupsTable({
   const colorOf = (project: string): string | undefined =>
     showProject ? (projects.get(project) ?? 'var(--fd-muted)') : undefined;
   return (
-    <GroupedScroll label="Issues" minWidth={FEATURE_TABLE_MIN_WIDTH}>
+    <GroupedScroll label="Issues">
       {groupRows(list.rows, sort, stage).map(({ group, rows }) => (
         <GroupTable
           key={group}
@@ -289,7 +295,7 @@ export function IssueGroupsTable({
         </GroupTable>
       ))}
       {stage === null && kind === null && milestone === null && (
-        <IssueTableOtherRows list={list} columns={columns} />
+        <IssueTableOtherRows list={list} />
       )}
     </GroupedScroll>
   );

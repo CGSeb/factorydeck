@@ -3,8 +3,9 @@ import { Link } from 'react-router';
 import { displayReference } from '../issues/reference.ts';
 import { UNASSIGNED_PROJECT, projectText } from '../projects/label.ts';
 import { agentLabel } from '../sessions/types.ts';
-import { WASH_CLASS } from './components/DataTable.tsx';
+import { MISSING_CELL, WASH_CLASS } from './components/DataTable.tsx';
 import { FigureText } from './components/FigureText.tsx';
+import { columnClass } from './components/grouped-columns.ts';
 import { pillStyle } from './components/label-styles.ts';
 import type { IsWashed } from './components/row-wash.ts';
 import { MISSING } from './format.ts';
@@ -53,17 +54,24 @@ export function IssueLink({
 function IssueCell({
   job,
   project,
+  showProject,
 }: {
   job: Job;
   project: string | undefined;
+  showProject: boolean;
 }): ReactElement {
   const note = noteOf(job);
   return (
-    <th scope="row">
+    <th scope="row" className={columnClass('title')}>
       <IssueLink job={job} project={project} className="fd-issue-link" />
       {note !== undefined && (
         <span className="fd-job-note" title={note}>
           {note}
+        </span>
+      )}
+      {showProject && (
+        <span className="fd-row-project">
+          <JobProjectTag job={job} />
         </span>
       )}
     </th>
@@ -95,7 +103,7 @@ function StateCell({ job }: { job: Job }): ReactElement {
   const waiting = waitingText(job);
   const held = heldText(job);
   return (
-    <td>
+    <td className={columnClass('state')}>
       <div className="fd-job-state">
         <StateBadge job={job} />
         {waiting !== undefined && (
@@ -127,19 +135,23 @@ function JobRow({
 }): ReactElement {
   return (
     <tr className={washed ? WASH_CLASS : undefined}>
-      <IssueCell job={job} project={project} />
-      {showProject && (
-        <td>
-          <JobProjectTag job={job} />
-        </td>
-      )}
+      <IssueCell job={job} project={project} showProject={showProject} />
       <StateCell job={job} />
-      <td>{agentLabel(job.agent)}</td>
-      <td className={job.runner === null ? 'fd-job-none' : undefined}>
+      <td className={columnClass('agent')}>{agentLabel(job.agent)}</td>
+      <td
+        className={
+          job.runner === null
+            ? `${columnClass('runner')} fd-job-none ${MISSING_CELL}`
+            : columnClass('runner')
+        }
+        data-label="Runner"
+      >
         {job.runner ?? MISSING}
       </td>
-      <td>{starterName(job)}</td>
-      <td>
+      <td className={columnClass('starter')} data-label="Started by">
+        {starterName(job)}
+      </td>
+      <td className={columnClass('when')}>
         <time dateTime={whenTime(job)} title={whenTooltip(job)}>
           <FigureText text={whenText(job, now)} />
         </time>

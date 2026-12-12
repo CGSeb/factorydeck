@@ -1,7 +1,6 @@
 import { screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
 import { SUMMARY_ROW_CLASS, TotalRow } from '../ui/components/DataTable.tsx';
-import { shownColumns } from '../ui/components/grouped-columns.ts';
 import {
   GroupTable,
   GroupedCard,
@@ -13,7 +12,7 @@ export const GROUPS: Record<string, string[]> = {
   Merged: ['Search'],
 };
 
-const COLUMNS = shownColumns([{ label: 'Issue', width: 100 }]);
+const COLUMNS = [{ key: 'title', label: 'Issue' }];
 
 export function Rows({ names }: { names: readonly string[] }): ReactElement {
   return (
@@ -37,7 +36,7 @@ export function Grouped({
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   return (
     <GroupedCard label="Issues" look="plain">
-      <GroupedScroll label="Issues" minWidth="0">
+      <GroupedScroll label="Issues">
         {Object.entries(groups).map(([group, names]) => (
           <GroupTable
             key={group}

@@ -1,15 +1,10 @@
-import {
-  type CSSProperties,
-  type ReactElement,
-  type ReactNode,
-  useId,
-  useRef,
-} from 'react';
+import { type ReactElement, type ReactNode, useId, useRef } from 'react';
 import { NUMERIC_CELL, useFirstPaintRise } from './DataTable.tsx';
 import { useFoldMotion } from './fold-motion.ts';
-import { type ShownColumn, columnWidth } from './grouped-columns.ts';
+import { type GroupColumn, columnClass } from './grouped-columns.ts';
 import { Icon } from './Icon.tsx';
 import './layout.css';
+import './grouped-columns.css';
 
 export type GroupedLook = 'band' | 'plain';
 
@@ -44,23 +39,18 @@ export function GroupedCardFrame({
 
 export interface GroupedScrollProps {
   label: string;
-  minWidth: string;
   children: ReactNode;
 }
 
 export function GroupedScroll({
   label,
-  minWidth,
   children,
 }: GroupedScrollProps): ReactElement {
   const region = useRef<HTMLDivElement>(null);
   useFirstPaintRise(region, label);
-  const inner: CSSProperties = { minWidth };
   return (
     <div ref={region} className="fd-table-scroll fd-grouped-scroll">
-      <div className="fd-grouped-tables" style={inner}>
-        {children}
-      </div>
+      <div className="fd-grouped-tables">{children}</div>
     </div>
   );
 }
@@ -116,42 +106,29 @@ export function GroupHeading({
   );
 }
 
-export function GroupColumnWidths({
-  columns,
-}: {
-  columns: readonly ShownColumn[];
-}): ReactElement {
-  return (
-    <colgroup>
-      {columns.map((column) => (
-        <col key={column.label} style={{ width: columnWidth(column) }} />
-      ))}
-    </colgroup>
-  );
-}
-
 export function ColumnSet({
   columns,
 }: {
-  columns: readonly ShownColumn[];
+  columns: readonly GroupColumn[];
 }): ReactElement {
   return (
-    <>
-      <GroupColumnWidths columns={columns} />
-      <thead>
-        <tr>
-          {columns.map(({ label, numeric }) => (
-            <th
-              key={label}
-              scope="col"
-              className={numeric ? NUMERIC_CELL : undefined}
-            >
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-    </>
+    <thead>
+      <tr>
+        {columns.map(({ key, label, numeric }) => (
+          <th
+            key={key}
+            scope="col"
+            className={
+              numeric === true
+                ? `${columnClass(key)} ${NUMERIC_CELL}`
+                : columnClass(key)
+            }
+          >
+            {label}
+          </th>
+        ))}
+      </tr>
+    </thead>
   );
 }
 
@@ -161,7 +138,7 @@ export interface GroupTableProps {
   marker: ReactNode;
   note?: ReactNode;
   fold?: GroupFold;
-  columns: readonly ShownColumn[];
+  columns: readonly GroupColumn[];
   className?: string;
   children: ReactNode;
 }

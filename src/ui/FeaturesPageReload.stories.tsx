@@ -44,7 +44,7 @@ function busyRegions(canvasElement: HTMLElement): Element[] {
 }
 
 async function loaded(canvasElement: HTMLElement): Promise<void> {
-  await within(canvasElement).findByRole('rowheader', { name: / \(#60\)$/ });
+  await within(canvasElement).findByRole('rowheader', { name: / \(#60\)/ });
 }
 
 async function expectOnlyTableVeiled(

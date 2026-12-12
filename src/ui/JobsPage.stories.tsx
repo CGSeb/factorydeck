@@ -27,6 +27,7 @@ import {
   STATE_HINT,
 } from './jobs-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
+import { rowProject } from './row-title.ts';
 
 const meta = {
   component: JobsPage,
@@ -236,7 +237,7 @@ export const AutomaticJob: Story = {
 };
 
 export const AllProjects: Story = {
-  name: 'All projects: the project column',
+  name: 'All projects: the project under each title',
   args: { loadJobs: filteringLoader([otherProjectJob, ...someJobs]) },
   parameters: { path: '/jobs' },
   play: async ({ canvasElement }) => {
@@ -244,13 +245,15 @@ export const AllProjects: Story = {
     const table = await canvas.findByRole('table', { name: 'Queued' });
     await expect(columns(table)).toEqual([
       'Issue',
-      'Project',
       'State',
       'Agent',
       'Runner',
       'Started by',
       'When',
     ]);
+    for (const row of jobRows(table)) {
+      await expect(rowProject(row)).not.toBeNull();
+    }
     const [card] = jobCards(canvasElement);
     await expect(card).toHaveTextContent('Docs Site');
     await expect(
