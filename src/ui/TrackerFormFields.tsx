@@ -180,7 +180,7 @@ export function KeyFields({
         <p className="fd-token-link">
           <NewTabLink href={LINEAR_KEY_URL}>{LINEAR_KEY_LINK}</NewTabLink>
         </p>
-        <p id={`${fieldId}-hint`} className="fd-setup-hint">
+        <p id={`${fieldId}-hint`} className="fd-setup-hint fd-token-hint">
           {ownKey ? KEEP_PROJECT_KEY : USE_CONNECTION_KEY}
         </p>
         <p id={`${fieldId}-error`} className="fd-setup-error" role="alert">

@@ -180,14 +180,3 @@
   margin: 0;
   text-align: start;
 }
-
-.fd-token-link {
-  margin: 0;
-  font-size: var(--fd-text-sm);
-  line-height: 1.4;
-}
-
-.fd-setup-field .fd-token-hint {
-  margin: 0;
-  text-align: start;
-}

@@ -71,11 +71,6 @@ export function keyHelp(kind: TrackerKind): KeyHelp {
   return KEY_HELP[kind];
 }
 
-export function keyLine(kind: TrackerKind): string {
-  const { link, rest } = KEY_HELP[kind];
-  return `${link}${OPENS_IN_NEW_TAB}${rest}`;
-}
-
 const CHECKING: Readonly<Record<TrackerKind, string>> = {
   linear: CHECKING_WITH_LINEAR,
   jira: CHECKING_WITH_JIRA,
