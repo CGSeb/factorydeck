@@ -297,7 +297,7 @@ export async function listFeatures(
     bugTickets,
     kinds: kindCounts(inMilestone),
     milestones: milestoneCounts(milestones, ofKind),
-    ...listedTotals(query, allocation, ofKind),
+    ...listedTotals(query, allocation, features),
   };
 }
 

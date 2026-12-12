@@ -166,6 +166,18 @@ describe('/api/features?kind=not-bug', () => {
     expect(listed.costUsd).toBeCloseTo((all.totals.costUsd / 4) * (3 + 2 / 3));
   });
 
+  it('computes listedTotals over the issues of the milestone only', async () => {
+    const list = await features('kind=not-bug&milestone=2.1');
+    const rowTokens = list.rows.reduce((sum, row) => sum + row.tokens, 0);
+    expect(list.listedTotals?.tokens).toBeCloseTo(
+      rowTokens + (list.noWorkItem?.tokens ?? 0),
+      -1,
+    );
+    expect(list.listedTotals?.tokens).toBeLessThan(
+      (await features('kind=not-bug')).listedTotals?.tokens ?? 0,
+    );
+  });
+
   it('answers listedTotals for not-bug only', async () => {
     for (const query of ['', 'kind=feature', 'kind=bug']) {
       expect(await features(query)).not.toHaveProperty('listedTotals');
