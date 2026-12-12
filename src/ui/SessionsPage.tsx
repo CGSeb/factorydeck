@@ -6,11 +6,16 @@ import {
   type SessionState,
   type StateCounts,
 } from '../sessions/types.ts';
-import { DataTable, GroupRows, NUMERIC_CELL } from './components/DataTable.tsx';
+import { GroupMarkerDot } from './components/DataTable.tsx';
+import type { GroupColumn } from './components/grouped-columns.ts';
+import {
+  GroupTable,
+  GroupedCard,
+  GroupedScroll,
+} from './components/GroupedTables.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
-import { Panel } from './components/Panel.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
@@ -62,29 +67,32 @@ function SessionGroupBody({
 }: RowContext & {
   group: SessionGroup;
   total: number;
-  columns: number;
+  columns: readonly GroupColumn[];
   fold: GroupFoldView;
   onMore: () => void;
 }): ReactElement {
   return (
-    <GroupRows
+    <GroupTable
       name={SESSION_STATE_BADGES[state].text}
       count={total}
-      colSpan={columns}
-      marker={{ color: SESSION_STATE_BADGES[state].dot }}
+      marker={
+        <GroupMarkerDot marker={{ color: SESSION_STATE_BADGES[state].dot }} />
+      }
       fold={fold}
+      columns={columns}
+      className="fd-session-list-table"
     >
       {rows.map((row) => (
         <SessionRow key={row.id} row={row} {...context} />
       ))}
       {state === 'inactive' && canShowMore(rows.length, total) && (
         <tr>
-          <td colSpan={columns}>
+          <td colSpan={columns.length}>
             <ShowMore shown={rows.length} total={total} onShowMore={onMore} />
           </td>
         </tr>
       )}
-    </GroupRows>
+    </GroupTable>
   );
 }
 
@@ -95,51 +103,27 @@ function SessionsTable({
   onMore,
   ...context
 }: Omit<RowContext, 'isWashed'> & TableProps): ReactElement {
-  const columns = sessionColumns(
-    context.showAgent,
-    context.filters.project === undefined,
-  );
+  const columns = sessionColumns(context.showAgent);
   const isWashed = useSessionWash(
     list,
     previous,
     (state) => foldOf(state).expanded,
   );
   return (
-    <DataTable label="Sessions">
-      <table className="fd-session-list-table">
-        <thead>
-          <tr>
-            <th scope="col">Title</th>
-            {context.showAgent && <th scope="col">Agent</th>}
-            {context.filters.project === undefined && (
-              <th scope="col">Project</th>
-            )}
-            <th scope="col">Work item</th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Last activity
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Duration
-            </th>
-            <th scope="col" className={NUMERIC_CELL}>
-              Tokens
-            </th>
-          </tr>
-        </thead>
-        {sessionGroups(list.sessions).map((group) => (
-          <SessionGroupBody
-            key={group.state}
-            group={group}
-            total={list.counts[group.state]}
-            columns={columns}
-            fold={foldOf(group.state)}
-            onMore={onMore}
-            isWashed={isWashed}
-            {...context}
-          />
-        ))}
-      </table>
-    </DataTable>
+    <GroupedScroll label="Sessions">
+      {sessionGroups(list.sessions).map((group) => (
+        <SessionGroupBody
+          key={group.state}
+          group={group}
+          total={list.counts[group.state]}
+          columns={columns}
+          fold={foldOf(group.state)}
+          onMore={onMore}
+          isWashed={isWashed}
+          {...context}
+        />
+      ))}
+    </GroupedScroll>
   );
 }
 
@@ -159,7 +143,7 @@ function SessionRows({
       table.foldOf(row.state).expanded && showsThreadBar(row.threadTokens),
   );
   return (
-    <Panel>
+    <>
       <SessionsTable
         list={list}
         filters={filters}
@@ -169,7 +153,7 @@ function SessionRows({
         {...table}
       />
       {withBars && <ThreadLegend />}
-    </Panel>
+    </>
   );
 }
 
@@ -256,18 +240,20 @@ export function SessionsPage({
         <SessionListSkeleton />
       ) : (
         <ReloadVeil reloading={reloading} stack>
-          {response.status === 'unreachable' && (
-            <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
-          )}
-          {list !== undefined && (
-            <SessionRows
-              list={list}
-              previous={okList(previous)}
-              filters={filters}
-              foldOf={foldOf}
-              onMore={() => setShown({ filterKey, limit: nextLimit(limit) })}
-            />
-          )}
+          <GroupedCard label="Sessions" look="plain">
+            {response.status === 'unreachable' && (
+              <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+            )}
+            {list !== undefined && (
+              <SessionRows
+                list={list}
+                previous={okList(previous)}
+                filters={filters}
+                foldOf={foldOf}
+                onMore={() => setShown({ filterKey, limit: nextLimit(limit) })}
+              />
+            )}
+          </GroupedCard>
         </ReloadVeil>
       )}
     </div>

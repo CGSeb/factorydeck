@@ -1,8 +1,12 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useId } from 'react';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
-import { type FoldMotion, useFoldMotion } from './components/fold-motion.ts';
-import { Icon } from './components/Icon.tsx';
+import { useFoldMotion } from './components/fold-motion.ts';
+import {
+  GroupHeading,
+  GroupTable,
+  GroupedScroll,
+} from './components/GroupedTables.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { STAGE_GROUP_COLORS } from './components/StageDot.tsx';
 import { useGroupFolds } from './group-folds.ts';
@@ -10,11 +14,13 @@ import { JobCard } from './JobCard.tsx';
 import { JobRows } from './JobRows.tsx';
 import type { Job, JobCounts, JobFilter } from './jobs-api.ts';
 import {
+  JOBS_TITLE,
   JOB_GROUP_FOLDS,
   JOB_GROUP_LABELS,
   JOB_GROUP_MARKERS,
   LIMIT_LINE,
   endedBreakdown,
+  jobColumns,
   jobGroups,
 } from './jobs-view.ts';
 import './jobs.css';
@@ -71,78 +77,39 @@ function markerColor(marker: GroupMarker): string {
   return 'stage' in marker ? STAGE_GROUP_COLORS[marker.stage] : marker.color;
 }
 
-function GroupHeading({
-  group,
-  count,
-  note,
-  expanded,
-  onToggle,
-}: Pick<GroupSectionProps, 'group' | 'count' | 'note'> & {
-  expanded: boolean;
-  onToggle: (() => void) | undefined;
-}): ReactElement {
-  const label = (
-    <>
-      <span
-        aria-hidden="true"
-        className="fd-jobs-group-dot"
-        style={{ background: markerColor(JOB_GROUP_MARKERS[group]) }}
-      />
-      {JOB_GROUP_LABELS[group]}
-      <span className="fd-jobs-group-count">{count}</span>
-      {note !== undefined && <span className="fd-jobs-group-note">{note}</span>}
-    </>
-  );
+function GroupDot({ group }: { group: JobFilter }): ReactElement {
   return (
-    <h2 className="fd-jobs-group-heading">
-      {onToggle === undefined ? (
-        <span className="fd-jobs-group-toggle">{label}</span>
-      ) : (
-        <button
-          type="button"
-          className="fd-jobs-group-toggle"
-          aria-expanded={expanded}
-          onClick={onToggle}
-        >
-          <Icon name="chevron" size={14} className="fd-jobs-group-chevron" />
-          {label}
-        </button>
-      )}
-    </h2>
+    <span
+      aria-hidden="true"
+      className="fd-jobs-group-dot"
+      style={{ background: markerColor(JOB_GROUP_MARKERS[group]) }}
+    />
   );
-}
-
-function foldProps(motion: Pick<FoldMotion, 'phase'>): {
-  className: string;
-  'data-fold': string | undefined;
-  'aria-hidden': true | undefined;
-  inert: boolean;
-} {
-  const closing = motion.phase === 'closing';
-  return {
-    className: 'fd-table-group-rows',
-    'data-fold': motion.phase === 'still' ? undefined : motion.phase,
-    'aria-hidden': closing || undefined,
-    inert: closing,
-  };
 }
 
 function CardsGroup(props: GroupSectionProps): ReactElement {
   const { group, rows, fold, project, showProject, now, isWashed } = props;
+  const nameId = useId();
   const motion = useFoldMotion<HTMLDivElement>(fold);
-  const shown = foldProps(motion);
+  const closing = motion.phase === 'closing';
   return (
     <div className="fd-jobs-group">
       <GroupHeading
-        {...props}
+        name={JOB_GROUP_LABELS[group]}
+        nameId={nameId}
+        count={props.count}
+        marker={<GroupDot group={group} />}
+        note={props.note}
         expanded={fold.expanded}
         onToggle={motion.onToggle}
       />
       {motion.shown && (
         <div
           ref={motion.rows}
-          {...shown}
-          className={`fd-job-cards ${shown.className}`}
+          className="fd-job-cards fd-table-group-rows"
+          data-fold={motion.phase === 'still' ? undefined : motion.phase}
+          aria-hidden={closing || undefined}
+          inert={closing}
         >
           {rows.map((job) => (
             <JobCard
@@ -162,29 +129,25 @@ function CardsGroup(props: GroupSectionProps): ReactElement {
 
 function TableGroup(props: GroupSectionProps): ReactElement {
   const { group, rows, fold, project, showProject, now, isWashed } = props;
-  const motion = useFoldMotion(fold);
-  const label = `${JOB_GROUP_LABELS[group]} jobs`;
   return (
-    <div className="fd-jobs-group">
-      <GroupHeading
-        {...props}
-        expanded={fold.expanded}
-        onToggle={motion.onToggle}
+    <GroupTable
+      name={JOB_GROUP_LABELS[group]}
+      count={props.count}
+      marker={<GroupDot group={group} />}
+      note={props.note}
+      fold={fold}
+      columns={jobColumns()}
+      className="fd-jobs-table"
+    >
+      <JobRows
+        group={group}
+        jobs={rows}
+        project={project}
+        showProject={showProject}
+        now={now}
+        isWashed={isWashed}
       />
-      {motion.shown && (
-        <JobRows
-          label={label}
-          group={group}
-          jobs={rows}
-          project={project}
-          showProject={showProject}
-          now={now}
-          isWashed={isWashed}
-          bodyRef={motion.rows}
-          bodyProps={foldProps(motion)}
-        />
-      )}
-    </div>
+    </GroupTable>
   );
 }
 
@@ -211,25 +174,34 @@ export function JobsTable({
     selected,
     (group) => foldOf(group).expanded,
   );
+  const section = (group: JobFilter, rows: readonly Job[]): ReactElement => {
+    const Section = group === 'running' ? CardsGroup : TableGroup;
+    return (
+      <Section
+        key={group}
+        group={group}
+        rows={rows}
+        count={counts[group]}
+        note={group === 'ended' ? endedBreakdown(counts) : undefined}
+        fold={foldOf(group)}
+        project={project}
+        showProject={showProject}
+        now={now}
+        isWashed={isWashed}
+      />
+    );
+  };
+  const tables = groups.filter(({ group }) => group !== 'running');
   return (
     <>
-      {groups.map(({ group, jobs: rows }) => {
-        const Section = group === 'running' ? CardsGroup : TableGroup;
-        return (
-          <Section
-            key={group}
-            group={group}
-            rows={rows}
-            count={counts[group]}
-            note={group === 'ended' ? endedBreakdown(counts) : undefined}
-            fold={foldOf(group)}
-            project={project}
-            showProject={showProject}
-            now={now}
-            isWashed={isWashed}
-          />
-        );
-      })}
+      {groups
+        .filter(({ group }) => group === 'running')
+        .map(({ group, jobs: rows }) => section(group, rows))}
+      {tables.length > 0 && (
+        <GroupedScroll label={JOBS_TITLE}>
+          {tables.map(({ group, jobs: rows }) => section(group, rows))}
+        </GroupedScroll>
+      )}
       {capped && <p className="fd-jobs-limit">{LIMIT_LINE}</p>}
     </>
   );

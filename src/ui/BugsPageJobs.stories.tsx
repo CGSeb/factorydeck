@@ -11,6 +11,7 @@ import {
   QUEUED_JOB,
   queuedAnswer,
 } from './build-fixtures.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   title: 'BugsPage/Jobs',
@@ -24,7 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
-  const header = within(canvasElement).getByRole('rowheader', { name });
+  const header = within(canvasElement).getByRole('rowheader', {
+    name: titled(name),
+  });
   const row = header.closest('tr');
   if (row === null) throw new Error(`No row for ${name}`);
   return row;
@@ -53,7 +56,7 @@ export const JobLinks: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('rowheader', {
-      name: 'Totals ignore refunds (#81)',
+      name: titled('Totals ignore refunds (#81)'),
     });
     const ready = rowOf(canvasElement, 'Totals ignore refunds (#81)');
     await expect(within(ready).queryByRole('button')).toBeNull();
@@ -117,7 +120,7 @@ export const FixOnReadyBug: Story = {
   args: queueing(),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('columnheader', { name: 'Job' });
+    await canvas.findAllByRole('columnheader', { name: 'Job' });
     const ready = rowOf(canvasElement, 'Totals ignore refunds (#81)');
     await userEvent.click(
       within(ready).getByRole('button', { name: 'Fix bug #81' }),

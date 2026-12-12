@@ -19,6 +19,7 @@ import {
 import { milestoneLoaderOf } from './milestone-fixtures.ts';
 import { bugBoardFeatures } from './overview-fixtures.ts';
 import { MILESTONE_KEY } from './selection-store.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   title: 'FeaturesPage/Milestones',
@@ -72,9 +73,11 @@ async function checkFilteredList(canvasElement: HTMLElement): Promise<void> {
   await expect(
     stages.getByRole('button', { name: /^Merged/ }),
   ).toHaveTextContent(/^Merged1/);
-  await expect(canvas.queryByRole('rowheader', { name: 'Total' })).toBeNull();
   await expect(
-    canvas.queryByRole('rowheader', { name: 'No work item' }),
+    canvas.queryByRole('rowheader', { name: titled('Total') }),
+  ).toBeNull();
+  await expect(
+    canvas.queryByRole('rowheader', { name: titled('No work item') }),
   ).toBeNull();
 }
 
@@ -114,7 +117,7 @@ export const NoMilestoneChosen: Story = {
   parameters: { entry: '/features?period=all&milestone=none' },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('rowheader', {
-      name: 'Retry policy (#60)',
+      name: titled('Retry policy (#60)'),
     });
     await expect(rowHeaders(canvasElement)).not.toContain('Bulk import (#61)');
     await expect(milestoneSelect(canvasElement)).toHaveTextContent(
@@ -230,7 +233,7 @@ export const FilterWhileReloading: Story = {
     await expect(select).toHaveTextContent('2.1 (4)');
     await expect(await optionTexts(select)).toHaveLength(5);
     await expect(
-      canvas.getByRole('rowheader', { name: 'Retry policy (#60)' }),
+      canvas.getByRole('rowheader', { name: titled('Retry policy (#60)') }),
     ).toBeVisible();
   },
 };

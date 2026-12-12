@@ -11,6 +11,7 @@ import {
 } from './bug-fixtures.ts';
 import { BugsPage } from './BugsPage.tsx';
 import { bugsAt, groupHeaders } from './bugs-story.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   title: 'BugsPage/Versions',
@@ -24,7 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
-  const header = within(canvasElement).getByRole('rowheader', { name });
+  const header = within(canvasElement).getByRole('rowheader', {
+    name: titled(name),
+  });
   const row = header.closest('tr');
   if (row === null) throw new Error(`No row for ${name}`);
   return row;
@@ -37,13 +40,14 @@ export const ReopenedOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = 'Upload stalls at 99% (#80) Version 2';
-    await canvas.findByRole('rowheader', { name });
+    await canvas.findByRole('rowheader', { name: titled(name) });
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v2')).toBeVisible();
     await expect(row.getByText('Version 2')).toHaveClass('fd-visually-hidden');
-    await expect(row.getByText('Open for 5 h 00 min')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Open for 5 h 00 min' }),
+    ).toBeVisible();
     await expect(row.getAllByText('—')).toHaveLength(2);
-    await expect(row.getAllByRole('cell').at(-2)).toHaveTextContent(/^0/);
     await expect(canvas.getByText('3 open · 0 fixed')).toBeVisible();
   },
 };
@@ -56,10 +60,12 @@ export const ReopenedFixed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = 'Totals round twice (#81) Version 2';
-    await canvas.findByRole('rowheader', { name });
+    await canvas.findByRole('rowheader', { name: titled(name) });
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v2')).toBeVisible();
-    await expect(row.getByText('Fixed in 1 d 0 h')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Fixed in 1 d 0 h' }),
+    ).toBeVisible();
     await expect(row.getByText('Failed on main')).toBeVisible();
     await expect(row.getByText('86')).toBeVisible();
     await expect(groupHeaders(canvasElement)).toEqual(['Fixed1']);
@@ -73,11 +79,13 @@ export const ThirdVersionFixing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = 'Session expires early (#82) Version 3';
-    await canvas.findByRole('rowheader', { name });
+    await canvas.findByRole('rowheader', { name: titled(name) });
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v3')).toBeVisible();
     await expect(row.getByText('Working')).toBeVisible();
-    await expect(row.getByText('Open for 8 h 00 min')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Open for 8 h 00 min' }),
+    ).toBeVisible();
     await expect(groupHeaders(canvasElement)).toEqual(['Fixing1']);
   },
 };
@@ -87,7 +95,7 @@ export const NeverReopened: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = 'Export drops the last row (#72)';
-    await canvas.findByRole('rowheader', { name });
+    await canvas.findByRole('rowheader', { name: titled(name) });
     const row = rowOf(canvasElement, name);
     await expect(row.querySelector('.fd-bug-version')).toBeNull();
     await expect(within(row).queryByText(/^Version /)).toBeNull();

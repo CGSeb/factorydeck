@@ -11,6 +11,7 @@ import {
   isSessionState,
 } from '../sessions/types.ts';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import { SESSION_STATE_BADGES } from './components/SessionStateBadge.tsx';
 import { type IsWashed, useGroupedWash } from './components/row-wash.ts';
 import { noteAnswer, useTableRise } from './components/table-rise.ts';
@@ -85,11 +86,15 @@ export interface SessionListView {
   previous?: SessionListResponse | undefined;
 }
 
-export function sessionColumns(
-  showAgent: boolean,
-  showProject: boolean,
-): number {
-  return 5 + (showAgent ? 1 : 0) + (showProject ? 1 : 0);
+export function sessionColumns(showAgent: boolean): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Title' },
+    ...(showAgent ? [{ key: 'agent', label: 'Agent' }] : []),
+    { key: 'work', label: 'Work item' },
+    { key: 'activity', label: 'Last activity' },
+    { key: 'duration', label: 'Duration' },
+    { key: 'tokens', label: 'Tokens', numeric: true },
+  ];
 }
 
 export function okList(

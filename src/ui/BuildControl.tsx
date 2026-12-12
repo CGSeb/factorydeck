@@ -1,3 +1,4 @@
+import { columnClass } from './components/grouped-columns.ts';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { IssueJob } from '../runners/job-types.ts';
@@ -174,7 +175,7 @@ export function BuildCell({
   builds,
 }: Omit<BuildControlProps, 'variant'>): ReactElement {
   return (
-    <td className="fd-build-cell">
+    <td className={`${columnClass('job')} fd-build-cell`}>
       <BuildControl
         issue={issue}
         job={job}

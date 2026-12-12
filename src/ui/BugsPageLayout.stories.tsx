@@ -36,13 +36,13 @@ function header(canvasElement: HTMLElement): HTMLElement {
 }
 
 function listCard(canvasElement: HTMLElement): HTMLElement {
-  const found = canvasElement.querySelector<HTMLElement>('.fd-bugs-card');
+  const found = within(canvasElement).queryByRole('region', { name: 'Bugs' });
   if (found === null) throw new Error('No list card');
   return found;
 }
 
 async function listShown(canvasElement: HTMLElement): Promise<void> {
-  await within(canvasElement).findByRole('table');
+  await within(canvasElement).findAllByRole('table');
 }
 
 export const GroupNotes: Story = {
@@ -54,7 +54,7 @@ export const GroupNotes: Story = {
       stageStrip(canvasElement),
     );
     await expect(listCard(canvasElement)).toContainElement(
-      within(canvasElement).getByRole('table'),
+      within(canvasElement).getAllByRole('table')[0] ?? null,
     );
     await expect(groupHeaders(canvasElement)).toEqual([
       'Open2',
@@ -66,12 +66,9 @@ export const GroupNotes: Story = {
       'latest activity first',
       'in the last 7 days',
     ]);
-    const toggle = within(within(canvasElement).getByRole('table')).getByRole(
-      'button',
-      {
-        name: 'Open 2',
-      },
-    );
+    const toggle = within(listCard(canvasElement)).getByRole('button', {
+      name: 'Open 2',
+    });
     await expect(toggle).not.toHaveTextContent('longest open first');
   },
 };
@@ -81,7 +78,7 @@ export const FoldedGroupNote: Story = {
   play: async ({ canvasElement }) => {
     await listShown(canvasElement);
     await expect(
-      within(within(canvasElement).getByRole('table')).getByRole('button', {
+      within(listCard(canvasElement)).getByRole('button', {
         name: 'Fixed 5',
       }),
     ).toHaveAttribute('aria-expanded', 'false');
@@ -172,7 +169,9 @@ export const ShowMoreLastRow: Story = {
     const row = button.closest('tr');
     await expect(row).toHaveClass('fd-bugs-more');
     await expect(row?.nextElementSibling).toBeNull();
-    await expect(row?.closest('table')).toBe(canvas.getByRole('table'));
+    await expect(row?.closest('table')).toBe(
+      canvas.getByRole('table', { name: 'Open' }),
+    );
   },
 };
 

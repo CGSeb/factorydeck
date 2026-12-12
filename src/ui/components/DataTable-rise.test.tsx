@@ -49,11 +49,11 @@ describe('the first paint of a table', () => {
     Merged: ['r6', 'r7', 'r8', 'r9', 'r10'],
   };
 
-  it('raises the first 8 data rows across groups, staggered, and not the group headers', () => {
+  it('raises the first 8 data rows across the group tables, staggered, and not the column headings', () => {
     render(<Grouped groups={many} />);
+    expect(document.querySelectorAll('table')).toHaveLength(3);
     expect(rowNames()).toMatchObject({
-      Working5: false,
-      Merged5: false,
+      Issue: false,
       r1: true,
       r5: true,
       r6: true,

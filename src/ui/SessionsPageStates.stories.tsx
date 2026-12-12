@@ -65,7 +65,7 @@ export const OneStateSelected: Story = {
       'Inactive1',
     ]);
     await expect(rowTexts(canvasElement)).toEqual([
-      'TitleProjectWork itemLast activityDurationTokens',
+      'TitleWork itemLast activityDurationTokens',
       'Waiting for you1',
       expect.stringMatching(/^b81e44d0/),
     ]);
@@ -112,7 +112,7 @@ export const SelectedStateWithoutSession: Story = {
     await expect(
       within(strip(canvasElement)).getByRole('button', { pressed: true }),
     ).toHaveTextContent('Working0');
-    await expect(canvas.queryByRole('region', { name: 'Sessions' })).toBeNull();
+    await expect(canvas.queryByRole('table')).toBeNull();
   },
 };
 

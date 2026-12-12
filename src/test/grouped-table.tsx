@@ -1,16 +1,18 @@
 import { screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
+import { SUMMARY_ROW_CLASS, TotalRow } from '../ui/components/DataTable.tsx';
 import {
-  DataTable,
-  GroupRows,
-  SUMMARY_ROW_CLASS,
-  TotalRow,
-} from '../ui/components/DataTable.tsx';
+  GroupTable,
+  GroupedCard,
+  GroupedScroll,
+} from '../ui/components/GroupedTables.tsx';
 
 export const GROUPS: Record<string, string[]> = {
   Working: ['Import', 'Export'],
   Merged: ['Search'],
 };
+
+const COLUMNS = [{ key: 'title', label: 'Issue' }];
 
 export function Rows({ names }: { names: readonly string[] }): ReactElement {
   return (
@@ -33,15 +35,15 @@ export function Grouped({
 }): ReactElement {
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   return (
-    <DataTable label="Issues">
-      <table>
+    <GroupedCard label="Issues" look="plain">
+      <GroupedScroll label="Issues">
         {Object.entries(groups).map(([group, names]) => (
-          <GroupRows
+          <GroupTable
             key={group}
             name={group}
             count={names.length}
-            colSpan={1}
-            marker={{ color: 'var(--fd-muted)' }}
+            marker={null}
+            columns={COLUMNS}
             fold={
               group === selected
                 ? { expanded: true }
@@ -54,30 +56,39 @@ export function Grouped({
             }
           >
             <Rows names={names} />
-          </GroupRows>
+          </GroupTable>
         ))}
-        <tbody>
-          <tr className={SUMMARY_ROW_CLASS}>
-            <th scope="row">No work item</th>
-          </tr>
-          <TotalRow>
-            <th scope="row">Total</th>
-          </TotalRow>
-        </tbody>
-      </table>
-    </DataTable>
+        <table aria-label="Total">
+          <tbody>
+            <tr className={SUMMARY_ROW_CLASS}>
+              <th scope="row">No work item</th>
+            </tr>
+            <TotalRow>
+              <th scope="row">Total</th>
+            </TotalRow>
+          </tbody>
+        </table>
+      </GroupedScroll>
+    </GroupedCard>
   );
+}
+
+export function scrollBox(): HTMLElement {
+  const box = screen
+    .getByRole('region', { name: 'Issues' })
+    .querySelector<HTMLElement>('.fd-grouped-scroll');
+  if (box === null) throw new Error('No scroll box');
+  return box;
 }
 
 export function toggle(name: string): HTMLElement {
   return screen.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
 }
 
-export function rowsOf(name: string): HTMLElement | null {
-  const header = toggle(name).closest('tbody');
-  const next = header?.nextElementSibling;
-  return next instanceof HTMLElement &&
-    next.classList.contains('fd-table-group-rows')
-    ? next
-    : null;
+export function tableOf(heading: HTMLElement): HTMLTableElement | null {
+  return heading.closest('.fd-grouped-group')?.querySelector('table') ?? null;
+}
+
+export function rowsOf(name: string): HTMLTableElement | null {
+  return tableOf(toggle(name));
 }

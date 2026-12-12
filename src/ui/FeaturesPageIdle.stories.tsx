@@ -16,6 +16,7 @@ import {
   readyWithoutSession,
   workedElsewhere,
 } from './feature-idle-fixtures.ts';
+import { groupToggleTexts } from './components/grouped-story.ts';
 import type { LoadFeatures } from './features-api.ts';
 import { FeaturesPage } from './FeaturesPage.tsx';
 import {
@@ -24,6 +25,7 @@ import {
   rowHeaders,
   withGroupFolds,
 } from './features-story.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   component: FeaturesPage,
@@ -39,7 +41,7 @@ const NO_SESSION = 'No session yet';
 
 function rowOf(canvasElement: HTMLElement, title: RegExp): HTMLElement {
   const row = within(canvasElement).getByRole('rowheader', {
-    name: title,
+    name: titled(title),
   }).parentElement;
   if (row === null) throw new Error(`No row ${title.source}`);
   return row;
@@ -52,10 +54,7 @@ function cellsOf(row: HTMLElement): string[] {
 }
 
 function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map((cell) => cell.textContent);
+  return groupToggleTexts(canvasElement);
 }
 
 function stages(canvasElement: HTMLElement) {
@@ -92,19 +91,13 @@ export const WithAndWithoutSessions: Story = {
       [/^Old API client/, mergedWithoutCall.allTime.lastAt],
     ] as const) {
       const row = rowOf(canvasElement, title);
-      const [, split, sessions, rounds, serenity, tokens, last] = cellsOf(row);
+      const [split, rounds, serenity, last] = cellsOf(row);
       await expect(last).toMatch(/^\d{1,2} Nov, \d{2}:\d{2}$/);
       await expect(within(row).getByText(last ?? '')).toHaveAttribute(
         'datetime',
         lastAt,
       );
-      await expect([split, sessions, rounds, serenity]).toEqual([
-        '—',
-        '0',
-        '—',
-        '—',
-      ]);
-      await expect(tokens).toMatch(/^0Cost/);
+      await expect([split, rounds, serenity]).toEqual(['—', '—', '—']);
       await expect(within(row).queryByText(NO_SESSION)).toBeNull();
     }
     await expect(canvas.getAllByText(NO_SESSION)).toHaveLength(1);
@@ -188,7 +181,7 @@ export const NoCallInPeriod: Story = {
     await expect(rowHeaders(canvasElement)).not.toContain('No work item');
     const total = rowOf(canvasElement, /^Total$/);
     const [sessions, tokens] = cellsOf(total).filter((text) => text !== '');
-    await expect(sessions).toBe('0');
-    await expect(tokens).toMatch(/^0Cost/);
+    await expect(sessions).toBe('0 sessions');
+    await expect(tokens).toMatch(/^0Cost.* tokens$/);
   },
 };

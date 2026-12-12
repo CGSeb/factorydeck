@@ -12,7 +12,7 @@ On first load, until the list arrives, each block shows its own grey shapes, whi
 
 ## Groups
 
-The bugs of the selection in three groups, in this order, each under a header row with its count; an empty group is left out.
+The bugs of the selection in three groups, in this order, each under a heading with its count and, when open, in a table of its own named after the group, with its own column headings (see [Grouped lists](navigation.md#grouped-lists)); an empty group is left out.
 
 - `Open`: every open bug at stage `Open`, `Ready`, `Needs spec` or `Blocked`, whatever the period, longest open first, from the start of its current [version](#versions).
 - `Fixing`: every open bug at stage `Working` or `In review`, whatever the period, by latest activity in the period first (as the `Last activity` sort of the features list); bugs without activity in the period come last.
@@ -40,14 +40,14 @@ A bug in version 2 or more shows a muted `v<k>` tag right after `<title> (#<n>)`
 
 ## Columns
 
-- `Bug`: `<title> (#<n>)` as on the features list, then the `v<k>` tag from version 2, linked to the [page of the bug](#page-of-a-bug) with the period. A bug with a [failed job](overview.md#failed-jobs) and no queued or running job then shows the [`Failed jobs` badge](overview.md#failed-jobs) after them, outside the link, in every group and at every stage.
-- `Project`, only with `All projects`.
+- `Bug`: `<title> (#<n>)` as on the features list, then the `v<k>` tag from version 2, linked to the [page of the bug](#page-of-a-bug) with the period. With `All projects`, the bug's project shows on its own line under it. A bug with a [failed job](overview.md#failed-jobs) and no queued or running job then shows the [`Failed jobs` badge](overview.md#failed-jobs) after them, outside the link, in every group and at every stage.
 - `Stage`: its stage badge.
 - `Age`, from the start of the current version (the creation for version 1, the reopening after): in `Open` and `Fixing`, `Open for <duration>`, from that start to now; in `Fixed`, `Fixed in <duration>`, from that start to its merge, or `Closed after <duration>`, from that start to its close, for `Closed without merge`. Durations as in the [conventions](navigation.md#figures-and-formats). Under the text, a bar shows that age next to the others of its group: its length is the age divided by the longest age of the group's bugs (shown or not yet shown by `Show more`), so the longest is full width, with no threshold and no fixed scale; a bug whose age reads `—` has an empty bar. Each group has one tone, its marker's stage colour (`Open` as `Ready`, `Fixing` as `Working`, `Fixed` as `Merged`). The bar is hidden from assistive technology: the text is the age's accessible value.
 - `Reproduced`, from the [fix](outcomes.md#fix-of-a-bug): `Failed on main` in the success tone; `Passed on main`, `Did not run on main` or `No test` in the warning tone; `—` with no fix or no value. `Failed on main` is the only success value, because only a test that failed on main proves the bug was reproduced.
 - `Serenity`: the score of the report that counts, as on the features list.
-- `Tokens`: the bug's tokens, orchestration share included as on the features list, of the calls that fall both in the period and in its current version (from its start to now, after its close too, as on `/features`); `0` with no such call. The orchestration share is split among the issues of the calls inside that same time span.
 - `Job`: as on the [features list](features.md#issues-table): a `Fix` button on a bug at stage `Ready` with no queued or running job (assistive technology reads `Fix bug #<n>`), or, for a bug with a queued or running job, the job's link to `/jobs/<id>` (`Queued`, `Fixing`, `Cancelling…`…), read `<link> job of issue #<n>`; nothing otherwise, and no button for a person who may not queue jobs. Pressing `Fix` queues the job as on the [board](overview.md#build-from-the-board) and reloads the list once.
+
+The list has no `Tokens` column: the tokens of each group are on its card of the [stage filter](#stage-filter). They are those of the calls that fall both in the period and in each bug's current version (from its start to now, after its close too, as on `/features`), orchestration share included as on the features list, split among the issues of the calls inside that same time span.
 
 ## Empty states
 

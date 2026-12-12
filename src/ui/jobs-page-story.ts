@@ -60,7 +60,7 @@ export function groupHeaders(root: HTMLElement): (string | null)[] {
   return within(root)
     .getAllByRole('heading', { level: 2 })
     .map((heading) => {
-      const note = heading.querySelector('.fd-jobs-group-note');
+      const note = heading.querySelector('.fd-group-note');
       return heading.textContent.replace(note?.textContent ?? '', '');
     });
 }
@@ -75,11 +75,7 @@ export function columns(table: HTMLElement): (string | null)[] {
 export function jobRows(table: HTMLElement): HTMLElement[] {
   return within(table)
     .getAllByRole('row')
-    .filter(
-      (row) =>
-        row.closest('tbody') !== null &&
-        !row.classList.contains('fd-table-group'),
-    );
+    .filter((row) => row.closest('tbody') !== null);
 }
 
 export function groupHeading(root: HTMLElement, name: RegExp): HTMLElement {
@@ -96,9 +92,11 @@ export function groupButton(root: HTMLElement, name: RegExp): HTMLElement {
 }
 
 export function jobStates(root: HTMLElement): (string | null)[] {
-  return [...root.querySelectorAll('.fd-jobs-group [data-tone]')].map(
-    (badge) => badge.textContent,
-  );
+  return [
+    ...root.querySelectorAll(
+      '.fd-jobs-group [data-tone], .fd-grouped-group [data-tone]',
+    ),
+  ].map((badge) => badge.textContent);
 }
 
 export function jobCards(root: HTMLElement): HTMLElement[] {
