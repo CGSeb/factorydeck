@@ -7,9 +7,9 @@ import {
 } from 'react';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { DialogShell } from './components/DialogShell.tsx';
-import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
+import { LINK_STOPS, useDialogFocus } from './components/dialog-focus.ts';
 import { DialogHeading } from './InviteLink.tsx';
-import { TrackerKindHeading } from './TrackerKindSwitch.tsx';
+import { KeyHelpLine, TrackerKindHeading } from './TrackerKindSwitch.tsx';
 import { useReportChanged } from './leave-guard.ts';
 import {
   type TrackerForm,
@@ -19,12 +19,7 @@ import {
   useTrackerForm,
 } from './tracker-dialog-form.ts';
 import type { TrackerInput } from './trackers-api.ts';
-import {
-  CANCEL,
-  SAVE,
-  type TrackerFieldSpec,
-  keyLine,
-} from './trackers-view.ts';
+import { CANCEL, SAVE, type TrackerFieldSpec } from './trackers-view.ts';
 import { Answer } from './components/Answer.tsx';
 import './components/controls.css';
 import './components/layout.css';
@@ -229,7 +224,11 @@ function Heading({
 }): ReactElement {
   if (!chooseKind) {
     return (
-      <DialogHeading ids={ids} title={title} text={keyLine(form.values.kind)} />
+      <DialogHeading
+        ids={ids}
+        title={title}
+        text={<KeyHelpLine kind={form.values.kind} />}
+      />
     );
   }
   return (
@@ -254,7 +253,7 @@ export function TrackerDialog<D>(props: TrackerDialogProps<D>): ReactElement {
   const ids = { title: `${id}-title`, text: `${id}-text` };
   const siteId = `${id}-site`;
   const dialog = useRef<HTMLDivElement>(null);
-  const first = useDialogFocus<HTMLElement>(onClose, dialog, false, FORM_STOPS);
+  const first = useDialogFocus<HTMLElement>(onClose, dialog, false, LINK_STOPS);
   const inputs = useRef<TrackerInputs>({});
   const form = useTrackerForm(props, inputs);
   const [faded, setFaded] = useState(false);

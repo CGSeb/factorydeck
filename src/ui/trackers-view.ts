@@ -6,6 +6,11 @@ import {
 import type { SelectOption } from './components/Select.tsx';
 import { formatCount } from './format.ts';
 import {
+  JIRA_TOKEN_URL,
+  LINEAR_KEY_URL,
+  OPENS_IN_NEW_TAB,
+} from './token-links.ts';
+import {
   TRACKER_INPUT_FIELDS,
   type TrackerChanges,
   type TrackerField,
@@ -20,10 +25,10 @@ export const NO_TRACKER =
 export const NO_SECRET_KEY_MESSAGE =
   'Set FACTORYDECK_SECRET_KEY on the server to store tracker keys.';
 export const ADD_CONNECTION = 'Add a connection';
-export const LINEAR_KEY_HINT =
-  'Linear: create a personal API key in Settings › Security & access.';
-export const JIRA_TOKEN_HINT =
-  'Jira: create an API token at id.atlassian.com › Security › API tokens, signed in with this email.';
+export const LINEAR_KEY_LINK = 'Create a personal Linear API key';
+export const JIRA_TOKEN_LINK = 'Create a Jira API token';
+export const LINEAR_KEY_HINT = `${LINEAR_KEY_LINK}${OPENS_IN_NEW_TAB} in Settings › Security & access.`;
+export const JIRA_TOKEN_HINT = `${JIRA_TOKEN_LINK}${OPENS_IN_NEW_TAB} at id.atlassian.com › Security › API tokens, signed in with this email.`;
 export const SAVE = 'Save';
 export const CHECKING_WITH_LINEAR = 'Checking with Linear…';
 export const CHECKING_WITH_JIRA = 'Checking with Jira…';
@@ -43,13 +48,27 @@ export function kindLabel(kind: TrackerKind): string {
 export const KIND_OPTIONS: readonly SelectOption<TrackerKind>[] =
   TRACKER_KINDS.map((kind) => ({ value: kind, label: kindLabel(kind) }));
 
-const KEY_LINES: Readonly<Record<TrackerKind, string>> = {
-  linear: LINEAR_KEY_HINT,
-  jira: JIRA_TOKEN_HINT,
+export interface KeyHelp {
+  link: string;
+  href: string;
+  rest: string;
+}
+
+const KEY_HELP: Readonly<Record<TrackerKind, KeyHelp>> = {
+  linear: {
+    link: LINEAR_KEY_LINK,
+    href: LINEAR_KEY_URL,
+    rest: ' in Settings › Security & access.',
+  },
+  jira: {
+    link: JIRA_TOKEN_LINK,
+    href: JIRA_TOKEN_URL,
+    rest: ' at id.atlassian.com › Security › API tokens, signed in with this email.',
+  },
 };
 
-export function keyLine(kind: TrackerKind): string {
-  return KEY_LINES[kind];
+export function keyHelp(kind: TrackerKind): KeyHelp {
+  return KEY_HELP[kind];
 }
 
 const CHECKING: Readonly<Record<TrackerKind, string>> = {

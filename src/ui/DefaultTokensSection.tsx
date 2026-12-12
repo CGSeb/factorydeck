@@ -36,10 +36,12 @@ import {
   tokenSetBy,
   usedBy,
 } from './git-host-view.ts';
-import { errorProps } from './invite-dialog-state.ts';
+import { described } from './automation-fields.tsx';
 import { useLeaveGuard } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
+import { TokenLinkLines } from './TokenLink.tsx';
+import { defaultTokenLink } from './token-links.ts';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { Answer } from './components/Answer.tsx';
 import './invitations.css';
@@ -109,7 +111,13 @@ function RemoveDialog({
   );
 }
 
-function TokenField({ form }: { form: BlockForm }): ReactElement {
+function TokenField({
+  form,
+  host,
+}: {
+  form: BlockForm;
+  host: DefaultTokenHost;
+}): ReactElement {
   const fieldId = `${useId()}-token`;
   return (
     <div className="fd-setup-field">
@@ -123,11 +131,12 @@ function TokenField({ form }: { form: BlockForm }): ReactElement {
         spellCheck={false}
         disabled={!form.loaded}
         value={form.token}
-        {...errorProps(fieldId, form.errors.token)}
+        {...described(fieldId, form.errors.token, true)}
         onChange={(event) => {
           form.change(event.currentTarget.value);
         }}
       />
+      <TokenLinkLines fieldId={fieldId} link={defaultTokenLink(host)} />
       <p id={`${fieldId}-error`} className="fd-setup-error" role="alert">
         {form.errors.token}
       </p>
@@ -186,7 +195,7 @@ function DefaultTokenBlock(props: BlockProps): ReactElement {
         onSubmit={(event) => void form.save(event)}
       >
         <StateLine entry={block.entry} />
-        <TokenField form={form} />
+        <TokenField form={form} host={block.host} />
         <BlockActions form={form} />
       </form>
       <RemoveDialog host={block.host} control={form.removal} />
