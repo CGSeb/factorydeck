@@ -184,9 +184,7 @@ export const FiveStages: Story = {
       within(canvasElement).getByRole('group', { name: 'Issues by stage' }),
     ).getAllByRole('button');
     await expect(
-      buttons.map((button) =>
-        button.style.getPropertyValue('--fd-stage-picker-bg'),
-      ),
+      buttons.map((button) => button.style.getPropertyValue('--fd-fill')),
     ).toEqual([
       'var(--fd-stage-backlog)',
       'var(--fd-stage-ready)',

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { type GroupMarker, GroupMarkerDot } from './DataTable.tsx';
+import type { GroupMarker } from './DataTable.tsx';
 import { cellStyle } from './strip-ink.ts';
 import { TokenAmount } from './TokenAmount.tsx';
 import type { TokenCounts } from './token-amount.ts';
@@ -101,10 +101,7 @@ export function GroupStrip<G extends string>({
                 aria-pressed={selected}
                 onClick={() => onChange(selected ? null : item.group)}
               >
-                <span className="fd-group-strip-name">
-                  <GroupMarkerDot marker={item.marker} />
-                  {item.label}
-                </span>
+                <span className="fd-group-strip-name">{item.label}</span>
                 <StripCount count={item.count} pending={pending} />
               </button>
               <StripNote note={item.note} count={item.count} />

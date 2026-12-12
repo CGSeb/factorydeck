@@ -65,3 +65,20 @@ export const PendingCounts: Story = {
     ]);
   },
 };
+
+export const PendingCountsDark: Story = {
+  ...PendingCounts,
+  name: 'Pending counts, dark',
+  globals: { theme: 'dark' },
+};
+
+export const NoteWithSelectionDark: Story = {
+  name: 'Note with a selection, dark',
+  args: { value: 'ended' },
+  globals: { theme: 'dark' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('button', { pressed: true }),
+    ).toHaveTextContent('Ended4');
+  },
+};

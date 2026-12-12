@@ -1,10 +1,8 @@
 /// <reference types="vite/client" />
-import { contrastRatio } from '../colors.ts';
 import darkCss from './theme-dark.css?raw';
 import lightCss from './tokens.css?raw';
 import { tokenValues } from './tokens.ts';
 
-export const INK = 'var(--fd-ink)';
 export const READABLE_CONTRAST = 4.5;
 
 const LIGHT = tokenValues(lightCss);
@@ -33,14 +31,4 @@ export function resolveColor(
   const next = name === undefined ? undefined : tokens.get(name);
   if (next === undefined || depth > 8) return undefined;
   return resolveColor(next, tokens, depth + 1);
-}
-
-export function stripInk(
-  color: string,
-  tokens: ReadonlyMap<string, string>,
-): string {
-  const resolved = resolveColor(color, tokens);
-  const surface = resolveColor('var(--fd-surface)', tokens);
-  if (resolved === undefined || surface === undefined) return INK;
-  return contrastRatio(resolved, surface) >= READABLE_CONTRAST ? color : INK;
 }

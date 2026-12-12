@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../colors.ts';
 import { STAGE_GROUPS, STAGE_GROUP_COLORS } from '../components/StageDot.tsx';
-import { STAGE_INK, stageInk } from './stage-ink.ts';
+import { STAGE_INK, fillOf, mixColor, stageInk } from './stage-ink.ts';
 import { READABLE_CONTRAST, THEME_TOKENS, resolveColor } from './strip-ink.ts';
 
 describe('stageInk', () => {
@@ -42,4 +42,37 @@ describe('stageInk', () => {
       }
     },
   );
+});
+
+describe('mixColor', () => {
+  it('mixes two colours channel by channel in sRGB, like color-mix', () => {
+    expect(mixColor('#000000', '#ffffff', 45)).toBe('#8c8c8c');
+    expect(mixColor('#2f66c8', '#ffffff', 100)).toBe('#2f66c8');
+    expect(mixColor('#2f66c8', '#1f2d29', 0)).toBe('#1f2d29');
+    expect(mixColor('#ff0000', '#0000ff', 70)).toBe('#b3004d');
+  });
+});
+
+describe('fillOf', () => {
+  it('mixes the colour with the surface of the theme', () => {
+    const tokens = new Map([
+      ['--fd-surface', '#ffffff'],
+      ['--fd-blue', '#2f66c8'],
+    ]);
+    expect(fillOf('var(--fd-blue)', tokens)).toBe('#2f66c8');
+    expect(fillOf('var(--fd-blue)', tokens, 45)).toBe(
+      mixColor('#2f66c8', '#ffffff', 45),
+    );
+  });
+
+  it('gives nothing without a surface to mix with', () => {
+    expect(fillOf('#2f66c8', new Map(), 45)).toBeUndefined();
+    expect(stageInk('#2f66c8', new Map(), 45)).toBe('var(--fd-ink)');
+  });
+
+  it('chooses the ink on the mixed colour', () => {
+    const tokens = new Map([['--fd-surface', '#ffffff']]);
+    expect(stageInk('#2f66c8', tokens)).toBe('#ffffff');
+    expect(stageInk('#2f66c8', tokens, 45)).toBe(STAGE_INK);
+  });
 });
