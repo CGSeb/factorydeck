@@ -27,7 +27,7 @@ A session belongs to the [project](projects.md) whose remote is the remote recor
 
 A manager [removes a project](projects.md#removing-a-project) from `/projects`. A session is the project's as [above](#project-of-a-session): by the remote recorded for its root, else by the remote a CLI sent with it.
 
-Removing a project also removes it from every selection of [allowed projects](runners.md#allowed-projects) of the runner tokens and the runners; a selection left empty allows no project.
+Removing a project also removes it from every selection of [allowed projects](runners.md#allowed-projects) of the runner tokens and the runners; a selection left empty allows no project. It deletes the project's [webhooks](notifications.md#how-webhooks-are-stored) and their deliveries, sent or not.
 
 Removing deletes, in one transaction, the project and every stored row of its remote: its sessions with their sub-agents, API calls, skill launches, prompts, frictions, closing lines and CLI read offsets; its added [role rules](roles-and-work-items.md#role-rules) and [work item rules](roles-and-work-items.md#work-item-rules); the issues, pull requests and milestones stored under its remote, with their reports and label history, and their collection state; the friction reports of the project; its [jobs](runners.md#jobs), with their runs and the events of those runs; and the recorded remote of every root with that remote. The tables that only the local ingestion of earlier versions wrote (its skipped logs, state and read offsets) keep their rows.
 

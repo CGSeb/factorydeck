@@ -27,6 +27,7 @@ import { type TrackerSource, trackerRoutes } from './admin-tracker-routes.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
+import { type WebhookSource, webhookRoutes } from './admin-webhook-routes.ts';
 
 export type { GitHostTokenSource };
 
@@ -37,6 +38,7 @@ export interface AdminSource {
   gitHostTokens?: GitHostTokenSource | undefined;
   trackers?: TrackerSource | undefined;
   githubApp?: GithubAppSource | undefined;
+  webhooks?: WebhookSource | undefined;
 }
 
 const NOT_FOUND = { error: 'Not found' };
@@ -149,6 +151,9 @@ export function adminRoutes(
   if (admin?.trackers !== undefined) {
     routes.route('/trackers', trackerRoutes(admin.trackers, context));
     routes.route('/projects', projectTrackerRoutes(admin.trackers, context));
+  }
+  if (admin?.webhooks !== undefined) {
+    routes.route('/projects', webhookRoutes(admin.webhooks, context));
   }
   if (admin?.projects !== undefined) {
     const secretKey = admin.gitHostTokens?.secretKey.status === 'ok';

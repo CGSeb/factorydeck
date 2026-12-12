@@ -314,3 +314,7 @@ export {
 } from './runner-schema.ts';
 export { trackerConnection } from './tracker-schema.ts';
 export { githubApp, githubAppRepository } from './github-app-schema.ts';
+export {
+  notificationDelivery,
+  notificationWebhook,
+} from './notification-schema.ts';

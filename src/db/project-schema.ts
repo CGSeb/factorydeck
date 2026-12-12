@@ -63,6 +63,7 @@ export const project = pgTable(
       mode: 'number',
     }).references(() => account.id, { onDelete: 'set null' }),
     trackerChanges: integer('tracker_changes').notNull().default(0),
+    notifySince: timestamp('notify_since', { withTimezone: true }),
   },
   (table) => [
     check(

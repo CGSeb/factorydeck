@@ -170,3 +170,23 @@ export function decryptProjectTrackerToken(
 ): string | undefined {
   return decrypt(key, projectTrackerData(projectId), stored);
 }
+
+function webhookData(projectId: number): string {
+  return `notification-webhook:${String(projectId)}`;
+}
+
+export function encryptWebhookUrl(
+  key: Buffer,
+  projectId: number,
+  url: string,
+): string {
+  return encrypt(key, webhookData(projectId), url);
+}
+
+export function decryptWebhookUrl(
+  key: Buffer,
+  projectId: number,
+  stored: string,
+): string | undefined {
+  return decrypt(key, webhookData(projectId), stored);
+}

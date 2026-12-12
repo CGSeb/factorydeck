@@ -14,6 +14,7 @@ import { githubAppStore } from '../server/admin-github-app-routes.ts';
 import type { AdminSource } from '../server/admin-routes.ts';
 import { defaultTokenStore } from '../team/default-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
+import { webhookStore } from '../notifications/webhook-store.ts';
 import { projectStore } from '../team/projects.ts';
 import { secretKey } from '../team/token-cipher.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
@@ -93,6 +94,7 @@ export function adminSource(
     | 'jira'
     | 'githubApp'
     | 'githubStates'
+    | 'webhookSender'
   >,
 ): AdminSource {
   return {
@@ -117,6 +119,12 @@ export function adminSource(
       tokens: harness.githubApp(),
       states: harness.githubStates,
       store: githubAppStore(db, () => harness.clock),
+    },
+    webhooks: {
+      secretKey: secretKey(harness.secretKey),
+      store: webhookStore(db, () => harness.clock),
+      sender: harness.webhookSender,
+      now: () => harness.clock,
     },
   };
 }
