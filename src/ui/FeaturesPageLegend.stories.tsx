@@ -30,9 +30,19 @@ export const SplitByRoleLegend: Story = {
     await expect(
       canvasElement.querySelector('.fd-page-header'),
     ).not.toContainElement(legend);
-    const veil = canvasElement.querySelector('.fd-reload-veil');
-    await expect(veil).not.toContainElement(legend);
-    await expect(veil).toContainElement(canvas.getByRole('table'));
+    const card = canvas.getByRole('region', { name: 'Issues' });
+    const veil = card.querySelector('.fd-reload-veil');
+    await expect(veil).toContainElement(legend);
+    await expect(veil).toContainElement(
+      canvas.getAllByRole('table')[0] ?? null,
+    );
+    const firstGroup = card.querySelector('.fd-group-heading');
+    await expect(
+      firstGroup === null
+        ? 0
+        : legend.compareDocumentPosition(firstGroup) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   },
 };
 

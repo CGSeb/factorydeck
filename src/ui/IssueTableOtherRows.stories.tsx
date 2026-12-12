@@ -3,10 +3,11 @@ import { expect, within } from 'storybook/test';
 import { boardFeatures } from './feature-board-fixtures.ts';
 import { featureList } from './feature-fixtures.ts';
 import { IssueTableOtherRows } from './IssueTableOtherRows.tsx';
+import { titled } from './row-title.ts';
 
 function cellsOf(canvasElement: HTMLElement, header: string): string[] {
   const row = within(canvasElement).getByRole('rowheader', {
-    name: header,
+    name: titled(header),
   }).parentElement;
   if (row === null) throw new Error(`No row ${header}`);
   return within(row)
@@ -16,12 +17,12 @@ function cellsOf(canvasElement: HTMLElement, header: string): string[] {
 
 const meta = {
   component: IssueTableOtherRows,
-  args: { list: featureList(boardFeatures), blanks: 1 },
+  args: { list: featureList(boardFeatures) },
   decorators: [
     (Story) => (
-      <table>
+      <div className="fd-table-scroll">
         <Story />
-      </table>
+      </div>
     ),
   ],
 } satisfies Meta<typeof IssueTableOtherRows>;
@@ -32,21 +33,15 @@ type Story = StoryObj<typeof meta>;
 
 export const WithNoWorkItem: Story = {
   play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', { name: 'Total' });
+    await expect(within(table).queryAllByRole('columnheader')).toHaveLength(0);
     await expect(cellsOf(canvasElement, 'No work item')).toEqual([
-      '',
-      '2',
-      '',
-      expect.stringMatching(/^900\.0K/),
-      '',
-      '',
+      '2 sessions',
+      expect.stringMatching(/^900\.0K.* tokens$/),
     ]);
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
-      '',
-      '26',
-      '',
-      expect.stringMatching(/^27\.6M/),
-      '',
-      '',
+      '26 sessions',
+      expect.stringMatching(/^27\.6M.* tokens$/),
     ]);
   },
 };
@@ -56,15 +51,11 @@ export const TotalOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.queryByRole('rowheader', { name: 'No work item' }),
+      canvas.queryByRole('rowheader', { name: titled('No work item') }),
     ).toBeNull();
     await expect(cellsOf(canvasElement, 'Total')).toEqual([
-      '',
-      '24',
-      '',
-      expect.stringMatching(/^26\.7M/),
-      '',
-      '',
+      '24 sessions',
+      expect.stringMatching(/^26\.7M.* tokens$/),
     ]);
   },
 };

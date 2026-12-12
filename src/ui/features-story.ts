@@ -12,6 +12,7 @@ import type { ListGroup } from './features-list.ts';
 import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { useRestoredLocation } from './selection-store.ts';
+import { titleText } from './row-title.ts';
 
 export const ENDED_GROUPS_OPEN: GroupFolds<ListGroup> = {
   merged: 'open',
@@ -80,11 +81,9 @@ export function address(canvasElement: HTMLElement): HTMLElement {
 }
 
 export function rowHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('rowheader')
-    .map((cell) => cell.textContent);
+  return within(canvasElement).getAllByRole('rowheader').map(titleText);
 }
 
 export async function ready(canvasElement: HTMLElement): Promise<void> {
-  await within(canvasElement).findByRole('rowheader', { name: / \(#61\)$/ });
+  await within(canvasElement).findByRole('rowheader', { name: / \(#61\)/ });
 }

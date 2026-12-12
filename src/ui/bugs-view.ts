@@ -10,6 +10,7 @@ import type { Reproduced } from '../git-host/types.ts';
 import type { Period } from '../overview/types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import type { Tone } from './components/label-styles.ts';
 import { MISSING, formatElapsed } from './format.ts';
 import type { GroupFoldsConfig } from './group-folds.ts';
@@ -189,4 +190,15 @@ export function bugSummary({ open, fixed, closed }: BugCounts): string {
   return closed === 0
     ? base
     : `${base} · ${String(closed)} closed without a fix`;
+}
+
+export function bugColumns(): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Bug' },
+    { key: 'stage', label: 'Stage' },
+    { key: 'age', label: 'Age' },
+    { key: 'reproduced', label: 'Reproduced' },
+    { key: 'serenity', label: 'Serenity', numeric: true },
+    { key: 'job', label: 'Job' },
+  ];
 }

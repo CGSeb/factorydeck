@@ -71,7 +71,7 @@ export const RowWithFailedJobs: Story = {
       name: /^Export the board/,
     });
     await expect(header).toHaveAccessibleName(
-      'Export the board (#81) Bug Waiting on issue 12 and 2 more Failed jobs, 2 failed jobs of issue #81 Assigned to ada No session yet',
+      'Export the board (#81) Bug Waiting on issue 12 and 2 more Failed jobs, 2 failed jobs of issue #81 Assigned to ada No session yet Example App',
     );
     const badges = [
       ...header.querySelectorAll(

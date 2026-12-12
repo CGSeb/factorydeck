@@ -24,7 +24,6 @@ import { JobRows } from './JobRows.tsx';
 const meta = {
   component: JobRows,
   args: {
-    label: 'Jobs',
     group: 'queued',
     jobs: someJobs,
     project: 'example-app',
@@ -35,7 +34,13 @@ const meta = {
   decorators: [
     (Story) => (
       <MemoryRouter initialEntries={['/jobs?project=example-app']}>
-        <Story />
+        <div className="fd-table-scroll">
+          <table className="fd-jobs-table" aria-label="Queued">
+            <tbody>
+              <Story />
+            </tbody>
+          </table>
+        </div>
       </MemoryRouter>
     ),
   ],

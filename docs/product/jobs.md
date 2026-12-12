@@ -45,7 +45,7 @@ Inside the header card, under the strip, while at least one job of the selected 
 
 ## The groups
 
-One card lists every queued and running job of the selected projects and the 200 most recently ended ones, in groups in this order. Each group starts with a heading that is its fold button: a chevron, its marker (a dot), its name and its count; a group with no job is left out. `Running` shows its jobs as cards, `Queued` and `Ended` each as a table of their own, with their own header row:
+One card lists every queued and running job of the selected projects and the 200 most recently ended ones, in groups in this order. Each group starts with a heading that is its fold button: a chevron, its marker (a dot), its name and its count; a group with no job is left out. `Running` shows its jobs as cards, above the tables; `Queued` and `Ended` each show as a table of their own, named `Queued` and `Ended`, with their own row of column headings and the same column widths:
 
 - `Running` (the blue marker of the `Working` stage): the running jobs, `Cancelling…` and `Paused` ones included, as cards, by the start of their latest run, latest first.
 - `Queued` (the amber marker of the `In review` stage): the queued jobs, by queue time, oldest first.
@@ -53,7 +53,7 @@ One card lists every queued and running job of the selected projects and the 200
 
 Ties go to the highest job id. Each header's count is every job of the selected projects in that state, as on the strip: the `Ended` header counts every ended job, beyond the 200 listed.
 
-Beside the `Ended` count, the heading repeats the muted breakdown of the [strip](#state-strip) (`31 finished · 4 failed · 2 cancelled`).
+On the right of the `Ended` heading, after its fold button, the heading repeats the muted breakdown of the [strip](#state-strip) (`31 finished · 4 failed · 2 cancelled`).
 
 The groups fold and open under the [shared rule](navigation.md#grouped-lists): `Ended` starts folded, even when it is the only group, and `Running` and `Queued` start open. Pressing a heading folds or opens its group (cards or table, header row included), and the choice is remembered in the browser under `factorydeck.jobs.groups`. With a state selected, only its group shows, open, with a plain heading.
 
@@ -67,12 +67,14 @@ Each running job is a card, in a grid that fits as many cards of at least 340 px
 
 ### Queued and Ended tables
 
-Each table scrolls inside its box on a narrow screen. Its columns:
+Its columns:
 
 - `Issue`: what the job does, then `<title> (#<n>)` as on the features list, or `#<n>` when the issue's title was not collected: `Build <title> (#<n>)` for a `build` job, `Fix <title> (#<n>)` for `fix`, `Answer and fix <title> (#<n>)` for `answer` when the job's [`issueKind`](runners.md#the-routes) is `bug` and `Answer and build <title> (#<n>)` otherwise, `Changes on #<p> for <title> (#<n>)` for `changes`, where `<p>` is the job's `pullRequest` (`Build #<n>`, `Changes on #<p> for #<n>`… without a title). The whole text is one link to `/jobs/<id>`, [the job's page](#the-job-page), and wraps when long. Under it, in a muted style cut to one line with an ellipsis (the whole text in a tooltip):
   - for a failed or cancelled job, why it failed or who cancelled it;
   - for a queued or finished job, nothing.
-- `Project`: with `All projects` only, the job's project as a small plain tag (no colour square).
+
+  With `All projects` only, the job's project then shows on its own line, as a small plain tag (no colour square).
+
 - `State`: a badge.
   - `Queued` (warning). When no online runner can take the job, a line shows under it from its [`waitingFor`](runners.md#a-job): `Waiting for a runner with <agent>` when no online runner reports the job's agent (`Waiting for a runner with claude-code`), else `Waiting for a runner with the labels <a>, <b>`, the labels the closest runner lacks joined by `, ` (`Waiting for a runner with the labels gpu, linux`). When `waitingFor.project` is true (no online runner that reports the agent is [allowed](runners.md#allowed-projects) the job's project), the line reads `Waiting for a runner that takes <project name>`, chosen before the labels sentence. When `waitingFor.tracker` is `"linear"` (the job's project has a Linear [tracker connection](trackers.md) and no online runner that reports the agent and is allowed the project has a Linear API key), the line reads `Waiting for a runner with a Linear API key`, in place of the labels sentence; when it is `"jira"` (a Jira connection, and no such runner has both `JIRA_EMAIL` and `JIRA_API_TOKEN`), it reads `Waiting for a runner with a Jira API token`. When the job is [held](runners.md#claiming-a-job) (a non-empty `waitingOnReferences`), the line reads `Waiting on #<n>`, or `Waiting on #<n> +<k>` (a key reference as it is, `Waiting on ENG-123`), with the same issues as the board's `Waiting on` badge, not a link, and assistive technology reads it like the badge (`Waiting on issue 12 and 1 more`); it takes the place of the runner line, which shows again once the job is no longer held.
   - A running job is a [card](#running-cards), not a row: `Running` (info), `Cancelling…` (danger) while a cancel waits for its runner to stop it, or `Paused` (warning) while its run is [paused on a usage limit](#paused-jobs), with the line `Resumes <d Mon, HH:MM>` on its card (`Resumes 9 Dec, 21:10`).
@@ -95,6 +97,8 @@ Durations read `12 s`, `4 min`, `1 h 20 min` (`1 h 05 min`), `2 d 3 h`; relative
 When the `Ended` group holds 200 jobs and is open, a muted line under the groups reads `Showing the 200 most recently ended jobs.`
 
 ## Empty, loading and errors
+
+The texts below show inside the `Jobs` card.
 
 - With no job in the selected projects (an unknown project included): `No job yet.` and `Open an issue and choose Build, or press Build on a Ready row of the overview.`
 - With jobs, but none in the chosen state: `No job in this state.`

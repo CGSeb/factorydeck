@@ -6,7 +6,6 @@ import {
   useRef,
 } from 'react';
 import { STAGGERED_ROWS, staggerStyle } from '../design/motion.ts';
-import { useFoldMotion } from './fold-motion.ts';
 import { Icon } from './Icon.tsx';
 import { useMotionTimer } from './motion-timer.ts';
 import { StageDot, type StageGroup } from './StageDot.tsx';
@@ -14,6 +13,7 @@ import { useTableRise } from './table-rise.ts';
 import './layout.css';
 
 export const NUMERIC_CELL = 'fd-num';
+export const MISSING_CELL = 'fd-missing';
 export const RISE_CLASS = 'fd-rise';
 export const WASH_CLASS = 'fd-row-wash';
 export const SUMMARY_ROW_CLASS = 'fd-table-summary';
@@ -44,7 +44,7 @@ function settle(row: HTMLTableRowElement): void {
   row.style.removeProperty('animation-delay');
 }
 
-function useFirstPaintRise(
+export function useFirstPaintRise(
   region: RefObject<HTMLDivElement | null>,
   label: string,
 ): void {
@@ -156,45 +156,6 @@ export function GroupHeaderRow({
         )}
       </th>
     </tr>
-  );
-}
-
-export interface GroupRowsProps extends Omit<
-  GroupHeaderRowProps,
-  'expanded' | 'onToggle'
-> {
-  fold?: { expanded: boolean; onToggle?: (() => void) | undefined };
-  children?: ReactNode;
-}
-
-export function GroupRows({
-  fold = { expanded: true },
-  children,
-  ...header
-}: GroupRowsProps): ReactElement {
-  const motion = useFoldMotion(fold);
-  const closing = motion.phase === 'closing';
-  return (
-    <>
-      <tbody>
-        <GroupHeaderRow
-          {...header}
-          expanded={fold.expanded}
-          onToggle={motion.onToggle}
-        />
-      </tbody>
-      {motion.shown && (
-        <tbody
-          ref={motion.rows}
-          className="fd-table-group-rows"
-          data-fold={motion.phase === 'still' ? undefined : motion.phase}
-          aria-hidden={closing || undefined}
-          inert={closing}
-        >
-          {children}
-        </tbody>
-      )}
-    </>
   );
 }
 

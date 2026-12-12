@@ -7,6 +7,7 @@ import { loaders } from './app-fixtures.ts';
 import { factoryLoaderOf, factoryResponse } from './factory-fixtures.ts';
 import { optionsOf } from './project-fixtures.ts';
 import { ENDED_GROUPS_OPEN, withGroupFolds } from './features-story.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   component: App,
@@ -244,7 +245,9 @@ export const OneProjectAcrossPages: Story = {
       ),
     );
     await userEvent.click(canvas.getByRole('link', { name: 'Features' }));
-    await canvas.findByRole('rowheader', { name: 'Export button (#52)' });
+    await canvas.findByRole('rowheader', {
+      name: titled('Export button (#52)'),
+    });
     await expect(
       canvas.queryByRole('columnheader', { name: 'Project' }),
     ).toBeNull();

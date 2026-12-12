@@ -54,7 +54,7 @@ export const RowWaitingOnOne: Story = {
     });
     const badge = header.querySelector('.fd-waiting-badge');
     await expect(header).toHaveAccessibleName(
-      'Show the cost per role (#80) Waiting on issue 12 No session yet',
+      'Show the cost per role (#80) Waiting on issue 12 No session yet Example App',
     );
     await expect(badge?.previousElementSibling).toHaveClass('fd-issue-link');
     await expect(badge?.closest('a')).toBeNull();
@@ -79,7 +79,7 @@ export const RowWaitingOnThree: Story = {
     });
     const badge = header.querySelector('.fd-waiting-badge');
     await expect(header).toHaveAccessibleName(
-      'Export the board (#81) Bug Waiting on issue 12 and 2 more Assigned to ada No session yet',
+      'Export the board (#81) Bug Waiting on issue 12 and 2 more Assigned to ada No session yet Example App',
     );
     await expect(badge?.previousElementSibling).toHaveTextContent('Bug');
     await expect(badge?.nextElementSibling).toHaveClass('fd-assignees');

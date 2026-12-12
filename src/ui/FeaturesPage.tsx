@@ -4,6 +4,7 @@ import type { FeatureList } from '../features/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { BuildIssue } from './build-api.ts';
+import { GroupedCard } from './components/GroupedTables.tsx';
 import { PageHeader, type PageHeaderProps } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
@@ -197,26 +198,28 @@ function FeaturesBody({
   reloading: boolean;
   previous: FeatureList | undefined;
 }): ReactElement {
-  if (view.milestone === null && hasNoActivity(list)) {
-    return (
-      <ReloadVeil reloading={reloading}>
-        <StatusLine>No activity in this period.</StatusLine>
-      </ReloadVeil>
-    );
-  }
+  const idle = view.milestone === null && hasNoActivity(list);
+  const roles = legendRoles(list.rows);
   return (
-    <div className="fd-features-issues">
-      <RoleLegend title="Split by role" roles={legendRoles(list.rows)} />
+    <GroupedCard label="Issues" look="band">
       <ReloadVeil reloading={reloading}>
-        <IssuesBody
-          list={list}
-          view={view}
-          kind={shownKind(list, view.kind)}
-          builds={builds}
-          previous={previous}
-        />
+        {idle && <StatusLine>No activity in this period.</StatusLine>}
+        {!idle && roles.length > 0 && (
+          <div className="fd-features-legend">
+            <RoleLegend title="Split by role" roles={roles} />
+          </div>
+        )}
+        {!idle && (
+          <IssuesBody
+            list={list}
+            view={view}
+            kind={shownKind(list, view.kind)}
+            builds={builds}
+            previous={previous}
+          />
+        )}
       </ReloadVeil>
-    </div>
+    </GroupedCard>
   );
 }
 
@@ -284,7 +287,9 @@ export function FeaturesPage({
       {response === undefined ? (
         <TableSkeleton />
       ) : list === undefined ? (
-        <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+        <GroupedCard label="Issues" look="band">
+          <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>
+        </GroupedCard>
       ) : (
         <FeaturesBody
           list={list}

@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { MISSING } from '../format.ts';
-import { NUMERIC_CELL } from './DataTable.tsx';
+import { FigureText } from './FigureText.tsx';
+import { columnClass } from './grouped-columns.ts';
+import { MISSING_CELL, NUMERIC_CELL } from './DataTable.tsx';
 import { pillStyle } from './label-styles.ts';
 
 export interface SerenityScore {
@@ -43,14 +45,29 @@ export function SerenityCell({
 }: {
   report: { score: number; threshold: number } | null;
 }): ReactElement {
-  if (report === null) return <td className={NUMERIC_CELL}>{MISSING}</td>;
+  if (report === null) {
+    return (
+      <td
+        className={`${columnClass('serenity')} ${NUMERIC_CELL} ${MISSING_CELL}`}
+      >
+        {MISSING}
+      </td>
+    );
+  }
   const passed = report.score >= report.threshold;
   return (
     <td
-      className={`${NUMERIC_CELL} fd-serenity`}
+      className={`${columnClass('serenity')} ${NUMERIC_CELL} fd-serenity`}
+      data-label="Serenity"
       data-tone={passed ? 'success' : 'warning'}
     >
-      {passed ? report.score : `${String(report.score)} below threshold`}
+      <FigureText
+        text={
+          passed
+            ? String(report.score)
+            : `${String(report.score)} below threshold`
+        }
+      />
     </td>
   );
 }

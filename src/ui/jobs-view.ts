@@ -2,6 +2,7 @@ import { displayReference } from '../issues/reference.ts';
 import { JOB_LIST_LIMIT } from '../runners/job-types.ts';
 import type { GroupMarker } from './components/DataTable.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
+import type { GroupColumn } from './components/grouped-columns.ts';
 import {
   waitingOfReferences,
   waitingShortText,
@@ -278,4 +279,15 @@ export function whenTime(job: Job): string {
 
 export function jobPath(id: number): string {
   return `${JOBS_PATH}/${String(id)}`;
+}
+
+export function jobColumns(): GroupColumn[] {
+  return [
+    { key: 'title', label: 'Issue' },
+    { key: 'state', label: 'State' },
+    { key: 'agent', label: 'Agent' },
+    { key: 'runner', label: 'Runner' },
+    { key: 'starter', label: 'Started by' },
+    { key: 'when', label: 'When' },
+  ];
 }

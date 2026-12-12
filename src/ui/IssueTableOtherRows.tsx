@@ -1,73 +1,60 @@
 import type { ReactElement } from 'react';
 import type { FeatureList, FeatureUsage } from '../features/types.ts';
-import {
-  NUMERIC_CELL,
-  SUMMARY_ROW_CLASS,
-  TotalRow,
-} from './components/DataTable.tsx';
+import { SUMMARY_ROW_CLASS } from './components/DataTable.tsx';
 import { TokenAmount } from './components/TokenAmount.tsx';
 import { formatCount } from './format.ts';
 
-function UsageCells({
+function UsageRow({
+  name,
   usage,
   unknownPriceCalls,
-  blanks,
-  strong,
+  className,
 }: {
+  name: string;
   usage: Pick<FeatureUsage, 'sessions' | 'tokenCounts' | 'costUsd'>;
   unknownPriceCalls: number;
-  blanks: number;
-  strong: boolean;
+  className: string;
 }): ReactElement {
   return (
-    <>
-      <td colSpan={blanks} />
-      <td className={NUMERIC_CELL}>{formatCount(usage.sessions)}</td>
-      <td colSpan={2} />
-      <td className={NUMERIC_CELL}>
+    <tr className={className}>
+      <th scope="row">{name}</th>
+      <td>{formatCount(usage.sessions)} sessions</td>
+      <td>
         <TokenAmount
           counts={usage.tokenCounts}
           costUsd={usage.costUsd}
           unknownPriceCalls={unknownPriceCalls}
-          size={strong ? 'strong' : 'inline'}
-        />
+        />{' '}
+        tokens
       </td>
-      <td />
-      <td />
-    </>
+    </tr>
   );
 }
 
 export function IssueTableOtherRows({
   list,
-  blanks,
 }: {
   list: FeatureList;
-  blanks: number;
 }): ReactElement {
   const { noWorkItem, totals } = list;
   return (
-    <tbody>
-      {noWorkItem !== null && (
-        <tr className={SUMMARY_ROW_CLASS}>
-          <th scope="row">No work item</th>
-          <UsageCells
+    <table className="fd-features-table fd-features-summary" aria-label="Total">
+      <tbody>
+        {noWorkItem !== null && (
+          <UsageRow
+            name="No work item"
             usage={noWorkItem}
             unknownPriceCalls={0}
-            blanks={blanks}
-            strong={false}
+            className={`${SUMMARY_ROW_CLASS} fd-features-no-work-item`}
           />
-        </tr>
-      )}
-      <TotalRow>
-        <th scope="row">Total</th>
-        <UsageCells
+        )}
+        <UsageRow
+          name="Total"
           usage={totals}
           unknownPriceCalls={totals.unknownPriceCalls}
-          blanks={blanks}
-          strong
+          className={`${SUMMARY_ROW_CLASS} fd-features-total`}
         />
-      </TotalRow>
-    </tbody>
+      </tbody>
+    </table>
   );
 }

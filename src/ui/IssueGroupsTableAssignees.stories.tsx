@@ -55,7 +55,7 @@ function assigneeStory(count: number, spoken: string, shown: string): Story {
         return;
       }
       await expect(header).toHaveAccessibleName(
-        `Crash on save (#71) Bug ${spoken} No session yet`,
+        `Crash on save (#71) Bug ${spoken} No session yet Example App`,
       );
       await expect(
         list?.querySelector('[aria-hidden="true"]'),

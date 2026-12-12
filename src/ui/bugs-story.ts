@@ -4,6 +4,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { within } from 'storybook/test';
 import type { BugGroup } from '../bugs/types.ts';
 import { BUG_GROUP_FOLDS } from './bugs-view.ts';
+import {
+  groupNoteTexts,
+  groupToggleTexts,
+} from './components/grouped-story.ts';
 import { type GroupFolds, writeGroupFolds } from './group-folds.ts';
 
 export const FIXED_OPEN: GroupFolds<BugGroup> = { fixed: 'open' };
@@ -49,20 +53,15 @@ export function bugsAt(fallback: string): Decorator {
 }
 
 export function groupHeaders(canvasElement: HTMLElement): string[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup')
-    .map(
-      (cell) =>
-        cell.querySelector('.fd-table-group-label')?.textContent ??
-        cell.textContent,
-    );
+  return groupToggleTexts(canvasElement);
 }
 
 export function groupNotes(canvasElement: HTMLElement): string[] {
-  return [...canvasElement.querySelectorAll('.fd-table-group-note')].map(
-    (note) => note.textContent,
-  );
+  return groupNoteTexts(canvasElement);
+}
+
+export function bugsCard(canvasElement: HTMLElement): HTMLElement {
+  return within(canvasElement).getByRole('region', { name: 'Bugs' });
 }
 
 export function stageStrip(canvasElement: HTMLElement): HTMLElement {

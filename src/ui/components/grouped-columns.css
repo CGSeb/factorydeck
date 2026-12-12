@@ -1,0 +1,233 @@
+/*
+ * The title column takes the room the others leave. As the list narrows, columns
+ * leave in each list's order so the title keeps at least 250px; under 600px each
+ * row is a card.
+ */
+.fd-grouped-scroll {
+  container: grouped / inline-size;
+}
+
+.fd-grouped-table .fd-col-title {
+  width: auto;
+}
+
+.fd-grouped-table thead th:not(.fd-col-title) {
+  box-sizing: border-box;
+}
+
+.fd-grouped-table thead .fd-col-split {
+  width: 130px;
+}
+
+.fd-grouped-table thead .fd-col-rounds {
+  width: 75px;
+}
+
+.fd-grouped-table thead .fd-col-serenity {
+  width: 95px;
+}
+
+.fd-grouped-table thead .fd-col-activity {
+  width: 115px;
+}
+
+.fd-grouped-table thead .fd-col-job {
+  width: 110px;
+}
+
+.fd-grouped-table thead .fd-col-stage {
+  width: 175px;
+}
+
+.fd-grouped-table thead .fd-col-age {
+  width: 125px;
+}
+
+.fd-grouped-table thead .fd-col-reproduced {
+  width: 160px;
+}
+
+.fd-grouped-table thead .fd-col-state {
+  width: 130px;
+}
+
+.fd-grouped-table thead .fd-col-agent {
+  width: 100px;
+}
+
+.fd-grouped-table.fd-session-list-table thead .fd-col-agent {
+  width: 130px;
+}
+
+.fd-grouped-table thead .fd-col-runner {
+  width: 110px;
+}
+
+.fd-grouped-table thead .fd-col-starter {
+  width: 100px;
+}
+
+.fd-grouped-table thead .fd-col-when {
+  width: 120px;
+}
+
+.fd-grouped-table thead .fd-col-work {
+  width: 90px;
+}
+
+.fd-grouped-table thead .fd-col-duration {
+  width: 100px;
+}
+
+.fd-grouped-table thead .fd-col-tokens {
+  width: 140px;
+}
+
+.fd-row-project {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fd-text-xs);
+  font-weight: 500;
+}
+
+/* A dropped column keeps its place in the grid at no width, so spans stay right. */
+@container grouped (600px <= width < 915px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-reproduced {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 825px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-duration {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 810px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-starter {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 785px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-split {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 755px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-age {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 725px) {
+  .fd-table-scroll .fd-grouped-table.fd-session-list-table .fd-col-agent {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 710px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-runner {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (600px <= width < 655px) {
+  .fd-table-scroll .fd-grouped-table .fd-col-rounds {
+    width: 0;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+}
+
+@container grouped (width < 600px) {
+  .fd-table-scroll table.fd-grouped-table,
+  .fd-table-scroll .fd-grouped-table tbody {
+    display: block;
+  }
+
+  .fd-table-scroll .fd-grouped-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 1px solid var(--fd-border-2);
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .fd-grouped-card .fd-table-scroll .fd-grouped-table tbody tr > *,
+  .fd-table-scroll .fd-grouped-table tbody tr > * {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    padding: 0;
+    text-align: left;
+    border: 0;
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody tr > th,
+  .fd-table-scroll .fd-grouped-table tbody tr > td[colspan] {
+    flex-basis: 100%;
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody tr > td {
+    font-size: var(--fd-text-sm);
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody tr > td:empty,
+  .fd-table-scroll .fd-grouped-table tbody tr > td.fd-missing {
+    display: none;
+  }
+
+  .fd-table-scroll .fd-grouped-table tbody td[data-label]::before {
+    color: var(--fd-muted);
+    content: attr(data-label) ' ';
+  }
+
+  .fd-grouped-table .fd-split-cell {
+    width: 100px;
+  }
+}

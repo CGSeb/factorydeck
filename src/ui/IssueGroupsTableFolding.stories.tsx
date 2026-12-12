@@ -13,6 +13,7 @@ import {
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
 import { heldMotionTimer } from './components/motion-timer.ts';
 import { heldMotionFrame, settleMotion } from './components/story-motion.ts';
+import { titled } from './row-title.ts';
 
 const foldMotion = heldMotionTimer();
 
@@ -25,9 +26,7 @@ function storedGroups(): string | null {
 }
 
 function groupHeaders(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement)
-    .getAllByRole('columnheader')
-    .filter((cell) => cell.getAttribute('scope') === 'colgroup');
+  return [...canvasElement.querySelectorAll<HTMLElement>('.fd-group-toggle')];
 }
 
 const meta = {
@@ -72,13 +71,13 @@ export const DefaultFolded: Story = {
         .map((button) => button.textContent),
     ).toEqual(['In review2', 'Working2', 'Backlog2', 'Unknown2']);
     await expect(
-      canvas.queryByRole('rowheader', { name: 'Export button (#52)' }),
+      canvas.queryByRole('rowheader', { name: titled('Export button (#52)') }),
     ).toBeNull();
     await expect(
-      canvas.getByRole('rowheader', { name: 'No work item' }),
+      canvas.getByRole('rowheader', { name: titled('No work item') }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('rowheader', { name: 'Total' }),
+      canvas.getByRole('rowheader', { name: titled('Total') }),
     ).toBeVisible();
     await expect(storedGroups()).toBeNull();
   },
@@ -91,7 +90,7 @@ export const MergedOpened: Story = {
     await userEvent.click(merged);
     await expect(merged).toHaveAttribute('aria-expanded', 'true');
     await expect(
-      canvas.getByRole('rowheader', { name: 'Export button (#52)' }),
+      canvas.getByRole('rowheader', { name: titled('Export button (#52)') }),
     ).toBeVisible();
     await expect(storedGroups()).toBe('{"merged":"open"}');
     await expect(
@@ -105,13 +104,13 @@ export const MergedStageSelected: Story = {
   parameters: { groupFolds: { merged: 'folded' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvasElement.querySelector('[aria-expanded]')).toBeNull();
     const headers = groupHeaders(canvasElement);
     await expect(headers.map((cell) => cell.textContent)).toEqual(['Merged3']);
-    await expect(headers[0]?.querySelector('[aria-expanded]')).toBeNull();
+    await expect(headers[0]?.tagName).toBe('SPAN');
     await expect(headers[0]?.querySelector('svg')).toBeNull();
     await expect(
-      canvas.getByRole('rowheader', { name: 'Export button (#52)' }),
+      canvas.getByRole('rowheader', { name: titled('Export button (#52)') }),
     ).toBeVisible();
     await expect(canvas.getAllByRole('rowheader')).toHaveLength(3);
     await expect(storedGroups()).toBe('{"merged":"folded"}');
@@ -126,19 +125,19 @@ export const FoldGroup: Story = {
     const toggle = canvas.getByRole('button', { name: 'Working 2' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(
-      canvas.getByRole('rowheader', { name: 'Typed errors (#58)' }),
+      canvas.getByRole('rowheader', { name: titled('Typed errors (#58)') }),
     ).toBeVisible();
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(
-      canvas.queryByRole('rowheader', { name: 'Typed errors (#58)' }),
+      canvas.queryByRole('rowheader', { name: titled('Typed errors (#58)') }),
     ).toBeNull();
     await expect(storedGroups()).toBe('{"working":"folded"}');
     await settleMotion(foldMotion, canvasElement);
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(
-      canvas.getByRole('rowheader', { name: 'Typed errors (#58)' }),
+      canvas.getByRole('rowheader', { name: titled('Typed errors (#58)') }),
     ).toBeVisible();
     await expect(storedGroups()).toBe('{"working":"open"}');
   },
@@ -154,10 +153,10 @@ export const KeptFolded: Story = {
         .map((button) => button.textContent),
     ).toEqual(['Backlog2', 'Closed1']);
     await expect(
-      canvas.getByRole('rowheader', { name: 'Export button (#52)' }),
+      canvas.getByRole('rowheader', { name: titled('Export button (#52)') }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('rowheader', { name: 'Total' }),
+      canvas.getByRole('rowheader', { name: titled('Total') }),
     ).toBeVisible();
   },
 };

@@ -58,9 +58,14 @@ export function sessionsTable(canvasElement: HTMLElement): HTMLElement {
 }
 
 export function rowTexts(canvasElement: HTMLElement): string[] {
-  return within(sessionsTable(canvasElement))
-    .getAllByRole('row')
-    .map((row) => row.textContent);
+  const card = sessionsTable(canvasElement);
+  const heading = card.querySelector('thead tr');
+  return [
+    ...(heading === null ? [] : [heading.textContent]),
+    ...[...card.querySelectorAll('.fd-group-toggle, tbody > tr')].map(
+      (row) => row.textContent,
+    ),
+  ];
 }
 
 export function groupToggles(canvasElement: HTMLElement): string[] {

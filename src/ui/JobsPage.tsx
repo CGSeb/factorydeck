@@ -1,5 +1,6 @@
 import { type ReactElement, useRef } from 'react';
 import { Route, useSearchParams } from 'react-router';
+import { GroupedCard, GroupedCardFrame } from './components/GroupedTables.tsx';
 import { GroupStrip } from './components/GroupStrip.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
@@ -101,6 +102,22 @@ function JobsContent({
   previous: ShownJobs | undefined;
   now: Date;
 }): ReactElement {
+  return (
+    <GroupedCard label={JOBS_TITLE} look="plain">
+      <JobsCardContent view={view} previous={previous} now={now} />
+    </GroupedCard>
+  );
+}
+
+function JobsCardContent({
+  view,
+  previous,
+  now,
+}: {
+  view: ShownJobs;
+  previous: ShownJobs | undefined;
+  now: Date;
+}): ReactElement {
   if (view.status === 'unreachable') {
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
@@ -115,21 +132,15 @@ function JobsContent({
   if (view.jobs.length === 0) return <StatusLine>{NO_JOB_IN_STATE}</StatusLine>;
   const { project, state } = view.query;
   return (
-    <div
-      className="fd-panel fd-jobs-groups"
-      role="region"
-      aria-label={JOBS_TITLE}
-    >
-      <JobsTable
-        jobs={view.jobs}
-        counts={view.counts}
-        selected={state ?? null}
-        project={project}
-        showProject={project === undefined}
-        now={now}
-        previous={previous?.status === 'ok' ? previous.jobs : undefined}
-      />
-    </div>
+    <JobsTable
+      jobs={view.jobs}
+      counts={view.counts}
+      selected={state ?? null}
+      project={project}
+      showProject={project === undefined}
+      now={now}
+      previous={previous?.status === 'ok' ? previous.jobs : undefined}
+    />
   );
 }
 
@@ -147,7 +158,7 @@ function SkeletonHeading(): ReactElement {
 
 function JobsSkeleton(): ReactElement {
   return (
-    <div className="fd-panel fd-jobs-groups">
+    <GroupedCardFrame look="plain">
       <Skeleton>
         <div className="fd-jobs-skeleton-group">
           <SkeletonHeading />
@@ -164,7 +175,7 @@ function JobsSkeleton(): ReactElement {
           ))}
         </div>
       </Skeleton>
-    </div>
+    </GroupedCardFrame>
   );
 }
 

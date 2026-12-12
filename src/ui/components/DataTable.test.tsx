@@ -8,7 +8,14 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUPS, Grouped, rowsOf, toggle } from '../../test/grouped-table.tsx';
+import {
+  GROUPS,
+  Grouped,
+  rowsOf,
+  scrollBox,
+  tableOf,
+  toggle,
+} from '../../test/grouped-table.tsx';
 import { REDUCED_MOTION_QUERY } from '../design/motion.ts';
 import { FOLDING_CLASS, FOLD_CLOSE_MS, FOLD_OPEN_MS } from './fold-motion.ts';
 
@@ -98,7 +105,7 @@ describe('folding a group', () => {
 
   it('keeps the table clipped until the last of two overlapping motions ends', () => {
     render(<Grouped />);
-    const scroll = screen.getByRole('region', { name: 'Issues' });
+    const scroll = scrollBox();
     fireEvent.click(toggle('Working'));
     act(() => {
       vi.advanceTimersByTime(100);
@@ -153,8 +160,8 @@ describe('folding a group', () => {
     expect(rowsOf('Merged')).not.toBeNull();
     fireEvent.click(toggle('Merged'));
     rerender(<Grouped selected="Merged" />);
-    const merged = screen.getByText('Merged').closest('tbody');
-    const rows = merged?.nextElementSibling;
+    const rows = tableOf(screen.getByText('Merged'));
+    expect(rows).not.toBeNull();
     expect(rows?.hasAttribute('data-fold')).toBe(false);
     expect(rows?.hasAttribute('aria-hidden')).toBe(false);
     expect(screen.getByRole('rowheader', { name: 'Search' }).isConnected).toBe(

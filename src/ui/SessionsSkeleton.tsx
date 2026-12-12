@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { visuallyHidden } from './components/chart-math.ts';
+import { GroupedCardFrame } from './components/GroupedTables.tsx';
 import { Panel } from './components/Panel.tsx';
 import { Skeleton } from './components/Skeleton.tsx';
 import './sessions.css';
@@ -24,7 +25,7 @@ export function SessionsSummarySkeleton(): ReactElement {
 
 export function SessionListSkeleton(): ReactElement {
   return (
-    <Panel>
+    <GroupedCardFrame look="plain">
       <Skeleton>
         <div className="fd-sessions-list-skeleton">
           {LIST_GROUPS.map((group) => (
@@ -37,7 +38,7 @@ export function SessionListSkeleton(): ReactElement {
           ))}
         </div>
       </Skeleton>
-    </Panel>
+    </GroupedCardFrame>
   );
 }
 

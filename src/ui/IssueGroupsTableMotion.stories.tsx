@@ -13,6 +13,7 @@ import { featureList } from './feature-fixtures.ts';
 import { writeGroupFolds } from './group-folds.ts';
 import { IssueGroupsTable } from './IssueGroupsTable.tsx';
 import { ISSUE_GROUP_FOLDS } from './issue-groups-state.ts';
+import { titled } from './row-title.ts';
 
 const meta = {
   title: 'IssueGroupsTable/Motion',
@@ -44,8 +45,7 @@ function toggle(canvasElement: HTMLElement, name: string): HTMLElement {
 }
 
 function rowsOf(button: HTMLElement): Element | null {
-  const next = button.closest('tbody')?.nextElementSibling ?? null;
-  return next?.classList.contains('fd-table-group-rows') === true ? next : null;
+  return button.closest('.fd-grouped-group')?.querySelector('table') ?? null;
 }
 
 const foldMotion = heldMotionTimer();
@@ -63,7 +63,7 @@ export const FoldAndOpen: Story = {
     await expect(folding).toHaveAttribute('aria-hidden', 'true');
     await expect(folding).toHaveAttribute('inert');
     await expect(
-      canvas.queryByRole('rowheader', { name: 'Typed errors (#58)' }),
+      canvas.queryByRole('rowheader', { name: titled('Typed errors (#58)') }),
     ).toBeNull();
     await settleMotion(foldMotion, canvasElement);
     await expect(rowsOf(working)).toBeNull();
@@ -71,7 +71,7 @@ export const FoldAndOpen: Story = {
     await expect(working).toHaveAttribute('aria-expanded', 'true');
     await expect(rowsOf(working)).toHaveAttribute('data-fold', 'opening');
     await expect(
-      canvas.getByRole('rowheader', { name: 'Typed errors (#58)' }),
+      canvas.getByRole('rowheader', { name: titled('Typed errors (#58)') }),
     ).toBeVisible();
     await settleMotion(foldMotion, canvasElement);
     await expect(rowsOf(working)).not.toHaveAttribute('data-fold');
@@ -91,7 +91,7 @@ export const PressDuringMotion: Story = {
     await expect(rowsOf(merged)).toHaveAttribute('data-fold', 'opening');
     await expect(
       within(canvasElement).getByRole('rowheader', {
-        name: 'Export button (#52)',
+        name: titled('Export button (#52)'),
       }),
     ).toBeVisible();
     await settleMotion(pressMotion, canvasElement);
@@ -133,10 +133,12 @@ export const FirstPaint: Story = {
     await expect(
       rows.filter(
         (row) =>
-          row.classList.contains('fd-table-group') &&
-          row.classList.contains(RISE_CLASS),
+          row.closest('thead') !== null && row.classList.contains(RISE_CLASS),
       ),
     ).toHaveLength(0);
+    await expect(
+      new Set(risen.map((row) => row.closest('table'))).size,
+    ).toBeGreaterThan(1);
     riseMotion.release();
     await expect(canvasElement.querySelector(`.${RISE_CLASS}`)).toBeNull();
   },

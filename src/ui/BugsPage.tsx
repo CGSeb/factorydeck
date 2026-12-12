@@ -7,6 +7,7 @@ import {
   type BugListResponse,
 } from '../bugs/types.ts';
 import { GroupStrip } from './components/GroupStrip.tsx';
+import { GroupedCard } from './components/GroupedTables.tsx';
 import { PageHeader, type PageHeaderProps } from './components/PageHeader.tsx';
 import { PeriodPills } from './components/PeriodPills.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
@@ -71,7 +72,11 @@ function BugsList({
 }
 
 function BugsCard({ children }: { children: ReactNode }): ReactElement {
-  return <div className="fd-bugs-card">{children}</div>;
+  return (
+    <GroupedCard label="Bugs" look="plain">
+      {children}
+    </GroupedCard>
+  );
 }
 
 function BugsBody({

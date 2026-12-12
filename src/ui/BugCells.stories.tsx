@@ -7,6 +7,7 @@ import { BUGS_NOW, bugRow } from './bug-fixtures.ts';
 import { BugAgeCell, BugTitleCell } from './BugCells.tsx';
 import { ageShares } from './bugs-view.ts';
 import { DataTable } from './components/DataTable.tsx';
+import { titled } from './row-title.ts';
 
 const HOUR = 3_600_000;
 
@@ -86,7 +87,9 @@ export const SeveralRows: Story = {
       await expect(bar).toHaveAttribute('data-group', 'open');
     }
     const row = within(canvasElement)
-      .getByRole('rowheader', { name: 'Wrong total on the invoice (#82)' })
+      .getByRole('rowheader', {
+        name: titled('Wrong total on the invoice (#82)'),
+      })
       .closest('tr');
     if (row === null) throw new Error('No row');
     await expect(within(row).getByRole('cell')).toHaveTextContent(
@@ -126,7 +129,7 @@ export const FixedRows: Story = {
   play: async ({ canvasElement }) => {
     await expect(barWidths(canvasElement)).toEqual(['100%', '50%']);
     await expect(
-      within(canvasElement).getByText('Closed after 1 d 0 h'),
+      within(canvasElement).getByRole('cell', { name: 'Closed after 1 d 0 h' }),
     ).toBeVisible();
   },
 };

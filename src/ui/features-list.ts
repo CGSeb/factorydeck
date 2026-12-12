@@ -9,6 +9,7 @@ import { roleColors } from './design/palette.ts';
 import type { ChartSegment } from './components/chart-math.ts';
 import type { SortOption } from './components/SortSelect.tsx';
 import type { GroupStripItem } from './components/GroupStrip.tsx';
+import { groupTokens } from './features-table.ts';
 import {
   STAGE_GROUPS,
   STAGE_GROUP_LABELS,
@@ -239,34 +240,13 @@ export function stageItems(
 ): GroupStripItem<StageGroup>[] {
   return STRIP_GROUPS.map((group) => {
     const members = rows.filter((row) => groupOf(row) === group);
-    const priced = members.filter((row) => row.costUsd !== null);
     return {
       group,
       label: STAGE_GROUP_LABELS[group],
       marker: { stage: group },
       count: members.length,
       ...(group === 'merged' ? { tone: 'success' as const } : {}),
-      tokens: {
-        counts: {
-          input: members.reduce((sum, row) => sum + row.tokenCounts.input, 0),
-          output: members.reduce((sum, row) => sum + row.tokenCounts.output, 0),
-          cacheRead: members.reduce(
-            (sum, row) => sum + row.tokenCounts.cacheRead,
-            0,
-          ),
-          cacheWrite: members.reduce(
-            (sum, row) => sum + row.tokenCounts.cacheWrite,
-            0,
-          ),
-        },
-        costUsd:
-          members.length > 0 && priced.length === 0
-            ? null
-            : priced.reduce((sum, row) => sum + (row.costUsd ?? 0), 0),
-        unknownPriceCalls: members
-          .filter((row) => row.costUsd === null)
-          .reduce((sum, row) => sum + row.apiCalls, 0),
-      },
+      tokens: groupTokens(members),
     };
   });
 }
