@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { checkGroupTables, groupedCard } from './components/grouped-story.ts';
+import { heldMotionTimer } from './components/motion-timer.ts';
+import { heldMotionFrame } from './components/story-motion.ts';
+import {
+  checkGroupTables,
+  checkFirstPaint,
+  checkNothingClipped,
+  groupedCard,
+} from './components/grouped-story.ts';
 import { JOBS_NOW, filteringLoader, someJobs } from './jobs-fixtures.ts';
 import { atJobsPath } from './jobs-page-story.ts';
 import { JobsPage } from './JobsPage.tsx';
@@ -90,4 +97,31 @@ export const At360pxDark: Story = {
   ...At360px,
   name: 'At 360 px, dark theme',
   globals: { theme: 'dark' },
+};
+
+export const AtMinimumWidth: Story = {
+  name: 'At the minimum table width, 860 px: no badge, button or figure clipped or wrapped',
+  parameters: { path: '/jobs' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: '360px', maxWidth: '100%' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const found = await card(canvasElement);
+    checkGroupTables(found, ['Issue', 'Project', ...HEADINGS.slice(1)]);
+    checkNothingClipped(found);
+  },
+};
+
+const riseMotion = heldMotionTimer();
+
+export const FirstPaint: Story = {
+  name: 'First paint raises the first 8 rows across the group tables',
+  decorators: [heldMotionFrame(riseMotion)],
+  play: async ({ canvasElement }) => {
+    await checkFirstPaint(await card(canvasElement), riseMotion, 2);
+  },
 };

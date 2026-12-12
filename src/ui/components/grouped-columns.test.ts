@@ -89,8 +89,8 @@ describe('the column widths of each grouped list', () => {
   });
 
   it('give a hidden Project or Agent column to the first column', () => {
-    expect(widths(bugColumns(false))[0]).toBe('42%');
-    expect(widths(jobColumns(false))[0]).toBe('52%');
+    expect(widths(bugColumns(false))[0]).toBe('41%');
+    expect(widths(jobColumns(false))[0]).toBe('53%');
     expect(widths(sessionColumns(false, true))[0]).toBe('49%');
     expect(widths(sessionColumns(false, false))[0]).toBe('58%');
   });

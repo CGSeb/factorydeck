@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { MISSING } from '../format.ts';
+import { FigureText } from './FigureText.tsx';
 import { MISSING_CELL, NUMERIC_CELL } from './DataTable.tsx';
 import { pillStyle } from './label-styles.ts';
 
@@ -52,7 +53,13 @@ export function SerenityCell({
       className={`${NUMERIC_CELL} fd-serenity`}
       data-tone={passed ? 'success' : 'warning'}
     >
-      {passed ? report.score : `${String(report.score)} below threshold`}
+      <FigureText
+        text={
+          passed
+            ? String(report.score)
+            : `${String(report.score)} below threshold`
+        }
+      />
     </td>
   );
 }

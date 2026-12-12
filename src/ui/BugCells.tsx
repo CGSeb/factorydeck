@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import { displayReference } from '../issues/reference.ts';
 import { FailedJobsBadge } from './components/FailedJobsBadge.tsx';
+import { FigureText } from './components/FigureText.tsx';
 import { shownFailedJobs } from './components/failed-jobs.ts';
 import { featurePath } from './features-api.ts';
 import { renderRouterLink } from './Layout.tsx';
@@ -25,7 +26,9 @@ export function BugAgeCell({
 }: BugAgeCellProps): ReactElement {
   return (
     <td className="fd-bugs-age">
-      <span className="fd-bugs-age-text">{ageText(row, group, now)}</span>
+      <span className="fd-bugs-age-text">
+        <FigureText text={ageText(row, group, now)} />
+      </span>
       <span className="fd-bugs-age-bar" aria-hidden="true" data-group={group}>
         {share === null ? null : (
           <span

@@ -289,9 +289,9 @@ export const JOB_TABLE_MIN_WIDTH = '860px';
 export function jobColumns(showProject: boolean): ShownColumn[] {
   return shownColumns([
     { label: 'Issue', width: 40 },
-    { label: 'Project', width: 12, shown: showProject },
-    { label: 'State', width: 11 },
-    { label: 'Agent', width: 10 },
+    { label: 'Project', width: 13, shown: showProject },
+    { label: 'State', width: 12 },
+    { label: 'Agent', width: 8 },
     { label: 'Runner', width: 9 },
     { label: 'Started by', width: 8 },
     { label: 'When', width: 10 },

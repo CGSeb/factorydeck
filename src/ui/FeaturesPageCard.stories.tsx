@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import {
   checkGroupTables,
+  checkNothingClipped,
   groupTableHeadings,
   groupedCard,
 } from './components/grouped-story.ts';
@@ -103,4 +104,21 @@ export const At360pxDark: Story = {
   ...At360px,
   name: 'At 360 px, dark theme',
   globals: { theme: 'dark' },
+};
+
+export const AtMinimumWidth: Story = {
+  name: 'At the minimum table width, 1040 px: no badge, button or figure clipped or wrapped',
+  decorators: [
+    (Story) => (
+      <div style={{ width: '360px', maxWidth: '100%' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    const card = groupedCard(canvasElement, 'Issues');
+    checkGroupTables(card, HEADINGS);
+    checkNothingClipped(card);
+  },
 };

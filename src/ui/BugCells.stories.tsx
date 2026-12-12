@@ -126,7 +126,7 @@ export const FixedRows: Story = {
   play: async ({ canvasElement }) => {
     await expect(barWidths(canvasElement)).toEqual(['100%', '50%']);
     await expect(
-      within(canvasElement).getByText('Closed after 1 d 0 h'),
+      within(canvasElement).getByRole('cell', { name: 'Closed after 1 d 0 h' }),
     ).toBeVisible();
   },
 };

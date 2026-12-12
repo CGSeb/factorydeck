@@ -33,6 +33,20 @@ function rowOf(canvasElement: HTMLElement, name: string): HTMLElement {
   return row;
 }
 
+function cellOf(
+  canvasElement: HTMLElement,
+  row: string,
+  name: string,
+): HTMLElement {
+  return within(rowOf(canvasElement, row)).getByRole('cell', { name });
+}
+
+const FIXED_CELLS = [
+  ['Empty state shows twice (#70)', 'Fixed in 2 d 0 h'],
+  ['Crash on an empty file (#66)', 'Closed after 2 d 12 h'],
+  ['Login loops on refresh (#77)', '72 below threshold'],
+] as const;
+
 export const ThreeGroups: Story = {
   parameters: { fixedOpen: true },
   play: async ({ canvasElement }) => {
@@ -69,23 +83,13 @@ export const ThreeGroups: Story = {
       rowOf(canvasElement, 'Export drops the last row (#72)'),
     );
     await expect(blocked.getByText('Blocked')).toBeVisible();
-    await expect(blocked.getByText('Open for 3 d 4 h')).toBeVisible();
+    await expect(
+      blocked.getByRole('cell', { name: 'Open for 3 d 4 h' }),
+    ).toBeVisible();
     await expect(blocked.getAllByText('—')).toHaveLength(2);
-    await expect(
-      within(rowOf(canvasElement, 'Empty state shows twice (#70)')).getByText(
-        'Fixed in 2 d 0 h',
-      ),
-    ).toBeVisible();
-    await expect(
-      within(rowOf(canvasElement, 'Crash on an empty file (#66)')).getByText(
-        'Closed after 2 d 12 h',
-      ),
-    ).toBeVisible();
-    await expect(
-      within(rowOf(canvasElement, 'Login loops on refresh (#77)')).getByText(
-        '72 below threshold',
-      ),
-    ).toBeVisible();
+    for (const [row, cell] of FIXED_CELLS) {
+      await expect(cellOf(canvasElement, row, cell)).toBeVisible();
+    }
     await expect(
       canvas.getByRole('link', { name: 'Empty state shows twice (#70)' }),
     ).toHaveAttribute(

@@ -195,17 +195,17 @@ export function bugSummary({ open, fixed, closed }: BugCounts): string {
     : `${base} · ${String(closed)} closed without a fix`;
 }
 
-export const BUG_TABLE_MIN_WIDTH = '960px';
+export const BUG_TABLE_MIN_WIDTH = '1200px';
 
 export function bugColumns(showProject: boolean): ShownColumn[] {
   return shownColumns([
     { label: 'Bug', width: 34 },
-    { label: 'Project', width: 8, shown: showProject },
-    { label: 'Stage', width: 9 },
-    { label: 'Age', width: 13 },
+    { label: 'Project', width: 7, shown: showProject },
+    { label: 'Stage', width: 14 },
+    { label: 'Age', width: 9 },
     { label: 'Reproduced', width: 13 },
-    { label: 'Serenity', width: 6, numeric: true },
-    { label: 'Tokens', width: 8, numeric: true },
-    { label: 'Job', width: 9 },
+    { label: 'Serenity', width: 7, numeric: true },
+    { label: 'Tokens', width: 6, numeric: true },
+    { label: 'Job', width: 10 },
   ]);
 }

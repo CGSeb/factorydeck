@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
+import { heldMotionTimer } from './components/motion-timer.ts';
+import { heldMotionFrame } from './components/story-motion.ts';
 import { mixedSessions } from './codex-session-fixtures.ts';
-import { checkGroupTables, groupedCard } from './components/grouped-story.ts';
+import {
+  checkGroupTables,
+  checkFirstPaint,
+  checkNothingClipped,
+  groupedCard,
+} from './components/grouped-story.ts';
 import { listLoader, someSessions } from './session-fixtures.ts';
 import { sessionsRouted } from './sessions-story.ts';
 import { SessionsPage } from './SessionsPage.tsx';
@@ -99,4 +106,32 @@ export const At360pxDark: Story = {
   ...At360px,
   name: 'At 360 px, dark theme',
   globals: { theme: 'dark' },
+};
+
+export const AtMinimumWidth: Story = {
+  name: 'At the minimum table width, 900 px: no badge, button or figure clipped or wrapped',
+  args: { loadSessions: listLoader(mixedSessions) },
+  parameters: { groupFolds: { inactive: 'open' } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: '360px', maxWidth: '100%' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const found = await card(canvasElement);
+    checkGroupTables(found, ['Title', 'Agent', ...HEADINGS.slice(1)]);
+    checkNothingClipped(found);
+  },
+};
+
+const riseMotion = heldMotionTimer();
+
+export const FirstPaint: Story = {
+  name: 'First paint raises the first 8 rows across the group tables',
+  decorators: [heldMotionFrame(riseMotion)],
+  play: async ({ canvasElement }) => {
+    await checkFirstPaint(await card(canvasElement), riseMotion, 2);
+  },
 };

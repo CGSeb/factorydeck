@@ -41,7 +41,9 @@ export const ReopenedOpen: Story = {
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v2')).toBeVisible();
     await expect(row.getByText('Version 2')).toHaveClass('fd-visually-hidden');
-    await expect(row.getByText('Open for 5 h 00 min')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Open for 5 h 00 min' }),
+    ).toBeVisible();
     await expect(row.getAllByText('—')).toHaveLength(2);
     await expect(row.getAllByRole('cell').at(-2)).toHaveTextContent(/^0/);
     await expect(canvas.getByText('3 open · 0 fixed')).toBeVisible();
@@ -59,7 +61,9 @@ export const ReopenedFixed: Story = {
     await canvas.findByRole('rowheader', { name });
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v2')).toBeVisible();
-    await expect(row.getByText('Fixed in 1 d 0 h')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Fixed in 1 d 0 h' }),
+    ).toBeVisible();
     await expect(row.getByText('Failed on main')).toBeVisible();
     await expect(row.getByText('86')).toBeVisible();
     await expect(groupHeaders(canvasElement)).toEqual(['Fixed1']);
@@ -77,7 +81,9 @@ export const ThirdVersionFixing: Story = {
     const row = within(rowOf(canvasElement, name));
     await expect(row.getByText('v3')).toBeVisible();
     await expect(row.getByText('Working')).toBeVisible();
-    await expect(row.getByText('Open for 8 h 00 min')).toBeVisible();
+    await expect(
+      row.getByRole('cell', { name: 'Open for 8 h 00 min' }),
+    ).toBeVisible();
     await expect(groupHeaders(canvasElement)).toEqual(['Fixing1']);
   },
 };

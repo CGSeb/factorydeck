@@ -919,3 +919,11 @@ button.fd-group-toggle {
   background: none;
   border-radius: 0;
 }
+
+.fd-figure {
+  white-space: nowrap;
+}
+
+.fd-table-scroll .fd-grouped-table tbody td {
+  overflow-wrap: anywhere;
+}

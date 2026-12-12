@@ -4,6 +4,7 @@ import { displayReference } from '../issues/reference.ts';
 import { UNASSIGNED_PROJECT, projectText } from '../projects/label.ts';
 import { agentLabel } from '../sessions/types.ts';
 import { WASH_CLASS } from './components/DataTable.tsx';
+import { FigureText } from './components/FigureText.tsx';
 import { pillStyle } from './components/label-styles.ts';
 import type { IsWashed } from './components/row-wash.ts';
 import { MISSING } from './format.ts';
@@ -140,7 +141,7 @@ function JobRow({
       <td>{starterName(job)}</td>
       <td>
         <time dateTime={whenTime(job)} title={whenTooltip(job)}>
-          {whenText(job, now)}
+          <FigureText text={whenText(job, now)} />
         </time>
       </td>
     </tr>
