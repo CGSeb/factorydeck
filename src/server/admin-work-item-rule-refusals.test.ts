@@ -25,7 +25,8 @@ function rule(from: unknown, pattern?: unknown): Record<string, unknown> {
   return pattern === undefined ? { from } : { from, pattern };
 }
 
-const SOURCE = 'Use marker, description, branch or title';
+const SOURCE = 'Use description, branch or title';
+const MARKER = DEFAULT_WORK_ITEM_RULES[0]?.pattern;
 const NAMED = 'The only named group allowed is "role"';
 
 describe('PUT /api/admin/projects/<id>/rules/work_item refusals', () => {
@@ -57,27 +58,9 @@ describe('PUT /api/admin/projects/<id>/rules/work_item refusals', () => {
       'Only a marker rule may have a "role" group',
       'pattern',
     ],
-    [
-      [rule('marker', 'Work item: #\\d+')],
-      'Needs exactly one unnamed capture group, found 0',
-      'pattern',
-    ],
-    [
-      [rule('marker', '#(\\d+) (\\w+)')],
-      'Needs exactly one unnamed capture group, found 2',
-      'pattern',
-    ],
-    [
-      [rule('marker', '#(?<role>\\d+)')],
-      'Needs exactly one unnamed capture group, found 0',
-      'pattern',
-    ],
-    [[rule('marker', '#(\\d+) (?<agent>\\w+)')], NAMED, 'pattern'],
-    [
-      [rule('marker', '#(\\d+) (?<é>\\w+)')],
-      'Its capture groups could not be read',
-      'pattern',
-    ],
+    [[rule('marker', MARKER)], SOURCE, 'from'],
+    [[rule('marker', '#(\\d+) (\\w+)')], SOURCE, 'from'],
+    [[rule('marker')], SOURCE, 'from'],
     [
       [rule('title', '#(?<é>\\d+)')],
       'Its capture groups could not be read',
@@ -91,7 +74,7 @@ describe('PUT /api/admin/projects/<id>/rules/work_item refusals', () => {
       rule: 0,
       field,
     });
-    expect(await stored(cookie, id)).toEqual(DEFAULT_WORK_ITEM_RULES);
+    expect(await stored(cookie, id)).toEqual([]);
   });
 
   it('refuses a pattern that does not compile with its reason', async () => {
@@ -121,6 +104,19 @@ describe('PUT /api/admin/projects/<id>/rules/work_item refusals', () => {
       rule('body', '('),
       rule('title', '#\\d+'),
     ];
+    expect(
+      await answer(
+        id,
+        {
+          rules: [
+            rule('title', '#(\\d+)'),
+            rule('marker', '('),
+            rule('title', '#\\d+'),
+          ],
+        },
+        cookie,
+      ),
+    ).toEqual({ error: SOURCE, rule: 1, field: 'from' });
     expect(await answer(id, { rules }, cookie)).toEqual({
       error: SOURCE,
       rule: 1,
@@ -153,7 +149,7 @@ describe('PUT /api/admin/projects/<id>/rules/work_item refusals', () => {
     const cookie = await manager();
     const id = await added(cookie);
     expect(await answer(id, body, cookie)).toEqual({ error, field: 'rules' });
-    expect(await stored(cookie, id)).toEqual(DEFAULT_WORK_ITEM_RULES);
+    expect(await stored(cookie, id)).toEqual([]);
   });
 
   it('accepts 50 rules', async () => {

@@ -35,10 +35,6 @@ import {
   NAME_TYPE_ERROR,
   NOT_A_REMOTE,
 } from './project-types.ts';
-import {
-  insertDefaultRoleRules,
-  insertDefaultWorkItemRules,
-} from '../roles/project-rules.ts';
 import { cancelForRemoteChange } from '../runners/jobs.ts';
 import { defaultTokenOfProject, effectiveToken } from './effective-token.ts';
 import { gitHostOf, hostOf } from './git-host-token.ts';
@@ -307,8 +303,6 @@ export function projectStore(
           })
           .returning();
         if (row === undefined) throw new Error('Project not added');
-        await insertDefaultRoleRules(tx, row.id);
-        await insertDefaultWorkItemRules(tx, row.id);
         return { status: 'added', project: rowOf(row) } as const;
       }),
   };

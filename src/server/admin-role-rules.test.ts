@@ -23,7 +23,7 @@ afterEach(async () => {
 const { path, manager, added, stored, put } = roleRuleClient(() => h);
 
 describe('GET /api/admin/projects/<id>/rules/role', () => {
-  it('answers the default role rules of a project added through the API', async () => {
+  it('answers no added rule and the built-in rules of a project added through the API', async () => {
     const cookie = await manager();
     const id = await added(cookie);
 
@@ -33,7 +33,29 @@ describe('GET /api/admin/projects/<id>/rules/role', () => {
     expect(await response.json()).toEqual({
       status: 'ok',
       refreshSeconds: 10,
-      rules: DEFAULT_ROLE_RULES,
+      rules: [],
+      builtIn: DEFAULT_ROLE_RULES,
+    });
+    expect(
+      await h.db
+        .select()
+        .from(projectRule)
+        .where(eq(projectRule.projectId, id)),
+    ).toEqual([]);
+  });
+
+  it('answers the added rules beside the built-in ones', async () => {
+    const cookie = await manager();
+    const id = await added(cookie);
+    await put(id, { rules: [rule('maker')] }, cookie);
+
+    const response = await get(h.app(), path(id), cookie);
+
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      refreshSeconds: 10,
+      rules: [rule('maker')],
+      builtIn: DEFAULT_ROLE_RULES,
     });
   });
 
@@ -110,7 +132,17 @@ describe('PUT /api/admin/projects/<id>/rules/role', () => {
     const store = await added(cookie, 'https://github.com/owner/store');
     await put(shop, { rules: [rule('maker')] }, cookie);
     expect(await stored(cookie, shop)).toEqual([rule('maker')]);
-    expect(await stored(cookie, store)).toEqual(DEFAULT_ROLE_RULES);
+    expect(await stored(cookie, store)).toEqual([]);
+  });
+
+  it('stores an added rule identical to a built-in one as it is', async () => {
+    const cookie = await manager();
+    const id = await added(cookie);
+    const rules = [DEFAULT_ROLE_RULES[1], rule('maker')];
+    const response = await put(id, { rules }, cookie);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ rules });
+    expect(await stored(cookie, id)).toEqual(rules);
   });
 
   it('lets the last save win', async () => {
@@ -139,6 +171,7 @@ describe('PUT /api/admin/projects/<id>/rules/role', () => {
   it('answers 404 once the project is removed, and deletes its rules with it', async () => {
     const cookie = await manager();
     const id = await added(cookie);
+    await put(id, { rules: [rule('maker')] }, cookie);
     await h.db.delete(project).where(eq(project.id, id));
     expect(
       await h.db
@@ -175,6 +208,7 @@ describe('the role rule routes', () => {
   it.each(['GET', 'PUT'])('answer a dev 403 on %s', async (method) => {
     const cookie = await manager();
     const id = await added(cookie);
+    await put(id, { rules: [rule('maker')] }, cookie);
     await h.addAccount('dev@example.test');
     const dev = await signedIn(h.app(), 'dev@example.test');
     const response = await Promise.resolve(
@@ -186,7 +220,7 @@ describe('the role rule routes', () => {
     );
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: 'Managers only' });
-    expect(await stored(cookie, id)).toEqual(DEFAULT_ROLE_RULES);
+    expect(await stored(cookie, id)).toEqual([rule('maker')]);
   });
 
   it.each(['GET', 'PUT'])(

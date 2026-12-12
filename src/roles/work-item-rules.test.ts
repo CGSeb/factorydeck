@@ -126,12 +126,12 @@ afterEach(async () => {
 });
 
 describe('work item rules of a project', () => {
-  it('give a project with no work item row no work item rule, never the defaults', async () => {
+  it('give a project with no added rule the built-in rules, markers included', async () => {
     const store = workItemRuleStore(db);
     expect(await store.rules(await projectId('/work/app'))).toEqual([]);
     expect(await workItems('/work/app')).toEqual({
-      'app-1': null,
-      'app-2': null,
+      'app-1': 12,
+      'app-2': 88,
     });
   });
 
@@ -152,9 +152,9 @@ describe('work item rules of a project', () => {
     ]);
     expect(await workItems('/work/app')).toEqual({
       'app-1': 52,
-      'app-2': null,
+      'app-2': 88,
     });
-    expect(await featureNumbers('/work/app')).toEqual([12, 52]);
+    expect(await featureNumbers('/work/app')).toEqual([12, 52, 88]);
     const detail = await sessionDetail(
       db,
       'app-1',
@@ -165,22 +165,15 @@ describe('work item rules of a project', () => {
     expect(detail?.subAgents.map((agent) => agent.workItem)).toEqual([12]);
   });
 
-  it('read markers whatever the marker rule position, and none without one', async () => {
+  it('read markers with the built-in marker rule only, never a stored one', async () => {
     const id = await projectId('/work/app');
     await workItemRuleStore(db).replace(id, [
+      { from: 'marker', pattern: '^Work item: #(8)' },
       { from: 'title', pattern: 'nothing (\\d+)' },
-      { from: 'marker', pattern: '^Work item: #(\\d+)' },
     ]);
     expect(await workItems('/work/app')).toEqual({
-      'app-1': null,
+      'app-1': 12,
       'app-2': 88,
-    });
-    await workItemRuleStore(db).replace(id, [
-      { from: 'title', pattern: 'nothing (\\d+)' },
-    ]);
-    expect(await workItems('/work/app')).toEqual({
-      'app-1': null,
-      'app-2': null,
     });
   });
 
@@ -193,7 +186,7 @@ describe('work item rules of a project', () => {
     ]);
     expect(await workItems('/work/app')).toEqual({
       'app-1': 12,
-      'app-2': null,
+      'app-2': 88,
     });
     expect(await workItems('/work/lib')).toEqual({ 'lib-1': 7 });
   });

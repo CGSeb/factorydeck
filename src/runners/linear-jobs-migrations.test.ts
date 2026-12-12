@@ -11,6 +11,7 @@ import { createScratchDatabase } from '../test/postgres.ts';
 const MIGRATIONS = join(import.meta.dirname, '..', '..', 'drizzle');
 const RUNNER_TRACKERS = '20261208153421_runner-trackers';
 const LINEAR_WORK_ITEMS = '20261208153642_linear-work-items';
+const BUILT_IN_RULES = '20261212173033_built-in-rules';
 const CUSTOM = 'Ticket (\\d+)';
 
 let url: string;
@@ -102,7 +103,7 @@ describe('the Linear work items migration', () => {
         union all
         select id, 'work_item', 3, 'title', '${CUSTOM}' from project`,
     );
-    await migrated(MIGRATIONS);
+    await migrated(await migrationsBefore(BUILT_IN_RULES));
     const rows = await query<{ slug: string; pattern: string }>(
       `select p.slug, r.pattern
         from project_rule r join project p on p.id = r.project_id

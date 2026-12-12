@@ -34,12 +34,17 @@ describe('the default marker rule', () => {
     }
   });
 
-  it('has one unnamed capture group, so the default rules pass the rule check', () => {
+  it('cannot be added by a project, while the built-in description and title rules pass the rule check', () => {
+    const [marker, ...others] = DEFAULT_WORK_ITEM_RULES;
     expect(
-      workItemRuleFields({
-        rules: DEFAULT_WORK_ITEM_RULES.map((rule) => ({ ...rule })),
-      }),
-    ).toEqual({ ok: true, rules: DEFAULT_WORK_ITEM_RULES });
+      workItemRuleFields({ rules: others.map((rule) => ({ ...rule })) }),
+    ).toEqual({ ok: true, rules: others });
+    expect(workItemRuleFields({ rules: [{ ...marker }] })).toEqual({
+      ok: false,
+      error: 'Use description, branch or title',
+      field: 'from',
+      rule: 0,
+    });
   });
 });
 

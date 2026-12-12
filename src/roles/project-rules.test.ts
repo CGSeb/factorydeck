@@ -11,7 +11,13 @@ import {
 import { sessionDetail } from '../sessions/query.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { roleRule } from '../test/role-rules.ts';
-import { DEFAULT_CONFIG, DEFAULT_RULES, roleOf, rulesFor } from './config.ts';
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_RULES,
+  type WorkflowRules,
+  roleOf,
+  rulesFor,
+} from './config.ts';
 import { DEFAULT_ROLE_RULES } from './default-roles.ts';
 import { roleRuleStore, withProjectRules } from './project-rules.ts';
 import { listRoles } from './query.ts';
@@ -91,8 +97,8 @@ afterEach(async () => {
 });
 
 describe('role rules of a project', () => {
-  it('give a project with no role row no role rule, never the defaults', async () => {
-    expect(await rolesOf('/work/app')).toEqual(['general-purpose', 'main']);
+  it('give a project with no added rule the built-in rules', async () => {
+    expect(await rolesOf('/work/app')).toEqual(['builder', 'main', 'reviewer']);
     expect(await roleRuleStore(db).rules(await projectId('/work/app'))).toEqual(
       [],
     );
@@ -110,11 +116,7 @@ describe('role rules of a project', () => {
     await store.replace(await projectId('/work/app'), [
       { name: 'coder', description: '^(Build|Worker for) ', agentType: null },
     ]);
-    expect(await rolesOf('/work/app')).toEqual([
-      'coder',
-      'general-purpose',
-      'main',
-    ]);
+    expect(await rolesOf('/work/app')).toEqual(['coder', 'main', 'reviewer']);
     expect(await rolesOf('/work/lib')).toEqual(['main', 'maker']);
     const detail = await sessionDetail(
       db,
@@ -124,8 +126,31 @@ describe('role rules of a project', () => {
     );
     expect(detail?.subAgents.map((agent) => agent.role).sort()).toEqual([
       'coder',
-      'general-purpose',
+      'reviewer',
     ]);
+  });
+
+  it('try the added rules before the built-in rules, the first match winning', async () => {
+    const docs = { agentType: 'docs-writer', description: 'Update the docs' };
+    const of = (rules: WorkflowRules, description: string, agentType = '') =>
+      roleOf(rules, { agentType, description });
+    const before = rulesFor(
+      await withProjectRules(db, DEFAULT_CONFIG),
+      '/work/app',
+    );
+    expect(roleOf(before, docs)).toBe('reworker');
+    await roleRuleStore(db).replace(await projectId('/work/app'), [
+      { name: 'docs-writer', description: null, agentType: '^docs-writer$' },
+      { name: 'builder', description: '^Make ', agentType: null },
+    ]);
+    const config = await withProjectRules(db, DEFAULT_CONFIG);
+    const rules = rulesFor(config, '/work/app');
+    expect(roleOf(rules, docs)).toBe('docs-writer');
+    expect(of(rules, 'Make it', 'general-purpose')).toBe('builder');
+    expect(of(rules, 'Review #2', 'general-purpose')).toBe('reviewer');
+    expect(of(rules, 'Explain', 'general-purpose')).toBe('general-purpose');
+    expect(of(rules, 'Explain')).toBe('unassigned');
+    expect(roleOf(rulesFor(config, '/work/lib'), docs)).toBe('reworker');
   });
 
   it('follow a session linked to its project by its own remote', async () => {

@@ -140,7 +140,7 @@ The server brings its database schema up to date at each start, so upgrading is 
 3. On each project's settings page, set a [git host token](docs/product/projects.md#git-host-token) that can read the repository. Without it, no issue or pull request is collected. From source, first set `FACTORYDECK_SECRET_KEY`, the key that encrypts the tokens ([Configuration](docs/getting-started.md#configuration)).
 4. Invite your team from the `Team` page.
 
-If your workflow differs from factorydeck-skills, edit the project's role rules and work item rules on its settings page ([Roles and work items](docs/product/roles-and-work-items.md)).
+What factorydeck-skills writes (its agent descriptions, its `Work item:` line, `#<n>` and your tracker team's keys) is recognised by built-in rules, on every project. If your project has its own agents or conventions, add role rules and work item rules on its settings page: they are tried before the built-in ones ([Roles and work items](docs/product/roles-and-work-items.md)).
 
 ### 3. Prepare each project
 
@@ -179,7 +179,7 @@ Sessions are then sent as your agent works, including the earlier ones still on 
 A runner takes the jobs you queue on the instance and builds each issue with a coding agent, on its own machine. Run it in a container from the official image, `ghcr.io/cgseb/factorydeck-runner`, with Docker Compose: [Running a runner in Docker](docs/runner.md) gives every command: copy two files, fill in the tokens, `docker compose up -d`.
 
 > [!NOTE]
-> **Coming from 1.0?** The server no longer reads session logs: each machine sends them with the CLI. `factorydeck.yml` is no longer read: role and work item rules are edited on each project's settings page. Projects are added by their git remote, and each needs its own git host token.
+> **Coming from 1.0?** The server no longer reads session logs: each machine sends them with the CLI. `factorydeck.yml` is no longer read: the rules for factorydeck-skills are built in, and a project's own role and work item rules are added on its settings page. Projects are added by their git remote, and each needs its own git host token.
 
 ## Contributing
 

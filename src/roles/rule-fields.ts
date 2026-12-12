@@ -22,7 +22,7 @@ export const ROLE_NAME_LENGTH = `At most ${String(MAX_ROLE_NAME_LENGTH)} charact
 export const PATTERN_REQUIRED = 'Give a description or an agent type pattern';
 export const PATTERN_LENGTH = `At most ${String(MAX_PATTERN_LENGTH)} characters`;
 export const PATTERN_TYPE = 'Not a valid regular expression: not text';
-export const SOURCE_REQUIRED = 'Use marker, description, branch or title';
+export const SOURCE_REQUIRED = 'Use description, branch or title';
 export const WORK_ITEM_PATTERN_REQUIRED = 'Pattern is required';
 
 export type RoleRuleField = 'name' | 'description' | 'agentType';
@@ -157,13 +157,12 @@ export function roleRuleFields(body: Record<string, unknown>): RoleRuleFields {
 }
 
 function sourceOf(value: unknown): WorkItemSource | undefined {
-  return WORK_ITEM_SOURCES.find((source) => source === value);
+  return WORK_ITEM_SOURCES.find(
+    (source) => source !== 'marker' && source === value,
+  );
 }
 
-function workItemPatternOf(
-  value: unknown,
-  from: WorkItemSource,
-): Checked<string> {
+function workItemPatternOf(value: unknown): Checked<string> {
   if (value === undefined || value === null || value === '') {
     return { ok: false, error: WORK_ITEM_PATTERN_REQUIRED };
   }
@@ -173,7 +172,7 @@ function workItemPatternOf(
   }
   const compiled = compileProblem(value);
   if (compiled !== undefined) return { ok: false, error: compiled };
-  const groups = groupsProblem(new RegExp(value, 'i'), from === 'marker');
+  const groups = groupsProblem(new RegExp(value, 'i'), false);
   return groups === undefined
     ? { ok: true, value }
     : { ok: false, error: groups };
@@ -187,7 +186,7 @@ function workItemRuleOf(
   if (from === undefined) {
     return { ok: false, error: SOURCE_REQUIRED, field: 'from' };
   }
-  const pattern = workItemPatternOf(fields['pattern'], from);
+  const pattern = workItemPatternOf(fields['pattern']);
   if (!pattern.ok) return { ok: false, error: pattern.error, field: 'pattern' };
   return { ok: true, rule: { from, pattern: pattern.value } };
 }

@@ -13,6 +13,7 @@ const MIGRATIONS = join(import.meta.dirname, '..', '..', 'drizzle');
 const FIRST_RULE_MIGRATION = '20261128122041_project_rules';
 const WORK_ITEM_RULE_MIGRATION = '20261129102246_default_work_item_rules';
 const REFERENCE_MARKER_MIGRATION = '20261207172555_work-item-reference-marker';
+const BUILT_IN_RULES_MIGRATION = '20261212173033_built-in-rules';
 
 let url: string;
 let drop: () => Promise<void>;
@@ -68,7 +69,7 @@ describe('the role rules migration', () => {
         ('Shop', 'shop', 'github.com/owner/shop', now()),
         ('Store', 'store', 'github.com/owner/store', now())`,
     );
-    await migrated(MIGRATIONS);
+    await migrated(await migrationsBefore(BUILT_IN_RULES_MIGRATION));
     const rows = await query<{
       slug: string;
       kind: string;
@@ -108,7 +109,7 @@ describe('the work item rules migration', () => {
       `insert into project_rule (project_id, kind, position, name, description)
         select id, 'role', 0, 'maker', '^Make ' from project where slug = 'store'`,
     );
-    await migrated(MIGRATIONS);
+    await migrated(await migrationsBefore(BUILT_IN_RULES_MIGRATION));
     const rows = await query<{
       slug: string;
       kind: string;
@@ -160,7 +161,7 @@ describe('the reference marker migration', () => {
         union all
         select id, 'work_item', 1, 'branch', '${oldMarker}' from project where slug = 'store'`,
     );
-    await migrated(MIGRATIONS);
+    await migrated(await migrationsBefore(BUILT_IN_RULES_MIGRATION));
     const rows = await query<{
       slug: string;
       position: number;

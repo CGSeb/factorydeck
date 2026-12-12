@@ -34,7 +34,7 @@ flowchart LR
   pr --> outcome["Outcome<br/>merged alone, after a person,<br/>rework, score"]
 ```
 
-Sessions that match no rule still count, under an **unassigned** role, so the totals are always complete.
+The rules are the project's added rules, tried first, then the built-in rules that recognise what factorydeck-skills writes ([Roles and work items](product/roles-and-work-items.md)). Sessions that match no rule still count, under an **unassigned** role, so the totals are always complete.
 
 The server answers on `127.0.0.1` unless `FACTORYDECK_HOST` names another IP address. A team reaches it through a reverse proxy at the address `FACTORYDECK_PUBLIC_URL` declares, which the links it gives out (the CLI login URL, the reset link of `pnpm account:reset-link`) point to: see [Hosting for a team](getting-started.md#hosting-for-a-team).
 

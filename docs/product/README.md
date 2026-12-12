@@ -10,7 +10,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 | Page                                                | What it covers                                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | [Data and collection](data.md)                      | Session logs (Claude Code, Codex), factory projects, the git host, what is stored and when.                  |
-| [Roles and work items](roles-and-work-items.md)     | How each thread gets a role and an issue, the role and work item rules of each project.                      |
+| [Roles and work items](roles-and-work-items.md)     | How each thread gets a role and an issue, the built-in rules and the rules each project adds.                |
 | [Outcomes](outcomes.md)                             | Stages, serenity reports, help from a person, stops and rework.                                              |
 | [Navigation and conventions](navigation.md)         | Sidebar, project select, periods, refresh, theme, banners, number formats, empty states.                     |
 | [Overview](overview.md)                             | The home page: factory health, issues waiting for a person, the board by stage.                              |
@@ -34,7 +34,7 @@ To host an instance for a team with the Docker image, see the [hosting guide](..
 - **Factory project**: a git repository with `docs/agents/factory.yml` at its root. The CLI sends the sessions of no other project ([Data](data.md#factory-projects-only)).
 - **Session**: one conversation of a coding agent, with its **main thread** and its **sub-agents**. Each of them is a **thread**.
 - **API call**: one model response, with its input, cache write, cache read and output tokens.
-- **Role**: what a thread does in the factory (`builder`, `reviewer`, `main`…), from the role rules ([Roles and work items](roles-and-work-items.md)).
+- **Role**: what a thread does in the factory (`builder`, `reviewer`, `main`…), from the added and built-in role rules ([Roles and work items](roles-and-work-items.md)).
 - **Work item**: the issue a thread works on, named by its issue reference.
 - **Issue reference**: how FactoryDeck names an issue ([Data](data.md#what-is-stored)): a git host issue number (`12`), shown `#12`, or a tracker key (`ENG-123`), shown as it is. Every page, link and filter takes either ([Navigation](navigation.md#issue-references)).
 - **Stage**: where an issue stands, from its labels and pull requests ([Outcomes](outcomes.md#stages)).
