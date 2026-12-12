@@ -53,12 +53,13 @@ export const AllProjects: Story = {
       within(health).getByText('Right the first time'),
     ).toBeVisible();
     await expect(
-      within(health).getByRole('heading', { name: 'Merged per week' }),
+      within(health).getByText(/^Merged per week, .+ to this week/),
     ).toBeVisible();
     await expect(
       within(health).getByRole('link', { name: 'Stats' }),
     ).toHaveAttribute('href', '/stats?period=7d');
-    const needs = section(canvasElement, /^Needs a person$/);
+    const needs = section(canvasElement, /^Your move · 5$/);
+    await expect(needs.nextElementSibling).toBe(health);
     await expect(
       within(needs).getByRole('link', { name: '#58 Retry failed exports' }),
     ).toHaveAttribute(
@@ -212,7 +213,7 @@ export const NoIssueInPeriod: Story = {
       within(health).getAllByText('Not enough data').length,
     ).toBeGreaterThan(0);
     await expect(
-      canvas.getByRole('heading', { name: 'Needs a person' }),
+      canvas.getByRole('heading', { name: /^Your move · \d+$/ }),
     ).toBeVisible();
   },
 };
@@ -249,8 +250,11 @@ export const NobodyWaiting: Story = {
     await canvas.findByRole('link', { name: '#61 Bulk import' });
     await canvas.findByText('Merged without a person');
     await expect(
-      canvas.queryByRole('heading', { name: 'Needs a person' }),
+      canvas.queryByRole('heading', { name: /^Your move/ }),
     ).toBeNull();
+    const health = section(canvasElement, /^Health$/);
+    await expect(health.parentElement).toHaveClass('fd-overview-panels');
+    await expect(health.parentElement?.children).toHaveLength(1);
   },
 };
 

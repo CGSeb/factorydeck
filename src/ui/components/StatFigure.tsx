@@ -243,10 +243,14 @@ function sampleLine(
   return sample ?? `n = ${countText(n, noun)}`;
 }
 
-export function StatFigure({
-  label,
+export interface FigureParts {
+  shown: number | null;
+  change: Change | null;
+  sampleText: string;
+}
+
+export function figureParts({
   value,
-  format,
   kind,
   n,
   noun,
@@ -254,11 +258,9 @@ export function StatFigure({
   previousN,
   comparison = '',
   better = 'higher',
-  note,
   sampleNote,
-  help,
   sample,
-}: StatFigureProps): ReactElement {
+}: StatFigureProps): FigureParts {
   const count = sample !== undefined;
   const shown = value !== null && (count || isEnough(n)) ? value : null;
   const change =
@@ -274,6 +276,17 @@ export function StatFigure({
           better,
           count,
         });
+  const line = sampleLine(shown, sample, n, noun);
+  return {
+    shown,
+    change,
+    sampleText: sampleNote === undefined ? line : `${line} · ${sampleNote}`,
+  };
+}
+
+export function StatFigure(props: StatFigureProps): ReactElement {
+  const { label, format, note, help } = props;
+  const { shown, change, sampleText } = figureParts(props);
   return (
     <div style={figure}>
       <span style={labelStyle}>
@@ -285,9 +298,7 @@ export function StatFigure({
       </span>
       <span data-sample-row="" style={sampleRow}>
         <span data-sample="" style={{ ...small, color: 'var(--fd-muted)' }}>
-          {sampleNote === undefined
-            ? sampleLine(shown, sample, n, noun)
-            : `${sampleLine(shown, sample, n, noun)} · ${sampleNote}`}
+          {sampleText}
         </span>
         {change === null ? null : <ChangeLine change={change} />}
       </span>

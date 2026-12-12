@@ -67,7 +67,7 @@ export const StripInTheHeader: Story = {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     const needs = within(canvasElement).getByRole('heading', {
-      name: 'Needs a person',
+      name: /^Your move · \d+$/,
     });
     await expect(header).not.toContainElement(needs);
   },
