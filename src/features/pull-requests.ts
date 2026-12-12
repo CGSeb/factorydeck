@@ -137,7 +137,12 @@ async function openHost(
   db: Reader,
   found: AnswerProject,
 ): Promise<Opened> {
-  const access = await hostAccess(db, found, deps.options.secretKey);
+  const access = await hostAccess(
+    db,
+    found,
+    deps.options.secretKey,
+    deps.options.githubApp,
+  );
   if (!access.ok) return access;
   const { target, token } = access;
   const cli = deps.cliOf({ gitHost: target.gitHost, host: target.host, token });

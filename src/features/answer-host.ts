@@ -8,6 +8,7 @@ import {
   openJiraCredentials,
 } from '../git-host/collect-jira.ts';
 import type { LinearProject } from '../git-host/collect-linear.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
 import type { IssueCliFactory } from '../git-host/issue-cli.ts';
 import { type IssueHost, issueHost } from '../git-host/issue-host.ts';
 import type { Database } from '../db/client.ts';
@@ -32,6 +33,7 @@ export interface HostDeps {
   linear: LinearTransport;
   jira: JiraTransport;
   timeoutMs: number;
+  githubApp?: GithubAppTokens | undefined;
 }
 
 type Opened =
@@ -99,7 +101,7 @@ export async function openHost(
   const tracker = await openTracker(deps, db, found, reference);
   if (tracker !== undefined) return tracker;
   if (issue.number === null) return NO_ISSUE;
-  const access = await hostAccess(db, found, deps.secretKey);
+  const access = await hostAccess(db, found, deps.secretKey, deps.githubApp);
   if (!access.ok) return { ok: false, missing: false, error: access.error };
   const { target, token } = access;
   const cli = deps.cliOf({ gitHost: target.gitHost, host: target.host, token });

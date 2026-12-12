@@ -28,7 +28,7 @@ Inside the app service, `DATABASE_URL` points to the database service, built fro
 
 ### With Node.js
 
-You need Node.js 24+, pnpm and Docker (or any PostgreSQL 16+ server).
+You need Node.js 24.5+, pnpm and Docker (or any PostgreSQL 16+ server).
 
 ```bash
 cp .env.example .env    # then set POSTGRES_PASSWORD and DATABASE_URL

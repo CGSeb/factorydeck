@@ -12,17 +12,20 @@ import { cliConnections } from '../cli-login/connections.ts';
 import { type PendingLogins, pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { jobStore } from '../runners/jobs.ts';
-import { type AnswerSource, answerSource } from '../features/answers.ts';
-import {
-  type PullRequestSource,
-  pullRequestSource,
-} from '../features/pull-requests.ts';
 import { runnerRuns } from '../runners/protocol.ts';
 import { runnerHeartbeats } from '../runners/store.ts';
 import { runnerTokens } from '../runners/runner-tokens.ts';
 import type { Database } from '../db/client.ts';
 import { account } from '../db/schema.ts';
-import type { AdminSource } from '../server/admin-routes.ts';
+import type { GithubTransport } from '../github-app/api.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
+import { type ManifestStates, manifestStates } from '../github-app/states.ts';
+import {
+  adminSource,
+  answerSources,
+  githubAppOf,
+  pullRequestSources,
+} from './auth-sources.ts';
 import {
   type AppOptions,
   type OverviewSource,
@@ -33,15 +36,8 @@ import { teamCliConnections } from '../team/cli-connections.ts';
 import { changeStatus } from '../team/account-status.ts';
 import { changeRole } from '../team/change-role.ts';
 import { invitations } from '../team/invitations.ts';
-import { roleRuleStore, workItemRuleStore } from '../roles/project-rules.ts';
-import { defaultTokenStore } from '../team/default-git-host-token.ts';
-import { gitHostTokenStore } from '../team/git-host-token.ts';
 import type { HostCliOptions, RunHostCli } from '../team/host-cli.ts';
-import { projectStore } from '../team/projects.ts';
-import { secretKey } from '../team/token-cipher.ts';
 import { resetLinks } from '../team/reset-links.ts';
-import { trackerConnectionStore } from '../trackers/connections.ts';
-import { projectTrackerStore } from '../trackers/project-trackers.ts';
 import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { SessionSource } from '../server/session-routes.ts';
@@ -83,6 +79,9 @@ export interface AuthHarness {
   hostCliOptions: HostCliOptions;
   linear: LinearTransport;
   jira: JiraTransport;
+  githubApi: GithubTransport;
+  githubApp: () => GithubAppTokens;
+  githubStates: ManifestStates;
   databaseUp: () => boolean;
   cliLatestVersion: string | null;
   app: (up?: boolean) => Server;
@@ -91,71 +90,6 @@ export interface AuthHarness {
     options?: { active?: boolean; role?: 'manager' | 'dev'; name?: string },
   ) => Promise<number>;
   close: () => Promise<void>;
-}
-
-function answerSources(
-  db: Database,
-  harness: Pick<
-    AuthHarness,
-    'clock' | 'secretKey' | 'hostCliOptions' | 'linear' | 'jira'
-  >,
-): AnswerSource {
-  const answers = () =>
-    answerSource(db, {
-      secretKey: secretKey(harness.secretKey),
-      hostCli: harness.hostCliOptions,
-      linear: (request) => harness.linear(request),
-      jira: (request) => harness.jira(request),
-      now: () => harness.clock,
-    });
-  return {
-    questions: (key) => answers().questions(key),
-    answer: (request, posted) => answers().answer(request, posted),
-  };
-}
-
-function pullRequestSources(
-  db: Database,
-  harness: Pick<AuthHarness, 'clock' | 'secretKey' | 'hostCliOptions'>,
-): PullRequestSource {
-  const source = () =>
-    pullRequestSource(db, {
-      secretKey: secretKey(harness.secretKey),
-      hostCli: harness.hostCliOptions,
-      now: () => harness.clock,
-    });
-  return {
-    pullRequest: (key) => source().pullRequest(key),
-    merge: (request) => source().merge(request),
-    changes: (request, posted) => source().changes(request, posted),
-  };
-}
-
-function adminSource(
-  db: Database,
-  harness: Pick<
-    AuthHarness,
-    'clock' | 'secretKey' | 'hostCli' | 'linear' | 'jira'
-  >,
-): AdminSource {
-  return {
-    projects: projectStore(db, () => harness.clock),
-    roleRules: roleRuleStore(db),
-    workItemRules: workItemRuleStore(db),
-    gitHostTokens: {
-      secretKey: secretKey(harness.secretKey),
-      store: gitHostTokenStore(db, () => harness.clock),
-      run: (call) => harness.hostCli(call),
-      defaults: defaultTokenStore(db, () => harness.clock),
-    },
-    trackers: {
-      secretKey: secretKey(harness.secretKey),
-      store: trackerConnectionStore(db, () => harness.clock),
-      linear: (request) => harness.linear(request),
-      jira: (request) => harness.jira(request),
-      projects: projectTrackerStore(db, () => harness.clock),
-    },
-  };
 }
 
 function accountSources(
@@ -171,6 +105,8 @@ function accountSources(
     | 'hostCliOptions'
     | 'linear'
     | 'jira'
+    | 'githubApp'
+    | 'githubStates'
   >,
 ): Pick<
   AppOptions,
@@ -238,6 +174,9 @@ export async function authHarness(
     hostCliOptions: {},
     linear: () => Promise.reject(new Error('Not used')),
     jira: () => Promise.reject(new Error('Not used')),
+    githubApi: () => Promise.reject(new Error('Not used')),
+    githubApp: () => githubApp(),
+    githubStates: manifestStates(() => harness.clock.getTime()),
     databaseUp: () => true,
     cliLatestVersion: null,
     close,
@@ -275,6 +214,7 @@ export async function authHarness(
       return row?.id ?? 0;
     },
   };
+  const githubApp = githubAppOf(harness);
   return harness;
 }
 

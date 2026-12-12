@@ -82,6 +82,28 @@ export function decryptConnectionToken(
   return decrypt(key, connectionData(connectionId), stored);
 }
 
+export type GithubAppSecret = 'key' | 'secret';
+
+function githubAppData(secret: GithubAppSecret): string {
+  return `github-app:github.com:${secret}`;
+}
+
+export function encryptGithubAppSecret(
+  key: Buffer,
+  secret: GithubAppSecret,
+  value: string,
+): string {
+  return encrypt(key, githubAppData(secret), value);
+}
+
+export function decryptGithubAppSecret(
+  key: Buffer,
+  secret: GithubAppSecret,
+  stored: string,
+): string | undefined {
+  return decrypt(key, githubAppData(secret), stored);
+}
+
 function encrypt(key: Buffer, data: string, token: string): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, iv);

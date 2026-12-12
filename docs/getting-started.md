@@ -4,7 +4,7 @@ FactoryDeck shows the projects where the [factorydeck-skills](https://github.com
 
 ## Install
 
-You need Node.js 24+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli) where the server runs; no sign-in is needed, since the server uses each project's own token.
+You need Node.js 24.5+, pnpm, and Docker (or any PostgreSQL 16+ server). To read issues and pull requests, install [`gh`](https://cli.github.com/) or [`glab`](https://gitlab.com/gitlab-org/cli) where the server runs; no sign-in is needed, since the server uses each project's own token.
 
 ```bash
 git clone https://github.com/CGSeb/factorydeck.git

@@ -88,6 +88,7 @@ export type AdminProjectsResponse =
   | (Extract<ProjectsResponse, { status: 'ok' }> & {
       projects: SourcedProject[];
       defaultTokens: DefaultTokensSet;
+      githubApp: boolean;
     })
   | Extract<ProjectsResponse, { status: 'unreachable' }>;
 

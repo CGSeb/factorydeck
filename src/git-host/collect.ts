@@ -5,6 +5,8 @@ import {
   type SandboxTarget,
   hostCliRunner,
 } from '../team/host-cli.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
+import { sharedRemovalsOf } from '../team/effective-token.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
 import {
   type JiraClock,
@@ -51,6 +53,7 @@ export interface CollectOptions {
   linear?: LinearTransport;
   jira?: JiraTransport;
   jiraClock?: JiraClock;
+  githubApp?: GithubAppTokens;
   timeoutMs?: number;
   now?: () => Date;
 }
@@ -86,6 +89,7 @@ interface Run {
   linear: LinearTransport;
   jira: JiraTransport;
   jiraClock?: JiraClock;
+  githubApp?: GithubAppTokens | undefined;
 }
 
 async function collectProject(
@@ -161,12 +165,7 @@ async function failed(
     error: reason,
     tokenRemovals: target.tokenRemovals,
     ...(factoryTracker !== undefined && { factoryTracker }),
-    ...(target.token.source === 'default' && {
-      defaultRemovals: {
-        host: target.token.host,
-        removals: target.token.removals,
-      },
-    }),
+    ...sharedRemovalsOf(target.token),
   });
   return {
     failure: {
@@ -211,10 +210,12 @@ function runOf(
     linear = fetchLinear(),
     jira = fetchJira(),
     jiraClock,
+    githubApp,
   }: CollectOptions,
 ): Run {
   return {
     ...(jiraClock === undefined ? {} : { jiraClock }),
+    githubApp,
     db,
     secretKey,
     runHostCli,
@@ -257,7 +258,7 @@ export async function collect(
   };
   const run = runOf(db, options);
   for (const listed of await targets(db)) {
-    const target = await resolve(db, listed);
+    const target = await resolve(db, listed, options.githubApp);
     if (target === undefined) continue;
     if ('missing' in target) {
       result.missingTokens.push(target.missing);

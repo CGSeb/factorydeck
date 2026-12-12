@@ -9,6 +9,7 @@ import {
   questionsComment,
 } from '../git-host/issue-host.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
+import type { GithubAppTokens } from '../github-app/service.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { oneJob } from '../runners/job-read.ts';
 import type { Job } from '../runners/job-types.ts';
@@ -90,6 +91,7 @@ export interface AnswerOptions {
   issueCli?: IssueCliFactory;
   linear?: LinearTransport;
   jira?: JiraTransport;
+  githubApp?: GithubAppTokens | undefined;
   now?: () => Date;
 }
 
@@ -275,6 +277,7 @@ export function answerSource(
     linear = fetchLinear(),
     jira = fetchJira(),
     now = () => new Date(),
+    githubApp,
   }: AnswerOptions,
 ): AnswerSource {
   const deps: Deps = {
@@ -284,6 +287,7 @@ export function answerSource(
     linear,
     jira,
     timeoutMs: hostCli.timeoutMs ?? HOST_CLI_TIMEOUT_MS,
+    githubApp,
     now,
   };
   return {

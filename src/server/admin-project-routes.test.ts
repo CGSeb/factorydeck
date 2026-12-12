@@ -270,6 +270,7 @@ describe('GET /api/admin/projects', () => {
         },
       ],
       defaultTokens: { 'github.com': false, 'gitlab.com': false },
+      githubApp: false,
       pendingRemotes: [],
       noRemote: null,
     });
@@ -286,6 +287,7 @@ describe('GET /api/admin/projects', () => {
       secretKey: false,
       projects: [],
       defaultTokens: { 'github.com': false, 'gitlab.com': false },
+      githubApp: false,
       pendingRemotes: [],
       noRemote: null,
     });

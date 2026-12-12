@@ -44,6 +44,7 @@ function fakeApp(result: RemoveProjectResult): {
     list: () => Promise.reject(new Error('Not used')),
     remotesNotAdded: () => Promise.reject(new Error('Not used')),
     defaultTokens: () => Promise.reject(new Error('Not used')),
+    githubApp: () => Promise.reject(new Error('Not used')),
     add: () => Promise.reject(new Error('Not used')),
     update: () => Promise.reject(new Error('Not used')),
     automation: () => Promise.reject(new Error('Not used')),

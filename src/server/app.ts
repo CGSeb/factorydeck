@@ -12,6 +12,8 @@ import {
 import type { AnswerSource } from '../features/answers.ts';
 import type { PullRequestSource } from '../features/pull-requests.ts';
 import { accountRoutes } from './account-routes.ts';
+import { CALLBACK_PATH } from '../github-app/manifest.ts';
+import { githubAppCallback } from './admin-github-app-routes.ts';
 import { type AdminSource, adminRoutes } from './admin-routes.ts';
 import { answerRoutes } from './answer-routes.ts';
 import { pullRequestRoutes } from './pull-request-routes.ts';
@@ -168,6 +170,12 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
   });
   const { refreshSeconds, fromDatabase } = context;
 
+  if (options.admin?.githubApp !== undefined) {
+    app.get(
+      CALLBACK_PATH,
+      githubAppCallback(options.admin.githubApp, options.auth, context),
+    );
+  }
   app.use(
     '/api/*',
     bodySizeGuard(),

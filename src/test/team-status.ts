@@ -82,6 +82,18 @@ export const h: AuthHarness = {
   set jira(value) {
     harness().jira = value;
   },
+  get githubApi() {
+    return harness().githubApi;
+  },
+  set githubApi(value) {
+    harness().githubApi = value;
+  },
+  get githubApp() {
+    return harness().githubApp;
+  },
+  get githubStates() {
+    return harness().githubStates;
+  },
   get databaseUp() {
     return harness().databaseUp;
   },

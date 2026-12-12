@@ -6,58 +6,35 @@ import {
 } from '../config/env.ts';
 import { signInSessions } from '../auth/sessions.ts';
 import { signInLimit } from '../auth/sign-in-limit.ts';
-import { readOffsets } from '../cli-ingest/offsets.ts';
-import { storeBatch } from '../cli-ingest/store-batch.ts';
-import { cliConnections } from '../cli-login/connections.ts';
-import { pendingLogins } from '../cli-login/pending.ts';
 import { runnerList } from '../runners/list.ts';
 import { serverCliLatest } from '../runners/cli-latest.ts';
 import { dispatchAll } from '../runners/dispatch.ts';
-import { jobStore } from '../runners/jobs.ts';
-import { answerSource } from '../features/answers.ts';
-import { pullRequestSource } from '../features/pull-requests.ts';
 import { leaseSweep, SWEEP_INTERVAL_MS } from '../runners/lease.ts';
-import { runnerRuns } from '../runners/protocol.ts';
-import { runnerHeartbeats } from '../runners/store.ts';
 import { runnerTokens } from '../runners/runner-tokens.ts';
 import { type Setup, firstManagerSetup } from '../auth/setup.ts';
 import { type Database, createDatabase } from '../db/client.ts';
 import { listBugs } from '../bugs/query.ts';
 import { listFeatures, versionDetailOf } from '../features/query.ts';
-import { collect } from '../git-host/collect.ts';
+import { type CollectOptions, collect } from '../git-host/collect.ts';
+import {
+  type GithubAppTokens,
+  githubAppTokens,
+} from '../github-app/service.ts';
 import { collectionStatus } from '../git-host/query.ts';
 import { overviewData } from '../overview/kinds.ts';
 import { DEFAULT_CONFIG, type WorkflowConfig } from '../roles/config.ts';
 import { factoryStatus } from '../projects/remove.ts';
-import {
-  roleRuleStore,
-  withProjectRules,
-  workItemRuleStore,
-} from '../roles/project-rules.ts';
+import { withProjectRules } from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
 import { yourMoveCount } from '../sidebar/your-move.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
-import { teamAccounts } from '../team/accounts.ts';
-import { teamCliConnections } from '../team/cli-connections.ts';
-import { changeStatus } from '../team/account-status.ts';
-import { changeRole } from '../team/change-role.ts';
-import { invitations } from '../team/invitations.ts';
-import { defaultTokenStore } from '../team/default-git-host-token.ts';
-import { gitHostTokenStore } from '../team/git-host-token.ts';
-import { hostCliRunner } from '../team/host-cli.ts';
-import { projectStore } from '../team/projects.ts';
-import { type SecretKey, secretKey } from '../team/token-cipher.ts';
-import { resetLinks } from '../team/reset-links.ts';
-import { trackerConnectionStore } from '../trackers/connections.ts';
-import { fetchJira } from '../trackers/jira.ts';
-import { fetchLinear } from '../trackers/linear.ts';
-import { projectTrackerStore } from '../trackers/project-trackers.ts';
+import { secretKey } from '../team/token-cipher.ts';
+import { accountSources } from './account-sources.ts';
 import { type AppOptions, createApp } from './app.ts';
 import { statsSource } from './stats-source.ts';
-import type { TeamSource } from './team-routes.ts';
 import { type CollectLoop, startCollectLoop } from './collect-loop.ts';
 import {
   DISPATCH_INTERVAL_MS,
@@ -73,12 +50,12 @@ import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 function startCollection(
   db: Database,
   intervalMinutes: number,
-  key: SecretKey,
+  options: Pick<CollectOptions, 'secretKey' | 'githubApp'>,
   collected: () => void,
 ): CollectLoop {
   return startCollectLoop({
     run: thenDispatch(async () => {
-      const result = await collect(db, { secretKey: key });
+      const result = await collect(db, options);
       for (const line of [
         ...result.flowLabelFailures,
         ...result.ticketCloseFailures,
@@ -111,72 +88,15 @@ function startCollectionAndDispatch(
     Env,
     'FACTORYDECK_COLLECT_INTERVAL_MINUTES' | 'FACTORYDECK_SECRET_KEY'
   >,
+  githubApp: GithubAppTokens,
 ): CollectLoop {
   const dispatch = startDispatch(db);
   return startCollection(
     db,
     env.FACTORYDECK_COLLECT_INTERVAL_MINUTES,
-    secretKey(env.FACTORYDECK_SECRET_KEY),
+    { secretKey: secretKey(env.FACTORYDECK_SECRET_KEY), githubApp },
     () => void dispatch.trigger(),
   );
-}
-
-function teamSource(db: Database): TeamSource {
-  return {
-    accounts: () => teamAccounts(db),
-    changeRole: (request) => changeRole(db, request),
-    invitations: invitations(db),
-    changeStatus: (request) => changeStatus(db, request),
-    resetLink: resetLinks(db).create,
-    cliConnections: teamCliConnections(db, cliConnections(db)),
-  };
-}
-
-function accountSources(
-  db: Database,
-  env: Pick<Env, 'FACTORYDECK_SECRET_KEY'>,
-): Pick<
-  AppOptions,
-  'team' | 'resets' | 'admin' | 'cli' | 'jobs' | 'answers' | 'pullRequests'
-> {
-  return {
-    team: teamSource(db),
-    jobs: jobStore(db),
-    answers: answerSource(db, {
-      secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
-    }),
-    pullRequests: pullRequestSource(db, {
-      secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
-    }),
-    resets: resetLinks(db),
-    admin: {
-      projects: projectStore(db),
-      roleRules: roleRuleStore(db),
-      workItemRules: workItemRuleStore(db),
-      gitHostTokens: {
-        secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
-        store: gitHostTokenStore(db),
-        run: hostCliRunner(),
-        defaults: defaultTokenStore(db),
-      },
-      trackers: {
-        secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
-        store: trackerConnectionStore(db),
-        linear: fetchLinear(),
-        jira: fetchJira(),
-        projects: projectTrackerStore(db),
-      },
-    },
-    cli: {
-      logins: pendingLogins(),
-      connections: cliConnections(db),
-      ingest: (batch, sender) => storeBatch(db, batch, sender),
-      offsets: (fileKeys) => readOffsets(db, fileKeys),
-      runners: runnerHeartbeats(db),
-      runnerRuns: runnerRuns(db),
-      runnerTokens: runnerTokens(db),
-    },
-  };
 }
 
 function ruledSources(
@@ -248,6 +168,9 @@ async function main(): Promise<void> {
   const { db } = createDatabase(env.DATABASE_URL);
   const checkDatabase = databaseCheck(db);
   const rules = () => withProjectRules(db, DEFAULT_CONFIG);
+  const githubApp = githubAppTokens({
+    secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
+  });
   let schemaReady = false;
   const loops: { collection?: CollectLoop; leases?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
@@ -284,7 +207,7 @@ async function main(): Promise<void> {
     cliLatestVersion: cliLatest.version,
     runnerTokens: runnerTokens(db),
     auth: { ...setup, ...signInSessions(db), signInLimit: signInLimit() },
-    ...accountSources(db, env),
+    ...accountSources(db, env, githubApp),
   });
   for (const line of removedVariableLines(process.env)) console.error(line);
   await listenAndAnnounce(app, address, env.FACTORYDECK_PORT, cliLatest.stop);
@@ -293,7 +216,7 @@ async function main(): Promise<void> {
   console.log(`Database schema up to date (${applied} migrations applied).`);
   loops.leases = startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
-  loops.collection = startCollectionAndDispatch(db, env);
+  loops.collection = startCollectionAndDispatch(db, env, githubApp);
 }
 
 main().catch((error: unknown) => {
