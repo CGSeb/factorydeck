@@ -7,6 +7,7 @@ import {
   status,
 } from '../test/fake-webhook.ts';
 import {
+  MAX_BODY_READ,
   REDIRECTED,
   TIMED_OUT,
   appVersion,
@@ -143,5 +144,33 @@ describe('send', () => {
 
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain('secret-path-token');
+  });
+
+  it('removes a quoted URL before cutting the line, so no part of a long URL stays', async () => {
+    const token = 'T'.repeat(90);
+    const url = hook.url(`/api/webhooks/123/${token}`);
+    hook.replies.push(
+      status(400, `${'x'.repeat(60)} ${url} ${'y'.repeat(60)}`),
+    );
+    const result = await send(controlledSender(), url, '{}');
+
+    expect(result).toEqual({
+      ok: false,
+      error: `HTTP 400: ${'x'.repeat(60)} … ${'y'.repeat(37)}`,
+      retry: false,
+    });
+  });
+
+  it('reads only the start of an error body that never ends', async () => {
+    hook.replies.push((response) => {
+      response.writeHead(500);
+      response.write(`${'z'.repeat(MAX_BODY_READ + 10)}`);
+    });
+
+    expect(await send(controlledSender(), hook.url(), '{}')).toEqual({
+      ok: false,
+      error: `HTTP 500: ${'z'.repeat(100)}`,
+      retry: true,
+    });
   });
 });

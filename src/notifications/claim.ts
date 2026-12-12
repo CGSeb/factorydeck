@@ -46,6 +46,14 @@ function plus(at: Date, ms: number): Date {
   return new Date(at.getTime() + ms);
 }
 
+async function lockWebhook(tx: Transaction, webhookId: number): Promise<void> {
+  await tx
+    .select({ id: notificationWebhook.id })
+    .from(notificationWebhook)
+    .where(eq(notificationWebhook.id, webhookId))
+    .for('no key update');
+}
+
 async function nextDue(tx: Transaction, webhookId: number, now: Date) {
   const d = notificationDelivery;
   const [row] = await tx
@@ -108,6 +116,7 @@ export async function claimNext(
   now: Date,
 ): Promise<ClaimResult> {
   return db.transaction(async (tx) => {
+    await lockWebhook(tx, webhookId);
     const row = await nextDue(tx, webhookId, now);
     if (row === undefined) return undefined;
     const d = notificationDelivery;
@@ -184,6 +193,7 @@ export async function recordResult(
   const d = notificationDelivery;
   const retryAt = nextTry(claim, result, now);
   await db.transaction(async (tx) => {
+    await lockWebhook(tx, claim.webhookId);
     if (result.ok) {
       await tx
         .update(d)

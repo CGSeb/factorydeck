@@ -33,15 +33,22 @@ function titles(): unknown[] {
 
 describe('delivery order and concurrency', () => {
   it('sends the deliveries of one webhook one at a time, in queue order', async () => {
-    await h.webhook({ events: ['merged', 'waiting'] });
+    const hook = await h.webhook({ events: ['merged', 'waiting'] });
     await h.queue('1');
     await h.queue('2', 'waiting');
     const gate = held();
     h.hook.replies.push(gate.reply);
-    const delivered = h.deliverer().deliverDue();
+    const deliverer = h.deliverer();
+    const delivered = deliverer.deliverDue();
     await h.hook.next();
     const second = h.hook.next();
+    for (let tick = 0; tick < 3; tick += 1) {
+      expect(await deliverer.startDue()).toEqual([]);
+    }
     expect(titles()).toEqual(['Item 1']);
+    expect((await deliveriesOf(h.db, hook)).map((row) => row.attempts)).toEqual(
+      [1, 0],
+    );
     gate.release(status(200));
     await second;
     await delivered;

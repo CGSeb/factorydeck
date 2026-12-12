@@ -6,6 +6,7 @@ export const TIMED_OUT = 'Timed out after 10 s';
 export const REDIRECTED = 'Redirected to another address';
 export const MAX_ERROR = 200;
 const MAX_BODY_LINE = 100;
+export const MAX_BODY_READ = 16_384;
 const MAX_RETRY_AFTER = 300;
 
 export type SendResult =
@@ -61,14 +62,32 @@ function retryAfter(response: Response): number | undefined {
   return seconds >= 1 && seconds <= MAX_RETRY_AFTER ? seconds : undefined;
 }
 
-async function firstLine(response: Response): Promise<string> {
-  const text = await response.text().catch(() => '');
-  return (text.trim().split(/\r?\n/)[0] ?? '').trim().slice(0, MAX_BODY_LINE);
+async function bodyStart(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (reader === undefined) return '';
+  const decoder = new TextDecoder();
+  let text = '';
+  const read = async (): Promise<void> => {
+    while (text.length < MAX_BODY_READ) {
+      const chunk = await reader.read();
+      if (chunk.done) return;
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  };
+  await read().catch(() => undefined);
+  await reader.cancel().catch(() => undefined);
+  return text;
 }
 
-async function failure(response: Response): Promise<SendResult> {
+async function firstLine(response: Response, url: string): Promise<string> {
+  const text = await bodyStart(response);
+  const line = (text.trim().split(/\r?\n/)[0] ?? '').trim();
+  return line.replaceAll(url, '…').slice(0, MAX_BODY_LINE);
+}
+
+async function failure(response: Response, url: string): Promise<SendResult> {
   const { status } = response;
-  const line = await firstLine(response);
+  const line = await firstLine(response, url);
   const error = line === '' ? `HTTP ${status}` : `HTTP ${status}: ${line}`;
   if (status === 429) {
     const seconds = retryAfter(response);
@@ -79,7 +98,7 @@ async function failure(response: Response): Promise<SendResult> {
   return { ok: false, error, retry: status >= 500 };
 }
 
-async function answered(response: Response): Promise<SendResult> {
+async function answered(response: Response, url: string): Promise<SendResult> {
   if (response.status >= 200 && response.status < 300) {
     await response.body?.cancel().catch(() => undefined);
     return { ok: true };
@@ -88,7 +107,7 @@ async function answered(response: Response): Promise<SendResult> {
     await response.body?.cancel().catch(() => undefined);
     return { ok: false, error: REDIRECTED, retry: false };
   }
-  return failure(response);
+  return failure(response, url);
 }
 
 export async function send(
@@ -108,7 +127,7 @@ export async function send(
       redirect: 'manual',
       signal,
     });
-    const result = await answered(response);
+    const result = await answered(response, url);
     return result.ok
       ? result
       : { ...result, error: withoutUrl(result.error, url) };
