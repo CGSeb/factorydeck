@@ -21,6 +21,7 @@ interface Ready {
   feature: number;
   bug?: number | undefined;
   running?: number | undefined;
+  yourMove?: number | undefined;
   current?: string;
 }
 
@@ -28,6 +29,7 @@ function links({
   feature,
   bug,
   running,
+  yourMove,
   current = 'Overview',
 }: Ready): SidebarLink[] {
   return SECTIONS.filter(
@@ -38,13 +40,15 @@ function links({
     href: `#${label.toLowerCase()}`,
     current: label === current,
     badge:
-      label === 'Features'
-        ? { count: feature, tone: 'neutral' }
-        : label === 'Bugs' && bug !== undefined
-          ? { count: bug, tone: 'danger' }
-          : label === 'Jobs' && running !== undefined
-            ? { count: running, tone: 'neutral', unit: 'running' }
-            : undefined,
+      label === 'Overview' && yourMove !== undefined
+        ? { count: yourMove, tone: 'warning', unit: 'waiting for you' }
+        : label === 'Features'
+          ? { count: feature, tone: 'neutral' }
+          : label === 'Bugs' && bug !== undefined
+            ? { count: bug, tone: 'danger' }
+            : label === 'Jobs' && running !== undefined
+              ? { count: running, tone: 'neutral', unit: 'running' }
+              : undefined,
   }));
 }
 
@@ -233,6 +237,46 @@ export const FoldedWithJobsPastille: Story = {
     await expect(
       await canvas.findByRole('tooltip', { hidden: true }),
     ).toHaveTextContent('Jobs · 4 running');
+  },
+};
+
+export const ExpandedWithYourMoveBadge: Story = {
+  decorators: stored(undefined),
+  args: { links: links({ feature: 3, bug: 2, yourMove: 2 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const overview = canvas.getByRole('link', {
+      name: 'Overview, 2 waiting for you',
+    });
+    await expect(overview).toHaveAttribute('aria-current', 'page');
+    await expect(
+      overview.querySelector('.fd-sidebar-badge[data-tone="warning"]'),
+    ).toHaveTextContent('2');
+    await expect(badges(canvasElement)).toEqual(['2', '3', '2']);
+  },
+};
+
+export const FoldedWithYourMovePastille: Story = {
+  decorators: stored('collapsed'),
+  args: { links: links({ feature: 3, bug: 2, yourMove: 2 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(
+      canvas.getByRole('link', { name: 'Overview, 2 waiting for you' }),
+    );
+    await expect(
+      await canvas.findByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent('Overview · 2 waiting for you');
+  },
+};
+
+export const YourMoveCountZero: Story = {
+  decorators: stored(undefined),
+  args: { links: links({ feature: 3, bug: 2, yourMove: 0 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('link', { name: 'Overview' })).toBeVisible();
+    await expect(badges(canvasElement)).toEqual(['3', '2']);
   },
 };
 

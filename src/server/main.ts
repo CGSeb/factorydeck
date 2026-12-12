@@ -37,6 +37,7 @@ import {
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
+import { yourMoveCount } from '../sidebar/your-move.ts';
 import { readyCounts } from '../sidebar/ready.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
 import { teamAccounts } from '../team/accounts.ts';
@@ -277,6 +278,7 @@ async function main(): Promise<void> {
     sidebar: {
       ready: (project) => readyCounts(db, project),
       jobs: (project) => jobCounts(db, project),
+      yourMove: (project) => yourMoveCount(db, project),
     },
     runners: runnerList(db),
     cliLatestVersion: cliLatest.version,

@@ -42,14 +42,17 @@ describe('sidebarLoader', () => {
     const { fetchImpl, load } = loaderAnswering({
       ready: { feature: 1, bug: 2 },
       jobs: { running: 3 },
+      yourMove: 4,
     });
     expect(await load(undefined)).toEqual({
       ready: { feature: 1, bug: 2 },
       running: 3,
+      yourMove: 4,
     });
     expect(await load('/home/dev/example app')).toEqual({
       ready: { feature: 1, bug: 2 },
       running: 3,
+      yourMove: 4,
     });
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
       '/api/sidebar',
@@ -123,15 +126,16 @@ describe('badges', () => {
 
 describe('sectionLinks', () => {
   const ready: ReadyCounts = { feature: 4, bug: 2 };
-  const counts = { ready, running: 5 };
+  const counts = { ready, running: 5, yourMove: 3 };
 
-  it('puts the ready features on Features and the ready bugs on Bugs', () => {
+  it('puts the Your move count on Overview, the ready features on Features and the ready bugs on Bugs', () => {
     const links = sectionLinks('/stats', '/work/app', true, counts);
     expect(
       links
         .filter((link) => link.badge !== undefined)
         .map(({ label, badge }) => [label, badge]),
     ).toEqual([
+      ['Overview', { count: 3, tone: 'warning', unit: 'waiting for you' }],
       ['Features', { count: 4, tone: 'neutral' }],
       ['Bugs', { count: 2, tone: 'danger' }],
       ['Jobs', { count: 5, tone: 'neutral', unit: 'running' }],
@@ -144,7 +148,7 @@ describe('sectionLinks', () => {
   it('leaves the bug count out with the Bugs link', () => {
     const links = sectionLinks('/', undefined, false, counts);
     expect(links.map((link) => link.label)).not.toContain('Bugs');
-    expect(links.filter((link) => link.badge !== undefined)).toHaveLength(2);
+    expect(links.filter((link) => link.badge !== undefined)).toHaveLength(3);
   });
 
   it('lists the sections without Skills nor Roles', () => {

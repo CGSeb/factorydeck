@@ -2,7 +2,7 @@ import type { IconName } from './Icon.tsx';
 
 export interface SidebarBadge {
   count: number;
-  tone: 'neutral' | 'danger';
+  tone: 'neutral' | 'warning' | 'danger';
   unit?: string;
 }
 
