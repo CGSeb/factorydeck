@@ -1,6 +1,7 @@
 import { Fragment, type ReactElement, useState } from 'react';
 import type { WaitingResponse } from '../stats/types.ts';
 import { type RenderLink, renderAnchor } from './components/link.ts';
+import { pillStyle } from './components/label-styles.ts';
 import { Panel } from './components/Panel.tsx';
 import { ProjectTag } from './components/ProjectTag.tsx';
 import { ShowMore } from './components/ShowMore.tsx';
@@ -17,6 +18,7 @@ import {
   yourMoveCards,
   yourMoveHeading,
 } from './your-move.ts';
+import './components/controls.css';
 import './overview-page.css';
 
 export interface YourMovePanelProps {
@@ -28,7 +30,11 @@ export interface YourMovePanelProps {
 
 function ReasonLine({ card }: { card: YourMoveCard }): ReactElement {
   return (
-    <span className="fd-your-move-reasons">
+    <span
+      className="fd-your-move-reasons"
+      data-tone={card.tone}
+      style={{ ...pillStyle(card.tone), whiteSpace: 'normal' }}
+    >
       {card.reasons}
       {card.wait === null ? null : (
         <>

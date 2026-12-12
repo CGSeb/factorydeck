@@ -158,6 +158,12 @@
   background: var(--fd-danger-bg);
 }
 
+.fd-sidebar-badge[data-tone='warning'],
+.fd-sidebar-pastille[data-tone='warning'] {
+  color: var(--fd-warning);
+  background: var(--fd-warning-bg);
+}
+
 .fd-sidebar-badge {
   flex: none;
   margin-left: auto;

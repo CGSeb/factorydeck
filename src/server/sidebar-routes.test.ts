@@ -10,6 +10,7 @@ import {
 } from '../db/schema.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
 import { readyCounts } from '../sidebar/ready.ts';
+import { yourMoveCount } from '../sidebar/your-move.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
   unusedFeatures,
@@ -178,6 +179,7 @@ function app(
   sidebar: SidebarSource = {
     ready: (project) => readyCounts(db, project),
     jobs: (project) => jobCounts(db, project),
+    yourMove: (project) => yourMoveCount(db, project),
   },
   reachable = true,
 ) {
@@ -210,10 +212,11 @@ async function ready(query: string): Promise<unknown> {
 }
 
 describe('GET /api/sidebar', () => {
-  it('counts the ready features and bugs of one project', async () => {
+  it('counts the ready features and bugs and the Your move issues of one project', async () => {
     expect(await ready(`?project=${encodeURIComponent(APP)}`)).toEqual({
       ready: { feature: 1, bug: 2 },
       jobs: { running: 2 },
+      yourMove: 2,
     });
   });
 
@@ -221,6 +224,7 @@ describe('GET /api/sidebar', () => {
     expect(await ready(`?project=${encodeURIComponent(LIB)}`)).toEqual({
       ready: { feature: 2, bug: 0 },
       jobs: { running: 1 },
+      yourMove: 0,
     });
   });
 
@@ -228,17 +232,26 @@ describe('GET /api/sidebar', () => {
     expect(await ready(`?project=${encodeURIComponent(FAILED)}`)).toEqual({
       ready: { feature: 1, bug: 0 },
       jobs: { running: 0 },
+      yourMove: 0,
     });
   });
 
   it('sums every project without a project or with an empty one', async () => {
-    const all = { ready: { feature: 4, bug: 2 }, jobs: { running: 3 } };
+    const all = {
+      ready: { feature: 4, bug: 2 },
+      jobs: { running: 3 },
+      yourMove: 2,
+    };
     expect(await ready('')).toEqual(all);
     expect(await ready('?project=')).toEqual(all);
   });
 
   it("answers 0 for an unknown project and a root whose remote is no project's", async () => {
-    const none = { ready: { feature: 0, bug: 0 }, jobs: { running: 0 } };
+    const none = {
+      ready: { feature: 0, bug: 0 },
+      jobs: { running: 0 },
+      yourMove: 0,
+    };
     expect(await ready('?project=%2Fwork%2Funknown')).toEqual(none);
     expect(await ready(`?project=${encodeURIComponent(`${APP}/`)}`)).toEqual(
       none,

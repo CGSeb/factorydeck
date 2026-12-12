@@ -11,6 +11,8 @@ export const YOUR_MOVE_LIST = 'Issues waiting for a person';
 export const RESUME_HINT = 'remove the label to resume';
 export const REASON_SEPARATOR = ' · ';
 
+export type YourMoveTone = 'danger' | 'warning';
+
 export interface YourMoveLink {
   text: string;
   href: string;
@@ -24,6 +26,7 @@ export interface YourMoveCard {
   projectName: string;
   projectColor: string;
   reasons: string;
+  tone: YourMoveTone;
   since: string | null;
   wait: string | null;
   links: YourMoveLink[];
@@ -57,6 +60,7 @@ function cardOf(row: NeedsPersonRow): YourMoveCard {
     projectName: row.projectName,
     projectColor: row.projectColor,
     reasons: labels.join(REASON_SEPARATOR),
+    tone: blocked ? 'danger' : 'warning',
     since: row.since,
     wait: row.since === null && blocked ? null : row.wait,
     links: distinctLinks(row),
