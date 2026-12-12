@@ -85,6 +85,22 @@ describe('defaultTokensLoader', () => {
 });
 
 describe('defaultTokenSaver', () => {
+  it('reads writeAccess apart from the token it gives back', async () => {
+    for (const [writeAccess, read] of [
+      ['no', 'no'],
+      ['yes', 'yes'],
+      ['maybe', 'unknown'],
+      [undefined, 'unknown'],
+    ] as const) {
+      await expect(
+        defaultTokenSaver(answering(200, { ...github, writeAccess }))(
+          'github.com',
+          'ghp_example',
+        ),
+      ).resolves.toEqual({ status: 'saved', token: github, writeAccess: read });
+    }
+  });
+
   it('sends the token with PUT to the host', async () => {
     const calls: [string, RequestInit | undefined][] = [];
     const fetchImpl: typeof fetch = (input, init) => {
@@ -96,7 +112,11 @@ describe('defaultTokenSaver', () => {
     };
     await expect(
       defaultTokenSaver(fetchImpl)('github.com', 'ghp_example'),
-    ).resolves.toEqual({ status: 'saved', token: github });
+    ).resolves.toEqual({
+      status: 'saved',
+      token: github,
+      writeAccess: 'unknown',
+    });
     const [url, init] = calls[0] ?? [];
     expect(url).toBe('/api/admin/git-host-tokens/github.com');
     expect(init?.method).toBe('PUT');

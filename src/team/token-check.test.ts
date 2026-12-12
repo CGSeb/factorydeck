@@ -45,9 +45,10 @@ describe('checkToken on GitHub', () => {
     await expect(checkToken(run, GITHUB, 'tok')).resolves.toEqual({
       status: 'ok',
       defaultBranch: 'trunk',
+      writeAccess: 'unknown',
     });
     expect(calls.map((call) => call.args)).toEqual([
-      ['api', '--hostname', 'github.com', REPO],
+      ['api', '--hostname', 'github.com', '--include', REPO],
       ['api', '--hostname', 'github.com', FILE],
     ]);
     expect(calls.every((call) => call.token === 'tok')).toBe(true);
@@ -127,10 +128,18 @@ describe('checkToken on GitLab', () => {
     await expect(checkToken(run, GITLAB, 'tok')).resolves.toEqual({
       status: 'ok',
       defaultBranch: 'trunk',
+      writeAccess: 'unknown',
     });
     expect(calls.map((call) => [call.gitHost, ...call.args])).toEqual([
       ['gitlab', 'api', '--hostname', 'git.example.test', PROJECT],
       ['gitlab', 'api', '--hostname', 'git.example.test', LAB_FILE],
+      [
+        'gitlab',
+        'api',
+        '--hostname',
+        'git.example.test',
+        'personal_access_tokens/self',
+      ],
     ]);
   });
 
@@ -156,5 +165,72 @@ describe('checkToken on GitLab', () => {
       status: 'refused',
       error: 'Bad token',
     });
+  });
+});
+
+describe('checkToken write access', () => {
+  const included = (
+    value: unknown,
+    headers: Record<string, string>,
+  ): HostCliResult => ({ ok: true, value, headers });
+
+  it('reads the scopes of the repository answer on GitHub, with no call added', async () => {
+    const cases: [string, Record<string, string>, boolean, string][] = [
+      ['ghp_x', { 'x-oauth-scopes': 'repo' }, true, 'yes'],
+      ['gho_x', { 'x-oauth-scopes': 'public_repo' }, false, 'yes'],
+      ['ghp_x', { 'x-oauth-scopes': 'public_repo' }, true, 'no'],
+      ['ghp_x', { 'x-oauth-scopes': 'read:org' }, false, 'no'],
+      ['ghp_x', {}, false, 'unknown'],
+      ['github_pat_x', { 'x-oauth-scopes': 'read:org' }, false, 'unknown'],
+    ];
+    for (const [token, headers, privateRepository, writeAccess] of cases) {
+      const { run, calls } = runner({
+        [REPO]: included(
+          { default_branch: 'trunk', private: privateRepository },
+          headers,
+        ),
+        [FILE]: ok({ type: 'file' }),
+      });
+      await expect(checkToken(run, GITHUB, token)).resolves.toEqual({
+        status: 'ok',
+        defaultBranch: 'trunk',
+        writeAccess,
+      });
+      expect(calls).toHaveLength(2);
+      expect(calls[0]?.include).toBe(true);
+      expect(calls[1]?.include).toBeUndefined();
+    }
+  });
+
+  it('reads the scopes of the token on GitLab after a passing check', async () => {
+    for (const [answer, writeAccess] of [
+      [ok({ scopes: ['api', 'read_user'] }), 'yes'],
+      [ok({ scopes: ['read_api'] }), 'no'],
+      [{ ok: false, failure: 'forbidden' }, 'unknown'],
+      [{ ok: false, failure: 'not-found' }, 'unknown'],
+      [ok({ scopes: 'api' }), 'unknown'],
+    ] as const) {
+      const { run } = runner({
+        [PROJECT]: ok({ default_branch: 'trunk' }),
+        [LAB_FILE]: ok({ file_name: 'factory.yml' }),
+        'personal_access_tokens/self': answer,
+      });
+      await expect(checkToken(run, GITLAB, 'glpat-x')).resolves.toEqual({
+        status: 'ok',
+        defaultBranch: 'trunk',
+        writeAccess,
+      });
+    }
+  });
+
+  it('does not read the write access of a refused token', async () => {
+    const { run, calls } = runner({
+      [PROJECT]: ok({ default_branch: 'trunk' }),
+      'personal_access_tokens/self': ok({ scopes: ['api'] }),
+    });
+    await expect(checkToken(run, GITLAB, 'glpat-x')).resolves.toMatchObject({
+      status: 'refused',
+    });
+    expect(calls.map((call) => call.args.at(-1))).toEqual([PROJECT, LAB_FILE]);
   });
 });

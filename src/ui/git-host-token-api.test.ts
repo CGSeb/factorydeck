@@ -57,6 +57,7 @@ describe('tokenSaver', () => {
         tokenSetBy: { name: 'Ada' },
       },
       defaultBranch: 'main',
+      writeAccess: 'unknown',
     });
     await expect(
       tokenSaver(answering(200, { ...saved, gitHost: null, tokenSetBy: null }))(
@@ -67,6 +68,24 @@ describe('tokenSaver', () => {
       status: 'saved',
       token: { gitHost: null, tokenSetBy: null },
     });
+  });
+
+  it('reads writeAccess no and yes, and any other value as unknown', async () => {
+    const cases: [unknown, string][] = [
+      ['no', 'no'],
+      ['yes', 'yes'],
+      ['unknown', 'unknown'],
+      ['NO', 'unknown'],
+      [false, 'unknown'],
+      [null, 'unknown'],
+    ];
+    for (const [writeAccess, read] of cases) {
+      await expect(
+        tokenSaver(answering(200, { ...saved, writeAccess }))(1, {
+          token: 't',
+        }),
+      ).resolves.toMatchObject({ status: 'saved', writeAccess: read });
+    }
   });
 
   it('turns a 200 it cannot read into a failure', async () => {

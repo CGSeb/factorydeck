@@ -10,8 +10,11 @@ export const HOST_CLI_TIMEOUT_MS = 30_000;
 export type HostCliFailure =
   'missing' | 'unauthorized' | 'forbidden' | 'not-found' | 'unreachable';
 
+export type ResponseHeaders = Readonly<Record<string, string>>;
+
 export type HostCliResult =
-  { ok: true; value: unknown } | { ok: false; failure: HostCliFailure };
+  | { ok: true; value: unknown; headers?: ResponseHeaders }
+  | { ok: false; failure: HostCliFailure };
 
 export interface HostCliCall {
   gitHost: GitHostKind;
@@ -19,6 +22,7 @@ export interface HostCliCall {
   token: string;
   args: string[];
   raw?: boolean;
+  include?: boolean;
 }
 
 export type RunHostCli = (call: HostCliCall) => Promise<HostCliResult>;
@@ -103,6 +107,37 @@ export function failureOf(error: ExecError, stderr: string): HostCliFailure {
   return 'unreachable';
 }
 
+export function splitIncluded(output: string): {
+  headers: ResponseHeaders;
+  body: string;
+} {
+  const end = /\r?\n\r?\n/.exec(output);
+  const head = end === null ? output : output.slice(0, end.index);
+  const body = end === null ? '' : output.slice(end.index + end[0].length);
+  const headers: Record<string, string> = {};
+  for (const line of head.split(/\r?\n/).slice(1)) {
+    const colon = line.indexOf(':');
+    if (colon <= 0) continue;
+    const name = line.slice(0, colon).trim().toLowerCase();
+    const value = line.slice(colon + 1).trim();
+    const before = headers[name];
+    headers[name] = before === undefined ? value : `${before}, ${value}`;
+  }
+  return { headers, body };
+}
+
+function parsed(stdout: string, include: boolean): HostCliResult {
+  const split = include ? splitIncluded(stdout) : undefined;
+  try {
+    const value = JSON.parse(split?.body ?? stdout) as unknown;
+    return split === undefined
+      ? { ok: true, value }
+      : { ok: true, value, headers: split.headers };
+  } catch {
+    return { ok: false, failure: 'unreachable' };
+  }
+}
+
 interface Execution {
   command: string;
   args: string[];
@@ -110,6 +145,7 @@ interface Execution {
   cwd: string;
   timeoutMs: number;
   raw: boolean;
+  include: boolean;
 }
 
 function run({
@@ -119,6 +155,7 @@ function run({
   cwd,
   timeoutMs,
   raw,
+  include,
 }: Execution): Promise<HostCliResult> {
   return new Promise((resolve) => {
     execFile(
@@ -134,11 +171,7 @@ function run({
           resolve({ ok: true, value: String(stdout) });
           return;
         }
-        try {
-          resolve({ ok: true, value: JSON.parse(String(stdout)) as unknown });
-        } catch {
-          resolve({ ok: false, failure: 'unreachable' });
-        }
+        resolve(parsed(String(stdout), include));
       },
     );
   });
@@ -218,6 +251,7 @@ export function hostCliRunner({
           cwd,
           timeoutMs,
           raw: call.raw === true,
+          include: call.include === true,
         }),
     );
     return done.ok ? done.value : { ok: false, failure: 'unreachable' };

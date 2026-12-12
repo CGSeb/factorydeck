@@ -14,7 +14,7 @@ import type {
   SaveTokenOutcome,
   TokenInput,
 } from './git-host-token-api.ts';
-import { checkedMessage, readOnlyHost } from './git-host-view.ts';
+import { checkedMessage, readOnlyHost, warningOf } from './git-host-view.ts';
 import type { ListedProject } from './projects-api.ts';
 import { noLongerThere } from './projects-view.ts';
 
@@ -40,6 +40,7 @@ export interface GitHostForm {
   canRemove: boolean;
   checking: boolean;
   checked: string | undefined;
+  warning: string | undefined;
   errors: GitHostErrors;
   removal: TokenRemoval | undefined;
   changeToken: (value: string) => void;
@@ -158,7 +159,8 @@ interface TokenEdits {
   readOnly: GitHostKind | undefined;
   hostChanged: boolean;
   checked: string | undefined;
-  setChecked: (checked: string | undefined) => void;
+  warning: string | undefined;
+  setChecked: (checked: string | undefined, warning?: string) => void;
   changeToken: (value: string) => void;
   changeHost: (value: HostChoice) => void;
   clearSent: (sent: { token: string; host: HostChoice }) => void;
@@ -167,7 +169,13 @@ interface TokenEdits {
 function useTokenEdits(project: ListedProject): TokenEdits {
   const [token, setToken] = useState('');
   const [hostEdit, setHostEdit] = useState<HostChoice>();
-  const [checked, setChecked] = useState<string>();
+  const [checked, setCheckedState] = useState<{
+    text: string;
+    warning: string | undefined;
+  }>();
+  const setChecked = (text: string | undefined, warning?: string): void => {
+    setCheckedState(text === undefined ? undefined : { text, warning });
+  };
   const readOnly = readOnlyHost(project.remote);
   const stored: HostChoice = project.gitHost ?? '';
   const host = hostEdit ?? stored;
@@ -176,7 +184,8 @@ function useTokenEdits(project: ListedProject): TokenEdits {
     host,
     readOnly,
     hostChanged: readOnly === undefined && host !== stored,
-    checked,
+    checked: checked?.text,
+    warning: checked?.warning,
     setChecked,
     changeToken: (value) => {
       setToken(value);
@@ -214,7 +223,10 @@ function useTokenSave(
     if (outcome.status === 'saved') {
       edits.clearSent(sent);
       onSaved({ ...latest.current, ...outcome.token, tokenSource: 'project' });
-      edits.setChecked(checkedMessage(outcome.defaultBranch));
+      edits.setChecked(
+        checkedMessage(outcome.defaultBranch),
+        warningOf(outcome.writeAccess, outcome.token.gitHost ?? sent.readOnly),
+      );
       return;
     }
     if (outcome.status === 'no-key') {
@@ -286,6 +298,7 @@ export function useGitHostForm(options: GitHostFormOptions): GitHostForm {
     canRemove: project.tokenSet && !saving.checking,
     checking: saving.checking,
     checked: edits.checked,
+    warning: edits.warning,
     errors: saving.errors,
     ...removal,
     changeToken: edits.changeToken,

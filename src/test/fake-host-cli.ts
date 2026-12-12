@@ -9,7 +9,7 @@ import {
 } from '../team/host-cli.ts';
 
 export type FakeAnswer =
-  | { status: 200; body: unknown }
+  | { status: 200; body: unknown; headers?: Record<string, string> }
   | { status: 200; text: string }
   | { status: number }
   | { hang: true }
@@ -45,7 +45,10 @@ const reasons = { 401: 'Bad credentials', 403: 'Forbidden', 404: 'Not Found', 42
 if (answer.hang) setTimeout(() => undefined, 60000);
 else if (answer.stderr !== undefined) { process.stderr.write(answer.stderr + '\\n'); process.exit(1); }
 else if (answer.status === 200 && answer.text !== undefined) process.stdout.write(answer.text);
-else if (answer.status === 200) process.stdout.write(JSON.stringify(answer.body));
+else if (answer.status === 200) {
+  if (args.includes('--include')) process.stdout.write(['HTTP/2.0 200 OK', ...Object.entries(answer.headers ?? {}).map(([name, value]) => name + ': ' + value), '', ''].join('\\r\\n'));
+  process.stdout.write(JSON.stringify(answer.body));
+}
 else {
   const reason = reasons[answer.status] ?? 'Error';
   process.stderr.write(cli === 'gh' ? 'gh: ' + reason + ' (HTTP ' + answer.status + ')\\n' : 'glab: ' + answer.status + ' ' + reason + ' (HTTP ' + answer.status + ')\\n');

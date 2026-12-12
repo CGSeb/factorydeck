@@ -260,11 +260,12 @@ export function fakeCliAnswer(
   given: readonly string[],
 ): FakeCliAnswer {
   const args = withoutHostnameArgs(given);
+  const head = given.includes('--include') ? 'HTTP/2.0 200 OK\r\n\r\n' : '';
   try {
     const factory = fakeFactoryAnswer(data, root, args);
     if (factory !== undefined) {
       if (factory.status !== 200) httpFail(factory.status, 'Not Found');
-      return { code: 0, stdout: factory.text };
+      return { code: 0, stdout: head + factory.text };
     }
     if (data.fail !== undefined) fail(data.fail);
     if (data.hang === true) return { hang: true };

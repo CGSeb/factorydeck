@@ -70,7 +70,7 @@ export function defaultTokenRoutes(
       store.save(host, ciphertext, c.get('account').id),
     );
     if ('status' in saved) return c.json(saved, 503);
-    return c.json(saved, 200);
+    return c.json({ ...saved, writeAccess: check.writeAccess }, 200);
   });
   routes.delete('/:host', async (c) => {
     const host = defaultTokenHost(c.req.param('host'));

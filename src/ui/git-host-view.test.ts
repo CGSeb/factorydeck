@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkedMessage,
+  readOnlyWarning,
+  warningOf,
   defaultTokenHostOf,
   gitHostCell,
   readOnlyHost,
@@ -111,5 +113,19 @@ describe('default token wording', () => {
     expect(defaultTokenHostOf('github.com/acme/app')).toBe('github.com');
     expect(defaultTokenHostOf('gitlab.com/group/sub/app')).toBe('gitlab.com');
     expect(defaultTokenHostOf('github.example.test/acme/app')).toBeUndefined();
+  });
+});
+
+describe('warningOf', () => {
+  it('warns only on no, naming the scope of the git host', () => {
+    expect(warningOf('no', 'github')).toBe(
+      'This token can only read: answers, merges and label cleanup will be refused. Give it the repo scope.',
+    );
+    expect(warningOf('no', 'gitlab')).toBe(readOnlyWarning('gitlab'));
+    expect(readOnlyWarning('gitlab')).toMatch(/Give it the api scope\.$/);
+    for (const writeAccess of ['yes', 'unknown', undefined, 'NO']) {
+      expect(warningOf(writeAccess, 'github')).toBeUndefined();
+    }
+    expect(warningOf('no', null)).toBeUndefined();
   });
 });

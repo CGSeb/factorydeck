@@ -12,6 +12,7 @@ import {
 import type { RunHostCli } from '../team/host-cli.ts';
 import { checkToken, isRecord } from '../team/token-check.ts';
 import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
+import type { WriteAccess } from '../team/write-access.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
 import {
   type GithubAppSource,
@@ -38,14 +39,15 @@ async function jsonObject(c: Context): Promise<Record<string, unknown>> {
 function savedAnswer(
   c: Context<AuthEnv>,
   result: SaveTokenResult | Unreachable,
-  defaultBranch: string,
+  check: { defaultBranch: string; writeAccess: WriteAccess },
 ): Response {
   if (result.status === 'unreachable') return c.json(result, 503);
   if (result.status === 'missing') return c.json(NOT_FOUND, 404);
   if (result.status === 'remote-changed') {
     return c.json({ error: REMOTE_CHANGED }, 409);
   }
-  return c.json({ ...result.token, defaultBranch }, 200);
+  const { defaultBranch, writeAccess } = check;
+  return c.json({ ...result.token, defaultBranch, writeAccess }, 200);
 }
 
 function gitHostTokenRoutes(
@@ -88,7 +90,7 @@ function gitHostTokenRoutes(
         by: c.get('account').id,
       }),
     );
-    return savedAnswer(c, result, check.defaultBranch);
+    return savedAnswer(c, result, check);
   });
   routes.delete('/:id/git-host/token', async (c) => {
     const id = pathId(c.req.param('id'));

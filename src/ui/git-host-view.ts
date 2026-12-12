@@ -77,6 +77,24 @@ export function readOnlyHost(remote: string): GitHostKind | undefined {
   return knownGitHost(remote);
 }
 
+const WRITE_SCOPE: Readonly<Record<GitHostKind, string>> = {
+  github: 'repo',
+  gitlab: 'api',
+};
+
+export function readOnlyWarning(gitHost: GitHostKind): string {
+  return `This token can only read: answers, merges and label cleanup will be refused. Give it the ${WRITE_SCOPE[gitHost]} scope.`;
+}
+
+export function warningOf(
+  writeAccess: string | undefined,
+  gitHost: GitHostKind | null | undefined,
+): string | undefined {
+  return writeAccess === 'no' && gitHost != null
+    ? readOnlyWarning(gitHost)
+    : undefined;
+}
+
 export function checkedMessage(defaultBranch: string): string {
   return `Token checked: ${defaultBranch} has docs/agents/factory.yml.`;
 }
