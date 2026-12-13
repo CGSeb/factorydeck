@@ -57,7 +57,7 @@ The README opens on a demo video. GitHub plays a video in a README only from an 
 
 `pnpm shot` takes `--scale <n>` (the device scale factor, a positive integer, 1 by default), `--reduced-motion` (the browser asks for reduced motion) and `--viewport-only` (captures exactly the width × height asked for, instead of growing the viewport to the page's height).
 
-The banner (`docs/assets/banner-light.svg`, `banner-dark.svg`), the loop (`loop-light.svg`, `loop-dark.svg`) and `social-preview.svg` carry the resolved colours of `src/ui/design/tokens.css` and `theme-dark.css`, and embed the latin file of `@fontsource-variable/albert-sans` as a base64 `@font-face`, so they render the same on GitHub with no external request. After a change of `social-preview.svg`, `pnpm social-preview` renders `docs/assets/social-preview.png` (1280 × 640) with the Playwright browser of `pnpm shot`, and fails when it is over the 1 MB GitHub accepts; upload it by hand in the repository's settings, under Social preview.
+The banner (`docs/assets/banner-light.svg`, `banner-dark.svg`) and `social-preview.svg` carry the resolved colours of `src/ui/design/tokens.css` and `theme-dark.css`, and embed the latin file of `@fontsource-variable/albert-sans` as a base64 `@font-face`, so they render the same on GitHub with no external request. After a change of `social-preview.svg`, `pnpm social-preview` renders `docs/assets/social-preview.png` (1280 × 640) with the Playwright browser of `pnpm shot`, and fails when it is over the 1 MB GitHub accepts; upload it by hand in the repository's settings, under Social preview.
 
 ## Getting data in development
 
