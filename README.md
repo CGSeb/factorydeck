@@ -21,6 +21,8 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
+https://github.com/user-attachments/assets/d2f2deaa-ae12-4bb6-bf94-581b3859ade2
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/loop-dark.svg" />
   <img src="docs/assets/loop-light.svg" alt="The improvement loop: the factory runs, FactoryDeck shows it, you spot blockers and frictions, you tune the factory; each turn, the share of issues merged without a person grows" width="100%" />
@@ -56,71 +58,6 @@ FactoryDeck is one dashboard for the whole team, on an instance you host. [The C
 | 👥 **Team**             | Manager and developer accounts, invitation links, and the machines connected to the instance.                                            |
 
 Token amounts show their estimated cost at API list prices on hover.
-
-<table>
-  <tr>
-    <td width="50%">
-      <a href="docs/assets/screenshots/overview-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png" />
-          <img src="docs/assets/screenshots/overview-light.png" alt="Overview page: the issues by stage with the Ready list, Your move with the issues waiting for a person, and Health with the share of issues merged without a person and right the first time" />
-        </picture>
-      </a>
-      <p align="center"><b>Overview</b>: the factory at a glance</p>
-    </td>
-    <td width="50%">
-      <a href="docs/assets/screenshots/stats-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/stats-dark.png" />
-          <img src="docs/assets/screenshots/stats-light.png" alt="Stats page: how the merges of the last 30 days happened, the autonomy and quality figures with their trend, and why a person stepped in" />
-        </picture>
-      </a>
-      <p align="center"><b>Stats</b>: is it getting more autonomous?</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <a href="docs/assets/screenshots/issue-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/issue-dark.png" />
-          <img src="docs/assets/screenshots/issue-light.png" alt="Page of bug 41: its stages, how it got merged, from the bug check to the debugger, the reviewer, the shipper and a merge score of 88, with its root cause and tokens split by role" />
-        </picture>
-      </a>
-      <p align="center"><b>Issue story</b>: how it got merged</p>
-    </td>
-    <td width="50%">
-      <a href="docs/assets/screenshots/frictions-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/frictions-dark.png" />
-          <img src="docs/assets/screenshots/frictions-light.png" alt="Frictions page: the frictions by kind and role, frictions per 100 API calls by day, and by category" />
-        </picture>
-      </a>
-      <p align="center"><b>Frictions</b>: what slows your agents down</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <a href="docs/assets/screenshots/features-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/features-dark.png" />
-          <img src="docs/assets/screenshots/features-light.png" alt="Features page: the features by stage with their tokens, and one table per stage with each feature’s tokens split by role, review rounds, serenity score and job" />
-        </picture>
-      </a>
-      <p align="center"><b>Features</b>: every feature, its rounds and its tokens</p>
-    </td>
-    <td width="50%">
-      <a href="docs/assets/screenshots/bugs-light.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/bugs-dark.png" />
-          <img src="docs/assets/screenshots/bugs-light.png" alt="Bugs page: open, fixing and fixed bugs, one table each, with their stage, age, whether the fix was reproduced on the main branch, serenity score and job" />
-        </picture>
-      </a>
-      <p align="center"><b>Bugs</b>: what is still broken</p>
-    </td>
-  </tr>
-</table>
-
-<sub>Screenshots show the synthetic data of <code>pnpm demo</code>. Click one to see it full size.</sub>
 
 ## Get started
 

@@ -53,25 +53,7 @@ To use your own PostgreSQL server instead of Docker, set `DATABASE_URL` and skip
 
 ## README images
 
-The README's screenshots show the synthetic data of `pnpm demo`, with all projects and the last 30 days. To take them again after a redesign:
-
-1. `pnpm build`, then `pnpm demo` (port 4318), and wait for `FactoryDeck on …`.
-2. Take each page in both themes, at 1440 × 900 with a device scale factor of 2 (2880 × 1800 files), with reduced motion and only the viewport, for `<theme>` `light` then `dark`:
-
-   ```sh
-   shot() { pnpm shot "$1" --width 1440 --height 900 --scale 2 --reduced-motion --viewport-only --theme "$3" --out "docs/assets/screenshots/$2-$3.png"; }
-   for theme in light dark; do
-     shot '/?period=30d' overview "$theme"
-     shot '/stats?period=30d' stats "$theme"
-     shot '/bugs/41?project=example-app&period=30d' issue "$theme"
-     shot '/frictions?period=30d' frictions "$theme"
-     shot '/features?period=30d' features "$theme"
-     shot '/bugs?period=30d' bugs "$theme"
-   done
-   ```
-
-3. Open each file and check that the page is settled: no skeleton, reload line or veil, no hover or focus ring, no open menu or tooltip, and the sidebar expanded.
-4. Optimise them losslessly with [oxipng](https://github.com/oxipng/oxipng), installed as a one-off tool outside the repository (it is not a dependency): `oxipng -o 4 --strip safe docs/assets/screenshots/*.png`.
+The README opens on a demo video. GitHub plays a video in a README only from an upload (a `https://github.com/user-attachments/assets/…` URL), never from a file of the repository, so the video is not in the repository. To replace it, drag the new MP4 (at most 10 MB) into any comment box on GitHub, copy the URL it inserts without posting the comment, and put it in place of the old URL in `README.md`, alone on its line.
 
 `pnpm shot` takes `--scale <n>` (the device scale factor, a positive integer, 1 by default), `--reduced-motion` (the browser asks for reduced motion) and `--viewport-only` (captures exactly the width × height asked for, instead of growing the viewport to the page's height).
 
