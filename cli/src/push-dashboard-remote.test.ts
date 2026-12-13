@@ -50,7 +50,11 @@ function sentLine(dashboard: FakeDashboard, sessions: number): string {
 }
 
 function changedLine(root: string, from: string, to: string): string {
-  return `${root}: its origin remote changed from ${from} to ${to}, so nothing is sent. Run factorydeck dashboard set <url> or factorydeck dashboard unset in it.`;
+  const commands =
+    to === 'none'
+      ? 'factorydeck dashboard unset'
+      : 'factorydeck dashboard set <url> or factorydeck dashboard unset';
+  return `${root}: its origin remote changed from ${from} to ${to}, so nothing is sent. Run ${commands} in it.`;
 }
 
 async function logLines(): Promise<string[]> {

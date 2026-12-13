@@ -165,8 +165,12 @@ async function pushFrom(run: Run, only: string | undefined): Promise<number> {
     context.output.err(`Invalid dashboard.url in ${root}`);
   }
   for (const { root, from, to } of destinations.changedRoots) {
+    const commands =
+      to === null
+        ? 'factorydeck dashboard unset'
+        : 'factorydeck dashboard set <url> or factorydeck dashboard unset';
     context.output.err(
-      `${root}: its origin remote changed from ${from} to ${to ?? 'none'}, so nothing is sent. Run factorydeck dashboard set <url> or factorydeck dashboard unset in it.`,
+      `${root}: its origin remote changed from ${from} to ${to ?? 'none'}, so nothing is sent. Run ${commands} in it.`,
     );
   }
   const changed = destinations.changedRoots.length > 0;
