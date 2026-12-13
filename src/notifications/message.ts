@@ -1,3 +1,4 @@
+import { cutHead } from '../frictions/log-texts.ts';
 import type { Message, MessageLink } from './types.ts';
 
 export const MAX_TITLE = 200;
@@ -6,6 +7,10 @@ export const MAX_LINE = 500;
 export const MAX_LINKS = 5;
 export const MAX_DATA_BYTES = 8192;
 export const MAX_KEY = 300;
+
+export function cutTo(text: string, max: number): string {
+  return text.length > max ? cutHead(text, max - 1) : text;
+}
 
 function isText(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max;

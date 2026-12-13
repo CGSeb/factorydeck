@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DATA_BYTES, assertMessage } from './message.ts';
+import { MAX_DATA_BYTES, assertMessage, cutTo } from './message.ts';
 import {
   type MergedFact,
   type MergedIssue,
-  cutTo,
   mergedKey,
   mergedMessage,
 } from './merged-message.ts';

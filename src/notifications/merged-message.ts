@@ -1,9 +1,8 @@
-import { cutHead } from '../frictions/log-texts.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import type { MergedIssueStage } from '../git-host/outcome.ts';
 import type { GitHostName } from '../git-host/types.ts';
 import { displayReference } from '../issues/reference.ts';
-import { MAX_DATA_BYTES, MAX_LINE, MAX_TITLE } from './message.ts';
+import { cutTo, MAX_DATA_BYTES, MAX_LINE, MAX_TITLE } from './message.ts';
 import type { Message, MessageLink } from './types.ts';
 
 export interface MergedIssue {
@@ -28,10 +27,6 @@ const STAGE_LINES: Record<MergedIssueStage, string> = {
   'merged-after-person': 'Merged after a person',
   'merged-by-person': 'Merged by a person',
 };
-
-export function cutTo(text: string, max: number): string {
-  return text.length > max ? cutHead(text, max - 1) : text;
-}
 
 function isWebUrl(url: string): boolean {
   if (!URL.canParse(url)) return false;

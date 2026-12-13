@@ -1,8 +1,7 @@
 import type { IssueKind } from '../git-host/kind.ts';
 import { displayReference } from '../issues/reference.ts';
-import { cutText } from '../runners/cut-text.ts';
 import type { JobKind } from '../runners/job-types.ts';
-import { MAX_LINE, MAX_TITLE } from './message.ts';
+import { cutTo, MAX_LINE, MAX_TITLE } from './message.ts';
 import type { Message } from './types.ts';
 
 export const NO_REASON = 'No reason given.';
@@ -28,13 +27,9 @@ export interface FailedJob {
   project: string;
 }
 
-export function withEllipsis(text: string, max: number): string {
-  return text.length <= max ? text : `${cutText(text, max - 1)}…`;
-}
-
 function titleOf(failed: FailedJob): string {
   const head = `${KIND_NAMES[failed.kind]} failed · ${displayReference(failed.reference)}`;
-  return withEllipsis(
+  return cutTo(
     failed.issueTitle === null ? head : `${head} ${failed.issueTitle}`,
     MAX_TITLE,
   );
@@ -48,14 +43,12 @@ function issuePath(failed: FailedJob): string {
 export function jobFailedMessage(failed: FailedJob): Message {
   const failure = failed.failure === '' ? null : failed.failure;
   const issueTitle =
-    failed.issueTitle === null
-      ? null
-      : withEllipsis(failed.issueTitle, MAX_TITLE);
+    failed.issueTitle === null ? null : cutTo(failed.issueTitle, MAX_TITLE);
   return {
     title: titleOf(failed),
     lines: [
-      withEllipsis(failure ?? NO_REASON, MAX_LINE),
-      withEllipsis(`Run ${String(failed.run)} on ${failed.runner}`, MAX_LINE),
+      cutTo(failure ?? NO_REASON, MAX_LINE),
+      cutTo(`Run ${String(failed.run)} on ${failed.runner}`, MAX_LINE),
     ],
     links: [
       { label: 'Open the job', path: `/jobs/${String(failed.jobId)}` },
