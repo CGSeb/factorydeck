@@ -134,6 +134,107 @@
   min-width: var(--fd-button-height);
 }
 
+.fd-rules-intro {
+  margin: 0 0 var(--fd-space-2);
+  font-size: var(--fd-text-md);
+  color: var(--fd-ink-2);
+}
+
+.fd-built-in-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-2);
+  margin-top: var(--fd-space-4);
+}
+
+.fd-built-in-toggle {
+  align-self: flex-start;
+}
+
+.fd-built-in-chevron {
+  flex: none;
+  transition: transform var(--fd-motion-open) var(--fd-ease-panel);
+}
+
+.fd-built-in-toggle[aria-expanded='false'] .fd-built-in-chevron {
+  transform: rotate(-90deg);
+  transition-duration: var(--fd-motion-close);
+  transition-timing-function: var(--fd-ease);
+}
+
+.fd-built-in-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+}
+
+.fd-built-in-fold-inner {
+  min-width: 0;
+  min-height: 0;
+}
+
+.fd-built-in-fold[data-fold] > .fd-built-in-fold-inner {
+  overflow: hidden;
+}
+
+.fd-built-in-fold[data-fold='opening'] {
+  animation: fd-built-in-unfold var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-built-in-fold[data-fold='opening'] > .fd-built-in-fold-inner > * {
+  animation: fd-fold-in var(--fd-motion-open) var(--fd-ease-panel) both;
+}
+
+.fd-built-in-fold[data-fold='closing'] {
+  animation: fd-built-in-fold var(--fd-motion-close) var(--fd-ease) both;
+}
+
+.fd-built-in-fold[data-fold='closing'] > .fd-built-in-fold-inner > * {
+  animation: fd-fade-out 220ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-built-in-chevron {
+    transition: none;
+  }
+
+  .fd-built-in-fold[data-fold],
+  .fd-built-in-fold[data-fold] > .fd-built-in-fold-inner > * {
+    animation: none;
+  }
+}
+
+@keyframes fd-built-in-unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes fd-built-in-fold {
+  from {
+    grid-template-rows: 1fr;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+  }
+}
+
+.fd-table-scroll .fd-built-in-table td {
+  padding-bottom: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fd-built-in-table td[data-pattern='true'] {
+  font-family: var(--fd-font-mono);
+  font-size: var(--fd-text-sm);
+}
+
 .fd-rules-edit {
   display: flex;
   flex-wrap: wrap;

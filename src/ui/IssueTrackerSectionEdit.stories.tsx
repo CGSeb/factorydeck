@@ -48,6 +48,7 @@ const meta = {
     loadTrackers: fn(trackersLoaderOf(trackersResponse(someConnections))),
     saveProjectTracker: fn(savedAs(trackerFromBody)),
     onChanged: fn(),
+    onTrackerSaved: fn(),
   },
 } satisfies Meta<typeof IssueTrackerSection>;
 
@@ -112,6 +113,7 @@ export const Confirmation: Story = {
       'OPS · Operations',
     );
     await expect(args.saveProjectTracker).not.toHaveBeenCalled();
+    await expect(args.onTrackerSaved).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
     dialog = within(await canvas.findByRole('dialog', { name: CONFIRM_TITLE }));
     await userEvent.click(
@@ -128,6 +130,7 @@ export const Confirmation: Story = {
       expect(canvas.getByRole('button', { name: 'Edit' })).toHaveFocus(),
     );
     await expect(canvas.queryByLabelText('Own API key')).toBeNull();
+    await expect(args.onTrackerSaved).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -154,6 +157,7 @@ export const KeyOnly: Story = {
       }),
     );
     await expect(canvas.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(args.onTrackerSaved).toHaveBeenCalledTimes(1));
   },
 };
 

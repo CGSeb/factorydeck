@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
-import { WORK_ITEM_SOURCES } from '../roles/default-work-items.ts';
+
 import { rulesFrame, storyProject } from './role-rules-story.ts';
 import { RulesSection } from './RulesSection.tsx';
 import type {
@@ -14,6 +14,7 @@ import {
   workItemRulesView,
 } from './work-item-rules-fixtures.ts';
 import {
+  ADDED_WORK_ITEM_SOURCES,
   NO_WORK_ITEM_RULE,
   WORK_ITEM_RULES_KIND,
 } from './work-item-rules-rows.ts';
@@ -24,7 +25,7 @@ const meta = {
     heading: 'Rules',
     kind: WORK_ITEM_RULES_KIND,
     columns: [
-      { field: 'from', label: 'From', options: WORK_ITEM_SOURCES },
+      { field: 'from', label: 'From', options: ADDED_WORK_ITEM_SOURCES },
       { field: 'pattern', label: 'Pattern', pattern: true },
     ],
     noRule: NO_WORK_ITEM_RULE,

@@ -35,7 +35,7 @@ function title(pattern = '#(\\d+)') {
 }
 
 describe('GET /api/admin/projects/<id>/rules/work_item', () => {
-  it('answers no added rule, the built-in rules and empty defaults for a project added through the API', async () => {
+  it('answers no added rule and the built-in rules, with no defaults field, for a project added through the API', async () => {
     const cookie = await manager();
     const id = await added(cookie);
 
@@ -47,7 +47,6 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       refreshSeconds: 10,
       rules: [],
       builtIn: DEFAULT_WORK_ITEM_RULES,
-      defaults: [],
     });
     expect(
       await h.db
@@ -69,11 +68,10 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
       refreshSeconds: 10,
       rules: [title('Ticket (\\d+)')],
       builtIn: DEFAULT_WORK_ITEM_RULES,
-      defaults: [],
     });
   });
 
-  it('answers the defaults of the effective team of a Linear project', async () => {
+  it('answers the built-in rules of the effective team of a Linear project', async () => {
     const cookie = await manager();
     const id = await added(cookie);
     const [connection] = await h.db
@@ -96,7 +94,6 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
     expect(await engAnswer.json()).toMatchObject({
       rules: [],
       builtIn: defaultWorkItemRules('ENG'),
-      defaults: [],
     });
     await h.db
       .update(project)
@@ -108,7 +105,7 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
     });
   });
 
-  it('answers the defaults of the effective Jira project key of a Jira project', async () => {
+  it('answers the built-in rules of the effective Jira project key of a Jira project', async () => {
     const cookie = await manager();
     const id = await added(cookie);
     const [connection] = await h.db
@@ -132,7 +129,6 @@ describe('GET /api/admin/projects/<id>/rules/work_item', () => {
     expect(await abcAnswer.json()).toMatchObject({
       rules: [],
       builtIn: defaultWorkItemRules('ABC'),
-      defaults: [],
     });
     await h.db
       .update(project)

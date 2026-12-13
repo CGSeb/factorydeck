@@ -6,7 +6,6 @@ import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { SAVED, SAVING } from './project-settings-form.ts';
 import {
   customRules,
-  defaultRules,
   pendingRules,
   pendingRulesSave,
   rulesLoaderOf,
@@ -14,7 +13,13 @@ import {
   rulesServer,
   rulesView,
 } from './role-rules-fixtures.ts';
-import { NO_RULE, SAVE_RULES } from './role-rules-rows.ts';
+import { SAVE_RULES } from './role-rules-rows.ts';
+import {
+  builtInButton,
+  builtInTable,
+  openBuiltIn,
+} from './built-in-rules-story.ts';
+import { BUILT_IN_RULES } from './BuiltInRules.tsx';
 import {
   loadedRules,
   recordingPendingSave,
@@ -31,7 +36,7 @@ const meta = {
   component: RoleRulesSection,
   args: {
     project: storyProject,
-    loadRoleRules: rulesLoaderOf(rulesView(defaultRules)),
+    loadRoleRules: rulesLoaderOf(rulesView(customRules)),
     saveRoleRules: pendingRulesSave(),
   },
   decorators: [rulesFrame],
@@ -50,16 +55,21 @@ export const Loading: Story = {
       canvas.getByRole('heading', { name: 'Role rules' }),
     ).toBeVisible();
     await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: BUILT_IN_RULES }),
+    ).toBeNull();
   },
 };
 
-export const Defaults: Story = {
+export const AddedRules: Story = {
   play: async ({ canvasElement }) => {
     await loadedRules(canvasElement);
     const canvas = within(canvasElement);
-    await expect(ruleNames(canvasElement)).toEqual(
-      defaultRules.map((rule) => rule.name),
-    );
+    await expect(ruleNames(canvasElement)).toEqual([
+      'implementer',
+      'auditor',
+      'explorer',
+    ]);
     await expect(
       canvas.getAllByRole('columnheader').map((cell) => cell.textContent),
     ).toEqual(['Name', 'Description pattern', 'Agent type pattern', 'Actions']);
@@ -81,7 +91,7 @@ export const Defaults: Story = {
     }
     await expect(
       first.getByLabelText(/^Description pattern of rule \d+$/),
-    ).toHaveValue('^(Build|Worker for) ');
+    ).toHaveValue('^Implement ');
     await expect(
       first.getByLabelText(/^Agent type pattern of rule \d+$/),
     ).toHaveValue('');
@@ -91,7 +101,7 @@ export const Defaults: Story = {
     await expect(
       first.getByRole('button', { name: /^Move rule \d+ down$/ }),
     ).toBeEnabled();
-    const last = within(rowAt(canvasElement, defaultRules.length - 1));
+    const last = within(rowAt(canvasElement, customRules.length - 1));
     await expect(
       last.getByRole('button', { name: /^Move rule \d+ down$/ }),
     ).toBeDisabled();
@@ -102,39 +112,8 @@ export const Defaults: Story = {
       canvas.getByRole('button', { name: 'Add rule' }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: 'Reset to defaults' }),
-    ).toBeVisible();
-  },
-};
-
-export const CustomList: Story = {
-  args: { loadRoleRules: rulesLoaderOf(rulesView(customRules)) },
-  play: async ({ canvasElement }) => {
-    await loadedRules(canvasElement);
-    await expect(ruleNames(canvasElement)).toEqual([
-      'implementer',
-      'auditor',
-      'explorer',
-    ]);
-    const explorer = within(rowAt(canvasElement, 2));
-    await expect(
-      explorer.getByLabelText(/^Description pattern of rule \d+$/),
-    ).toHaveValue('');
-    await expect(
-      explorer.getByLabelText(/^Agent type pattern of rule \d+$/),
-    ).toHaveValue('^Explore$');
-  },
-};
-
-export const EmptyList: Story = {
-  args: { loadRoleRules: rulesLoaderOf(rulesView([])) },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText(NO_RULE)).toBeVisible();
-    await expect(canvas.queryByRole('table')).toBeNull();
-    await expect(
-      canvas.getByRole('button', { name: SAVE_RULES }),
-    ).toBeDisabled();
+      canvas.queryByRole('button', { name: 'Reset to defaults' }),
+    ).toBeNull();
   },
 };
 
@@ -145,6 +124,9 @@ export const Unreachable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(UNREACHABLE_MESSAGE)).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: BUILT_IN_RULES }),
+    ).toBeNull();
   },
 };
 
@@ -160,16 +142,19 @@ export const Saving: Story = {
     const sent = saving.sent[0];
     await expect(sent?.[0]).toEqual({
       name: 'maker',
-      description: '^(Build|Worker for) ',
+      description: '^Implement ',
       agentType: null,
     });
-    await expect(sent).toHaveLength(defaultRules.length);
+    await expect(sent).toHaveLength(customRules.length);
   },
 };
 
 export const Saved: Story = {
-  args: rulesServer(defaultRules),
+  name: 'Saved, built-in rules kept open',
+  args: rulesServer(customRules),
   play: async ({ canvasElement }) => {
+    await loadedRules(canvasElement);
+    await openBuiltIn(canvasElement);
     await renameFirst(canvasElement, ' maker ');
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: SAVE_RULES }));
@@ -182,6 +167,11 @@ export const Saved: Story = {
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeDisabled();
+    await expect(builtInButton(canvasElement)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(builtInTable(canvasElement)).toBeVisible();
   },
 };
 

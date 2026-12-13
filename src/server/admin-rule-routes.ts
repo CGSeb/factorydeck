@@ -19,7 +19,6 @@ export type RulesResponse<T> =
       refreshSeconds: number;
       rules: T[];
       builtIn: T[];
-      defaults?: T[];
     }
   | { status: 'unreachable'; refreshSeconds: number };
 
@@ -34,13 +33,12 @@ interface RuleKind<T> {
   kind: string;
   store: RuleStore<T>;
   fieldsOf: (body: Record<string, unknown>) => RuleFields<T>;
-  extra: { defaults?: T[] };
 }
 
 const NOT_FOUND = { error: 'Not found' };
 
 function ruleRoutes<T>(
-  { kind, store, fieldsOf, extra }: RuleKind<T>,
+  { kind, store, fieldsOf }: RuleKind<T>,
   { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
@@ -54,7 +52,6 @@ function ruleRoutes<T>(
       status: 'ok',
       refreshSeconds,
       ...found,
-      ...extra,
     };
     return c.json(body, 200);
   });
@@ -83,10 +80,7 @@ export function roleRuleRoutes(
   store: RoleRuleStore,
   context: ApiContext,
 ): Hono<AuthEnv> {
-  return ruleRoutes(
-    { kind: 'role', store, fieldsOf: roleRuleFields, extra: {} },
-    context,
-  );
+  return ruleRoutes({ kind: 'role', store, fieldsOf: roleRuleFields }, context);
 }
 
 export function workItemRuleRoutes(
@@ -98,7 +92,6 @@ export function workItemRuleRoutes(
       kind: 'work_item',
       store,
       fieldsOf: workItemRuleFields,
-      extra: { defaults: [] },
     },
     context,
   );

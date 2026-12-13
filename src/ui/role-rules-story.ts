@@ -1,3 +1,4 @@
+import { editorRows } from './built-in-rules-story.ts';
 import { automationListed } from './automation-fixtures.ts';
 import type { Decorator } from '@storybook/react-vite';
 import { Fragment, type ReactElement, createElement, useState } from 'react';
@@ -59,7 +60,7 @@ export function recordingPendingSave(): {
 }
 
 export function ruleRows(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement).getAllByRole('row').slice(1);
+  return editorRows(canvasElement);
 }
 
 export function rowAt(canvasElement: HTMLElement, index: number): HTMLElement {
@@ -76,7 +77,7 @@ export function ruleNames(canvasElement: HTMLElement): string[] {
 }
 
 export async function loadedRules(canvasElement: HTMLElement): Promise<void> {
-  await within(canvasElement).findByRole('table');
+  await within(canvasElement).findAllByRole('table');
 }
 
 export async function renameFirst(

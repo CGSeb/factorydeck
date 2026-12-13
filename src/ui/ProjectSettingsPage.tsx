@@ -105,13 +105,13 @@ function LaterSections({
   changes: SectionChanges;
 }): ReactElement {
   const { saveToken, removeToken } = sources;
-  const [trackerSwitches, setTrackerSwitches] = useState(0);
+  const [trackerSaves, setTrackerSaves] = useState(0);
   return (
     <>
       <ProjectRuleSections
         project={project}
         sources={sources}
-        reload={trackerSwitches}
+        reload={trackerSaves}
         onRulesChanged={changes.onRulesChanged}
         onWorkItemRulesChanged={changes.onWorkItemRulesChanged}
       />
@@ -130,8 +130,8 @@ function LaterSections({
       <IssueTrackerSlot
         project={project}
         refreshSeconds={gitHost.refreshSeconds}
-        onSwitched={() => {
-          setTrackerSwitches((count) => count + 1);
+        onTrackerSaved={() => {
+          setTrackerSaves((count) => count + 1);
         }}
         sources={sources}
         onChanged={changes.onTrackerChanged}

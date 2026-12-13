@@ -1,44 +1,16 @@
-import { type ReactElement, useEffect, useId, useState } from 'react';
+import { type ReactElement, useId } from 'react';
 import { CliInstallGuide } from './CliInstallGuide.tsx';
 import { CONNECT_ANOTHER } from './cli-connections-view.ts';
-import {
-  FOLD_CLOSE_MS,
-  FOLD_OPEN_MS,
-  type FoldPhase,
-} from './components/fold-motion.ts';
+import { type FoldToggle, useFoldToggle } from './components/fold-toggle.ts';
 import { Icon } from './components/Icon.tsx';
-import { useMotionTimer } from './components/motion-timer.ts';
-import { prefersReducedMotion } from './design/motion.ts';
 import type { WriteClipboard } from './frictions-api.ts';
 import './components/controls.css';
 import './cli-connections.css';
 
-export interface CliGuide {
-  open: boolean;
-  phase: FoldPhase;
-  toggle: () => void;
-}
+export type CliGuide = FoldToggle;
 
 export function useCliGuide(empty: boolean): CliGuide {
-  const [open, setOpen] = useState(false);
-  const [phase, setPhase] = useState<FoldPhase>('still');
-  const timer = useMotionTimer();
-  if (empty && !open) setOpen(true);
-  useEffect(() => {
-    if (phase === 'still') return undefined;
-    return timer(phase === 'opening' ? FOLD_OPEN_MS : FOLD_CLOSE_MS, () => {
-      setPhase('still');
-    });
-  }, [phase, timer]);
-  return {
-    open,
-    phase,
-    toggle: () => {
-      setOpen(!open);
-      if (prefersReducedMotion()) setPhase('still');
-      else setPhase(open ? 'closing' : 'opening');
-    },
-  };
+  return useFoldToggle(empty);
 }
 
 export interface CliGuideFoldProps {

@@ -53,7 +53,7 @@ export interface IssueTrackerSectionProps extends ProjectTrackerSources {
   refreshSeconds: number;
   onChanged?: ((changed: boolean) => void) | undefined;
   renderLink?: RenderLink | undefined;
-  onSwitched?: (() => void) | undefined;
+  onTrackerSaved?: (() => void) | undefined;
 }
 function SwitchDialog({
   state,
@@ -237,7 +237,7 @@ export function IssueTrackerSection(
     project,
     props,
     refreshSeconds,
-    props.onSwitched,
+    props.onTrackerSaved,
   );
   const { tracker, failure } = state;
   return (
@@ -261,14 +261,14 @@ export function IssueTrackerSlot({
   sources: { loadProjectTracker, loadTrackerOptions, switchToGitHost, ...edit },
   onChanged,
   renderLink,
-  onSwitched,
+  onTrackerSaved,
 }: {
   project: ListedProject;
   refreshSeconds: number;
   sources: MaybeTrackerSources;
   onChanged?: ((changed: boolean) => void) | undefined;
   renderLink?: RenderLink | undefined;
-  onSwitched?: (() => void) | undefined;
+  onTrackerSaved?: (() => void) | undefined;
 }): ReactElement | undefined {
   if (
     loadProjectTracker === undefined ||
@@ -289,7 +289,7 @@ export function IssueTrackerSlot({
       saveProjectTracker={edit.saveProjectTracker}
       onChanged={onChanged}
       renderLink={renderLink}
-      onSwitched={onSwitched}
+      onTrackerSaved={onTrackerSaved}
     />
   );
 }

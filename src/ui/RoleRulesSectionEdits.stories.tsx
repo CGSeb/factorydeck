@@ -4,7 +4,6 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { LoadRoleRules } from './role-rules-api.ts';
 import {
   customRules,
-  defaultRules,
   pendingRulesSave,
   rulesLoaderOf,
   rulesView,
@@ -12,7 +11,6 @@ import {
 import { LEAVE_QUESTION, SAVE_RULES } from './role-rules-rows.ts';
 import {
   loadedRules,
-  recordingPendingSave,
   rowAt,
   ruleNames,
   RulesWithPrompt,
@@ -21,13 +19,20 @@ import {
   storyProject,
 } from './role-rules-story.ts';
 import { RoleRulesSection } from './RoleRulesSection.tsx';
+import {
+  builtInButton,
+  builtInTable,
+  openBuiltIn,
+} from './built-in-rules-story.ts';
+import { BUILT_IN_RULES } from './BuiltInRules.tsx';
+import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 
 const meta = {
   component: RoleRulesSection,
   args: {
     project: storyProject,
-    loadRoleRules: rulesLoaderOf(rulesView(defaultRules)),
+    loadRoleRules: rulesLoaderOf(rulesView(customRules)),
     saveRoleRules: pendingRulesSave(),
   },
   decorators: [rulesFrame],
@@ -43,7 +48,7 @@ export const AddRule: Story = {
     await loadedRules(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Add rule' }));
-    const added = within(rowAt(canvasElement, defaultRules.length));
+    const added = within(rowAt(canvasElement, customRules.length));
     await expect(added.getByLabelText(/^Name of rule \d+$/)).toHaveValue('');
     await waitFor(() =>
       expect(added.getByLabelText(/^Name of rule \d+$/)).toHaveFocus(),
@@ -102,30 +107,6 @@ export const MoveAndDelete: Story = {
   },
 };
 
-const resetting = recordingPendingSave();
-
-export const ResetToDefaults: Story = {
-  args: {
-    loadRoleRules: rulesLoaderOf(rulesView(customRules)),
-    saveRoleRules: resetting.save,
-  },
-  play: async ({ canvasElement }) => {
-    await loadedRules(canvasElement);
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Reset to defaults' }),
-    );
-    await expect(canvas.queryByRole('dialog')).toBeNull();
-    await expect(ruleNames(canvasElement)).toEqual(
-      defaultRules.map((rule) => rule.name),
-    );
-    await expect(resetting.sent).toEqual([]);
-    await expect(
-      canvas.getByRole('button', { name: SAVE_RULES }),
-    ).toBeEnabled();
-  },
-};
-
 export const UndoneEditKeepsSaveDisabled: Story = {
   play: async ({ canvasElement }) => {
     await renameFirst(canvasElement, 'maker');
@@ -137,7 +118,7 @@ export const UndoneEditKeepsSaveDisabled: Story = {
       /^Name of rule \d+$/,
     );
     await userEvent.clear(field);
-    await userEvent.type(field, 'builder');
+    await userEvent.type(field, 'implementer');
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeDisabled();
@@ -204,6 +185,40 @@ export const RefreshKeepsUnsavedChanges: Story = {
       'auditor',
       'explorer',
     ]);
+  },
+};
+
+const outage = storyGate();
+const outageState = { recovered: false };
+
+function rulesThroughOutage(): LoadRoleRules {
+  return heldAfterFirst(outage, (call) =>
+    call > 1 && !outageState.recovered
+      ? { status: 'unreachable', refreshSeconds: 0.05 }
+      : rulesView(customRules, 0.05),
+  );
+}
+
+export const OpenThroughRefreshAndOutage: Story = {
+  name: 'Built-in rules stay open through a refresh and an outage',
+  args: { loadRoleRules: fn(rulesThroughOutage()) },
+  play: async ({ canvasElement, args }) => {
+    await loadedRules(canvasElement);
+    const canvas = within(canvasElement);
+    await openBuiltIn(canvasElement);
+    outageState.recovered = false;
+    outage.open();
+    await expect(await canvas.findByText(UNREACHABLE_MESSAGE)).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: BUILT_IN_RULES }),
+    ).toBeNull();
+    outageState.recovered = true;
+    await afterRefreshes([args.loadRoleRules]);
+    await waitFor(() => expect(builtInTable(canvasElement)).toBeVisible());
+    await expect(builtInButton(canvasElement)).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   },
 };
 

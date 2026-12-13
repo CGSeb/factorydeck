@@ -1,6 +1,6 @@
 import {
-  DEFAULT_WORK_ITEM_RULES,
   WORK_ITEM_SOURCES,
+  type WorkItemSource,
 } from '../roles/default-work-items.ts';
 import type { RulesKind } from './rules-form.ts';
 import type {
@@ -8,15 +8,16 @@ import type {
   WorkItemRuleField,
 } from './work-item-rules-api.ts';
 
-export const NO_WORK_ITEM_RULE =
-  'No work item rule: threads have no work item.';
+export const NO_WORK_ITEM_RULE = 'No added work item rule.';
+
+export const ADDED_WORK_ITEM_SOURCES: readonly WorkItemSource[] =
+  WORK_ITEM_SOURCES.filter((source) => source !== 'marker');
 
 export const WORK_ITEM_RULES_KIND: RulesKind<
   StoredWorkItemRule,
   WorkItemRuleField
 > = {
   scope: 'work-item-rules',
-  defaults: DEFAULT_WORK_ITEM_RULES,
   blank: { from: 'description', pattern: '' },
   firstField: 'from',
   fields: ['from', 'pattern'],
