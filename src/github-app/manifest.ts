@@ -47,6 +47,7 @@ export function appName(hostname: string, suffix: string): string {
 
 export const APP_PERMISSIONS = {
   metadata: 'read',
+  actions: 'read',
   contents: 'write',
   issues: 'write',
   pull_requests: 'write',

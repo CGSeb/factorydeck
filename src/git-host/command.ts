@@ -22,6 +22,22 @@ export function firstLine(text: string): string {
   );
 }
 
+const GRAPHQL_PREFIX = 'GraphQL: ';
+const GRAPHQL_PATH = / \([^()\s]+\)(?:, |$)/;
+
+// gh repeats a GraphQL error once per field it applies to, all on one line.
+export function errorLine(stderr: string, stdout: string): string {
+  const line = firstLine(stderr) || firstLine(stdout);
+  if (!line.startsWith(GRAPHQL_PREFIX)) return line;
+  const messages = line
+    .slice(GRAPHQL_PREFIX.length)
+    .split(GRAPHQL_PATH)
+    .filter((message) => message !== '');
+  const distinct = new Set(messages);
+  if (distinct.size === messages.length) return line;
+  return `${GRAPHQL_PREFIX}${[...distinct].join(', ')}`;
+}
+
 interface ExecError extends Error {
   code?: string | number | null;
   killed?: boolean;
@@ -40,7 +56,7 @@ function failure(
       `${cli} did not answer within ${String(Math.round(timeoutMs / 1000))} seconds`,
     );
   }
-  const message = firstLine(stderr) || firstLine(stdout);
+  const message = errorLine(stderr, stdout);
   return new Error(
     message === ''
       ? `${cli} failed with exit code ${String(error.code)}`

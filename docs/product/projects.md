@@ -427,6 +427,7 @@ The manifest is, with `<origin>` the instance's address (`FACTORYDECK_PUBLIC_URL
   "default_events": [],
   "default_permissions": {
     "metadata": "read",
+    "actions": "read",
     "contents": "write",
     "issues": "write",
     "pull_requests": "write",
@@ -436,6 +437,8 @@ The manifest is, with `<origin>` the instance's address (`FACTORYDECK_PUBLIC_URL
   }
 }
 ```
+
+`actions` is what GitHub asks to name the workflow of a pull request's check. An app created without it fails the collection with `GraphQL: Resource not accessible by integration` on a repository whose pull requests run GitHub Actions: add `Actions: Read-only` in the app's settings on GitHub, then accept it on each installation.
 
 Its webhook is inactive and no webhook route exists. The name is `FactoryDeck <host name> <suffix>`: the origin's host name without its port, and 4 random lower-case base32 characters, since GitHub app names are unique across GitHub. The whole name is at most 34 code points: the host name is shortened, never the suffix, and a `.`, `-` or space left at the end of the shortened host name is removed. The manager can rename the app on GitHub; the stored name is the one GitHub returned when the app was created. Its permissions cannot be changed from FactoryDeck after creation, and removing the app from FactoryDeck does not delete it on GitHub.
 
