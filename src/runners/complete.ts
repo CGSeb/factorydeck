@@ -3,7 +3,9 @@ import { job, jobRun } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
 import { lockOwnedRun } from './events.ts';
 import type { RunnerOwner } from './runner-owner.ts';
-import { cancelText, cutText } from './run-end.ts';
+import { queueJobFailed } from '../notifications/job-failed.ts';
+import { cutText } from './cut-text.ts';
+import { cancelText } from './run-end.ts';
 
 export const COMPLETION_OUTCOMES = [
   'succeeded',
@@ -148,5 +150,8 @@ export async function completeRun(
     .update(jobRun)
     .set({ failure: updated?.failure ?? null })
     .where(eq(jobRun.id, owned.id));
+  if (JOB_STATE[completion.outcome] === 'failed') {
+    await queueJobFailed(tx, [owned.id], at);
+  }
   return { status: 'completed' };
 }

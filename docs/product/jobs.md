@@ -1,6 +1,6 @@
 # The Jobs page
 
-What is queued, what each runner is building right now and how the last jobs ended. A **job** is an issue handed to the runners to build; its states, its runs and its routes are described in [Runners and jobs](runners.md#jobs).
+What is queued, what each runner is building right now and how the last jobs ended. A **job** is an issue handed to the runners to build; its states, its runs and its routes are described in [Runners and jobs](runners.md#jobs). A job that fails posts a message to the project's webhooks subscribed to `job-failed` (see [Notifications](notifications.md#job-failed)).
 
 ## Where jobs come from
 
