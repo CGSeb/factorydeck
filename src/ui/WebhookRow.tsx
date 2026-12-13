@@ -6,6 +6,7 @@ import { formatAgo, formatDateTime } from './format.ts';
 import type { Webhook } from './webhooks-api.ts';
 import { type TestState, testMessage } from './webhooks-state.ts';
 import {
+  EDIT,
   OFF,
   REMOVE,
   SEND_TEST,
@@ -23,6 +24,8 @@ export interface WebhookRowProps {
   canTest: boolean;
   test: TestState | undefined;
   onTest: (webhook: Webhook) => void;
+  canEdit: boolean;
+  onEdit: (webhook: Webhook) => void;
   onRemove: (webhook: Webhook) => void;
 }
 
@@ -57,7 +60,7 @@ function TestResult({ test }: { test: TestState | undefined }): ReactElement {
   return (
     <span
       className="fd-webhook-test"
-      data-tone={test?.state === 'sent' ? 'success' : 'danger'}
+      data-tone={test?.state === 'failed' ? 'danger' : 'success'}
       aria-live="polite"
     >
       {testMessage(test)}
@@ -65,16 +68,62 @@ function TestResult({ test }: { test: TestState | undefined }): ReactElement {
   );
 }
 
-export function WebhookRow({
+function RowButtons({
   webhook,
-  now,
   canTest,
   test,
   onTest,
+  canEdit,
+  onEdit,
   onRemove,
-}: WebhookRowProps): ReactElement {
-  const row = useRowMotion<HTMLLIElement>(webhookRowKey(webhook.id));
+}: Omit<WebhookRowProps, 'now'>): ReactElement {
   const sending = test?.state === 'sending';
+  return (
+    <div className="fd-webhook-buttons">
+      <button
+        type="button"
+        className="fd-control fd-invitation-button"
+        aria-label={`${SEND_TEST} ${webhook.name}`}
+        disabled={!canTest || sending}
+        onClick={() => {
+          onTest(webhook);
+        }}
+      >
+        <ButtonLabel
+          label={SEND_TEST}
+          waitingLabel={SENDING}
+          waiting={sending}
+        />
+      </button>
+      <button
+        type="button"
+        className="fd-control fd-invitation-button"
+        aria-label={`${EDIT} ${webhook.name}`}
+        data-webhook-edit={webhook.id}
+        disabled={!canEdit}
+        onClick={() => {
+          onEdit(webhook);
+        }}
+      >
+        {EDIT}
+      </button>
+      <button
+        type="button"
+        className="fd-control fd-invitation-button"
+        aria-label={`${REMOVE} ${webhook.name}`}
+        onClick={() => {
+          onRemove(webhook);
+        }}
+      >
+        {REMOVE}
+      </button>
+    </div>
+  );
+}
+
+export function WebhookRow({ now, ...props }: WebhookRowProps): ReactElement {
+  const { webhook } = props;
+  const row = useRowMotion<HTMLLIElement>(webhookRowKey(webhook.id));
   return (
     <li ref={row} className="fd-webhook">
       <div className="fd-webhook-main">
@@ -86,34 +135,8 @@ export function WebhookRow({
       </div>
       <Delivery webhook={webhook} now={now} />
       <div className="fd-webhook-actions">
-        <div className="fd-webhook-buttons">
-          <button
-            type="button"
-            className="fd-control fd-invitation-button"
-            aria-label={`${SEND_TEST} ${webhook.name}`}
-            disabled={!canTest || sending}
-            onClick={() => {
-              onTest(webhook);
-            }}
-          >
-            <ButtonLabel
-              label={SEND_TEST}
-              waitingLabel={SENDING}
-              waiting={sending}
-            />
-          </button>
-          <button
-            type="button"
-            className="fd-control fd-invitation-button"
-            aria-label={`${REMOVE} ${webhook.name}`}
-            onClick={() => {
-              onRemove(webhook);
-            }}
-          >
-            {REMOVE}
-          </button>
-        </div>
-        <TestResult test={test} />
+        <RowButtons {...props} />
+        <TestResult test={props.test} />
       </div>
     </li>
   );

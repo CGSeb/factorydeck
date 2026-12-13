@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import {
+  webhookAdder,
+  webhookEditor,
   webhookRemover,
   webhookTester,
   webhooksLoader,
@@ -171,6 +173,130 @@ describe('webhookRemover', () => {
     expect(await webhookRemover(offline)(7, 3)).toEqual({
       status: 'failed',
       message: SERVER_UNREACHABLE,
+    });
+  });
+});
+
+function capturing(status: number, body: unknown) {
+  const sent: { path: string; method: string; body: unknown }[] = [];
+  const fetchImpl: typeof fetch = (input, init) => {
+    sent.push({
+      path: typeof input === 'string' ? input : '',
+      method: init?.method ?? 'GET',
+      body: JSON.parse(typeof init?.body === 'string' ? init.body : 'null'),
+    });
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  };
+  return { fetchImpl, sent };
+}
+
+const input = {
+  kind: 'slack',
+  name: 'Team channel',
+  url: 'https://hooks.slack.com/services/T0/B0/a1b2',
+  events: ['job-failed', 'merged'],
+  enabled: true,
+} as const;
+
+describe('webhookAdder', () => {
+  it('posts the new webhook and reads the webhook the API answered', async () => {
+    const { fetchImpl, sent } = capturing(201, teamChannel);
+    expect(
+      await webhookAdder(fetchImpl)(7, { ...input, events: [...input.events] }),
+    ).toEqual({ status: 'saved', webhook: teamChannel });
+    expect(sent).toEqual([
+      { path: '/api/admin/projects/7/webhooks', method: 'POST', body: input },
+    ]);
+  });
+
+  it('reads a refused field, a full project, a gone project and the secret key', async () => {
+    const add = (status: number, body: unknown) =>
+      webhookAdder(capturing(status, body).fetchImpl)(7, {
+        ...input,
+        events: [...input.events],
+      });
+    expect(
+      await add(400, { error: 'Use an http:// or https:// URL', field: 'url' }),
+    ).toEqual({
+      status: 'invalid',
+      field: 'url',
+      message: 'Use an http:// or https:// URL',
+    });
+    expect(
+      await add(409, { error: 'A project has at most 10 webhooks' }),
+    ).toEqual({
+      status: 'failed',
+      message: 'A project has at most 10 webhooks',
+    });
+    expect(await add(404, { error: 'Not found' })).toEqual({
+      status: 'missing',
+    });
+    expect(
+      await add(503, { error: 'No secret key: set FACTORYDECK_SECRET_KEY' }),
+    ).toEqual({
+      status: 'failed',
+      message: 'No secret key: set FACTORYDECK_SECRET_KEY',
+    });
+  });
+
+  it('reads the unreachable database, an unknown field, no answer and a malformed webhook', async () => {
+    const add = (status: number, body: unknown) =>
+      webhookAdder(capturing(status, body).fetchImpl)(7, {
+        ...input,
+        events: [...input.events],
+      });
+    expect(
+      await add(503, { status: 'unreachable', refreshSeconds: 60 }),
+    ).toEqual({ status: 'failed', message: DATABASE_UNREACHABLE });
+    expect(await add(400, { error: 'Bad', field: 'colour' })).toEqual({
+      status: 'failed',
+      message: 'Bad',
+    });
+    expect(await add(500, null)).toEqual({
+      status: 'failed',
+      message: SERVER_UNREACHABLE,
+    });
+    expect(await add(201, { id: 1 })).toEqual({
+      status: 'failed',
+      message: SERVER_UNREACHABLE,
+    });
+    expect(
+      await webhookAdder(offline)(7, { ...input, events: [...input.events] }),
+    ).toEqual({ status: 'failed', message: SERVER_UNREACHABLE });
+  });
+});
+
+describe('webhookEditor', () => {
+  it('patches only the fields it is given', async () => {
+    const renamed = { ...teamChannel, name: 'Team room' };
+    const { fetchImpl, sent } = capturing(200, renamed);
+    expect(await webhookEditor(fetchImpl)(7, 1, { name: 'Team room' })).toEqual(
+      { status: 'saved', webhook: renamed },
+    );
+    expect(sent).toEqual([
+      {
+        path: '/api/admin/projects/7/webhooks/1',
+        method: 'PATCH',
+        body: { name: 'Team room' },
+      },
+    ]);
+  });
+
+  it('reads a removed webhook and a refused field', async () => {
+    const gone = capturing(404, { error: 'Not found' });
+    expect(
+      await webhookEditor(gone.fetchImpl)(7, 1, { enabled: false }),
+    ).toEqual({ status: 'missing' });
+    const refused = capturing(400, {
+      error: 'Choose at least one event',
+      field: 'events',
+    });
+    expect(
+      await webhookEditor(refused.fetchImpl)(7, 1, { events: [] }),
+    ).toEqual({
+      status: 'invalid',
+      field: 'events',
+      message: 'Choose at least one event',
     });
   });
 });

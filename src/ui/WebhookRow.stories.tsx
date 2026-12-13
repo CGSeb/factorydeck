@@ -16,6 +16,8 @@ const meta = {
     canTest: true,
     test: undefined,
     onTest: fn(),
+    canEdit: true,
+    onEdit: fn(),
     onRemove: fn(),
   },
   decorators: [

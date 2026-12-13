@@ -1,4 +1,7 @@
 import type {
+  AddWebhook,
+  EditWebhook,
+  SaveWebhookOutcome,
   LoadWebhooks,
   RemoveWebhook,
   RemoveWebhookOutcome,
@@ -86,8 +89,8 @@ export function removeOf(outcome: RemoveWebhookOutcome): RemoveWebhook {
   return () => Promise.resolve(outcome);
 }
 
-export function heldAnswer<T>(): {
-  wait: (projectId: number, webhookId: number) => Promise<T>;
+export function heldAnswer<T, A extends unknown[] = [number, number]>(): {
+  wait: (...args: A) => Promise<T>;
   answer: (value: T) => void;
 } {
   const waiting: ((value: T) => void)[] = [];
@@ -100,4 +103,20 @@ export function heldAnswer<T>(): {
       for (const resolve of waiting.splice(0)) resolve(value);
     },
   };
+}
+
+export function addOf(outcome: SaveWebhookOutcome): AddWebhook {
+  return () => Promise.resolve(outcome);
+}
+
+export function editOf(outcome: SaveWebhookOutcome): EditWebhook {
+  return () => Promise.resolve(outcome);
+}
+
+export function webhooksOf(count: number): Webhook[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...teamChannel,
+    id: index + 1,
+    name: `Channel ${String(index + 1)}`,
+  }));
 }

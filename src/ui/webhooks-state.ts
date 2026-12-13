@@ -1,4 +1,4 @@
-import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useMotionTimer } from './components/motion-timer.ts';
 import { RowMotionContext } from './components/row-motion.ts';
 import { noLongerThere } from './projects-view.ts';
@@ -13,13 +13,23 @@ import type {
   WebhooksLoad,
 } from './webhooks-api.ts';
 import {
+  SAVED_WEBHOOK,
+  SAVED_WEBHOOK_MS,
   SENT,
   SENT_MS,
   WEBHOOK_REMOVED,
   webhookRowKey,
 } from './webhooks-view.ts';
 
-type Response = WebhooksLoad & { refreshSeconds: number };
+type Generation = { generation: number };
+
+type Response = WebhooksLoad & { refreshSeconds: number } & Generation;
+
+type Read = WebhookList & Generation;
+
+interface SavedWebhook extends Generation {
+  webhook: Webhook;
+}
 
 export interface WebhookListState {
   list: WebhookList | undefined;
@@ -27,6 +37,29 @@ export interface WebhookListState {
   failure: string | undefined;
   readAgain: () => void;
   drop: (id: number) => void;
+  put: (webhook: Webhook) => void;
+}
+
+export function shownWebhooks(
+  read: Read | undefined,
+  saved: readonly SavedWebhook[],
+  removed: ReadonlySet<number>,
+): Webhook[] {
+  const readAt = read?.generation ?? 0;
+  const newer = saved.filter(({ generation }) => generation > readAt);
+  const savedOf = (id: number): Webhook | undefined =>
+    newer.findLast(({ webhook }) => webhook.id === id)?.webhook;
+  const listed = (read?.webhooks ?? []).map(
+    (webhook) => savedOf(webhook.id) ?? webhook,
+  );
+  const added = newer
+    .map(({ webhook }) => webhook)
+    .filter(
+      (webhook, index, all) =>
+        !listed.some(({ id }) => id === webhook.id) &&
+        all.findLastIndex(({ id }) => id === webhook.id) === index,
+    );
+  return [...listed, ...added].filter((webhook) => !removed.has(webhook.id));
 }
 
 export function useWebhookList(
@@ -36,26 +69,39 @@ export function useWebhookList(
 ): WebhookListState {
   const { id, name } = project;
   const [reads, setReads] = useState(0);
-  const [held, setHeld] = useState<WebhookList>();
+  const [held, setHeld] = useState<Read>();
   const [removed, setRemoved] = useState<ReadonlySet<number>>(new Set());
+  const [saved, setSaved] = useState<readonly SavedWebhook[]>([]);
+  const generation = useRef(0);
   const { response } = useRefreshingState<Response>(
     `webhooks-${String(id)}-${String(refreshSeconds)}`,
-    async () => ({ ...(await loadWebhooks(id)), refreshSeconds }),
+    async () => {
+      const started = generation.current;
+      return {
+        ...(await loadWebhooks(id)),
+        refreshSeconds,
+        generation: started,
+      };
+    },
     String(id),
     { counter: reads },
   );
   useEffect(() => {
-    if (response?.status === 'ok') setHeld(response);
+    if (response?.status !== 'ok') return;
+    setHeld(response);
+    setSaved((last) =>
+      last.some(({ generation }) => generation <= response.generation)
+        ? last.filter(({ generation }) => generation > response.generation)
+        : last,
+    );
   }, [response]);
-  const list = response?.status === 'ok' ? response : held;
+  const read = response?.status === 'ok' ? response : held;
   let failure: string | undefined;
   if (response?.status === 'missing') failure = noLongerThere(name);
   if (response?.status === 'failed') failure = response.message;
   return {
-    list,
-    webhooks: (list?.webhooks ?? []).filter(
-      (webhook) => !removed.has(webhook.id),
-    ),
+    list: read,
+    webhooks: shownWebhooks(read, saved, removed),
     failure,
     readAgain: () => {
       setReads((count) => count + 1);
@@ -63,17 +109,24 @@ export function useWebhookList(
     drop: (webhookId) => {
       setRemoved((last) => new Set([...last, webhookId]));
     },
+    put: (webhook) => {
+      generation.current += 1;
+      const entry = { webhook, generation: generation.current };
+      setSaved((last) => [...last, entry]);
+    },
   };
 }
 
 export type TestState =
   | { state: 'sending'; seq: number }
   | { state: 'sent'; seq: number }
+  | { state: 'saved'; seq: number }
   | { state: 'failed'; seq: number; message: string };
 
 export function testMessage(test: TestState | undefined): string {
   if (test === undefined || test.state === 'sending') return '';
-  return test.state === 'sent' ? SENT : test.message;
+  if (test.state === 'sent') return SENT;
+  return test.state === 'saved' ? SAVED_WEBHOOK : test.message;
 }
 
 function resultOf(outcome: TestOutcome, seq: number): TestState {
@@ -102,7 +155,7 @@ function withTest(
 
 function useSentClear(
   setTests: (change: (tests: Tests) => Tests) => void,
-): (id: number, seq: number) => void {
+): (id: number, seq: number, ms: number) => void {
   const timer = useMotionTimer();
   const cancels = useRef(new Set<() => void>());
   useEffect(() => {
@@ -111,8 +164,8 @@ function useSentClear(
       for (const cancel of all) cancel();
     };
   }, []);
-  return (id, seq) => {
-    const cancel = timer(SENT_MS, () => {
+  return (id, seq, ms) => {
+    const cancel = timer(ms, () => {
       cancels.current.delete(cancel);
       setTests((tests) =>
         tests[id]?.seq === seq ? withTest(tests, id, undefined) : tests,
@@ -126,15 +179,22 @@ export function useWebhookTests(
   projectId: number,
   testWebhook: TestWebhook,
   listState: Pick<WebhookListState, 'webhooks' | 'readAgain'>,
-): { tests: Tests; send: (id: number) => Promise<void> } {
+): {
+  tests: Tests;
+  send: (id: number) => Promise<void>;
+  markSaved: (id: number) => void;
+} {
   const [tests, setTests] = useState<Tests>({});
   const seqs = useRef(0);
   const shown = useRef(listState.webhooks);
   shown.current = listState.webhooks;
   const clearLater = useSentClear(setTests);
-  async function send(id: number): Promise<void> {
+  function nextSeq(): number {
     seqs.current += 1;
-    const seq = seqs.current;
+    return seqs.current;
+  }
+  async function send(id: number): Promise<void> {
+    const seq = nextSeq();
     setTests((last) => withTest(last, id, { state: 'sending', seq }));
     const outcome = await testWebhook(projectId, id);
     const gone = !shown.current.some((webhook) => webhook.id === id);
@@ -142,10 +202,18 @@ export function useWebhookTests(
     setTests((last) =>
       last[id]?.seq === seq ? withTest(last, id, result) : last,
     );
-    if (result?.state === 'sent') clearLater(id, seq);
+    if (result?.state === 'sent') clearLater(id, seq, SENT_MS);
     if (!gone && outcome.status !== 'missing') listState.readAgain();
   }
-  return { tests, send };
+  return {
+    tests,
+    send,
+    markSaved: (id) => {
+      const seq = nextSeq();
+      setTests((last) => withTest(last, id, { state: 'saved', seq }));
+      clearLater(id, seq, SAVED_WEBHOOK_MS);
+    },
+  };
 }
 
 export interface WebhookRemovalState {
@@ -161,35 +229,20 @@ export interface WebhookRemoval {
   message?: string | undefined;
 }
 
-function useFocusTitle(
-  title: RefObject<HTMLHeadingElement | null>,
-): () => void {
-  const [checks, setChecks] = useState(0);
-  useEffect(() => {
-    if (checks === 0) return;
-    const active = document.activeElement;
-    if (active === null || active === document.body) title.current?.focus();
-  }, [checks, title]);
-  return () => {
-    setChecks((count) => count + 1);
-  };
-}
-
 export function useWebhookRemoval(
   projectId: number,
   removeWebhook: RemoveWebhook,
   {
     drop,
-    title,
+    focusLost,
   }: {
     drop: (id: number) => void;
-    title: RefObject<HTMLHeadingElement | null>;
+    focusLost: () => void;
   },
 ): WebhookRemovalState {
   const [removal, setRemoval] = useState<WebhookRemoval>();
   const inFlight = useRef(new Set<number>());
   const motion = useContext(RowMotionContext);
-  const focusTitle = useFocusTitle(title);
   function update(id: number, next: WebhookRemoval | undefined): void {
     setRemoval((current) => (current?.webhook.id === id ? next : current));
   }
@@ -207,7 +260,7 @@ export function useWebhookRemoval(
     motion?.leave(webhookRowKey(id));
     update(id, undefined);
     drop(id);
-    focusTitle();
+    focusLost();
   }
   return {
     removal,

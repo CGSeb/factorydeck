@@ -193,3 +193,139 @@
     animation: none;
   }
 }
+
+.fd-webhook-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fd-space-1) var(--fd-space-3);
+}
+
+.fd-webhook-add-limit {
+  font-size: var(--fd-text-sm);
+  line-height: 1.4;
+  color: var(--fd-muted);
+}
+
+.fd-webhook-edit {
+  padding: var(--fd-space-3) 0;
+  border-top: 1px solid var(--fd-line);
+  min-width: 0;
+}
+
+.fd-webhook-edit:first-child {
+  border-top: 0;
+}
+
+.fd-webhook-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-1);
+  max-width: 640px;
+  min-width: 0;
+}
+
+.fd-webhook-form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  grid-template-areas:
+    'kind name'
+    'url url';
+  column-gap: var(--fd-space-4);
+  min-width: 0;
+}
+
+.fd-webhook-form-kind {
+  grid-area: kind;
+  min-width: 0;
+}
+
+.fd-webhook-form-name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.fd-webhook-form-url {
+  grid-area: url;
+  min-width: 0;
+}
+
+.fd-webhook-form .fd-setup-hint {
+  margin: 0;
+  text-align: start;
+}
+
+.fd-webhook-form-label {
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+}
+
+.fd-webhook-form-value {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--fd-ink);
+}
+
+.fd-webhook-form-events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fd-webhook-form-events legend {
+  margin-bottom: var(--fd-space-2);
+  padding: 0;
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+}
+
+.fd-webhook-form-events > .fd-setup-error {
+  margin: 0;
+}
+
+.fd-webhook-form-enabled {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-1);
+}
+
+.fd-webhook-form-actions {
+  flex-wrap: wrap;
+}
+
+.fd-webhook-form > .fd-webhook-form-answer {
+  margin: 0;
+}
+
+@media (max-width: 639.98px) {
+  .fd-webhook-form {
+    max-width: none;
+  }
+
+  .fd-webhook-form-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'kind'
+      'name'
+      'url';
+  }
+}
+
+@container notifications (max-width: 559.98px) {
+  .fd-webhook-form {
+    max-width: none;
+  }
+
+  .fd-webhook-form-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'kind'
+      'name'
+      'url';
+  }
+}

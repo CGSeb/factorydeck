@@ -1,5 +1,6 @@
 import {
   EVENTS,
+  KINDS,
   type NotificationEvent,
   type Webhook,
   type WebhookKind,
@@ -83,3 +84,45 @@ export function deliveryLine(webhook: Webhook): DeliveryLine {
   }
   return { tone: 'muted', text: NEVER_SENT };
 }
+
+export const ADD_WEBHOOK = 'Add webhook';
+export const EDIT = 'Edit';
+export const SAVE_WEBHOOK = 'Save webhook';
+export const SAVING_WEBHOOK = 'Saving…';
+export const SAVED_WEBHOOK = 'Saved';
+export const SAVED_WEBHOOK_MS = 3000;
+export const CANCEL = 'Cancel';
+export const KIND = 'Kind';
+export const NAME = 'Name';
+export const URL_LABEL = 'URL';
+export const EVENTS_LEGEND = 'Events';
+export const ENABLED = 'Enabled';
+export const NAME_HINT =
+  'Shown in FactoryDeck only, for example #factory-alerts.';
+export const ENABLED_HINT =
+  'Turning it off or removing an event drops its messages not sent yet.';
+export const KEEP_URL = 'Leave empty to keep the current URL';
+export const NEW_URL_CLEARS =
+  'A new URL clears the last sent and failed times.';
+export const AT_MOST_TEN = 'A project has at most 10 webhooks.';
+export const LEAVE_WEBHOOK = 'Leave without saving the webhook?';
+export const WEBHOOK_LOST = 'Your changes to the webhook are lost.';
+
+const URL_HINTS: Readonly<Record<WebhookKind, string>> = {
+  slack:
+    'In Slack: create an app in your workspace (api.slack.com/apps), turn on Incoming Webhooks, add one to the channel and copy its URL. Private channels work.',
+  discord:
+    'In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Needs the Manage Webhooks permission.',
+  generic: 'FactoryDeck sends a JSON POST to this URL for each event.',
+};
+
+export function urlHintOf(kind: WebhookKind): string {
+  return URL_HINTS[kind];
+}
+
+export function eventLabel(event: NotificationEvent): string {
+  return EVENT_LABELS[event];
+}
+
+export const KIND_OPTIONS: readonly { value: WebhookKind; label: string }[] =
+  KINDS.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }));

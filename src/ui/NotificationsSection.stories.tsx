@@ -13,6 +13,9 @@ import {
   testOf,
   threeKinds,
   webhookList,
+  addOf,
+  editOf,
+  opsHook,
 } from './webhooks-fixtures.ts';
 import {
   NOTIFICATIONS_TEXT,
@@ -31,6 +34,8 @@ const meta = {
     loadWebhooks: fn(loadOf(webhookList(threeKinds))),
     testWebhook: fn(testOf({ status: 'sent' })),
     removeWebhook: fn(removeOf({ status: 'removed' })),
+    addWebhook: fn(addOf({ status: 'saved', webhook: opsHook })),
+    editWebhook: fn(editOf({ status: 'saved', webhook: teamChannel })),
   },
 } satisfies Meta<typeof NotificationsSection>;
 
