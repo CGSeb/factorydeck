@@ -1,0 +1,167 @@
+.fd-job-output-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--fd-space-4);
+  align-items: start;
+}
+
+.fd-job-steps,
+.fd-job-steps-space {
+  box-sizing: border-box;
+  height: 440px;
+  min-width: 0;
+}
+
+.fd-job-steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.fd-job-steps-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fd-job-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-job-step-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: var(--fd-space-2);
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px 6px 12px;
+  font: inherit;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-ink);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--fd-radius-sm);
+}
+
+.fd-job-step-row:hover {
+  background: var(--fd-surface-2);
+}
+
+.fd-job-step-row:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+
+.fd-job-step-row[aria-current='step'] {
+  background: var(--fd-surface-2);
+  box-shadow: inset 3px 0 0 var(--fd-accent);
+}
+
+.fd-job-step-mark {
+  width: 8px;
+  height: 8px;
+  background: var(--fd-job-step-color);
+  border-radius: 2px;
+}
+
+.fd-job-step-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fd-job-step-label {
+  font-weight: 600;
+}
+
+.fd-job-step-row[aria-current='step'] .fd-job-step-label {
+  font-weight: 800;
+}
+
+.fd-job-step-time {
+  font-size: var(--fd-text-xs);
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fd-job-steps-note {
+  margin: 0 0 var(--fd-space-2);
+  padding: 6px 8px 6px 12px;
+  font-size: var(--fd-text-sm);
+  color: var(--fd-muted);
+}
+
+.fd-job-steps-select .fd-select,
+.fd-job-steps-select .fd-select-trigger {
+  width: 100%;
+}
+
+.fd-job-step {
+  margin: 4px -18px;
+  padding: 4px 18px;
+  background: color-mix(in srgb, var(--fd-job-step-color) 10%, transparent);
+  box-shadow: inset 4px 0 0 var(--fd-job-step-color);
+}
+
+.fd-job-step:focus {
+  outline: none;
+}
+
+.fd-job-step:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+
+.fd-job-step-title {
+  font-weight: 700;
+}
+
+.fd-job-step-message {
+  color: var(--fd-job-log-dim);
+}
+
+.fd-job-step[data-highlight='even'] {
+  animation: fd-job-step-flash-even 1.5s ease-out;
+}
+
+.fd-job-step[data-highlight='odd'] {
+  animation: fd-job-step-flash-odd 1.5s ease-out;
+}
+
+@keyframes fd-job-step-flash-even {
+  from {
+    background: color-mix(in srgb, var(--fd-job-step-color) 40%, transparent);
+  }
+}
+
+@keyframes fd-job-step-flash-odd {
+  from {
+    background: color-mix(in srgb, var(--fd-job-step-color) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-job-step[data-highlight] {
+    outline: 2px solid var(--fd-focus);
+    outline-offset: -2px;
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .fd-job-output-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fd-space-3);
+  }
+
+  .fd-job-steps-space {
+    height: 36px;
+  }
+}

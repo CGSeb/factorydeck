@@ -21,6 +21,7 @@ describe('GET /api/jobs/<id>/runs/<run id>/events', () => {
       time: START.toISOString(),
       kind: 'text',
       message: `line ${String(sequence)}`,
+      step: null,
     });
     expect(await t.send('GET', path(id, run))).toEqual({
       status: 200,

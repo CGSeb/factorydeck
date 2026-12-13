@@ -20,6 +20,7 @@ import {
   emptyOutput,
   jobIdOf,
   type RunTab,
+  runEnded,
   runTabs,
 } from './job-view.ts';
 import { JobResult, RunNote } from './JobDetails.tsx';
@@ -142,6 +143,7 @@ function OutputBlock({
               ? emptyOutput(job, run)
               : undefined
           }
+          ended={runEnded(job, run)}
           labelledBy={headingId}
         />
       </div>

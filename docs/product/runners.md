@@ -659,4 +659,21 @@ While the database is unreachable the sweep skips that minute. At the start of t
 
 ### Reading the events of a run
 
-`GET /api/jobs/<id>/runs/<run id>/events?after=<n>`, for any signed-in account like the [job routes](#the-routes), answers `200` `{ "cursor": <n>, "events": [{ "sequence", "time", "kind", "message" }], "ended": <bool> }`: up to 500 events with a sequence above `after` (0 when missing), by sequence. `cursor` is the last sequence answered, or `after` when there is none; `ended` is `true` once the run has ended. The first failing check answers `400` `{ "error": "after must be a whole number" }` when `after` is not a whole number from 0 to 9,007,199,254,740,991 (the largest whole number JSON numbers hold exactly), then `404` `{ "error": "Job not found" }` for an unknown job, then `404` `{ "error": "Run not found" }` for an unknown run or a run of another job; `503` while the database is unreachable.
+`GET /api/jobs/<id>/runs/<run id>/events?after=<n>`, for any signed-in account like the [job routes](#the-routes), answers `200` `{ "cursor": <n>, "events": [{ "sequence", "time", "kind", "message", "step" }], "ended": <bool> }`: up to 500 events with a sequence above `after` (0 when missing), by sequence. `cursor` is the last sequence answered, or `after` when there is none; `ended` is `true` once the run has ended; `step` is described [below](#steps). The first failing check answers `400` `{ "error": "after must be a whole number" }` when `after` is not a whole number from 0 to 9,007,199,254,740,991 (the largest whole number JSON numbers hold exactly), then `404` `{ "error": "Job not found" }` for an unknown job, then `404` `{ "error": "Run not found" }` for an unknown run or a run of another job; `503` while the database is unreachable.
+
+#### Steps
+
+`step` is `null` for an event that starts no step, else `{ "kind", "label", "role", "workItem" }`. It is read from the stored event at each request, never stored. Only these events start a step, checked in this order, on the exact message:
+
+| Event                                                                   | `kind`     | `label`                                      |
+| ----------------------------------------------------------------------- | ---------- | -------------------------------------------- |
+| `text` starting `Claude Code started with ` or equal to `Codex started` | `agent`    | `Agent started`                              |
+| `action` starting `Start the test stack (`                              | `stack`    | `Test stack`                                 |
+| `action` starting `Start a subagent: `, or equal to `Start a subagent:` | `subagent` | the role, or `subagent` when no rule matches |
+| `notice` starting `Paused until `                                       | `paused`   | `Paused`                                     |
+| `notice` equal to `Resumed after the usage limit reset`                 | `resumed`  | `Resumed`                                    |
+| `summary` (any message)                                                 | `ended`    | `Ended`                                      |
+
+- A subagent's description is the message after `Start a subagent:`, trimmed, with a trailing `…` removed. Its role is the name of the first of the job's project's effective [role rules](roles-and-work-items.md#role-rules) (its added rules, then the built-in ones, read at each request, so a rule saved on the settings page renames the steps at the next request) that has no agent type pattern and whose description pattern matches the description; rules with an agent type pattern are skipped, whatever their description pattern. No match, or an empty description, gives `role` `null` and the label `subagent`, never `unassigned` nor a type. For the other kinds `role` is `null`.
+- `workItem` is the reference (`12`, `ENG-123`) the project's effective `description` [work item rules](roles-and-work-items.md#work-item-rules) give for that description; `null` when none matches, for an empty description and for the other kinds. The job's own issue is never used in its place.
+- Codex: its runner writes the first line of the subagent's prompt as the description, which the built-in rules rarely match; its subagents then read `subagent`, with a work item when that line names one.

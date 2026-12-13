@@ -1,6 +1,7 @@
 import type { IssueKind } from '../git-host/kind.ts';
 import type { Effort } from '../team/project-types.ts';
 import type { TrackerKind } from '../trackers/connection-types.ts';
+import type { RunStep } from './run-steps.ts';
 
 export const JOB_STATES = [
   'queued',
@@ -170,6 +171,7 @@ export interface RunEventItem {
   time: string;
   kind: string;
   message: string;
+  step: RunStep | null;
 }
 
 export type RunEventsResult =

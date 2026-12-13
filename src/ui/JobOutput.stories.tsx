@@ -10,6 +10,7 @@ const meta = {
     dropped: 0,
     total: endingEvents.length,
     empty: undefined,
+    ended: true,
     labelledBy: 'output-heading',
   },
   decorators: [
@@ -60,14 +61,34 @@ export const EarlierLinesHidden: Story = {
 };
 
 export const NoOutputYet: Story = {
-  args: { lines: [], total: 0, empty: 'No output yet.' },
+  args: { lines: [], total: 0, empty: 'No output yet.', ended: false },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText('No output yet.'),
     ).toBeVisible();
+    await expect(
+      within(canvasElement).getByRole('navigation', { name: 'Steps' }),
+    ).toHaveTextContent('No steps yet.');
   },
 };
 
 export const NoOutput: Story = {
   args: { lines: [], total: 0, empty: 'No output.' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('navigation', { name: 'Steps' }),
+    ).toHaveTextContent('No steps.');
+  },
+};
+
+export const OutputLoading: Story = {
+  args: { lines: [], total: 0, empty: undefined, ended: false },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('navigation', { name: 'Steps' }),
+    ).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-job-steps-space'),
+    ).not.toBeNull();
+  },
 };

@@ -2,6 +2,7 @@ import { referenceOf } from '../issues/reference.ts';
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
+import { addBuildStepEvents } from './build-steps.ts';
 import { addPausedJob } from './paused-job.ts';
 import { DEMO_SESSIONS, EXAMPLE_APP } from './sessions.ts';
 
@@ -284,4 +285,5 @@ export async function addDemoJobs(db: Database, now: Date): Promise<void> {
       failure: run.failure ?? null,
     });
   }
+  await addBuildStepEvents(db, found.id);
 }

@@ -4,6 +4,8 @@ Every thread (a session's main thread, each sub-agent) gets a **role** and a **w
 
 There are two kinds of rules. The **built-in rules** recognise what factorydeck-skills writes (the descriptions `build-feature` and `fix-bug` give their agents, its `Work item:` line, `#<n>` and the tracker team's keys); they live in the code only and apply to every project, whatever it stores, and to a session of no project. The **added rules** are the rules a project adds for its own agents and conventions; they live in the database ([role rules](#role-rules), [work item rules](#work-item-rules)). For roles and for work items, a project's added rules are tried first, in their order, then the built-in rules; the first match wins. A project with no added rule gets the built-in rules alone. A built-in rule cannot be turned off, renamed or reordered; an added rule placed first can take precedence over it.
 
+The same rules also name the [steps](runners.md#steps) of a job's log: each subagent a job's agent starts is labelled with the role its description gets (rules with an agent type pattern left out, since the log has no type) and with the work item of the `description` rules, the project's added rules first. A rule saved on the settings page renames those steps the next time a job page loads them; lines already shown keep their label until then.
+
 Managers edit the added rules on each project's [settings page](projects.md#project-settings), in the [Role rules](#role-rules-section) and [Work item rules](#work-item-rules-section) sections. They live only in the database: no configuration file holds them.
 
 ## Roles

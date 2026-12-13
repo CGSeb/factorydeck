@@ -15,6 +15,7 @@ function output(count: number) {
       dropped={0}
       total={count}
       empty={undefined}
+      ended={false}
       labelledBy="heading"
     />
   );
