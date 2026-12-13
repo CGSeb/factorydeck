@@ -148,6 +148,7 @@ export interface GitHostFormOptions {
   project: ListedProject;
   secretKey: boolean;
   fallback?: string | undefined;
+  reload?: (() => void) | undefined;
   sources: GitHostSources;
   onSaved: (project: ListedProject) => void;
   inputs: GitHostInputs;
@@ -202,8 +203,7 @@ function useTokenEdits(project: ListedProject): TokenEdits {
   };
 }
 
-function tokenInput(edits: TokenEdits): TokenInput {
-  const { token, host, readOnly } = edits;
+function tokenInput({ token, host, readOnly }: TokenEdits): TokenInput {
   return {
     token: token.trim(),
     ...(readOnly === undefined && host !== '' ? { gitHost: host } : {}),
@@ -270,15 +270,21 @@ export function useGitHostForm(options: GitHostFormOptions): GitHostForm {
   const edits = useTokenEdits(project);
   const saving = useTokenSave(options, edits, latest);
   const focusToken = useFocusRequest(inputs.token);
+  const [removedFrom, setRemovedFrom] = useState<ListedProject>();
   const removal = useRemoval(
     latest,
     sources.removeToken,
     (cleared) => {
-      onSaved(
-        fallback === undefined
-          ? cleared
-          : { ...cleared, tokenSource: 'default' },
-      );
+      if (options.reload === undefined) {
+        onSaved(
+          fallback === undefined
+            ? cleared
+            : { ...cleared, tokenSource: 'default' },
+        );
+        return;
+      }
+      setRemovedFrom(latest.current);
+      options.reload();
     },
     () => {
       edits.setChecked(undefined);
@@ -295,7 +301,7 @@ export function useGitHostForm(options: GitHostFormOptions): GitHostForm {
     changed: edits.token !== '' || edits.hostChanged,
     keyMissing,
     canSave,
-    canRemove: project.tokenSet && !saving.checking,
+    canRemove: project.tokenSet && !saving.checking && removedFrom !== project,
     checking: saving.checking,
     checked: edits.checked,
     warning: edits.warning,

@@ -18,9 +18,11 @@ export const DEFAULT_TOKENS = 'Default tokens';
 export const DEFAULT_TOKENS_ID = 'default-tokens';
 export const DEFAULT_TOKENS_HREF = `/projects#${DEFAULT_TOKENS_ID}`;
 export const DEFAULT_TOKENS_HINT =
-  'Used by every project on that host that has no token of its own.';
+  'Used by every project on that host that has no token of its own and no GitHub App.';
 export const TOKEN_CHECKED = 'Token checked.';
 export const TOKEN_LOST = 'The token you typed is not saved.';
+export const APP_FALLBACK =
+  'It then uses the GitHub App if it is installed on this repository, else the default token of github.com.';
 
 export function defaultTokenHostOf(
   remote: string,
@@ -39,9 +41,18 @@ export function fallbackHost(
     : undefined;
 }
 
+export function usesGithubApp(
+  remote: string,
+  githubApp: boolean | undefined,
+): boolean {
+  return githubApp === true && defaultTokenHostOf(remote) === 'github.com';
+}
+
 export function removeTokenText(
   fallback: DefaultTokenHost | undefined,
+  usesApp = false,
 ): string {
+  if (usesApp) return APP_FALLBACK;
   return fallback === undefined
     ? STOP_UPDATING
     : `It then uses the default token of ${fallback}.`;
@@ -116,6 +127,7 @@ export interface GitHostRow {
 
 function tokenWords(row: GitHostRow): string {
   if (row.tokenSet === true) return 'token';
+  if (row.tokenSource === 'app') return 'GitHub App';
   return row.tokenSource === 'default' ? 'default token' : 'no token';
 }
 

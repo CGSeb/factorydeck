@@ -10,6 +10,7 @@ export interface Settings {
   view: ProjectsView | undefined;
   project: ListedProject | undefined;
   onSaved: (project: ListedProject) => void;
+  reload: () => void;
 }
 
 export function useSettings(
@@ -47,5 +48,9 @@ export function useSettings(
     setSaved({ version: saves.current, project: next });
     setVersion(saves.current);
   };
-  return { view, project, onSaved };
+  const reload = (): void => {
+    saves.current += 1;
+    setVersion(saves.current);
+  };
+  return { view, project, onSaved, reload };
 }

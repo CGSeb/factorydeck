@@ -22,19 +22,16 @@ import {
   fallbackHost,
   removeQuestion,
   removeTokenText,
+  usesGithubApp,
 } from './git-host-view.ts';
 import { errorProps } from './invite-dialog-state.ts';
 import { useReportChanged } from './leave-guard.ts';
-import { TokenStateLine } from './TokenStateLine.tsx';
+import { type DefaultTokenLink, TokenStateLine } from './TokenStateLine.tsx';
 import { TokenChecked } from './TokenChecked.tsx';
 import { TokenLinkLines } from './TokenLink.tsx';
 import { projectTokenLink } from './token-links.ts';
 import { described } from './automation-fields.tsx';
-import type {
-  DefaultTokenHost,
-  DefaultTokensSet,
-  ListedProject,
-} from './projects-api.ts';
+import type { DefaultTokensSet, ListedProject } from './projects-api.ts';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { Answer } from './components/Answer.tsx';
 import './invitations.css';
@@ -48,6 +45,9 @@ export interface GitHostSectionProps extends GitHostSources {
   onChanged?: ((changed: boolean) => void) | undefined;
   defaultTokens?: DefaultTokensSet | undefined;
   defaultTokensHref?: string | undefined;
+  githubApp?: boolean | undefined;
+  githubAppHref?: string | undefined;
+  onReload?: (() => void) | undefined;
   renderLink?: RenderLink | undefined;
 }
 
@@ -173,11 +173,11 @@ function TokenActions({ form }: { form: GitHostForm }): ReactElement {
 
 function RemoveTokenDialog({
   name,
-  host,
+  text,
   form,
 }: {
   name: string;
-  host: DefaultTokenHost | undefined;
+  text: string;
   form: GitHostForm;
 }): ReactElement | undefined {
   const { removal } = form;
@@ -186,7 +186,7 @@ function RemoveTokenDialog({
   return (
     <Dialog
       title={removeQuestion(name)}
-      text={removeTokenText(host)}
+      text={text}
       cancelLabel="Cancel"
       onCancel={form.closeRemoval}
       danger={{
@@ -214,7 +214,7 @@ function TokenBlock({
   id: string;
   project: ListedProject;
   form: GitHostForm;
-  link: { href: string; renderLink: RenderLink };
+  link: DefaultTokenLink;
   token: RefObject<HTMLInputElement | null>;
 }): ReactElement {
   return (
@@ -245,16 +245,22 @@ export function GitHostSection({
   onChanged,
   defaultTokens,
   defaultTokensHref = DEFAULT_TOKENS_HREF,
+  githubApp,
+  githubAppHref,
+  onReload,
   renderLink = renderAnchor,
 }: GitHostSectionProps): ReactElement {
   const id = useId();
   const fallback = fallbackHost(project.remote, defaultTokens);
+  const usesApp = usesGithubApp(project.remote, githubApp);
+  const removal = removeTokenText(fallback, usesApp);
   const token = useRef<HTMLInputElement | null>(null);
   const gitHost = useRef<HTMLButtonElement | null>(null);
   const form = useGitHostForm({
     project,
     secretKey,
     fallback,
+    reload: usesApp ? onReload : undefined,
     sources: { saveToken, removeToken },
     onSaved,
     inputs: { token, gitHost },
@@ -279,11 +285,11 @@ export function GitHostSection({
           id={id}
           project={project}
           form={form}
-          link={{ href: defaultTokensHref, renderLink }}
+          link={{ href: defaultTokensHref, renderLink, appHref: githubAppHref }}
           token={token}
         />
       </form>
-      <RemoveTokenDialog form={form} name={project.name} host={fallback} />
+      <RemoveTokenDialog form={form} name={project.name} text={removal} />
     </Panel>
   );
 }

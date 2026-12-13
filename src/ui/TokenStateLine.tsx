@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { RenderLink } from './components/link.ts';
 import { formatDateTime } from './format.ts';
+import { GITHUB_APP, GITHUB_APP_HREF } from './github-app-view.ts';
 import { NO_TOKEN, defaultTokenHostOf, tokenSetBy } from './git-host-view.ts';
 import type { ListedProject } from './projects-api.ts';
 import { formatAddedDate } from './projects-view.ts';
@@ -10,6 +11,7 @@ import './projects.css';
 export interface DefaultTokenLink {
   href: string;
   renderLink: RenderLink;
+  appHref?: string | undefined;
 }
 
 function NoOwnToken({
@@ -21,6 +23,18 @@ function NoOwnToken({
 }): ReactElement {
   const host = defaultTokenHostOf(project.remote);
   if (host === undefined) return <>{NO_TOKEN}</>;
+  if (project.tokenSource === 'app') {
+    return (
+      <>
+        Uses the{' '}
+        {link.renderLink({
+          href: link.appHref ?? GITHUB_APP_HREF,
+          className: 'fd-panel-link',
+          children: GITHUB_APP,
+        })}
+      </>
+    );
+  }
   const usesDefault = project.tokenSource === 'default';
   const anchor = link.renderLink({
     href: link.href,

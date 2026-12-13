@@ -4,6 +4,15 @@ import {
   DefaultTokensSlot,
   type MaybeDefaultTokensSources,
 } from './DefaultTokensSection.tsx';
+import {
+  GithubAppSlot,
+  type MaybeGithubAppSources,
+} from './GithubAppSection.tsx';
+import type { SubmitManifest } from './github-app-state.ts';
+import {
+  type GithubAppReturn,
+  useGithubAppReturn,
+} from './github-app-return.ts';
 import { PageHeader } from './components/PageHeader.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
@@ -41,7 +50,9 @@ import { PROJECTS_TABLE } from './table-layouts.ts';
 import './invitations.css';
 import './projects.css';
 
-export interface ProjectsPageProps extends MaybeDefaultTokensSources {
+export interface ProjectsPageProps
+  extends MaybeDefaultTokensSources, MaybeGithubAppSources {
+  submitManifest?: SubmitManifest | undefined;
   loadProjects: LoadProjects;
   addProject?: AddProject | undefined;
   removeProject?: RemoveProject | undefined;
@@ -106,15 +117,23 @@ function RemovalDialog({
   );
 }
 
+interface AppSources {
+  sources: MaybeGithubAppSources;
+  submitManifest: SubmitManifest | undefined;
+  back: GithubAppReturn;
+}
+
 function ListSections({
   view,
   tokenSources,
+  app,
   onTokensChanged,
   now,
   onAdd,
 }: {
   view: Extract<ListView, { status: 'ok' }>;
   tokenSources: MaybeDefaultTokensSources;
+  app: AppSources;
   onTokensChanged: () => void;
   now: Date;
   onAdd: ((initialRemote: string) => void) | undefined;
@@ -122,6 +141,14 @@ function ListSections({
   return (
     <>
       <DefaultTokensSlot sources={tokenSources} onChanged={onTokensChanged} />
+      <GithubAppSlot
+        sources={app.sources}
+        returned={app.back.returned}
+        onDismissReturn={app.back.dismiss}
+        scrollOnce={app.back.scrollOnce}
+        onChanged={onTokensChanged}
+        submitManifest={app.submitManifest}
+      />
       <RemotesNotAdded
         pendingRemotes={view.pendingRemotes}
         noRemote={view.noRemote}
@@ -182,6 +209,38 @@ export function ProjectsPage(props: ProjectsPageProps): ReactElement {
   );
 }
 
+type PageSources = MaybeDefaultTokensSources &
+  MaybeGithubAppSources & { submitManifest?: SubmitManifest | undefined };
+
+function usePageSources({
+  loadGithubApp,
+  startGithubApp,
+  forgetGithubApp,
+  submitManifest,
+  ...tokenSources
+}: PageSources): { app: AppSources; tokenSources: MaybeDefaultTokensSources } {
+  return {
+    app: {
+      sources: { loadGithubApp, startGithubApp, forgetGithubApp },
+      submitManifest,
+      back: useGithubAppReturn(),
+    },
+    tokenSources,
+  };
+}
+
+function useAdding(): {
+  adding: string | undefined;
+  setAdding: (remote: string) => void;
+  close: () => void;
+} {
+  const [adding, setAdding] = useState<string | undefined>(undefined);
+  const close = useCallback(() => {
+    setAdding(undefined);
+  }, []);
+  return { adding, setAdding, close };
+}
+
 function ProjectsPageBody({
   loadProjects,
   addProject,
@@ -189,9 +248,10 @@ function ProjectsPageBody({
   onRemoved,
   onTokensChanged,
   now: fixedNow,
-  ...tokenSources
+  ...sources
 }: ProjectsPageProps): ReactElement {
   const { view, added, removed, reload } = useProjects(loadProjects);
+  const { app, tokenSources } = usePageSources(sources);
   const { removal, focus } = useFocusedRemoval(
     loadProjects,
     removeProject,
@@ -202,10 +262,7 @@ function ProjectsPageBody({
     },
   );
   const now = useNow(fixedNow);
-  const [adding, setAdding] = useState<string | undefined>(undefined);
-  const close = useCallback(() => {
-    setAdding(undefined);
-  }, []);
+  const { adding, setAdding, close } = useAdding();
   const onAdd = addProject && setAdding;
   return (
     <div className="fd-projects-page">
@@ -219,6 +276,7 @@ function ProjectsPageBody({
         <ListSections
           view={view}
           tokenSources={tokenSources}
+          app={app}
           onTokensChanged={() => {
             reload();
             onTokensChanged?.();
@@ -234,7 +292,7 @@ function ProjectsPageBody({
           initialRemote={adding}
           onAdded={(project) => {
             added(project);
-            setAdding(undefined);
+            close();
           }}
           onClose={close}
         />

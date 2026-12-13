@@ -35,6 +35,7 @@ export type ProjectsView =
   | (Omit<Extract<ProjectsResponse, { status: 'ok' }>, 'projects'> & {
       projects: ListedProject[];
       defaultTokens?: DefaultTokensSet;
+      githubApp?: boolean;
     })
   | Extract<ProjectsResponse, { status: 'unreachable' }>
   | { status: 'refused'; refreshSeconds: number };
@@ -104,7 +105,9 @@ function withSource(project: StoredProject): ListedProject {
   return {
     ...project,
     tokenSource:
-      tokenSource === 'project' || tokenSource === 'default'
+      tokenSource === 'project' ||
+      tokenSource === 'default' ||
+      tokenSource === 'app'
         ? tokenSource
         : null,
   };
@@ -169,6 +172,9 @@ function okView(
     pendingRemotes,
     noRemote,
     ...(defaultTokens === undefined ? {} : { defaultTokens }),
+    ...(typeof body['githubApp'] === 'boolean'
+      ? { githubApp: body['githubApp'] }
+      : {}),
   };
 }
 

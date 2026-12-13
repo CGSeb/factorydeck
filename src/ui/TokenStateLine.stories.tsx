@@ -64,3 +64,14 @@ export const OtherHost: Story = {
     await expect(within(canvasElement).queryByRole('link')).toBeNull();
   },
 };
+
+export const UsesGithubApp: Story = {
+  name: 'Uses the GitHub App',
+  args: { project: { ...githubNoToken, tokenSource: 'app' } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).toHaveTextContent(/^Uses the GitHub App$/);
+    await expect(
+      within(canvasElement).getByRole('link', { name: 'GitHub App' }),
+    ).toHaveAttribute('href', '/projects#github-app');
+  },
+};

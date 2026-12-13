@@ -35,6 +35,7 @@ import {
   defaultTokenSaver,
   defaultTokensLoader,
 } from './default-tokens-api.ts';
+import { githubAppSources } from './github-app-api.ts';
 import { tokenRemover, tokenSaver } from './git-host-token-api.ts';
 import { overviewLoader } from './overview-api.ts';
 import {
@@ -177,6 +178,7 @@ const removeToken = tokenRemover(gate.fetch);
 const loadDefaultTokens = defaultTokensLoader(gate.fetch);
 const saveDefaultToken = defaultTokenSaver(gate.fetch);
 const removeDefaultToken = defaultTokenRemover(gate.fetch);
+const githubApp = githubAppSources(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
 const loadJobs = jobsLoader(gate.fetch);
@@ -267,6 +269,7 @@ if (root) {
       loadDefaultTokens={loadDefaultTokens}
       saveDefaultToken={saveDefaultToken}
       removeDefaultToken={removeDefaultToken}
+      {...githubApp}
       saveAutomation={saveAutomation}
       loadProjectTracker={loadProjectTracker}
       loadTrackerOptions={loadTrackerOptions}

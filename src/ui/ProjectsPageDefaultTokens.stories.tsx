@@ -83,7 +83,7 @@ export const Loading: Story = {
     ]);
     await expect(
       canvas.getByText(
-        'Used by every project on that host that has no token of its own.',
+        'Used by every project on that host that has no token of its own and no GitHub App.',
       ),
     ).toBeVisible();
     await expect(stateLines(canvasElement)).toEqual(['Loading…', 'Loading…']);
