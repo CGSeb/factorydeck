@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEW_WEBHOOK,
+  changesUrl,
   formChanged,
   formComplete,
   newWebhookInput,
@@ -98,6 +99,23 @@ describe('webhookEdits', () => {
       url: 'https://hooks.slack.com/services/b',
     });
     expect(webhookEdits(teamChannel, typed, false)).toEqual({});
+  });
+});
+
+describe('changesUrl', () => {
+  const opened = openedValues(edit);
+  const typed = { ...opened, url: 'https://hooks.slack.com/services/b' };
+
+  it('is true when an edit sends a new URL, even one typed again identical', () => {
+    expect(changesUrl(edit, typed, true)).toBe(true);
+    expect(changesUrl(edit, { ...typed, url: ' x ' }, true)).toBe(true);
+  });
+
+  it('is false while the URL is empty, the field disabled or the form adds', () => {
+    expect(changesUrl(edit, opened, true)).toBe(false);
+    expect(changesUrl(edit, { ...opened, url: '  ' }, true)).toBe(false);
+    expect(changesUrl(edit, typed, false)).toBe(false);
+    expect(changesUrl(add, typed, true)).toBe(false);
   });
 });
 
