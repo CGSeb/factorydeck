@@ -236,8 +236,8 @@ export const FocusWhenListUnreachable: Story = {
       ).toHaveFocus(),
     );
     await expect(
-      canvas.queryByRole('button', { name: ADD_PROJECT_TITLE }),
-    ).toBeNull();
+      canvas.getByRole('button', { name: ADD_PROJECT_TITLE }),
+    ).toBeDisabled();
   },
 };
 

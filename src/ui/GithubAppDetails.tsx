@@ -68,9 +68,11 @@ function Installations({ app }: { app: GithubApp }): ReactElement {
 export function GithubAppDetails({
   app,
   forget,
+  locked = false,
 }: {
   app: GithubApp;
   forget: ForgetControl;
+  locked?: boolean;
 }): ReactElement {
   return (
     <>
@@ -92,6 +94,7 @@ export function GithubAppDetails({
         <button
           type="button"
           className="fd-control fd-dialog-button"
+          disabled={locked}
           onClick={() => {
             forget.open(app.name);
           }}

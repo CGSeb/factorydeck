@@ -53,6 +53,7 @@ export type { DefaultTokensSources, MaybeDefaultTokensSources };
 
 export interface DefaultTokensSectionProps extends DefaultTokensSources {
   onChanged?: (() => void) | undefined;
+  locked?: boolean | undefined;
 }
 
 const LOADING = 'Loading…';
@@ -228,6 +229,7 @@ export function DefaultTokensSection({
   saveDefaultToken,
   removeDefaultToken,
   onChanged,
+  locked,
 }: DefaultTokensSectionProps): ReactElement {
   const section = useScrolledTo();
   const tokens = useDefaultTokens(loadDefaultTokens, onChanged);
@@ -251,6 +253,7 @@ export function DefaultTokensSection({
             key={block.host}
             block={block}
             keyMissing={tokens.keyMissing}
+            locked={locked}
             saveDefaultToken={saveDefaultToken}
             removeDefaultToken={removeDefaultToken}
             countProjects={tokens.countProjects}
@@ -269,9 +272,11 @@ export function DefaultTokensSection({
 export function DefaultTokensSlot({
   sources: { loadDefaultTokens, saveDefaultToken, removeDefaultToken },
   onChanged,
+  locked,
 }: {
   sources: MaybeDefaultTokensSources;
   onChanged: () => void;
+  locked?: boolean;
 }): ReactElement | undefined {
   if (
     loadDefaultTokens === undefined ||
@@ -286,6 +291,7 @@ export function DefaultTokensSlot({
       saveDefaultToken={saveDefaultToken}
       removeDefaultToken={removeDefaultToken}
       onChanged={onChanged}
+      locked={locked}
     />
   );
 }

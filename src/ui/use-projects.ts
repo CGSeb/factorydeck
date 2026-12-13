@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type {
   LoadProjects,
   NoRemote,
@@ -38,8 +38,20 @@ function markAdded(
   }
 }
 
+type OkAnswer = Extract<ProjectsView, { status: 'ok' }>;
+
+function useLastOk(loaded: ProjectsView | undefined): OkAnswer | undefined {
+  const [lastOk, setLastOk] = useState<OkAnswer>();
+  useEffect(() => {
+    if (loaded?.status === 'ok') setLastOk(loaded);
+    else if (loaded?.status !== 'unreachable') setLastOk(undefined);
+  }, [loaded]);
+  return lastOk;
+}
+
 export function useProjects(loadProjects: LoadProjects): {
   view: ListView | undefined;
+  unreachable: boolean;
   added: (project: TeamProject) => void;
   removed: (project: TeamProject) => void;
   reload: () => void;
@@ -53,18 +65,21 @@ export function useProjects(loadProjects: LoadProjects): {
     loadProjects,
     'projects',
   );
+  const lastOk = useLastOk(loaded);
+  const kept = loaded?.status === 'unreachable' ? lastOk : undefined;
+  const answer = kept ?? loaded;
   const view = useMemo((): ListView | undefined => {
-    if (loaded?.status !== 'ok') return loaded;
-    const projects = withAdded<ProjectRow>(loaded.projects, local).filter(
+    if (answer?.status !== 'ok') return answer;
+    const projects = withAdded<ProjectRow>(answer.projects, local).filter(
       ({ id }) => !gone.has(id),
     );
     return {
       status: 'ok',
       projects,
-      pendingRemotes: withoutProjects(loaded.pendingRemotes, projects),
-      noRemote: loaded.noRemote,
+      pendingRemotes: withoutProjects(answer.pendingRemotes, projects),
+      noRemote: answer.noRemote,
     };
-  }, [loaded, local, gone]);
+  }, [answer, local, gone]);
   const added = useCallback(
     (project: TeamProject) => {
       if (motion !== null) markAdded(motion, view, project);
@@ -84,5 +99,5 @@ export function useProjects(loadProjects: LoadProjects): {
   const reload = useCallback(() => {
     setVersion((previous) => previous + 1);
   }, []);
-  return { view, added, removed, reload };
+  return { view, unreachable: kept !== undefined, added, removed, reload };
 }

@@ -45,6 +45,7 @@ export interface GithubAppSectionProps extends GithubAppSources {
   onChanged?: (() => void) | undefined;
   scrollOnce?: (() => boolean) | undefined;
   submitManifest?: SubmitManifest | undefined;
+  locked?: boolean | undefined;
 }
 
 function useScrolledTo(
@@ -86,9 +87,11 @@ function ReturnLine({
 function CreateApp({
   form,
   keyMissing,
+  locked,
 }: {
   form: CreateForm;
   keyMissing: boolean;
+  locked: boolean;
 }): ReactElement {
   const fieldId = `${useId()}-owner`;
   return (
@@ -125,7 +128,7 @@ function CreateApp({
           type="submit"
           className="fd-control fd-dialog-button"
           data-primary="true"
-          disabled={keyMissing || form.preparing}
+          disabled={keyMissing || locked || form.preparing}
         >
           <ButtonLabel
             label={CREATE_APP}
@@ -146,10 +149,12 @@ function SectionBody({
   state,
   form,
   forget,
+  locked,
 }: {
   state: AppSectionState;
   form: CreateForm;
   forget: ForgetControl;
+  locked: boolean;
 }): ReactElement {
   if (state.status === 'loading') {
     return <p className="fd-github-app-line">{APP_LOADING}</p>;
@@ -158,14 +163,14 @@ function SectionBody({
     return <StatusLine>{UNREACHABLE_MESSAGE}</StatusLine>;
   }
   if (state.status === 'app') {
-    return <GithubAppDetails app={state.app} forget={forget} />;
+    return <GithubAppDetails app={state.app} forget={forget} locked={locked} />;
   }
   return (
     <>
       {state.keyMissing && (
         <p className="fd-setup-hint fd-git-host-no-key">{APP_NO_KEY}</p>
       )}
-      <CreateApp form={form} keyMissing={state.keyMissing} />
+      <CreateApp form={form} keyMissing={state.keyMissing} locked={locked} />
     </>
   );
 }
@@ -179,6 +184,7 @@ export function GithubAppSection({
   onChanged,
   scrollOnce,
   submitManifest,
+  locked = false,
 }: GithubAppSectionProps): ReactElement {
   const section = useScrolledTo(scrollOnce);
   const data = useGithubApp(loadGithubApp);
@@ -190,7 +196,7 @@ export function GithubAppSection({
   const focusField = useFocusRequest(field);
   const keyMissing = state.status === 'none' && state.keyMissing;
   const form = useCreateForm(
-    { startGithubApp, keyMissing, data, dismissReturn, submitManifest },
+    { startGithubApp, keyMissing, locked, data, dismissReturn, submitManifest },
     field,
   );
   const forget = useForget(forgetGithubApp, () => {
@@ -209,7 +215,12 @@ export function GithubAppSection({
       <p className="fd-setup-hint fd-card-hint">{GITHUB_APP_HINT}</p>
       <ReturnLine returned={returned} state={state} />
       <div className="fd-github-app-body">
-        <SectionBody state={state} form={form} forget={forget} />
+        <SectionBody
+          state={state}
+          form={form}
+          forget={forget}
+          locked={locked}
+        />
       </div>
       <ForgetDialog forget={forget} />
     </div>

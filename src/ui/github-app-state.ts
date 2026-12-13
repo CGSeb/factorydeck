@@ -53,6 +53,7 @@ function stateOf(
 
 export function useGithubApp(load: LoadGithubApp): GithubAppData {
   const [reader] = useState(() => oneReadAtATime(load));
+  const hadData = useRef(false);
   const [version, setVersion] = useState(0);
   const [forgottenAt, setForgottenAt] = useState(0);
   const [noKeyFor, setNoKeyFor] = useState<GithubAppRead>();
@@ -60,7 +61,10 @@ export function useGithubApp(load: LoadGithubApp): GithubAppData {
     `github-app:${String(version)}`,
     async () => {
       const read = await reader();
-      return read && { read, version, refreshSeconds: read.refreshSeconds };
+      if (read === undefined) return undefined;
+      if (read.status === 'ok') hadData.current = true;
+      else if (hadData.current) return undefined;
+      return { read, version, refreshSeconds: read.refreshSeconds };
     },
     'github-app',
   );
@@ -113,6 +117,7 @@ export type SubmitManifest = (action: string, manifest: string) => void;
 export interface CreateOptions {
   startGithubApp: StartGithubApp;
   keyMissing: boolean;
+  locked?: boolean;
   data: Pick<GithubAppData, 'reread' | 'noKey'>;
   dismissReturn: () => void;
   submitManifest?: SubmitManifest | undefined;
@@ -122,6 +127,7 @@ export function useCreateForm(
   {
     startGithubApp,
     keyMissing,
+    locked = false,
     data,
     dismissReturn,
     submitManifest = postManifest,
@@ -134,7 +140,7 @@ export function useCreateForm(
   const busy = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (busy.current || keyMissing) return;
+    if (busy.current || keyMissing || locked) return;
     busy.current = true;
     dismissReturn();
     setErrors({});

@@ -25,9 +25,11 @@ import './projects.css';
 function RemoveCell({
   project,
   onRemove,
+  disabled,
 }: {
   project: ProjectRow;
   onRemove: (project: ProjectRow) => void;
+  disabled: boolean;
 }): ReactElement {
   return (
     <td className="fd-projects-actions">
@@ -35,6 +37,7 @@ function RemoveCell({
         type="button"
         className="fd-control fd-invitation-button"
         aria-label={`Remove ${project.name}`}
+        disabled={disabled}
         onClick={() => {
           onRemove(project);
         }}
@@ -48,9 +51,11 @@ function RemoveCell({
 export function ProjectsTable({
   projects,
   onRemove,
+  locked = false,
 }: {
   projects: readonly ProjectRow[];
   onRemove: ((project: ProjectRow) => void) | undefined;
+  locked?: boolean;
 }): ReactElement {
   const selected = useProject();
   return (
@@ -73,6 +78,7 @@ export function ProjectsTable({
               project={project}
               selected={selected}
               onRemove={onRemove}
+              locked={locked}
             />
           ))}
         </tbody>
@@ -85,10 +91,12 @@ function ProjectTableRow({
   project,
   selected,
   onRemove,
+  locked,
 }: {
   project: ProjectRow;
   selected: string | undefined;
   onRemove: ((project: ProjectRow) => void) | undefined;
+  locked: boolean;
 }): ReactElement {
   const row = useRowMotion<HTMLTableRowElement>(projectRowKey(project.id));
   return (
@@ -113,7 +121,7 @@ function ProjectTableRow({
         </time>
       </td>
       {onRemove !== undefined && (
-        <RemoveCell project={project} onRemove={onRemove} />
+        <RemoveCell project={project} onRemove={onRemove} disabled={locked} />
       )}
     </tr>
   );
