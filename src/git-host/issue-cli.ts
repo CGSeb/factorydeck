@@ -10,7 +10,7 @@ import {
   inHostCliSandbox,
 } from '../team/host-cli.ts';
 import { BAD_TOKEN, cliMissing, unreachableHost } from '../team/token-check.ts';
-import { firstLine, withHostname } from './command.ts';
+import { errorLine, withHostname } from './command.ts';
 
 export const CANNOT_WRITE_ISSUES =
   "Token cannot write to this repository's issues";
@@ -79,7 +79,7 @@ function execute(
           ok: false,
           failure: failureOf(error, stderr),
           status: timedOut ? undefined : httpStatus(stderr),
-          message: firstLine(stderr) || firstLine(stdout),
+          message: errorLine(stderr, stdout),
           ...(timedOut ? { timedOut: true as const } : {}),
         });
       },

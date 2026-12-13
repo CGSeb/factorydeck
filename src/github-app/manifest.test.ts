@@ -119,6 +119,7 @@ describe('manifestOf', () => {
       default_events: [],
       default_permissions: {
         metadata: 'read',
+        actions: 'read',
         contents: 'write',
         issues: 'write',
         pull_requests: 'write',
