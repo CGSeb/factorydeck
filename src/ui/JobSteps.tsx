@@ -1,5 +1,6 @@
 import { type ReactElement, useLayoutEffect, useRef } from 'react';
 import { Select, type SelectOption } from './components/Select.tsx';
+import { fillStyle } from './components/strip-ink.ts';
 import {
   EARLIER_STEPS,
   JUMP_PLACEHOLDER,
@@ -8,8 +9,8 @@ import {
   type StepEntry,
   emptySteps,
   stepClock,
-  stepColorStyle,
 } from './job-steps.ts';
+import './job-steps.css';
 
 export interface JobStepsProps {
   entries: readonly StepEntry[];
@@ -20,6 +21,8 @@ export interface JobStepsProps {
   onJump: (sequence: number) => void;
 }
 
+const RING_PX = 8;
+
 function useCurrentInView(current: number | null) {
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -29,10 +32,10 @@ function useCurrentInView(current: number | null) {
     if (row === null) return;
     const shown = box.getBoundingClientRect();
     const place = row.getBoundingClientRect();
-    if (place.top < shown.top) box.scrollTop -= shown.top - place.top;
-    else if (place.bottom > shown.bottom) {
-      box.scrollTop += place.bottom - shown.bottom;
-    }
+    const above = shown.top - (place.top - RING_PX);
+    const below = place.bottom + RING_PX - shown.bottom;
+    if (above > 0) box.scrollTop -= above;
+    else if (below > 0) box.scrollTop += below;
   }, [current]);
   return list;
 }
@@ -54,12 +57,11 @@ function StepRow({
         className="fd-job-step-row"
         data-step-row={entry.sequence}
         aria-current={current ? 'step' : undefined}
-        style={stepColorStyle(entry.color)}
+        style={fillStyle(entry.color)}
         onClick={() => {
           onJump(entry.sequence);
         }}
       >
-        <span className="fd-job-step-mark" aria-hidden="true" />
         <span className="fd-job-step-name">
           <span className="fd-job-step-label">{entry.label}</span>
           {rest}
@@ -87,7 +89,10 @@ function StepsNav({
         {entries.length === 0 ? (
           <p className="fd-job-steps-note">{emptySteps(ended)}</p>
         ) : (
-          <ul className="fd-job-steps-list">
+          <ul
+            className="fd-job-steps-list"
+            data-chosen={entries.some(({ sequence }) => sequence === current)}
+          >
             {entries.map((entry) => (
               <StepRow
                 key={entry.sequence}

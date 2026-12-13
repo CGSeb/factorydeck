@@ -26,49 +26,68 @@
 .fd-job-steps-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--fd-space-2);
   margin: 0;
-  padding: 0;
+  padding: 8px;
   list-style: none;
 }
 
 .fd-job-step-row {
+  --fd-fill-ink: var(--fd-fill-ink-light, var(--fd-ink));
+  --fd-fill-hover-ink: var(--fd-fill-hover-ink-light, var(--fd-ink));
+  --fd-fill-dim-ink: var(--fd-fill-dim-ink-light, var(--fd-ink));
+
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--fd-space-2);
   align-items: center;
   width: 100%;
-  padding: 6px 8px 6px 12px;
+  padding: 8px 10px;
   font: inherit;
   font-size: var(--fd-text-sm);
-  color: var(--fd-ink);
+  color: var(--fd-fill-ink);
   text-align: left;
   cursor: pointer;
-  background: transparent;
+  background: var(--fd-fill);
   border: 0;
   border-radius: var(--fd-radius-sm);
 }
 
-.fd-job-step-row:hover {
-  background: var(--fd-surface-2);
+:root[data-theme='dark'] .fd-job-step-row {
+  --fd-fill-ink: var(--fd-fill-ink-dark, var(--fd-ink));
+  --fd-fill-hover-ink: var(--fd-fill-hover-ink-dark, var(--fd-ink));
+  --fd-fill-dim-ink: var(--fd-fill-dim-ink-dark, var(--fd-ink));
+}
+
+.fd-job-steps-list[data-chosen='true']
+  .fd-job-step-row:not([aria-current='step']) {
+  color: var(--fd-fill-dim-ink);
+  background: color-mix(in srgb, var(--fd-fill) 45%, var(--fd-surface));
+}
+
+.fd-job-steps-list[data-chosen='true']
+  .fd-job-step-row:not([aria-current='step']):hover {
+  color: var(--fd-fill-hover-ink);
+  background: color-mix(in srgb, var(--fd-fill) 70%, var(--fd-surface));
+}
+
+.fd-job-step-row[aria-current='step'] {
+  box-shadow:
+    0 0 0 2px var(--fd-surface),
+    0 0 0 5px var(--fd-ink);
 }
 
 .fd-job-step-row:focus-visible {
   outline: 2px solid var(--fd-focus);
-  outline-offset: -2px;
+  outline-offset: 6px;
 }
 
-.fd-job-step-row[aria-current='step'] {
-  background: var(--fd-surface-2);
-  box-shadow: inset 3px 0 0 var(--fd-accent);
-}
-
-.fd-job-step-mark {
-  width: 8px;
-  height: 8px;
-  background: var(--fd-job-step-color);
-  border-radius: 2px;
+@media (forced-colors: active) {
+  .fd-job-step-row[aria-current='step'] {
+    padding: 5px 7px;
+    border: 3px solid Highlight;
+  }
 }
 
 .fd-job-step-name {
@@ -81,13 +100,8 @@
   font-weight: 600;
 }
 
-.fd-job-step-row[aria-current='step'] .fd-job-step-label {
-  font-weight: 800;
-}
-
 .fd-job-step-time {
   font-size: var(--fd-text-xs);
-  color: var(--fd-muted);
   font-variant-numeric: tabular-nums;
 }
 
