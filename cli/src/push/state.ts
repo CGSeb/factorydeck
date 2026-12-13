@@ -16,7 +16,7 @@ const logEntrySchema = z.object({
 });
 
 const projectSchema = z.object({
-  dashboardOrigin: z.string(),
+  dashboardOrigin: z.string().nullable(),
   remote: z.string().nullable(),
 });
 

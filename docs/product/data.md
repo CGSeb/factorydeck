@@ -4,12 +4,12 @@ FactoryDeck builds everything it shows from two sources: the session logs of the
 
 ## Factory projects only
 
-A project has the factory installed when `docs/agents/factory.yml` exists at its root. `factorydeck push` reads it on the developer's machine and sends the sessions of the roots whose file has a `dashboard.url` ([Which sessions](cli.md#factorydeck-push)). The [git host collection](#factory-settings) reads the git host and the outcome settings from the copy on the repository's default branch.
+A project has the factory installed when `docs/agents/factory.yml` exists at its root. `factorydeck push` reads it on the developer's machine and sends the sessions of the roots whose file has a `dashboard.url` ([Which sessions](cli.md#factorydeck-push)). A [setting of the machine](cli.md#factorydeck-dashboard) (`factorydeck dashboard set <url>`) replaces `dashboard.url` for a project on that machine, or stands in for it when the file has none, without anything committed; the project still needs the file. The [git host collection](#factory-settings) reads the git host and the outcome settings from the copy on the repository's default branch.
 
 - **Root of a session**: the main git repository of its working directory, resolved with git (`git rev-parse --path-format=absolute --git-common-dir`, its parent), so a worktree counts for its main checkout. When the folder no longer exists, a session inside a known root belongs to it; otherwise the working directory itself is the root. The factory rules below apply to roots.
 - When a session's main log has no working directory, it takes the one of its earliest sub-agent that has one (ties: smallest agent id), with that sub-agent's branch; a working directory found later in the main log replaces it.
 - Sessions of a project without the factory, of no working directory, or of a folder gone and never pushed from that machine, are **not sent**.
-- Once a project has a `dashboard.url`, every session of it still on the machine is sent at the next push: nothing from before the installation is lost.
+- Once a project has a `dashboard.url` or a setting of the machine, every session of it still on the machine is sent at the next push: nothing from before the installation is lost.
 - When a root loses the file, the instance keeps its data in every view, and its sessions are no longer sent while the file is missing.
 
 ### Project of a session

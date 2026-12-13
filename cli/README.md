@@ -29,6 +29,8 @@ dashboard:
   url: https://deck.example.test
 ```
 
+When the address must not be committed (a private instance and a public repository, say), run `factorydeck dashboard set <url>` inside the project instead: the setting is kept on your machine only, in `dashboards.json` in the CLI folder, and replaces `dashboard.url` there. `factorydeck dashboard` lists the settings, and `factorydeck dashboard unset` removes the project's.
+
 Then `factorydeck push` sends what is new in your sessions of those projects. The logs themselves stay on your machine: only the figures of a batch are sent.
 
 `factorydeck hooks install` makes Claude Code and Codex push after each turn: it adds a hook that runs `factorydeck push --hook` to their user settings, and `factorydeck hooks uninstall` removes it. That command starts the push in the background and returns at once, printing nothing, and the push writes its summary and errors to `push.log` in the CLI folder. `factorydeck status` shows the agents whose hooks are installed, whether the schedule is installed, and the time and result of the last push.

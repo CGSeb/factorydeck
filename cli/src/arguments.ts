@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import type { DashboardAction } from './dashboard.ts';
 import { type CommandName, isCommand } from './help.ts';
 import { HOOKS_ACTIONS, type HooksAction } from './hooks/hooks.ts';
 import { invalidServerUrl, serverOrigin } from './origin.ts';
@@ -6,7 +7,7 @@ import { type RunnerChoices, runnerOptions } from './runner/options.ts';
 import { SCHEDULE_ACTIONS, type ScheduleAction } from './schedule/schedule.ts';
 
 type ActionCommand = 'hooks' | 'schedule';
-type SubCommand = ActionCommand | 'runner';
+type SubCommand = ActionCommand | 'runner' | 'dashboard';
 
 export type Parsed =
   | { kind: 'help'; command: CommandName | undefined }
@@ -19,6 +20,7 @@ export type Parsed =
   | ({ kind: 'runner'; origin: string | undefined } & RunnerChoices)
   | { kind: 'hooks'; action: HooksAction }
   | { kind: 'schedule'; action: ScheduleAction }
+  | { kind: 'dashboard'; action: DashboardAction }
   | { kind: 'usage'; command: CommandName | undefined; message: string };
 
 const KNOWN_OPTIONS = new Set(['help', 'server', 'version']);
@@ -190,10 +192,45 @@ function runnerOf(raw: Raw): Parsed {
   return { kind: 'runner', origin: server.origin, ...options };
 }
 
+function dashboardError(raw: Raw): string | undefined {
+  const [, name, ...rest] = raw.positionals;
+  if (raw.values['server'] !== undefined) {
+    return 'Option --server does not apply to dashboard.';
+  }
+  if (name !== undefined && name !== 'set' && name !== 'unset') {
+    return `Unknown dashboard action: ${name}.`;
+  }
+  const extra = rest[name === 'set' ? 1 : 0];
+  if (extra !== undefined) return `Unexpected argument: ${extra}.`;
+  return undefined;
+}
+
+function dashboardOf(raw: Raw): Parsed {
+  const usage = (message: string): Parsed => ({
+    kind: 'usage',
+    command: 'dashboard',
+    message,
+  });
+  const error = dashboardError(raw);
+  if (error !== undefined) return usage(error);
+  const [, name, url] = raw.positionals;
+  const origin = name === 'set' ? originOf(url) : { origin: undefined };
+  if ('message' in origin) return usage(origin.message);
+  const shown = shownInstead(raw, 'dashboard');
+  if (shown !== undefined) return shown;
+  if (name === undefined) {
+    return { kind: 'dashboard', action: { name: 'list' } };
+  }
+  if (name === 'unset') return { kind: 'dashboard', action: { name } };
+  if (origin.origin === undefined) return usage('Missing server URL.');
+  return { kind: 'dashboard', action: { name: 'set', origin: origin.origin } };
+}
+
 const ACTION_PARSERS: Record<SubCommand, (raw: Raw) => Parsed> = {
   hooks: hooksOf,
   schedule: scheduleOf,
   runner: runnerOf,
+  dashboard: dashboardOf,
 };
 
 function takesAction(command: CommandName): command is SubCommand {
