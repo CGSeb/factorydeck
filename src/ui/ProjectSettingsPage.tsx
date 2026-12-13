@@ -1,4 +1,4 @@
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, type RefObject, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import type { SaveAutomation } from './automation-api.ts';
 import { AutomationSection } from './AutomationSection.tsx';
@@ -40,10 +40,13 @@ import type {
   SaveWorkItemRules,
 } from './work-item-rules-api.ts';
 import { useTabItem } from './tab-title.ts';
+import { NotificationsSection } from './NotificationsSection.tsx';
+import type { MaybeWebhookSources } from './webhooks-api.ts';
 import './invitations.css';
 import './projects.css';
 
-export interface ProjectSettingsPageProps extends MaybeTrackerSources {
+export interface ProjectSettingsPageProps
+  extends MaybeTrackerSources, MaybeWebhookSources {
   loadProjects: LoadProjects;
   saveProject: SaveProject;
   loadRoleRules?: LoadRoleRules | undefined;
@@ -141,19 +144,93 @@ function LaterSections({
   );
 }
 
+function NotificationsSlot({
+  project,
+  refreshSeconds,
+  titleRef,
+  sources: { loadWebhooks, testWebhook, removeWebhook },
+}: {
+  project: ListedProject;
+  refreshSeconds: number;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  sources: MaybeWebhookSources;
+}): ReactElement | undefined {
+  if (
+    loadWebhooks === undefined ||
+    testWebhook === undefined ||
+    removeWebhook === undefined
+  ) {
+    return undefined;
+  }
+  return (
+    <NotificationsSection
+      project={project}
+      refreshSeconds={refreshSeconds}
+      titleRef={titleRef}
+      loadWebhooks={loadWebhooks}
+      testWebhook={testWebhook}
+      removeWebhook={removeWebhook}
+    />
+  );
+}
+
+function LastSections({
+  project,
+  refreshSeconds,
+  titleRef,
+  sources,
+  onSaved,
+  onAutomationChanged,
+}: {
+  project: ListedProject;
+  refreshSeconds: number;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  sources: MaybeWebhookSources & {
+    saveAutomation?: SaveAutomation | undefined;
+  };
+  onSaved: (project: ListedProject) => void;
+  onAutomationChanged: (changed: boolean) => void;
+}): ReactElement {
+  const { saveAutomation } = sources;
+  return (
+    <>
+      {saveAutomation !== undefined && (
+        <AutomationSection
+          key={`automation-${String(project.id)}`}
+          project={project}
+          saveAutomation={saveAutomation}
+          onSaved={onSaved}
+          onChanged={onAutomationChanged}
+        />
+      )}
+      <NotificationsSlot
+        key={`notifications-${String(project.id)}`}
+        project={project}
+        refreshSeconds={refreshSeconds}
+        titleRef={titleRef}
+        sources={sources}
+      />
+    </>
+  );
+}
+
 function SettingsHeader({
   loading,
   slug,
   project,
   selected,
+  titleRef,
 }: {
   loading: boolean;
   slug: string;
   project: ListedProject | undefined;
   selected: string | undefined;
+  titleRef: RefObject<HTMLHeadingElement | null>;
 }): ReactElement {
+  useTabItem(project?.name);
   return (
     <PageHeader
+      titleRef={titleRef}
       back={{ label: 'Projects', href: withProject(PROJECTS_PATH, selected) }}
       title={project?.name ?? slug}
       {...headerSummary(
@@ -172,11 +249,11 @@ export function ProjectSettingsPage({
   saveAutomation,
   ...sources
 }: ProjectSettingsPageProps): ReactElement {
+  const title = useRef<HTMLHeadingElement>(null);
   const announcedRemoval = useAnnouncedTokenRemoval(removeToken);
   const { slug = '' } = useParams();
   const selected = useProject();
   const { view, project, onSaved, reload } = useSettings(loadProjects, slug);
-  useTabItem(project?.name);
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
     <div className="fd-projects-page fd-project-settings-page">
@@ -185,6 +262,7 @@ export function ProjectSettingsPage({
         slug={slug}
         project={project}
         selected={selected}
+        titleRef={title}
       />
       <SkeletonSwap ready={view !== undefined} skeleton={SETTINGS_SKELETON}>
         <SettingsContent
@@ -208,15 +286,14 @@ export function ProjectSettingsPage({
                 onSaved={onSaved}
                 changes={changes}
               />
-              {saveAutomation !== undefined && (
-                <AutomationSection
-                  key={`automation-${String(shown.id)}`}
-                  project={shown}
-                  saveAutomation={saveAutomation}
-                  onSaved={onSaved}
-                  onChanged={onAutomationChanged}
-                />
-              )}
+              <LastSections
+                project={shown}
+                refreshSeconds={context.refreshSeconds}
+                titleRef={title}
+                sources={{ ...sources, saveAutomation }}
+                onSaved={onSaved}
+                onAutomationChanged={onAutomationChanged}
+              />
             </>
           )}
         />
