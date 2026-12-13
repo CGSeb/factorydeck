@@ -30,7 +30,11 @@ async function writeSettings(text: string): Promise<void> {
 }
 
 function git(cwd: string, ...args: string[]): void {
-  execFileSync('git', args, { cwd, stdio: 'ignore' });
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', ...args],
+    { cwd, stdio: 'ignore' },
+  );
 }
 
 beforeEach(async () => {
