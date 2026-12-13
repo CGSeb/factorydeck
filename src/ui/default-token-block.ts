@@ -29,6 +29,7 @@ export interface BlockErrors {
 export interface BlockProps {
   block: TokenBlock;
   keyMissing: boolean;
+  locked?: boolean | undefined;
   saveDefaultToken: SaveDefaultToken;
   removeDefaultToken: RemoveDefaultToken;
   countProjects: (host: DefaultTokenHost) => Promise<number | undefined>;
@@ -164,7 +165,7 @@ function settle(
 }
 
 export function useBlockForm(props: BlockProps): BlockForm {
-  const { block, keyMissing, saveDefaultToken } = props;
+  const { block, keyMissing, saveDefaultToken, locked = false } = props;
   const field = useRef<HTMLInputElement | null>(null);
   const [token, setToken] = useState('');
   const [checking, setChecking] = useState(false);
@@ -184,7 +185,8 @@ export function useBlockForm(props: BlockProps): BlockForm {
   });
   useReportTyped(block.host, token !== '', props.onTyped);
   const loaded = block.entry !== undefined;
-  const canSave = loaded && token.trim() !== '' && !checking && !keyMissing;
+  const canSave =
+    loaded && token.trim() !== '' && !checking && !keyMissing && !locked;
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy.current || !canSave) return;
@@ -207,7 +209,7 @@ export function useBlockForm(props: BlockProps): BlockForm {
     errors,
     loaded,
     canSave,
-    canRemove: block.entry?.tokenSet === true && !checking,
+    canRemove: block.entry?.tokenSet === true && !checking && !locked,
     removal,
     save,
     change: (value) => {

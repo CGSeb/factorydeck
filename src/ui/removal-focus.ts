@@ -42,6 +42,17 @@ export function useRemovalFocus(): RemovalFocus {
   return { title, addButton, answered, pending, settled, target };
 }
 
+export function useTitleFocusWhen(
+  locked: boolean,
+  { target, title }: RemovalFocus,
+): void {
+  useEffect(() => {
+    if (locked && document.activeElement === target.current) {
+      title.current?.focus();
+    }
+  }, [locked, target, title]);
+}
+
 export function useFocusAfterRemoval(
   focus: RemovalFocus,
   shown: readonly { id: number }[],

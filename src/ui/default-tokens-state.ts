@@ -72,6 +72,7 @@ export function useDefaultTokens(
   onChanged: (() => void) | undefined,
 ): DefaultTokens {
   const changes = useRef(0);
+  const hadData = useRef(false);
   const [version, setVersion] = useState(0);
   const [overrides, setOverrides] = useState<Overrides>({});
   const [noKeyFor, setNoKeyFor] = useState<DefaultTokensView>();
@@ -79,7 +80,10 @@ export function useDefaultTokens(
     `default-tokens:${String(version)}`,
     async () => {
       const view = await load();
-      return view && { view, version, refreshSeconds: view.refreshSeconds };
+      if (view === undefined) return undefined;
+      if (view.status === 'ok') hadData.current = true;
+      else if (hadData.current) return undefined;
+      return { view, version, refreshSeconds: view.refreshSeconds };
     },
     'default-tokens',
   );

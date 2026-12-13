@@ -19,6 +19,7 @@ export interface RemotesNotAddedProps {
   noRemote: NoRemote | null;
   now: Date;
   onAdd?: ((remote: string) => void) | undefined;
+  disabled?: boolean | undefined;
 }
 
 function SessionTime({
@@ -40,10 +41,12 @@ function RemoteRow({
   line,
   now,
   onAdd,
+  disabled,
 }: {
   line: PendingRemote;
   now: Date;
   onAdd: ((remote: string) => void) | undefined;
+  disabled: boolean;
 }): ReactElement {
   const row = useRowMotion<HTMLTableRowElement>(remoteRowKey(line.remote));
   return (
@@ -64,6 +67,7 @@ function RemoteRow({
             type="button"
             className="fd-control fd-invitation-button"
             data-primary="true"
+            disabled={disabled}
             aria-label={`${ADD_REMOTE} ${line.remote}`}
             onClick={() => {
               onAdd(line.remote);
@@ -99,6 +103,7 @@ export function RemotesNotAdded({
   noRemote,
   now,
   onAdd,
+  disabled = false,
 }: RemotesNotAddedProps): ReactElement | null {
   const holding = useLeavingHold(
     pendingRemotes.map(({ remote }) => remoteRowKey(remote)),
@@ -132,6 +137,7 @@ export function RemotesNotAdded({
                 line={line}
                 now={now}
                 onAdd={onAdd}
+                disabled={disabled}
               />
             ))}
             {noRemote !== null && <NoRemoteRow noRemote={noRemote} />}
