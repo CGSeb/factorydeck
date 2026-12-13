@@ -61,6 +61,16 @@ function resultOf(canvasElement: HTMLElement, name: string): HTMLElement {
   return result;
 }
 
+async function expectResultUnderButtons(
+  button: HTMLElement,
+  result: HTMLElement,
+): Promise<void> {
+  await expect(result).toHaveAttribute('aria-live', 'polite');
+  await expect(result.closest('.fd-webhook-buttons')).toBeNull();
+  await expect(button.parentElement).toHaveClass('fd-webhook-buttons');
+  await expect(button.parentElement?.nextElementSibling).toBe(result);
+}
+
 async function sendTest(canvasElement: HTMLElement, name: string) {
   const canvas = within(canvasElement);
   const button = await canvas.findByRole('button', {
@@ -92,7 +102,7 @@ export const Success: Story = {
       await expect(result).toHaveTextContent('Sent');
     });
     await expect(result).toHaveAttribute('data-tone', 'success');
-    await expect(result).toHaveAttribute('aria-live', 'polite');
+    await expectResultUnderButtons(button, result);
     await expect(button).toHaveTextContent('Send test');
     await expect(button).toBeEnabled();
     await waitFor(async () => {

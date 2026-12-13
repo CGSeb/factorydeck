@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KINDS } from '../notifications/types.ts';
 import { opsHook, teamChannel } from './webhooks-fixtures.ts';
-import {
-  deliveryLine,
-  deliveryText,
-  eventsText,
-  kindLabel,
-} from './webhooks-view.ts';
-
-const NOW = new Date('2026-05-20T12:00:00.000Z');
+import { deliveryLine, eventsText, kindLabel } from './webhooks-view.ts';
 
 describe('kindLabel and eventsText', () => {
   it('names each kind', () => {
@@ -47,16 +40,22 @@ describe('deliveryLine', () => {
       lastFailureAt: '2026-05-20T11:00:00.000Z',
       lastFailure: 'HTTP 500',
     });
-    expect(line.tone).toBe('normal');
-    expect(deliveryText(line, NOW)).toBe('Last sent 3 min ago');
+    expect(line).toEqual({
+      tone: 'normal',
+      before: 'Last sent',
+      at: '2026-05-20T11:57:00.000Z',
+      after: '',
+    });
   });
 
   it('shows the last failure when it is the later one', () => {
     const line = deliveryLine(opsHook);
-    expect(line.tone).toBe('danger');
-    expect(deliveryText(line, NOW)).toBe(
-      'Last delivery failed 2 d ago: HTTP 500',
-    );
+    expect(line).toEqual({
+      tone: 'danger',
+      before: 'Last delivery failed',
+      at: opsHook.lastFailureAt,
+      after: ': HTTP 500',
+    });
   });
 
   it('shows the failure when both times are equal', () => {
@@ -67,9 +66,12 @@ describe('deliveryLine', () => {
       lastFailureAt: at,
       lastFailure: 'Timed out',
     });
-    expect(deliveryText(line, NOW)).toBe(
-      'Last delivery failed 3 min ago: Timed out',
-    );
+    expect(line).toEqual({
+      tone: 'danger',
+      before: 'Last delivery failed',
+      at,
+      after: ': Timed out',
+    });
   });
 
   it('shows a failure alone, and one without a message', () => {
@@ -79,6 +81,11 @@ describe('deliveryLine', () => {
       lastFailureAt: '2026-05-20T11:57:00.000Z',
       lastFailure: null,
     });
-    expect(deliveryText(line, NOW)).toBe('Last delivery failed 3 min ago');
+    expect(line).toEqual({
+      tone: 'danger',
+      before: 'Last delivery failed',
+      at: '2026-05-20T11:57:00.000Z',
+      after: '',
+    });
   });
 });

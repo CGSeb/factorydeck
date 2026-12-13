@@ -120,6 +120,11 @@
 
 .fd-webhook-actions {
   grid-area: actions;
+  display: grid;
+  row-gap: var(--fd-space-1);
+}
+
+.fd-webhook-buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -128,8 +133,11 @@
 }
 
 .fd-webhook-test {
+  contain: inline-size;
+  min-height: calc(var(--fd-text-sm) * 1.4);
   font-size: var(--fd-text-sm);
   line-height: 1.4;
+  text-align: end;
   overflow-wrap: anywhere;
 }
 
@@ -147,8 +155,12 @@
     align-items: flex-start;
   }
 
-  .fd-webhook-actions {
+  .fd-webhook-buttons {
     justify-content: flex-start;
+  }
+
+  .fd-webhook-test {
+    text-align: start;
   }
 }
 
@@ -166,8 +178,12 @@
     align-items: flex-start;
   }
 
-  .fd-webhook-actions {
+  .fd-webhook-buttons {
     justify-content: flex-start;
+  }
+
+  .fd-webhook-test {
+    text-align: start;
   }
 }
 

@@ -4,7 +4,6 @@ import {
   type Webhook,
   type WebhookKind,
 } from '../notifications/types.ts';
-import { formatAgo } from './format.ts';
 
 export const NOTIFICATIONS = 'Notifications';
 export const NOTIFICATIONS_TEXT =
@@ -83,9 +82,4 @@ export function deliveryLine(webhook: Webhook): DeliveryLine {
     };
   }
   return { tone: 'muted', text: NEVER_SENT };
-}
-
-export function deliveryText(line: DeliveryLine, now: Date): string {
-  if (line.tone === 'muted') return line.text;
-  return `${line.before} ${formatAgo(line.at, now)}${line.after}`;
 }

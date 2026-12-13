@@ -81,7 +81,7 @@ export const ThreeKinds: Story = {
       row.querySelector('.fd-webhook-delivery'),
     );
     await expect(sent).toHaveAttribute('aria-live', 'polite');
-    await expect(sent?.querySelector('[title]')).not.toBeNull();
+    await expect(sent?.querySelector('time[title]')).not.toBeNull();
     await expect(never).toHaveAttribute('data-tone', 'muted');
     await expect(failed).toHaveAttribute('data-tone', 'danger');
     const canvas = within(canvasElement);

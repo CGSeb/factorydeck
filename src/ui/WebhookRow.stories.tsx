@@ -31,6 +31,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+function delivery(canvasElement: HTMLElement): Element | null {
+  return canvasElement.querySelector('.fd-webhook-delivery');
+}
+
 export const Sent: Story = {
   name: 'Slack, last sent: the time in a tooltip',
   play: async ({ canvasElement, args }) => {
@@ -44,7 +48,12 @@ export const Sent: Story = {
       canvas.getByText('Job failed, Pull request merged'),
     ).toBeVisible();
     await expect(canvas.queryByText('Off')).toBeNull();
-    const ago = canvas.getByText('Last sent 3 min ago');
+    await expect(delivery(canvasElement)).toHaveTextContent(
+      /^Last sent 3 min ago$/,
+    );
+    const ago = canvas.getByText('3 min ago');
+    await expect(ago.tagName).toBe('TIME');
+    await expect(ago).toHaveAttribute('dateTime', teamChannel.lastSuccessAt);
     await expect(ago).toHaveAttribute('title');
     await userEvent.click(
       canvas.getByRole('button', { name: 'Send test Team channel' }),
@@ -76,9 +85,13 @@ export const FailedLater: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Generic webhook')).toBeVisible();
-    await expect(
-      canvas.getByText('Last delivery failed 2 d ago: HTTP 500'),
-    ).toBeVisible();
+    await expect(delivery(canvasElement)).toHaveTextContent(
+      /^Last delivery failed 2 d ago: HTTP 500$/,
+    );
+    const ago = canvas.getByText('2 d ago');
+    await expect(ago.tagName).toBe('TIME');
+    await expect(ago).toHaveAttribute('dateTime', opsHook.lastFailureAt);
+    await expect(ago).toHaveAttribute('title');
   },
 };
 

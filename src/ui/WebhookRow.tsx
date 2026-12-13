@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { pillStyle } from './components/label-styles.ts';
 import { useRowMotion } from './components/row-motion.ts';
-import { formatDateTime } from './format.ts';
+import { formatAgo, formatDateTime } from './format.ts';
 import type { Webhook } from './webhooks-api.ts';
 import { type TestState, testMessage } from './webhooks-state.ts';
 import {
@@ -11,7 +11,6 @@ import {
   SEND_TEST,
   SENDING,
   deliveryLine,
-  deliveryText,
   eventsText,
   kindLabel,
   webhookRowKey,
@@ -42,7 +41,13 @@ function Delivery({
       {line.tone === 'muted' ? (
         line.text
       ) : (
-        <span title={formatDateTime(line.at)}>{deliveryText(line, now)}</span>
+        <>
+          {line.before}{' '}
+          <time dateTime={line.at} title={formatDateTime(line.at)}>
+            {formatAgo(line.at, now)}
+          </time>
+          {line.after}
+        </>
       )}
     </p>
   );
@@ -81,32 +86,34 @@ export function WebhookRow({
       </div>
       <Delivery webhook={webhook} now={now} />
       <div className="fd-webhook-actions">
-        <button
-          type="button"
-          className="fd-control fd-invitation-button"
-          aria-label={`${SEND_TEST} ${webhook.name}`}
-          disabled={!canTest || sending}
-          onClick={() => {
-            onTest(webhook);
-          }}
-        >
-          <ButtonLabel
-            label={SEND_TEST}
-            waitingLabel={SENDING}
-            waiting={sending}
-          />
-        </button>
+        <div className="fd-webhook-buttons">
+          <button
+            type="button"
+            className="fd-control fd-invitation-button"
+            aria-label={`${SEND_TEST} ${webhook.name}`}
+            disabled={!canTest || sending}
+            onClick={() => {
+              onTest(webhook);
+            }}
+          >
+            <ButtonLabel
+              label={SEND_TEST}
+              waitingLabel={SENDING}
+              waiting={sending}
+            />
+          </button>
+          <button
+            type="button"
+            className="fd-control fd-invitation-button"
+            aria-label={`${REMOVE} ${webhook.name}`}
+            onClick={() => {
+              onRemove(webhook);
+            }}
+          >
+            {REMOVE}
+          </button>
+        </div>
         <TestResult test={test} />
-        <button
-          type="button"
-          className="fd-control fd-invitation-button"
-          aria-label={`${REMOVE} ${webhook.name}`}
-          onClick={() => {
-            onRemove(webhook);
-          }}
-        >
-          {REMOVE}
-        </button>
       </div>
     </li>
   );
