@@ -5,6 +5,7 @@ import {
   type JobState,
   type RunEventItem,
 } from '../runners/job-types.ts';
+import { type RunStep, STEP_KINDS } from '../runners/run-steps.ts';
 import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
 import {
   hasKindFields,
@@ -14,7 +15,7 @@ import {
 } from './job-shape.ts';
 import { JOBS_URL } from './jobs-api.ts';
 
-export type { Job, JobRunItem, RunEventItem };
+export type { Job, JobRunItem, RunEventItem, RunStep };
 
 export const NOT_FOUND_RETRY_SECONDS = 60;
 
@@ -125,13 +126,25 @@ function isRun(value: unknown): value is JobRunItem {
   );
 }
 
+function isStep(value: unknown): value is RunStep | null {
+  return (
+    value === null ||
+    (isRecord(value) &&
+      (STEP_KINDS as readonly unknown[]).includes(value['kind']) &&
+      isText(value['label']) &&
+      isTextOrNull(value['role']) &&
+      isTextOrNull(value['workItem']))
+  );
+}
+
 function isEvent(value: unknown): value is RunEventItem {
   return (
     isRecord(value) &&
     isWhole(value['sequence']) &&
     isText(value['time']) &&
     isText(value['kind']) &&
-    isText(value['message'])
+    isText(value['message']) &&
+    isStep(value['step'])
   );
 }
 

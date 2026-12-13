@@ -237,10 +237,12 @@ export function selectedTab(
     : { tab, invalid: false };
 }
 
+export function runEnded(job: Job, run: JobRunItem | undefined): boolean {
+  return isEnded(job) || (run !== undefined && run.endedAt !== null);
+}
+
 export function emptyOutput(job: Job, run: JobRunItem | undefined): string {
-  return isEnded(job) || (run !== undefined && run.endedAt !== null)
-    ? NO_OUTPUT
-    : NO_OUTPUT_YET;
+  return runEnded(job, run) ? NO_OUTPUT : NO_OUTPUT_YET;
 }
 
 export function hiddenLine(count: number): string {

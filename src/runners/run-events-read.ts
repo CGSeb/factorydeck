@@ -1,10 +1,36 @@
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { job, jobEvent, jobRun } from '../db/schema.ts';
-import type { RunEventsResult } from './job-types.ts';
+import type { WorkflowRules } from '../roles/config.ts';
+import { projectWorkflowRules } from '../roles/project-workflow-rules.ts';
+import type { RunEventItem, RunEventsResult } from './job-types.ts';
+import { isSubagentStart, stepOf } from './run-steps.ts';
 
 export const EVENTS_PAGE = 500;
 const MAX_SEQUENCE = 2_147_483_647;
+const NO_RULES: WorkflowRules = { roles: [], workItems: [] };
+
+interface EventRow {
+  sequence: number;
+  time: Date;
+  kind: string;
+  message: string;
+}
+
+async function withSteps(
+  db: Database,
+  projectId: number,
+  rows: readonly EventRow[],
+): Promise<RunEventItem[]> {
+  const rules = rows.some(isSubagentStart)
+    ? await projectWorkflowRules(db, projectId)
+    : NO_RULES;
+  return rows.map((row) => ({
+    ...row,
+    time: row.time.toISOString(),
+    step: stepOf(row, rules),
+  }));
+}
 
 export async function runEvents(
   db: Database,
@@ -13,7 +39,7 @@ export async function runEvents(
   after: number,
 ): Promise<RunEventsResult> {
   const [found] = await db
-    .select({ id: job.id })
+    .select({ projectId: job.projectId })
     .from(job)
     .where(eq(job.id, jobId));
   if (found === undefined) return { status: 'no-job' };
@@ -42,7 +68,7 @@ export async function runEvents(
   return {
     status: 'ok',
     cursor: rows.at(-1)?.sequence ?? after,
-    events: rows.map((row) => ({ ...row, time: row.time.toISOString() })),
+    events: await withSteps(db, found.projectId, rows),
     ended: run.endedAt !== null,
   };
 }

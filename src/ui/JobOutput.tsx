@@ -14,13 +14,28 @@ import {
   eventTooltip,
   hiddenLine,
 } from './job-view.ts';
+import {
+  type Highlight,
+  useNarrowOutput,
+  useStepEntries,
+  useStepJump,
+} from './job-step-scroll.ts';
+import {
+  type StepEntry,
+  bannerSpoken,
+  stepColorStyle,
+  stepHead,
+} from './job-steps.ts';
+import { JobSteps } from './JobSteps.tsx';
 import './job-page.css';
+import './job-steps.css';
 
 export interface JobOutputProps {
   lines: readonly RunEventItem[];
   dropped: number;
   total: number;
   empty: string | undefined;
+  ended: boolean;
   labelledBy: string;
 }
 
@@ -30,17 +45,23 @@ function kindOf(kind: string): string {
   return KINDS.has(kind) ? kind : 'text';
 }
 
+function LineTime({ time }: { time: string }): ReactElement {
+  return (
+    <time
+      className="fd-job-line-time"
+      dateTime={time}
+      title={eventTooltip(time)}
+    >
+      {eventClock(time)}
+    </time>
+  );
+}
+
 function OutputLine({ event }: { event: RunEventItem }): ReactElement {
   const kind = kindOf(event.kind);
   return (
     <div className="fd-job-line" data-kind={kind}>
-      <time
-        className="fd-job-line-time"
-        dateTime={event.time}
-        title={eventTooltip(event.time)}
-      >
-        {eventClock(event.time)}
-      </time>
+      <LineTime time={event.time} />
       <span className="fd-job-line-text">
         {kind === 'action' && (
           <span className="fd-job-line-mark" aria-hidden="true">
@@ -53,6 +74,46 @@ function OutputLine({ event }: { event: RunEventItem }): ReactElement {
   );
 }
 
+function highlightOf(highlight: Highlight | null, sequence: number) {
+  if (highlight?.sequence !== sequence) return undefined;
+  return highlight.round % 2 === 0 ? 'even' : 'odd';
+}
+
+function StepBanner({
+  event,
+  entry,
+  highlight,
+}: {
+  event: RunEventItem;
+  entry: StepEntry;
+  highlight: 'even' | 'odd' | undefined;
+}): ReactElement {
+  return (
+    <div
+      className="fd-job-line fd-job-step"
+      data-step={event.sequence}
+      data-highlight={highlight}
+      tabIndex={-1}
+      style={stepColorStyle(entry.color)}
+    >
+      <span aria-hidden="true" className="fd-job-step-clock">
+        <LineTime time={event.time} />
+      </span>
+      <span aria-hidden="true" className="fd-job-line-text">
+        <strong className="fd-job-step-title">
+          {stepHead(entry.label, entry.workItem)}
+        </strong>
+        {event.message !== entry.label && (
+          <span className="fd-job-step-message"> {event.message}</span>
+        )}
+      </span>
+      <span className="fd-visually-hidden">
+        {bannerSpoken(entry, event.message)}
+      </span>
+    </div>
+  );
+}
+
 function atBottom(box: HTMLElement): boolean {
   return box.scrollHeight - box.scrollTop - box.clientHeight <= STICK_PX;
 }
@@ -60,7 +121,7 @@ function atBottom(box: HTMLElement): boolean {
 function useStickyScroll(total: number): {
   box: RefObject<HTMLDivElement | null>;
   unseen: boolean;
-  onScroll: () => void;
+  settle: () => void;
   toBottom: () => void;
 } {
   const box = useRef<HTMLDivElement>(null);
@@ -77,7 +138,7 @@ function useStickyScroll(total: number): {
   return {
     box,
     unseen,
-    onScroll: () => {
+    settle: () => {
       const element = box.current;
       if (element === null) return;
       stick.current = atBottom(element);
@@ -97,7 +158,12 @@ function Lines({
   lines,
   dropped,
   empty,
-}: Pick<JobOutputProps, 'lines' | 'dropped' | 'empty'>): ReactNode {
+  entries,
+  highlight,
+}: Pick<JobOutputProps, 'lines' | 'dropped' | 'empty'> & {
+  entries: ReadonlyMap<number, StepEntry>;
+  highlight: Highlight | null;
+}): ReactNode {
   if (lines.length === 0) {
     return empty === undefined ? null : (
       <p className="fd-job-output-empty">{empty}</p>
@@ -108,9 +174,19 @@ function Lines({
       {dropped > 0 && (
         <p className="fd-job-output-hidden">{hiddenLine(dropped)}</p>
       )}
-      {lines.map((event) => (
-        <OutputLine key={event.sequence} event={event} />
-      ))}
+      {lines.map((event) => {
+        const entry = entries.get(event.sequence);
+        return entry === undefined ? (
+          <OutputLine key={event.sequence} event={event} />
+        ) : (
+          <StepBanner
+            key={event.sequence}
+            event={event}
+            entry={entry}
+            highlight={highlightOf(highlight, event.sequence)}
+          />
+        );
+      })}
     </>
   );
 }
@@ -120,31 +196,56 @@ export function JobOutput({
   dropped,
   total,
   empty,
+  ended,
   labelledBy,
 }: JobOutputProps): ReactElement {
-  const { box, unseen, onScroll, toBottom } = useStickyScroll(total);
+  const { box, unseen, settle, toBottom } = useStickyScroll(total);
+  const steps = useStepJump(box, settle);
+  const narrow = useNarrowOutput();
+  const [entries, bySequence] = useStepEntries(lines);
+  const shown = lines.length > 0 || empty !== undefined;
   return (
-    <div className="fd-job-output-frame">
-      <div
-        ref={box}
-        className="fd-job-output"
-        role="log"
-        aria-labelledby={labelledBy}
-        aria-live="off"
-        tabIndex={0}
-        onScroll={onScroll}
-      >
-        <Lines lines={lines} dropped={dropped} empty={empty} />
-      </div>
-      {unseen && (
-        <button
-          type="button"
-          className="fd-control fd-job-output-new"
-          onClick={toBottom}
-        >
-          {NEW_OUTPUT}
-        </button>
+    <div className="fd-job-output-body">
+      {shown ? (
+        <JobSteps
+          entries={entries}
+          earlier={dropped > 0}
+          ended={ended}
+          current={steps.current}
+          narrow={narrow}
+          onJump={steps.jump}
+        />
+      ) : (
+        <div className="fd-job-steps-space" aria-hidden="true" />
       )}
+      <div className="fd-job-output-frame">
+        <div
+          ref={box}
+          className="fd-job-output"
+          role="log"
+          aria-labelledby={labelledBy}
+          aria-live="off"
+          tabIndex={0}
+          onScroll={steps.onScroll}
+        >
+          <Lines
+            lines={lines}
+            dropped={dropped}
+            empty={empty}
+            entries={bySequence}
+            highlight={steps.highlight}
+          />
+        </div>
+        {unseen && (
+          <button
+            type="button"
+            className="fd-control fd-job-output-new"
+            onClick={toBottom}
+          >
+            {NEW_OUTPUT}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

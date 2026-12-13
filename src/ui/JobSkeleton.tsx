@@ -5,6 +5,7 @@ import { Skeleton } from './components/Skeleton.tsx';
 import { BACK_LABEL, backHref } from './job-view.ts';
 import { renderRouterLink } from './Layout.tsx';
 import './job-page.css';
+import './job-steps.css';
 
 export function JobSkeleton({
   project,
@@ -49,7 +50,12 @@ export function JobSkeleton({
               <Skeleton.Card height="38px" />
             </div>
           </div>
-          <Skeleton.Card height="440px" />
+          <div className="fd-job-output-body">
+            <div className="fd-job-steps-space">
+              <Skeleton.Card height="100%" />
+            </div>
+            <Skeleton.Card height="440px" />
+          </div>
         </Skeleton>
       </div>
     </div>

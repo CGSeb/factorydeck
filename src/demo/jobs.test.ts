@@ -5,6 +5,7 @@ import { gitHostProject, job, jobEvent, jobRun } from '../db/schema.ts';
 import { jobStats } from '../stats/jobs.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import { issueJobLines } from '../runners/issue-jobs.ts';
+import { runEvents } from '../runners/run-events-read.ts';
 import {
   FAILING_BUG,
   MISSING_ISSUE,
@@ -157,6 +158,32 @@ describe('the demo Jobs page', () => {
     });
     expect(queued.map((line) => [line.kind, line.state])).toEqual([
       ['build', 'queued'],
+    ]);
+  });
+
+  it('has a finished build whose log marks each step, with several review rounds', async () => {
+    const [found] = await db
+      .select({ job: job.id, run: jobRun.id })
+      .from(jobEvent)
+      .innerJoin(jobRun, eq(jobRun.id, jobEvent.runId))
+      .innerJoin(job, eq(job.id, jobRun.jobId))
+      .where(eq(jobEvent.message, 'Start the test stack (compose.test.yaml)'));
+    if (found === undefined) throw new Error('No build with steps');
+    const answer = await runEvents(db, found.job, found.run, 0);
+    if (answer.status !== 'ok') throw new Error(answer.status);
+    expect(
+      answer.events.flatMap(({ step }) => (step === null ? [] : [step.label])),
+    ).toEqual([
+      'Agent started',
+      'Test stack',
+      'builder',
+      'reviewer',
+      'builder',
+      'reviewer',
+      'reviewer',
+      'subagent',
+      'shipper',
+      'Ended',
     ]);
   });
 });

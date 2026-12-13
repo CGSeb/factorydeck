@@ -6,6 +6,7 @@ import type {
   LoadJob,
   LoadRunEvents,
   RunEventItem,
+  RunStep,
 } from './job-api.ts';
 import { PAUSED_UNTIL, job } from './jobs-fixtures.ts';
 
@@ -34,9 +35,10 @@ export function event(
   sequence: number,
   kind: string,
   message: string,
+  step: RunStep | null = null,
 ): RunEventItem {
   const time = new Date(Date.parse('2026-03-12T09:31:05Z') + sequence * 1000);
-  return { sequence, time: time.toISOString(), kind, message };
+  return { sequence, time: time.toISOString(), kind, message, step };
 }
 
 export const someEvents: RunEventItem[] = [
