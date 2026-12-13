@@ -1,6 +1,6 @@
 # Notifications
 
-A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged`](#pull-request-merged) event, found at the collection, and the [`job-failed`](#job-failed) event; the other events are queued by later features.
+A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged`](#pull-request-merged) and [`merge-refused`](#merge-refused) events, found at the collection, and the [`job-failed`](#job-failed) event; the other events are queued by later features.
 
 ## Webhooks
 
@@ -61,6 +61,18 @@ The event `merged`, for a pull or merge request of the project in state `merged`
 
 Requests and issues are named as the last collection stored them.
 
+### Merge refused
+
+The event `merge-refused`, for each [serenity report](outcomes.md#serenity-reports) that refuses the merge because its score is below its threshold or its gates failed, on a pull or merge request of the project, open, merged or closed, and strictly before its merge time when it is merged (as [Stops](outcomes.md#stops) count them). A report that would refuse only because of `auto-merge off` sends nothing. Each refusing report is its own event, so each refused review round sends one message; two reports of one request at the same time make one, from the first in comment order. Its time is the report's time, and its key `merge-refused:<request number>:<report time>`.
+
+- **Title**: `Merge refused · <request> <request title>`, `<request>` as for [`merged`](#pull-request-merged).
+- **Lines**: `Serenity <score>/100 (threshold <threshold>) · <reasons>`, `<reasons>` being `below threshold`, `gates failed`, or both joined by `, ` in that order; then the `Closes …` lines as for `merged`, none when the request closes no collected issue.
+- **Links**: `Review #12`, the first closed issue's page followed by `#pull-request` (`/features/<reference>?project=<slug>#pull-request`, or `/bugs/…` for a bug), which scrolls to its Pull request block, left out when the request closes no collected issue; and `Open the report`, the report's comment URL, left out when none is stored or when it is not `http` or `https`.
+- **`data`**: `{ "request": { "number", "title", "url" }, "issues": [{ "reference", "title" }], "issueCount", "score", "threshold", "reasons", "reportUrl" }`, `reasons` holding `below-threshold`, `gates-failed` or both in that order, `reportUrl` the stored comment URL or `null` when none is stored.
+- **Long texts**, `data.issues` and `issueCount` follow the rules of `merged`.
+
+A refusal done from the dashboard's buttons sends no message of its own; only what the next collection finds is sent.
+
 ### Job failed
 
 The event `job-failed`, queued when a [job](runners.md#jobs) of the project becomes `failed`, in the same change, whatever ended it: the runner completing its run `failed` or idle, a run whose lease expired (`Runner <name> stopped responding`) or a runner that restarted (`Runner <name> was restarted`). A completion `failed` or idle fails the job even when a cancel was asked, so it sends the message; a run lost while a cancel is asked ends its job `cancelled` and sends nothing. A job that succeeds or is cancelled sends nothing, and automatic jobs and jobs a person queued are treated alike. Its key is `job-failed:<run id>`, the run that ended, so a failure is queued once even when its ending is retried, and a job that fails again after `Run again` sends a new message. The event's time is the job's end time.
@@ -77,7 +89,7 @@ The issue's title and kind are read when the event is queued, from what the last
 
 ### Events found at the collection
 
-Each successful save of a project's [collection](data.md#collection), by the server or by `pnpm collect`, queues in the same transaction the events of the facts whose time is in its window: at or after the project's `notify_since`, at or after the start of the project's previous successful run minus 10 minutes, and within the 7 days before the save. A fact exactly at a bound counts. So each fact is looked at by the first successful collection that can see it, and the facts the 10-minute margin sees twice are queued once, by their key. Facts found in one save are queued oldest first, then by request number. The facts' times come from the git host's clock; `notify_since`, the previous run and the 7 days from the server's.
+Each successful save of a project's [collection](data.md#collection), by the server or by `pnpm collect`, queues in the same transaction the events of the facts whose time is in its window: at or after the project's `notify_since`, at or after the start of the project's previous successful run minus 10 minutes, and within the 7 days before the save. A fact exactly at a bound counts. So each fact is looked at by the first successful collection that can see it, and the facts the 10-minute margin sees twice are queued once, by their key. Facts found in one save are queued oldest first; on equal times `merged` before `merge-refused`, then by request number. The facts' times come from the git host's clock; `notify_since`, the previous run and the 7 days from the server's.
 
 - A collection that reads the project in full (its first read, a change of remote or of what is collected, or a change of the flow labels of a Linear or Jira project) queues nothing and sets `notify_since` to the start of that run, as does the next successful save of a project whose `notify_since` is empty. So adding a project, changing its remote or upgrading FactoryDeck never posts its history; the facts between the previous run and a full read are never posted.
 - A failed collection queues nothing and leaves `notify_since` and the previous run as they are: the next successful one queues the facts it missed, within the 7 days.
