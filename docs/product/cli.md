@@ -29,6 +29,8 @@ The CLI is published on npm as `factorydeck`. Four steps connect a machine, with
      url: https://deck.example.test
    ```
 
+   When the address must not be committed (a private instance and a public repository, or an instance of your own for a shared project), run [`factorydeck dashboard set <url>`](#factorydeck-dashboard) inside the project instead: it is kept on this machine only, and replaces `dashboard.url` there.
+
 4. Install the agents' hooks ([`factorydeck hooks install`](#factorydeck-hooks-install)):
 
    ```sh
@@ -126,11 +128,14 @@ dashboard:
 ```
 
 - `dashboard.url` follows the [server rules](#servers): its origin names the server. Missing or empty, the project is skipped silently; not a string, not an `http://` or `https://` URL, or a `factory.yml` that is not valid YAML prints `Invalid dashboard.url in <root>` on stderr, and the project is skipped (exit 0).
-- A root without `docs/agents/factory.yml` is skipped, even when it was sent before. A root whose folder is gone keeps the `dashboard.url` and remote of its last push on this machine; never pushed from here, its sessions are skipped.
-- Once a project has a `dashboard.url`, every session of it still on the machine is sent, older ones included. Nothing is sent for the other projects.
+- A [setting of this machine](#factorydeck-dashboard) for the root's normalised `origin` remote replaces `dashboard.url`: the root is sent to the setting's origin, whatever its `factory.yml` says (another `dashboard.url`, none, an invalid one, or a file that is not valid YAML), with no `Invalid dashboard.url in <root>` line, and nothing of it goes to the committed address. A root without `docs/agents/factory.yml` stays skipped, setting or not.
+- A root without `docs/agents/factory.yml` is skipped, even when it was sent before. A root whose folder is gone follows the setting of the remote recorded at its last push on this machine; without one, the `dashboard.url` origin recorded then (never the address a setting gave), and it is not sent when its file had none. Never pushed from here, its sessions are skipped.
+- A root whose `origin` remote changed or was removed since its last push, when the recorded remote has a setting and the current one has none, is not sent at all: `push` prints `<root>: its origin remote changed from <old> to <new>, so nothing is sent. Run factorydeck dashboard set <url> or factorydeck dashboard unset in it.` on stderr (`<new>` is `none` without an `origin` remote), still sends the other projects, and exits 1 (a hook push writes the line to `push.log`). Its record in `state.json` is kept until `dashboard set` or `dashboard unset` in it settles it. This line is printed with `--server` too. When nothing else is sent, `No factory project has a dashboard.url.` is not printed.
+- Once a project has a `dashboard.url` or a setting, every session of it still on the machine is sent, older ones included; a server it is newly sent to gets them all, from that server's own offsets, and the server it was sent to before keeps what it has. Nothing is sent for the other projects.
+- The settings are read once, at the start of each push. When `dashboards.json` cannot be read or is not valid, the push sends nothing to any server, prints `Could not read <path>.` and exits 1 (a hook push exits 0 with no output and writes the line to `push.log`); an unreadable `credentials.json` is reported first.
 - Under WSL, it also reads the Claude Code and Codex folders of the Windows home (`cmd.exe /c echo %USERPROFILE%`, converted with `wslpath`), and a Windows working directory `X:\a\b` counts as `/mnt/x/a/b`. A missing folder is skipped silently. A log found in both homes under one file key is sent from the larger file.
-- A session of a [runner's clone](runners.md#how-a-runner-runs-a-job) (any folder under `<CLI home>/runner/<instance>/<project slug>/`, the worktrees beside `repo` included, gone or not) goes to the instance of that runner, whatever the project's `dashboard.url` says: the logged-in server whose origin gives that `<instance>` folder, with the remote of the clone's `repo`. A folder under `<project slug>/slot-<k>/` (`k` from 2 to 16) follows `slot-<k>/repo` (its remote and its `factory.yml`); any other folder under `<project slug>/` keeps using `repo`. The CLI home is also recognised through a symbolic link. As for any root, a clone whose `repo` has no `docs/agents/factory.yml` is skipped, and a gone `repo` keeps the remote of its last push on this machine (never pushed from here, its sessions are skipped). With no such login, or with several (`http://` and `https://` of one host and port), its sessions are skipped and sent nowhere else. A `dashboard.url` keeps naming the server of every other project of the machine.
-- `--server <url>` sends only the projects sent to that origin.
+- A session of a [runner's clone](runners.md#how-a-runner-runs-a-job) (any folder under `<CLI home>/runner/<instance>/<project slug>/`, the worktrees beside `repo` included, gone or not) goes to the instance of that runner, whatever the project's `dashboard.url` says: the logged-in server whose origin gives that `<instance>` folder, with the remote of the clone's `repo`. A folder under `<project slug>/slot-<k>/` (`k` from 2 to 16) follows `slot-<k>/repo` (its remote and its `factory.yml`); any other folder under `<project slug>/` keeps using `repo`. The CLI home is also recognised through a symbolic link. As for any root, a clone whose `repo` has no `docs/agents/factory.yml` is skipped, and a gone `repo` keeps the remote of its last push on this machine (never pushed from here, its sessions are skipped). With no such login, or with several (`http://` and `https://` of one host and port), its sessions are skipped and sent nowhere else. A `dashboard.url` keeps naming the server of every other project of the machine. A setting of this machine does not change where a runner's clone goes.
+- `--server <url>` sends only the projects sent to that origin: the setting's origin for a project that has one.
 
 **What is sent.** Each server gets its projects' sessions with its own token from `credentials.json`. When `FACTORYDECK_RUNNER_TOKEN` is set and no login is stored for the origin of `FACTORYDECK_URL`, that origin gets them with the [runner token](#runner-tokens) instead, with the runner name in `X-FactoryDeck-Runner`, and counts as a logged-in server for the runner's clones; no other origin ever gets the token, so a project whose `dashboard.url` names another origin still needs a login there. A `401` on the runner token prints `Runner token refused by <origin>: create a new one on the Runners page.` instead of the line of the table below. A refused runner-token setup (`FACTORYDECK_URL` missing or invalid, or an invalid `FACTORYDECK_RUNNER_NAME`; see [Runner tokens](#runner-tokens)) prints its message on stderr, in `push.log` too, and the push goes on without the token. Each thread carries the `origin` remote of its root, in the normalised form of [Remotes](projects.md#remotes) written `https://<host>/<path>`, so no user name or password leaves the machine; a root without `origin`, or whose `origin` is not a git remote, sends `null`. Nothing but the batch fields is sent.
 
@@ -181,6 +186,18 @@ A first `409 Offset mismatch` asks the offsets of the listed logs again and send
 ```
 
 Usage errors and skips (the window, a running push, a manual push's `Another push is running.`) are not logged, and a manual push stopped with Ctrl+C writes no reason for it. Only the push that holds `push.lock`, manual or in the background, trims the log, at the end of each run, failed or not, by an atomic rewrite to its last 1000 lines; a failed start appends a single line. A `push.log` that cannot be written changes neither what a push prints nor its exit code.
+
+### factorydeck dashboard
+
+Sets, on this machine only, where a project's sessions are [pushed](#factorydeck-push), so the repository says nothing about it. A setting replaces the project's `dashboard.url` on this machine, or stands in for it when there is none; the project still needs `docs/agents/factory.yml`.
+
+- `factorydeck dashboard set <url>`, run anywhere inside a project (its main checkout, a subfolder or a worktree), stores the origin of `<url>` (the [server rules](#servers) apply) for the normalised `origin` remote of the main checkout ([Remotes](projects.md#remotes), written `<host>/<path>`), replacing a setting already stored for it, and prints `<remote>: sessions are now sent to <origin>.`, exit 0. It sends no request, so the server need not answer. When this machine has no login for `<origin>` (no entry in `credentials.json`, and no [runner token](#runner-tokens) for it), a second line follows: `Run factorydeck login <origin>.`. Setting the origin already stored, or the one `factory.yml` names, stores it and prints the same line.
+- `factorydeck dashboard unset`, run inside a project, removes the setting of its remote and prints `<remote>: the setting of this machine is removed.`, or `<remote>: no setting on this machine.` when it had none; both exit 0. It does not need `factory.yml`. In a root whose `origin` remote changed since its last push, it also removes the setting of the remote recorded then (in `state.json`), with its own line, after the line of the current remote; it works there even when `origin` is gone.
+- `factorydeck dashboard`, from any folder, prints one line per setting, `<remote>  <origin>`, sorted by remote, the remote column padded only on a terminal; with none, `No dashboard set on this machine.`. Exit 0.
+
+Errors of `set`, the first that applies: a usage error (another word after `dashboard`, `set` without a URL, an extra argument, or `--server`; exit 2); `Invalid server URL: <url>. It needs http:// or https://.` (exit 2); `Not in a git repository.`; `No docs/agents/factory.yml in <root>.`; `No origin remote in <root>.` when the main checkout has no `origin` remote or one that is not a git remote; then the errors of [`dashboards.json`](#files); then `Could not read <path>.` for a `credentials.json` that cannot be read. Each one but the usage errors exits 1, and none stores anything. `unset` has the same errors but the `factory.yml` one and the `credentials.json` one, and its `No origin remote in <root>.` applies only when no remote was recorded for the root either. `factorydeck dashboard` has only those of `dashboards.json`.
+
+A setting applies from the next push, hooks and the schedule included, with nothing to reinstall; after `unset`, the next push follows `factory.yml` again. It changes only where sessions are sent: the server still reads `factory.yml` from the project's default branch for everything else. Settings are kept per machine and per CLI folder: under WSL, the Linux CLI's settings also apply to the logs of the Windows home it reads, and a CLI run natively on Windows has its own.
 
 ### factorydeck hooks install
 
@@ -410,12 +427,25 @@ The tokens live in `credentials.json` there, and nowhere else: one entry per ser
 ```
 
 - Per server origin and file key: the `readTo` and reader state last accepted, the parser version the server keeps for that key (the batch's after a thread sent from `0`, the stored one after a later thread), and the log's `size` when it was all sent (the `readTo` while a split log is still being sent).
-- `projects`: the `dashboard.url` origin and normalised remote of each root last pushed, used once its folder is gone.
+- `projects`: the `dashboard.url` origin and normalised remote of each root last pushed, used once its folder is gone, and to tell that its `origin` remote changed. A root that has `factory.yml` and either a valid `dashboard.url` or a [setting](#factorydeck-dashboard) is recorded; its `dashboardOrigin` is always the origin of its `factory.yml` (the instance of a runner's clone), never the setting's, and `null` when the file has none or an invalid one. An older CLI reading a `null` there counts the whole state as missing and uses the server's offsets.
 - `lastPush`: when the last push started and ended, and its exit code; `finishedAt` and `exitCode` are `null` while it runs.
 - `pendingSince`: when a hook push was first skipped by the window or by a running push since the last push started, or `null`; a missing `pendingSince` counts as `null`.
 - A missing or unreadable `state.json` counts as no state: the server's offsets are used.
 
 `credentials.json` is written atomically (a temporary file with mode `600`, then a rename), and read again right before each write, so two logins at once keep both servers. A missing or empty file holds no server. A file that cannot be read or is not valid prints `Could not read <path>.`, exits with code 1, and is left as it is; one that cannot be written prints `Could not write <path>.` with exit 1.
+
+`dashboards.json` there holds the [settings of this machine](#factorydeck-dashboard): one entry per normalised remote, the same form as the remotes sent with sessions, so every clone and worktree of a repository shares one setting. Each value is an origin (path, query and trailing `/` dropped):
+
+```json
+{
+  "version": 1,
+  "projects": {
+    "github.com/acme/shop": "https://deck.example.test"
+  }
+}
+```
+
+It is written atomically with mode `600`, and read again right before each write. A missing or empty file holds no setting. It is valid when `version` is `1` and `projects` maps non-empty remotes to values that are already origins; one bad entry makes the whole file invalid, and unknown top-level fields are dropped at the next write. Keys are compared exactly with the normalised remote. A file that cannot be read or is not valid prints `Could not read <path>.`, exits with code 1, and is left as it is; one that cannot be written prints `Could not write <path>.` with exit 1.
 
 ## Connecting the CLI
 

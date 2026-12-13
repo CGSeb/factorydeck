@@ -1,6 +1,7 @@
 import type { Context, Output } from '../context.ts';
 import { type ServerEntry, readCredentials } from '../credentials.ts';
 import { credentialsPath, homeFile } from '../home.ts';
+import { dashboardsPath, readDashboards } from '../dashboards.ts';
 import { runnerTokenRefused, runnerTokenSetup } from '../runner-token.ts';
 import { releaseLock, takeLock } from './lock.ts';
 import { type PushSession, findSessions } from './logs.ts';
@@ -153,19 +154,25 @@ function withRunnerToken(
 async function pushFrom(run: Run, only: string | undefined): Promise<number> {
   const { context, state } = run;
   const credentials = await readCredentials(credentialsPath(context));
+  const settings = await readDashboards(dashboardsPath(context));
   const tokens = withRunnerToken(credentials.servers, context);
   const sessions = await findSessions(context);
-  const destinations = await resolveDestinations(
-    sessions,
-    state,
-    context,
-    Object.keys(tokens),
-  );
+  const destinations = await resolveDestinations(sessions, state, context, {
+    loggedIn: Object.keys(tokens),
+    settings,
+  });
   for (const root of destinations.invalidRoots) {
     context.output.err(`Invalid dashboard.url in ${root}`);
   }
+  for (const { root, from, to } of destinations.changedRoots) {
+    context.output.err(
+      `${root}: its origin remote changed from ${from} to ${to ?? 'none'}, so nothing is sent. Run factorydeck dashboard set <url> or factorydeck dashboard unset in it.`,
+    );
+  }
+  const changed = destinations.changedRoots.length > 0;
   const servers = byOrigin(sessions, destinations, only);
   if (servers.size === 0) {
+    if (changed) return EXIT_FAILURE;
     context.output.out(
       only === undefined
         ? 'No factory project has a dashboard.url.'
@@ -173,7 +180,8 @@ async function pushFrom(run: Run, only: string | undefined): Promise<number> {
     );
     return EXIT_OK;
   }
-  return pushAll(run, servers, tokens);
+  const code = await pushAll(run, servers, tokens);
+  return changed ? EXIT_FAILURE : code;
 }
 
 export async function pushLocked(

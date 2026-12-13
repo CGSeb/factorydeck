@@ -33,6 +33,8 @@ On each developer's machine (Node.js 22 or later):
      url: http://127.0.0.1:4317
    ```
 
+   When the address must not be committed, run `factorydeck dashboard set <url>` inside the project instead, once the CLI is installed: the [setting of the machine](product/cli.md#factorydeck-dashboard) replaces `dashboard.url`, or stands in for it, on that machine only.
+
 2. Install the CLI and connect it to the instance: `npm i -g factorydeck`, then `factorydeck login <url>`, once the instance has an account.
 3. Run [`factorydeck push`](product/cli.md#factorydeck-push), or `factorydeck hooks install` to send sessions as your coding agent works.
 

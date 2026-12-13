@@ -6,6 +6,7 @@ import { FACTORY_FILE } from '../../../src/ingest/factory.ts';
 import { resolveProjects } from '../../../src/ingest/project.ts';
 import { parseRemote } from '../../../src/team/remote.ts';
 import type { Context } from '../context.ts';
+import type { DashboardSettings } from '../dashboards.ts';
 import { cliHome } from '../home.ts';
 import { serverOrigin } from '../origin.ts';
 import { instanceFolder } from '../runner/workspace.ts';
@@ -15,9 +16,29 @@ import type { ProjectEntry, PushState } from './state.ts';
 export type DashboardUrl =
   { status: 'none' } | { status: 'invalid' } | { status: 'ok'; origin: string };
 
+export interface Destination {
+  dashboardOrigin: string;
+  remote: string | null;
+}
+
+export interface ChangedRoot {
+  root: string;
+  from: string;
+  to: string | null;
+}
+
 export interface Destinations {
-  bySession: Map<string, ProjectEntry>;
+  bySession: Map<string, Destination>;
   invalidRoots: string[];
+  changedRoots: ChangedRoot[];
+}
+
+interface Lookup {
+  state: PushState;
+  context: Context;
+  settings: DashboardSettings;
+  invalidRoots: string[];
+  changedRoots: ChangedRoot[];
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -53,7 +74,7 @@ export function sentRemote(raw: string | undefined): string | null {
   return parsed === undefined ? null : parsed.remote;
 }
 
-async function gitRoot(
+export async function gitRoot(
   context: Context,
   cwd: string,
 ): Promise<string | undefined> {
@@ -123,7 +144,7 @@ async function runnerDestination(
   clone: RunnerClone,
   state: PushState,
   context: Context,
-): Promise<ProjectEntry | undefined> {
+): Promise<Destination | undefined> {
   const known = state.projects[root];
   if (
     clone.origin === undefined ||
@@ -145,36 +166,95 @@ async function runnerDestination(
   return entry;
 }
 
+function settingOf(
+  settings: DashboardSettings,
+  remote: string | null,
+): string | undefined {
+  return remote === null || !Object.hasOwn(settings, remote)
+    ? undefined
+    : settings[remote];
+}
+
+function goneDestination(
+  known: ProjectEntry | undefined,
+  settings: DashboardSettings,
+): Destination | undefined {
+  if (known === undefined) return undefined;
+  const origin = settingOf(settings, known.remote) ?? known.dashboardOrigin;
+  return origin === null
+    ? undefined
+    : { dashboardOrigin: origin, remote: known.remote };
+}
+
+function remoteChanged(
+  known: ProjectEntry | undefined,
+  remote: string | null,
+  settings: DashboardSettings,
+): known is ProjectEntry & { remote: string } {
+  return (
+    known !== undefined &&
+    known.remote !== null &&
+    known.remote !== remote &&
+    settingOf(settings, known.remote) !== undefined &&
+    settingOf(settings, remote) === undefined
+  );
+}
+
 async function destinationOf(
   root: string,
-  state: PushState,
-  context: Context,
-  invalid: string[],
-): Promise<ProjectEntry | undefined> {
-  if (!existsSync(root)) return state.projects[root];
+  lookup: Lookup,
+): Promise<Destination | undefined> {
+  const { state, context, settings } = lookup;
+  const known = state.projects[root];
+  if (!existsSync(root)) return goneDestination(known, settings);
   const text = await readFile(path.join(root, FACTORY_FILE), 'utf8').catch(
     () => undefined,
   );
-  const url =
-    text === undefined ? { status: 'none' as const } : dashboardUrl(text);
-  if (url.status !== 'ok') {
-    if (url.status === 'invalid') invalid.push(root);
+  if (text === undefined) {
     delete state.projects[root];
     return undefined;
   }
   const remote = sentRemote(
     await context.exec('git', ['remote', 'get-url', 'origin'], root),
   );
+  if (remoteChanged(known, remote, settings)) {
+    lookup.changedRoots.push({ root, from: known.remote, to: remote });
+    return undefined;
+  }
+  return factoryDestination(root, { url: dashboardUrl(text), remote }, lookup);
+}
+
+function factoryDestination(
+  root: string,
+  { url, remote }: { url: DashboardUrl; remote: string | null },
+  { state, settings, invalidRoots }: Lookup,
+): Destination | undefined {
+  const setting = settingOf(settings, remote);
+  if (setting !== undefined) {
+    const dashboardOrigin = url.status === 'ok' ? url.origin : null;
+    state.projects[root] = { dashboardOrigin, remote };
+    return { dashboardOrigin: setting, remote };
+  }
+  if (url.status !== 'ok') {
+    if (url.status === 'invalid') invalidRoots.push(root);
+    delete state.projects[root];
+    return undefined;
+  }
   const entry = { dashboardOrigin: url.origin, remote };
   state.projects[root] = entry;
   return entry;
+}
+
+export interface MachineSetup {
+  loggedIn: readonly string[];
+  settings: DashboardSettings;
 }
 
 export async function resolveDestinations(
   sessions: readonly PushSession[],
   state: PushState,
   context: Context,
-  loggedIn: readonly string[],
+  { loggedIn, settings }: MachineSetup,
 ): Promise<Destinations> {
   const cwds = sessions.flatMap(({ cwd }) => (cwd === null ? [] : [cwd]));
   const roots = await resolveProjects(
@@ -182,23 +262,33 @@ export async function resolveDestinations(
     Object.keys(state.projects),
     (cwd) => gitRoot(context, cwd),
   );
-  const byRoot = new Map<string, ProjectEntry | undefined>();
-  const invalidRoots: string[] = [];
+  const byRoot = new Map<string, Destination | undefined>();
+  const lookup: Lookup = {
+    state,
+    context,
+    settings,
+    invalidRoots: [],
+    changedRoots: [],
+  };
   const home = cliHome(context);
   for (const root of [...new Set(roots.values())].sort()) {
     const clone = runnerCloneOf(root, home, loggedIn);
     byRoot.set(
       root,
       clone === undefined
-        ? await destinationOf(root, state, context, invalidRoots)
+        ? await destinationOf(root, lookup)
         : await runnerDestination(root, clone, state, context),
     );
   }
-  const bySession = new Map<string, ProjectEntry>();
+  const bySession = new Map<string, Destination>();
   for (const session of sessions) {
     const root = session.cwd === null ? undefined : roots.get(session.cwd);
     const entry = root === undefined ? undefined : byRoot.get(root);
     if (entry !== undefined) bySession.set(session.key, entry);
   }
-  return { bySession, invalidRoots };
+  return {
+    bySession,
+    invalidRoots: lookup.invalidRoots,
+    changedRoots: lookup.changedRoots,
+  };
 }
