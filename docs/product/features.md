@@ -178,7 +178,7 @@ Every step, thread and milestone of the period shows, with no limit. With no thr
 - the whole comment as Markdown, as its agent wrote it, in its own language, with the rules of the [Questions block](#answer-spec-questions): raw HTML shows as text, only absolute links stay links and open in a new tab. A long comment scrolls inside the dialog, in a focusable region named `Comment`, with the buttons always visible; a wide table scrolls and a code block wraps inside it;
 - `Close`, and `Open the comment ↗` when the report has a URL, which opens the comment on the git host in a new tab and leaves the dialog open.
 
-The dialog is 600 px wide at most, the widest dialog size, and on a narrow screen the full width less 16 px on each side. `Close`, `Escape` and a click outside close it and give the focus back to the `Details` button it came from. The page's automatic refresh keeps it open on the same report (same request number and report time) with its latest text; when that report or its text is gone, it closes.
+The dialog is 900 px wide at most, the widest dialog size, and on a narrow screen the full width less 16 px on each side. `Close`, `Escape` and a click outside close it and give the focus back to the `Details` button it came from. The page's automatic refresh keeps it open on the same report (same request number and report time) with its latest text; when that report or its text is gone, it closes.
 
 ### Summary
 
