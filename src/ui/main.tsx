@@ -85,6 +85,7 @@ import { resetLinkCreator, resetReader, resetSaver } from './reset-api.ts';
 import { teamLoader, withInvitations } from './team-api.ts';
 import { teamCliActions } from './team-cli-api.ts';
 import { automationSaver } from './automation-api.ts';
+import { webhookSources } from './webhooks-api.ts';
 import {
   projectAdder,
   projectRemover,
@@ -179,6 +180,7 @@ const loadDefaultTokens = defaultTokensLoader(gate.fetch);
 const saveDefaultToken = defaultTokenSaver(gate.fetch);
 const removeDefaultToken = defaultTokenRemover(gate.fetch);
 const githubApp = githubAppSources(gate.fetch);
+const webhooks = webhookSources(gate.fetch);
 const loadCliConnections = cliConnectionsLoader(gate.fetch);
 const disconnectCliConnection = cliConnectionDisconnecter(gate.fetch);
 const loadJobs = jobsLoader(gate.fetch);
@@ -271,6 +273,7 @@ if (root) {
       removeDefaultToken={removeDefaultToken}
       {...githubApp}
       saveAutomation={saveAutomation}
+      {...webhooks}
       loadProjectTracker={loadProjectTracker}
       loadTrackerOptions={loadTrackerOptions}
       switchToGitHost={switchToGitHost}
