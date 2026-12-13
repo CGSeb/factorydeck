@@ -7,13 +7,18 @@ import './setup-page.css';
 export function NewTabLink({
   href,
   children,
+  className = 'fd-panel-link',
+  primary,
 }: {
   href: string;
   children: ReactNode;
+  className?: string | undefined;
+  primary?: boolean | undefined;
 }): ReactElement {
   return (
     <a
-      className="fd-panel-link"
+      className={className}
+      data-primary={primary === true ? 'true' : undefined}
       href={href}
       target="_blank"
       rel="noopener noreferrer"

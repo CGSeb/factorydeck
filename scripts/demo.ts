@@ -30,6 +30,7 @@ import { demoLinear } from '../src/demo/linear-demo.ts';
 import { addDemoJobs } from '../src/demo/jobs.ts';
 import { addDemoProjects, recordDemoRemotes } from '../src/demo/projects.ts';
 import { addDemoRunners } from '../src/demo/runners.ts';
+import { addDemoGithubApp } from '../src/demo/github-app.ts';
 import { DEMO_MACHINE, pushDemoSessions } from '../src/demo/push.ts';
 import { writeDemoCodexSessions } from '../src/demo/codex-sessions.ts';
 import {
@@ -47,6 +48,7 @@ const { values } = parseArgs({
     port: { type: 'string', default: '4318' },
     'no-factory': { type: 'boolean', default: false },
     'no-projects': { type: 'boolean', default: false },
+    'no-github-app': { type: 'boolean', default: false },
   },
 });
 
@@ -97,6 +99,14 @@ try {
     await addDemoJobs(db, now);
   }
   await addDemoRunners(db, now, manager);
+  if (!values['no-github-app']) {
+    await addDemoGithubApp(
+      db,
+      Buffer.from(FAKE_SECRET_KEY, 'base64'),
+      manager,
+      now,
+    );
+  }
   if (!values['no-factory']) {
     const sent = await pushDemoSessions(
       db,
@@ -132,6 +142,8 @@ const server = spawn(
   [
     '--import',
     pathToFileURL(join(ROOT, 'src', 'demo', 'fake-linear-preload.ts')).href,
+    '--import',
+    pathToFileURL(join(ROOT, 'src', 'demo', 'fake-github-app-preload.ts')).href,
     '--import',
     pathToFileURL(join(ROOT, 'src', 'demo', 'fake-jira-preload.ts')).href,
     '--import',

@@ -8,6 +8,8 @@ import {
   readOnlyHost,
   stopUpdatingProjects,
   usedBy,
+  removeTokenText,
+  usesGithubApp,
 } from './git-host-view.ts';
 
 describe('gitHostCell', () => {
@@ -127,5 +129,35 @@ describe('warningOf', () => {
       expect(warningOf(writeAccess, 'github')).toBeUndefined();
     }
     expect(warningOf('no', null)).toBeUndefined();
+  });
+});
+
+describe('the GitHub App in the git host views', () => {
+  it('reads GitHub · GitHub App for a project read through the app', () => {
+    expect(
+      gitHostCell({
+        remote: 'github.com/acme/app',
+        gitHost: 'github',
+        tokenSet: false,
+        tokenSource: 'app',
+      }),
+    ).toBe('GitHub · GitHub App');
+  });
+
+  it('names the app in the removal text only on github.com while an app is stored', () => {
+    expect(usesGithubApp('github.com/acme/app', true)).toBe(true);
+    expect(usesGithubApp('github.com/acme/app', false)).toBe(false);
+    expect(usesGithubApp('github.com/acme/app', undefined)).toBe(false);
+    expect(usesGithubApp('gitlab.com/acme/app', true)).toBe(false);
+    expect(usesGithubApp('git.example.test/acme/app', true)).toBe(false);
+    expect(removeTokenText('github.com', true)).toBe(
+      'It then uses the GitHub App if it is installed on this repository, else the default token of github.com.',
+    );
+    expect(removeTokenText(undefined, true)).toBe(
+      'It then uses the GitHub App if it is installed on this repository, else the default token of github.com.',
+    );
+    expect(removeTokenText('github.com')).toBe(
+      'It then uses the default token of github.com.',
+    );
   });
 });

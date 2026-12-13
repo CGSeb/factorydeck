@@ -66,6 +66,25 @@ describe('projectsLoader', () => {
     });
   });
 
+  it('reads a project read through the GitHub App and whether an app is stored', async () => {
+    const [, , website] = someProjects;
+    const body = {
+      status: 'ok',
+      refreshSeconds: 10,
+      secretKey: true,
+      projects: [{ ...website, tokenSource: 'app' }],
+      defaultTokens: { 'github.com': false, 'gitlab.com': false },
+      githubApp: true,
+      pendingRemotes: [],
+      noRemote: null,
+    };
+    await expect(projectsLoader(answering(200, body))()).resolves.toEqual(body);
+    const { githubApp: _githubApp, ...without } = body;
+    await expect(
+      projectsLoader(answering(200, { ...body, githubApp: 'yes' }))(),
+    ).resolves.toEqual(without);
+  });
+
   it('turns a 403 into refused and a 503 into unreachable', async () => {
     await expect(
       projectsLoader(answering(403, { error: 'Managers only' }))(),

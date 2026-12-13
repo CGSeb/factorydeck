@@ -47,3 +47,19 @@ export const WithoutRemove: Story = {
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
   },
 };
+
+export const AppProject: Story = {
+  name: 'A project read through the GitHub App',
+  args: {
+    projects: someProjects.map((project) =>
+      project.slug === 'website'
+        ? { ...project, tokenSource: 'app' as const }
+        : project,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const row = canvas.getByRole('link', { name: 'Website' }).closest('tr');
+    await expect(row).toHaveTextContent('GitHub · GitHub App');
+  },
+};

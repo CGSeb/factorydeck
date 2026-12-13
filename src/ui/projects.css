@@ -514,3 +514,53 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.fd-github-app-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-2);
+  min-height: 11.125rem;
+}
+
+.fd-github-app-line,
+.fd-github-app-error,
+.fd-github-app-return {
+  margin: 0;
+}
+
+.fd-github-app-error,
+.fd-github-app-return[data-tone='error'] {
+  color: var(--fd-danger);
+}
+
+.fd-github-app-return[data-tone='success'] {
+  color: var(--fd-success);
+}
+
+.fd-github-app-label {
+  margin: var(--fd-space-2) 0 0;
+  font-size: var(--fd-text-sm);
+  font-weight: 600;
+}
+
+.fd-github-app-installations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-github-app-body > .fd-git-host-actions {
+  margin-top: var(--fd-space-2);
+}
+
+.fd-github-app-line .fd-panel-link,
+.fd-github-app-installations .fd-panel-link {
+  font-size: inherit;
+}
+
+.fd-github-app a.fd-dialog-button {
+  text-decoration: none;
+}

@@ -99,7 +99,7 @@ function LaterSections({
   changes,
 }: {
   project: ListedProject;
-  gitHost: SettingsContext;
+  gitHost: SettingsContext & { onReload: () => void };
   sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
   onSaved: (project: ListedProject) => void;
   changes: SectionChanges;
@@ -175,7 +175,7 @@ export function ProjectSettingsPage({
   const announcedRemoval = useAnnouncedTokenRemoval(removeToken);
   const { slug = '' } = useParams();
   const selected = useProject();
-  const { view, project, onSaved } = useSettings(loadProjects, slug);
+  const { view, project, onSaved, reload } = useSettings(loadProjects, slug);
   useTabItem(project?.name);
   const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
   return (
@@ -203,7 +203,7 @@ export function ProjectSettingsPage({
               <LaterSections
                 key={`later-${String(shown.id)}`}
                 project={shown}
-                gitHost={context}
+                gitHost={{ ...context, onReload: reload }}
                 sources={{ ...sources, removeToken: announcedRemoval }}
                 onSaved={onSaved}
                 changes={changes}
