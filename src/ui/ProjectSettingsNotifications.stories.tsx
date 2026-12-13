@@ -22,6 +22,10 @@ import {
   testOf,
   threeKinds,
   webhookList,
+  addOf,
+  editOf,
+  opsHook,
+  teamChannel,
 } from './webhooks-fixtures.ts';
 import { REMOVE_WEBHOOK_TEXT } from './webhooks-view.ts';
 
@@ -35,6 +39,8 @@ const meta = {
     loadWebhooks: fn(loadOf(webhookList(threeKinds))),
     testWebhook: fn(testOf({ status: 'sent' })),
     removeWebhook: fn(removeOf({ status: 'removed' })),
+    addWebhook: fn(addOf({ status: 'saved', webhook: opsHook })),
+    editWebhook: fn(editOf({ status: 'saved', webhook: teamChannel })),
   },
   decorators: [
     (Story) =>
@@ -78,7 +84,7 @@ const removing = heldAnswer<RemoveWebhookOutcome>();
 const fading = heldMotionTimer();
 
 export const Remove: Story = {
-  name: 'Remove: confirm, Removing…, the row goes and the focus moves to the title',
+  name: 'Remove: confirm, Removing…, the row goes and the focus moves to Add webhook',
   args: { removeWebhook: fn(removing.wait) },
   decorators: [
     (Story) => (
@@ -111,7 +117,7 @@ export const Remove: Story = {
     await expect(rowNames(canvasElement)).toEqual(['Team channel', 'Ops hook']);
     await waitFor(async () => {
       await expect(
-        canvas.getByRole('heading', { level: 1, name: 'Billing' }),
+        canvas.getByRole('button', { name: 'Add webhook' }),
       ).toHaveFocus();
     });
     const ghost = await waitFor(() => {
@@ -204,3 +210,98 @@ export const RemoveFocusElsewhere: Story = {
     await expect(other).toHaveFocus();
   },
 };
+
+const removingFull = heldAnswer<RemoveWebhookOutcome>();
+
+export const RemoveNoSecretKey: Story = {
+  name: 'Remove without a secret key: Add webhook is disabled, so the focus moves to the title',
+  args: {
+    loadWebhooks: fn(loadOf(webhookList(threeKinds, { secretKey: false }))),
+    removeWebhook: fn(removingFull.wait),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    await expect(
+      canvas.getByRole('button', { name: 'Add webhook' }),
+    ).toBeDisabled();
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove Ops hook' }),
+    );
+    const dialog = await canvas.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    );
+    removingFull.answer({ status: 'removed' });
+    await waitFor(async () => {
+      await expect(rowNames(canvasElement)).toHaveLength(2);
+    });
+    await waitFor(async () => {
+      await expect(
+        canvas.getByRole('heading', { level: 1, name: 'Billing' }),
+      ).toHaveFocus();
+    });
+  },
+};
+
+export const RemoveWhileEditing: Story = {
+  name: 'Remove while a form is open: Add webhook is hidden, so the focus moves to the title',
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Edit Team channel' }),
+    );
+    await expect(
+      canvas.queryByRole('button', { name: 'Add webhook' }),
+    ).toBeNull();
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove Ops hook' }),
+    );
+    const dialog = await canvas.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Remove' }),
+    );
+    await waitFor(async () => {
+      await expect(
+        canvas.getByRole('heading', { level: 1, name: 'Billing' }),
+      ).toHaveFocus();
+    });
+    await expect(webhookName(canvasElement)).toHaveValue('Team channel');
+  },
+};
+
+export const LeaveAsks: Story = {
+  name: 'Leaving with a changed webhook form asks Leave without saving the webhook?',
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Add webhook' }));
+    await userEvent.type(webhookName(canvasElement), 'A');
+    await userEvent.click(canvas.getByRole('link', { name: '← Projects' }));
+    const dialog = await canvas.findByRole('dialog', {
+      name: 'Leave without saving the webhook?',
+    });
+    await expect(dialog).toHaveTextContent(
+      'Your changes to the webhook are lost.',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
+    await expect(webhookName(canvasElement)).toHaveValue('A');
+  },
+};
+
+export const LeaveUntouched: Story = {
+  name: 'Leaving with an untouched webhook form asks nothing',
+  play: async ({ canvasElement }) => {
+    const canvas = await section(canvasElement);
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Edit Team channel' }),
+    );
+    await userEvent.click(canvas.getByRole('link', { name: '← Projects' }));
+    await expect(await canvas.findByText('Project list')).toBeVisible();
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
+function webhookName(canvasElement: HTMLElement): HTMLElement {
+  const form = canvasElement.querySelector<HTMLElement>('.fd-webhook-form');
+  if (form === null) throw new Error('No webhook form');
+  return within(form).getByRole('textbox', { name: 'Name' });
+}

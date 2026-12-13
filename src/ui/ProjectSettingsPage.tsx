@@ -41,7 +41,7 @@ import type {
 } from './work-item-rules-api.ts';
 import { useTabItem } from './tab-title.ts';
 import { NotificationsSection } from './NotificationsSection.tsx';
-import type { MaybeWebhookSources } from './webhooks-api.ts';
+import { type MaybeWebhookSources, webhookSourcesOf } from './webhooks-api.ts';
 import './invitations.css';
 import './projects.css';
 
@@ -89,10 +89,7 @@ function SettingsContent({
   return section(project, settingsContext(view, selected));
 }
 
-type SectionChanges = Omit<
-  ReturnType<typeof useUnsaved>,
-  'unsaved' | 'onAutomationChanged'
->;
+type SectionChanges = Omit<ReturnType<typeof useUnsaved>, 'unsaved'>;
 
 function LaterSections({
   project,
@@ -148,28 +145,24 @@ function NotificationsSlot({
   project,
   refreshSeconds,
   titleRef,
-  sources: { loadWebhooks, testWebhook, removeWebhook },
+  onChanged,
+  sources,
 }: {
   project: ListedProject;
   refreshSeconds: number;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  onChanged: (changed: boolean) => void;
   sources: MaybeWebhookSources;
 }): ReactElement | undefined {
-  if (
-    loadWebhooks === undefined ||
-    testWebhook === undefined ||
-    removeWebhook === undefined
-  ) {
-    return undefined;
-  }
+  const webhooks = webhookSourcesOf(sources);
+  if (webhooks === undefined) return undefined;
   return (
     <NotificationsSection
       project={project}
       refreshSeconds={refreshSeconds}
       titleRef={titleRef}
-      loadWebhooks={loadWebhooks}
-      testWebhook={testWebhook}
-      removeWebhook={removeWebhook}
+      {...webhooks}
+      onChanged={onChanged}
     />
   );
 }
@@ -180,7 +173,7 @@ function LastSections({
   titleRef,
   sources,
   onSaved,
-  onAutomationChanged,
+  changes,
 }: {
   project: ListedProject;
   refreshSeconds: number;
@@ -189,7 +182,7 @@ function LastSections({
     saveAutomation?: SaveAutomation | undefined;
   };
   onSaved: (project: ListedProject) => void;
-  onAutomationChanged: (changed: boolean) => void;
+  changes: SectionChanges;
 }): ReactElement {
   const { saveAutomation } = sources;
   return (
@@ -200,7 +193,7 @@ function LastSections({
           project={project}
           saveAutomation={saveAutomation}
           onSaved={onSaved}
-          onChanged={onAutomationChanged}
+          onChanged={changes.onAutomationChanged}
         />
       )}
       <NotificationsSlot
@@ -208,6 +201,7 @@ function LastSections({
         project={project}
         refreshSeconds={refreshSeconds}
         titleRef={titleRef}
+        onChanged={changes.onWebhookChanged}
         sources={sources}
       />
     </>
@@ -254,7 +248,7 @@ export function ProjectSettingsPage({
   const { slug = '' } = useParams();
   const selected = useProject();
   const { view, project, onSaved, reload } = useSettings(loadProjects, slug);
-  const { unsaved, onAutomationChanged, ...changes } = useUnsaved();
+  const { unsaved, ...changes } = useUnsaved();
   return (
     <div className="fd-projects-page fd-project-settings-page">
       <SettingsHeader
@@ -292,7 +286,7 @@ export function ProjectSettingsPage({
                 titleRef={title}
                 sources={{ ...sources, saveAutomation }}
                 onSaved={onSaved}
-                onAutomationChanged={onAutomationChanged}
+                changes={changes}
               />
             </>
           )}

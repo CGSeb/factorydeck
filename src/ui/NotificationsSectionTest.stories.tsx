@@ -18,6 +18,10 @@ import {
   testOf,
   threeKinds,
   webhookList,
+  addOf,
+  editOf,
+  opsHook,
+  teamChannel,
 } from './webhooks-fixtures.ts';
 
 const sentTimer = heldMotionTimer();
@@ -38,6 +42,8 @@ const meta = {
     loadWebhooks: fn(loadOf(webhookList(threeKinds))),
     testWebhook: fn(testOf({ status: 'sent' })),
     removeWebhook: fn(removeOf({ status: 'removed' })),
+    addWebhook: fn(addOf({ status: 'saved', webhook: opsHook })),
+    editWebhook: fn(editOf({ status: 'saved', webhook: teamChannel })),
   },
   decorators: [
     (Story) => (

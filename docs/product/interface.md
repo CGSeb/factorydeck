@@ -139,11 +139,10 @@ Charts are plain HTML and CSS, with no chart library and no canvas. They size to
 
 ## Focus after a removal
 
-Once a row is removed, the focus goes to one of three places, by page:
+Once a row is removed, the focus goes to one of two places, by page:
 
-- **The add button**: on the [Issue trackers](trackers.md#removing-a-connection) and [Projects](projects.md#removing-a-project) pages, and for the [pending invitations](accounts.md#invitations) of the Team page. The focus moves only when it would be lost, nowhere without a usable add button, and to the page title when the add button leaves the page.
+- **The add button**: on the [Issue trackers](trackers.md#removing-a-connection) and [Projects](projects.md#removing-a-project) pages, for the [pending invitations](accounts.md#invitations) of the Team page, and in the [Notifications section](projects.md#the-notifications-section) of a project's settings page. The focus moves only when it would be lost, nowhere without a usable add button, and to the page title when the add button leaves the page. The Notifications section also sends it to the page title when `Add webhook` is disabled (10 webhooks, or no secret key) or hidden by an open form.
 - **The row's place**: on the [Runners](runners.md#removing-a-runner) page, for `Remove` and for [`Revoke`](runners.md#the-runner-tokens-section). The focus goes to the `Remove` or `Revoke` button of the row that took the removed row's place, and to the page itself when that row has no such button or no row is left.
-- **The page title**: in the [Notifications section](projects.md#the-notifications-section) of a project's settings page, which has no add button yet. The focus moves only when it would be lost.
 
 A runner is never added by hand (it registers itself), so the Runners page has no add button to land on. A person who cleans up the Runners page removes or revokes several rows in a row: staying at the same place in the list keeps the keyboard where they were.
 
