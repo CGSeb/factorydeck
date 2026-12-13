@@ -1,10 +1,4 @@
-import {
-  type ReactElement,
-  type RefObject,
-  useCallback,
-  useId,
-  useRef,
-} from 'react';
+import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { Answer } from './components/Answer.tsx';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
@@ -37,6 +31,7 @@ import {
 } from './github-app-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { ForgetDialog, GithubAppDetails } from './GithubAppDetails.tsx';
+import { useOnce } from './github-app-return.ts';
 import { useHashScroll } from './use-questions-block.ts';
 import './invitations.css';
 import './projects.css';
@@ -48,18 +43,16 @@ export interface GithubAppSectionProps extends GithubAppSources {
   returned?: string | undefined;
   onDismissReturn?: (() => void) | undefined;
   onChanged?: (() => void) | undefined;
+  scrollOnce?: (() => boolean) | undefined;
   submitManifest?: SubmitManifest | undefined;
 }
 
-function useScrolledTo(): RefObject<HTMLDivElement | null> {
+function useScrolledTo(
+  pageScrollOnce: (() => boolean) | undefined,
+): RefObject<HTMLDivElement | null> {
   const section = useRef<HTMLDivElement>(null);
-  const scrolled = useRef(false);
-  const scrollOnce = useCallback(() => {
-    if (scrolled.current) return false;
-    scrolled.current = true;
-    return true;
-  }, []);
-  useHashScroll(section, scrollOnce, true, GITHUB_APP_ID);
+  const ownScrollOnce = useOnce();
+  useHashScroll(section, pageScrollOnce ?? ownScrollOnce, true, GITHUB_APP_ID);
   return section;
 }
 
@@ -69,17 +62,24 @@ function ReturnLine({
 }: {
   returned: string | undefined;
   state: AppSectionState;
-}): ReactElement | undefined {
+}): ReactElement {
   const line = returnLineOf(returned);
-  if (line === undefined) return undefined;
-  const shown =
-    (line.sameAs === 'no-key' && state.status === 'none' && state.keyMissing) ||
-    (line.sameAs === 'unreachable' && state.status === 'unreachable');
-  if (shown) return undefined;
+  const alreadyShown =
+    (line?.sameAs === 'no-key' &&
+      state.status === 'none' &&
+      state.keyMissing) ||
+    (line?.sameAs === 'unreachable' && state.status === 'unreachable');
+  const shownLine = alreadyShown ? undefined : line;
   return (
-    <p className="fd-github-app-return" data-tone={line.tone} role="status">
-      {line.text}
-    </p>
+    <Answer
+      className={
+        shownLine === undefined
+          ? 'fd-github-app-return'
+          : `fd-github-app-return fd-github-app-return-${shownLine.tone}`
+      }
+      role="status"
+      text={shownLine?.text}
+    />
   );
 }
 
@@ -177,9 +177,10 @@ export function GithubAppSection({
   returned,
   onDismissReturn,
   onChanged,
+  scrollOnce,
   submitManifest,
 }: GithubAppSectionProps): ReactElement {
-  const section = useScrolledTo();
+  const section = useScrolledTo(scrollOnce);
   const data = useGithubApp(loadGithubApp);
   const { state } = data;
   const dismissReturn = (): void => {

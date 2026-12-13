@@ -528,12 +528,16 @@
   margin: 0;
 }
 
+.fd-github-app-return:empty {
+  position: absolute;
+}
+
 .fd-github-app-error,
-.fd-github-app-return[data-tone='error'] {
+.fd-github-app-return-error {
   color: var(--fd-danger);
 }
 
-.fd-github-app-return[data-tone='success'] {
+.fd-github-app-return-success {
   color: var(--fd-success);
 }
 

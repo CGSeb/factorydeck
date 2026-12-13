@@ -145,6 +145,7 @@ function ListSections({
         sources={app.sources}
         returned={app.back.returned}
         onDismissReturn={app.back.dismiss}
+        scrollOnce={app.back.scrollOnce}
         onChanged={onTokensChanged}
         submitManifest={app.submitManifest}
       />

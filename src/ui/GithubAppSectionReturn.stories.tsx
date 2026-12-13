@@ -61,7 +61,7 @@ const CREATED =
   'GitHub App created. Install it on the repositories FactoryDeck should use.';
 
 function returnLine(canvasElement: HTMLElement): Element | null {
-  return canvasElement.querySelector('.fd-github-app-return');
+  return canvasElement.querySelector('.fd-github-app-return .fd-answer');
 }
 
 export const Created: Story = {
@@ -69,8 +69,10 @@ export const Created: Story = {
   args: { loadGithubApp: appLoaderOf(appRead(someApp)) },
   play: async ({ canvasElement }) => {
     const line = await within(canvasElement).findByText(CREATED);
-    await expect(line).toHaveAttribute('data-tone', 'success');
-    await expect(line.previousElementSibling).toHaveClass('fd-card-hint');
+    const region = line.closest('.fd-github-app-return');
+    await expect(region).toHaveClass('fd-github-app-return-success');
+    await expect(region).toHaveAttribute('role', 'status');
+    await expect(region?.previousElementSibling).toHaveClass('fd-card-hint');
   },
 };
 
@@ -80,7 +82,9 @@ function lineStory(returned: string, text: string): Story {
     args: { returned },
     play: async ({ canvasElement }) => {
       const line = await within(canvasElement).findByText(text);
-      await expect(line).toHaveAttribute('data-tone', 'error');
+      await expect(line.closest('.fd-github-app-return')).toHaveClass(
+        'fd-github-app-return-error',
+      );
     },
   };
 }
@@ -163,6 +167,9 @@ export const UnknownValue: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByLabelText('Organization');
     await expect(returnLine(canvasElement)).toBeNull();
+    await expect(
+      canvasElement.querySelector('.fd-github-app-return'),
+    ).toHaveAttribute('role', 'status');
   },
 };
 

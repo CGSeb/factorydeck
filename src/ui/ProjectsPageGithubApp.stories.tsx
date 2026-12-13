@@ -176,7 +176,7 @@ export const BackWithOtherValue: Story = {
       );
     });
     await expect(
-      canvasElement.querySelector('.fd-github-app-return'),
+      canvasElement.querySelector('.fd-github-app-return .fd-answer'),
     ).toBeNull();
   },
 };
