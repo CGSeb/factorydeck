@@ -90,6 +90,7 @@ interface Run {
   jira: JiraTransport;
   jiraClock?: JiraClock;
   githubApp?: GithubAppTokens | undefined;
+  now: () => Date;
 }
 
 async function collectProject(
@@ -134,6 +135,7 @@ async function collectProject(
       blockers,
       settings: read.factory.settings,
       trackerChanges: target.trackerChanges,
+      now: run.now(),
     });
     const after = await afterSave(run, target, linear, {
       token: read.token,
@@ -211,11 +213,13 @@ function runOf(
     jira = fetchJira(),
     jiraClock,
     githubApp,
+    now = () => new Date(),
   }: CollectOptions,
 ): Run {
   return {
     ...(jiraClock === undefined ? {} : { jiraClock }),
     githubApp,
+    now,
     db,
     secretKey,
     runHostCli,
