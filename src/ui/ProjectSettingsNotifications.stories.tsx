@@ -2,6 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DATABASE_UNREACHABLE } from './auth-api.ts';
 import {
+  MotionTimerContext,
+  heldMotionTimer,
+} from './components/motion-timer.ts';
+import {
   SETTINGS_PATH,
   listOf,
   pendingAutomation,
@@ -71,10 +75,18 @@ export const AfterAutomation: Story = {
 };
 
 const removing = heldAnswer<RemoveWebhookOutcome>();
+const fading = heldMotionTimer();
 
 export const Remove: Story = {
   name: 'Remove: confirm, Removing…, the row goes and the focus moves to the title',
   args: { removeWebhook: fn(removing.wait) },
+  decorators: [
+    (Story) => (
+      <MotionTimerContext value={fading.timer}>
+        <Story />
+      </MotionTimerContext>
+    ),
+  ],
   play: async ({ args, canvasElement }) => {
     const canvas = await section(canvasElement);
     await userEvent.click(
@@ -101,6 +113,22 @@ export const Remove: Story = {
       await expect(
         canvas.getByRole('heading', { level: 1, name: 'Billing' }),
       ).toHaveFocus();
+    });
+    const ghost = await waitFor(() => {
+      const leaving = canvasElement.querySelector(
+        'li.fd-webhook[data-leaving]',
+      );
+      if (leaving === null) throw new Error('No fading row');
+      return leaving;
+    });
+    await expect(ghost).toHaveClass('fd-row-leave');
+    await expect(ghost).toHaveAttribute('aria-hidden', 'true');
+    await expect(ghost).toHaveTextContent(/^Release room/);
+    fading.release();
+    await waitFor(async () => {
+      await expect(
+        canvasElement.querySelector('li.fd-webhook[data-leaving]'),
+      ).toBeNull();
     });
   },
 };
