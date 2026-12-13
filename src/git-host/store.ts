@@ -10,7 +10,7 @@ import {
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import { compareReferences, referenceOf } from '../issues/reference.ts';
-import { queueMergedFacts } from '../notifications/merged.ts';
+import { queueCollectedFacts } from '../notifications/collected.ts';
 import { saveBlockers } from './blocker-store.ts';
 import type { ReadBlockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
@@ -237,7 +237,7 @@ export async function saveSuccess(
       .insert(gitHostProject)
       .values({ remote, ...state })
       .onConflictDoUpdate({ target: gitHostProject.remote, set: state });
-    await queueMergedFacts(tx, {
+    await queueCollectedFacts(tx, {
       remote,
       gitHost,
       replace,

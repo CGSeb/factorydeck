@@ -105,6 +105,7 @@ export interface Save {
   issues?: CollectedIssue[];
   requests?: RequestRecord[];
   gitHost?: GitHostName;
+  autoMerge?: boolean | null;
 }
 
 export interface MergedSaves {
@@ -157,6 +158,7 @@ function successOf({
   issues = [],
   requests = [],
   gitHost = 'github',
+  autoMerge = SETTINGS.autoMerge,
 }: Save): Success {
   return {
     gitHost,
@@ -166,7 +168,7 @@ function successOf({
     changes: { issues, requests },
     milestones: [],
     blockers: null,
-    settings: SETTINGS,
+    settings: { ...SETTINGS, autoMerge },
     now,
   };
 }
