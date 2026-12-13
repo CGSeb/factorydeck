@@ -1,23 +1,11 @@
 import { type SQL, and, inArray, sql } from 'drizzle-orm';
 import { account, job, jobRun } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import { queueJobFailed } from '../notifications/job-failed.ts';
 
 export const LEASE_MS = 10 * 60 * 1000;
 export const RUN_NOT_FOUND = 'Run not found';
 export const RUN_ENDED = 'This run has ended';
-
-const HIGH_SURROGATE_START = 0xd8_00;
-const HIGH_SURROGATE_END = 0xdb_ff;
-
-export function cutText(text: string, length: number): string {
-  if (text.length <= length) return text;
-  const last = text.charCodeAt(length - 1);
-  const end =
-    last >= HIGH_SURROGATE_START && last <= HIGH_SURROGATE_END
-      ? length - 1
-      : length;
-  return text.slice(0, end);
-}
 
 export function leaseEnd(at: Date): Date {
   return new Date(at.getTime() + LEASE_MS);
@@ -43,8 +31,9 @@ export async function endJobsOfLostRuns(
       run.jobId,
     ]);
   }
+  const failedJobs = new Set<number>();
   for (const [runnerName, jobIds] of byRunner) {
-    await tx
+    const updated = await tx
       .update(job)
       .set({
         state: sql`case when ${job.cancelRequestedAt} is null then 'failed' else 'cancelled' end`,
@@ -53,7 +42,11 @@ export async function endJobsOfLostRuns(
       })
       .where(
         and(inArray(job.id, jobIds), inArray(job.state, ['queued', 'running'])),
-      );
+      )
+      .returning({ id: job.id, state: job.state });
+    for (const row of updated) {
+      if (row.state === 'failed') failedJobs.add(row.id);
+    }
   }
   if (runIds.length === 0) return;
   await tx
@@ -62,4 +55,9 @@ export async function endJobsOfLostRuns(
       failure: sql`(select ${job.failure} from ${job} where ${job.id} = ${jobRun.jobId})`,
     })
     .where(inArray(jobRun.id, runIds));
+  await queueJobFailed(
+    tx,
+    ended.filter((run) => failedJobs.has(run.jobId)).map((run) => run.id),
+    at,
+  );
 }

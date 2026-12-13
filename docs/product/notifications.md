@@ -1,6 +1,6 @@
 # Notifications
 
-A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged` event](#pull-request-merged), found at the collection; the other events are queued by later features.
+A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged`](#pull-request-merged) event, found at the collection, and the [`job-failed`](#job-failed) event; the other events are queued by later features.
 
 ## Webhooks
 
@@ -60,6 +60,20 @@ The event `merged`, for a pull or merge request of the project in state `merged`
 - **Long texts** (lengths in UTF-16 code units): a title longer than 200 keeps its first 199, never inside a surrogate pair, followed by `…`; a line longer than 500 is cut the same way after 499, and a request or issue title in `data` after 199 when it is longer than 200. `data.issues` holds the first 20 issues, then loses its last ones while `data` is over 8 KB.
 
 Requests and issues are named as the last collection stored them.
+
+### Job failed
+
+The event `job-failed`, queued when a [job](runners.md#jobs) of the project becomes `failed`, in the same change, whatever ended it: the runner completing its run `failed` or idle, a run whose lease expired (`Runner <name> stopped responding`) or a runner that restarted (`Runner <name> was restarted`). A completion `failed` or idle fails the job even when a cancel was asked, so it sends the message; a run lost while a cancel is asked ends its job `cancelled` and sends nothing. A job that succeeds or is cancelled sends nothing, and automatic jobs and jobs a person queued are treated alike. Its key is `job-failed:<run id>`, the run that ended, so a failure is queued once even when its ending is retried, and a job that fails again after `Run again` sends a new message. The event's time is the job's end time.
+
+The message, for a job of issue `#12`:
+
+- title `<Kind> failed · #12 <issue title>`, `<Kind>` being `Build`, `Fix`, `Answer` or `Changes` by the job's kind; `<Kind> failed · #12` when the issue has no stored title;
+- the job's failure as stored, line breaks included, or `No reason given.` when it is empty;
+- `Run <n> on <runner name>`, `<n>` the run's number within the job (1 for the first run);
+- the links `Open the job` (`/jobs/<job id>`) and `Open the issue` (`/features/<reference>?project=<slug>`, or `/bugs/<reference>?project=<slug>` for a [bug](outcomes.md#kinds));
+- `data`: `{ "jobId", "runId", "run", "kind", "issue": { "reference", "title" }, "failure", "runner", "automatic" }`, `kind` being `build`, `fix`, `answer` or `changes`, `title` and `failure` `null` when absent.
+
+The issue's title and kind are read when the event is queued, from what the last collection stored for the project's current remote; with no issue found there, the title has no issue title and the issue link opens `/features/…`. Lengths are counted in UTF-16 code units: a title longer than 200 keeps its first 199 followed by `…`, a line longer than 500 its first 499, and the issue title in `data` its first 199 when longer than 200, never cutting a surrogate pair.
 
 ### Events found at the collection
 
