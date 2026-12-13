@@ -189,7 +189,10 @@ async function migrateSchema(
   checkDatabase: DatabaseCheck,
 ): Promise<number> {
   const result = await migrateUntilApplied({
-    apply: () => applyMigrations(url, MIGRATIONS_DIR),
+    apply: () =>
+      applyMigrations(url, MIGRATIONS_DIR, ({ from, to }) => {
+        console.log(`Migration ${from} was renamed ${to}; not applied again.`);
+      }),
     databaseAnswers: checkDatabase,
     onUnreachable: (message) => {
       console.error(`Database unreachable, migrations pending: ${message}`);

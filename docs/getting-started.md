@@ -16,7 +16,7 @@ pnpm build
 pnpm start              # http://127.0.0.1:4317
 ```
 
-At each start, the server brings the database schema up to date: it applies the migrations of `drizzle/` it ships with, so upgrading is updating the code and restarting the server. While the database does not answer, the server listens anyway and retries every 5 seconds; its pages show `Database unreachable` until the migrations are applied. A migration that fails on a database that answers stops the server with `Migration failed: <message>`, and none of the pending migrations stays applied.
+At each start, the server brings the database schema up to date: it applies the migrations of `drizzle/` it ships with, so upgrading is updating the code and restarting the server. While the database does not answer, the server listens anyway and retries every 5 seconds; its pages show `Database unreachable` until the migrations are applied. A migration that fails on a database that answers stops the server with `Migration failed: <message>`, and none of the pending migrations stays applied. A migration already applied under another folder name, as when a rebase regenerated a branch's migration, is not run again: when its `migration.sql` is unchanged, the server records its new name and logs `Migration <old name> was renamed <new name>; not applied again.`
 
 While it runs, the server collects from the git host every few minutes; you can also run `pnpm collect` by hand. The server reads no session log: sessions come from [the CLI](product/cli.md) on each developer's machine.
 
