@@ -10,6 +10,7 @@ import {
 } from '../db/schema.ts';
 import { LOCK_KEY } from '../ingest/lock.ts';
 import { compareReferences, referenceOf } from '../issues/reference.ts';
+import { queueMergedFacts } from '../notifications/merged.ts';
 import { saveBlockers } from './blocker-store.ts';
 import type { ReadBlockers } from './blockers.ts';
 import type { Transaction } from '../ingest/store.ts';
@@ -157,6 +158,55 @@ export interface Success {
   blockers: ReadBlockers | null;
   settings: ProjectOutcomeSettings;
   trackerChanges?: number;
+  now?: Date;
+}
+
+async function previousSyncedFrom(
+  tx: Transaction,
+  remote: string,
+): Promise<Date | null> {
+  const [row] = await tx
+    .select({ syncedFrom: gitHostProject.syncedFrom })
+    .from(gitHostProject)
+    .where(eq(gitHostProject.remote, remote));
+  return row?.syncedFrom ?? null;
+}
+
+function savedState(
+  gitHost: GitHostName,
+  repository: string,
+  startedAt: Date,
+  settings: ProjectOutcomeSettings,
+) {
+  return {
+    gitHost,
+    repository,
+    syncedFrom: startedAt,
+    error: null,
+    errorGitHost: null,
+    errorTracker: null,
+    stageLabels: settings.labels,
+    autoMerge: settings.autoMerge,
+    bugLabel: settings.bugLabel,
+    agent: settings.agent,
+    parallelWorkers: settings.parallelWorkers,
+    mergeMethod: settings.mergeMethod,
+    trackerKind: settings.tracker.kind,
+    trackerTeam: settings.tracker.team,
+    trackerProject: settings.tracker.project,
+    trackerLabel: settings.tracker.label,
+    trackerDone: settings.tracker.done,
+    historyRead: true,
+    fixRead: true,
+    stateEventsRead: true,
+    bodyClosesRead: true,
+    milestonesRead: true,
+    assigneesRead: true,
+    blockersRead: true,
+    readyRead: true,
+    reportTextsRead: true,
+    flowHistoryRead: true,
+  };
 }
 
 export async function saveSuccess(
@@ -172,47 +222,31 @@ export async function saveSuccess(
     blockers,
     settings,
     trackerChanges,
+    now = new Date(),
   }: Success,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     if (!(await lockedRemote(tx, remote, undefined, trackerChanges))) return;
+    const syncedFrom = await previousSyncedFrom(tx, remote);
     if (replace) await forgetGitHostData(tx, [remote]);
     await saveChanges(tx, remote, changes, settings.labels);
     await replaceMilestones(tx, remote, milestones);
     await saveBlockers(tx, remote, blockers);
-    const state = {
-      gitHost,
-      repository,
-      syncedFrom: startedAt,
-      error: null,
-      errorGitHost: null,
-      errorTracker: null,
-      stageLabels: settings.labels,
-      autoMerge: settings.autoMerge,
-      bugLabel: settings.bugLabel,
-      agent: settings.agent,
-      parallelWorkers: settings.parallelWorkers,
-      mergeMethod: settings.mergeMethod,
-      trackerKind: settings.tracker.kind,
-      trackerTeam: settings.tracker.team,
-      trackerProject: settings.tracker.project,
-      trackerLabel: settings.tracker.label,
-      trackerDone: settings.tracker.done,
-      historyRead: true,
-      fixRead: true,
-      stateEventsRead: true,
-      bodyClosesRead: true,
-      milestonesRead: true,
-      assigneesRead: true,
-      blockersRead: true,
-      readyRead: true,
-      reportTextsRead: true,
-      flowHistoryRead: true,
-    };
+    const state = savedState(gitHost, repository, startedAt, settings);
     await tx
       .insert(gitHostProject)
       .values({ remote, ...state })
       .onConflictDoUpdate({ target: gitHostProject.remote, set: state });
+    await queueMergedFacts(tx, {
+      remote,
+      gitHost,
+      replace,
+      startedAt,
+      previousSyncedFrom: syncedFrom,
+      now,
+      autoMerge: settings.autoMerge,
+      bugLabel: settings.bugLabel,
+    });
   });
 }
 

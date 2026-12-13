@@ -121,12 +121,17 @@ export function labelStage(
   return key === undefined ? undefined : LABEL_STAGES[key];
 }
 
-function mergedStage(
+export type MergedIssueStage = Extract<
+  IssueStage,
+  'merged' | 'merged-after-person' | 'merged-by-person'
+>;
+
+export function mergedStage(
   issue: OutcomeIssue,
   requests: readonly OutcomeRequest[],
   merged: OutcomeRequest,
   autoMerge: boolean | null,
-): IssueStage {
+): MergedIssueStage {
   if (merged.report !== null && mergeRefused(merged.report, autoMerge)) {
     return 'merged-by-person';
   }

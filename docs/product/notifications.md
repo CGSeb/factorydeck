@@ -1,6 +1,6 @@
 # Notifications
 
-A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). The only message sent today is the [test message](#the-test-message); the events below are queued by later features.
+A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. There is no screen for webhooks yet: they are set through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged` event](#pull-request-merged), found at the collection; the other events are queued by later features.
 
 ## Webhooks
 
@@ -49,6 +49,27 @@ Every request is a `POST` with `Content-Type: application/json` and `User-Agent:
 
 Title `Test message`, the line `FactoryDeck can post to this channel.`, and a link `Open the project settings` to `/projects/<slug>`; `data` is `{}` and the generic `event` is `test`.
 
+### Pull request merged
+
+The event `merged`, for a pull or merge request of the project in state `merged`, with a merge time, whose stored closes ([Collection](data.md#collection): what the git host says it closes, else the closing keywords of its body; the tracker keys on a Linear or Jira project) name at least one collected issue of the project, whatever branch it was merged into. A merged request with no merge time sends nothing. Its time is the merge time, and its key `merged:<request number>:<merge time>`.
+
+- **Title**: `Merged · <request> <request title>`, `<request>` being `Pull request #34` on GitHub and `Merge request !34` on GitLab.
+- **Lines**: `Closes #12 <issue title>` for each collected issue it closes, in reference order, at most 3, then a line `and <n> more` for the others; then the [stage](outcomes.md#stages) of its first issue, computed at that save with this request as the merged one: `Merged without a person`, `Merged after a person` or `Merged by a person`.
+- **Links**: `Open #12`, the first issue's page (`/features/<reference>?project=<slug>`, or `/bugs/…` for a bug), and `Open the pull request` (`Open the merge request` on GitLab) with the request's URL, left out when that URL is not `http` or `https`.
+- **`data`**: `{ "request": { "number", "title", "url" }, "issues": [{ "reference", "title" }], "issueCount", "stage" }`, `issues` the collected issues it closes in reference order, `issueCount` their number, `stage` `merged`, `merged-after-person` or `merged-by-person`.
+- **Long texts** (lengths in UTF-16 code units): a title longer than 200 keeps its first 199, never inside a surrogate pair, followed by `…`; a line longer than 500 is cut the same way after 499, and a request or issue title in `data` after 199 when it is longer than 200. `data.issues` holds the first 20 issues, then loses its last ones while `data` is over 8 KB.
+
+Requests and issues are named as the last collection stored them.
+
+### Events found at the collection
+
+Each successful save of a project's [collection](data.md#collection), by the server or by `pnpm collect`, queues in the same transaction the events of the facts whose time is in its window: at or after the project's `notify_since`, at or after the start of the project's previous successful run minus 10 minutes, and within the 7 days before the save. A fact exactly at a bound counts. So each fact is looked at by the first successful collection that can see it, and the facts the 10-minute margin sees twice are queued once, by their key. Facts found in one save are queued oldest first, then by request number. The facts' times come from the git host's clock; `notify_since`, the previous run and the 7 days from the server's.
+
+- A collection that reads the project in full (its first read, a change of remote or of what is collected, or a change of the flow labels of a Linear or Jira project) queues nothing and sets `notify_since` to the start of that run, as does the next successful save of a project whose `notify_since` is empty. So adding a project, changing its remote or upgrading FactoryDeck never posts its history; the facts between the previous run and a full read are never posted.
+- A failed collection queues nothing and leaves `notify_since` and the previous run as they are: the next successful one queues the facts it missed, within the 7 days.
+- A webhook turned back on, or given a new event, gets only what happens from the previous successful collection on, and never an event older than its own creation.
+- `pnpm collect` queues as the server's collection does; only the server delivers.
+
 ## Delivery
 
 An event is queued for a project inside the change that records it: one **delivery** for each webhook of the project that is enabled, subscribed to the event and created at or before the event's time (an event may also skip the webhooks subscribed to some other events). A webhook gets a given event with a given key once: queuing it again adds nothing. Events are queued whether or not the secret key is set.
@@ -94,4 +115,4 @@ The table `notification_webhook` holds each webhook: `id`, `project_id` (deleted
 
 The table `notification_delivery` holds each delivery: `id`, `webhook_id` (deleted with its webhook), `event`, `event_key` (1 to 300 characters, unique per webhook and event), `message`, `created_at`, `attempts` (0 to 3), `next_attempt_at`, `sent_at`, `failed_at` and `error` (at most 200 characters). The test message is sent without a row. Since a delivery is deleted after 30 days, a key is unique for 30 days only.
 
-The project's `notify_since` ([How a project is stored](projects.md#how-a-project-is-stored)) is the time from which collected facts may notify; no feature sets it yet.
+The project's `notify_since` ([How a project is stored](projects.md#how-a-project-is-stored)) is the time from which collected facts may notify, set as [Events found at the collection](#events-found-at-the-collection) says.
