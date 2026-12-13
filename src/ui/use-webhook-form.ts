@@ -7,6 +7,7 @@ import {
   type WebhookFormTarget,
   type WebhookFormValues,
   NEW_WEBHOOK,
+  changesUrl,
   formChanged,
   formComplete,
   newWebhookInput,
@@ -29,7 +30,7 @@ export interface WebhookFormOptions {
   webhooks: readonly Webhook[];
   urlEnabled: boolean;
   readAgain: () => void;
-  onSaved: (webhook: Webhook, added: boolean) => void;
+  onSaved: (webhook: Webhook, added: boolean, urlChanged: boolean) => void;
   onClosed: (focus: WebhookFocus) => void;
 }
 
@@ -88,6 +89,20 @@ function sent(
       );
 }
 
+function announce(
+  options: WebhookFormOptions,
+  target: WebhookFormTarget,
+  values: WebhookFormValues,
+  webhook: Webhook,
+): void {
+  const { urlEnabled } = options;
+  options.onSaved(
+    webhook,
+    target.mode === 'add',
+    changesUrl(target, values, urlEnabled),
+  );
+}
+
 export function useWebhookForm(options: WebhookFormOptions): WebhookFormState {
   const { project, urlEnabled } = options;
   const [target, setTarget] = useState<WebhookFormTarget>();
@@ -106,7 +121,7 @@ export function useWebhookForm(options: WebhookFormOptions): WebhookFormState {
     setSaving(false);
     if (outcome.status === 'saved') {
       setTarget(undefined);
-      options.onSaved(outcome.webhook, target.mode === 'add');
+      announce(options, target, values, outcome.webhook);
       return;
     }
     setErrors(errorsOf(outcome, target, project.name));

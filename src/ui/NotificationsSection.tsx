@@ -130,10 +130,10 @@ function useSection(props: NotificationsSectionProps) {
     webhooks: state.webhooks,
     urlEnabled: state.list?.secretKey ?? true,
     readAgain: state.readAgain,
-    onSaved: (webhook, added) => {
+    onSaved: (webhook, added, urlChanged) => {
       if (added) motion?.arrive(webhookRowKey(webhook.id));
       state.put(webhook);
-      markSaved(webhook.id);
+      markSaved(webhook.id, urlChanged);
       focus({ edit: webhook.id });
     },
     onClosed: focus,

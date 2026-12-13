@@ -182,10 +182,12 @@ export function useWebhookTests(
 ): {
   tests: Tests;
   send: (id: number) => Promise<void>;
-  markSaved: (id: number) => void;
+  markSaved: (id: number, urlChanged: boolean) => void;
 } {
   const [tests, setTests] = useState<Tests>({});
   const seqs = useRef(0);
+  const latestSends = useRef(new Map<number, number>());
+  const urlEdits = useRef(new Map<number, number>());
   const shown = useRef(listState.webhooks);
   shown.current = listState.webhooks;
   const clearLater = useSentClear(setTests);
@@ -195,20 +197,24 @@ export function useWebhookTests(
   }
   async function send(id: number): Promise<void> {
     const seq = nextSeq();
+    latestSends.current.set(id, seq);
+    const urlEditsBefore = urlEdits.current.get(id);
     setTests((last) => withTest(last, id, { state: 'sending', seq }));
     const outcome = await testWebhook(projectId, id);
     const gone = !shown.current.some((webhook) => webhook.id === id);
     const result = gone ? undefined : resultOf(outcome, seq);
-    setTests((last) =>
-      last[id]?.seq === seq ? withTest(last, id, result) : last,
-    );
-    if (result?.state === 'sent') clearLater(id, seq, SENT_MS);
+    const current =
+      latestSends.current.get(id) === seq &&
+      urlEdits.current.get(id) === urlEditsBefore;
+    if (current) setTests((last) => withTest(last, id, result));
+    if (current && result?.state === 'sent') clearLater(id, seq, SENT_MS);
     if (!gone && outcome.status !== 'missing') listState.readAgain();
   }
   return {
     tests,
     send,
-    markSaved: (id) => {
+    markSaved: (id, urlChanged) => {
+      if (urlChanged) urlEdits.current.set(id, nextSeq());
       const seq = nextSeq();
       setTests((last) => withTest(last, id, { state: 'saved', seq }));
       clearLater(id, seq, SAVED_WEBHOOK_MS);

@@ -69,6 +69,14 @@ export function newWebhookInput(values: WebhookFormValues): WebhookInput {
   };
 }
 
+export function changesUrl(
+  target: WebhookFormTarget,
+  values: WebhookFormValues,
+  urlEnabled: boolean,
+): boolean {
+  return target.mode === 'edit' && urlEnabled && values.url.trim() !== '';
+}
+
 export function webhookEdits(
   webhook: Webhook,
   values: WebhookFormValues,
