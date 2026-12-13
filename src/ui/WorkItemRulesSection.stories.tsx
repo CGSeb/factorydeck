@@ -22,6 +22,14 @@ import {
   WorkItemRulesWithPrompt,
 } from './work-item-rules-fixtures.ts';
 import { NO_WORK_ITEM_RULE } from './work-item-rules-rows.ts';
+import {
+  builtInButton,
+  builtInCells,
+  builtInHeaders,
+  openBuiltIn,
+} from './built-in-rules-story.ts';
+import { BUILT_IN_RULES } from './BuiltInRules.tsx';
+import { ADDED_RULES_INTRO } from './RulesSection.tsx';
 import { WorkItemRulesSection } from './WorkItemRulesSection.tsx';
 
 const meta = {
@@ -29,7 +37,7 @@ const meta = {
   args: {
     project: storyProject,
     loadWorkItemRules: workItemRulesLoaderOf(
-      workItemRulesView(defaultWorkItemRules),
+      workItemRulesView(customWorkItemRules),
     ),
     saveWorkItemRules: recordingWorkItemSave().save,
   },
@@ -49,23 +57,34 @@ export const Loading: Story = {
       canvas.getByRole('heading', { name: 'Work item rules' }),
     ).toBeVisible();
     await expect(canvas.getByText('Loading…')).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: BUILT_IN_RULES }),
+    ).toBeNull();
   },
 };
 
-export const Defaults: Story = {
+export const AddedRulesClosed: Story = {
+  name: 'Added rules, built-in rules closed',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('table');
-    await expect(workItemCells(canvasElement)).toEqual(
-      defaultWorkItemRules.map((rule) => [rule.from, rule.pattern]),
-    );
+    await expect(canvas.getByText(ADDED_RULES_INTRO)).toBeVisible();
+    await expect(workItemCells(canvasElement)).toEqual([
+      ['branch', '^[a-z]+/(\\d+)-'],
+      ['title', '#(\\d+)'],
+      ['description', 'issue (\\d+)'],
+    ]);
     await expect(
       canvas.getAllByRole('columnheader').map((cell) => cell.textContent),
     ).toEqual(['From', 'Pattern', 'Actions']);
+    await expect(builtInButton(canvasElement)).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(canvas.getAllByRole('table')).toHaveLength(1);
     const second = within(workItemRowAt(canvasElement, 1));
     const from = second.getByRole('combobox', { name: 'From of rule 2' });
     await expect(await optionTexts(from)).toEqual([
-      'marker',
       'description',
       'branch',
       'title',
@@ -96,35 +115,39 @@ export const Defaults: Story = {
       canvas.getByRole('button', { name: 'Add rule' }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: 'Reset to defaults' }),
-    ).toBeVisible();
+      canvas.queryByRole('button', { name: 'Reset to defaults' }),
+    ).toBeNull();
   },
 };
 
-export const CustomList: Story = {
-  args: {
-    loadWorkItemRules: workItemRulesLoaderOf(
-      workItemRulesView(customWorkItemRules),
-    ),
-  },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('table');
-    await expect(workItemCells(canvasElement)).toEqual([
-      ['branch', '^[a-z]+/(\\d+)-'],
-      ['title', '#(\\d+)'],
-      ['description', 'issue (\\d+)'],
-    ]);
-  },
-};
-
-export const EmptyList: Story = {
+export const NoAddedRule: Story = {
   args: {
     loadWorkItemRules: workItemRulesLoaderOf(workItemRulesView([])),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(NO_WORK_ITEM_RULE)).toBeVisible();
+    await expect(NO_WORK_ITEM_RULE).toBe('No added work item rule.');
+    await expect(canvas.getByText(ADDED_RULES_INTRO)).toBeVisible();
     await expect(canvas.queryByRole('table')).toBeNull();
+    await expect(
+      canvas.getByRole('button', { name: SAVE_RULES }),
+    ).toBeDisabled();
+    await expect(builtInButton(canvasElement)).toBeVisible();
+  },
+};
+
+export const WorkItemRulesOpen: Story = {
+  name: 'Built-in work item rules open',
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('table');
+    const table = await openBuiltIn(canvasElement);
+    await expect(builtInHeaders(table)).toEqual(['From', 'Pattern']);
+    await expect(builtInCells(table)).toEqual(
+      defaultWorkItemRules.map((rule) => [rule.from, rule.pattern]),
+    );
+    await expect(within(table).queryAllByRole('combobox')).toEqual([]);
     await expect(
       canvas.getByRole('button', { name: SAVE_RULES }),
     ).toBeDisabled();
@@ -141,6 +164,9 @@ export const Unreachable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText(UNREACHABLE_MESSAGE)).toBeVisible();
+    await expect(
+      canvas.queryByRole('button', { name: BUILT_IN_RULES }),
+    ).toBeNull();
   },
 };
 
@@ -163,7 +189,7 @@ export const Saving: Story = {
       from: 'branch',
       pattern: '#(\\d+)',
     });
-    await expect(saving.sent[0]).toHaveLength(defaultWorkItemRules.length);
+    await expect(saving.sent[0]).toHaveLength(customWorkItemRules.length);
   },
 };
 
@@ -210,15 +236,11 @@ export const RefusedFrom: Story = {
       status: 'invalid',
       field: 'from',
       rule: 1,
-      message: 'Use marker, description, branch or title',
+      message: 'Use description, branch or title',
     }),
   },
   play: async ({ canvasElement }) => {
-    await refused(
-      canvasElement,
-      'From',
-      'Use marker, description, branch or title',
-    );
+    await refused(canvasElement, 'From', 'Use description, branch or title');
   },
 };
 

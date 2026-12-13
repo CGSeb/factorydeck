@@ -20,8 +20,9 @@ export const customRules: StoredRoleRule[] = [
 export function rulesView(
   rules: StoredRoleRule[],
   refreshSeconds = 3600,
+  builtIn: StoredRoleRule[] = defaultRules,
 ): RoleRulesView {
-  return { status: 'ok', refreshSeconds, rules };
+  return { status: 'ok', refreshSeconds, rules, builtIn };
 }
 
 export function rulesLoaderOf(view: RoleRulesView | undefined): LoadRoleRules {

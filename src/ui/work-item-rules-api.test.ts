@@ -11,6 +11,11 @@ const rules = [
   { from: 'title', pattern: '#(\\d+)' },
 ] as const;
 
+const builtIn = [
+  { from: 'marker', pattern: '^Work item: #(\\d+)$' },
+  { from: 'description', pattern: '#(\\d+)' },
+];
+
 function answering(
   status: number,
   body: unknown,
@@ -29,9 +34,9 @@ function answering(
 }
 
 describe('workItemRulesLoader', () => {
-  it('reads the work item rules of a project in order', async () => {
+  it('reads the added and the built-in work item rules of a project in order', async () => {
     const seen: { url?: string } = {};
-    const body = { status: 'ok', refreshSeconds: 30, rules };
+    const body = { status: 'ok', refreshSeconds: 30, rules, builtIn };
     await expect(
       workItemRulesLoader(answering(200, body, seen))(7),
     ).resolves.toEqual(body);
@@ -39,17 +44,19 @@ describe('workItemRulesLoader', () => {
     expect(workItemRulesUrl(7)).toBe(seen.url);
   });
 
-  it('reads the defaults of the project, and ignores malformed ones', async () => {
-    const defaults = [{ from: 'title', pattern: 'ENG-(\\d+)' }];
-    const body = { status: 'ok', refreshSeconds: 30, rules, defaults };
-    await expect(workItemRulesLoader(answering(200, body))(7)).resolves.toEqual(
-      body,
-    );
-    await expect(
-      workItemRulesLoader(
-        answering(200, { ...body, defaults: [{ from: 'commit' }] }),
-      )(7),
-    ).resolves.toEqual({ status: 'ok', refreshSeconds: 30, rules });
+  it('answers nothing without readable built-in rules', async () => {
+    for (const malformed of [undefined, [{ from: 'commit', pattern: 'x' }]]) {
+      await expect(
+        workItemRulesLoader(
+          answering(200, {
+            status: 'ok',
+            refreshSeconds: 30,
+            rules,
+            builtIn: malformed,
+          }),
+        )(7),
+      ).resolves.toBeUndefined();
+    }
   });
 
   it('keeps only from and pattern of each rule', async () => {
@@ -57,12 +64,14 @@ describe('workItemRulesLoader', () => {
       status: 'ok',
       refreshSeconds: 30,
       rules: [{ from: 'branch', pattern: '^feat/(\\d+)', extra: true }],
+      builtIn,
     };
     await expect(workItemRulesLoader(answering(200, body))(1)).resolves.toEqual(
       {
         status: 'ok',
         refreshSeconds: 30,
         rules: [{ from: 'branch', pattern: '^feat/(\\d+)' }],
+        builtIn,
       },
     );
   });
@@ -75,7 +84,12 @@ describe('workItemRulesLoader', () => {
     ]) {
       await expect(
         workItemRulesLoader(
-          answering(200, { status: 'ok', refreshSeconds: 30, rules: [rule] }),
+          answering(200, {
+            status: 'ok',
+            refreshSeconds: 30,
+            rules: [rule],
+            builtIn,
+          }),
         )(1),
       ).resolves.toBeUndefined();
     }

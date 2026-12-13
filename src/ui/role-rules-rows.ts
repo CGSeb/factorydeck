@@ -1,4 +1,3 @@
-import { DEFAULT_ROLE_RULES } from '../roles/default-roles.ts';
 import type { RulesKind } from './rules-form.ts';
 import type {
   RoleRuleField,
@@ -23,7 +22,7 @@ export {
   movedRows,
 } from './rules-rows.ts';
 
-export const NO_RULE = 'No role rule: sub-agents take their type as role.';
+export const NO_RULE = 'No added role rule.';
 
 export type RoleRuleRow = RuleRow<RoleRuleField>;
 
@@ -33,7 +32,6 @@ function patternOf(value: string): string | null {
 
 export const ROLE_RULES_KIND: RulesKind<StoredRoleRule, RoleRuleField> = {
   scope: 'role-rules',
-  defaults: DEFAULT_ROLE_RULES,
   blank: { name: '', description: '', agentType: '' },
   firstField: 'name',
   fields: ['name', 'description', 'agentType'],

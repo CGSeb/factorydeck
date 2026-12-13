@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { WORK_ITEM_SOURCES } from '../roles/default-work-items.ts';
+
 import type { ListedProject } from './projects-api.ts';
 import { type RuleColumn, RulesSection } from './RulesSection.tsx';
 import type {
@@ -8,6 +8,7 @@ import type {
   WorkItemRuleField,
 } from './work-item-rules-api.ts';
 import {
+  ADDED_WORK_ITEM_SOURCES,
   NO_WORK_ITEM_RULE,
   WORK_ITEM_RULES_KIND,
 } from './work-item-rules-rows.ts';
@@ -21,7 +22,7 @@ export interface WorkItemRulesSectionProps {
 }
 
 const COLUMNS: readonly RuleColumn<WorkItemRuleField>[] = [
-  { field: 'from', label: 'From', options: WORK_ITEM_SOURCES },
+  { field: 'from', label: 'From', options: ADDED_WORK_ITEM_SOURCES },
   { field: 'pattern', label: 'Pattern', pattern: true },
 ];
 

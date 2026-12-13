@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Panel } from './components/Panel.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
+import { type FoldToggle, useFoldToggle } from './components/fold-toggle.ts';
 import { useReportChanged } from './leave-guard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { SAVED, SAVING } from './project-settings-form.ts';
@@ -11,6 +12,7 @@ import { useFocusTarget } from './rules-dom.ts';
 import { type RulesForm, type RulesKind, useRulesForm } from './rules-form.ts';
 import { type RuleRow, SAVE_RULES } from './rules-rows.ts';
 import { type RuleColumn, RuleRowView } from './RuleRowView.tsx';
+import { BuiltInRules } from './BuiltInRules.tsx';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { Answer } from './components/Answer.tsx';
 
@@ -18,6 +20,9 @@ export type { RuleColumn };
 import './components/controls.css';
 import './setup-page.css';
 import './projects.css';
+
+export const ADDED_RULES_INTRO =
+  'Tried before the built-in rules, which follow factorydeck-skills.';
 
 export interface RulesSectionProps<Rule, F extends string> {
   heading: string;
@@ -78,43 +83,19 @@ function RulesTable<Rule, F extends string>({
   );
 }
 
-function RulesEditButtons({
-  onAdd,
-  onReset,
-}: {
-  onAdd: () => void;
-  onReset: () => void;
-}): ReactElement {
-  return (
-    <div className="fd-rules-edit">
-      <button
-        type="button"
-        className="fd-control fd-dialog-button"
-        data-control="add"
-        onClick={onAdd}
-      >
-        Add rule
-      </button>
-      <button
-        type="button"
-        className="fd-control fd-dialog-button"
-        onClick={onReset}
-      >
-        Reset to defaults
-      </button>
-    </div>
-  );
+interface SectionShape<Rule, F extends string> {
+  kind: RulesKind<Rule, F>;
+  columns: readonly RuleColumn<F>[];
+  noRule: string;
 }
 
 function RulesEditor<Rule, F extends string>({
   rows,
-  columns,
-  noRule,
+  shape: { columns, noRule },
   form,
 }: {
   rows: RuleRow<F>[];
-  columns: readonly RuleColumn<F>[];
-  noRule: string;
+  shape: SectionShape<Rule, F>;
   form: RulesForm<Rule, F>;
 }): ReactElement {
   const target = useFocusTarget(form.focus);
@@ -126,8 +107,18 @@ function RulesEditor<Rule, F extends string>({
       aria-busy={form.saving}
       onSubmit={(event) => void form.submit(event)}
     >
+      <p className="fd-rules-intro">{ADDED_RULES_INTRO}</p>
       <RulesTable rows={rows} columns={columns} noRule={noRule} form={form} />
-      <RulesEditButtons onAdd={form.add} onReset={form.reset} />
+      <div className="fd-rules-edit">
+        <button
+          type="button"
+          className="fd-control fd-dialog-button"
+          data-control="add"
+          onClick={form.add}
+        >
+          Add rule
+        </button>
+      </div>
       <Answer className="fd-setup-error" text={form.errors.section} />
       <div className="fd-project-settings-actions">
         <button
@@ -155,23 +146,28 @@ function RulesEditor<Rule, F extends string>({
 
 function SectionBody<Rule, F extends string>({
   project,
-  columns,
-  noRule,
+  shape,
   form,
+  fold,
 }: {
   project: ListedProject;
-  columns: readonly RuleColumn<F>[];
-  noRule: string;
+  shape: SectionShape<Rule, F>;
   form: RulesForm<Rule, F>;
+  fold: FoldToggle;
 }): ReactElement {
   if (form.rows !== undefined && (form.changed || form.view?.status === 'ok')) {
+    const { builtIn } = form;
     return (
-      <RulesEditor
-        rows={form.rows}
-        columns={columns}
-        noRule={noRule}
-        form={form}
-      />
+      <>
+        <RulesEditor rows={form.rows} shape={shape} form={form} />
+        {builtIn !== undefined && (
+          <BuiltInRules
+            fold={fold}
+            columns={shape.columns}
+            rules={builtIn.map((rule) => shape.kind.cellsOf(rule))}
+          />
+        )}
+      </>
     );
   }
   if (form.view?.status === 'unreachable') {
@@ -199,14 +195,15 @@ export function RulesSection<Rule, F extends string>({
     saveRules,
     reload,
   });
+  const fold = useFoldToggle();
   useReportChanged(form.changed, onChanged);
   return (
     <Panel heading={heading}>
       <SectionBody
         project={project}
-        columns={columns}
-        noRule={noRule}
+        shape={{ kind, columns, noRule }}
         form={form}
+        fold={fold}
       />
     </Panel>
   );

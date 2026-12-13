@@ -4,7 +4,7 @@ import { PROJECTS_URL } from './projects-api.ts';
 const MISSING_RETRY_SECONDS = 10;
 
 export type RulesView<Rule> =
-  | { status: 'ok'; refreshSeconds: number; rules: Rule[]; defaults?: Rule[] }
+  | { status: 'ok'; refreshSeconds: number; rules: Rule[]; builtIn: Rule[] }
   | { status: 'unreachable'; refreshSeconds: number }
   | { status: 'missing'; refreshSeconds: number };
 
@@ -97,14 +97,10 @@ export function rulesLoader<Rule>(
         return { status: 'unreachable', refreshSeconds };
       }
       const rules = rulesOf(endpoint, body);
+      const builtIn = rulesOf(endpoint, body, 'builtIn');
       if (body['status'] !== 'ok' || rules === undefined) return undefined;
-      const defaults = rulesOf(endpoint, body, 'defaults');
-      return {
-        status: 'ok',
-        refreshSeconds,
-        rules,
-        ...(defaults === undefined ? {} : { defaults }),
-      };
+      if (builtIn === undefined) return undefined;
+      return { status: 'ok', refreshSeconds, rules, builtIn };
     } catch {
       return undefined;
     }

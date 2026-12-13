@@ -1,3 +1,4 @@
+import { editorRows } from './built-in-rules-story.ts';
 import { createElement, Fragment, type ReactElement, useState } from 'react';
 import { userEvent, within } from 'storybook/test';
 import { DEFAULT_WORK_ITEM_RULES } from '../roles/default-work-items.ts';
@@ -26,8 +27,9 @@ export const customWorkItemRules: StoredWorkItemRule[] = [
 export function workItemRulesView(
   rules: StoredWorkItemRule[],
   refreshSeconds = 3600,
+  builtIn: StoredWorkItemRule[] = defaultWorkItemRules,
 ): WorkItemRulesView {
-  return { status: 'ok', refreshSeconds, rules };
+  return { status: 'ok', refreshSeconds, rules, builtIn };
 }
 
 export function workItemRulesLoaderOf(
@@ -75,7 +77,7 @@ export function workItemRulesServer(initial: StoredWorkItemRule[]): {
 }
 
 export function workItemRows(canvasElement: HTMLElement): HTMLElement[] {
-  return within(canvasElement).getAllByRole('row').slice(1);
+  return editorRows(canvasElement);
 }
 
 export function workItemRowAt(
@@ -100,7 +102,7 @@ export async function retypeFirstPattern(
   canvasElement: HTMLElement,
   pattern: string,
 ): Promise<void> {
-  await within(canvasElement).findByRole('table');
+  await within(canvasElement).findAllByRole('table');
   const field = within(workItemRowAt(canvasElement, 0)).getByLabelText(
     /^Pattern of rule \d+$/,
   );

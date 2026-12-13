@@ -22,7 +22,7 @@ function stubForm(): RulesForm<StoredWorkItemRule, WorkItemRuleField> {
     add: fn(),
     move: fn(),
     remove: fn(),
-    reset: fn(),
+    builtIn: undefined,
     submit: fn(() => Promise.resolve()),
   };
 }

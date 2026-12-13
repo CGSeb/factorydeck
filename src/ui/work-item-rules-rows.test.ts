@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_WORK_ITEM_RULES } from '../roles/default-work-items.ts';
 import { rowsOfRules, rulesOfRowsOf, sameRulesOf } from './rules-rows.ts';
-import { WORK_ITEM_RULES_KIND } from './work-item-rules-rows.ts';
+import {
+  ADDED_WORK_ITEM_SOURCES,
+  WORK_ITEM_RULES_KIND,
+} from './work-item-rules-rows.ts';
 
 const rules = [
   { from: 'branch', pattern: '^feat/(\\d+)' },
@@ -53,7 +55,7 @@ describe('work item rule rows', () => {
     expect(WORK_ITEM_RULES_KIND.firstField).toBe('from');
   });
 
-  it('resets to the default work item rules', () => {
-    expect(WORK_ITEM_RULES_KIND.defaults).toBe(DEFAULT_WORK_ITEM_RULES);
+  it('offers description, branch and title for an added rule', () => {
+    expect(ADDED_WORK_ITEM_SOURCES).toEqual(['description', 'branch', 'title']);
   });
 });

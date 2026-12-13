@@ -13,16 +13,13 @@ import {
   movedFocus,
   movedRows,
   rowsOfRules,
-  rowsWithNewDefaults,
   rulesOfRowsOf,
-  sameRuleListsOf,
   sameRulesOf,
 } from './rules-rows.ts';
 import { useRefreshing } from './skills-api.ts';
 
 export interface RulesKind<Rule, F extends string> extends RuleShape<Rule, F> {
   scope: string;
-  defaults: readonly Rule[];
   blank: Cells<F>;
   firstField: F;
 }
@@ -69,37 +66,7 @@ function useRulesView<Rule>(
     setAnswered({ version: saves.current, rules: saved });
     setVersion(saves.current);
   };
-  return { view, rules, defaults: last?.defaults, onSaved };
-}
-
-function withDefaults<Rule, F extends string>(
-  kind: RulesKind<Rule, F>,
-  defaults: readonly Rule[] | undefined,
-): RulesKind<Rule, F> {
-  return defaults === undefined ? kind : { ...kind, defaults };
-}
-
-function useEditsFollowDefaults<Rule, F extends string>(
-  kind: RulesKind<Rule, F>,
-  defaults: readonly Rule[] | undefined,
-  setEdits: (
-    update: (previous: RuleRow<F>[] | undefined) => RuleRow<F>[] | undefined,
-  ) => void,
-): void {
-  const [seen, setSeen] = useState(defaults);
-  if (defaults === seen) return;
-  setSeen(defaults);
-  if (
-    seen === undefined ||
-    defaults === undefined ||
-    sameRuleListsOf(kind, seen, defaults)
-  ) {
-    return;
-  }
-  setEdits(
-    (previous) =>
-      previous && rowsWithNewDefaults(kind, previous, seen, defaults),
-  );
+  return { view, rules, builtIn: last?.builtIn, onSaved };
 }
 
 function useNewKey(): () => string {
@@ -112,7 +79,7 @@ function useNewKey(): () => string {
 
 type RuleActions<Rule, F extends string> = Pick<
   RulesForm<Rule, F>,
-  'change' | 'add' | 'move' | 'remove' | 'reset'
+  'change' | 'add' | 'move' | 'remove'
 >;
 
 function ruleActions<Rule, F extends string>(
@@ -143,9 +110,6 @@ function ruleActions<Rule, F extends string>(
         rows.filter((_, at) => at !== index),
         deletedFocus(index, rows.length),
       );
-    },
-    reset: () => {
-      edit(rowsOfRules(kind, kind.defaults, newKey));
     },
   };
 }
@@ -203,6 +167,7 @@ function useRulesSubmit<Rule, F extends string>(
 export interface RulesForm<Rule, F extends string> {
   view: RulesView<Rule> | undefined;
   rows: RuleRow<F>[] | undefined;
+  builtIn: readonly Rule[] | undefined;
   changed: boolean;
   errors: RuleErrors<F>;
   saving: boolean;
@@ -212,7 +177,6 @@ export interface RulesForm<Rule, F extends string> {
   add: () => void;
   move: (index: number, by: -1 | 1) => void;
   remove: (index: number) => void;
-  reset: () => void;
   submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
@@ -227,14 +191,13 @@ export function useRulesForm<Rule, F extends string>(
   project: ListedProject,
   { loadRules, saveRules, reload = 0 }: RulesSources<Rule, F>,
 ): RulesForm<Rule, F> {
-  const { view, rules, defaults, onSaved } = useRulesView(
+  const { view, rules, builtIn, onSaved } = useRulesView(
     kind.scope,
     project,
     loadRules,
     reload,
   );
   const [edits, setEdits] = useState<RuleRow<F>[]>();
-  useEditsFollowDefaults(kind, defaults, setEdits);
   const [saved, setSaved] = useSavedFlag();
   const [focus, setFocus] = useState<RuleFocus<F>>();
   const newKey = useNewKey();
@@ -267,12 +230,13 @@ export function useRulesForm<Rule, F extends string>(
   return {
     view,
     rows: shown,
+    builtIn,
     changed,
     errors,
     saving,
     saved,
     focus,
-    ...ruleActions(withDefaults(kind, defaults), shown ?? [], edit, newKey),
+    ...ruleActions(kind, shown ?? [], edit, newKey),
     submit,
   };
 }

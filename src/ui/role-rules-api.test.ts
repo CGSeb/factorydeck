@@ -11,6 +11,10 @@ const rules = [
   { name: 'explorer', description: null, agentType: '^Explore$' },
 ];
 
+const builtIn = [
+  { name: 'reviewer', description: '^Review ', agentType: null },
+];
+
 function answering(
   status: number,
   body: unknown,
@@ -34,9 +38,9 @@ function answering(
 }
 
 describe('roleRulesLoader', () => {
-  it('reads the rules of a project in order', async () => {
+  it('reads the added and the built-in rules of a project in order', async () => {
     const seen: { url?: string } = {};
-    const body = { status: 'ok', refreshSeconds: 30, rules };
+    const body = { status: 'ok', refreshSeconds: 30, rules, builtIn };
     await expect(
       roleRulesLoader(answering(200, body, seen))(7),
     ).resolves.toEqual(body);
@@ -57,9 +61,11 @@ describe('roleRulesLoader', () => {
 
   it('answers nothing for a body it cannot read or a failed request', async () => {
     for (const body of [
-      { status: 'ok', refreshSeconds: 30 },
-      { status: 'ok', refreshSeconds: 30, rules: [{ name: 1 }] },
-      { status: 'ok', rules },
+      { status: 'ok', refreshSeconds: 30, builtIn },
+      { status: 'ok', refreshSeconds: 30, rules: [{ name: 1 }], builtIn },
+      { status: 'ok', refreshSeconds: 30, rules },
+      { status: 'ok', refreshSeconds: 30, rules, builtIn: [{ name: 1 }] },
+      { status: 'ok', rules, builtIn },
       [],
     ]) {
       await expect(

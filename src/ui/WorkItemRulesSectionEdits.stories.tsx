@@ -7,9 +7,9 @@ import { rulesFrame, storyProject } from './role-rules-story.ts';
 import { LEAVE_QUESTION, SAVE_RULES } from './rules-rows.ts';
 import { afterRefreshes, heldAfterFirst, storyGate } from './story-gate.ts';
 import type { LoadWorkItemRules } from './work-item-rules-api.ts';
+import { builtInCells, openBuiltIn } from './built-in-rules-story.ts';
 import {
   customWorkItemRules,
-  defaultWorkItemRules,
   recordingWorkItemSave,
   retypeFirstPattern,
   workItemCells,
@@ -94,50 +94,25 @@ export const MoveAndDelete: Story = {
   },
 };
 
-const resetting = recordingWorkItemSave();
+const linearBuiltIn = defaultsOfTeam('ENG');
 
-export const ResetToDefaults: Story = {
-  args: { saveWorkItemRules: resetting.save },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole('table');
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Reset to defaults' }),
-    );
-    await expect(canvas.queryByRole('dialog')).toBeNull();
-    await expect(workItemCells(canvasElement)).toEqual(
-      defaultWorkItemRules.map((rule) => [rule.from, rule.pattern]),
-    );
-    await expect(resetting.sent).toEqual([]);
-    await expect(
-      canvas.getByRole('button', { name: SAVE_RULES }),
-    ).toBeEnabled();
-  },
-};
-
-const linearDefaults = defaultsOfTeam('ENG');
-const resettingLinear = recordingWorkItemSave();
-
-export const ResetToLinearDefaults: Story = {
+export const TeamPatternsOpen: Story = {
+  name: 'Built-in work item rules of a Linear or Jira team',
   args: {
-    loadWorkItemRules: workItemRulesLoaderOf({
-      status: 'ok',
-      refreshSeconds: 3600,
-      rules: customWorkItemRules,
-      defaults: linearDefaults,
-    }),
-    saveWorkItemRules: resettingLinear.save,
+    loadWorkItemRules: workItemRulesLoaderOf(
+      workItemRulesView(customWorkItemRules, 3600, linearBuiltIn),
+    ),
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole('table');
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Reset to defaults' }),
+    await within(canvasElement).findByRole('table');
+    const table = await openBuiltIn(canvasElement);
+    await expect(builtInCells(table)).toEqual(
+      linearBuiltIn.map((rule) => [rule.from, rule.pattern]),
     );
+    await expect(builtInCells(table)[1]?.[1]).toContain('ENG-');
     await expect(workItemCells(canvasElement)).toEqual(
-      linearDefaults.map((rule) => [rule.from, rule.pattern]),
+      customWorkItemRules.map((rule) => [rule.from, rule.pattern]),
     );
-    await expect(resettingLinear.sent).toEqual([]);
   },
 };
 
@@ -191,7 +166,7 @@ function changingRules(): LoadWorkItemRules {
     workItemRulesView(
       call === 1
         ? customWorkItemRules
-        : [{ from: 'marker' as const, pattern: '^Item #(\\d+)$' }],
+        : [{ from: 'title' as const, pattern: '^Item #(\\d+)$' }],
       0.05,
     ),
   );
@@ -217,7 +192,7 @@ export const RefreshFollowsWithoutChanges: Story = {
     await within(canvasElement).findByRole('table');
     await waitFor(() =>
       expect(workItemCells(canvasElement)).toEqual([
-        ['marker', '^Item #(\\d+)$'],
+        ['title', '^Item #(\\d+)$'],
       ]),
     );
   },
