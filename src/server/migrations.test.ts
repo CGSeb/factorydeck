@@ -1,4 +1,11 @@
-import { cp, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PoolClient } from 'pg';
@@ -8,6 +15,7 @@ import { createScratchDatabase } from '../test/postgres.ts';
 import {
   MIGRATION_LOCK,
   MIGRATION_RETRY_MS,
+  type RenamedMigration,
   applyMigrations,
   errorMessage,
   migrateUntilApplied,
@@ -54,7 +62,74 @@ async function waitForLockWaiter(client: PoolClient): Promise<void> {
   );
 }
 
+const MOVED_SQL = 'create table moved (id integer);';
+
+async function migrationFolder(name: string, text: string): Promise<string> {
+  const folder = await mkdtemp(join(tmpdir(), 'factorydeck-migrations-'));
+  await mkdir(join(folder, name));
+  await writeFile(join(folder, name, 'migration.sql'), text);
+  return folder;
+}
+
+async function appliedNames(url: string): Promise<string[]> {
+  const rows = await query<{ name: string }>(
+    url,
+    'select name from drizzle.__drizzle_migrations order by id',
+  );
+  return rows.map((row) => row.name);
+}
+
 describe('applyMigrations', () => {
+  it(
+    'takes the new name of an applied migration a rebase renamed, without running it again',
+    async () => {
+      const url = await freshDatabase();
+      const folder = await migrationFolder('20000101000000_moved', MOVED_SQL);
+      expect(await applyMigrations(url, folder)).toBe(1);
+      await rename(
+        join(folder, '20000101000000_moved'),
+        join(folder, '20000102000000_moved'),
+      );
+
+      const renamed: RenamedMigration[] = [];
+      expect(
+        await applyMigrations(url, folder, (moved) => renamed.push(moved)),
+      ).toBe(0);
+      expect(renamed).toEqual([
+        { from: '20000101000000_moved', to: '20000102000000_moved' },
+      ]);
+      expect(await appliedNames(url)).toEqual(['20000102000000_moved']);
+      expect(await applyMigrations(url, folder)).toBe(0);
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'runs a renamed migration whose text changed',
+    async () => {
+      const url = await freshDatabase();
+      const folder = await migrationFolder('20000101000000_moved', MOVED_SQL);
+      expect(await applyMigrations(url, folder)).toBe(1);
+      await rename(
+        join(folder, '20000101000000_moved'),
+        join(folder, '20000102000000_moved'),
+      );
+      await writeFile(
+        join(folder, '20000102000000_moved', 'migration.sql'),
+        'create table moved (id bigint);',
+      );
+
+      const renamed: RenamedMigration[] = [];
+      const failure: unknown = await applyMigrations(url, folder, (moved) =>
+        renamed.push(moved),
+      ).catch((error: unknown) => error);
+      expect(errorMessage(failure)).toBe('relation "moved" already exists');
+      expect(renamed).toEqual([]);
+      expect(await appliedNames(url)).toEqual(['20000101000000_moved']);
+    },
+    MIGRATION_TEST_TIMEOUT_MS,
+  );
+
   it(
     'migrates a fresh database, then finds nothing pending',
     async () => {

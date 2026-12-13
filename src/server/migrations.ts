@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { sql } from 'drizzle-orm';
 import { type NodePgDatabase, drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import pg from 'pg';
 import { CONNECTION_TIMEOUT_MS } from '../db/client.ts';
 import type { DatabaseCheck } from './health.ts';
@@ -21,9 +22,55 @@ async function appliedCount(db: NodePgDatabase): Promise<number> {
   return counted.rows[0]?.applied ?? 0;
 }
 
+export interface RenamedMigration {
+  from: string;
+  to: string;
+}
+
+/**
+ * Drizzle knows an applied migration by its folder name. A branch that was
+ * migrated before a rebase regenerated its migration under a new name would
+ * otherwise run the same SQL a second time; a row whose name left the folder
+ * takes the new name when its hash matches a migration not yet applied.
+ */
+async function renameMovedMigrations(
+  db: NodePgDatabase,
+  folder: string,
+): Promise<RenamedMigration[]> {
+  const table = await db.execute<{ present: boolean }>(
+    sql`select to_regclass('drizzle.__drizzle_migrations') is not null as present`,
+  );
+  if (table.rows[0]?.present !== true) return [];
+  const applied = await db.execute<{
+    id: number;
+    name: string | null;
+    hash: string;
+  }>(sql`select id, name, hash from drizzle.__drizzle_migrations order by id`);
+  const local = readMigrationFiles({ migrationsFolder: folder });
+  const localNames = new Set(local.map((migration) => migration.name));
+  const appliedNames = new Set(applied.rows.map((row) => row.name));
+  const pending = local.filter(
+    (migration) => !appliedNames.has(migration.name),
+  );
+  const renamed: RenamedMigration[] = [];
+  for (const row of applied.rows) {
+    if (row.name === null || localNames.has(row.name)) continue;
+    const index = pending.findIndex((migration) => migration.hash === row.hash);
+    const match = pending[index];
+    if (match === undefined) continue;
+    pending.splice(index, 1);
+    await db.execute(
+      sql`update drizzle.__drizzle_migrations set name = ${match.name}, created_at = ${match.folderMillis} where id = ${row.id}`,
+    );
+    renamed.push({ from: row.name, to: match.name });
+  }
+  return renamed;
+}
+
 export async function applyMigrations(
   url: string,
   folder: string,
+  onRenamed: (renamed: RenamedMigration) => void = () => undefined,
 ): Promise<number> {
   const client = new pg.Client({
     connectionString: url,
@@ -34,6 +81,9 @@ export async function applyMigrations(
     await client.connect();
     const db = drizzle({ client });
     await db.execute(sql`select pg_advisory_lock(${MIGRATION_LOCK})`);
+    for (const renamed of await renameMovedMigrations(db, folder)) {
+      onRenamed(renamed);
+    }
     const before = await appliedCount(db);
     await migrate(db, { migrationsFolder: folder });
     return (await appliedCount(db)) - before;
