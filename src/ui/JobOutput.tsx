@@ -121,7 +121,7 @@ function atBottom(box: HTMLElement): boolean {
 function useStickyScroll(total: number): {
   box: RefObject<HTMLDivElement | null>;
   unseen: boolean;
-  settle: () => void;
+  settle: () => boolean;
   toBottom: () => void;
 } {
   const box = useRef<HTMLDivElement>(null);
@@ -140,9 +140,10 @@ function useStickyScroll(total: number): {
     unseen,
     settle: () => {
       const element = box.current;
-      if (element === null) return;
+      if (element === null) return false;
       stick.current = atBottom(element);
       if (stick.current) setUnseen(false);
+      return stick.current;
     },
     toBottom: () => {
       const element = box.current;

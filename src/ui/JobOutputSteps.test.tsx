@@ -91,6 +91,40 @@ describe('the steps of JobOutput', () => {
     expect(screen.getByRole('button', { name: 'New output ↓' })).toBeTruthy();
   });
 
+  it('keeps the chosen step current while the log follows new lines after a jump to its end', () => {
+    const running = buildStepEvents.slice(0, 33);
+    const { rerender } = render(output(running));
+    let lines = running;
+    const log = laidOut(running);
+    Object.defineProperty(log, 'scrollHeight', {
+      configurable: true,
+      get: () => lines.length * LINE_PX,
+    });
+    let top = 0;
+    Object.defineProperty(log, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(value, log.scrollHeight - log.clientHeight));
+      },
+    });
+    const nav = screen.getByRole('navigation', { name: 'Steps' });
+    fireEvent.click(within(nav).getByRole('button', { name: /^shipper/ }));
+    expect(log.scrollTop).toBe(23 * LINE_PX);
+    expect(current()).toBe('29');
+    for (const sequence of [34, 35]) {
+      lines = [...lines, event(sequence, 'text', 'Shipping')];
+      rerender(output(lines));
+      expect(log.scrollTop).toBe(lines.length * LINE_PX - 200);
+      fireEvent.scroll(log);
+      expect(current()).toBe('29');
+    }
+    expect(screen.queryByRole('button', { name: 'New output ↓' })).toBeNull();
+    log.scrollTop = 20 * LINE_PX;
+    fireEvent.scroll(log);
+    expect(current()).toBe('17');
+  });
+
   it('marks the last step at or above the top of the log while the reader scrolls', () => {
     render(output(buildStepEvents));
     const log = laidOut(buildStepEvents);

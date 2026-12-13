@@ -96,11 +96,13 @@ function useHighlight(): [Highlight | null, (sequence: number) => void] {
 
 export function useStepJump(
   box: RefObject<HTMLElement | null>,
-  settle: () => void,
+  settle: () => boolean,
 ): StepJump {
   const [current, setCurrent] = useState<number | null>(null);
   const [highlight, flash] = useHighlight();
-  const jumpedTo = useRef<number | undefined>(undefined);
+  const jumped = useRef<{ top: number; following: boolean } | undefined>(
+    undefined,
+  );
   return {
     current,
     highlight,
@@ -109,8 +111,7 @@ export function useStepJump(
       const banner = element === null ? null : bannerOf(element, sequence);
       if (element === null || banner === null) return;
       element.scrollTop += banner.getBoundingClientRect().top - logTop(element);
-      jumpedTo.current = element.scrollTop;
-      settle();
+      jumped.current = { top: element.scrollTop, following: settle() };
       setCurrent(sequence);
       flash(sequence);
       banner.focus({ preventScroll: true });
@@ -118,9 +119,16 @@ export function useStepJump(
     onScroll: () => {
       const element = box.current;
       if (element === null) return;
-      settle();
-      if (jumpedTo.current === element.scrollTop) return;
-      jumpedTo.current = undefined;
+      const following = settle();
+      const last = jumped.current;
+      if (
+        last !== undefined &&
+        (last.top === element.scrollTop || (last.following && following))
+      ) {
+        last.top = element.scrollTop;
+        return;
+      }
+      jumped.current = undefined;
       setCurrent(stepAtTop(element));
     },
   };
