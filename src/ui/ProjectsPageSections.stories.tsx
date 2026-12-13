@@ -12,6 +12,7 @@ import {
 import {
   READY_MANIFEST,
   appRead,
+  someApp,
   starterOf,
   unreachableRead,
 } from './github-app-fixtures.ts';
@@ -217,5 +218,32 @@ export const SectionUnreachableAfterData: Story = {
     await expect(
       canvas.getByRole('button', { name: ADD_PROJECT_TITLE }),
     ).toBeEnabled();
+  },
+};
+
+const appFall = storyGate();
+
+export const ListUnreachableWithAppAndDialog: Story = {
+  name: 'Unreachable list with a GitHub App: Forget app is disabled, a dialog already open stays open and can confirm',
+  args: {
+    loadProjects: fn(twoStepsDown(appFall, storyGate())),
+    loadGithubApp: fn(() => Promise.resolve(appRead(someApp))),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Forget app' }),
+    );
+    const dialog = await canvas.findByRole('dialog');
+    appFall.open();
+    await canvas.findByText(UNREACHABLE_MESSAGE);
+    await expect(canvas.getByRole('dialog')).toBeVisible();
+    await expect(
+      within(dialog).getByRole('button', { name: 'Forget app' }),
+    ).toBeEnabled();
+    await userEvent.keyboard('{Escape}');
+    await expect(
+      await canvas.findByRole('button', { name: 'Forget app' }),
+    ).toBeDisabled();
   },
 };
