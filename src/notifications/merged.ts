@@ -22,7 +22,7 @@ function outcomeRequestOf(row: RequestRow) {
   };
 }
 
-async function closingRequests(
+export async function closingRequests(
   tx: Transaction,
   remote: string,
   refs: readonly string[],

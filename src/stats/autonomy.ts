@@ -4,11 +4,8 @@ import { projectIssue, projectGitHost, projectRequest } from '../db/schema.ts';
 import type { Period } from '../overview/types.ts';
 import type { IssueKind } from '../git-host/kind.ts';
 import { closedMerge, needsSpecEpisodes } from '../git-host/milestones.ts';
-import {
-  type IssueRow,
-  type RequestRow,
-  outcomeOf,
-} from '../git-host/query.ts';
+import { type IssueRow, outcomeOf } from '../git-host/outcome-of.ts';
+import type { RequestRow } from '../git-host/outcome-request.ts';
 import type { IssueStage } from '../git-host/types.ts';
 import {
   type HelpRow,

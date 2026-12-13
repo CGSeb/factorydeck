@@ -1,6 +1,6 @@
 # Notifications
 
-A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. The [Notifications section](projects.md#the-notifications-section) of a project's settings page lists them, with their last delivery, and tests or removes them; they are added and changed through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged`](#pull-request-merged) and [`merge-refused`](#merge-refused) events, found at the collection, and the [`job-failed`](#job-failed) event; the other events are queued by later features.
+A manager gives a project webhooks of Slack, Discord or any service that takes a JSON webhook, so FactoryDeck posts factory events to the team's channels. FactoryDeck calls out to the webhook: it does not need to be reachable from the internet, and a private channel works as well as a public one. The [Notifications section](projects.md#the-notifications-section) of a project's settings page lists them, with their last delivery, and tests or removes them; they are added and changed through the [admin routes](#admin-routes). Besides the [test message](#the-test-message), FactoryDeck sends the [`merged`](#pull-request-merged), [`merge-refused`](#merge-refused) and [`waiting`](#waiting-for-a-person) events, found at the collection, and the [`job-failed`](#job-failed) event.
 
 ## Webhooks
 
@@ -73,6 +73,28 @@ The event `merge-refused`, for each [serenity report](outcomes.md#serenity-repor
 
 A refusal done from the dashboard's buttons sends no message of its own; only what the next collection finds is sent.
 
+### Waiting for a person
+
+The event `waiting`, for each reason of [Your move](overview.md#your-move) that an open issue of the project has at a successful save, computed as that panel does: `Blocked`, `Spec question`, `Below threshold (<score>)` and `Gates failed`. Closed and merged issues send nothing. Each reason is its own event, with its own start time; its time is that start, and its key `waiting:<reference>:<reason>:<start>`, `<reason>` being `blocked`, `spec-question`, `below-threshold` or `gates-failed`:
+
+- `Blocked`: the start of its open blocked episode, the first addition of the blocked label (`issues.labels.blocked`) after its latest removal, as [needs-spec episodes](outcomes.md#needs-spec-episodes) are built. When the label's latest stored change is a removal, or it has none, the reason has no start.
+- `Spec question`: the addition that opened its open needs-spec episode. A `Needs spec` issue with no open episode (`Spec question · —` on the overview) has no start.
+- `Below threshold (<score>)` and `Gates failed`: the time of the refusing report that gives the reason, the latest one when several. A report both below its threshold and with failed gates gives `Below threshold` only.
+
+A reason with no start sends nothing. An issue that keeps a reason gets no reminder; a reason that ends and starts again later (a new needs-spec episode, the blocked label removed then added again) has a new start, so a new message, and so has each refusing report: each refused review round sends one. Adding the blocked label again without removing it sends nothing more. A reason that is no longer open at a successful save sends nothing (a label added and removed between two collections, an issue closed before the next one); a message already queued is still sent when its reason ends.
+
+`Below threshold` and `Gates failed` go only to webhooks with `waiting` on and `merge-refused` off: a webhook with both gets the [`merge-refused`](#merge-refused) message of that report only.
+
+The message, for issue `#12`:
+
+- **Title**: `Waiting for a person · #12 <issue title>`.
+- **Line**: `Blocked: remove the label to resume`, `Spec question`, `Below threshold (<score>)` or `Gates failed`.
+- **Link**: `Answer`, the issue's page followed by `#questions`, for `Spec question`; `Review`, the issue's page followed by `#pull-request`, for the two refusal reasons; `Open #12`, the issue's page, for `Blocked`. The issue's page is `/features/<reference>?project=<slug>`, or `/bugs/<reference>?project=<slug>` for a [bug](outcomes.md#kinds).
+- **`data`**: `{ "issue": { "reference", "title" }, "reason", "since", "score" }`, `reason` as in the key, `since` the start time, `score` the report's score for `below-threshold` and `null` otherwise.
+- **Long texts** follow the rules of [`merged`](#pull-request-merged).
+
+Issues are named as the last collection stored them.
+
 ### Job failed
 
 The event `job-failed`, queued when a [job](runners.md#jobs) of the project becomes `failed`, in the same change, whatever ended it: the runner completing its run `failed` or idle, a run whose lease expired (`Runner <name> stopped responding`) or a runner that restarted (`Runner <name> was restarted`). A completion `failed` or idle fails the job even when a cancel was asked, so it sends the message; a run lost while a cancel is asked ends its job `cancelled` and sends nothing. A job that succeeds or is cancelled sends nothing, and automatic jobs and jobs a person queued are treated alike. Its key is `job-failed:<run id>`, the run that ended, so a failure is queued once even when its ending is retried, and a job that fails again after `Run again` sends a new message. The event's time is the job's end time.
@@ -89,7 +111,7 @@ The issue's title and kind are read when the event is queued, from what the last
 
 ### Events found at the collection
 
-Each successful save of a project's [collection](data.md#collection), by the server or by `pnpm collect`, queues in the same transaction the events of the facts whose time is in its window: at or after the project's `notify_since`, at or after the start of the project's previous successful run minus 10 minutes, and within the 7 days before the save. A fact exactly at a bound counts. So each fact is looked at by the first successful collection that can see it, and the facts the 10-minute margin sees twice are queued once, by their key. Facts found in one save are queued oldest first; on equal times `merged` before `merge-refused`, then by request number. The facts' times come from the git host's clock; `notify_since`, the previous run and the 7 days from the server's.
+Each successful save of a project's [collection](data.md#collection), by the server or by `pnpm collect`, queues in the same transaction the events of the facts whose time is in its window: at or after the project's `notify_since`, at or after the start of the project's previous successful run minus 10 minutes, and within the 7 days before the save. A fact exactly at a bound counts. So each fact is looked at by the first successful collection that can see it, and the facts the 10-minute margin sees twice are queued once, by their key. Facts found in one save are queued oldest first; on equal times `merged`, then `merge-refused`, then `waiting` with its reasons in the order of Your move (`Blocked`, `Spec question`, `Below threshold`, `Gates failed`); then by request number, and by issue reference for `waiting`. The facts' times come from the git host's clock; `notify_since`, the previous run and the 7 days from the server's.
 
 - A collection that reads the project in full (its first read, a change of remote or of what is collected, or a change of the flow labels of a Linear or Jira project) queues nothing and sets `notify_since` to the start of that run, as does the next successful save of a project whose `notify_since` is empty. So adding a project, changing its remote or upgrading FactoryDeck never posts its history; the facts between the previous run and a full read are never posted.
 - A failed collection queues nothing and leaves `notify_since` and the previous run as they are: the next successful one queues the facts it missed, within the 7 days.
