@@ -1,7 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { project } from '../db/schema.ts';
 import type { Transaction } from '../ingest/store.ts';
+import type { StageLabels } from '../git-host/outcome.ts';
 import type { GitHostName } from '../git-host/types.ts';
+import { compareReferences } from '../issues/reference.ts';
 import { queueNotification } from './queue.ts';
 import type { Message, NotificationEvent } from './types.ts';
 
@@ -17,14 +19,18 @@ export interface CollectedSave {
   now: Date;
   autoMerge: boolean | null;
   bugLabel: string | null;
+  labels: StageLabels;
 }
 
 export interface FoundNotification {
   event: NotificationEvent;
   number: number;
+  rank?: number;
+  reference?: string;
   key: string;
   message: Message;
   at: Date;
+  skipSubscribersOf?: readonly NotificationEvent[];
 }
 
 export type FactFinder = (
@@ -55,7 +61,9 @@ export function queueOrder(
   return (a, b) =>
     a.at.getTime() - b.at.getTime() ||
     events.indexOf(a.event) - events.indexOf(b.event) ||
-    a.number - b.number;
+    (a.rank ?? 0) - (b.rank ?? 0) ||
+    a.number - b.number ||
+    compareReferences(a.reference ?? '', b.reference ?? '');
 }
 
 export async function queueFoundFacts(
@@ -90,10 +98,17 @@ export async function queueFoundFacts(
     notifications.push(...(await finder(tx, save, found.slug, from)));
   }
   notifications.sort(queueOrder(events));
-  for (const { event, key, message, at } of notifications) {
+  for (const { event, key, message, at, skipSubscribersOf } of notifications) {
     await queueNotification(
       tx,
-      { projectId: found.id, event, key, message, at },
+      {
+        projectId: found.id,
+        event,
+        key,
+        message,
+        at,
+        ...(skipSubscribersOf === undefined ? {} : { skipSubscribersOf }),
+      },
       save.now,
     );
   }

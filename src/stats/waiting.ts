@@ -4,6 +4,7 @@ import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { IssueRow, RequestRow } from '../git-host/query.ts';
 import { projectNames } from '../projects/names.ts';
 import {
+  type Episode,
   MERGED_STAGES,
   type ProjectState,
   issueFacts,
@@ -30,11 +31,30 @@ export interface WaitingFacts {
   score?: number;
 }
 
-function reportReasons(
+export interface ReasonStart {
+  reason: WaitReason;
+  since: number | null;
+  score: number | null;
+}
+
+interface OpenRefusal {
+  reason: 'below-threshold' | 'gates-failed';
+  at: number;
+  score: number | null;
+}
+
+interface WaitingState {
+  reasons: WaitReason[];
+  openEpisodes: Episode[];
+  openReports: Stop[];
+  refusal: OpenRefusal | null;
+}
+
+function openRefusal(
   reports: readonly SerenityReport[],
   openStops: readonly Stop[],
-): { reasons: WaitReason[]; score?: number } {
-  if (openStops.length === 0) return { reasons: [] };
+): OpenRefusal | null {
+  if (openStops.length === 0) return null;
   const starts = new Set(openStops.map((stop) => stop.at));
   const below = latestReport(
     reports.filter(
@@ -45,15 +65,23 @@ function reportReasons(
     ),
   );
   return below === null
-    ? { reasons: ['gates-failed'] }
-    : { reasons: ['below-threshold'], score: below.score };
+    ? {
+        reason: 'gates-failed',
+        at: Math.max(...openStops.map((stop) => stop.at)),
+        score: null,
+      }
+    : {
+        reason: 'below-threshold',
+        at: Date.parse(below.at),
+        score: below.score,
+      };
 }
 
-export function waitingFacts(
+function waitingState(
   issue: IssueRow,
   requests: RequestRow[],
   state: ProjectState,
-): WaitingFacts | null {
+): WaitingState | null {
   const facts = issueFacts(issue, requests, state);
   if (!facts.open || facts.stage === 'closed' || MERGED_STAGES.has(facts.stage))
     return null;
@@ -69,12 +97,20 @@ export function waitingFacts(
   if (openEpisodes.length > 0 || facts.stage === 'needs-spec') {
     reasons.push('spec-question');
   }
-  const { reasons: stopReasons, ...scored } = reportReasons(
-    reports,
-    openReports,
-  );
-  reasons.push(...stopReasons);
+  const refusal = openRefusal(reports, openReports);
+  if (refusal !== null) reasons.push(refusal.reason);
   if (reasons.length === 0) return null;
+  return { reasons, openEpisodes, openReports, refusal };
+}
+
+export function waitingFacts(
+  issue: IssueRow,
+  requests: RequestRow[],
+  state: ProjectState,
+): WaitingFacts | null {
+  const waiting = waitingState(issue, requests, state);
+  if (waiting === null) return null;
+  const { reasons, openEpisodes, openReports, refusal } = waiting;
   const starts = [
     ...openEpisodes.map((episode) => episode.at),
     ...openReports.map((stop) => stop.at),
@@ -87,8 +123,32 @@ export function waitingFacts(
     kind: kindOf(issue, state.bugLabel),
     reasons,
     since: starts.length === 0 ? null : Math.min(...starts),
-    ...scored,
+    ...(refusal?.score == null ? {} : { score: refusal.score }),
   };
+}
+
+export function reasonStarts(
+  issue: IssueRow,
+  requests: RequestRow[],
+  state: ProjectState,
+  blockedSince: number | null,
+): ReasonStart[] {
+  const waiting = waitingState(issue, requests, state);
+  if (waiting === null) return [];
+  const { reasons, openEpisodes, refusal } = waiting;
+  return reasons.map((reason) => {
+    if (reason === 'blocked') {
+      return { reason, since: blockedSince, score: null };
+    }
+    if (reason === 'spec-question') {
+      return { reason, since: openEpisodes.at(-1)?.at ?? null, score: null };
+    }
+    return {
+      reason,
+      since: refusal?.at ?? null,
+      score: refusal?.score ?? null,
+    };
+  });
 }
 
 export function byLongestWait(left: WaitingFacts, right: WaitingFacts): number {

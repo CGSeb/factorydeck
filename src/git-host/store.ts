@@ -246,6 +246,7 @@ export async function saveSuccess(
       now,
       autoMerge: settings.autoMerge,
       bugLabel: settings.bugLabel,
+      labels: settings.labels,
     });
   });
 }

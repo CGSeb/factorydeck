@@ -64,6 +64,13 @@ export function needsSpecEpisodes(
   return episodes;
 }
 
+export function openLabelSince(changes: readonly LabelChange[]): string | null {
+  const sorted = [...changes].sort(compareAt);
+  if (sorted.at(-1)?.added !== true) return null;
+  const removal = sorted.findLastIndex((change) => !change.added);
+  return sorted[removal + 1]?.at ?? null;
+}
+
 function textOf(
   texts: readonly ReportText[] | undefined,
   at: string,

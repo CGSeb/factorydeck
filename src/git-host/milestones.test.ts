@@ -4,6 +4,7 @@ import {
   issueMilestones,
   milestonesSince,
   needsSpecEpisodes,
+  openLabelSince,
 } from './milestones.ts';
 import { firstScore, refusalReasons } from './outcome.ts';
 import type { SerenityReport } from './types.ts';
@@ -271,5 +272,40 @@ describe('score path', () => {
     expect(
       firstScore({ report: fell, reports: [report(85, at(1)), fell] }),
     ).toBe(85);
+  });
+});
+
+describe('open label start', () => {
+  const at = (hour: number): string =>
+    `2026-03-05T${String(hour).padStart(2, '0')}:00:00.000Z`;
+
+  it('is the first addition after the latest removal', () => {
+    expect(
+      openLabelSince([
+        { added: true, at: at(4) },
+        { added: true, at: at(1) },
+        { added: false, at: at(2) },
+        { added: true, at: at(3) },
+      ]),
+    ).toBe(at(3));
+  });
+
+  it('is the first addition when the label was never removed', () => {
+    expect(
+      openLabelSince([
+        { added: true, at: at(2) },
+        { added: true, at: at(1) },
+      ]),
+    ).toBe(at(1));
+  });
+
+  it('is absent when the latest change is a removal, or with no change', () => {
+    expect(
+      openLabelSince([
+        { added: true, at: at(1) },
+        { added: false, at: at(2) },
+      ]),
+    ).toBeNull();
+    expect(openLabelSince([])).toBeNull();
   });
 });

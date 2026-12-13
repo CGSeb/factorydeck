@@ -11,7 +11,8 @@ import { hasEffectiveToken } from '../team/effective-token.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { closedMerge, issueMilestones } from './milestones.ts';
-import { type StageLabels, issueOutcome, mergedRequest } from './outcome.ts';
+import { mergedRequest } from './outcome.ts';
+import { type IssueRow, issueState, outcomeOf } from './outcome-of.ts';
 import {
   type RequestRow,
   outcomeRequest,
@@ -29,15 +30,10 @@ import type {
   IssueDetail,
   IssueLabel,
   IssueOutcome,
-  IssueState,
   MissingToken,
   WorkItemIssue,
 } from './types.ts';
 import { trackerNameOf } from './types.ts';
-
-function issueState(value: string): IssueState {
-  return value === 'closed' ? 'closed' : 'open';
-}
 
 function checksOf(value: string): ChecksSummary {
   return value === 'passing' || value === 'failing' || value === 'pending'
@@ -53,26 +49,9 @@ function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export type { RequestRow };
+export type { IssueRow, RequestRow };
 
-export type IssueRow = typeof projectIssue.$inferSelect;
-
-export function outcomeOf(
-  issue: IssueRow,
-  requests: RequestRow[],
-  state: { stageLabels: StageLabels | null; autoMerge: boolean | null },
-): IssueOutcome {
-  return issueOutcome(
-    {
-      state: issueState(issue.state),
-      labels: issue.labels.map((label) => label.name),
-      reopened: issue.reopened,
-      needsSpec: issue.needsSpec,
-    },
-    requests.map(outcomeRequest),
-    { labels: state.stageLabels, autoMerge: state.autoMerge },
-  );
-}
+export { outcomeOf };
 
 function closingRequest(request: RequestRow): ClosingRequest {
   return {
