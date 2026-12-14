@@ -1,6 +1,7 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { pathUnder } from '../../../src/ingest/inside.ts';
 import { firstLine } from './texts.ts';
 
 export const FACTORY_FILE = 'docs/agents/factory.yml';
@@ -74,28 +75,18 @@ function envOf(value: unknown): [string, string][] | string {
   return env;
 }
 
-function inside(root: string, file: string): boolean {
-  const relative = path.relative(root, file);
-  return (
-    relative !== '' &&
-    !relative.startsWith(`..${path.sep}`) &&
-    relative !== '..' &&
-    !path.isAbsolute(relative)
-  );
-}
-
 async function isRepositoryFile(repo: string, file: string): Promise<boolean> {
   if (file === '' || path.isAbsolute(file) || file.startsWith('~')) {
     return false;
   }
   const resolved = path.resolve(repo, file);
-  if (!inside(repo, resolved)) return false;
+  if (pathUnder(repo, resolved) === undefined) return false;
   try {
     const [root, real] = await Promise.all([
       realpath(repo),
       realpath(resolved),
     ]);
-    return inside(root, real) && (await stat(real)).isFile();
+    return pathUnder(root, real) !== undefined && (await stat(real)).isFile();
   } catch {
     return false;
   }

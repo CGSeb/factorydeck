@@ -1,3 +1,5 @@
+import { parseJson } from './json.ts';
+import { isMissingFile } from './files.ts';
 import { randomBytes } from 'node:crypto';
 import {
   chmod,
@@ -46,24 +48,12 @@ export function emptyCredentials(): Credentials {
   return { version: 1, servers: {} };
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
-}
-
 async function readText(file: string): Promise<string | undefined> {
   try {
     return await readFile(file, 'utf8');
   } catch (error) {
-    if (isMissing(error)) return undefined;
+    if (isMissingFile(error)) return undefined;
     throw new CredentialsError(file, 'read');
-  }
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
   }
 }
 
