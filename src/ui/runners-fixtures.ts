@@ -6,6 +6,7 @@ import type {
   RunnersView,
   RunningJob,
 } from './runners-api.ts';
+import { never } from './never.ts';
 
 export const RUNNERS_NOW = new Date('2026-03-12T10:00:00Z');
 export const RUNNERS_ORIGIN = 'https://deck.example.test';
@@ -143,7 +144,7 @@ export function runnersLoaderOf(view: RunnersView | undefined): LoadRunners {
 }
 
 export function pendingRunners(): LoadRunners {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function removeAnswer(outcome: RemoveOutcome): RemoveRunner {
@@ -151,7 +152,7 @@ export function removeAnswer(outcome: RemoveOutcome): RemoveRunner {
 }
 
 export function pendingRemove(): RemoveRunner {
-  return () => new Promise<RemoveOutcome>(() => undefined);
+  return never;
 }
 
 export const limitedRunner = runner(8, 'fleet-2', {

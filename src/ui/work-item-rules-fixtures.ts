@@ -14,6 +14,7 @@ import {
   WorkItemRulesSection,
   type WorkItemRulesSectionProps,
 } from './WorkItemRulesSection.tsx';
+import { never } from './never.ts';
 
 export const defaultWorkItemRules: StoredWorkItemRule[] =
   DEFAULT_WORK_ITEM_RULES.map((rule) => ({ ...rule }));
@@ -39,7 +40,7 @@ export function workItemRulesLoaderOf(
 }
 
 export function pendingWorkItemRules(): LoadWorkItemRules {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function workItemRulesSaverOf(

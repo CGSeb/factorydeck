@@ -11,6 +11,7 @@ import type {
   WebhookList,
   WebhooksLoad,
 } from './webhooks-api.ts';
+import { never } from './never.ts';
 
 export const WEBHOOKS_NOW = new Date('2026-05-20T12:00:00.000Z');
 
@@ -78,7 +79,7 @@ export function loadOf(answer: WebhooksLoad): LoadWebhooks {
 }
 
 export function pendingLoad(): LoadWebhooks {
-  return () => new Promise<WebhooksLoad>(() => undefined);
+  return never;
 }
 
 export function testOf(outcome: TestOutcome): TestWebhook {

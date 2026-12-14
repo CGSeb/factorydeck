@@ -16,6 +16,7 @@ import type {
   LoadFlow,
   LoadQuality,
 } from './stats-api.ts';
+import { never } from './never.ts';
 
 export interface StatsLoaders {
   loadAutonomy: LoadAutonomy;
@@ -35,10 +36,6 @@ export interface StatsData {
 }
 
 const SCOPE = 'stats';
-
-function waiting<T>(): Promise<T | undefined> {
-  return new Promise(() => undefined);
-}
 
 export function panelKind(
   wanted: IssueKind | null,
@@ -67,17 +64,17 @@ export function useStatsData(
   });
   const autonomy = useRefreshingState(
     key,
-    () => (kind === undefined ? waiting() : loadAutonomy(filters, kind)),
+    () => (kind === undefined ? never() : loadAutonomy(filters, kind)),
     SCOPE,
   );
   const quality = useRefreshingState(
     key,
-    () => (kind === undefined ? waiting() : loadQuality(filters, kind)),
+    () => (kind === undefined ? never() : loadQuality(filters, kind)),
     SCOPE,
   );
   const flow = useRefreshingState(
     key,
-    () => (kind === undefined ? waiting() : loadFlow(filters, kind)),
+    () => (kind === undefined ? never() : loadFlow(filters, kind)),
     SCOPE,
   );
   return {

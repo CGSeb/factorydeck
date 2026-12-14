@@ -1,5 +1,6 @@
 import type { TeamAccountRow } from '../team/types.ts';
 import type { LoadTeam, TeamView } from './team-api.ts';
+import { never } from './never.ts';
 
 export const TEAM_NOW = new Date('2026-03-12T15:30:00Z');
 
@@ -74,7 +75,7 @@ export function teamLoaderOf(view: TeamView | undefined): LoadTeam {
 }
 
 export function pendingTeam(): LoadTeam {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function teamSequence(views: readonly TeamView[]): LoadTeam {
