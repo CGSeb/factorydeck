@@ -1,6 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { periodStart, select } from '../overview/query.ts';
+import { TOKEN_SUMS } from '../overview/usage.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
 import {
   type SessionMarkers,
@@ -90,10 +91,7 @@ export async function windowRows(
         count(*) as calls,
         min(a.at) as first_at,
         max(a.at) as last_at,
-        sum(a.input_tokens) as input,
-        sum(a.cache_write_tokens) as cache_write,
-        sum(a.cache_read_tokens) as cache_read,
-        sum(a.output_tokens) as output,
+        ${TOKEN_SUMS},
         ${split} as split
       from api_call a
       join project_session s on s.id = a.session_id

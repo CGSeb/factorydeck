@@ -12,5 +12,7 @@ export interface SidebarData {
   yourMove: number;
 }
 
+export type IssueCounts = Pick<SidebarData, 'ready' | 'yourMove'>;
+
 export type SidebarResponse =
   SidebarData | { status: 'unreachable'; refreshSeconds: number };

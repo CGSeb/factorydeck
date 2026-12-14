@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { byCostDescending, periodStart, select } from '../overview/query.ts';
-import { addCounts, countsOf, emptyCounts } from '../overview/tokens.ts';
-import { costOf } from '../pricing.ts';
+import { text } from '../features/values.ts';
+import { emptyCounts } from '../overview/tokens.ts';
+import { CALL_SUMS, addUsageRow } from '../overview/usage.ts';
 import { projectNames } from '../projects/names.ts';
 import { MAIN_ROLE, type WorkflowConfig, roleOf, rulesFor } from './config.ts';
 import {
@@ -15,10 +16,6 @@ import { roleOrder } from './project-rules.ts';
 import type { RoleList, RoleQuery, RoleUsage } from './types.ts';
 
 type Row = Record<string, unknown>;
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
 
 interface Accumulator extends RoleUsage {
   threadIds: Set<string>;
@@ -89,13 +86,7 @@ export function summarizeRoles(
       costUsd: null,
       threadIds: new Set<string>(),
     };
-    const counts = countsOf(row);
-    addCounts(usage.tokenCounts, counts);
-    usage.apiCalls += Number(row['calls']);
-    usage.tokens +=
-      counts.input + counts.cacheWrite + counts.cacheRead + counts.output;
-    const cost = costOf(text(row['model']), counts);
-    if (cost !== undefined) usage.costUsd = (usage.costUsd ?? 0) + cost;
+    addUsageRow(usage, row);
     usage.threadIds.add(threadOf(row));
     roles.set(role, usage);
   }
@@ -117,12 +108,7 @@ export async function listRoles(
     select(
       db,
       sql`select a.session_id, s.project, s.root, coalesce(a.sub_agent_id, '') as sub_agent,
-          sa.agent_type, sa.description, marker.idx as marker, a.model,
-          count(*) as calls,
-          sum(a.input_tokens) as input,
-          sum(a.cache_write_tokens) as cache_write,
-          sum(a.cache_read_tokens) as cache_read,
-          sum(a.output_tokens) as output
+          sa.agent_type, sa.description, marker.idx as marker, ${CALL_SUMS}
         from api_call a
         join project_session s on s.id = a.session_id
         left join sub_agent sa on sa.session_id = a.session_id and sa.id = a.sub_agent_id
