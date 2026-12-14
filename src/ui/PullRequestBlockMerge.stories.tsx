@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { MergePullRequest } from './pull-request-api.ts';
 import { HEAD_MOVED } from './pull-request-fixtures.ts';
-import { never } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import {
   ISSUE,
   PullRequestFrame,

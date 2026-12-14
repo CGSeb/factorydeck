@@ -1,4 +1,3 @@
-import type { Context } from 'hono';
 import { Hono } from 'hono';
 import {
   type InvitationSource,
@@ -12,15 +11,7 @@ import {
 } from '../team/types.ts';
 import type { ApiContext } from './api-context.ts';
 import { type AuthEnv, sessionToken, setSessionCookie } from './auth-routes.ts';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
+import { jsonObject, okOr503 } from './route-helpers.ts';
 
 function idOf(value: string): number | undefined {
   if (!/^\d+$/.test(value)) return undefined;
@@ -42,7 +33,7 @@ export function teamInvitationRoutes(
       refreshSeconds,
       invitations: await source.list(),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/', async (c) => {
     const fields = invitationFields(await jsonObject(c));

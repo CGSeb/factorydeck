@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  decryptConnectionToken,
-  decryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { START } from '../test/auth-app.ts';
 import { h, useHarness } from '../test/team-status.ts';
 import {
@@ -95,14 +92,26 @@ describe('POST /api/admin/trackers for Jira', () => {
     const cookie = await asManager();
     const id = await createdJira(cookie);
     const ciphertext = (await stored(id))?.tokenCiphertext ?? '';
-    expect(decryptConnectionToken(SECRET_BYTES, id, ciphertext)).toBe(
-      JIRA_TOKEN,
-    );
     expect(
-      decryptConnectionToken(SECRET_BYTES, id + 1, ciphertext),
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id },
+        ciphertext,
+      ),
+    ).toBe(JIRA_TOKEN);
+    expect(
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id + 1 },
+        ciphertext,
+      ),
     ).toBeUndefined();
     expect(
-      decryptProjectTrackerToken(SECRET_BYTES, id, ciphertext),
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'project-tracker', projectId: id },
+        ciphertext,
+      ),
     ).toBeUndefined();
   });
 

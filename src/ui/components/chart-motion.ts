@@ -7,6 +7,9 @@ const APPEAR = 'var(--fd-motion-appear) var(--fd-ease-appear)';
 
 export const HOVER_FADE = 'opacity var(--fd-motion-press) var(--fd-ease)';
 
+/** Opacity of the marks of a chart that are not hovered while another one is. */
+export const DIMMED_OPACITY = 0.45;
+
 export function resizing(...properties: readonly string[]): string {
   return properties.map((property) => `${property} ${APPEAR}`).join(', ');
 }

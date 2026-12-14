@@ -1,3 +1,6 @@
+import { defaultFetch } from './api-client.ts';
+import { never } from './never.ts';
+
 export interface SessionGate {
   onSignedOut: (listener: () => void) => () => void;
   reopen: () => void;
@@ -30,13 +33,7 @@ function isSignIn(request: { method: string; path: string }): boolean {
   return request.method === 'POST' && request.path === '/api/auth/sign-in';
 }
 
-function never(): Promise<Response> {
-  return new Promise<Response>(() => undefined);
-}
-
-export function authGate(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): AuthGate {
+export function authGate(fetchImpl: typeof fetch = defaultFetch): AuthGate {
   let generation = 0;
   let closed = false;
   const listeners = new Set<() => void>();

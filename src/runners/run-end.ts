@@ -1,6 +1,6 @@
 import { type SQL, and, inArray, sql } from 'drizzle-orm';
 import { account, job, jobRun } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { queueJobFailed } from '../notifications/job-failed.ts';
 
 export const LEASE_MS = 10 * 60 * 1000;

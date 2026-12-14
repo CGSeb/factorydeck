@@ -8,20 +8,20 @@ import {
   type Json,
   field,
   isJson,
+  jsonOf,
   list,
   text,
   time,
 } from '../git-host/parse.ts';
+import { type Deadline, deadlineOf } from './deadline.ts';
 import {
   JIRA_RATE_LIMITED,
   JIRA_UNREACHABLE,
   type JiraAnswer,
-  type JiraClock,
-  type JiraCredentials,
-  type JiraRequest,
-  type JiraTransport,
-  jsonOf,
-  realJiraClock,
+  type JiraCall,
+  type JiraTarget,
+  isJiraSuccess,
+  jiraSend,
 } from './jira.ts';
 import { adfFromText, adfToText } from './jira-adf.ts';
 import { jiraRefusal, jiraRefused } from './jira-client.ts';
@@ -45,36 +45,11 @@ export function jiraNoTransition(reference: string, status: string): string {
   return `No Jira transition moves ${reference} to ${status}.`;
 }
 
-export interface JiraTicketTarget {
-  transport: JiraTransport;
-  credentials: JiraCredentials;
+export interface JiraTicketTarget extends JiraTarget {
   reference: string;
-  clock?: JiraClock;
-  timeoutMs?: number;
 }
 
 class JiraTicketFailure extends Error {}
-
-interface Limit {
-  signal: AbortSignal;
-  elapsed: Promise<undefined>;
-  clear: () => void;
-}
-
-function limitOf(target: JiraTicketTarget): Limit {
-  const controller = new AbortController();
-  const timer = (target.clock ?? realJiraClock)(
-    target.timeoutMs ?? JIRA_TICKET_TIMEOUT_MS,
-  );
-  return {
-    signal: controller.signal,
-    elapsed: timer.elapsed.then(() => {
-      controller.abort();
-      return undefined;
-    }),
-    clear: timer.clear,
-  };
-}
 
 function projectKeyOf(reference: string): string {
   const dash = reference.lastIndexOf('-');
@@ -94,39 +69,31 @@ export function jiraTicketFailure(
   return jiraRefused(jiraRefusal(answer));
 }
 
-type Sent = Pick<JiraRequest, 'method' | 'path' | 'query' | 'body'>;
-
 async function send(
   target: JiraTicketTarget,
-  limit: Limit,
-  request: Sent,
+  limit: Deadline,
+  request: JiraCall,
 ): Promise<JiraAnswer> {
-  let answer: JiraAnswer | undefined;
-  if (!limit.signal.aborted) {
-    try {
-      answer = await Promise.race([
-        target.transport({
-          ...target.credentials,
-          ...request,
-          signal: limit.signal,
-        }),
-        limit.elapsed,
-      ]);
-    } catch {
-      answer = undefined;
-    }
-  }
-  if (answer === undefined) throw new JiraTicketFailure(JIRA_UNREACHABLE);
-  if (answer.status < 200 || answer.status >= 300) {
-    throw new JiraTicketFailure(jiraTicketFailure(target.reference, answer));
-  }
-  return answer;
+  const sent = await jiraSend(
+    target,
+    request,
+    {
+      unreachable: JIRA_UNREACHABLE,
+      of: (answer) =>
+        isJiraSuccess(answer)
+          ? undefined
+          : jiraTicketFailure(target.reference, answer),
+    },
+    limit,
+  );
+  if (!sent.ok) throw new JiraTicketFailure(sent.failure);
+  return sent.answer;
 }
 
 async function read(
   target: JiraTicketTarget,
-  limit: Limit,
-  request: Sent,
+  limit: Deadline,
+  request: JiraCall,
 ): Promise<Json> {
   const parsed = jsonOf((await send(target, limit, request)).body);
   if (!isJson(parsed)) throw new JiraTicketFailure(JIRA_UNREACHABLE);
@@ -135,9 +102,12 @@ async function read(
 
 async function within<T>(
   target: JiraTicketTarget,
-  run: (limit: Limit) => Promise<T>,
+  run: (limit: Deadline) => Promise<T>,
 ): Promise<T> {
-  const limit = limitOf(target);
+  const limit = deadlineOf(
+    target.timeoutMs ?? JIRA_TICKET_TIMEOUT_MS,
+    target.clock,
+  );
   try {
     return await run(limit);
   } finally {
@@ -202,7 +172,7 @@ function countOf(value: unknown): number {
 
 async function comments(
   target: JiraTicketTarget,
-  limit: Limit,
+  limit: Deadline,
 ): Promise<IssueComment[]> {
   const found: IssueComment[] = [];
   let startAt = 0;
@@ -229,7 +199,7 @@ async function comments(
 
 async function post(
   target: JiraTicketTarget,
-  limit: Limit,
+  limit: Deadline,
   body: string,
 ): Promise<string> {
   const answer = await read(target, limit, {

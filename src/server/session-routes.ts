@@ -11,6 +11,7 @@ import {
   isSessionState,
 } from '../sessions/types.ts';
 import { type ApiContext, isTimeZone } from './api-context.ts';
+import { okOr503 } from './route-helpers.ts';
 
 export interface SessionSource {
   list: (query: SessionListQuery) => Promise<SessionList>;
@@ -55,7 +56,7 @@ export function sessionRoutes(
       const list = await sessions.list(query);
       return { status: 'ok', refreshSeconds, list };
     });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.get('/:id', async (c) => {
     const id = c.req.param('id');

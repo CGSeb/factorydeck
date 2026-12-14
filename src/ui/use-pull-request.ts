@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { FeatureResponse } from '../features/types.ts';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { BuildKey } from './build-api.ts';
-import type { PullRequestSources } from './pull-request-api.ts';
+import { useLatest, useOnce } from './hooks.ts';
+import type {
+  PullRequestOutcome,
+  PullRequestSources,
+} from './pull-request-api.ts';
 import {
   type ChangesPosted,
   type ChangesRefusal,
@@ -15,10 +19,17 @@ import {
   collectedRequest,
   fresh,
   isShown,
-  keyOf,
   settled,
   viewOf,
 } from './pull-request-state.ts';
+
+import {
+  type BlockRead,
+  headerJobOf,
+  keyOf,
+  useIssueState,
+  useRead,
+} from './use-issue-block.ts';
 
 export type { ChangesRefusal } from './pull-request-state.ts';
 
@@ -60,54 +71,15 @@ export interface PullRequestInput {
   reload: () => void;
 }
 
-function useIssueState(
-  id: string,
-  collected: number | null | undefined,
-): [IssueState, Update] {
-  const [stored, setStored] = useState<IssueState>(() =>
-    settled(fresh(id, 0), id, collected),
-  );
-  const state = settled(stored, id, collected);
-  if (state !== stored) setStored(state);
-  const update = useCallback<Update>((issueId, change) => {
-    setStored((previous) =>
-      previous.issue === issueId ? change(previous) : previous,
-    );
-  }, []);
-  return [state, update];
-}
-
-function useRead(
+function readOf(
   sources: PullRequestSources | undefined,
-  { project, reference }: BuildKey,
-  { issue, wanted, posted, round }: IssueState,
-  update: Update,
-): void {
-  const read = sources?.readPullRequest;
-  const wantsRead = wanted !== null || posted !== null;
-  useEffect(() => {
-    if (!wantsRead || read === undefined) return undefined;
-    let live = true;
-    void read({ project, reference }).then((outcome) => {
-      if (!live) return;
-      update(issue, (previous) =>
-        previous.round === round
-          ? { ...previous, view: viewOf(outcome) }
-          : previous,
-      );
-    });
-    return () => {
-      live = false;
-    };
-  }, [read, project, reference, issue, wantsRead, round, update]);
-}
-
-function useLatest<T>(value: T): { current: T } {
-  const latest = useRef(value);
-  useEffect(() => {
-    latest.current = value;
-  });
-  return latest;
+  { wanted, posted }: IssueState,
+): BlockRead<PullRequestOutcome, PullRequestRead> {
+  return {
+    read: sources?.readPullRequest,
+    wants: wanted !== null || posted !== null,
+    viewOf,
+  };
 }
 
 function useMerge(
@@ -180,23 +152,14 @@ function useSend(
   ]);
 }
 
-function useScrollOnce(id: string): () => boolean {
-  const scrolled = useRef<string | null>(null);
-  return useCallback(() => {
-    if (scrolled.current === id) return false;
-    scrolled.current = id;
-    return true;
-  }, [id]);
-}
-
 export function usePullRequest(input: PullRequestInput): PullRequest {
   const { sources, collected, data } = input;
   const id = keyOf(input.issue);
-  const [state, update] = useIssueState(id, collected);
-  useRead(sources, input.issue, state, update);
+  const [state, update] = useIssueState(id, collected, fresh, settled);
+  useRead(readOf(sources, state), input.issue, state, update);
   const confirmMerge = useMerge(input, state, update);
   const send = useSend(input, state, update);
-  const scrollOnce = useScrollOnce(id);
+  const scrollOnce = useOnce(id);
   const { posted } = state;
   const change = (patch: (previous: IssueState) => Partial<IssueState>) => {
     update(id, (previous) => ({ ...previous, ...patch(previous) }));
@@ -213,10 +176,7 @@ export function usePullRequest(input: PullRequestInput): PullRequest {
     sending: state.sending,
     refusal: state.refusal,
     posted: posted === null ? null : { jobId: posted.jobId, job: posted.job },
-    headerJob:
-      posted !== null && posted.data === data
-        ? (posted.job ?? undefined)
-        : undefined,
+    headerJob: headerJobOf(posted, data),
     openMerge: () => {
       change(() => ({ confirming: true }));
     },

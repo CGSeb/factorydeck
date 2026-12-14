@@ -7,11 +7,8 @@ import {
   type WaitingFor,
 } from '../runners/job-types.ts';
 import { TRACKER_KINDS } from '../trackers/connection-types.ts';
+import { isRecord } from './api-client.ts';
 import { kindLabel } from './trackers-view.ts';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isTextList(value: unknown): value is string[] {
   return (

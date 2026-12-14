@@ -17,7 +17,7 @@ import {
   parseRole,
 } from '../frictions/types.ts';
 import type { ApiContext } from './api-context.ts';
-import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
+import { INVALID_QUERY, okOr503, skillQuery } from './route-helpers.ts';
 
 export interface FrictionSource {
   frictions: (query: FrictionQuery) => Promise<FrictionStats>;
@@ -80,7 +80,7 @@ export function frictionRoutes(
         frictions,
       };
     });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.get('/occurrences', async (c) => {
     const query = frictionQuery(c);
@@ -91,7 +91,7 @@ export function frictionRoutes(
       status: 'ok',
       occurrences: await source.occurrences({ ...query, row }),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   const answerReport =
     (build: (query: ReportQuery) => Promise<string>) => async (c: Context) => {

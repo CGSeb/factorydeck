@@ -3,9 +3,9 @@ import type {
   TeamInvitation,
   TeamResponse,
 } from '../team/types.ts';
-import { isResponse } from './skills-api.ts';
+import { defaultFetch, isResponse, refusedOn403 } from './api-client.ts';
 
-export const REFUSED_RETRY_SECONDS = 10;
+export { REFUSED_RETRY_SECONDS } from './api-client.ts';
 
 type TeamOk = Extract<TeamResponse, { status: 'ok' }> & {
   invitations?: readonly TeamInvitation[] | undefined;
@@ -18,15 +18,12 @@ export type TeamView =
 
 export type LoadTeam = () => Promise<TeamView | undefined>;
 
-export function teamLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): LoadTeam {
+export function teamLoader(fetchImpl: typeof fetch = defaultFetch): LoadTeam {
   return async () => {
     try {
       const response = await fetchImpl('/api/team/accounts');
-      if (response.status === 403) {
-        return { status: 'refused', refreshSeconds: REFUSED_RETRY_SECONDS };
-      }
+      const refused = refusedOn403(response.status);
+      if (refused !== undefined) return refused;
       if (response.status !== 200 && response.status !== 503) return undefined;
       const body: unknown = await response.json();
       if (!isResponse<TeamResponse>(body)) return undefined;

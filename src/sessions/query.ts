@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { text, timestamp } from '../features/values.ts';
 import { sessionFrictionCount } from '../frictions/load.ts';
 import { issueDetail } from '../git-host/query.ts';
 import { workItemNumber } from '../issues/reference.ts';
@@ -40,20 +41,10 @@ export interface StateOptions {
 
 type Row = Record<string, unknown>;
 
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function texts(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
     : [];
-}
-
-function timestamp(value: unknown): string | null {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === 'string') return new Date(value).toISOString();
-  return null;
 }
 
 function stateOf(value: unknown): SessionState {

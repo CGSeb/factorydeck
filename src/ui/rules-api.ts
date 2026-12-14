@@ -1,4 +1,12 @@
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  failed,
+  fetchAdminView,
+  isRecord,
+  send,
+} from './api-client.ts';
 import { PROJECTS_URL } from './projects-api.ts';
 
 const MISSING_RETRY_SECONDS = 10;
@@ -38,10 +46,6 @@ export function rulesUrl(kind: string, projectId: number): string {
   return `${PROJECTS_URL}/${String(projectId)}/rules/${kind}`;
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function rulesOf<Rule>(
   endpoint: RulesEndpoint<Rule, string>,
   body: unknown,
@@ -62,7 +66,7 @@ function refusalOf<Rule, F extends string>(
   endpoint: RulesEndpoint<Rule, F>,
   body: unknown,
 ): SaveRulesOutcome<Rule, F> {
-  if (!isRecord(body)) return { status: 'failed', message: SERVER_UNREACHABLE };
+  if (!isRecord(body)) return failed();
   const { error, field, rule } = body;
   const message =
     typeof error === 'string' && error !== '' ? error : SERVER_UNREACHABLE;
@@ -70,41 +74,36 @@ function refusalOf<Rule, F extends string>(
     return { status: 'invalid', field, rule: undefined, message };
   }
   const known = endpoint.fields.find((name) => name === field);
-  if (known === undefined) return { status: 'failed', message };
+  if (known === undefined) return failed(message);
   if (typeof rule !== 'number' || !Number.isInteger(rule) || rule < 0) {
-    return { status: 'failed', message };
+    return failed(message);
   }
   return { status: 'invalid', field: known, rule, message };
+}
+
+function missingOn404<Rule>(status: number): RulesView<Rule> | undefined {
+  return status === 404
+    ? { status: 'missing', refreshSeconds: MISSING_RETRY_SECONDS }
+    : undefined;
 }
 
 export function rulesLoader<Rule>(
   endpoint: RulesEndpoint<Rule, string>,
   fetchImpl: typeof fetch,
 ): LoadRules<Rule> {
-  return async (projectId) => {
-    try {
-      const response = await fetchImpl(rulesUrl(endpoint.kind, projectId));
-      if (response.status === 404) {
-        return { status: 'missing', refreshSeconds: MISSING_RETRY_SECONDS };
-      }
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      const body: unknown = await response.json();
-      if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-        return undefined;
-      }
-      const refreshSeconds = body['refreshSeconds'];
-      if (body['status'] === 'unreachable') {
-        return { status: 'unreachable', refreshSeconds };
-      }
-      const rules = rulesOf(endpoint, body);
-      const builtIn = rulesOf(endpoint, body, 'builtIn');
-      if (body['status'] !== 'ok' || rules === undefined) return undefined;
-      if (builtIn === undefined) return undefined;
-      return { status: 'ok', refreshSeconds, rules, builtIn };
-    } catch {
-      return undefined;
-    }
-  };
+  return (projectId) =>
+    fetchAdminView(
+      fetchImpl,
+      rulesUrl(endpoint.kind, projectId),
+      (body, refreshSeconds): RulesView<Rule> | undefined => {
+        const rules = rulesOf(endpoint, body);
+        const builtIn = rulesOf(endpoint, body, 'builtIn');
+        if (body['status'] !== 'ok' || rules === undefined) return undefined;
+        if (builtIn === undefined) return undefined;
+        return { status: 'ok', refreshSeconds, rules, builtIn };
+      },
+      { early: (status) => missingOn404<Rule>(status) },
+    );
 }
 
 export function rulesSaver<Rule, F extends string>(
@@ -112,26 +111,18 @@ export function rulesSaver<Rule, F extends string>(
   fetchImpl: typeof fetch,
 ): SaveRules<Rule, F> {
   return async (projectId, rules) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(rulesUrl(endpoint.kind, projectId), {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ rules }),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    const saved = rulesOf(endpoint, body);
-    if (response.status === 200 && saved !== undefined) {
+    const reply = await send(fetchImpl, rulesUrl(endpoint.kind, projectId), {
+      method: 'PUT',
+      json: { rules },
+    });
+    if (reply === OFFLINE) return failed();
+    const saved = rulesOf(endpoint, reply.body);
+    if (reply.status === 200 && saved !== undefined) {
       return { status: 'saved', rules: saved };
     }
-    if (response.status === 404) return { status: 'missing' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    if (response.status === 400) return refusalOf(endpoint, body);
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    if (reply.status === 404) return { status: 'missing' };
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
+    if (reply.status === 400) return refusalOf(endpoint, reply.body);
+    return failed();
   };
 }

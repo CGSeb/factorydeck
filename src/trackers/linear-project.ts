@@ -1,3 +1,4 @@
+import { isJson } from '../git-host/parse.ts';
 import {
   LINEAR_TIMEOUT_MS,
   type LinearAnswer,
@@ -5,7 +6,6 @@ import {
   type LinearTransport,
   UNREACHABLE,
   askLinear,
-  isRecord,
   refusalOf,
 } from './linear.ts';
 
@@ -41,10 +41,10 @@ export type LinearProjectRead =
   | Exclude<LinearCheck, { status: 'ok' }>;
 
 function nodesOf(connection: unknown): Record<string, unknown>[] | undefined {
-  if (!isRecord(connection) || !Array.isArray(connection['nodes'])) {
+  if (!isJson(connection) || !Array.isArray(connection['nodes'])) {
     return undefined;
   }
-  return connection['nodes'].filter(isRecord);
+  return connection['nodes'].filter(isJson);
 }
 
 function stringsOf(nodes: Record<string, unknown>[], key: string): string[] {
@@ -76,7 +76,7 @@ function labelFound(
   return nodes.some((node) => {
     if (node['name'] !== label) return false;
     const owner = node['team'];
-    return owner === null || (isRecord(owner) && owner['key'] === team);
+    return owner === null || (isJson(owner) && owner['key'] === team);
   });
 }
 
@@ -103,9 +103,9 @@ export function linearProjectOf(
 ): LinearProjectRead {
   const refusal = refusalOf(answer);
   if (refusal !== undefined) return refusal;
-  if (answer.status !== 200 || !isRecord(answer.body)) return UNREACHABLE;
+  if (answer.status !== 200 || !isJson(answer.body)) return UNREACHABLE;
   const data = answer.body['data'];
-  if (!isRecord(data) || !isRecord(data['viewer'])) return UNREACHABLE;
+  if (!isJson(data) || !isJson(data['viewer'])) return UNREACHABLE;
   const team = teamOf(data, request);
   return team === undefined ? UNREACHABLE : { status: 'ok', team };
 }

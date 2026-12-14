@@ -1,6 +1,4 @@
 import { Hono } from 'hono';
-import type { StoredRoleRule } from '../roles/default-roles.ts';
-import type { StoredWorkItemRule } from '../roles/default-work-items.ts';
 import {
   type RoleRuleStore,
   type RuleStore,
@@ -10,8 +8,8 @@ import {
 import { roleRuleFields, workItemRuleFields } from '../roles/rule-fields.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
-import { jsonObject } from './cli-body.ts';
 import { pathId } from './path-id.ts';
+import { NOT_FOUND, jsonObject } from './route-helpers.ts';
 
 export type RulesResponse<T> =
   | {
@@ -22,9 +20,6 @@ export type RulesResponse<T> =
     }
   | { status: 'unreachable'; refreshSeconds: number };
 
-export type RoleRulesResponse = RulesResponse<StoredRoleRule>;
-export type WorkItemRulesResponse = RulesResponse<StoredWorkItemRule>;
-
 type RuleFields<T> =
   | { ok: true; rules: T[] }
   | { ok: false; error: string; field: string; rule?: number };
@@ -34,8 +29,6 @@ interface RuleKind<T> {
   store: RuleStore<T>;
   fieldsOf: (body: Record<string, unknown>) => RuleFields<T>;
 }
-
-const NOT_FOUND = { error: 'Not found' };
 
 function ruleRoutes<T>(
   { kind, store, fieldsOf }: RuleKind<T>,

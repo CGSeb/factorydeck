@@ -5,7 +5,7 @@ import {
   MAX_BATCH_BYTES,
   MAX_DECOMPRESSED_BYTES,
 } from '../cli-ingest/batch-schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
+import { LOCK_KEY } from '../db/locks.ts';
 import {
   apiCall as call,
   ingestRequest,

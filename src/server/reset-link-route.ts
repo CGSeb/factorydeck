@@ -6,6 +6,7 @@ import type {
 } from '../team/reset-links.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { NOT_FOUND } from './route-helpers.ts';
 
 export type CreateResetLink = (
   request: ResetLinkRequest,
@@ -17,7 +18,7 @@ export function resetLinkRoute(
 ): Handler<AuthEnv> {
   return async (c) => {
     const accountId = accountIdOf(c.req.param('id') ?? '');
-    if (accountId === undefined) return c.json({ error: 'Not found' }, 404);
+    if (accountId === undefined) return c.json(NOT_FOUND, 404);
     const createdBy = c.get('account').id;
     const outcome = await fromDatabase(() =>
       resetLink({ accountId, createdBy }),
@@ -26,7 +27,7 @@ export function resetLinkRoute(
       case 'unreachable':
         return c.json(outcome, 503);
       case 'not-found':
-        return c.json({ error: 'Not found' }, 404);
+        return c.json(NOT_FOUND, 404);
       case 'conflict':
         return c.json({ error: outcome.error }, 409);
       case 'created':

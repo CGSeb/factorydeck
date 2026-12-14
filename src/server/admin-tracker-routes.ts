@@ -1,10 +1,9 @@
 import { type Context, Hono } from 'hono';
-import { errorCode } from '../cli-ingest/store-batch.ts';
-import { isRecord } from '../team/token-check.ts';
+import { RESTRICT_VIOLATION, errorCode } from '../db/errors.ts';
 import {
   type SecretKey,
-  decryptConnectionToken,
-  encryptConnectionToken,
+  decryptSecret,
+  encryptSecret,
 } from '../team/token-cipher.ts';
 import {
   type ConnectionChanges,
@@ -27,7 +26,8 @@ import type {
   TrackerConnectionStore,
   UpdateResult,
 } from '../trackers/connections.ts';
-import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { connectionInUse } from '../trackers/project-tracker-types.ts';
 import type { ProjectTrackerStore } from '../trackers/project-trackers.ts';
@@ -35,24 +35,18 @@ import { checkNew, checkStored } from './admin-tracker-checks.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
+import { jsonObject, okOr503 } from './route-helpers.ts';
 
 export interface TrackerSource {
   secretKey: SecretKey;
   store: TrackerConnectionStore;
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
   projects: ProjectTrackerStore;
 }
 
-const RESTRICT_VIOLATION = '23001';
-
 type TrackerContext = TrackerSource & ApiContext;
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 function invalid({ field, message }: FieldError): TrackerRefusal {
   return { error: 'INVALID_FIELD', message, field };
@@ -102,7 +96,12 @@ async function create(
       email: check.email,
       defaultScope: team,
       by: c.get('account').id,
-      ciphertext: (id) => encryptConnectionToken(secretKey.key, id, token),
+      ciphertext: (id) =>
+        encryptSecret(
+          secretKey.key,
+          { kind: 'connection', connectionId: id },
+          token,
+        ),
     }),
   );
   if (created.status === 'unreachable') return c.json(created, 503);
@@ -120,7 +119,11 @@ async function checkedChange(
   if (secretKey.status !== 'ok') return c.json(NO_SECRET_KEY, 503);
   const key =
     token ??
-    decryptConnectionToken(secretKey.key, found.id, found.tokenCiphertext);
+    decryptSecret(
+      secretKey.key,
+      { kind: 'connection', connectionId: found.id },
+      found.tokenCiphertext,
+    );
   if (key === undefined) return c.json(KEY_UNREADABLE, 422);
   const refusal = await checkStored(t, found, {
     email: email ?? found.email ?? '',
@@ -136,7 +139,11 @@ async function checkedChange(
       ...(token === undefined
         ? {}
         : {
-            ciphertext: encryptConnectionToken(secretKey.key, found.id, token),
+            ciphertext: encryptSecret(
+              secretKey.key,
+              { kind: 'connection', connectionId: found.id },
+              token,
+            ),
           }),
       by: c.get('account').id,
     }),
@@ -238,7 +245,7 @@ export function trackerRoutes(
       secretKey: t.secretKey.status === 'ok',
       connections: await t.store.list(),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/', (c) => create(c, t));
   routes.patch('/:id', (c) => change(c, t));

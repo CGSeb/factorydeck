@@ -4,6 +4,12 @@ import { noteAnswer, useTableRise } from './components/table-rise.ts';
 import { projectOf } from './project-param.ts';
 import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import type { SkillListResponse, SkillResponse } from '../skills/types.ts';
+import {
+  browserTimeZone,
+  defaultFetch,
+  fetchJson,
+  isResponse,
+} from './api-client.ts';
 
 export interface SkillFilters {
   period: Period;
@@ -21,32 +27,6 @@ export type LoadSkill = (
 
 const RETRY_SECONDS = 10;
 
-export function browserTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-export function isResponse<T>(body: unknown): body is T {
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    'status' in body &&
-    (body.status === 'ok' || body.status === 'unreachable')
-  );
-}
-
-export async function fetchJson(
-  fetchImpl: typeof fetch,
-  url: string,
-): Promise<unknown> {
-  try {
-    const response = await fetchImpl(url);
-    const body: unknown = await response.json();
-    return body;
-  } catch {
-    return undefined;
-  }
-}
-
 export function queryOf(
   { period, project }: SkillFilters,
   timeZone: string,
@@ -57,7 +37,7 @@ export function queryOf(
 }
 
 export function skillsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadSkills {
   return async (filters) => {
@@ -68,7 +48,7 @@ export function skillsLoader(
 }
 
 export function skillLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadSkill {
   return async (skill, filters) => {

@@ -1,14 +1,12 @@
 import { z } from 'zod';
-import { TOOL_ERROR_CATEGORIES } from '../ingest/frictions.ts';
 import {
-  type BatchStopBlockedDetails,
-  type BatchToolErrorDetails,
-  MAX_DETAIL_HEAD_LENGTH,
-  MAX_DETAIL_TEXT_LENGTH,
-} from './batch.ts';
+  COMPACTION_TRIGGERS,
+  NO_FRICTION_FIELDS,
+  TOOL_ERROR_CATEGORIES,
+} from '../ingest/frictions.ts';
+import { MAX_DETAIL_HEAD_LENGTH, MAX_DETAIL_TEXT_LENGTH } from './batch.ts';
 
 export const MAX_RECORD_ID_LENGTH = 200;
-export const COMPACTION_TRIGGERS = ['auto', 'manual'] as const;
 
 const COMMAND_HASH = /^[0-9a-f]{64}$/;
 
@@ -119,6 +117,11 @@ export const frictionSchema = z.discriminatedUnion('kind', [
 ]);
 
 export type BatchFriction = z.infer<typeof frictionSchema>;
+export type BatchToolError = z.infer<typeof toolErrorSchema>;
+export type BatchStopBlocked = z.infer<typeof stopBlockedSchema>;
+export type BatchCompaction = z.infer<typeof compactionSchema>;
+export type BatchToolErrorDetails = z.infer<typeof toolErrorDetailsSchema>;
+export type BatchStopBlockedDetails = z.infer<typeof stopBlockedDetailsSchema>;
 
 export interface FrictionDetailColumns {
   shell: boolean | null;
@@ -178,21 +181,9 @@ export interface FrictionColumns {
   postTokens: number | null;
 }
 
-const NO_FIELDS = {
-  tool: null,
-  category: null,
-  program: null,
-  exitCode: null,
-  commandHash: null,
-  hookCommand: null,
-  trigger: null,
-  preTokens: null,
-  postTokens: null,
-};
-
 export function frictionColumns(item: BatchFriction): FrictionColumns {
   const common = {
-    ...NO_FIELDS,
+    ...NO_FRICTION_FIELDS,
     recordUuid: item.recordId,
     position: item.position,
     at: new Date(item.at),

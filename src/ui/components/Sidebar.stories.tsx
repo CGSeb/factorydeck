@@ -1,9 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { ALL_PROJECTS, projectLabel } from '../ProjectSelect.tsx';
 import type { IconName } from './Icon.tsx';
-import { ProjectPill } from './ProjectPill.tsx';
+import { ALL_PROJECTS, ProjectPill, projectLabel } from './ProjectPill.tsx';
 import { RefreshControl, collectionText } from './RefreshControl.tsx';
 import { chooseOption } from './select-test.ts';
 import { Sidebar, type SidebarLink, type SidebarProps } from './Sidebar.tsx';

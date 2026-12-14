@@ -7,7 +7,7 @@ import {
   project,
   projectSession,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import {
   type AutomationContext,
   automationContext,

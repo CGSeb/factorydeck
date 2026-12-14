@@ -20,9 +20,9 @@ import {
   SHOWN,
   needsSpecBug,
   needsSpecFeature,
-  never,
   questionsComment,
 } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import { idleFeature } from './without-sessions-fixtures.ts';
 
 afterEach(() => {

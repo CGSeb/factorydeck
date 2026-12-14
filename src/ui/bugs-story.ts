@@ -60,10 +60,6 @@ export function groupNotes(canvasElement: HTMLElement): string[] {
   return groupNoteTexts(canvasElement);
 }
 
-export function bugsCard(canvasElement: HTMLElement): HTMLElement {
-  return within(canvasElement).getByRole('region', { name: 'Bugs' });
-}
-
 export function stageStrip(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('group', { name: 'Stages' });
 }

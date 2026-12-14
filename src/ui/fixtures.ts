@@ -115,28 +115,6 @@ export const weekOverview: OverviewData = {
   ],
 };
 
-export const unknownPricesOverview: OverviewData = {
-  ...weekOverview,
-  totals: { ...weekOverview.totals, unknownPriceCalls: 40, apiCalls: 1_367 },
-  models: [
-    ...weekOverview.models,
-    {
-      model: 'local-model-example',
-      apiCalls: 37,
-      tokens: 58_200,
-      tokenCounts: splitTokens(58_200),
-      costUsd: null,
-    },
-    {
-      model: '',
-      apiCalls: 3,
-      tokens: 1_200,
-      tokenCounts: splitTokens(1_200),
-      costUsd: null,
-    },
-  ],
-};
-
 export const todayOverview: OverviewData = {
   ...weekOverview,
   bucket: 'hour',

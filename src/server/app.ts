@@ -20,10 +20,13 @@ import { pullRequestRoutes } from './pull-request-routes.ts';
 import { type ApiContext, apiContext, isTimeZone } from './api-context.ts';
 import { bodySizeGuard, jsonBodyGuard, sessionGuard } from './auth-guard.ts';
 import { type AuthEnv, type AuthSource, authRoutes } from './auth-routes.ts';
-import { bugRoutes } from './bug-routes.ts';
 import { cliApprovalRoutes } from './cli-approval-routes.ts';
 import { type CliSource, cliRoutes } from './cli-routes.ts';
-import { type FeatureSource, featureRoutes } from './feature-routes.ts';
+import {
+  type FeatureSource,
+  bugRoutes,
+  featureRoutes,
+} from './feature-routes.ts';
 import { frictionRoutes } from './friction-routes.ts';
 import { invitationAuthRoutes } from './invitation-routes.ts';
 import { jobRoutes } from './job-routes.ts';
@@ -41,6 +44,7 @@ import { type SidebarSource, sidebarRoutes } from './sidebar-routes.ts';
 import { type SkillSource, skillRoutes } from './skill-routes.ts';
 import { type StatsSource, statsRoutes } from './stats-routes.ts';
 import { type TeamSource, teamRoutes } from './team-routes.ts';
+import { NOT_FOUND, okOr503 } from './route-helpers.ts';
 
 export interface OverviewSource {
   load: (query: OverviewQuery) => Promise<OverviewData>;
@@ -209,10 +213,10 @@ export function createApp(options: AppOptions): Hono<AuthEnv> {
         overview: usage,
       };
     });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   mountSections(app, options, context);
-  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+  app.all('/api/*', (c) => c.json(NOT_FOUND, 404));
 
   if (!existsSync(join(uiDir, 'index.html'))) {
     app.get('*', (c) => c.text('UI not built. Run pnpm build.'));

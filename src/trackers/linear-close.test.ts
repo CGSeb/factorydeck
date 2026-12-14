@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LINEAR_NO_ANSWER, LINEAR_READ_TIMEOUT_MS } from './linear-client.ts';
+import { LINEAR_READ_TIMEOUT_MS } from './linear-client.ts';
 import {
   CloseFailure,
   closeAsk,
   moveTicket,
   targetState,
 } from './linear-close.ts';
-import type { LinearTransport } from './linear.ts';
+import { LINEAR_UNREACHABLE, type LinearTransport } from './linear.ts';
 
 const STATES = [
   { id: 's-review', name: 'In Review', type: 'started', position: 1 },
@@ -49,7 +49,7 @@ describe('closeAsk', () => {
     await vi.advanceTimersByTimeAsync(LINEAR_READ_TIMEOUT_MS);
     const error = await settled;
     expect(error).toBeInstanceOf(CloseFailure);
-    expect(error).toMatchObject({ message: LINEAR_NO_ANSWER, stops: true });
+    expect(error).toMatchObject({ message: LINEAR_UNREACHABLE, stops: true });
   });
 
   it('does not stop on a refusal that concerns one ticket', async () => {
@@ -93,6 +93,6 @@ describe('moveTicket', () => {
         },
         { id: 's-done', name: 'Done', type: 'completed', position: 3 },
       ),
-    ).rejects.toMatchObject({ message: LINEAR_NO_ANSWER, stops: false });
+    ).rejects.toMatchObject({ message: LINEAR_UNREACHABLE, stops: false });
   });
 });

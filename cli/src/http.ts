@@ -1,3 +1,4 @@
+import { parseJson } from './json.ts';
 export type Answer =
   { reached: true; status: number; body: unknown } | { reached: false };
 
@@ -20,14 +21,6 @@ export function runnerHeader(
   runner: string | undefined,
 ): Record<string, string> {
   return runner === undefined ? {} : { [RUNNER_NAME_HEADER]: runner };
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 function headersOf(call: Call): Record<string, string> {

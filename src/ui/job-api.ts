@@ -6,7 +6,17 @@ import {
   type RunEventItem,
 } from '../runners/job-types.ts';
 import { type RunStep, STEP_KINDS } from '../runners/run-steps.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  type Reply,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  errorOf,
+  fetchAdminView,
+  isRecord,
+  send,
+} from './api-client.ts';
 import {
   hasKindFields,
   isJobIssue,
@@ -43,10 +53,6 @@ export type JobActionOutcome =
   | { status: 'refused'; message: string; jobId?: number | undefined };
 
 export type JobAction = (id: number) => Promise<JobActionOutcome>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isText(value: unknown): value is string {
   return typeof value === 'string';
@@ -148,14 +154,10 @@ function isEvent(value: unknown): value is RunEventItem {
   );
 }
 
-function viewOf(body: unknown): JobView | undefined {
-  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-    return undefined;
-  }
-  const refreshSeconds = body['refreshSeconds'];
-  if (body['status'] === 'unreachable') {
-    return { status: 'unreachable', refreshSeconds };
-  }
+function okView(
+  body: Record<string, unknown>,
+  refreshSeconds: number,
+): JobView | undefined {
   const { job, runs } = body;
   if (
     body['status'] !== 'ok' ||
@@ -180,25 +182,19 @@ export function runEventsUrl(
   return `${jobUrl(jobId)}/runs/${String(runId)}/events?after=${String(after)}`;
 }
 
-export function jobLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): LoadJob {
-  return async (id) => {
-    try {
-      const response = await fetchImpl(jobUrl(id));
-      if (response.status === 404) {
-        return { status: 'not-found', refreshSeconds: NOT_FOUND_RETRY_SECONDS };
-      }
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      return viewOf(await response.json());
-    } catch {
-      return undefined;
-    }
-  };
+function notFoundOn404(status: number): JobView | undefined {
+  return status === 404
+    ? { status: 'not-found', refreshSeconds: NOT_FOUND_RETRY_SECONDS }
+    : undefined;
+}
+
+export function jobLoader(fetchImpl: typeof fetch = defaultFetch): LoadJob {
+  return (id) =>
+    fetchAdminView(fetchImpl, jobUrl(id), okView, { early: notFoundOn404 });
 }
 
 export function runEventsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadRunEvents {
   return async (jobId, runId, after) => {
     try {
@@ -225,16 +221,14 @@ export function runEventsLoader(
   };
 }
 
-async function refusalOf(response: Response): Promise<JobActionOutcome> {
-  if (response.status === 503) {
+function refusalOf({ status, body }: Reply): JobActionOutcome {
+  if (status === 503) {
     return { status: 'refused', message: DATABASE_UNREACHABLE };
   }
-  const body: unknown = await response.json().catch(() => undefined);
-  const error = isRecord(body) ? body['error'] : undefined;
   const jobId = isRecord(body) ? body['jobId'] : undefined;
   return {
     status: 'refused',
-    message: isText(error) && error !== '' ? error : SERVER_UNREACHABLE,
+    message: errorOf(body) ?? SERVER_UNREACHABLE,
     ...(isWhole(jobId) ? { jobId } : {}),
   };
 }
@@ -244,30 +238,25 @@ function jobAction(
   action: 'cancel' | 'rerun',
 ): JobAction {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${jobUrl(id)}/${action}`, {
-        method: 'POST',
-      });
-    } catch {
+    const reply = await send(fetchImpl, `${jobUrl(id)}/${action}`, {
+      method: 'POST',
+    });
+    if (reply === OFFLINE) {
       return { status: 'refused', message: SERVER_UNREACHABLE };
     }
-    if (response.status !== 200) return refusalOf(response);
-    const body: unknown = await response.json().catch(() => undefined);
-    return isJob(body)
-      ? { status: 'done', job: body }
+    if (reply.status !== 200) return refusalOf(reply);
+    return isJob(reply.body)
+      ? { status: 'done', job: reply.body }
       : { status: 'refused', message: SERVER_UNREACHABLE };
   };
 }
 
 export function jobCanceller(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): JobAction {
   return jobAction(fetchImpl, 'cancel');
 }
 
-export function jobRerunner(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): JobAction {
+export function jobRerunner(fetchImpl: typeof fetch = defaultFetch): JobAction {
   return jobAction(fetchImpl, 'rerun');
 }

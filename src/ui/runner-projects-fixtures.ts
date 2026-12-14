@@ -6,6 +6,7 @@ import type {
   SaveProjects,
   SaveProjectsOutcome,
 } from './runner-projects-api.ts';
+import { never } from './never.ts';
 
 export const teamProjects: ProjectOption[] = [
   { id: 1, name: 'alpha', remote: 'git.example.test/team/alpha' },
@@ -20,7 +21,7 @@ export function projectsLoaderOf(
 }
 
 export function pendingProjects(): LoadTeamProjects {
-  return () => new Promise<ProjectsLoad>(() => undefined);
+  return never;
 }
 
 export function saveAnswer(
@@ -30,7 +31,7 @@ export function saveAnswer(
 }
 
 export function pendingSave(): SaveProjects {
-  return () => new Promise<SaveProjectsOutcome>(() => undefined);
+  return never;
 }
 
 export function chosenAnswer(
@@ -42,5 +43,5 @@ export function chosenAnswer(
 export function pendingChosen(): (
   projects: ChosenProjects,
 ) => Promise<SaveProjectsOutcome> {
-  return () => new Promise<SaveProjectsOutcome>(() => undefined);
+  return never;
 }

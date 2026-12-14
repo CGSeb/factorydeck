@@ -1,6 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
+import { isUniqueViolation } from '../db/errors.ts';
 import { job } from '../db/schema.ts';
 import { type IssueCliFactory, issueCli } from '../git-host/issue-cli.ts';
 import {
@@ -10,10 +9,10 @@ import {
 } from '../git-host/issue-host.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import type { GithubAppTokens } from '../github-app/service.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { oneJob } from '../runners/job-read.ts';
 import type { Job } from '../runners/job-types.ts';
-import { PROJECT_LOCK } from '../team/remove-project.ts';
+import { withSharedProjectLock } from '../team/remove-project.ts';
 import {
   HOST_CLI_TIMEOUT_MS,
   type GitHostKind,
@@ -36,8 +35,6 @@ import {
   lockIssue,
   openJob,
 } from './answer-target.ts';
-
-const UNIQUE_VIOLATION = '23505';
 
 export type QuestionsResult =
   | { status: 'no-project' }
@@ -215,7 +212,7 @@ export async function insertJob(
       return created;
     });
   } catch (error) {
-    if (errorCode(error) !== UNIQUE_VIOLATION) throw error;
+    if (!isUniqueViolation(error)) throw error;
     const jobId = await openJob(tx, found.id, ref);
     if (jobId === undefined) throw error;
     return { jobId };
@@ -231,35 +228,37 @@ async function answer(
   request: AnswerRequest,
   posted: (commentUrl: string) => void,
 ): Promise<AnswerResult> {
-  const written = await deps.db.transaction(async (tx): Promise<Written> => {
-    await tx.execute(sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`);
-    const checked = await checks(deps, tx, request);
-    if ('status' in checked) return checked;
-    const { reference, found, labels, host, tracker } = checked;
-    const comment = await host.post(
-      signedAnswer(request.answer, request.by.name),
-    );
-    if (!comment.ok) return { status: 'refused', error: comment.error };
-    const commentUrl = comment.value;
-    posted(commentUrl);
-    const moved = await host.moveLabels(labels.needs_spec, labels.ready);
-    const inserted = await insertJob(deps.now, tx, {
-      ref: reference,
-      found,
-      by: request.by.id,
-      commentUrl,
-    });
-    if ('jobId' in inserted) {
-      return { status: 'has-job', jobId: inserted.jobId, commentUrl };
-    }
-    return moved.ok
-      ? { status: 'written', id: inserted.id }
-      : {
-          status: 'written',
-          id: inserted.id,
-          warning: moveWarning(tracker, moved.error),
-        };
-  });
+  const written = await withSharedProjectLock(
+    deps.db,
+    async (tx): Promise<Written> => {
+      const checked = await checks(deps, tx, request);
+      if ('status' in checked) return checked;
+      const { reference, found, labels, host, tracker } = checked;
+      const comment = await host.post(
+        signedAnswer(request.answer, request.by.name),
+      );
+      if (!comment.ok) return { status: 'refused', error: comment.error };
+      const commentUrl = comment.value;
+      posted(commentUrl);
+      const moved = await host.moveLabels(labels.needs_spec, labels.ready);
+      const inserted = await insertJob(deps.now, tx, {
+        ref: reference,
+        found,
+        by: request.by.id,
+        commentUrl,
+      });
+      if ('jobId' in inserted) {
+        return { status: 'has-job', jobId: inserted.jobId, commentUrl };
+      }
+      return moved.ok
+        ? { status: 'written', id: inserted.id }
+        : {
+            status: 'written',
+            id: inserted.id,
+            warning: moveWarning(tracker, moved.error),
+          };
+    },
+  );
   if (written.status !== 'written') return written;
   const created = await oneJob(deps.db, written.id, deps.now());
   if (created === undefined) return { status: 'no-project' };

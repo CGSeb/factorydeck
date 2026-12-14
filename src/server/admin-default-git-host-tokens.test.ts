@@ -6,7 +6,7 @@ import {
   gitHostProject,
   project,
 } from '../db/schema.ts';
-import { decryptDefaultToken, decryptToken } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { get, signedIn } from '../test/auth-app.ts';
 import {
   KEY,
@@ -173,10 +173,16 @@ describe('PUT /api/admin/git-host-tokens/<host>', () => {
     const stored = await row('github.com');
     const ciphertext = stored?.tokenCiphertext ?? '';
     expect(ciphertext).not.toContain('ghp_default');
-    expect(decryptDefaultToken(KEY_BYTES, 'github.com', ciphertext)).toBe(
-      'ghp_default',
-    );
-    expect(decryptToken(KEY_BYTES, hub, ciphertext)).toBeUndefined();
+    expect(
+      decryptSecret(
+        KEY_BYTES,
+        { kind: 'default', host: 'github.com' },
+        ciphertext,
+      ),
+    ).toBe('ghp_default');
+    expect(
+      decryptSecret(KEY_BYTES, { kind: 'project', projectId: hub }, ciphertext),
+    ).toBeUndefined();
     expect(stored?.removals).toBe(0);
     const [call, ...more] = await t.fake.calls();
     expect(more).toEqual([]);
@@ -226,16 +232,16 @@ describe('PUT /api/admin/git-host-tokens/<host>', () => {
     });
     const stored = await row('gitlab.com');
     expect(
-      decryptDefaultToken(
+      decryptSecret(
         KEY_BYTES,
-        'gitlab.com',
+        { kind: 'default', host: 'gitlab.com' },
         stored?.tokenCiphertext ?? '',
       ),
     ).toBe('glpat-two');
     expect(
-      decryptDefaultToken(
+      decryptSecret(
         KEY_BYTES,
-        'github.com',
+        { kind: 'default', host: 'github.com' },
         stored?.tokenCiphertext ?? '',
       ),
     ).toBeUndefined();

@@ -19,7 +19,8 @@ import {
   reviewBug,
   reviewFeature,
 } from './pull-request-fixtures.ts';
-import { needsSpecFeature, never } from './questions-fixtures.ts';
+import { never } from './never.ts';
+import { needsSpecFeature } from './questions-fixtures.ts';
 import { idleFeature } from './without-sessions-fixtures.ts';
 
 afterEach(() => {

@@ -1,12 +1,14 @@
-import type { FrictionRow } from './friction-rows.ts';
+import type {
+  BatchApiCall,
+  BatchClosingLine,
+  BatchFriction,
+  BatchPrompt,
+} from '../cli-ingest/batch.ts';
+import { field } from './codex-format.ts';
+import type { FrictionBase } from './friction-rows.ts';
 import type { KnownCall } from './frictions.ts';
 import { type LogRecord, type TurnState, isObject } from './records.ts';
-import type {
-  ApiCallRow,
-  ClosingLineRow,
-  Span,
-  UserPromptRow,
-} from './thread.ts';
+import type { Span } from './thread.ts';
 
 export interface CodexState {
   lines: number;
@@ -29,17 +31,9 @@ export function codexState(value: unknown): CodexState {
 }
 
 export interface CodexSource {
-  sourcePath: string;
-  sessionId: string;
-  subAgentId: string | null;
   startOffset: number;
   historyStart: number | null;
 }
-
-export type FrictionBase = Pick<
-  FrictionRow,
-  'sourcePath' | 'recordUuid' | 'position' | 'sessionId' | 'subAgentId' | 'at'
->;
 
 export interface PendingOutput {
   base: FrictionBase;
@@ -48,10 +42,10 @@ export interface PendingOutput {
 }
 
 export interface CodexRows {
-  calls: ApiCallRow[];
-  prompts: UserPromptRow[];
-  closingLines: ClosingLineRow[];
-  frictions: FrictionRow[];
+  calls: BatchApiCall[];
+  prompts: BatchPrompt[];
+  closingLines: BatchClosingLine[];
+  frictions: BatchFriction[];
   toolCalls: Map<string, KnownCall>;
   outputs: PendingOutput[];
   dropTokenCountCalls: boolean;
@@ -89,15 +83,6 @@ export interface Entry {
   at: Date;
   position: number;
   inherited: boolean;
-}
-
-export function field(value: unknown, ...path: string[]): unknown {
-  let current = value;
-  for (const key of path) {
-    if (!isObject(current)) return undefined;
-    current = current[key];
-  }
-  return current;
 }
 
 export function textAt(value: unknown, ...path: string[]): string | undefined {

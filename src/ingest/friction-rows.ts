@@ -1,9 +1,11 @@
+import type { BatchFriction } from '../cli-ingest/batch.ts';
 import {
-  CLAUDE_CODE,
   type FrictionFields,
+  NO_FRICTION_FIELDS,
   type KnownCall,
   type ToolCall,
   compactionOf,
+  isCompactionTrigger,
   stopBlockedOf,
   toolCallsOf,
   toolErrorFields,
@@ -11,46 +13,21 @@ import {
 } from './frictions.ts';
 import { type LogRecord, stringOf, timestampOf } from './records.ts';
 
-export interface FrictionRow {
-  sourcePath: string;
-  recordUuid: string;
+/** What every friction of a record carries, in the shape of the batch. */
+export interface FrictionBase {
+  recordId: string;
   position: number;
-  sessionId: string;
-  subAgentId: string | null;
-  at: Date;
-  agent: string;
-  kind: string;
-  tool: string | null;
-  category: string | null;
-  program: string | null;
-  exitCode: number | null;
-  commandHash: string | null;
-  hookCommand: string | null;
-  trigger: string | null;
-  preTokens: number | null;
-  postTokens: number | null;
+  at: string;
 }
-
-export interface FrictionSource {
-  sourcePath: string;
-  sessionId: string;
-  subAgentId: string | null;
-  home: string;
-}
-
-type RowBase = Pick<
-  FrictionRow,
-  'sourcePath' | 'recordUuid' | 'position' | 'sessionId' | 'subAgentId' | 'at'
->;
 
 interface PendingToolError {
-  base: RowBase;
+  base: FrictionBase;
   toolUseId: string;
   text: string;
 }
 
 export interface FrictionCollector {
-  frictions: FrictionRow[];
+  frictions: BatchFriction[];
   toolErrors: PendingToolError[];
   toolCalls: Map<string, ToolCall>;
   untimed: number;
@@ -60,38 +37,29 @@ export function frictionCollector(): FrictionCollector {
   return { frictions: [], toolErrors: [], toolCalls: new Map(), untimed: 0 };
 }
 
-const EMPTY_FIELDS = {
-  tool: null,
-  category: null,
-  program: null,
-  exitCode: null,
-  commandHash: null,
-  hookCommand: null,
-  trigger: null,
-  preTokens: null,
-  postTokens: null,
-} satisfies Partial<FrictionRow>;
-
-function rowOf(base: RowBase, fields: FrictionFields): FrictionRow {
-  return { ...base, ...EMPTY_FIELDS, ...fields, agent: CLAUDE_CODE };
+export function frictionOf(
+  base: FrictionBase,
+  fields: FrictionFields,
+): BatchFriction {
+  return { ...base, ...NO_FRICTION_FIELDS, ...fields };
 }
 
 export interface FrictionRecord {
   record: LogRecord;
-  recordUuid: string;
+  recordId: string;
   at: Date | undefined;
 }
 
 export function collectFrictions(
   collector: FrictionCollector,
-  source: FrictionSource,
-  { record, recordUuid, at }: FrictionRecord,
+  home: string,
+  { record, recordId, at }: FrictionRecord,
 ): void {
   for (const [id, call] of toolCallsOf(record)) {
     collector.toolCalls.set(id, call);
   }
   const errors = toolErrorsOf(record);
-  const stops = stopBlockedOf(record, source.home);
+  const stops = stopBlockedOf(record, home);
   const compaction = compactionOf(record);
   const found =
     errors.length + stops.length + (compaction === undefined ? 0 : 1);
@@ -100,13 +68,11 @@ export function collectFrictions(
     if (record.type === 'system') collector.untimed += 1;
     return;
   }
-  const base = (position: number): RowBase => ({
-    sourcePath: source.sourcePath,
-    sessionId: source.sessionId,
-    subAgentId: source.subAgentId,
-    recordUuid,
+  const iso = at.toISOString();
+  const base = (position: number): FrictionBase => ({
+    recordId,
     position,
-    at,
+    at: iso,
   });
   for (const error of errors) {
     collector.toolErrors.push({
@@ -116,21 +82,22 @@ export function collectFrictions(
     });
   }
   stops.forEach((fields, position) => {
-    collector.frictions.push(rowOf(base(position), fields));
+    collector.frictions.push(frictionOf(base(position), fields));
   });
-  if (compaction !== undefined) {
-    collector.frictions.push(rowOf(base(0), compaction));
+  const trigger = compaction?.trigger ?? null;
+  if (compaction !== undefined && isCompactionTrigger(trigger)) {
+    collector.frictions.push(frictionOf(base(0), { ...compaction, trigger }));
   }
 }
 
 export function frictionRows(
   collector: FrictionCollector,
   earlierCalls: ReadonlyMap<string, KnownCall> = new Map(),
-): FrictionRow[] {
+): BatchFriction[] {
   return [
     ...collector.frictions,
     ...collector.toolErrors.map(({ base, toolUseId, text }) =>
-      rowOf(
+      frictionOf(
         base,
         toolErrorFields(
           text,
@@ -143,20 +110,20 @@ export function frictionRows(
 
 export function readFrictions(
   records: readonly { record: LogRecord; offset: number }[],
-  source: FrictionSource,
+  home: string,
   startOffset: number,
 ): FrictionCollector {
   const collector = frictionCollector();
   for (const { record, offset } of records) {
-    collectFrictions(collector, source, {
+    collectFrictions(collector, home, {
       record,
-      recordUuid: recordUuidOf(record, startOffset + offset),
+      recordId: recordIdOf(record, startOffset + offset),
       at: timestampOf(record),
     });
   }
   return collector;
 }
 
-export function recordUuidOf(record: LogRecord, position: number): string {
+export function recordIdOf(record: LogRecord, position: number): string {
   return stringOf(record, 'uuid') ?? `offset:${String(position)}`;
 }

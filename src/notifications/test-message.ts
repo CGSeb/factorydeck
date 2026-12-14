@@ -1,4 +1,4 @@
-import { decryptWebhookUrl } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import type { Target, WebhookResult } from './claim.ts';
 import { requestBody } from './formats.ts';
 import { type Sender, send } from './send.ts';
@@ -31,7 +31,11 @@ export async function sendTest(
   target: Target,
   { key, sender, publicUrl, now }: TestSend,
 ): Promise<TestAnswer> {
-  const url = decryptWebhookUrl(key, target.project.id, target.urlCiphertext);
+  const url = decryptSecret(
+    key,
+    { kind: 'notification-webhook', projectId: target.project.id },
+    target.urlCiphertext,
+  );
   if (url === undefined) return { ok: false, error: UNDECRYPTABLE };
   const result = await send(
     sender,

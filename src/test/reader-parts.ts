@@ -1,14 +1,10 @@
 import { checkBatch } from '../cli-ingest/batch-schema.ts';
-import { PARSER_VERSION } from '../cli-ingest/batch.ts';
-import type {
-  ReadResult,
-  ReaderFriction,
-  ReaderThread,
-} from '../ingest/readers/reader.ts';
+import { type BatchFriction, PARSER_VERSION } from '../cli-ingest/batch.ts';
+import type { ReadResult, ReaderThread } from '../ingest/readers/reader.ts';
 
 type Read = Extract<ReadResult, { status: 'read' }>;
 
-export function frictionOf(read: Read, recordId: string): ReaderFriction {
+export function frictionOf(read: Read, recordId: string): BatchFriction {
   const found = read.frictions.find(
     (friction) => friction.recordId === recordId,
   );
@@ -36,7 +32,7 @@ export function readOrThrow(result: ReadResult): Read {
   return result;
 }
 
-function byRecord(a: ReaderFriction, b: ReaderFriction): number {
+function byRecord(a: BatchFriction, b: BatchFriction): number {
   return (
     a.recordId.localeCompare(b.recordId) ||
     a.kind.localeCompare(b.kind) ||
@@ -44,7 +40,7 @@ function byRecord(a: ReaderFriction, b: ReaderFriction): number {
   );
 }
 
-function firstOfEachKey(frictions: ReaderFriction[]): ReaderFriction[] {
+function firstOfEachKey(frictions: BatchFriction[]): BatchFriction[] {
   const seen = new Set<string>();
   return frictions.filter((friction) => {
     const key = JSON.stringify([
@@ -60,7 +56,7 @@ function firstOfEachKey(frictions: ReaderFriction[]): ReaderFriction[] {
 
 export interface Whole {
   thread: ReaderThread;
-  frictions: ReaderFriction[];
+  frictions: BatchFriction[];
   readerState: unknown;
   skipped: number;
   untimed: number;

@@ -56,8 +56,6 @@ export interface RunnerTokensSectionProps extends RunnerTokensSources {
   outside?: number;
 }
 
-function stayOpen(): void {}
-
 function RevokeDialog({
   token,
   confirming,
@@ -76,13 +74,13 @@ function RevokeDialog({
       title={revokeTitle(token.name)}
       text={revokeText(token.runners)}
       cancelLabel={CANCEL}
-      onCancel={busy ? stayOpen : onCancel}
+      onCancel={onCancel}
+      holdCancel
       danger={{
         label: REVOKE,
         waitingLabel: REVOKING,
         waiting: busy,
         onClick: onConfirm,
-        disabled: busy,
       }}
     >
       {error === undefined ? undefined : (

@@ -11,7 +11,7 @@ import type { StageLabels } from '../git-host/outcome.ts';
 import { START } from '../test/auth-app.ts';
 import { LABELS, SHOP, answersTest } from '../test/answers.ts';
 import { KEY } from '../test/git-host-token.ts';
-import { encryptConnectionToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 
 const t = answersTest();
 
@@ -95,7 +95,11 @@ async function onLinear(
     .set({
       tokenCiphertext:
         ciphertext ??
-        encryptConnectionToken(Buffer.from(KEY, 'base64'), id, LINEAR_KEY),
+        encryptSecret(
+          Buffer.from(KEY, 'base64'),
+          { kind: 'connection', connectionId: id },
+          LINEAR_KEY,
+        ),
     })
     .where(eq(trackerConnection.id, id));
   await t.h.db

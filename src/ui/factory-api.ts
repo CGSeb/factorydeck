@@ -1,10 +1,10 @@
 import type { FactoryResponse } from '../projects/types.ts';
-import { fetchJson, isResponse } from './skills-api.ts';
+import { defaultFetch, fetchJson, isResponse } from './api-client.ts';
 
 export type LoadFactory = () => Promise<FactoryResponse | undefined>;
 
 export function factoryLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadFactory {
   return async () => {
     const body = await fetchJson(fetchImpl, '/api/projects/factory');

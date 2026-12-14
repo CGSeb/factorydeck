@@ -9,6 +9,7 @@ import type {
   PullRequestSources,
 } from './pull-request-api.ts';
 import { openRequestNumber } from './pull-request-view.ts';
+import type { Update as BlockUpdate } from './use-issue-block.ts';
 
 export type PullRequestRead =
   | { state: 'loading' }
@@ -41,10 +42,6 @@ export interface IssueState {
 }
 
 export const LOADING: PullRequestRead = { state: 'loading' };
-
-export function keyOf({ project, reference }: BuildKey): string {
-  return `${reference} ${project}`;
-}
 
 export function fresh(issue: string, round: number): IssueState {
   return {
@@ -88,10 +85,7 @@ export function settled(
       };
 }
 
-export type Update = (
-  issueId: string,
-  change: (previous: IssueState) => IssueState,
-) => void;
+export type Update = BlockUpdate<IssueState>;
 
 export function viewOf(outcome: PullRequestOutcome): PullRequestRead {
   if (outcome.status === 'ok') {

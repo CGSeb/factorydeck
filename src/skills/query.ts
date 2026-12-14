@@ -2,9 +2,13 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
 import { byCostDescending, periodStart, select } from '../overview/query.ts';
-import { addCounts, countsOf, emptyCounts } from '../overview/tokens.ts';
-import type { TokenCounts } from '../overview/types.ts';
-import { costOf } from '../pricing.ts';
+import { text } from '../features/values.ts';
+import {
+  CALL_SUMS,
+  type Usage,
+  addUsageRow,
+  emptyUsage,
+} from '../overview/usage.ts';
 import { attributedCalls } from './attribution.ts';
 import {
   NO_SKILL_LABEL,
@@ -22,20 +26,9 @@ interface Scope {
   project: string | null;
 }
 
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function skillOf(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
-
-const USAGE_SUMS = sql`a.model,
-  count(*) as calls,
-  sum(a.input_tokens) as input,
-  sum(a.cache_write_tokens) as cache_write,
-  sum(a.cache_read_tokens) as cache_read,
-  sum(a.output_tokens) as output`;
 
 function callInScope({ startAt }: Scope, column: SQL): SQL {
   return sql`(${startAt}::timestamptz is null or ${column} >= ${startAt}::timestamptz)`;
@@ -47,28 +40,6 @@ function sessionInScope(scope: Scope): SQL {
       select 1 from api_call c
       where c.session_id = s.id and ${callInScope(scope, sql`c.at`)}
     )`;
-}
-
-interface Usage {
-  apiCalls: number;
-  tokens: number;
-  tokenCounts: TokenCounts;
-  costUsd: number | null;
-}
-
-function emptyUsage(): Usage {
-  return { apiCalls: 0, tokens: 0, tokenCounts: emptyCounts(), costUsd: null };
-}
-
-function addUsage(usage: Usage, row: Row): Usage {
-  const counts = countsOf(row);
-  addCounts(usage.tokenCounts, counts);
-  usage.apiCalls += Number(row['calls']);
-  usage.tokens +=
-    counts.input + counts.cacheWrite + counts.cacheRead + counts.output;
-  const cost = costOf(text(row['model']), counts);
-  if (cost !== undefined) usage.costUsd = (usage.costUsd ?? 0) + cost;
-  return usage;
 }
 
 function costOrZero({ apiCalls, costUsd }: Usage): number | null {
@@ -94,7 +65,7 @@ function buildSkills(usageRows: Row[], launchRows: Row[]): SkillUsage[] {
   const usages = new Map<string | null, Usage>();
   for (const row of usageRows) {
     const skill = skillOf(row['skill']);
-    usages.set(skill, addUsage(usages.get(skill) ?? emptyUsage(), row));
+    usages.set(skill, addUsageRow(usages.get(skill) ?? emptyUsage(), row));
   }
   const launches = new Map<string, { launches: number; sessions: number }>(
     launchRows.map((row) => [
@@ -139,7 +110,7 @@ export async function listSkills(
   const [usageRows, launchRows, projects] = await Promise.all([
     select(
       db,
-      sql`select attr.skill, ${USAGE_SUMS}
+      sql`select attr.skill, ${CALL_SUMS}
         from api_call a join ${attributedCalls(sessionInScope(scope))} attr on attr.call_id = a.id
         where ${callInScope(scope, sql`a.at`)}
         group by attr.skill, a.model`,
@@ -169,7 +140,7 @@ export async function sessionSkills(
   const [usageRows, launchRows] = await Promise.all([
     select(
       db,
-      sql`select attr.skill, ${USAGE_SUMS}
+      sql`select attr.skill, ${CALL_SUMS}
         from api_call a join ${attributedCalls(sql`s.id = ${sessionId}`)} attr on attr.call_id = a.id
         group by attr.skill, a.model`,
     ),
@@ -221,7 +192,7 @@ export async function skillDetail(
   const [usageRows, launchRows, seriesRows, projects] = await Promise.all([
     select(
       db,
-      sql`select a.session_id, ${USAGE_SUMS}
+      sql`select a.session_id, ${CALL_SUMS}
         from api_call a join ${attributedCalls(sessionInScope(scope))} attr on attr.call_id = a.id
         where attr.skill = ${skill} and ${callInScope(scope, sql`a.at`)}
         group by a.session_id, a.model`,
@@ -239,7 +210,7 @@ export async function skillDetail(
     projectNames(db),
   ]);
   const total = emptyUsage();
-  for (const row of usageRows) addUsage(total, row);
+  for (const row of usageRows) addUsageRow(total, row);
   const sessions = buildSessions(usageRows, launchRows, projects);
   const launches = sessions.reduce((sum, row) => sum + row.launches, 0);
   const costUsd = costOrZero(total);
@@ -267,7 +238,7 @@ function buildSessions(
   const bySession = new Map<string, Usage>();
   for (const row of usageRows) {
     const id = text(row['session_id']);
-    bySession.set(id, addUsage(bySession.get(id) ?? emptyUsage(), row));
+    bySession.set(id, addUsageRow(bySession.get(id) ?? emptyUsage(), row));
   }
   return launchRows
     .map((row) => {

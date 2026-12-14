@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import type { AskForChanges } from './pull-request-api.ts';
 import { COMMENT_URL } from './pull-request-fixtures.ts';
-import { never } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import {
   ISSUE,
   COMMENT,

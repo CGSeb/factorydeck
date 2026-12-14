@@ -138,8 +138,6 @@ function ConnectionsTable({
   );
 }
 
-function stayOpen(): void {}
-
 function DisconnectDialog({
   machine,
   busy,
@@ -158,13 +156,13 @@ function DisconnectDialog({
       title={disconnectTitle(machine)}
       text={DISCONNECT_TEXT}
       cancelLabel="Cancel"
-      onCancel={busy ? stayOpen : onCancel}
+      onCancel={onCancel}
+      holdCancel
       danger={{
         label: DISCONNECT,
         waitingLabel: DISCONNECTING,
         waiting: busy,
         onClick: onConfirm,
-        disabled: busy,
       }}
     >
       {error === undefined ? undefined : (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { trackerConnection } from '../db/schema.ts';
-import { decryptConnectionToken } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { MANAGERS_ONLY } from '../team/types.ts';
 import { START } from '../test/auth-app.ts';
 import { h, useHarness } from '../test/team-status.ts';
@@ -163,10 +163,18 @@ describe('POST /api/admin/trackers', () => {
     expect(row?.createdBy).toEqual(expect.any(Number));
     expect(JSON.stringify(answer)).not.toContain(GOOD_KEY);
     expect(
-      decryptConnectionToken(SECRET_BYTES, id, row?.tokenCiphertext ?? ''),
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id },
+        row?.tokenCiphertext ?? '',
+      ),
     ).toBe(GOOD_KEY);
     expect(
-      decryptConnectionToken(SECRET_BYTES, id + 1, row?.tokenCiphertext ?? ''),
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id + 1 },
+        row?.tokenCiphertext ?? '',
+      ),
     ).toBeUndefined();
   });
 

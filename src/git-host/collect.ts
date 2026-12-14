@@ -8,11 +8,8 @@ import {
 import type { GithubAppTokens } from '../github-app/service.ts';
 import { sharedRemovalsOf } from '../team/effective-token.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
-import {
-  type JiraClock,
-  type JiraTransport,
-  fetchJira,
-} from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import { type JiraTransport, fetchJira } from '../trackers/jira.ts';
 import { JiraReadFailure } from '../trackers/jira-client.ts';
 import { LinearFailure } from '../trackers/linear-client.ts';
 import { type LinearTransport, fetchLinear } from '../trackers/linear.ts';
@@ -28,7 +25,7 @@ import { type IssueCliFactory, issueCli } from './issue-cli.ts';
 import type { Changes } from './parse.ts';
 import { changesOf } from './collect-changes.ts';
 import { readersFor, remoteFactory } from './collect-readers.ts';
-import { linearProjectOf } from './collect-linear.ts';
+import { trackerProjectOf } from './collect-linear.ts';
 import { flowMappingChanged, readsInFull } from './reads-in-full.ts';
 import { projectState, saveRunFinished, saveSuccess } from './store.ts';
 import { saveFailure } from './failure-store.ts';
@@ -52,7 +49,7 @@ export interface CollectOptions {
   issueCli?: IssueCliFactory;
   linear?: LinearTransport;
   jira?: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
   githubApp?: GithubAppTokens;
   timeoutMs?: number;
   now?: () => Date;
@@ -88,7 +85,7 @@ interface Run {
   issueCli: IssueCliFactory;
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
   githubApp?: GithubAppTokens | undefined;
   now: () => Date;
 }
@@ -107,7 +104,7 @@ async function collectProject(
     factoryTracker = read.factory.settings.tracker;
     const repository = target.remote.toLowerCase();
     const state = await projectState(db, target.remote);
-    const linear = await linearProjectOf(db, target.id);
+    const linear = await trackerProjectOf(db, target.id);
     const replace =
       readsInFull(state, gitHost, repository) ||
       (linear !== undefined &&

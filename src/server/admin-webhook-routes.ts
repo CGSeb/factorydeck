@@ -7,20 +7,17 @@ import {
 } from '../notifications/fields.ts';
 import type { Sender } from '../notifications/send.ts';
 import { sendTest, testResult } from '../notifications/test-message.ts';
-import {
-  NO_SECRET_KEY,
-  TOO_MANY_WEBHOOKS,
-  type WebhookList,
-} from '../notifications/types.ts';
+import { TOO_MANY_WEBHOOKS, type WebhookList } from '../notifications/types.ts';
 import type {
   Encrypted,
   WebhookStore,
 } from '../notifications/webhook-store.ts';
-import { type SecretKey, encryptWebhookUrl } from '../team/token-cipher.ts';
-import { isRecord } from '../team/token-check.ts';
+import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
+import { NOT_FOUND, jsonObject } from './route-helpers.ts';
 
 export interface WebhookSource {
   secretKey: SecretKey;
@@ -29,13 +26,7 @@ export interface WebhookSource {
   now?: () => Date;
 }
 
-const NOT_FOUND = { error: 'Not found' };
 const KEY_MISSING = { error: NO_SECRET_KEY };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 function ids(c: Context): { id: number; webhookId: number } | undefined {
   const id = pathId(c.req.param('id') ?? '');
@@ -79,7 +70,11 @@ function listRoutes(
     }
     const key = keyOf(source);
     if (key === undefined) return c.json(KEY_MISSING, 503);
-    const urlCiphertext = encryptWebhookUrl(key, id, fields.value.url.url);
+    const urlCiphertext = encryptSecret(
+      key,
+      { kind: 'notification-webhook', projectId: id },
+      fields.value.url.url,
+    );
     const by = c.get('account').id;
     const result = await context.fromDatabase(() =>
       store.add(id, { fields: fields.value, urlCiphertext }, by),
@@ -112,7 +107,11 @@ function encryptedChanges(
     urlCiphertext:
       fields.url === undefined || key === undefined
         ? undefined
-        : encryptWebhookUrl(key, projectId, fields.url.url),
+        : encryptSecret(
+            key,
+            { kind: 'notification-webhook', projectId: projectId },
+            fields.url.url,
+          ),
   };
 }
 

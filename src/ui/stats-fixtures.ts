@@ -11,6 +11,7 @@ import type {
   QualityBucket,
 } from '../stats/types.ts';
 import type { LoadAutonomy, LoadQuality } from './stats-api.ts';
+import { never } from './never.ts';
 
 const HOUR = 3_600_000;
 
@@ -137,7 +138,7 @@ export function autonomyLoaderOf(
 export const unreachableAutonomy: LoadAutonomy = () =>
   Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 });
 
-export const pendingAutonomy: LoadAutonomy = () => new Promise(() => undefined);
+export const pendingAutonomy: LoadAutonomy = () => never();
 
 export function qualityWeeksOf(
   counts: readonly (readonly [number, number])[],
@@ -239,5 +240,3 @@ export function qualityLoaderOf(
 
 export const unreachableQuality: LoadQuality = () =>
   Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 });
-
-export const pendingQuality: LoadQuality = () => new Promise(() => undefined);

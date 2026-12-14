@@ -4,7 +4,19 @@ import type {
   TeamInvitation,
 } from '../team/types.ts';
 import type { Account, Role } from './auth-api.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  type Reply,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  errorOf,
+  failed,
+  failureOf,
+  fetchAdminView,
+  isRecord,
+  send,
+} from './api-client.ts';
 
 export type { CreatedInvitation, TeamInvitation };
 
@@ -58,17 +70,6 @@ export type AcceptInvitation = (input: AcceptInput) => Promise<AcceptOutcome>;
 
 const ROLES: readonly string[] = ['manager', 'dev'];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function errorOf(body: unknown): string | undefined {
-  if (!isRecord(body)) return undefined;
-  return typeof body['error'] === 'string' && body['error'] !== ''
-    ? body['error']
-    : undefined;
-}
-
 function isInvitation(body: unknown): body is TeamInvitation {
   return (
     isRecord(body) &&
@@ -88,144 +89,95 @@ function isCreated(body: unknown): body is CreatedInvitation {
   );
 }
 
-async function bodyOf(response: Response): Promise<unknown> {
-  return response.json().catch((): unknown => undefined);
-}
-
-function failure(response: Response, body: unknown): string {
-  if (response.status === 503) return DATABASE_UNREACHABLE;
-  return errorOf(body) ?? SERVER_UNREACHABLE;
-}
-
-async function send(
-  fetchImpl: typeof fetch,
-  url: string,
-  method: string,
-  body?: unknown,
-): Promise<Response | undefined> {
-  try {
-    return await fetchImpl(url, {
-      method,
-      ...(body === undefined
-        ? {}
-        : {
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(body),
-          }),
-    });
-  } catch {
-    return undefined;
-  }
-}
-
 export function invitationsLoader(
   fetchImpl: typeof fetch,
 ): () => Promise<InvitationsResponse | undefined> {
-  return async () => {
-    try {
-      const response = await fetchImpl('/api/team/invitations');
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      const body: unknown = await response.json();
-      if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-        return undefined;
-      }
-      const refreshSeconds = body['refreshSeconds'];
-      if (body['status'] === 'unreachable') {
-        return { status: 'unreachable', refreshSeconds };
-      }
-      const invitations: unknown = body['invitations'];
-      if (
-        body['status'] !== 'ok' ||
-        !Array.isArray(invitations) ||
-        !invitations.every(isInvitation)
-      ) {
-        return undefined;
-      }
-      return { status: 'ok', refreshSeconds, invitations };
-    } catch {
-      return undefined;
-    }
-  };
+  return () =>
+    fetchAdminView(
+      fetchImpl,
+      '/api/team/invitations',
+      (body, refreshSeconds): InvitationsResponse | undefined => {
+        const invitations: unknown = body['invitations'];
+        if (
+          body['status'] !== 'ok' ||
+          !Array.isArray(invitations) ||
+          !invitations.every(isInvitation)
+        ) {
+          return undefined;
+        }
+        return { status: 'ok', refreshSeconds, invitations };
+      },
+    );
 }
 
-async function created(response: Response | undefined): Promise<RowOutcome> {
-  if (response === undefined) {
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+function created(reply: Reply | typeof OFFLINE): RowOutcome {
+  if (reply === OFFLINE) return failed();
+  if (reply.status === 201 && isCreated(reply.body)) {
+    return { status: 'created', invitation: reply.body };
   }
-  const body = await bodyOf(response);
-  if (response.status === 201 && isCreated(body)) {
-    return { status: 'created', invitation: body };
-  }
-  return { status: 'failed', message: failure(response, body) };
+  return failureOf(reply);
 }
 
 export function invitationActions(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): InvitationActions {
   return {
     invite: async (input) => {
-      const response = await send(
-        fetchImpl,
-        '/api/team/invitations',
-        'POST',
-        input,
-      );
-      if (response?.status === 400) {
-        const body = await bodyOf(response);
-        const message = errorOf(body);
-        const field = isRecord(body) ? body['field'] : undefined;
+      const reply = await send(fetchImpl, '/api/team/invitations', {
+        method: 'POST',
+        json: input,
+      });
+      if (reply !== OFFLINE && reply.status === 400) {
+        const message = errorOf(reply.body);
+        const field = isRecord(reply.body) ? reply.body['field'] : undefined;
         if (message !== undefined && (field === 'email' || field === 'role')) {
           return { status: 'invalid', field, message };
         }
-        return { status: 'failed', message: message ?? SERVER_UNREACHABLE };
+        return failed(message);
       }
-      if (response?.status === 409) {
-        const message = errorOf(await bodyOf(response));
+      if (reply !== OFFLINE && reply.status === 409) {
+        const message = errorOf(reply.body);
         if (message !== undefined) {
           return { status: 'invalid', field: 'email', message };
         }
       }
-      return created(response);
+      return created(reply);
     },
     newLink: async (id) =>
       created(
-        await send(fetchImpl, `/api/team/invitations/${id}/new-link`, 'POST'),
+        await send(fetchImpl, `/api/team/invitations/${id}/new-link`, {
+          method: 'POST',
+        }),
       ),
     revoke: async (id) => {
-      const response = await send(
-        fetchImpl,
-        `/api/team/invitations/${id}`,
-        'DELETE',
-      );
-      if (response === undefined) {
-        return { status: 'failed', message: SERVER_UNREACHABLE };
-      }
-      if (response.status === 204) return { status: 'revoked' };
-      return {
-        status: 'failed',
-        message: failure(response, await bodyOf(response)),
-      };
+      const reply = await send(fetchImpl, `/api/team/invitations/${id}`, {
+        method: 'DELETE',
+      });
+      if (reply === OFFLINE) return failed();
+      if (reply.status === 204) return { status: 'revoked' };
+      return failureOf(reply);
     },
   };
 }
 
 export function invitationReader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ReadInvitation {
   return async (token) => {
-    const response = await send(fetchImpl, '/api/auth/invitation', 'POST', {
-      token,
+    const reply = await send(fetchImpl, '/api/auth/invitation', {
+      method: 'POST',
+      json: { token },
     });
-    if (response === undefined) {
+    if (reply === OFFLINE) {
       return { status: 'unreachable', message: SERVER_UNREACHABLE };
     }
-    if (response.status === 410) return { status: 'dead' };
-    if (response.status === 503) {
+    if (reply.status === 410) return { status: 'dead' };
+    if (reply.status === 503) {
       return { status: 'unreachable', message: DATABASE_UNREACHABLE };
     }
-    const body = await bodyOf(response);
+    const { body } = reply;
     if (
-      response.status === 200 &&
+      reply.status === 200 &&
       isRecord(body) &&
       typeof body['email'] === 'string' &&
       (body['role'] === 'manager' || body['role'] === 'dev')
@@ -255,36 +207,30 @@ function accountOf(body: unknown): Account | undefined {
 }
 
 export function invitationAccepter(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): AcceptInvitation {
   return async (input) => {
-    const response = await send(
-      fetchImpl,
-      '/api/auth/invitation/accept',
-      'POST',
-      input,
-    );
-    if (response === undefined) {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 410) return { status: 'dead' };
-    const body = await bodyOf(response);
-    if (response.status === 201) {
+    const reply = await send(fetchImpl, '/api/auth/invitation/accept', {
+      method: 'POST',
+      json: input,
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 410) return { status: 'dead' };
+    const { body } = reply;
+    if (reply.status === 201) {
       const account = accountOf(body);
-      return account === undefined
-        ? { status: 'failed', message: SERVER_UNREACHABLE }
-        : { status: 'created', account };
+      return account === undefined ? failed() : { status: 'created', account };
     }
     const message = errorOf(body);
     const field = isRecord(body) ? body['field'] : undefined;
     if (
-      response.status === 400 &&
+      reply.status === 400 &&
       message !== undefined &&
       (field === 'name' || field === 'password')
     ) {
       return { status: 'invalid', field, message };
     }
-    return { status: 'failed', message: failure(response, body) };
+    return failureOf(reply);
   };
 }
 

@@ -8,7 +8,7 @@ import {
   subAgent,
   userPrompt,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { BatchThread } from './batch.ts';
 
 export async function forgetThread(

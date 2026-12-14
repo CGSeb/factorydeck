@@ -249,9 +249,6 @@ export function readLines(
   const state = options.state ?? codexState(undefined);
   const rows = readCodexChunk(records, {
     source: {
-      sourcePath: '/logs/rollout-a.jsonl',
-      sessionId: 'root',
-      subAgentId: options.subAgentId ?? null,
       startOffset: 0,
       historyStart: options.historyStart ?? null,
     },

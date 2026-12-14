@@ -2,7 +2,9 @@ import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { costOf, modelFamily } from '../pricing.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
-import { addCounts, emptyCounts, totalTokens } from './tokens.ts';
+import { text } from '../features/values.ts';
+import { addCounts, emptyCounts } from './tokens.ts';
+import { CALL_SUMS, addUsage, emptyUsage } from './usage.ts';
 import {
   FAMILIES,
   type Family,
@@ -43,14 +45,6 @@ const DAYS_BEFORE_TODAY: Record<Exclude<Period, 'all'>, number> = {
   '30d': 29,
 };
 
-const USAGE_COLUMNS = sql`
-  a.model,
-  count(*) as calls,
-  sum(a.input_tokens) as input,
-  sum(a.cache_write_tokens) as cache_write,
-  sum(a.cache_read_tokens) as cache_read,
-  sum(a.output_tokens) as output`;
-
 function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null;
 }
@@ -62,10 +56,6 @@ export async function select(db: Database, query: SQL): Promise<Row[]> {
   return Array.isArray(rows) ? rows.filter(isRow) : [];
 }
 
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function usageOf(row: Row): UsageRow {
   return {
     model: text(row['model']),
@@ -75,13 +65,6 @@ function usageOf(row: Row): UsageRow {
     cacheRead: Number(row['cache_read']),
     output: Number(row['output']),
   };
-}
-
-function addCost(
-  total: number | null,
-  cost: number | undefined,
-): number | null {
-  return cost === undefined ? total : (total ?? 0) + cost;
 }
 
 export function byCostDescending<
@@ -144,12 +127,12 @@ function bucketsQuery(window: Window): SQL {
 function usageByBucketQuery(window: Window): SQL {
   const { unit, format, timeZone } = window;
   return sql`select to_char(date_trunc(${unit}, a.at at time zone ${timeZone}), ${format}) as bucket,
-      ${USAGE_COLUMNS}
+      ${CALL_SUMS}
     from ${CALLS} where ${inWindow(window)} group by 1, a.model`;
 }
 
 function usageByProjectQuery(window: Window): SQL {
-  return sql`select s.project, ${USAGE_COLUMNS}
+  return sql`select s.project, ${CALL_SUMS}
     from ${CALLS} where ${inWindow(window)} group by s.project, a.model`;
 }
 
@@ -179,29 +162,6 @@ function addToTotals(
   else totals.costUsd += cost;
 }
 
-interface Usage {
-  apiCalls: number;
-  tokens: number;
-  tokenCounts: TokenCounts;
-  costUsd: number | null;
-}
-
-function addTo<T extends Usage>(
-  row: T,
-  usage: UsageRow,
-  cost: number | undefined,
-): T {
-  row.apiCalls += usage.calls;
-  row.tokens += totalTokens(usage);
-  addCounts(row.tokenCounts, usage);
-  row.costUsd = addCost(row.costUsd, cost);
-  return row;
-}
-
-function noUsage(): Usage {
-  return { apiCalls: 0, tokens: 0, tokenCounts: emptyCounts(), costUsd: null };
-}
-
 function summarize(
   projectRows: Row[],
   sessionRows: Row[],
@@ -217,16 +177,16 @@ function summarize(
     addToTotals(totals, usage, cost);
     const model = models.get(usage.model) ?? {
       model: usage.model,
-      ...noUsage(),
+      ...emptyUsage(),
     };
-    models.set(usage.model, addTo(model, usage, cost));
+    models.set(usage.model, addUsage(model, usage, usage.calls, cost));
     const row = projects.get(project) ?? {
       project,
       projectName: names.label(project),
       sessions: 0,
-      ...noUsage(),
+      ...emptyUsage(),
     };
-    projects.set(project, addTo(row, usage, cost));
+    projects.set(project, addUsage(row, usage, usage.calls, cost));
   }
   for (const raw of sessionRows) {
     const count = Number(raw['sessions']);

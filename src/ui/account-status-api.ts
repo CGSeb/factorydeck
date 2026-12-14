@@ -1,4 +1,4 @@
-import { SERVER_UNREACHABLE } from './auth-api.ts';
+import { defaultFetch, failed } from './api-client.ts';
 import {
   type AccountChangeOutcome,
   accountChangeOutcome,
@@ -10,7 +10,7 @@ export type ChangeActive = (
 ) => Promise<AccountChangeOutcome>;
 
 export function activeChanger(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ChangeActive {
   return async (accountId, active) => {
     try {
@@ -21,7 +21,7 @@ export function activeChanger(
       });
       return await accountChangeOutcome(response);
     } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+      return failed();
     }
   };
 }

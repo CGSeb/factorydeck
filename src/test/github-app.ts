@@ -6,7 +6,7 @@ import type {
   GithubCall,
   GithubTransport,
 } from '../github-app/api.ts';
-import { encryptGithubAppSecret } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 
 const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
 
@@ -80,7 +80,11 @@ export async function storeApp(
   {
     key,
     pem = APP_PEM,
-    privateKeyCiphertext = encryptGithubAppSecret(key, 'key', pem),
+    privateKeyCiphertext = encryptSecret(
+      key,
+      { kind: 'github-app', secret: 'key' },
+      pem,
+    ),
     createdBy = null,
     removals = 0,
     at = new Date('2026-03-12T09:00:00.000Z'),
@@ -95,7 +99,11 @@ export async function storeApp(
     htmlUrl: 'https://github.com/apps/factorydeck-deck-test-abcd',
     clientId: 'Iv1.example',
     privateKeyCiphertext,
-    clientSecretCiphertext: encryptGithubAppSecret(key, 'secret', 'shh'),
+    clientSecretCiphertext: encryptSecret(
+      key,
+      { kind: 'github-app', secret: 'secret' },
+      'shh',
+    ),
     createdAt: at,
     createdBy,
     removals,

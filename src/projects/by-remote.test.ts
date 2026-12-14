@@ -15,7 +15,7 @@ import { usageOverview } from '../overview/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
-import { readyCounts } from '../sidebar/ready.ts';
+import { issueCounts } from '../sidebar/issues.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { factoryStatus } from './remove.ts';
 
@@ -228,11 +228,11 @@ describe('sessions of a project by its remote', () => {
   });
 
   it('reads the git host data of a project from its remote, whatever root collected it', async () => {
-    expect(await readyCounts(db, 'shop')).toEqual({
+    expect((await issueCounts(db, 'shop')).ready).toEqual({
       feature: 1,
       bug: 0,
     });
-    expect(await readyCounts(db, undefined)).toEqual({
+    expect((await issueCounts(db, undefined)).ready).toEqual({
       feature: 1,
       bug: 0,
     });
@@ -243,7 +243,7 @@ describe('sessions of a project by its remote', () => {
     try {
       const overview = await usageOverview(db, { ...all, project: 'stray' });
       expect(overview.totals).toMatchObject({ sessions: 1, apiCalls: 1 });
-      expect(await readyCounts(db, 'stray')).toEqual({
+      expect((await issueCounts(db, 'stray')).ready).toEqual({
         feature: 1,
         bug: 0,
       });

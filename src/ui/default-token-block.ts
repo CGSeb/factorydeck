@@ -15,6 +15,7 @@ import type {
 } from './default-tokens-api.ts';
 import type { TokenBlock } from './default-tokens-state.ts';
 import { DEFAULT_TOKENS_ID, warningOf } from './git-host-view.ts';
+import { useFocusRequest, useOnce } from './hooks.ts';
 import { useHashScroll } from './use-questions-block.ts';
 
 export type BlockRemoval =
@@ -59,18 +60,6 @@ export interface BlockForm {
   removal: BlockRemovalControl;
   save: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   change: (value: string) => void;
-}
-
-function useFocusRequest(
-  field: RefObject<HTMLInputElement | null>,
-): () => void {
-  const [request, setRequest] = useState(0);
-  useEffect(() => {
-    if (request > 0) field.current?.focus();
-  }, [request, field]);
-  return () => {
-    setRequest((previous) => previous + 1);
-  };
 }
 
 function useBlockRemoval(
@@ -238,12 +227,7 @@ export function useTyped(): {
 
 export function useScrolledTo(): RefObject<HTMLDivElement | null> {
   const section = useRef<HTMLDivElement>(null);
-  const scrolled = useRef(false);
-  const scrollOnce = useCallback(() => {
-    if (scrolled.current) return false;
-    scrolled.current = true;
-    return true;
-  }, []);
+  const scrollOnce = useOnce();
   useHashScroll(section, scrollOnce, true, DEFAULT_TOKENS_ID);
   return section;
 }

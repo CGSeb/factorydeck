@@ -15,6 +15,7 @@ import type {
   TrackerBody,
 } from './project-tracker-save.ts';
 import type { StoryGate } from './story-gate.ts';
+import { never } from './never.ts';
 
 export const JOBS_RUNNING =
   "Wait for the project's queued and running jobs to end.";
@@ -42,7 +43,7 @@ export function refusedWith(outcome: SaveTrackerChoice): SaveProjectTracker {
 }
 
 export function pendingTrackerSave(): SaveProjectTracker {
-  return () => new Promise<SaveTrackerChoice>(() => undefined);
+  return never;
 }
 
 export function heldOptions(

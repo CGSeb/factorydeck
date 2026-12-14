@@ -1,3 +1,4 @@
+import { isMissingFile } from '../files.ts';
 import { randomBytes } from 'node:crypto';
 import {
   chmod,
@@ -17,15 +18,11 @@ export async function isFolder(folder: string): Promise<boolean> {
   );
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
-}
-
 export async function readSettings(file: string): Promise<string | undefined> {
   try {
     return await readFile(file, 'utf8');
   } catch (error) {
-    return isMissing(error) ? '' : undefined;
+    return isMissingFile(error) ? '' : undefined;
   }
 }
 

@@ -4,7 +4,14 @@ import type {
   OccurrencesResponse,
 } from '../frictions/occurrence-types.ts';
 import { type FrictionFilters, frictionsQuery } from './frictions-api.ts';
-import { browserTimeZone, fetchJson, isResponse } from './skills-api.ts';
+import {
+  OFFLINE,
+  browserTimeZone,
+  defaultFetch,
+  fetchJson,
+  isResponse,
+  send,
+} from './api-client.ts';
 
 export interface OccurrenceRequest {
   filters: FrictionFilters;
@@ -27,17 +34,13 @@ export function outputUrl(id: number): string {
 }
 
 export function outputLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadOutput {
   return async (id) => {
-    try {
-      const response = await fetchImpl(outputUrl(id));
-      if (response.status === NOT_FOUND) return { status: 'ok', gone: true };
-      const body: unknown = await response.json();
-      return isResponse<FullOutputResponse>(body) ? body : undefined;
-    } catch {
-      return undefined;
-    }
+    const reply = await send(fetchImpl, outputUrl(id));
+    if (reply === OFFLINE) return undefined;
+    if (reply.status === NOT_FOUND) return { status: 'ok', gone: true };
+    return isResponse<FullOutputResponse>(reply.body) ? reply.body : undefined;
   };
 }
 
@@ -52,7 +55,7 @@ export function occurrencesUrl(
 }
 
 export function occurrencesLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadOccurrences {
   return async (request) => {

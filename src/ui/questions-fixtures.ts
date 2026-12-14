@@ -131,7 +131,3 @@ export function questionSources(
     },
   };
 }
-
-export function never<T>(): Promise<T> {
-  return new Promise<T>(() => undefined);
-}

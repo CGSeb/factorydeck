@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReadyCounts } from '../sidebar/types.ts';
-import { fetchJson } from './skills-api.ts';
+import { defaultFetch, fetchJson } from './api-client.ts';
 
 export interface SidebarCounts {
   ready?: ReadyCounts | undefined;
@@ -55,7 +55,7 @@ export function yourMoveOf(body: unknown): number | undefined {
 }
 
 export function sidebarLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadSidebar {
   return async (project) => {
     const query = new URLSearchParams();

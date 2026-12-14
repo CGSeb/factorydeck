@@ -1,5 +1,16 @@
 import type { RunnerTokenItem } from '../runners/runner-token-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  type Reply,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  errorOf,
+  failed,
+  failureOf,
+  isRecord,
+  send,
+} from './api-client.ts';
 import { isProjectList } from './runner-projects-api.ts';
 import type { RemoveOutcome } from './runners-api.ts';
 
@@ -32,10 +43,6 @@ export type CreateRunnerToken = (
 
 export type RevokeRunnerToken = (id: number) => Promise<RemoveOutcome>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isAccount(value: unknown): value is RunnerTokenItem['createdBy'] {
   return (
     isRecord(value) &&
@@ -65,7 +72,7 @@ function tokensOf(body: unknown): RunnerTokensView | undefined {
 }
 
 export function runnerTokensLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadRunnerTokens {
   return async () => {
     try {
@@ -80,21 +87,6 @@ export function runnerTokensLoader(
   };
 }
 
-async function errorOf(response: Response): Promise<string | undefined> {
-  const body: unknown = await response.json().catch(() => undefined);
-  if (!isRecord(body)) return undefined;
-  const error = body['error'];
-  return typeof error === 'string' && error !== '' ? error : undefined;
-}
-
-async function projectsFieldOf(response: Response): Promise<boolean> {
-  const body: unknown = await response
-    .clone()
-    .json()
-    .catch(() => undefined);
-  return isRecord(body) && body['field'] === 'projects';
-}
-
 function createdOf(body: unknown): CreatedRunnerToken | undefined {
   if (
     isRecord(body) &&
@@ -107,65 +99,47 @@ function createdOf(body: unknown): CreatedRunnerToken | undefined {
   return undefined;
 }
 
-async function createOutcome(response: Response): Promise<CreateTokenOutcome> {
-  if (response.status === 201) {
-    const token = createdOf(await response.json().catch(() => undefined));
+function createOutcome({ status, body }: Reply): CreateTokenOutcome {
+  if (status === 201) {
+    const token = createdOf(body);
     return token === undefined
       ? { status: 'failed', message: SERVER_UNREACHABLE, stored: true }
       : { status: 'created', token };
   }
-  if (response.status === 503) {
-    return { status: 'failed', message: DATABASE_UNREACHABLE };
-  }
-  const projects = await projectsFieldOf(response);
-  const message = (await errorOf(response)) ?? SERVER_UNREACHABLE;
-  if (response.status === 400 || response.status === 409) {
+  if (status === 503) return failed(DATABASE_UNREACHABLE);
+  const projects = isRecord(body) && body['field'] === 'projects';
+  const message = errorOf(body) ?? SERVER_UNREACHABLE;
+  if (status === 400 || status === 409) {
     return projects
       ? { status: 'invalid', message, field: 'projects' }
       : { status: 'invalid', message };
   }
-  return { status: 'failed', message };
+  return failed(message);
 }
 
 export function runnerTokenCreator(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): CreateRunnerToken {
   return async (name, projects) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(RUNNER_TOKENS_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, projects }),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    return createOutcome(response);
+    const reply = await send(fetchImpl, RUNNER_TOKENS_URL, {
+      method: 'POST',
+      json: { name, projects },
+    });
+    return reply === OFFLINE ? failed() : createOutcome(reply);
   };
 }
 
 export function runnerTokenRevoker(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RevokeRunnerToken {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${RUNNER_TOKENS_URL}/${String(id)}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204 || response.status === 404) {
+    const reply = await send(fetchImpl, `${RUNNER_TOKENS_URL}/${String(id)}`, {
+      method: 'DELETE',
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204 || reply.status === 404) {
       return { status: 'removed' };
     }
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return {
-      status: 'failed',
-      message: (await errorOf(response)) ?? SERVER_UNREACHABLE,
-    };
+    return failureOf(reply);
   };
 }

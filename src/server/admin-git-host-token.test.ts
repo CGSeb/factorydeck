@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { project } from '../db/schema.ts';
-import { decryptToken } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { get } from '../test/auth-app.ts';
 import {
   KEY,
@@ -53,7 +53,11 @@ describe('PUT /api/admin/projects/<id>/git-host', () => {
     expect(row?.gitHost).toBeNull();
     expect(row?.tokenCiphertext).not.toContain('ghp_good');
     expect(
-      decryptToken(Buffer.from(KEY, 'base64'), id, row?.tokenCiphertext ?? ''),
+      decryptSecret(
+        Buffer.from(KEY, 'base64'),
+        { kind: 'project', projectId: id },
+        row?.tokenCiphertext ?? '',
+      ),
     ).toBe('ghp_good');
     const calls = await t.fake.calls();
     expect(calls.map((call) => call.env['GH_TOKEN'])).toEqual([
@@ -116,7 +120,11 @@ describe('PUT /api/admin/projects/<id>/git-host', () => {
     const row = await stored(id);
     expect(row?.gitHost).toBe('gitlab');
     expect(
-      decryptToken(Buffer.from(KEY, 'base64'), id, row?.tokenCiphertext ?? ''),
+      decryptSecret(
+        Buffer.from(KEY, 'base64'),
+        { kind: 'project', projectId: id },
+        row?.tokenCiphertext ?? '',
+      ),
     ).toBe('glpat-two');
   });
 });

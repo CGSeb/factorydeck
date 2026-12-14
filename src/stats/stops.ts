@@ -16,10 +16,6 @@ export type HelpRow =
   | 'spec-question'
   | 'auto-merge-off';
 
-function time(value: string): number {
-  return Date.parse(value);
-}
-
 export function storedReports(
   requests: readonly Pick<RequestRow, 'reports'>[],
 ): SerenityReport[] {
@@ -31,7 +27,8 @@ export function earliestReport(
 ): SerenityReport | null {
   let found: SerenityReport | null = null;
   for (const report of reports) {
-    if (found === null || time(report.at) < time(found.at)) found = report;
+    if (found === null || Date.parse(report.at) < Date.parse(found.at))
+      found = report;
   }
   return found;
 }
@@ -41,7 +38,8 @@ export function latestReport(
 ): SerenityReport | null {
   let found: SerenityReport | null = null;
   for (const report of reports) {
-    if (found === null || time(report.at) > time(found.at)) found = report;
+    if (found === null || Date.parse(report.at) > Date.parse(found.at))
+      found = report;
   }
   return found;
 }
@@ -69,12 +67,12 @@ export function reportStops(
   closedAt: number | null,
 ): Stop[] {
   const ends = [
-    ...reports.map((report) => time(report.at)),
+    ...reports.map((report) => Date.parse(report.at)),
     ...(mergedAt === null ? [] : [mergedAt]),
     ...(closedAt === null ? [] : [closedAt]),
   ];
   return reports.flatMap((report) => {
-    const at = time(report.at);
+    const at = Date.parse(report.at);
     if (!refusing(report) || (mergedAt !== null && at >= mergedAt)) return [];
     return [{ at, end: earliestAfter(at, ends) }];
   });

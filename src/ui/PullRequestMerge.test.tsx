@@ -12,7 +12,7 @@ import {
   shownBlock,
 } from '../test/pull-request-page.tsx';
 import { HEAD_MOVED, reviewFeature } from './pull-request-fixtures.ts';
-import { never } from './questions-fixtures.ts';
+import { never } from './never.ts';
 
 afterEach(() => {
   cleanup();

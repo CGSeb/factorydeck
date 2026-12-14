@@ -2,8 +2,9 @@ import type { Hono } from 'hono';
 import { HEARTBEAT_SECONDS, checkHeartbeat } from '../runners/heartbeat.ts';
 import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
-import { RUN_LOGIN, jsonObject } from './cli-body.ts';
+import { RUN_LOGIN } from './cli-caller.ts';
 import type { CliEnv } from './cli-routes.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export const RESTARTED_ELSEWHERE = 'This runner was restarted elsewhere';
 

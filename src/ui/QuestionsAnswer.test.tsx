@@ -19,8 +19,8 @@ import {
   POSTED_WITH_WARNING,
   needsSpecBug,
   needsSpecFeature,
-  never,
 } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import { idleFeature } from './without-sessions-fixtures.ts';
 
 afterEach(cleanup);

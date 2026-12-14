@@ -10,9 +10,18 @@ import type {
   ProjectsResponse,
   TeamProject,
 } from '../team/project-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  defaultFetch,
+  errorOf,
+  failed,
+  fetchAdminView,
+  isRecord,
+  refusedOn403,
+  send,
+} from './api-client.ts';
 import { isAutomation, isMilestone } from './automation-shape.ts';
-import { REFUSED_RETRY_SECONDS } from './team-api.ts';
 
 export type {
   DefaultTokenHost,
@@ -71,10 +80,6 @@ export type RemoveProjectOutcome = 'removed' | 'not-found' | 'failed';
 export type RemoveProject = (
   project: TeamProject,
 ) => Promise<RemoveProjectOutcome>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isProject(value: unknown): value is TeamProject {
   return (
@@ -178,12 +183,6 @@ function okView(
   };
 }
 
-export function errorOf(body: unknown): string | undefined {
-  if (!isRecord(body)) return undefined;
-  const error = body['error'];
-  return typeof error === 'string' && error !== '' ? error : undefined;
-}
-
 function fieldOf(body: unknown): ProjectField | undefined {
   const field = isRecord(body) ? body['field'] : undefined;
   return field === 'remote' || field === 'name' ? field : undefined;
@@ -202,87 +201,53 @@ function refusalOf(status: number, body: unknown): Refusal {
   if (message !== undefined && status === 400 && field !== undefined) {
     return { status: 'invalid', field, message };
   }
-  return { status: 'failed', message: message ?? SERVER_UNREACHABLE };
+  return failed(message);
 }
 
 export function projectsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadProjects {
-  return async () => {
-    try {
-      const response = await fetchImpl(PROJECTS_URL);
-      if (response.status === 403) {
-        return { status: 'refused', refreshSeconds: REFUSED_RETRY_SECONDS };
-      }
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      const body: unknown = await response.json();
-      if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-        return undefined;
-      }
-      const refreshSeconds = body['refreshSeconds'];
-      if (body['status'] === 'unreachable') {
-        return { status: 'unreachable', refreshSeconds };
-      }
-      return okView(body, refreshSeconds);
-    } catch {
-      return undefined;
-    }
-  };
+  return () =>
+    fetchAdminView(fetchImpl, PROJECTS_URL, okView, { early: refusedOn403 });
 }
 
 export function projectAdder(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): AddProject {
   return async (input) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(PROJECTS_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, PROJECTS_URL, {
+      method: 'POST',
+      json: input,
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 201 && isProject(reply.body)) {
+      return { status: 'added', project: reply.body };
     }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 201 && isProject(body)) {
-      return { status: 'added', project: body };
-    }
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return refusalOf(response.status, body);
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
+    return refusalOf(reply.status, reply.body);
   };
 }
 
 export function projectSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveProject {
   return async (id, changes) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${PROJECTS_URL}/${String(id)}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(changes),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, `${PROJECTS_URL}/${String(id)}`, {
+      method: 'PATCH',
+      json: changes,
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 200 && isListed(reply.body)) {
+      return { status: 'saved', project: reply.body };
     }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200 && isListed(body)) {
-      return { status: 'saved', project: body };
-    }
-    if (response.status === 404) return { status: 'missing' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return refusalOf(response.status, body);
+    if (reply.status === 404) return { status: 'missing' };
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
+    return refusalOf(reply.status, reply.body);
   };
 }
 
 export function projectRemover(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RemoveProject {
   return async (project) => {
     try {

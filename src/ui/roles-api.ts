@@ -1,18 +1,18 @@
 import type { RoleListResponse } from '../roles/types.ts';
 import {
-  type SkillFilters,
   browserTimeZone,
+  defaultFetch,
   fetchJson,
   isResponse,
-  queryOf,
-} from './skills-api.ts';
+} from './api-client.ts';
+import { type SkillFilters, queryOf } from './skills-api.ts';
 
 export type LoadRoles = (
   filters: SkillFilters,
 ) => Promise<RoleListResponse | undefined>;
 
 export function rolesLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadRoles {
   return async (filters) => {

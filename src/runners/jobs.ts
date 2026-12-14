@@ -1,10 +1,10 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
+import { isUniqueViolation } from '../db/errors.ts';
 import { gitHostIssue, gitHostProject, job, project } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { kindOf } from '../git-host/kind.ts';
-import { PROJECT_LOCK } from '../team/remove-project.ts';
+import { withSharedProjectLock } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';
 import { listJobs } from './job-list.ts';
 import { jobDetail, oneJob } from './job-read.ts';
@@ -21,7 +21,6 @@ import {
   type RerunJobResult,
 } from './job-types.ts';
 
-const UNIQUE_VIOLATION = '23505';
 const WRITE_ATTEMPTS = 5;
 
 interface Target {
@@ -79,15 +78,10 @@ async function lockedWrite<T>(
 ): Promise<T> {
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
     try {
-      const result = await db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`,
-        );
-        return write(tx);
-      });
+      const result = await withSharedProjectLock(db, write);
       if (result !== 'raced') return result;
     } catch (error) {
-      if (errorCode(error) !== UNIQUE_VIOLATION) throw error;
+      if (!isUniqueViolation(error)) throw error;
     }
   }
   throw new Error('Job write kept racing');

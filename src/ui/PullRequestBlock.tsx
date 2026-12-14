@@ -129,7 +129,6 @@ function MergeDialog({
         waitingLabel: MERGING,
         waiting: pullRequest.merging,
         onClick: pullRequest.confirmMerge,
-        disabled: pullRequest.merging,
       }}
     />
   );

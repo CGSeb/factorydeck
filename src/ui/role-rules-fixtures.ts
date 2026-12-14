@@ -6,6 +6,7 @@ import type {
   SaveRoleRulesOutcome,
   StoredRoleRule,
 } from './role-rules-api.ts';
+import { never } from './never.ts';
 
 export const defaultRules: StoredRoleRule[] = DEFAULT_ROLE_RULES.map(
   (rule) => ({ ...rule }),
@@ -30,7 +31,7 @@ export function rulesLoaderOf(view: RoleRulesView | undefined): LoadRoleRules {
 }
 
 export function pendingRules(): LoadRoleRules {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function rulesSaverOf(outcome: SaveRoleRulesOutcome): SaveRoleRules {
@@ -38,7 +39,7 @@ export function rulesSaverOf(outcome: SaveRoleRulesOutcome): SaveRoleRules {
 }
 
 export function pendingRulesSave(): SaveRoleRules {
-  return () => new Promise<SaveRoleRulesOutcome>(() => undefined);
+  return never;
 }
 
 export function rulesServer(initial: StoredRoleRule[]): {
