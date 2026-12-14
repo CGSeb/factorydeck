@@ -5,6 +5,7 @@ import type {
 } from '../git-host/types.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { okOr503 } from './route-helpers.ts';
 
 export interface CollectionViewer {
   manager: boolean;
@@ -32,12 +33,12 @@ export function gitHostRoutes(
   });
   routes.get('/', async (c) => {
     const body = await reply(viewerOf(c));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/refresh', async (c) => {
     await gitHost.refresh();
     const body = await reply(viewerOf(c));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   return routes;
 }

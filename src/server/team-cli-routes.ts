@@ -4,9 +4,10 @@ import type { TeamCliConnections } from '../team/cli-connections.ts';
 import type { TeamCliConnectionsResponse } from '../team/types.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { NOT_FOUND } from './route-helpers.ts';
 
 function notFound(c: Context): Response {
-  return c.json({ error: 'Not found' }, 404);
+  return c.json(NOT_FOUND, 404);
 }
 
 export function addTeamCliRoutes(

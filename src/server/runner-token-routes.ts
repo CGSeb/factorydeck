@@ -4,7 +4,7 @@ import {
   checkNotEmpty,
   unknownProjectMessage,
 } from '../runners/projects.ts';
-import { runnerTokenProjectsRoute } from './runner-token-projects-route.ts';
+import { runnerTokenProjectsRoute } from './projects-route.ts';
 import {
   RUNNER_TOKEN_NAME_ERROR,
   RUNNER_TOKEN_NOT_FOUND,
@@ -14,11 +14,11 @@ import {
   runnerTokenName,
   takenMessage,
 } from '../runners/runner-tokens.ts';
-import { MANAGERS_ONLY } from '../team/types.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
+import { managersOnly } from './auth-guard.ts';
 import type { AuthEnv } from './auth-routes.ts';
-import { jsonObject } from './cli-body.ts';
 import { pathId } from './path-id.ts';
+import { jsonObject, okOr503 } from './route-helpers.ts';
 
 function answerCreated(
   c: Context,
@@ -48,18 +48,13 @@ export function runnerTokenRoutes(
 ): Hono<AuthEnv> {
   const { fromDatabase } = context;
   const routes = new Hono<AuthEnv>();
-  routes.use('*', async (c, next) => {
-    if (c.get('account').role !== 'manager') {
-      return c.json({ error: MANAGERS_ONLY }, 403);
-    }
-    return next();
-  });
+  routes.use('*', managersOnly);
   routes.get('/', async (c) => {
     const body: RunnerTokensResponse = await fromDatabase(async () => ({
       status: 'ok',
       tokens: await tokens.list(),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/', async (c) => {
     const body = await jsonObject(c);

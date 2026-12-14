@@ -17,8 +17,7 @@ import type { RunnerOwner } from '../runners/runner-owner.ts';
 import type { RunnerTokens } from '../runners/runner-tokens.ts';
 import type { RecordHeartbeat } from '../runners/store.ts';
 import type { ApiContext } from './api-context.ts';
-import { type CliCaller, meOf } from './cli-caller.ts';
-import { RUN_LOGIN, jsonObject } from './cli-body.ts';
+import { type CliCaller, RUN_LOGIN, meOf } from './cli-caller.ts';
 import { originOf } from './origin.ts';
 import {
   type ReadOffsets,
@@ -28,6 +27,7 @@ import {
 } from './ingest-routes.ts';
 import { runnerRoutes } from './runner-routes.ts';
 import { runnerRunRoutes } from './runner-run-routes.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export interface CliSource {
   logins: PendingLogins;

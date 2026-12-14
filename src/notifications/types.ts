@@ -46,7 +46,6 @@ export interface WebhookList {
   webhooks: Webhook[];
 }
 
-export const NO_SECRET_KEY = 'No secret key: set FACTORYDECK_SECRET_KEY';
 export const UNDECRYPTABLE = 'Could not decrypt the URL: set it again';
 export const TOO_MANY_WEBHOOKS = 'A project has at most 10 webhooks';
 export const MAX_WEBHOOKS = 10;

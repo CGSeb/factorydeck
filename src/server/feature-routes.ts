@@ -3,7 +3,6 @@ import type { BugList } from '../bugs/types.ts';
 import {
   type FeatureDetail,
   type FeatureList,
-  type FeatureListResponse,
   type FeatureQuery,
   type FeatureResponse,
   INVALID_VERSION,
@@ -13,7 +12,12 @@ import { parseReference } from '../issues/reference.ts';
 import { milestoneFilter } from '../git-host/issue-milestones.ts';
 import { type ListKind, isListKind } from '../git-host/kind.ts';
 import type { ApiContext } from './api-context.ts';
-import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
+import {
+  INVALID_QUERY,
+  answerLoaded,
+  periodRoute,
+  skillQuery,
+} from './route-helpers.ts';
 
 export interface FeatureSource {
   list: (query: FeatureQuery) => Promise<FeatureList>;
@@ -46,8 +50,9 @@ function invalidVersion(refreshSeconds: number): FeatureResponse {
 
 export function featureRoutes(
   features: FeatureSource,
-  { refreshSeconds, fromDatabase }: ApiContext,
+  context: ApiContext,
 ): Hono {
+  const { refreshSeconds, fromDatabase } = context;
   const routes = new Hono();
   routes.get('/', async (c) => {
     const query = skillQuery((name) => c.req.query(name));
@@ -60,11 +65,9 @@ export function featureRoutes(
         400,
       );
     }
-    const body: FeatureListResponse = await fromDatabase(async () => {
-      const list = await features.list(withFilters(query, kind, milestone));
-      return { status: 'ok', refreshSeconds, list };
-    });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return answerLoaded(c, context, async () => ({
+      list: await features.list(withFilters(query, kind, milestone)),
+    }));
   });
   routes.get('/:number', async (c) => {
     const query = skillQuery((name) => c.req.query(name));
@@ -102,5 +105,16 @@ export function featureRoutes(
     } as const;
     return c.json(body, code[body.status]);
   });
+  return routes;
+}
+
+export function bugRoutes(features: FeatureSource, context: ApiContext): Hono {
+  const routes = new Hono();
+  routes.get(
+    '/',
+    periodRoute(context, async (query) => ({
+      list: await features.bugs(query),
+    })),
+  );
   return routes;
 }

@@ -1,6 +1,5 @@
 import { type Context, Hono } from 'hono';
 import { errorCode } from '../cli-ingest/store-batch.ts';
-import { isRecord } from '../team/token-check.ts';
 import {
   type SecretKey,
   decryptConnectionToken,
@@ -35,6 +34,7 @@ import { checkNew, checkStored } from './admin-tracker-checks.ts';
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
+import { jsonObject, okOr503 } from './route-helpers.ts';
 
 export interface TrackerSource {
   secretKey: SecretKey;
@@ -48,11 +48,6 @@ export interface TrackerSource {
 const RESTRICT_VIOLATION = '23001';
 
 type TrackerContext = TrackerSource & ApiContext;
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 function invalid({ field, message }: FieldError): TrackerRefusal {
   return { error: 'INVALID_FIELD', message, field };
@@ -238,7 +233,7 @@ export function trackerRoutes(
       secretKey: t.secretKey.status === 'ok',
       connections: await t.store.list(),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/', (c) => create(c, t));
   routes.patch('/:id', (c) => change(c, t));

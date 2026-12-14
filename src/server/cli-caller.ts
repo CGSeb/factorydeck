@@ -1,6 +1,8 @@
 import type { CliSignedIn } from '../cli-login/connections.ts';
 import type { TokenSignedIn } from '../runners/runner-tokens.ts';
 
+export const RUN_LOGIN = 'Run factorydeck login';
+
 export type CliCaller =
   | ({ kind: 'connection' } & CliSignedIn)
   | ({ kind: 'runner-token'; runnerName: string | undefined } & TokenSignedIn);

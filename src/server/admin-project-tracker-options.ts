@@ -20,6 +20,7 @@ import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
 import { keyOf } from './project-tracker-key.ts';
+import { NOT_FOUND } from './route-helpers.ts';
 
 export const CONNECTION_REQUIRED = 'Connection is required';
 
@@ -124,9 +125,9 @@ export async function trackerOptions(
   t: TrackerContext,
 ): Promise<Response> {
   const id = pathId(c.req.param('id') ?? '');
-  if (id === undefined) return c.json({ error: 'Not found' }, 404);
+  if (id === undefined) return c.json(NOT_FOUND, 404);
   const stored = await t.fromDatabase(() => t.projects.find(id));
-  if (stored === undefined) return c.json({ error: 'Not found' }, 404);
+  if (stored === undefined) return c.json(NOT_FOUND, 404);
   if ('status' in stored) return c.json(stored, 503);
   const found = await connectionFor(t, c);
   const team = teamOf(c, found);
