@@ -14,7 +14,6 @@ import { encryptWebhookUrl } from '../team/token-cipher.ts';
 
 export const KEY_TEXT = Buffer.alloc(32, 7).toString('base64');
 export const KEY = Buffer.from(KEY_TEXT, 'base64');
-export const OTHER_KEY_TEXT = Buffer.alloc(32, 9).toString('base64');
 export const T0 = new Date('2026-03-12T10:00:00.000Z');
 
 export function later(ms: number, from: Date = T0): Date {

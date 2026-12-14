@@ -7,9 +7,6 @@ import { START } from './auth-app.ts';
 export const SHA = '0123abcd';
 export const SHOP_REPO = 'repos/owner/shop';
 export const LAB_PROJECT = 'projects/group%2Flab';
-export const SHOP_PR_URL = 'https://github.com/owner/shop/pull/40';
-export const LAB_MR_URL =
-  'https://git.example.test/group/lab/-/merge_requests/7';
 
 export function stored(
   t: AnswersTest,

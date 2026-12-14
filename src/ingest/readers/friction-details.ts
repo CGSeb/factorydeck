@@ -28,8 +28,6 @@ import { maskCompactJsonSecrets, maskSecrets } from '../mask-secrets.ts';
 import type { LogRecord } from '../records.ts';
 import type { PendingCall, ReaderFriction } from './reader.ts';
 
-export type FrictionDetails = BatchToolErrorDetails | BatchStopBlockedDetails;
-
 interface ErrorSource {
   input: string | undefined;
   output: string;

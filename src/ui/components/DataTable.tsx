@@ -6,7 +6,6 @@ import {
   useRef,
 } from 'react';
 import { STAGGERED_ROWS, staggerStyle } from '../design/motion.ts';
-import { Icon } from './Icon.tsx';
 import { useMotionTimer } from './motion-timer.ts';
 import { StageDot, type StageGroup } from './StageDot.tsx';
 import { useTableRise } from './table-rise.ts';
@@ -27,7 +26,6 @@ export interface DataTableProps {
 function dataRows(region: HTMLElement): HTMLTableRowElement[] {
   return [...region.querySelectorAll<HTMLTableRowElement>('tbody > tr')].filter(
     (row) =>
-      !row.classList.contains('fd-table-group') &&
       !row.classList.contains(SUMMARY_ROW_CLASS) &&
       row.querySelector('.fd-show-more') === null,
   );
@@ -86,17 +84,6 @@ export function DataTable({ label, children }: DataTableProps): ReactElement {
 
 export type GroupMarker = { stage: StageGroup } | { color: string };
 
-export interface GroupHeaderRowProps {
-  name: string;
-  count: number;
-  colSpan: number;
-  marker: GroupMarker;
-  note?: ReactNode;
-  /** With `onToggle`, the header becomes a button that folds the group's rows. */
-  expanded?: boolean;
-  onToggle?: (() => void) | undefined;
-}
-
 export function GroupMarkerDot({
   marker,
 }: {
@@ -110,52 +97,6 @@ export function GroupMarkerDot({
       aria-hidden="true"
       style={{ background: marker.color }}
     />
-  );
-}
-
-export function GroupHeaderRow({
-  name,
-  count,
-  colSpan,
-  marker,
-  note,
-  expanded = true,
-  onToggle,
-}: GroupHeaderRowProps): ReactElement {
-  const label = (
-    <span className="fd-table-group-label">
-      <GroupMarkerDot marker={marker} />
-      {name}
-      <span className="fd-table-group-count">{count}</span>
-    </span>
-  );
-  const head =
-    onToggle === undefined ? (
-      label
-    ) : (
-      <button
-        type="button"
-        className="fd-table-group-toggle"
-        aria-expanded={expanded}
-        onClick={onToggle}
-      >
-        <Icon name="chevron" size={14} className="fd-table-group-chevron" />
-        {label}
-      </button>
-    );
-  return (
-    <tr className="fd-table-group">
-      <th scope="colgroup" colSpan={colSpan}>
-        {note === undefined ? (
-          head
-        ) : (
-          <span className="fd-table-group-head">
-            {head}
-            <span className="fd-table-group-note">{note}</span>
-          </span>
-        )}
-      </th>
-    </tr>
   );
 }
 

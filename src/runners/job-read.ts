@@ -32,8 +32,6 @@ import { storedEffort } from '../team/project-model.ts';
 import { type HeldLookup, lookupHeld, mayBeHeld } from './held.ts';
 import { type LatestRun, lastActions, latestRuns } from './latest-runs.ts';
 
-export const ONLINE_MS = 90_000;
-
 export type Reader = Database | Transaction;
 
 const jobColumns = {

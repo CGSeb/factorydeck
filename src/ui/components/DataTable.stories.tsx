@@ -1,26 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ReactElement, useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
-import {
-  DataTable,
-  GroupHeaderRow,
-  NUMERIC_CELL,
-  TotalRow,
-} from './DataTable.tsx';
-import type { StageGroup } from './StageDot.tsx';
+import { expect, within } from 'storybook/test';
+import { DataTable, NUMERIC_CELL, TotalRow } from './DataTable.tsx';
 import { surfaceFrame } from './story-frame.ts';
 
 interface Row {
   feature: string;
-  stage: StageGroup;
   sessions: number;
   tokens: string;
 }
 
 const ROWS: Row[] = [
-  { feature: '041 · Import', stage: 'working', sessions: 3, tokens: '8.2M' },
-  { feature: '042 · Export', stage: 'working', sessions: 2, tokens: '5.1M' },
-  { feature: '043 · Search', stage: 'merged', sessions: 6, tokens: '19.4M' },
+  { feature: '041 · Import', sessions: 3, tokens: '8.2M' },
+  { feature: '042 · Export', sessions: 2, tokens: '5.1M' },
+  { feature: '043 · Search', sessions: 6, tokens: '19.4M' },
 ];
 
 function Head(): React.ReactElement {
@@ -60,25 +52,14 @@ const plain = (
   </table>
 );
 
-const grouped = (
+const withTotal = (
   <table>
     <Head />
-    {(['working', 'merged'] as const).map((stage) => {
-      const rows = ROWS.filter((row) => row.stage === stage);
-      return (
-        <tbody key={stage}>
-          <GroupHeaderRow
-            name={stage === 'working' ? 'Working' : 'Merged'}
-            count={rows.length}
-            colSpan={3}
-            marker={{ stage }}
-          />
-          {rows.map((row) => (
-            <BodyRow key={row.feature} row={row} />
-          ))}
-        </tbody>
-      );
-    })}
+    <tbody>
+      {ROWS.map((row) => (
+        <BodyRow key={row.feature} row={row} />
+      ))}
+    </tbody>
     <tfoot>
       <TotalRow>
         <th scope="row">Total</th>
@@ -108,50 +89,13 @@ export const Plain: Story = {
   },
 };
 
-export const GroupedWithTotal: Story = {
-  args: { children: grouped },
+export const WithTotal: Story = {
+  args: { children: withTotal },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const groups = canvas
-      .getAllByRole('columnheader')
-      .filter((cell) => cell.getAttribute('scope') === 'colgroup');
-    await expect(groups.map((cell) => cell.textContent)).toEqual([
-      'Working2',
-      'Merged1',
-    ]);
     await expect(
       canvas.getByRole('rowheader', { name: 'Total' }).closest('tr'),
     ).toHaveClass('fd-table-total');
-  },
-};
-
-export const GroupedByColour: Story = {
-  args: {
-    children: (
-      <table>
-        <Head />
-        <tbody>
-          <GroupHeaderRow
-            name="Builder"
-            count={ROWS.length}
-            colSpan={3}
-            marker={{ color: 'var(--fd-kind-cache-read)' }}
-          />
-          {ROWS.map((row) => (
-            <BodyRow key={row.feature} row={row} />
-          ))}
-        </tbody>
-      </table>
-    ),
-  },
-  play: async ({ canvasElement }) => {
-    const group = within(canvasElement).getByRole('columnheader', {
-      name: 'Builder 3',
-    });
-    await expect(group.querySelector('.fd-table-dot')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
   },
 };
 
@@ -175,42 +119,4 @@ export const ScrollingNarrow: Story = {
       </div>
     ),
   ],
-};
-
-function FoldableGroup(): ReactElement {
-  const [expanded, setExpanded] = useState(true);
-  return (
-    <DataTable label="Features">
-      <table>
-        <Head />
-        <tbody>
-          <GroupHeaderRow
-            name="Working"
-            count={ROWS.length}
-            colSpan={3}
-            marker={{ stage: 'working' }}
-            expanded={expanded}
-            onToggle={() => {
-              setExpanded(!expanded);
-            }}
-          />
-          {expanded &&
-            ROWS.map((row) => <BodyRow key={row.feature} row={row} />)}
-        </tbody>
-      </table>
-    </DataTable>
-  );
-}
-
-export const FoldableGroupHeader: Story = {
-  render: () => <FoldableGroup />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const toggle = canvas.getByRole('button', { name: 'Working 3' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(canvas.getAllByRole('row')).toHaveLength(5);
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(canvas.getAllByRole('row')).toHaveLength(2);
-  },
 };

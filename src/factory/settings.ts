@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import { type Document, isScalar, isSeq, parseDocument } from 'yaml';
-import { FACTORY_FILE, factoryFile } from '../ingest/factory.ts';
+import { FACTORY_FILE } from '../ingest/factory.ts';
 
 const INTEGER = /^[+-]?[0-9]+$/;
 
@@ -58,18 +57,6 @@ function settingsOf(document: Document): FactorySettings {
       return value;
     },
   };
-}
-
-export async function readFactorySettings(
-  root: string,
-): Promise<FactorySettings> {
-  let source: string;
-  try {
-    source = await readFile(factoryFile(root), 'utf8');
-  } catch {
-    throw new FactorySettingsError(`${FACTORY_FILE} not found`);
-  }
-  return parseFactorySettings(source);
 }
 
 export function parseFactorySettings(source: string): FactorySettings {
