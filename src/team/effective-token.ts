@@ -11,11 +11,7 @@ import {
   defaultTokenHost,
 } from './default-git-host-token.ts';
 import { NO_SECRET_KEY, hostOf } from './git-host-kind.ts';
-import {
-  type SecretKey,
-  decryptDefaultToken,
-  decryptToken,
-} from './token-cipher.ts';
+import { type SecretKey, decryptSecret } from './token-cipher.ts';
 
 export const TOKEN_UNREADABLE = 'Token cannot be decrypted: set it again';
 export const DEFAULT_TOKEN_UNREADABLE =
@@ -128,8 +124,16 @@ export function openToken(
   if (key.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
   const token =
     stored.source === 'project'
-      ? decryptToken(key.key, stored.projectId, stored.ciphertext)
-      : decryptDefaultToken(key.key, stored.host, stored.ciphertext);
+      ? decryptSecret(
+          key.key,
+          { kind: 'project', projectId: stored.projectId },
+          stored.ciphertext,
+        )
+      : decryptSecret(
+          key.key,
+          { kind: 'default', host: stored.host },
+          stored.ciphertext,
+        );
   if (token !== undefined) return { ok: true, token };
   return {
     ok: false,

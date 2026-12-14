@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  decryptProjectTrackerToken,
-  encryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret, encryptSecret } from '../team/token-cipher.ts';
 import { DAY_MS, START } from '../test/auth-app.ts';
 import {
   FACTORY,
@@ -82,9 +79,9 @@ describe('PUT /api/admin/projects/<id>/tracker', () => {
       trackerChanges: 1,
     });
     expect(
-      decryptProjectTrackerToken(
+      decryptSecret(
         SECRET_BYTES,
-        id,
+        { kind: 'project-tracker', projectId: id },
         row?.trackerTokenCiphertext ?? '',
       ),
     ).toBe(GOOD_KEY);
@@ -130,7 +127,11 @@ describe('PUT /api/admin/projects/<id>/tracker', () => {
     const connection = await created(cookie);
     const other = await created(cookie, 'Other Linear', 'OPS');
     const id = await collectedProject();
-    const ciphertext = encryptProjectTrackerToken(SECRET_BYTES, id, GOOD_KEY);
+    const ciphertext = encryptSecret(
+      SECRET_BYTES,
+      { kind: 'project-tracker', projectId: id },
+      GOOD_KEY,
+    );
     await putTracker(cookie, id, { connection, token: GOOD_KEY });
     const kept = (await storedProject(id))?.trackerTokenCiphertext;
     expect(kept).not.toBeNull();

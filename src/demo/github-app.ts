@@ -6,7 +6,7 @@ import { Writable } from 'node:stream';
 import type { Database } from '../db/client.ts';
 import type { GithubAnswer } from '../github-app/api.ts';
 import { saveApp } from '../github-app/store.ts';
-import { encryptGithubAppSecret } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 
 export const DEMO_GITHUB_API_HOST = 'api.github.com';
 
@@ -51,10 +51,14 @@ export async function addDemoGithubApp(
     db,
     {
       ...DEMO_GITHUB_APP,
-      privateKeyCiphertext: encryptGithubAppSecret(key, 'key', pem),
-      clientSecretCiphertext: encryptGithubAppSecret(
+      privateKeyCiphertext: encryptSecret(
         key,
-        'secret',
+        { kind: 'github-app', secret: 'key' },
+        pem,
+      ),
+      clientSecretCiphertext: encryptSecret(
+        key,
+        { kind: 'github-app', secret: 'secret' },
         'demo-client-secret',
       ),
     },

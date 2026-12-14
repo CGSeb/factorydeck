@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { notificationWebhook } from '../db/schema.ts';
-import { encryptWebhookUrl } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import {
   type DeliveryHarness,
   deliveryHarness,
@@ -153,7 +153,11 @@ describe('delivery order and concurrency', () => {
     await h.db
       .update(notificationWebhook)
       .set({
-        urlCiphertext: encryptWebhookUrl(KEY, h.projectId, h.hook.url('/new')),
+        urlCiphertext: encryptSecret(
+          KEY,
+          { kind: 'notification-webhook', projectId: h.projectId },
+          h.hook.url('/new'),
+        ),
       })
       .where(eq(notificationWebhook.id, hook));
     gate.release(status(404));
@@ -174,7 +178,11 @@ describe('delivery order and concurrency', () => {
     await h.db
       .update(notificationWebhook)
       .set({
-        urlCiphertext: encryptWebhookUrl(KEY, h.projectId, h.hook.url('/new')),
+        urlCiphertext: encryptSecret(
+          KEY,
+          { kind: 'notification-webhook', projectId: h.projectId },
+          h.hook.url('/new'),
+        ),
       })
       .where(eq(notificationWebhook.id, hook));
     await h.deliverer().deliverDue();

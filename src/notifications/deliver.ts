@@ -1,7 +1,7 @@
 import { and, isNull, lt, lte } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { notificationDelivery } from '../db/schema.ts';
-import { type SecretKey, decryptWebhookUrl } from '../team/token-cipher.ts';
+import { type SecretKey, decryptSecret } from '../team/token-cipher.ts';
 import { type Claim, claimNext, recordResult } from './claim.ts';
 import { requestBody } from './formats.ts';
 import { type Sender, send } from './send.ts';
@@ -43,16 +43,22 @@ export async function purgeDeliveries(db: Database, now: Date): Promise<void> {
     .where(lt(notificationDelivery.createdAt, before));
 }
 
+function webhookUrl(key: SecretKey, claim: Claim): string | undefined {
+  return key.status === 'ok'
+    ? decryptSecret(
+        key.key,
+        { kind: 'notification-webhook', projectId: claim.project.id },
+        claim.urlCiphertext,
+      )
+    : undefined;
+}
+
 export function deliveries(options: DeliveryOptions): Deliveries {
   const now = options.now ?? (() => new Date());
   const active = new Map<number, Promise<void>>();
 
   async function sendClaim(claim: Claim): Promise<void> {
-    const key = options.secretKey();
-    const url =
-      key.status === 'ok'
-        ? decryptWebhookUrl(key.key, claim.project.id, claim.urlCiphertext)
-        : undefined;
+    const url = webhookUrl(options.secretKey(), claim);
     const result =
       url === undefined
         ? ({ ok: false, error: UNDECRYPTABLE, retry: false } as const)

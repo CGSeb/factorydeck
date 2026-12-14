@@ -1,9 +1,6 @@
 import { TOKEN_UNREADABLE } from '../team/effective-token.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import {
-  type SecretKey,
-  decryptConnectionToken,
-} from '../team/token-cipher.ts';
+import { type SecretKey, decryptSecret } from '../team/token-cipher.ts';
 import type { Clock } from '../trackers/deadline.ts';
 import {
   JIRA_UNREACHABLE,
@@ -56,9 +53,9 @@ export function effectiveJiraKey({ tracker }: TrackerProject): string {
 
 function tokenOf(secretKey: SecretKey, { tracker }: TrackerProject) {
   if (secretKey.status !== 'ok') return undefined;
-  return decryptConnectionToken(
+  return decryptSecret(
     secretKey.key,
-    tracker.connection.id,
+    { kind: 'connection', connectionId: tracker.connection.id },
     tracker.connection.tokenCiphertext,
   );
 }

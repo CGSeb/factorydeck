@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  decryptConnectionToken,
-  decryptDefaultToken,
-  decryptGithubAppSecret,
-  decryptToken,
-  encryptConnectionToken,
-  encryptDefaultToken,
-  encryptGithubAppSecret,
-  encryptToken,
-  secretKey,
-} from './token-cipher.ts';
+import { decryptSecret, encryptSecret, secretKey } from './token-cipher.ts';
 
 const KEY_TEXT = Buffer.alloc(32, 7).toString('base64');
 const KEY = Buffer.alloc(32, 7);
@@ -41,85 +31,159 @@ describe('secretKey', () => {
   });
 });
 
-describe('encryptToken', () => {
+describe('a project token', () => {
   it('stores v1:<iv>:<tag>:<ciphertext> in unpadded base64url and reads it back', () => {
-    const stored = encryptToken(KEY, 4, 'ghp_example');
+    const stored = encryptSecret(
+      KEY,
+      { kind: 'project', projectId: 4 },
+      'ghp_example',
+    );
     expect(stored).toMatch(
       /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]+$/,
     );
     expect(stored).not.toContain('ghp_example');
-    expect(decryptToken(KEY, 4, stored)).toBe('ghp_example');
+    expect(decryptSecret(KEY, { kind: 'project', projectId: 4 }, stored)).toBe(
+      'ghp_example',
+    );
   });
 
   it('uses a new IV for each encryption', () => {
-    expect(encryptToken(KEY, 4, 'same')).not.toBe(encryptToken(KEY, 4, 'same'));
+    expect(
+      encryptSecret(KEY, { kind: 'project', projectId: 4 }, 'same'),
+    ).not.toBe(encryptSecret(KEY, { kind: 'project', projectId: 4 }, 'same'));
   });
 
   it('does not decrypt for another project, another key or a changed text', () => {
-    const stored = encryptToken(KEY, 4, 'ghp_example');
-    expect(decryptToken(KEY, 5, stored)).toBeUndefined();
-    expect(decryptToken(Buffer.alloc(32, 8), 4, stored)).toBeUndefined();
+    const stored = encryptSecret(
+      KEY,
+      { kind: 'project', projectId: 4 },
+      'ghp_example',
+    );
+    expect(
+      decryptSecret(KEY, { kind: 'project', projectId: 5 }, stored),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(
+        Buffer.alloc(32, 8),
+        { kind: 'project', projectId: 4 },
+        stored,
+      ),
+    ).toBeUndefined();
     const [version, iv, tag, ciphertext = ''] = stored.split(':');
     const changed = `${ciphertext.startsWith('A') ? 'B' : 'A'}${ciphertext.slice(1)}`;
     expect(
-      decryptToken(KEY, 4, [version, iv, tag, changed].join(':')),
+      decryptSecret(
+        KEY,
+        { kind: 'project', projectId: 4 },
+        [version, iv, tag, changed].join(':'),
+      ),
     ).toBeUndefined();
     for (const bad of ['', 'v2:a:b:c', 'v1:a:b', 'v1:***:b:c']) {
-      expect(decryptToken(KEY, 4, bad)).toBeUndefined();
+      expect(
+        decryptSecret(KEY, { kind: 'project', projectId: 4 }, bad),
+      ).toBeUndefined();
     }
   });
 });
 
-describe('encryptDefaultToken', () => {
+describe('a default token', () => {
   it('reads back a default token bound to its host only', () => {
-    const stored = encryptDefaultToken(KEY, 'github.com', 'ghp_default');
+    const stored = encryptSecret(
+      KEY,
+      { kind: 'default', host: 'github.com' },
+      'ghp_default',
+    );
     expect(stored).toMatch(
       /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]+$/,
     );
     expect(stored).not.toContain('ghp_default');
-    expect(decryptDefaultToken(KEY, 'github.com', stored)).toBe('ghp_default');
-    expect(decryptDefaultToken(KEY, 'gitlab.com', stored)).toBeUndefined();
+    expect(
+      decryptSecret(KEY, { kind: 'default', host: 'github.com' }, stored),
+    ).toBe('ghp_default');
+    expect(
+      decryptSecret(KEY, { kind: 'default', host: 'gitlab.com' }, stored),
+    ).toBeUndefined();
   });
 
   it('refuses a project ciphertext as a default token, and the other way round', () => {
-    const ofProject = encryptToken(KEY, 1, 'ghp_project');
-    expect(decryptDefaultToken(KEY, 'github.com', ofProject)).toBeUndefined();
-    expect(decryptDefaultToken(KEY, 'gitlab.com', ofProject)).toBeUndefined();
-    const byDefault = encryptDefaultToken(KEY, 'github.com', 'ghp_default');
+    const ofProject = encryptSecret(
+      KEY,
+      { kind: 'project', projectId: 1 },
+      'ghp_project',
+    );
+    expect(
+      decryptSecret(KEY, { kind: 'default', host: 'github.com' }, ofProject),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(KEY, { kind: 'default', host: 'gitlab.com' }, ofProject),
+    ).toBeUndefined();
+    const byDefault = encryptSecret(
+      KEY,
+      { kind: 'default', host: 'github.com' },
+      'ghp_default',
+    );
     for (const id of [1, 2, 42]) {
-      expect(decryptToken(KEY, id, byDefault)).toBeUndefined();
+      expect(
+        decryptSecret(KEY, { kind: 'project', projectId: id }, byDefault),
+      ).toBeUndefined();
     }
   });
 });
 
-describe('encryptConnectionToken', () => {
+describe('a connection token', () => {
   it('reads back a connection key bound to its connection only', () => {
-    const stored = encryptConnectionToken(KEY, 3, 'lin_api_example');
+    const stored = encryptSecret(
+      KEY,
+      { kind: 'connection', connectionId: 3 },
+      'lin_api_example',
+    );
     expect(stored).toMatch(
       /^v1:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22}:[A-Za-z0-9_-]+$/,
     );
     expect(stored).not.toContain('lin_api_example');
-    expect(decryptConnectionToken(KEY, 3, stored)).toBe('lin_api_example');
-    expect(decryptConnectionToken(KEY, 4, stored)).toBeUndefined();
     expect(
-      decryptConnectionToken(Buffer.alloc(32, 8), 3, stored),
+      decryptSecret(KEY, { kind: 'connection', connectionId: 3 }, stored),
+    ).toBe('lin_api_example');
+    expect(
+      decryptSecret(KEY, { kind: 'connection', connectionId: 4 }, stored),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(
+        Buffer.alloc(32, 8),
+        { kind: 'connection', connectionId: 3 },
+        stored,
+      ),
     ).toBeUndefined();
   });
 
   it('refuses a connection ciphertext as a project or default token, and the other way round', () => {
-    const ofConnection = encryptConnectionToken(KEY, 1, 'lin_api_example');
-    expect(decryptToken(KEY, 1, ofConnection)).toBeUndefined();
+    const ofConnection = encryptSecret(
+      KEY,
+      { kind: 'connection', connectionId: 1 },
+      'lin_api_example',
+    );
     expect(
-      decryptDefaultToken(KEY, 'github.com', ofConnection),
+      decryptSecret(KEY, { kind: 'project', projectId: 1 }, ofConnection),
     ).toBeUndefined();
     expect(
-      decryptConnectionToken(KEY, 1, encryptToken(KEY, 1, 'ghp_project')),
+      decryptSecret(KEY, { kind: 'default', host: 'github.com' }, ofConnection),
     ).toBeUndefined();
     expect(
-      decryptConnectionToken(
+      decryptSecret(
         KEY,
-        1,
-        encryptDefaultToken(KEY, 'github.com', 'ghp_default'),
+        { kind: 'connection', connectionId: 1 },
+        encryptSecret(KEY, { kind: 'project', projectId: 1 }, 'ghp_project'),
+      ),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(
+        KEY,
+        { kind: 'connection', connectionId: 1 },
+        encryptSecret(
+          KEY,
+          { kind: 'default', host: 'github.com' },
+          'ghp_default',
+        ),
       ),
     ).toBeUndefined();
   });
@@ -127,21 +191,41 @@ describe('encryptConnectionToken', () => {
 
 describe('the GitHub App secrets', () => {
   it('bind the private key and the client secret each to its own context', () => {
-    const key = encryptGithubAppSecret(KEY, 'key', 'pem');
-    const secret = encryptGithubAppSecret(KEY, 'secret', 'shh');
-    expect(decryptGithubAppSecret(KEY, 'key', key)).toBe('pem');
-    expect(decryptGithubAppSecret(KEY, 'secret', secret)).toBe('shh');
-    expect(decryptGithubAppSecret(KEY, 'secret', key)).toBeUndefined();
-    expect(decryptGithubAppSecret(KEY, 'key', secret)).toBeUndefined();
+    const key = encryptSecret(
+      KEY,
+      { kind: 'github-app', secret: 'key' },
+      'pem',
+    );
+    const secret = encryptSecret(
+      KEY,
+      { kind: 'github-app', secret: 'secret' },
+      'shh',
+    );
+    expect(decryptSecret(KEY, { kind: 'github-app', secret: 'key' }, key)).toBe(
+      'pem',
+    );
     expect(
-      decryptGithubAppSecret(
+      decryptSecret(KEY, { kind: 'github-app', secret: 'secret' }, secret),
+    ).toBe('shh');
+    expect(
+      decryptSecret(KEY, { kind: 'github-app', secret: 'secret' }, key),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(KEY, { kind: 'github-app', secret: 'key' }, secret),
+    ).toBeUndefined();
+    expect(
+      decryptSecret(
         KEY,
-        'key',
-        encryptDefaultToken(KEY, 'github.com', 'pem'),
+        { kind: 'github-app', secret: 'key' },
+        encryptSecret(KEY, { kind: 'default', host: 'github.com' }, 'pem'),
       ),
     ).toBeUndefined();
     expect(
-      decryptGithubAppSecret(Buffer.alloc(32, 8), 'key', key),
+      decryptSecret(
+        Buffer.alloc(32, 8),
+        { kind: 'github-app', secret: 'key' },
+        key,
+      ),
     ).toBeUndefined();
   });
 });

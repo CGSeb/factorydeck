@@ -1,11 +1,7 @@
 import type { Database } from '../db/client.ts';
 import { TOKEN_UNREADABLE } from '../team/effective-token.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import {
-  type SecretKey,
-  decryptConnectionToken,
-  decryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { type SecretKey, decryptSecret } from '../team/token-cipher.ts';
 import {
   LINEAR_KEY_UNREADABLE,
   type LinearClient,
@@ -57,14 +53,14 @@ function keyOf(secretKey: SecretKey, { projectId, tracker }: TrackerProject) {
   if (secretKey.status !== 'ok') return undefined;
   if (tracker.connection.kind !== 'linear') return undefined;
   return tracker.ownToken === null
-    ? decryptConnectionToken(
+    ? decryptSecret(
         secretKey.key,
-        tracker.connection.id,
+        { kind: 'connection', connectionId: tracker.connection.id },
         tracker.connection.tokenCiphertext,
       )
-    : decryptProjectTrackerToken(
+    : decryptSecret(
         secretKey.key,
-        projectId,
+        { kind: 'project-tracker', projectId: projectId },
         tracker.ownToken.ciphertext,
       );
 }
