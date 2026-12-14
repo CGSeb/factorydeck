@@ -1,10 +1,10 @@
 import { type Json, field, list } from '../git-host/parse.ts';
 import {
-  LINEAR_NO_ANSWER,
   LINEAR_PAGE_SIZE,
   type LinearClient,
   LinearFailure,
 } from './linear-client.ts';
+import { LINEAR_UNREACHABLE } from './linear.ts';
 
 export const PAGE_INFO = 'pageInfo { hasNextPage endCursor }';
 
@@ -21,7 +21,7 @@ export interface Page {
 
 export function pageOf(connection: unknown): Page {
   if (!Array.isArray(field(connection, 'nodes'))) {
-    throw new LinearFailure(LINEAR_NO_ANSWER);
+    throw new LinearFailure(LINEAR_UNREACHABLE);
   }
   const info = field(connection, 'pageInfo');
   const cursor = field(info, 'endCursor');

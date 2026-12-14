@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { JiraClock } from './jira.ts';
+import type { Clock } from './deadline.ts';
 import {
   COMMENTS,
   CREDENTIALS,
@@ -141,7 +141,7 @@ describe('the comments of a Jira ticket', () => {
   it('shares one 30-second limit across every page', async () => {
     const limits: number[] = [];
     let elapse: () => void = () => undefined;
-    const clock: JiraClock = (ms) => {
+    const clock: Clock = (ms) => {
       limits.push(ms);
       return {
         elapsed: new Promise((resolve) => {

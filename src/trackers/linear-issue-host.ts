@@ -4,21 +4,27 @@ import {
   type IssueHost,
   MAX_COMMENT_BODY,
 } from '../git-host/issue-host.ts';
-import { type Json, field, list, text, time } from '../git-host/parse.ts';
+import {
+  type Json,
+  field,
+  list,
+  text,
+  time,
+  isJson,
+} from '../git-host/parse.ts';
 import {
   LINEAR_KEY_REFUSED,
-  LINEAR_NO_ANSWER,
   LINEAR_PAGE_SIZE,
   LinearFailure,
   linearTeamGone,
 } from './linear-client.ts';
 import { PAGE_INFO, pageOf } from './linear-pages.ts';
 import {
+  LINEAR_UNREACHABLE,
   LINEAR_RATE_LIMITED,
   type LinearAnswer,
   type LinearTransport,
   askLinear,
-  isRecord,
   refusalOf,
 } from './linear.ts';
 
@@ -76,7 +82,7 @@ interface Request {
 }
 
 function errorsOf(body: unknown): Json[] {
-  return isRecord(body) ? list(body['errors']) : [];
+  return isJson(body) ? list(body['errors']) : [];
 }
 
 function failureOf(
@@ -84,7 +90,7 @@ function failureOf(
   answer: LinearAnswer | undefined,
   write: boolean,
 ): string | undefined {
-  if (answer === undefined) return LINEAR_NO_ANSWER;
+  if (answer === undefined) return LINEAR_UNREACHABLE;
   const refusal = refusalOf(answer);
   if (refusal?.error === 'BAD_TOKEN') return LINEAR_KEY_REFUSED;
   if (refusal?.error === 'RATE_LIMITED') return LINEAR_RATE_LIMITED;
@@ -99,7 +105,7 @@ function failureOf(
     if (/^entity not found/i.test(message)) {
       return linearNoTicket(ticket.reference);
     }
-    return message === '' ? LINEAR_NO_ANSWER : message;
+    return message === '' ? LINEAR_UNREACHABLE : message;
   }
   return undefined;
 }
@@ -112,9 +118,9 @@ async function ask(ticket: LinearTicket, request: Request): Promise<Json> {
   );
   const failure = failureOf(ticket, answer, request.write);
   if (failure !== undefined) throw new LinearFailure(failure);
-  const data = isRecord(answer?.body) ? answer.body['data'] : undefined;
-  if (answer?.status !== 200 || !isRecord(data)) {
-    throw new LinearFailure(LINEAR_NO_ANSWER);
+  const data = isJson(answer?.body) ? answer.body['data'] : undefined;
+  if (answer?.status !== 200 || !isJson(data)) {
+    throw new LinearFailure(LINEAR_UNREACHABLE);
   }
   return data;
 }
@@ -154,14 +160,14 @@ async function comments(ticket: LinearTicket): Promise<IssueComment[]> {
   let after: string | null = null;
   do {
     const left = deadline - Date.now();
-    if (left <= 0) throw new LinearFailure(LINEAR_NO_ANSWER);
+    if (left <= 0) throw new LinearFailure(LINEAR_UNREACHABLE);
     const data = await ask(ticket, {
       query: ISSUE_COMMENTS_QUERY,
       variables: { id: ticket.reference, first: LINEAR_PAGE_SIZE, after },
       timeoutMs: left,
       write: false,
     });
-    if (!isRecord(data['issue'])) {
+    if (!isJson(data['issue'])) {
       throw new LinearFailure(linearNoTicket(ticket.reference));
     }
     const page = pageOf(data['issue']['comments']);
@@ -181,7 +187,7 @@ async function post(ticket: LinearTicket, body: string): Promise<string> {
     write: true,
   });
   const url = text(field(field(data['commentCreate'], 'comment'), 'url'));
-  if (url === '') throw new LinearFailure(LINEAR_NO_ANSWER);
+  if (url === '') throw new LinearFailure(LINEAR_UNREACHABLE);
   return url;
 }
 
@@ -211,7 +217,7 @@ async function move(ticket: LinearTicket, to: string): Promise<null> {
     write: true,
   });
   if (field(data['issueUpdate'], 'success') !== true) {
-    throw new LinearFailure(LINEAR_NO_ANSWER);
+    throw new LinearFailure(LINEAR_UNREACHABLE);
   }
   return null;
 }

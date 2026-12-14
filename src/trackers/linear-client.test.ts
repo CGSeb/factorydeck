@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LINEAR_KEY_REFUSED,
-  LINEAR_NO_ANSWER,
   LINEAR_RATE_LIMIT_REACHED,
   LINEAR_READ_TIMEOUT_MS,
   LINEAR_REQUEST_LIMIT,
@@ -9,7 +8,11 @@ import {
   LinearFailure,
   linearClient,
 } from './linear-client.ts';
-import type { LinearAnswer, LinearTransport } from './linear.ts';
+import {
+  LINEAR_UNREACHABLE,
+  type LinearAnswer,
+  type LinearTransport,
+} from './linear.ts';
 
 const QUERY = 'query FactoryDeckIssues { issues { nodes { id } } }';
 
@@ -78,7 +81,7 @@ describe('linearClient', () => {
     [
       'an answer without data',
       { status: 502, headers: {}, body: undefined },
-      LINEAR_NO_ANSWER,
+      LINEAR_UNREACHABLE,
     ],
   ])('fails with its reason on %s', async (_case, answer, reason) => {
     const error = await failureOf(answering(answer));
@@ -90,7 +93,7 @@ describe('linearClient', () => {
     const error = await failureOf(() =>
       Promise.reject(new Error('fetch failed')),
     );
-    expect(error).toHaveProperty('message', LINEAR_NO_ANSWER);
+    expect(error).toHaveProperty('message', LINEAR_UNREACHABLE);
   });
 
   it('gives each request 30 seconds', async () => {
@@ -103,7 +106,7 @@ describe('linearClient', () => {
     await vi.advanceTimersByTimeAsync(LINEAR_READ_TIMEOUT_MS - 1);
     expect(signal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await pending).toHaveProperty('message', LINEAR_NO_ANSWER);
+    expect(await pending).toHaveProperty('message', LINEAR_UNREACHABLE);
     expect(signal?.aborted).toBe(true);
   });
 

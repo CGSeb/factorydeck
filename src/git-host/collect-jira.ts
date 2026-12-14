@@ -4,11 +4,13 @@ import {
   type SecretKey,
   decryptConnectionToken,
 } from '../team/token-cipher.ts';
+import type { Clock } from '../trackers/deadline.ts';
 import {
   JIRA_UNREACHABLE,
-  type JiraClock,
   type JiraCredentials,
   type JiraTransport,
+  jiraProjectPath,
+  jiraStatusesOf,
   noJiraProject,
 } from '../trackers/jira.ts';
 import {
@@ -31,28 +33,28 @@ import {
   missingStates,
   teamMismatch,
 } from '../trackers/project-tracker-types.ts';
-import type { LinearProject } from './collect-linear.ts';
+import type { TrackerProject } from './collect-linear.ts';
 import { mappedStatuses } from './collect-linear.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
-import { field, isJson, list, text } from './parse.ts';
+import { field } from './parse.ts';
 
 export interface JiraReadOptions {
   secretKey: SecretKey;
   transport: JiraTransport;
   settings: ProjectOutcomeSettings;
   startedAt: Date;
-  clock?: JiraClock;
+  clock?: Clock;
 }
 
-export function isJiraProject(tracker: LinearProject | undefined): boolean {
+export function isJiraProject(tracker: TrackerProject | undefined): boolean {
   return tracker?.tracker.connection.kind === 'jira';
 }
 
-export function effectiveJiraKey({ tracker }: LinearProject): string {
+export function effectiveJiraKey({ tracker }: TrackerProject): string {
   return (tracker.team ?? tracker.connection.defaultScope).toUpperCase();
 }
 
-function tokenOf(secretKey: SecretKey, { tracker }: LinearProject) {
+function tokenOf(secretKey: SecretKey, { tracker }: TrackerProject) {
   if (secretKey.status !== 'ok') return undefined;
   return decryptConnectionToken(
     secretKey.key,
@@ -66,7 +68,7 @@ export type OpenedJiraCredentials =
 
 export function openJiraCredentials(
   secretKey: SecretKey,
-  jira: LinearProject,
+  jira: TrackerProject,
 ): OpenedJiraCredentials {
   if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
   const token = tokenOf(secretKey, jira);
@@ -83,7 +85,7 @@ export function openJiraCredentials(
 }
 
 function factoryDrift(
-  jira: LinearProject,
+  jira: TrackerProject,
   settings: ProjectOutcomeSettings,
 ): string | undefined {
   const factory = settings.tracker;
@@ -100,14 +102,10 @@ function factoryDrift(
   return undefined;
 }
 
-function projectPath(key: string): string {
-  return `/rest/api/3/project/${encodeURIComponent(key)}`;
-}
-
 async function checkProject(client: JiraClient, key: string): Promise<void> {
   const project = await client.read({
     method: 'GET',
-    path: projectPath(key),
+    path: jiraProjectPath(key),
     notFound: noJiraProject(key),
   });
   const found = field(project, 'key');
@@ -124,27 +122,13 @@ interface ProjectStatuses {
 }
 
 function statusesOf(types: unknown): ProjectStatuses {
-  if (!Array.isArray(types)) throw new JiraReadFailure(JIRA_UNREACHABLE);
-  const found: ProjectStatuses = {
-    categories: new Map(),
-    byId: new Map(),
-    names: new Set(),
+  const statuses = jiraStatusesOf(types);
+  if (statuses === undefined) throw new JiraReadFailure(JIRA_UNREACHABLE);
+  return {
+    categories: new Map(statuses.map(({ id, type }) => [id, type ?? ''])),
+    byId: new Map(statuses.map(({ id, name }) => [id, name])),
+    names: new Set(statuses.map(({ name }) => name)),
   };
-  for (const type of types) {
-    const statuses = field(type, 'statuses');
-    if (!isJson(type) || !Array.isArray(statuses)) {
-      throw new JiraReadFailure(JIRA_UNREACHABLE);
-    }
-    for (const status of list(statuses)) {
-      found.names.add(text(status['name']));
-      found.byId.set(text(status['id']), text(status['name']));
-      found.categories.set(
-        text(status['id']),
-        text(field(status['statusCategory'], 'key')),
-      );
-    }
-  }
-  return found;
 }
 
 async function readStatuses(
@@ -155,7 +139,7 @@ async function readStatuses(
   const { categories, byId, names } = statusesOf(
     await client.read({
       method: 'GET',
-      path: `${projectPath(key)}/statuses`,
+      path: `${jiraProjectPath(key)}/statuses`,
       notFound: noJiraProject(key),
     }),
   );
@@ -172,21 +156,17 @@ async function readStatuses(
 }
 
 export async function jiraIssues(
-  jira: LinearProject,
+  jira: TrackerProject,
   { secretKey, transport, settings, startedAt, clock }: JiraReadOptions,
 ): Promise<JiraIssueReader> {
-  const token = tokenOf(secretKey, jira);
-  if (token === undefined) throw new JiraReadFailure(JIRA_TOKEN_UNREADABLE);
+  const opened = openJiraCredentials(secretKey, jira);
+  if (!opened.ok) throw new JiraReadFailure(JIRA_TOKEN_UNREADABLE);
   const drift = factoryDrift(jira, settings);
   if (drift !== undefined) throw new JiraReadFailure(drift);
-  const { connection } = jira.tracker;
+  const { credentials } = opened;
   const client = jiraClient({
     transport,
-    credentials: {
-      site: connection.site,
-      email: connection.email ?? '',
-      token,
-    },
+    credentials,
     ...(clock === undefined ? {} : { clock }),
   });
   const filters: JiraFilters = {
@@ -203,7 +183,7 @@ export async function jiraIssues(
     client,
     filters,
     startedAt,
-    site: connection.site,
+    site: credentials.site,
     mapped: mappedStatuses(settings.labels),
     categories,
     names: byId,

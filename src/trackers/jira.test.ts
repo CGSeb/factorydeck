@@ -6,10 +6,10 @@ import {
   DEMO_JIRA_TOKEN,
   fakeJira,
 } from '../demo/fake-jira.ts';
+import type { Clock } from './deadline.ts';
 import {
   JIRA_TIMEOUT_MS,
   type JiraAnswer,
-  type JiraClock,
   type JiraRequest,
   type JiraTransport,
   checkJiraCredentials,
@@ -82,9 +82,9 @@ interface Timer {
   cleared: boolean;
 }
 
-function controlledClock(): { clock: JiraClock; timers: Timer[] } {
+function controlledClock(): { clock: Clock; timers: Timer[] } {
   const timers: Timer[] = [];
-  const clock: JiraClock = (ms) => {
+  const clock: Clock = (ms) => {
     const timer: Timer = { ms, fire: () => undefined, cleared: false };
     const elapsed = new Promise<void>((resolve) => {
       timer.fire = resolve;

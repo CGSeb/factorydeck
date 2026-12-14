@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { JiraClock, JiraTransport } from './jira.ts';
+import type { Clock } from './deadline.ts';
+import type { JiraTransport } from './jira.ts';
 import {
   JIRA_TOO_MANY_REQUESTS,
   JiraReadFailure,
@@ -20,7 +21,7 @@ describe('a Jira client', () => {
   it('gives up on a request after 30 seconds, as Jira did not answer', async () => {
     const limits: number[] = [];
     let elapse: () => void = () => undefined;
-    const clock: JiraClock = (ms) => {
+    const clock: Clock = (ms) => {
       limits.push(ms);
       return {
         elapsed: new Promise((resolve) => {
