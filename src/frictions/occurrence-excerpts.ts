@@ -1,4 +1,4 @@
-import { CODEX, CODEX_SHELL_TOOLS } from '../ingest/codex-files.ts';
+import { CODEX, CODEX_SHELL_TOOLS } from '../ingest/codex-format.ts';
 import { SHELL_TOOLS } from '../ingest/frictions.ts';
 import {
   hasMoreThan,

@@ -5,6 +5,7 @@ import {
   PARSER_VERSION,
   type ReaderState,
 } from '../../../src/cli-ingest/batch.ts';
+import { recordsOf } from '../../../src/cli-ingest/batch-schema.ts';
 import { frictionSchema } from '../../../src/cli-ingest/friction-schema.ts';
 import { readRange } from '../../../src/ingest/files.ts';
 import {
@@ -13,10 +14,7 @@ import {
   readClaudeCodeLog,
 } from '../../../src/ingest/readers/claude-code.ts';
 import { readCodexLog } from '../../../src/ingest/readers/codex.ts';
-import type {
-  ReadResult,
-  ReaderFriction,
-} from '../../../src/ingest/readers/reader.ts';
+import type { ReadResult } from '../../../src/ingest/readers/reader.ts';
 import type { PushLog } from './logs.ts';
 
 const MB = 1024 * 1024;
@@ -82,21 +80,14 @@ async function readerOf(log: PushLog): Promise<Reader> {
     });
 }
 
-function batchFrictions(frictions: readonly ReaderFriction[]): BatchFriction[] {
+/** Leaves out the frictions the server would refuse, such as a negative token count, so they cannot cost the whole batch. */
+function storableFrictions(
+  frictions: readonly BatchFriction[],
+): BatchFriction[] {
   return frictions.flatMap((friction) => {
     const parsed = frictionSchema.safeParse(friction);
     return parsed.success ? [parsed.data] : [];
   });
-}
-
-function recordsOf(thread: BatchThread): number {
-  return (
-    thread.apiCalls.length +
-    thread.skillLaunches.length +
-    thread.prompts.length +
-    thread.closingLines.length +
-    thread.frictions.length
-  );
 }
 
 function stepOf(cursor: Cursor, read: Read, end: number): Step {
@@ -105,7 +96,7 @@ function stepOf(cursor: Cursor, read: Read, end: number): Step {
     remote: cursor.remote,
     readTo: read.readTo,
     readerState: read.readerState,
-    frictions: batchFrictions(read.frictions),
+    frictions: storableFrictions(read.frictions),
   };
   return {
     cursor,

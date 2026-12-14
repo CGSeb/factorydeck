@@ -1,4 +1,9 @@
-import { type LogRecord, isObject, timestampOf } from './records.ts';
+import {
+  type LogRecord,
+  isObject,
+  parseTypedRecord,
+  timestampOf,
+} from './records.ts';
 
 export const CODEX = 'codex';
 
@@ -31,20 +36,10 @@ export interface CodexMeta {
 }
 
 export function parseCodexRecord(line: string): LogRecord | undefined {
-  let value: unknown;
-  try {
-    value = JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-  if (!isObject(value)) return undefined;
-  const type = value['type'];
-  return typeof type === 'string' && CODEX_RECORD_TYPES.has(type)
-    ? { ...value, type }
-    : undefined;
+  return parseTypedRecord(line, CODEX_RECORD_TYPES);
 }
 
-function field(value: unknown, ...path: string[]): unknown {
+export function field(value: unknown, ...path: string[]): unknown {
   let current = value;
   for (const key of path) {
     if (!isObject(current)) return undefined;

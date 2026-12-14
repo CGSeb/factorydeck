@@ -1,20 +1,12 @@
 import {
-  type BatchStopBlockedDetails,
+  type BatchFriction,
   type BatchThread,
-  type BatchToolErrorDetails,
   MAX_READER_STATE_BYTES,
   type ReaderState,
   isReaderState,
 } from '../../cli-ingest/batch.ts';
 import type { CallSummary, KnownCall } from '../frictions.ts';
-import type { FrictionRow } from '../friction-rows.ts';
 import { type TurnState, isObject } from '../records.ts';
-import type {
-  ApiCallRow,
-  ClosingLineRow,
-  SkillLaunchRow,
-  UserPromptRow,
-} from '../thread.ts';
 
 export { MAX_READER_STATE_BYTES };
 export const MAX_PENDING_CALLS = 50;
@@ -33,20 +25,11 @@ export interface ReaderInput {
 
 export type ReaderThread = Omit<BatchThread, 'remote' | 'frictions'>;
 
-export type ReaderFriction = Omit<
-  FrictionRow,
-  'sourcePath' | 'sessionId' | 'subAgentId' | 'agent' | 'at' | 'recordUuid'
-> & {
-  recordId: string;
-  at: string;
-  details?: BatchToolErrorDetails | BatchStopBlockedDetails | null;
-};
-
 export type ReadResult =
   | {
       status: 'read';
       thread: ReaderThread;
-      frictions: ReaderFriction[];
+      frictions: BatchFriction[];
       readTo: number;
       readerState: ReaderState;
       skipped: number;
@@ -74,22 +57,6 @@ export function dateOf(value: string | null): Date | null {
 
 export function bufferOf(bytes: Uint8Array): Buffer {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-}
-
-export function readerFrictions(
-  rows: readonly FrictionRow[],
-): ReaderFriction[] {
-  return rows.map(
-    ({
-      sourcePath: _sourcePath,
-      sessionId: _sessionId,
-      subAgentId: _subAgentId,
-      agent: _agent,
-      recordUuid,
-      at,
-      ...fields
-    }) => ({ ...fields, recordId: recordUuid, at: at.toISOString() }),
-  );
 }
 
 export interface PendingInputs {
@@ -172,49 +139,6 @@ export { text as isText, textOrNull as isTextOrNull };
 
 export function stateSize(state: unknown): number {
   return Buffer.byteLength(JSON.stringify(state), 'utf8');
-}
-
-export interface RecordRows {
-  calls: readonly ApiCallRow[];
-  launches: readonly SkillLaunchRow[];
-  prompts: readonly UserPromptRow[];
-  closingLines: readonly ClosingLineRow[];
-}
-
-export function batchRecords(
-  rows: RecordRows,
-): Pick<
-  ReaderThread,
-  'apiCalls' | 'skillLaunches' | 'prompts' | 'closingLines'
-> {
-  return {
-    apiCalls: rows.calls.map((call) => ({
-      requestKey: call.requestKey,
-      at: call.at.toISOString(),
-      model: call.model,
-      inputTokens: call.inputTokens,
-      cacheWriteTokens: call.cacheWriteTokens,
-      cacheReadTokens: call.cacheReadTokens,
-      outputTokens: call.outputTokens,
-    })),
-    skillLaunches: rows.launches.map((launch) => ({
-      recordId: launch.recordUuid,
-      at: launch.at.toISOString(),
-      skill: launch.skill,
-    })),
-    prompts: rows.prompts.map((prompt) => ({
-      recordId: prompt.recordUuid,
-      at: prompt.at.toISOString(),
-      promptId: prompt.promptId,
-      command: prompt.command,
-    })),
-    closingLines: rows.closingLines.map((closing) => ({
-      recordId: closing.recordUuid,
-      at: closing.at.toISOString(),
-      position: closing.position,
-      line: closing.line,
-    })),
-  };
 }
 
 function fits(state: unknown): boolean {

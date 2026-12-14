@@ -28,7 +28,6 @@ import {
   type ReadResult,
   type ReaderInput,
   type ReaderThread,
-  batchRecords,
   bufferOf,
   MAX_READER_STATE_BYTES,
   callMap,
@@ -38,7 +37,6 @@ import {
   isoOf,
   jsonState,
   pendingCalls,
-  readerFrictions,
   stateSize,
 } from './reader.ts';
 
@@ -81,9 +79,9 @@ export function parseSubAgentMeta(text: string): SubAgentMeta | undefined {
   };
 }
 
-function mainOf(state: ClaudeCodeState, fileKey: string, log: LogIdentity) {
+function mainOf(state: ClaudeCodeState): MainThread {
   const { slash } = state;
-  const main: MainThread = {
+  return {
     ...state.turn,
     cwd: state.cwd,
     cwdFromMain: state.cwdFromMain,
@@ -96,16 +94,12 @@ function mainOf(state: ClaudeCodeState, fileKey: string, log: LogIdentity) {
         : {
             promptId: slash.promptId,
             launch: {
-              sourcePath: fileKey,
-              sessionId: log.sessionId,
-              subAgentId: null,
-              recordUuid: slash.recordId,
-              at: new Date(slash.at),
+              recordId: slash.recordId,
+              at: slash.at,
               skill: slash.command,
             },
           },
   };
-  return main;
 }
 
 interface Read {
@@ -140,8 +134,8 @@ function contextOf({ state, main, rows }: Read): Partial<ClaudeCodeState> {
         ? null
         : {
             promptId: slash.promptId,
-            recordId: slash.launch.recordUuid,
-            at: slash.launch.at.toISOString(),
+            recordId: slash.launch.recordId,
+            at: slash.launch.at,
             command: slash.launch.skill,
           },
   };
@@ -218,15 +212,9 @@ export function readClaudeCodeLog(input: ClaudeCodeInput): ReadResult {
     firstAt: dateOf(before.firstAt),
     lastAt: dateOf(before.lastAt),
   };
-  const main =
-    log.subAgentId === null ? mainOf(before, fileKey, log) : undefined;
-  const source = { sourcePath: fileKey, ...log, startOffset: from };
-  const rows = readThread(parsed.records, source, span, main);
-  const collector = readFrictions(
-    parsed.records,
-    { ...source, home: input.home },
-    from,
-  );
+  const main = log.subAgentId === null ? mainOf(before) : undefined;
+  const rows = readThread(parsed.records, from, span, main);
+  const collector = readFrictions(parsed.records, input.home, from);
   const inputs = claudeCallInputs(parsed.records, input.home);
   const state = nextState(
     { state: before, span, main, rows, records: parsed.records },
@@ -247,10 +235,13 @@ export function readClaudeCodeLog(input: ClaudeCodeInput): ReadResult {
       ...(main === undefined
         ? { subAgent: subAgentFields(state, input.meta) }
         : { session: sessionFields(state) }),
-      ...batchRecords(rows),
+      apiCalls: rows.calls,
+      skillLaunches: rows.launches,
+      prompts: rows.prompts,
+      closingLines: rows.closingLines,
     },
     frictions: withClaudeDetails(
-      readerFrictions(frictionRows(collector, callMap(before.toolCalls))),
+      frictionRows(collector, callMap(before.toolCalls)),
       {
         records: parsed.records,
         from,

@@ -1,17 +1,8 @@
 import type {
+  BatchFriction,
   BatchStopBlockedDetails,
   BatchToolErrorDetails,
 } from '../../cli-ingest/batch.ts';
-import {
-  callInputs,
-  hookMessage,
-  withoutErrorTag,
-} from '../../frictions/claude-texts.ts';
-import {
-  codexCalls,
-  resultOf,
-  withoutOutputHeader,
-} from '../../frictions/codex-results.ts';
 import {
   cleanMessage,
   cleanOutput,
@@ -21,12 +12,14 @@ import {
   textHead,
 } from '../../frictions/log-texts.ts';
 import { CODEX_SHELL_TOOLS } from '../codex-format.ts';
-import { recordUuidOf } from '../friction-rows.ts';
+import { recordIdOf } from '../friction-rows.ts';
 import { textAt } from '../codex-reading.ts';
 import { SHELL_TOOLS, UNKNOWN_TOOL, toolErrorsOf } from '../frictions.ts';
 import { maskCompactJsonSecrets, maskSecrets } from '../mask-secrets.ts';
 import type { LogRecord } from '../records.ts';
-import type { PendingCall, ReaderFriction } from './reader.ts';
+import { callInputs, hookMessage, withoutErrorTag } from './claude-texts.ts';
+import { codexCalls, resultOf, withoutOutputHeader } from './codex-results.ts';
+import type { PendingCall } from './reader.ts';
 
 interface ErrorSource {
   input: string | undefined;
@@ -83,15 +76,15 @@ function stopBlockedDetails(
 }
 
 function attach(
-  frictions: readonly ReaderFriction[],
+  frictions: readonly BatchFriction[],
   sources: DetailSources,
   shellTools: ReadonlySet<string>,
   home: string,
-): ReaderFriction[] {
+): BatchFriction[] {
   return frictions.map((friction) => {
     const key = keyOf(friction.recordId, friction.position);
     if (friction.kind === 'tool-error') {
-      const shell = friction.tool !== null && shellTools.has(friction.tool);
+      const shell = shellTools.has(friction.tool);
       const details = toolErrorDetails(sources.errors.get(key), shell, home);
       return { ...friction, details };
     }
@@ -131,13 +124,13 @@ export interface ClaudeDetailsInput {
 }
 
 export function withClaudeDetails(
-  frictions: readonly ReaderFriction[],
+  frictions: readonly BatchFriction[],
   { records, from, home, inputs, earlier }: ClaudeDetailsInput,
-): ReaderFriction[] {
+): BatchFriction[] {
   const earlierInputs = new Map(earlier.map((call) => [call.id, call.input]));
   const sources: DetailSources = { errors: new Map(), stops: new Map() };
   for (const { record, offset } of records) {
-    const recordId = recordUuidOf(record, from + offset);
+    const recordId = recordIdOf(record, from + offset);
     for (const error of toolErrorsOf(record)) {
       const key = keyOf(recordId, error.position);
       if (sources.errors.has(key)) continue;
@@ -163,7 +156,7 @@ export interface CodexDetailsInput {
 }
 
 export interface CodexDetails {
-  frictions: ReaderFriction[];
+  frictions: BatchFriction[];
   inputs: ReadonlyMap<string, string>;
   customCalls: ReadonlyMap<string, string>;
   settled: ReadonlySet<string>;
@@ -208,7 +201,7 @@ function callKeyOf(callId: string | undefined, offset: number): string {
 }
 
 export function withCodexDetails(
-  frictions: readonly ReaderFriction[],
+  frictions: readonly BatchFriction[],
   { records, from, home, earlier }: CodexDetailsInput,
 ): CodexDetails {
   const known = codexCalls(maskedInputText);

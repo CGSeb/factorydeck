@@ -27,7 +27,6 @@ import {
   type ReadResult,
   type ReaderInput,
   type ReaderThread,
-  batchRecords,
   bufferOf,
   callMap,
   dateOf,
@@ -35,7 +34,6 @@ import {
   isoOf,
   jsonState,
   pendingCalls,
-  readerFrictions,
 } from './reader.ts';
 
 export type { CodexLog } from './codex-state.ts';
@@ -163,9 +161,6 @@ export function readCodexLog(input: CodexInput): ReadResult {
   const turn = { ...before.turn };
   const rows = readCodexChunk(parsed.records, {
     source: {
-      sourcePath: fileKey,
-      sessionId: log.sessionId,
-      subAgentId: log.subAgentId,
       startOffset: from,
       historyStart: before.meta.historyStart,
     },
@@ -175,7 +170,7 @@ export function readCodexLog(input: CodexInput): ReadResult {
     toolCalls: callMap(before.toolCalls),
   });
   if (rows.dropTokenCountCalls && from > 0) return { status: 'restart' };
-  const details = withCodexDetails(readerFrictions(codexFrictionRows(rows)), {
+  const details = withCodexDetails(codexFrictionRows(rows), {
     records: parsed.records,
     from,
     home: input.home,
@@ -201,7 +196,10 @@ export function readCodexLog(input: CodexInput): ReadResult {
       readTo,
       readerState,
       ...threadFields(state, log),
-      ...batchRecords({ ...rows, launches: [] }),
+      apiCalls: rows.calls,
+      skillLaunches: [],
+      prompts: rows.prompts,
+      closingLines: rows.closingLines,
     },
     frictions: details.frictions,
     readTo,

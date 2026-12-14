@@ -1,3 +1,13 @@
+export type {
+  BatchCompaction,
+  BatchFriction,
+  BatchStopBlocked,
+  BatchStopBlockedDetails,
+  BatchToolError,
+  BatchToolErrorDetails,
+} from './friction-schema.ts';
+import type { BatchFriction } from './friction-schema.ts';
+
 export const PARSER_VERSION = 4;
 
 export const AGENTS = ['claude-code', 'codex'] as const;
@@ -66,77 +76,8 @@ export interface BatchClosingLine {
   line: string;
 }
 
-export type BatchToolErrorCategory =
-  | 'permission-denied'
-  | 'hook-blocked'
-  | 'tool-misuse'
-  | 'command-failed'
-  | 'other';
-
-interface FrictionBase {
-  recordId: string;
-  position: number;
-  at: string;
-}
-
-type NotFor<K extends string> = { [key in K]?: null | undefined };
-
 export const MAX_DETAIL_HEAD_LENGTH = 2001;
 export const MAX_DETAIL_TEXT_LENGTH = 20_100;
-
-export interface BatchToolErrorDetails {
-  shell: boolean;
-  input: string;
-  output: string;
-  outputHead: string | null;
-}
-
-export interface BatchStopBlockedDetails {
-  message: string;
-  messageHead: string;
-}
-
-export type BatchToolError = FrictionBase & {
-  kind: 'tool-error';
-  tool: string;
-  category: BatchToolErrorCategory;
-  program: string | null;
-  exitCode: number | null;
-  commandHash: string | null;
-  details?: BatchToolErrorDetails | null | undefined;
-} & NotFor<'hookCommand' | 'trigger' | 'preTokens' | 'postTokens'>;
-
-export type BatchStopBlocked = FrictionBase & {
-  kind: 'stop-blocked';
-  hookCommand: string;
-  details?: BatchStopBlockedDetails | null | undefined;
-} & NotFor<
-    | 'tool'
-    | 'category'
-    | 'program'
-    | 'exitCode'
-    | 'commandHash'
-    | 'trigger'
-    | 'preTokens'
-    | 'postTokens'
-  >;
-
-export type BatchCompaction = FrictionBase & {
-  kind: 'compaction';
-  trigger: 'auto' | 'manual' | null;
-  preTokens: number | null;
-  postTokens: number | null;
-} & NotFor<
-    | 'tool'
-    | 'category'
-    | 'program'
-    | 'exitCode'
-    | 'commandHash'
-    | 'hookCommand'
-    | 'details'
-  >;
-
-export type BatchFriction = BatchToolError | BatchStopBlocked | BatchCompaction;
 
 export interface BatchSessionFields {
   cwd: string | null;

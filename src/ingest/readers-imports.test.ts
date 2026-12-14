@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = resolve(import.meta.dirname, '..');
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+'([^']+)'/g;
+const RUNTIME_IMPORT =
+  /(?:^|\n)\s*(?:import|export)\s(?!type\s)[^;]*?from\s+'([^']+)'/g;
 const FORBIDDEN = [
   /^drizzle-orm/,
   /^(node:)?fs(\/|$)/,
@@ -13,8 +15,8 @@ const FORBIDDEN = [
   /\/src\/server\//,
 ];
 
-function specifiersOf(path: string): string[] {
-  return [...readFileSync(path, 'utf8').matchAll(IMPORT)].flatMap((match) =>
+function specifiersOf(path: string, pattern = IMPORT): string[] {
+  return [...readFileSync(path, 'utf8').matchAll(pattern)].flatMap((match) =>
     match[1] === undefined ? [] : [match[1]],
   );
 }
@@ -52,8 +54,10 @@ describe('the parser without the database', () => {
     expect(forbidden(modules)).toEqual([]);
   });
 
-  it('keeps the plain batch module free of imports, and the schema off the server', () => {
-    expect(specifiersOf(join(SRC, 'cli-ingest', 'batch.ts'))).toEqual([]);
+  it('keeps the plain batch module free of runtime imports, and the schema off the server', () => {
+    const batch = join(SRC, 'cli-ingest', 'batch.ts');
+    expect(specifiersOf(batch, RUNTIME_IMPORT)).toEqual([]);
+    expect([...new Set(specifiersOf(batch))]).toEqual(['./friction-schema.ts']);
     const schema = importsOf([join(SRC, 'cli-ingest', 'batch-schema.ts')]);
     expect(schema).toContain('zod');
     expect(forbidden(schema)).toEqual([]);
