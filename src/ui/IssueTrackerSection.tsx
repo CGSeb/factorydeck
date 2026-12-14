@@ -78,7 +78,6 @@ function SwitchDialog({
         waitingLabel: SWITCHING,
         waiting: busy,
         onClick: () => void state.confirmSwitch(),
-        disabled: busy,
       }}
     >
       {switching.state === 'failed' ? (

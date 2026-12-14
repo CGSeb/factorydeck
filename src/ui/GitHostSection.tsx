@@ -194,7 +194,6 @@ function RemoveTokenDialog({
         waitingLabel: REMOVING,
         waiting: removing,
         onClick: () => void form.confirmRemoval(),
-        disabled: removing,
       }}
     >
       {removal.state === 'failed' ? (

@@ -103,7 +103,6 @@ function RemoveDialog({
         waitingLabel: REMOVING,
         waiting: removing,
         onClick: () => void control.confirm(),
-        disabled: removing,
       }}
     >
       {removal.state === 'failed' ? (

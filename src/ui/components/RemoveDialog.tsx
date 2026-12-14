@@ -1,35 +1,35 @@
 import type { ReactElement } from 'react';
-import { Answer } from './components/Answer.tsx';
-import { Dialog } from './components/Dialog.tsx';
-import { REMOVE, REMOVE_WEBHOOK_TEXT } from './webhooks-view.ts';
+import { Answer } from './Answer.tsx';
+import { Dialog } from './Dialog.tsx';
 
-export interface RemoveWebhookDialogProps {
-  name: string;
+export interface RemoveDialogProps {
+  title: string;
+  text: string;
   removing: boolean;
   message: string | undefined;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-export function RemoveWebhookDialog({
-  name,
+export function RemoveDialog({
+  title,
+  text,
   removing,
   message,
   onCancel,
   onConfirm,
-}: RemoveWebhookDialogProps): ReactElement {
+}: RemoveDialogProps): ReactElement {
   return (
     <Dialog
-      title={`Remove ${name}?`}
-      text={REMOVE_WEBHOOK_TEXT}
+      title={title}
+      text={text}
       cancelLabel="Cancel"
       onCancel={onCancel}
       danger={{
-        label: REMOVE,
+        label: 'Remove',
         waitingLabel: 'Removing…',
         waiting: removing,
         onClick: onConfirm,
-        disabled: removing,
       }}
     >
       {message === undefined ? undefined : (
