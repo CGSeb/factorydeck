@@ -9,8 +9,7 @@ import {
   project,
 } from '../db/schema.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
-import { readyCounts } from '../sidebar/ready.ts';
-import { yourMoveCount } from '../sidebar/your-move.ts';
+import { issueCounts } from '../sidebar/issues.ts';
 import { createTestDatabase, testRemote } from '../test/postgres.ts';
 import {
   unusedFeatures,
@@ -177,9 +176,8 @@ afterAll(async () => {
 
 function app(
   sidebar: SidebarSource = {
-    ready: (project) => readyCounts(db, project),
+    issues: (project) => issueCounts(db, project),
     jobs: (project) => jobCounts(db, project),
-    yourMove: (project) => yourMoveCount(db, project),
   },
   reachable = true,
 ) {

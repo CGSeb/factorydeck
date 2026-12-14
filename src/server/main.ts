@@ -28,8 +28,7 @@ import { withProjectRules } from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
-import { yourMoveCount } from '../sidebar/your-move.ts';
-import { readyCounts } from '../sidebar/ready.ts';
+import { issueCounts } from '../sidebar/issues.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
 import { deliveries } from '../notifications/deliver.ts';
 import {
@@ -244,9 +243,8 @@ async function main(): Promise<void> {
     },
     stats: statsSource(db, rules),
     sidebar: {
-      ready: (project) => readyCounts(db, project),
+      issues: (project) => issueCounts(db, project),
       jobs: (project) => jobCounts(db, project),
-      yourMove: (project) => yourMoveCount(db, project),
     },
     runners: runnerList(db),
     cliLatestVersion: cliLatest.version,

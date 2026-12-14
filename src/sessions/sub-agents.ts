@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { text, timestamp } from '../features/values.ts';
 import { workItemNumber } from '../issues/reference.ts';
 import { select } from '../overview/query.ts';
 import { totalTokens } from '../overview/tokens.ts';
@@ -9,16 +10,6 @@ import type { SessionSummary, SubAgentSummary } from './types.ts';
 import { emptyUsage, usageBy } from './usage.ts';
 
 type Row = Record<string, unknown>;
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
-function timestamp(value: unknown): string | null {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === 'string') return new Date(value).toISOString();
-  return null;
-}
 
 export async function subAgentRows(db: Database, id: string): Promise<Row[]> {
   return select(
