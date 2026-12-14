@@ -4,11 +4,11 @@ import { staggerStyle } from '../design/motion.ts';
 import { barPercent, shareText } from './chart-math.ts';
 import { GROW_CLASS, resizing } from './chart-motion.ts';
 import {
-  chartTooltip,
-  chartTooltipLabel,
-  chartTooltipValue,
+  type TooltipAnchor,
+  anchorAbove,
   useHoverAnchor,
 } from './chart-tooltip.ts';
+import { SwatchTooltip } from './SwatchTooltip.tsx';
 import { type TokenCounts, totalTokens } from './token-amount.ts';
 import { TokenAmount } from './TokenAmount.tsx';
 
@@ -61,57 +61,6 @@ const amount: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 };
 
-interface Anchor {
-  x: number;
-  top: number;
-}
-
-function ShareTooltip({
-  anchor,
-  label,
-  color,
-  text,
-}: {
-  anchor: Anchor;
-  label: string;
-  color: string;
-  text: string;
-}): ReactElement {
-  return (
-    <span
-      data-tooltip=""
-      aria-hidden="true"
-      style={{
-        ...chartTooltip,
-        position: 'fixed',
-        left: anchor.x,
-        top: anchor.top,
-        transform: 'translate(-50%, calc(-100% - var(--fd-space-2)))',
-      }}
-    >
-      <span
-        style={{
-          ...chartTooltipLabel,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--fd-space-2)',
-        }}
-      >
-        <span
-          style={{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: color,
-          }}
-        />
-        {label}
-      </span>
-      <span style={chartTooltipValue}>{text}</span>
-    </span>
-  );
-}
-
 function ShareTrack({
   percent,
   color,
@@ -121,7 +70,7 @@ function ShareTrack({
   percent: number;
   color: string;
   row: number;
-  onHover: (anchor: Anchor | null) => void;
+  onHover: (anchor: TooltipAnchor | null) => void;
 }): ReactElement {
   return (
     <div
@@ -129,8 +78,7 @@ function ShareTrack({
       data-bar-hit=""
       style={hitArea}
       onPointerEnter={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        onHover({ x: box.left + box.width / 2, top: box.top + HIT_SLOP_PX });
+        onHover(anchorAbove(event.currentTarget, HIT_SLOP_PX));
       }}
       onPointerLeave={() => {
         onHover(null);
@@ -172,7 +120,7 @@ export function BarCell({
   const value = totalTokens(counts);
   const percent = barPercent(value, total);
   const text = shareText(value, total);
-  const [anchor, setAnchor] = useHoverAnchor<Anchor>();
+  const [anchor, setAnchor] = useHoverAnchor<TooltipAnchor>();
   return (
     <div style={cell}>
       <ShareTrack
@@ -182,11 +130,11 @@ export function BarCell({
         onHover={setAnchor}
       />
       {anchor !== null ? (
-        <ShareTooltip
+        <SwatchTooltip
           anchor={anchor}
           label={label}
           color={color}
-          text={`${text} of ${formatTokens(total)} tokens`}
+          value={`${text} of ${formatTokens(total)} tokens`}
         />
       ) : null}
       <span data-share="" style={share}>
