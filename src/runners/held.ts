@@ -2,7 +2,7 @@ import type { Database } from '../db/client.ts';
 import { lookupBlockers } from '../git-host/issue-blockers.ts';
 import { lookupOutcomes } from '../git-host/query.ts';
 import { waitingReferences } from '../git-host/waiting.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { JobKind } from './job-types.ts';
 
 export interface IssueKey {

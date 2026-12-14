@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorCode } from '../cli-ingest/store-batch.ts';
+import { RESTRICT_VIOLATION, errorCode } from '../db/errors.ts';
 import { project } from '../db/schema.ts';
 import { trackerConnectionStore } from '../trackers/connections.ts';
 import { projectTrackerStore } from '../trackers/project-trackers.ts';
@@ -83,7 +83,7 @@ describe('DELETE /api/admin/trackers/<id> of a connection in use', () => {
     const failure: unknown = await trackerConnectionStore(h.db)
       .remove(connection)
       .catch((error: unknown) => error);
-    expect(errorCode(failure)).toBe('23001');
+    expect(errorCode(failure)).toBe(RESTRICT_VIOLATION);
     expect(await stored(connection)).toBeDefined();
   });
 

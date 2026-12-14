@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { referenceOf } from '../issues/reference.ts';
 import { labelChanges } from './label-changes.ts';
 import type { StageLabels } from './outcome.ts';

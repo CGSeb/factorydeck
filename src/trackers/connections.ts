@@ -1,6 +1,6 @@
 import { and, eq, ne, sql } from 'drizzle-orm';
-import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
+import { isUniqueViolation } from '../db/errors.ts';
 import { account, trackerConnection } from '../db/schema.ts';
 import {
   type TrackerConnection,
@@ -8,8 +8,6 @@ import {
   trackerKindOf,
 } from './connection-types.ts';
 import { byConnectionName } from './connection-order.ts';
-
-const UNIQUE_VIOLATION = '23505';
 
 export interface StoredConnection extends TrackerConnection {
   tokenCiphertext: string;
@@ -131,7 +129,7 @@ async function create(
       return { status: 'created', connection: shown(created) };
     });
   } catch (error) {
-    if (errorCode(error) === UNIQUE_VIOLATION) return { status: 'taken' };
+    if (isUniqueViolation(error)) return { status: 'taken' };
     throw error;
   }
 }
@@ -162,7 +160,7 @@ async function update(
       return { status: 'saved', connection: shown(saved) };
     });
   } catch (error) {
-    if (errorCode(error) === UNIQUE_VIOLATION) return { status: 'taken' };
+    if (isUniqueViolation(error)) return { status: 'taken' };
     throw error;
   }
 }

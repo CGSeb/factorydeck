@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { issueKind } from '../git-host/kind.ts';
 import { type MergedIssueStage, mergedStage } from '../git-host/outcome.ts';
 import { requestState } from '../git-host/outcome-request.ts';

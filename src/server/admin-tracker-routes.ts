@@ -1,5 +1,5 @@
 import { type Context, Hono } from 'hono';
-import { errorCode } from '../cli-ingest/store-batch.ts';
+import { RESTRICT_VIOLATION, errorCode } from '../db/errors.ts';
 import {
   type SecretKey,
   decryptConnectionToken,
@@ -45,8 +45,6 @@ export interface TrackerSource {
   jiraClock?: Clock;
   projects: ProjectTrackerStore;
 }
-
-const RESTRICT_VIOLATION = '23001';
 
 type TrackerContext = TrackerSource & ApiContext;
 

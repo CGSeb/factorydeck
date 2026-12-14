@@ -17,11 +17,8 @@ import {
   TOO_MANY_FILE_KEYS,
   checkOffsetsRequest,
 } from '../cli-ingest/offsets-schema.ts';
-import {
-  type Sender,
-  type StoreResult,
-  errorCode,
-} from '../cli-ingest/store-batch.ts';
+import type { Sender, StoreResult } from '../cli-ingest/store-batch.ts';
+import { errorCode } from '../db/errors.ts';
 import type { ApiContext } from './api-context.ts';
 import { senderMachine } from './cli-caller.ts';
 import type { CliEnv } from './cli-routes.ts';

@@ -1,5 +1,6 @@
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { isLockNotAvailable } from '../db/errors.ts';
 import {
   UNASSIGNED_PROJECT,
   markedReport,
@@ -10,21 +11,25 @@ import {
   session,
 } from '../db/schema.ts';
 import { forgetGitHostData } from '../git-host/store.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
-import type { Transaction } from '../ingest/store.ts';
+import { LOCK_KEY } from '../db/locks.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { RemoveProjectResult } from './project-types.ts';
 
 export const PROJECT_LOCK = 1_990_002;
 export const REMOVE_LOCK_TIMEOUT_MS = 30_000;
 
-const CHUNK = 1000;
-const LOCK_NOT_AVAILABLE = '55P03';
-
-function codeOf(error: unknown): unknown {
-  if (typeof error !== 'object' || error === null) return undefined;
-  if ('code' in error && error.code !== undefined) return error.code;
-  return 'cause' in error ? codeOf(error.cause) : undefined;
+/** Runs `work` in a transaction that holds the project lock shared, so no project removal runs meanwhile. */
+export function withSharedProjectLock<T>(
+  db: Database,
+  work: (tx: Transaction) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`);
+    return work(tx);
+  });
 }
+
+const CHUNK = 1000;
 
 async function inChunks<T>(
   values: readonly T[],
@@ -132,7 +137,7 @@ export async function removeProject(
       return removeLocked(tx, id, at);
     });
   } catch (error) {
-    if (codeOf(error) === LOCK_NOT_AVAILABLE) return 'busy';
+    if (isLockNotAvailable(error)) return 'busy';
     throw error;
   }
 }

@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostRequest } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { numbered } from '../issues/numbered.ts';
 import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { MERGED_STAGES } from '../stats/autonomy.ts';

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { gitHostMilestone } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { MilestoneRecord } from './types.ts';
 
 const CHUNK = 500;

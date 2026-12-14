@@ -7,7 +7,7 @@ import {
   runnerToken,
   runnerTokenProject,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { Projects } from './projects.ts';
 
 type Reader = Database | Transaction;

@@ -1,6 +1,6 @@
 import type { Database } from '../db/client.ts';
 import { missingTokenMessage } from '../git-host/types.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import {
   type OpenedToken,
   type StoredToken,

@@ -7,7 +7,7 @@ import {
   skillLaunch,
   userPrompt,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { type BatchThread, PARSER_VERSION, isFileKey } from './batch-schema.ts';
 import type {
   OffsetMismatch,
