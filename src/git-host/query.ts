@@ -9,6 +9,7 @@ import {
 } from '../db/schema.ts';
 import { hasEffectiveToken } from '../team/effective-token.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
+import { closingRequests } from './closing.ts';
 import { type IssueKind, kindOf } from './kind.ts';
 import { closedMerge, issueMilestones } from './milestones.ts';
 import { mergedRequest } from './outcome.ts';
@@ -124,6 +125,7 @@ export async function lookupOutcomes(
   const issueOf = new Map(
     issues.map((row) => [`${row.ref} ${row.project}`, row]),
   );
+  const closingOf = closingRequests(requests);
   return ({ project, reference: ref }) => {
     const state = stateOf.get(project);
     if (state === undefined) return unknownIssue('not-collected');
@@ -133,9 +135,7 @@ export async function lookupOutcomes(
         numberOf(ref) === null ? 'not-collected' : 'not-found',
       );
     }
-    const closing = requests.filter(
-      (request) => request.project === project && request.closes.includes(ref),
-    );
+    const closing = closingOf(project, ref);
     return {
       issue: { status: 'found', title: issue.title, url: issue.url },
       outcome: outcomeOf(issue, closing, state),

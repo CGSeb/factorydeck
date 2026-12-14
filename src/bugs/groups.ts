@@ -1,3 +1,4 @@
+import { closingRequests } from '../git-host/closing.ts';
 import { kindOf } from '../git-host/kind.ts';
 import {
   type OutcomeRequest,
@@ -156,14 +157,12 @@ function placeBug(
   issue: IssueRow,
   project: BugProject,
   sources: BugSources,
+  closingOf: (project: string, ref: string) => RequestRow[],
 ): Placed | undefined {
   const versions = versionsOf(issue);
   const current = currentVersion(versions);
-  const closing = sources.requests.filter(
-    (request) =>
-      request.project === issue.project &&
-      request.closes.includes(issue.ref) &&
-      versionOfRequest(versions, request) === current.number,
+  const closing = closingOf(issue.project, issue.ref).filter(
+    (request) => versionOfRequest(versions, request) === current.number,
   );
   const outcome = outcomeOf(issue, closing, project);
   const requests = closing.map(outcomeRequest);
@@ -223,13 +222,14 @@ export function bugGroups(sources: BugSources): {
   counts: BugCounts;
 } {
   const projectOf = new Map(sources.projects.map((row) => [row.project, row]));
+  const closingOf = closingRequests(sources.requests);
   const placed: Placed[] = [];
   for (const issue of sources.issues) {
     const project = projectOf.get(issue.project);
     if (project === undefined || kindOf(issue, project.bugLabel) !== 'bug') {
       continue;
     }
-    const found = placeBug(issue, project, sources);
+    const found = placeBug(issue, project, sources, closingOf);
     if (found !== undefined) placed.push(found);
   }
   const groupOf = (group: BugGroup): BugRow[] =>
