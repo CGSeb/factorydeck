@@ -1,13 +1,5 @@
 import { existsSync } from 'node:fs';
-import { relative, isAbsolute, sep } from 'node:path';
-
-function isInside(folder: string, root: string): boolean {
-  const path = relative(root, folder);
-  return (
-    path === '' ||
-    (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path))
-  );
-}
+import { isInside } from './inside.ts';
 
 /**
  * Resolves the project of working directories (docs/product/data.md). Folders that still
