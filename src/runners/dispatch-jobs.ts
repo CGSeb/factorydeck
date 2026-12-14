@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { job } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { OPEN_STATES, REMOTE_CHANGED } from './job-types.ts';
 
 type JobRow = Pick<

@@ -1,5 +1,5 @@
 import { closingLine, skillLaunch, userPrompt } from '../db/schema.ts';
-import { type Transaction, insertChunks } from '../ingest/store.ts';
+import { type Transaction, insertChunks } from '../db/transaction.ts';
 import type { BatchThread } from './batch.ts';
 
 export async function storeThreadRecords(

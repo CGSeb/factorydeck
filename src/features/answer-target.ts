@@ -14,7 +14,7 @@ import type { StageLabels } from '../git-host/outcome.ts';
 import { outcomeOf } from '../git-host/query.ts';
 import { missingTokenMessage } from '../git-host/types.ts';
 import type { LabelChange } from '../git-host/types.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { projectNames } from '../projects/names.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
 import { OPEN_STATES } from '../runners/job-types.ts';

@@ -1,3 +1,4 @@
+import { isObject, parseJson } from '../json.ts';
 import { isOurCommand } from './command.ts';
 
 export const CLAUDE_EVENTS = ['Stop', 'SessionEnd'] as const;
@@ -11,10 +12,6 @@ interface Found {
   entry: Json;
 }
 
-function isObject(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function validGroup(group: unknown): boolean {
   if (!isObject(group)) return false;
   const entries = group['hooks'];
@@ -22,14 +19,6 @@ function validGroup(group: unknown): boolean {
     entries === undefined ||
     (Array.isArray(entries) && entries.every((entry) => isObject(entry)))
   );
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
 }
 
 export function parseSettings(text: string): Json | undefined {

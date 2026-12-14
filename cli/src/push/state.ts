@@ -1,3 +1,4 @@
+import { parseJson } from '../json.ts';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import {
@@ -46,14 +47,6 @@ export function emptyState(): PushState {
     lastPush: null,
     pendingSince: null,
   };
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 export async function readState(file: string): Promise<PushState> {

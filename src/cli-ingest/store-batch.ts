@@ -1,8 +1,9 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { isLockNotAvailable } from '../db/errors.ts';
 import { ingestFile, removedSession } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
-import type { Transaction } from '../ingest/store.ts';
+import { LOCK_KEY } from '../db/locks.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { Batch, BatchCounts, BatchThread } from './batch.ts';
 import type { OffsetMismatch } from './offsets-schema.ts';
 import { type OlderParser, offsetMismatches, olderParser } from './offsets.ts';
@@ -23,20 +24,8 @@ export type StoreResult =
   | { status: 'mismatch'; mismatches: OffsetMismatch[] };
 
 export const LOCK_WAIT_MS = 30_000;
-const LOCK_NOT_AVAILABLE = '55P03';
 
 class Busy extends Error {}
-
-export function errorCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  while (typeof current === 'object' && current !== null) {
-    if ('code' in current && typeof current.code === 'string') {
-      return current.code;
-    }
-    current = 'cause' in current ? current.cause : undefined;
-  }
-  return undefined;
-}
 
 async function takeLock(tx: Transaction, waitMs: number): Promise<void> {
   await tx.execute(
@@ -47,7 +36,7 @@ async function takeLock(tx: Transaction, waitMs: number): Promise<void> {
   try {
     await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
   } catch (error) {
-    if (errorCode(error) === LOCK_NOT_AVAILABLE) throw new Busy();
+    if (isLockNotAvailable(error)) throw new Busy();
     throw error;
   }
   await tx.execute(sql`set local lock_timeout to default`);

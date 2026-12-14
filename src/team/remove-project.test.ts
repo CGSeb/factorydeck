@@ -20,7 +20,7 @@ import {
   userPrompt,
 } from '../db/schema.ts';
 import { saveFailure } from '../git-host/failure-store.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
+import { LOCK_KEY } from '../db/locks.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { seedGitHostRows, seedSessionRows } from '../test/project-rows.ts';
 import { waitForLockWaiter } from '../test/team-status.ts';

@@ -12,7 +12,7 @@ import type { GithubAppTokens } from '../github-app/service.ts';
 import type { IssueCliFactory } from '../git-host/issue-cli.ts';
 import { type IssueHost, issueHost } from '../git-host/issue-host.ts';
 import type { Database } from '../db/client.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
 import type { JiraTransport } from '../trackers/jira.ts';

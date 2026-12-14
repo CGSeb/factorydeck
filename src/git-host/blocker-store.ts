@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { gitHostIssue } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { MAX_BLOCKERS, type ReadBlockers } from './blockers.ts';
 
 const CHUNK = 500;

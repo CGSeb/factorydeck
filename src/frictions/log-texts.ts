@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import { withHomeAsTilde } from '../ingest/frictions.ts';
+import { cutText } from '../runners/cut-text.ts';
 
 export const MAX_TEXT_LENGTH = 300;
 export const MAX_INPUT_LENGTH = 2000;
@@ -10,8 +11,6 @@ export const MAX_OUTPUT_LENGTH = 20_000;
 export const MAX_RESULT_LINES = 20;
 export const MAX_RESULT_LENGTH = 2000;
 
-const HIGH_SURROGATE_START = 0xd8_00;
-const HIGH_SURROGATE_END = 0xdb_ff;
 const LOW_SURROGATE_START = 0xdc_00;
 const LOW_SURROGATE_END = 0xdf_ff;
 
@@ -24,12 +23,7 @@ function isBlank(line: string): boolean {
 
 export function cutHead(text: string, length: number): string {
   if (text.length <= length) return text;
-  const last = text.charCodeAt(length - 1);
-  const end =
-    last >= HIGH_SURROGATE_START && last <= HIGH_SURROGATE_END
-      ? length - 1
-      : length;
-  return `${text.slice(0, end)}…`;
+  return `${cutText(text, length)}…`;
 }
 
 export function cutTail(text: string, length: number): string {

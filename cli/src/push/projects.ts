@@ -1,3 +1,4 @@
+import { isObject } from '../json.ts';
 import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -39,10 +40,6 @@ interface Lookup {
   settings: DashboardSettings;
   invalidRoots: string[];
   changedRoots: ChangedRoot[];
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function parsedYaml(text: string): { value: unknown } | undefined {
