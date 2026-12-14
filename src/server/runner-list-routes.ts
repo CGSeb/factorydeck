@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { accountIdOf } from '../team/account-change.ts';
-import { MANAGERS_ONLY } from '../team/types.ts';
 import type { RunnerSource } from '../runners/list.ts';
 import { updateAvailable } from '../runners/semver.ts';
 import {
@@ -10,8 +9,10 @@ import {
   onlineMessage,
 } from '../runners/types.ts';
 import type { ApiContext } from './api-context.ts';
+import { managersOnly } from './auth-guard.ts';
 import type { AuthEnv } from './auth-routes.ts';
-import { runnerProjectsRoute } from './runner-projects-route.ts';
+import { runnerProjectsRoute } from './projects-route.ts';
+import { okOr503 } from './route-helpers.ts';
 
 export function runnerListRoutes(
   runners: RunnerSource,
@@ -34,13 +35,10 @@ export function runnerListRoutes(
         })),
       };
     });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.route('/', runnerProjectsRoute(runners, context));
-  routes.delete('/:id', async (c) => {
-    if (c.get('account').role !== 'manager') {
-      return c.json({ error: MANAGERS_ONLY }, 403);
-    }
+  routes.delete('/:id', managersOnly, async (c) => {
     const id = accountIdOf(c.req.param('id'));
     if (id === undefined) return c.json({ error: RUNNER_NOT_FOUND }, 404);
     const outcome = await fromDatabase(() => runners.remove(id));

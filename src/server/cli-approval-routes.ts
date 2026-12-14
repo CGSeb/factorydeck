@@ -1,16 +1,12 @@
 import { type Context, Hono } from 'hono';
 import { type PendingLogins, formatUserCode } from '../cli-login/pending.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export const CODE_INVALID = 'This code is not valid or has expired.';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 async function codeOf(c: Context): Promise<string | undefined> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  const code = isRecord(body) ? body['code'] : undefined;
+  const { code } = await jsonObject(c);
   return typeof code === 'string' && code.trim() !== '' ? code : undefined;
 }
 

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { FactoryResponse, FactoryStatus } from '../projects/types.ts';
 import type { ApiContext } from './api-context.ts';
+import { okOr503 } from './route-helpers.ts';
 
 export interface ProjectSource {
   factoryStatus: () => Promise<FactoryStatus>;
@@ -17,7 +18,7 @@ export function projectRoutes(
       refreshSeconds,
       ...(await projects.factoryStatus()),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   return routes;
 }

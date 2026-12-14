@@ -1,29 +1,19 @@
 import { Hono } from 'hono';
 import type { RoleList, RoleListResponse, RoleQuery } from '../roles/types.ts';
 import type { ApiContext } from './api-context.ts';
-import { INVALID_QUERY, skillQuery } from './skill-routes.ts';
+import { periodRoute } from './route-helpers.ts';
 
 export interface RoleSource {
   list: (query: RoleQuery) => Promise<RoleList>;
 }
 
-export function roleRoutes(
-  roles: RoleSource,
-  { refreshSeconds, fromDatabase }: ApiContext,
-): Hono {
+export function roleRoutes(roles: RoleSource, context: ApiContext): Hono {
   const routes = new Hono();
-  routes.get('/', async (c) => {
-    const query = skillQuery((name) => c.req.query(name));
-    if (query === undefined) return c.json(INVALID_QUERY, 400);
-    const body: RoleListResponse = await fromDatabase(async () => {
-      const list = await roles.list(query);
-      return {
-        status: 'ok',
-        refreshSeconds,
-        list,
-      };
-    });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
-  });
+  routes.get(
+    '/',
+    periodRoute<RoleListResponse>(context, async (query) => ({
+      list: await roles.list(query),
+    })),
+  );
   return routes;
 }
