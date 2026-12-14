@@ -1,18 +1,16 @@
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { apiCall, session, subAgent } from '../db/schema.ts';
-import { TOKEN_COUNT_KEY } from '../ingest/codex-usage.ts';
 import { type Transaction, insertChunks } from '../db/transaction.ts';
 import { parseRemote } from '../team/remote.ts';
 import type { BatchApiCall, BatchThread } from './batch.ts';
+import { type StoredKey, keptCalls } from './codex-keys.ts';
 import { storeFrictions } from './store-frictions.ts';
-import { storeThreadRecords } from './store-records.ts';
+import { storeRecords } from './store-records.ts';
 
 export interface Sender {
   accountId: number;
   machine: string;
 }
-
-const KEY_CHUNK = 500;
 
 function normalRemote(remote: string | null): string | null {
   return remote === null ? null : (parseRemote(remote)?.remote ?? null);
@@ -22,117 +20,149 @@ function dateOf(value: string | null): Date | null {
   return value === null ? null : new Date(value);
 }
 
-async function insertSession(
+function firstBySession<T>(
+  threads: readonly BatchThread[],
+  valueOf: (thread: BatchThread) => T | undefined,
+): T[] {
+  const found = new Map<string, T>();
+  for (const thread of threads) {
+    if (found.has(thread.sessionId)) continue;
+    const value = valueOf(thread);
+    if (value !== undefined) found.set(thread.sessionId, value);
+  }
+  return [...found.values()];
+}
+
+async function insertSessions(
   tx: Transaction,
-  thread: BatchThread,
+  threads: readonly BatchThread[],
   sender: Sender,
 ): Promise<void> {
-  await tx
-    .insert(session)
-    .values({
-      id: thread.sessionId,
-      agent: thread.agent,
-      sentByAccountId: sender.accountId,
-      sentByMachine: sender.machine,
-    })
-    .onConflictDoUpdate({
-      target: session.id,
-      set: {
-        sentByAccountId: sql`case when ${session.sentByMachine} is null then excluded.sent_by_account_id else ${session.sentByAccountId} end`,
-        sentByMachine: sql`coalesce(${session.sentByMachine}, excluded.sent_by_machine)`,
-      },
-    });
+  const rows = firstBySession(threads, (thread) => ({
+    id: thread.sessionId,
+    agent: thread.agent,
+    sentByAccountId: sender.accountId,
+    sentByMachine: sender.machine,
+  }));
+  await insertChunks(rows, (chunk) =>
+    tx
+      .insert(session)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: session.id,
+        set: {
+          sentByAccountId: sql`case when ${session.sentByMachine} is null then excluded.sent_by_account_id else ${session.sentByAccountId} end`,
+          sentByMachine: sql`coalesce(${session.sentByMachine}, excluded.sent_by_machine)`,
+        },
+      })
+      .returning({ id: session.id }),
+  );
 }
 
-async function storeSession(
+function isMain(thread: BatchThread): boolean {
+  return thread.subAgentId === null && thread.session !== undefined;
+}
+
+/** Sets the remote of sessions that have none from threads without session fields; a main thread's own remote, set after, wins. */
+async function fillRemotes(
   tx: Transaction,
-  thread: BatchThread,
-  sender: Sender,
+  threads: readonly BatchThread[],
 ): Promise<void> {
-  await insertSession(tx, thread, sender);
-  const remote = normalRemote(thread.remote);
-  const fields = thread.session;
-  if (thread.subAgentId !== null || fields === undefined) {
-    if (remote === null) return;
-    await tx
-      .update(session)
-      .set({ remote })
-      .where(and(eq(session.id, thread.sessionId), isNull(session.remote)));
-    return;
-  }
-  const firstAt = dateOf(fields.firstAt);
-  await tx
-    .update(session)
-    .set({
-      cwd: fields.cwd,
-      cwdFromMain: fields.cwd !== null,
-      gitBranch: fields.gitBranch,
-      gitBranches: fields.gitBranches,
-      title: fields.title,
-      firstAt: sql`least(${session.firstAt}, ${firstAt?.toISOString() ?? null}::timestamptz)`,
-      lastAt: dateOf(fields.lastAt),
-      turnEnded: fields.turnEnded,
-      remote: remote ?? sql`${session.remote}`,
-    })
-    .where(eq(session.id, thread.sessionId));
+  const rows = firstBySession(
+    threads.filter((thread) => !isMain(thread)),
+    (thread) => {
+      const remote = normalRemote(thread.remote);
+      return remote === null ? undefined : { id: thread.sessionId, remote };
+    },
+  );
+  if (rows.length === 0) return;
+  await tx.execute(sql`
+    update session s set remote = v.remote
+    from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as v(id text, remote text)
+    where s.id = v.id and s.remote is null`);
 }
 
-async function storeSubAgent(
+async function updateMainSessions(
   tx: Transaction,
-  thread: BatchThread,
+  threads: readonly BatchThread[],
 ): Promise<void> {
-  const fields = thread.subAgent;
-  if (thread.subAgentId === null || fields === undefined) return;
-  const values = {
-    toolUseId: fields.toolUseId,
-    agentType: fields.agentType,
-    description: fields.description,
-    model: fields.model,
-    cwd: fields.cwd,
-    gitBranch: fields.gitBranch,
-    lastAt: dateOf(fields.lastAt),
-  };
-  const firstAt = dateOf(fields.firstAt);
-  await tx
-    .insert(subAgent)
-    .values({
-      sessionId: thread.sessionId,
-      id: thread.subAgentId,
-      ...values,
-      firstAt,
-    })
-    .onConflictDoUpdate({
-      target: [subAgent.sessionId, subAgent.id],
-      set: {
-        ...values,
-        firstAt: sql`least(${subAgent.firstAt}, excluded.first_at)`,
+  const rows = threads.flatMap((thread) => {
+    const fields = thread.session;
+    if (!isMain(thread) || fields === undefined) return [];
+    return [
+      {
+        id: thread.sessionId,
+        cwd: fields.cwd,
+        git_branch: fields.gitBranch,
+        git_branches: fields.gitBranches,
+        title: fields.title,
+        first_at: dateOf(fields.firstAt)?.toISOString() ?? null,
+        last_at: dateOf(fields.lastAt)?.toISOString() ?? null,
+        turn_ended: fields.turnEnded,
+        remote: normalRemote(thread.remote),
       },
-    });
+    ];
+  });
+  if (rows.length === 0) return;
+  await tx.execute(sql`
+    update session s set
+      cwd = v.cwd,
+      cwd_from_main = v.cwd is not null,
+      git_branch = v.git_branch,
+      git_branches = v.git_branches,
+      title = v.title,
+      first_at = least(s.first_at, v.first_at),
+      last_at = v.last_at,
+      turn_ended = v.turn_ended,
+      remote = coalesce(v.remote, s.remote)
+    from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as v(
+      id text, cwd text, git_branch text, git_branches text[], title text,
+      first_at timestamptz, last_at timestamptz, turn_ended boolean, remote text
+    )
+    where s.id = v.id`);
 }
 
-async function keysOfOtherFiles(
+async function storeSubAgents(
   tx: Transaction,
-  thread: BatchThread,
-): Promise<Set<string>> {
-  const stored = new Set<string>();
-  if (thread.agent !== 'codex') return stored;
-  const keys = thread.apiCalls
-    .map((call) => call.requestKey)
-    .filter((key) => !key.startsWith(TOKEN_COUNT_KEY));
-  for (let index = 0; index < keys.length; index += KEY_CHUNK) {
-    const rows = await tx
-      .select({ key: apiCall.requestKey })
-      .from(apiCall)
-      .where(
-        and(
-          eq(apiCall.sessionId, thread.sessionId),
-          ne(apiCall.sourcePath, thread.fileKey),
-          inArray(apiCall.requestKey, keys.slice(index, index + KEY_CHUNK)),
-        ),
-      );
-    for (const row of rows) stored.add(row.key);
-  }
-  return stored;
+  threads: readonly BatchThread[],
+): Promise<void> {
+  const rows = threads.flatMap((thread) => {
+    const fields = thread.subAgent;
+    if (thread.subAgentId === null || fields === undefined) return [];
+    return [
+      {
+        sessionId: thread.sessionId,
+        id: thread.subAgentId,
+        toolUseId: fields.toolUseId,
+        agentType: fields.agentType,
+        description: fields.description,
+        model: fields.model,
+        cwd: fields.cwd,
+        gitBranch: fields.gitBranch,
+        firstAt: dateOf(fields.firstAt),
+        lastAt: dateOf(fields.lastAt),
+      },
+    ];
+  });
+  await insertChunks(rows, (chunk) =>
+    tx
+      .insert(subAgent)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: [subAgent.sessionId, subAgent.id],
+        set: {
+          toolUseId: sql`excluded.tool_use_id`,
+          agentType: sql`excluded.agent_type`,
+          description: sql`excluded.description`,
+          model: sql`excluded.model`,
+          cwd: sql`excluded.cwd`,
+          gitBranch: sql`excluded.git_branch`,
+          lastAt: sql`excluded.last_at`,
+          firstAt: sql`least(${subAgent.firstAt}, excluded.first_at)`,
+        },
+      })
+      .returning({ id: subAgent.id }),
+  );
 }
 
 function callRow(thread: BatchThread, call: BatchApiCall) {
@@ -152,12 +182,13 @@ function callRow(thread: BatchThread, call: BatchApiCall) {
 
 async function storeCalls(
   tx: Transaction,
-  thread: BatchThread,
+  threads: readonly BatchThread[],
+  stored: readonly StoredKey[],
 ): Promise<number> {
-  const elsewhere = await keysOfOtherFiles(tx, thread);
-  const rows = thread.apiCalls
-    .filter((call) => !elsewhere.has(call.requestKey))
-    .map((call) => callRow(thread, call));
+  const kept = keptCalls(threads, stored);
+  const rows = threads.flatMap((thread, index) =>
+    (kept[index] ?? []).map((call) => callRow(thread, call)),
+  );
   return insertChunks(rows, (chunk) =>
     tx
       .insert(apiCall)
@@ -167,17 +198,25 @@ async function storeCalls(
   );
 }
 
-export async function storeThread(
+/**
+ * Stores threads that each name a different (session, sub-agent) pair, after their
+ * forgotten records were removed. `stored` comes from `storedCodexKeys`, read before that.
+ * Gives the number of api calls stored.
+ */
+export async function storeThreads(
   tx: Transaction,
-  thread: BatchThread,
+  threads: readonly BatchThread[],
   sender: Sender,
-): Promise<{ apiCalls: number; skillLaunches: number }> {
-  await storeSession(tx, thread, sender);
-  await storeSubAgent(tx, thread);
-  const apiCalls = await storeCalls(tx, thread);
-  const skillLaunches = await storeThreadRecords(tx, thread);
-  await storeFrictions(tx, thread);
-  return { apiCalls, skillLaunches };
+  stored: readonly StoredKey[],
+): Promise<number> {
+  await insertSessions(tx, threads, sender);
+  await fillRemotes(tx, threads);
+  await updateMainSessions(tx, threads);
+  await storeSubAgents(tx, threads);
+  const apiCalls = await storeCalls(tx, threads, stored);
+  await storeRecords(tx, threads);
+  await storeFrictions(tx, threads);
+  return apiCalls;
 }
 
 export async function useSubAgentCwds(
