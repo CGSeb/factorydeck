@@ -10,7 +10,6 @@ import {
   formatDateTimeWithYear,
   formatDuration,
   formatTokens,
-  formatWorkItem,
 } from './format.ts';
 
 describe('formatCost', () => {
@@ -110,13 +109,6 @@ describe('formatDateTimeWithYear', () => {
     expect(
       formatDateTimeWithYear(new Date(2025, 0, 3, 8, 5).toISOString()),
     ).toBe('3 Jan 2025, 08:05');
-  });
-});
-
-describe('formatWorkItem', () => {
-  it('shows an issue number with #, and — without one', () => {
-    expect(formatWorkItem(52)).toBe('#52');
-    expect(formatWorkItem(null)).toBe('—');
   });
 });
 

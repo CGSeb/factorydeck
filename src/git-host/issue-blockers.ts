@@ -3,7 +3,7 @@ import type { Database } from '../db/client.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
 import { compareReferences, numberOf } from '../issues/reference.ts';
 import { lookupOutcomes, type OutcomeLookup } from './query.ts';
-import type { IssueBlocker, IssueStage, WorkItemIssue } from './types.ts';
+import type { IssueBlocker, IssueStage } from './types.ts';
 
 export type BlockerLookup = (key: {
   project: string;
@@ -135,12 +135,4 @@ export async function lookupBlockerChains(
     outcomeOf,
     ownBlockersOf: blockersFrom(ownStored, outcomeOf),
   };
-}
-
-export function foundBlockers(
-  lookup: BlockerLookup,
-  key: Key,
-  issue: WorkItemIssue,
-): IssueBlocker[] {
-  return issue.status === 'found' ? lookup(key) : [];
 }

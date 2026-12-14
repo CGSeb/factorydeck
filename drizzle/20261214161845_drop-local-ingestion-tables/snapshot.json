@@ -1,0 +1,147 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a5d1c3d1-eef2-4812-9c2f-4f3b8c654117",
+  "prevIds": [
+    "73e985cf-85ef-44c0-971a-2b5a27d4d046"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "source_file"
+      ],
+      "writes": [
+        "s|tbl|public.source_file",
+        "n|tbl|public.source_file",
+        "e|tbl|public.source_file",
+        "n|rel|public.source_file",
+        "n|type|public.source_file"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ingest_state"
+      ],
+      "writes": [
+        "s|tbl|public.ingest_state",
+        "n|tbl|public.ingest_state",
+        "e|tbl|public.ingest_state",
+        "n|rel|public.ingest_state",
+        "n|type|public.ingest_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "skipped_file"
+      ],
+      "writes": [
+        "s|tbl|public.skipped_file",
+        "n|tbl|public.skipped_file",
+        "e|tbl|public.skipped_file",
+        "n|rel|public.skipped_file",
+        "n|type|public.skipped_file"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"source_file\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"ingest_state\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"skipped_file\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_file\",\"path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_file\",\"size_bytes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_file\",\"read_offset\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_file\",\"ingested_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ingest_state\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ingest_state\",\"factory_cleanup_done\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"skipped_file\",\"path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"skipped_file\",\"session_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"skipped_file\",\"size_bytes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"skipped_file\",\"project\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ingest_state\",\"branches_read_done\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ingest_state\",\"frictions_read_done\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"source_file\",\"reader_state\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"skipped_file_session_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"source_file\",\"source_file_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"ingest_state\",\"ingest_state_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"skipped_file\",\"skipped_file_pkey\"]"
+    }
+  ]
+}

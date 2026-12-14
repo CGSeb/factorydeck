@@ -239,5 +239,3 @@ export function qualityLoaderOf(
 
 export const unreachableQuality: LoadQuality = () =>
   Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 });
-
-export const pendingQuality: LoadQuality = () => new Promise(() => undefined);

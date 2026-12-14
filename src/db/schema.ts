@@ -16,17 +16,6 @@ import type { ReaderState } from '../cli-ingest/batch-schema.ts';
 import { UNASSIGNED_PROJECT } from '../projects/label.ts';
 import { account } from './auth-schema.ts';
 
-/** A session log already read, so the next ingestion resumes where it stopped. */
-export const sourceFile = pgTable('source_file', {
-  path: text().primaryKey(),
-  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
-  readOffset: bigint('read_offset', { mode: 'number' }).notNull(),
-  readerState: jsonb('reader_state').$type<Record<string, unknown>>(),
-  ingestedAt: timestamp('ingested_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
 export { UNASSIGNED_PROJECT };
 
 /** A coding agent session: the main thread of one session log. */
@@ -233,24 +222,6 @@ export const frictionDetail = pgTable('friction_detail', {
   input: text(),
   output: text().notNull(),
   outputHead: text('output_head'),
-});
-
-export const skippedFile = pgTable(
-  'skipped_file',
-  {
-    path: text().primaryKey(),
-    sessionId: text('session_id').notNull(),
-    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
-    project: text(),
-  },
-  (table) => [index().on(table.sessionId)],
-);
-
-export const ingestState = pgTable('ingest_state', {
-  id: text().primaryKey(),
-  factoryCleanupDone: boolean('factory_cleanup_done').notNull().default(false),
-  branchesReadDone: boolean('branches_read_done').notNull().default(false),
-  frictionsReadDone: boolean('frictions_read_done').notNull().default(false),
 });
 
 export interface ReportFilters {

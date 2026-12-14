@@ -11,7 +11,7 @@ import {
   REVISING_JOB,
   RUNNING_JOB,
 } from './build-fixtures.ts';
-import { DataTable, GroupHeaderRow } from './components/DataTable.tsx';
+import { GroupMarkerDot } from './components/DataTable.tsx';
 import { SessionStateBadge } from './components/SessionStateBadge.tsx';
 import { StageBadge } from './components/StageBadge.tsx';
 import { jobBadge, jobRunning } from './issue-build.ts';
@@ -95,27 +95,11 @@ describe('the running dot', () => {
     render(
       <>
         <StageBadge stage="working" />
-        <DataTable label="Issues">
-          <table>
-            <tbody>
-              <GroupHeaderRow
-                name="Working"
-                count={1}
-                colSpan={1}
-                marker={{ stage: 'working' }}
-              />
-              <GroupHeaderRow
-                name="Fixing"
-                count={1}
-                colSpan={1}
-                marker={{ color: 'var(--fd-stage-working)' }}
-              />
-            </tbody>
-          </table>
-        </DataTable>
+        <GroupMarkerDot marker={{ stage: 'working' }} />
+        <GroupMarkerDot marker={{ color: 'var(--fd-stage-working)' }} />
       </>,
     );
-    expect(screen.getAllByText('Working')).toHaveLength(2);
+    expect(screen.getByText('Working')).toBeTruthy();
     expect(pulsing()).toEqual([]);
   });
 });

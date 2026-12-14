@@ -217,7 +217,7 @@ async function main(): Promise<void> {
     secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
   });
   let schemaReady = false;
-  const loops: { collection?: CollectLoop; leases?: CollectLoop } = {};
+  const loops: { collection?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
     checkDatabase,
@@ -259,7 +259,7 @@ async function main(): Promise<void> {
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);
-  loops.leases = startLeaseSweep(db, checkDatabase);
+  startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
   loops.collection = startBackgroundLoops(db, env, githubApp, address);
 }

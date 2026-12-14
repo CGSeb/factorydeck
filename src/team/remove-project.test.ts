@@ -16,8 +16,6 @@ import {
   rootRemote,
   session,
   skillLaunch,
-  skippedFile,
-  sourceFile,
   subAgent,
   userPrompt,
 } from '../db/schema.ts';
@@ -73,17 +71,6 @@ beforeEach(async () => {
       groups: [],
     })),
   );
-  await db.insert(sourceFile).values({
-    path: '/logs/p/s1.jsonl',
-    sizeBytes: 10,
-    readOffset: 10,
-  });
-  await db.insert(skippedFile).values({
-    path: '/logs/p/s9.jsonl',
-    sessionId: 's9',
-    sizeBytes: 5,
-    project: '/work/shop',
-  });
 });
 
 afterEach(async () => {
@@ -163,12 +150,6 @@ describe('removing a project', () => {
       { sessionId: 's1', projectName: 'Shop', removedAt: REMOVED_AT },
       { sessionId: 's2', projectName: 'Shop', removedAt: REMOVED_AT },
     ]);
-    expect(await db.select({ path: sourceFile.path }).from(sourceFile)).toEqual(
-      [{ path: '/logs/p/s1.jsonl' }],
-    );
-    expect(
-      await db.select({ path: skippedFile.path }).from(skippedFile),
-    ).toEqual([{ path: '/logs/p/s9.jsonl' }]);
   });
 
   it('frees the slug and the remote: adding the remote again makes a new project with no session', async () => {

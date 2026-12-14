@@ -35,12 +35,6 @@ export const fullBoardFeatures: FeatureRow[] = [
   mergedRow(33, 'Empty states', 2),
 ];
 
-export const afterPersonFeatures: FeatureRow[] = fullBoardFeatures.map((row) =>
-  row.number === 30
-    ? { ...row, outcome: outcome('merged-after-person', 88, 2) }
-    : row,
-);
-
 function inReviewRow(
   number: number,
   title: string,
