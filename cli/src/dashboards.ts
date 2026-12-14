@@ -1,3 +1,5 @@
+import { parseJson } from './json.ts';
+import { isMissingFile } from './files.ts';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { CredentialsError, writeAtomically } from './credentials.ts';
@@ -18,24 +20,12 @@ export function dashboardsPath(source: HomeSource): string {
   return homeFile(source, 'dashboards.json');
 }
 
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 export async function readDashboards(file: string): Promise<DashboardSettings> {
   let text: string;
   try {
     text = await readFile(file, 'utf8');
   } catch (error) {
-    if (isMissing(error)) return {};
+    if (isMissingFile(error)) return {};
     throw new CredentialsError(file, 'read');
   }
   if (text.trim() === '') return {};

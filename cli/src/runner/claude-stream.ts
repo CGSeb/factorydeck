@@ -1,3 +1,4 @@
+import { isObject, parseObjectLine } from '../json.ts';
 import type { AgentEvent } from './agent-event.ts';
 import type { AgentStream } from './adapters.ts';
 import type { PathPlaces } from './paths.ts';
@@ -9,30 +10,17 @@ type Item = Record<string, unknown>;
 
 const FAILURE_LENGTH = 200;
 
-function isItem(value: unknown): value is Item {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function parsedLine(line: string): Item | undefined {
-  try {
-    const value: unknown = JSON.parse(line);
-    return isItem(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function contentOf(record: Item): Item[] {
   const { message } = record;
-  if (!isItem(message) || !Array.isArray(message['content'])) return [];
-  return (message['content'] as unknown[]).filter(isItem);
+  if (!isObject(message) || !Array.isArray(message['content'])) return [];
+  return (message['content'] as unknown[]).filter(isObject);
 }
 
 function resultText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   const texts = (content as unknown[])
-    .filter(isItem)
+    .filter(isObject)
     .map((part) => part['text'])
     .filter((text) => typeof text === 'string');
   return texts.join('\n');
@@ -100,7 +88,7 @@ export class ClaudeStream implements AgentStream {
   }
 
   eventsOf(line: string): AgentEvent[] {
-    const record = parsedLine(line);
+    const record = parseObjectLine(line);
     if (record === undefined) return [];
     const session = record['session_id'];
     if (this.#sessionId === null && typeof session === 'string') {
@@ -150,7 +138,7 @@ export class ClaudeStream implements AgentStream {
       return undefined;
     }
     if (typeof block['id'] === 'string') this.#openTools.add(block['id']);
-    const input = isItem(block['input']) ? block['input'] : {};
+    const input = isObject(block['input']) ? block['input'] : {};
     return {
       kind: 'action',
       message: toolAction(block['name'], input, this.#places),

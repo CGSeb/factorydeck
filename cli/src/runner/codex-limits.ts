@@ -1,3 +1,4 @@
+import { isObject, parseObjectLine } from '../json.ts';
 import { type FileHandle, open, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { AgentEvent } from './agent-event.ts';
@@ -35,10 +36,6 @@ const TYPE_NAMES = new Map([
   [300, '5-hour'],
   [10_080, 'weekly'],
 ]);
-
-function isItem(value: unknown): value is Item {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -115,21 +112,12 @@ export async function* linesFromEnd(file: string): AsyncGenerator<string> {
   }
 }
 
-function parsedLine(line: string): Item | undefined {
-  try {
-    const value: unknown = JSON.parse(line);
-    return isItem(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function rateLimitsOf(record: Item): Item | undefined {
   const payload = record['payload'];
-  if (record['type'] !== 'event_msg' || !isItem(payload)) return undefined;
+  if (record['type'] !== 'event_msg' || !isObject(payload)) return undefined;
   if (payload['type'] !== 'token_count') return undefined;
   const limits = payload['rate_limits'];
-  return isItem(limits) ? limits : undefined;
+  return isObject(limits) ? limits : undefined;
 }
 
 export async function lastRateLimits(
@@ -137,7 +125,7 @@ export async function lastRateLimits(
   startedAt: number,
 ): Promise<Item | undefined> {
   for await (const line of linesFromEnd(file)) {
-    const record = parsedLine(line);
+    const record = parseObjectLine(line);
     if (record === undefined) continue;
     const timestamp = record['timestamp'];
     const time = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
@@ -149,7 +137,7 @@ export async function lastRateLimits(
 }
 
 function windowOf(value: unknown, exitedAt: number): Window | undefined {
-  if (!isItem(value)) return undefined;
+  if (!isObject(value)) return undefined;
   const used = value['used_percent'];
   const reset = value['resets_at'];
   if (!isNumber(used) || !isNumber(reset) || used < 100) return undefined;
