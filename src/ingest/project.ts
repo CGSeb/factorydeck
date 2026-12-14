@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
-import { relative, isAbsolute } from 'node:path';
+import { relative, isAbsolute, sep } from 'node:path';
 
 function isInside(folder: string, root: string): boolean {
   const path = relative(root, folder);
-  return path === '' || (!path.startsWith('..') && !isAbsolute(path));
+  return (
+    path === '' ||
+    (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path))
+  );
 }
 
 /**
