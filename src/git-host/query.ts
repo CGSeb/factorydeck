@@ -1,3 +1,4 @@
+import { inIssueKeys } from '../db/issue-keys.ts';
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -110,12 +111,7 @@ export async function lookupOutcomes(
     db
       .select()
       .from(projectIssue)
-      .where(
-        sql`(${projectIssue.project}, ${projectIssue.ref}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.reference})`),
-          sql`, `,
-        )})`,
-      ),
+      .where(inIssueKeys(projectIssue.project, projectIssue.ref, keys)),
     db
       .select()
       .from(projectRequest)
