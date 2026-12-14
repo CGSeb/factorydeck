@@ -1,5 +1,5 @@
 import { friction, frictionDetail } from '../db/schema.ts';
-import { type Transaction, insertChunks } from '../ingest/store.ts';
+import { type Transaction, insertChunks } from '../db/transaction.ts';
 import type { BatchThread } from './batch.ts';
 import {
   type FrictionDetailColumns,

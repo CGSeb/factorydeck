@@ -6,6 +6,7 @@ import type {
   SaveTokenOutcome,
 } from './git-host-token-api.ts';
 import type { ListedProject } from './projects-api.ts';
+import { never } from './never.ts';
 
 export const githubNoToken: ListedProject = {
   id: 3,
@@ -65,7 +66,7 @@ export function tokenSaverOf(outcome: SaveTokenOutcome): SaveToken {
 }
 
 export function pendingTokenSave(): SaveToken {
-  return () => new Promise<SaveTokenOutcome>(() => undefined);
+  return never;
 }
 
 export function tokenRemoverOf(outcome: RemoveTokenOutcome): RemoveToken {
@@ -73,5 +74,5 @@ export function tokenRemoverOf(outcome: RemoveTokenOutcome): RemoveToken {
 }
 
 export function pendingTokenRemove(): RemoveToken {
-  return () => new Promise<RemoveTokenOutcome>(() => undefined);
+  return never;
 }

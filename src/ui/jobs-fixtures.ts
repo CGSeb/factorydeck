@@ -1,4 +1,5 @@
 import type { Job, JobsView, LoadJobs } from './jobs-api.ts';
+import { never } from './never.ts';
 
 export const JOBS_NOW = new Date('2026-03-12T10:00:00Z');
 
@@ -242,7 +243,7 @@ export function filteringLoader(jobs: readonly Job[]): LoadJobs {
 }
 
 export function pendingJobs(): LoadJobs {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function manyJobs(count: number): Job[] {

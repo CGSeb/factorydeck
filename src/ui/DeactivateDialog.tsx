@@ -8,8 +8,6 @@ export interface DeactivateDialogProps {
   onConfirm: () => void;
 }
 
-function stayOpen(): void {}
-
 export function DeactivateDialog({
   name,
   deactivating,
@@ -21,13 +19,13 @@ export function DeactivateDialog({
       title={`Deactivate ${name}?`}
       text="They are signed out at once."
       cancelLabel="Cancel"
-      onCancel={deactivating ? stayOpen : onCancel}
+      onCancel={onCancel}
+      holdCancel
       danger={{
         label: 'Deactivate',
         waitingLabel: 'Deactivating…',
         waiting: deactivating,
         onClick: onConfirm,
-        disabled: deactivating,
       }}
     />
   );

@@ -125,7 +125,6 @@ export function ForgetDialog({
         waitingLabel: FORGETTING,
         waiting: forgetting,
         onClick: () => void forget.confirm(),
-        disabled: forgetting,
       }}
     >
       {removal.state === 'failed' ? (

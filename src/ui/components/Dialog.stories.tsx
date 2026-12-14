@@ -169,3 +169,54 @@ export const WithDangerDark: Story = {
     ).toHaveAttribute('data-danger', 'true');
   },
 };
+
+function backdropOf(canvasElement: HTMLElement): HTMLElement {
+  const backdrop = canvasElement.querySelector('.fd-dialog-backdrop');
+  if (!(backdrop instanceof HTMLElement)) throw new Error('No backdrop');
+  return backdrop;
+}
+
+export const HoldCancelWhileWaiting: Story = {
+  name: 'Hold cancel: waiting disables the action and ignores cancel',
+  args: {
+    onCancel: fn(),
+    holdCancel: true,
+    danger: {
+      label: 'Delete project',
+      waitingLabel: 'Deleting the project…',
+      waiting: true,
+      onClick: fn(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('button', { name: 'Deleting the project…' }),
+    ).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(backdropOf(canvasElement));
+    await expect(args.onCancel).not.toHaveBeenCalled();
+  },
+};
+
+export const CancelWhileWaiting: Story = {
+  name: 'Without hold cancel: cancel still closes while waiting',
+  args: {
+    onCancel: fn(),
+    danger: {
+      label: 'Delete project',
+      waitingLabel: 'Deleting the project…',
+      waiting: true,
+      onClick: fn(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('button', { name: 'Deleting the project…' }),
+    ).toBeDisabled();
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+  },
+};

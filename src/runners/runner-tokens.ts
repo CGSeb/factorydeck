@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { hashToken } from '../auth/secrets.ts';
 import type { Account } from '../auth/types.ts';
-import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
+import { isUniqueViolation } from '../db/errors.ts';
 import { account, runner, runnerToken } from '../db/schema.ts';
 import { type Projects, namedList } from './projects.ts';
 import {
@@ -25,7 +25,6 @@ export {
   runnerTokenName,
 } from './runner-token-types.ts';
 
-const UNIQUE_VIOLATION = '23505';
 export const RUNNER_TOKEN_NOT_FOUND = 'Runner token not found';
 
 export interface TokenSignedIn {
@@ -133,7 +132,7 @@ async function create(
       return { status: 'created', id: created.id, name, token };
     });
   } catch (error) {
-    if (errorCode(error) === UNIQUE_VIOLATION) return { status: 'taken', name };
+    if (isUniqueViolation(error)) return { status: 'taken', name };
     throw error;
   }
 }

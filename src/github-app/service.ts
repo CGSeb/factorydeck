@@ -1,5 +1,5 @@
 import type { Database } from '../db/client.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import { repositoryPathOf } from '../team/git-host-token.ts';
 import {

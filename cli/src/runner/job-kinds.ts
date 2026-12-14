@@ -1,3 +1,4 @@
+import { isObject } from '../json.ts';
 import {
   displayReference,
   parseReference,
@@ -68,13 +69,9 @@ export function jobReference(order: {
   return isId(issue) ? String(issue) : undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function trackerOf(value: unknown): JobTracker | null | undefined {
   if (value === undefined || value === null) return null;
-  if (!isRecord(value)) return undefined;
+  if (!isObject(value)) return undefined;
   const { kind, site } = value;
   if (typeof kind !== 'string' || typeof site !== 'string' || site === '') {
     return undefined;

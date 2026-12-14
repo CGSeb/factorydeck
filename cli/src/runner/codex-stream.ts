@@ -1,3 +1,4 @@
+import { isObject, parseObjectLine } from '../json.ts';
 import type { AgentEvent } from './agent-event.ts';
 import type { AgentExit, AgentStream, ProcessEnded } from './adapters.ts';
 import {
@@ -28,19 +29,6 @@ const FILE_VERBS = new Map([
   ['delete', 'Delete'],
 ]);
 
-function isItem(value: unknown): value is Item {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function parsedLine(line: string): Item | undefined {
-  try {
-    const value: unknown = JSON.parse(line);
-    return isItem(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function field(item: Item, name: string): string {
   const value = item[name];
   return typeof value === 'string' ? value : '';
@@ -66,7 +54,7 @@ export function shownCommand(command: string): string {
 }
 
 function errorMessage(value: unknown): string {
-  return isItem(value) ? field(value, 'message') : '';
+  return isObject(value) ? field(value, 'message') : '';
 }
 
 function labelled(label: string, message: string): AgentEvent {
@@ -147,7 +135,7 @@ export class CodexStream implements AgentStream {
   }
 
   eventsOf(line: string): AgentEvent[] {
-    const record = parsedLine(line);
+    const record = parseObjectLine(line);
     if (record === undefined) return [];
     switch (record['type']) {
       case 'thread.started':
@@ -186,7 +174,7 @@ export class CodexStream implements AgentStream {
   }
 
   #started(item: unknown): AgentEvent[] {
-    if (!isItem(item)) return [];
+    if (!isObject(item)) return [];
     const id = field(item, 'id');
     if (id !== '' && WAITING_ITEMS.has(field(item, 'type'))) {
       this.#openItems.add(id);
@@ -209,7 +197,7 @@ export class CodexStream implements AgentStream {
   }
 
   #updated(item: unknown): AgentEvent[] {
-    if (!isItem(item) || item['type'] !== 'todo_list') return [];
+    if (!isObject(item) || item['type'] !== 'todo_list') return [];
     return [{ kind: 'action', message: 'Update the plan' }];
   }
 
@@ -227,7 +215,7 @@ export class CodexStream implements AgentStream {
   }
 
   #completed(item: unknown): AgentEvent[] {
-    if (!isItem(item)) return [];
+    if (!isObject(item)) return [];
     this.#openItems.delete(field(item, 'id'));
     switch (item['type']) {
       case 'agent_message':
@@ -273,7 +261,7 @@ export class CodexStream implements AgentStream {
     const failed = item['status'] === 'failed';
     const events: AgentEvent[] = [];
     for (const change of changes as unknown[]) {
-      if (!isItem(change)) continue;
+      if (!isObject(change)) continue;
       const verb = FILE_VERBS.get(field(change, 'kind'));
       const file = field(change, 'path');
       if (verb === undefined || file === '') continue;
@@ -293,7 +281,8 @@ export class CodexStream implements AgentStream {
       { kind: 'action', message: action.trimEnd() },
     ];
     const { error } = item;
-    if (isItem(error)) events.push(labelled('failed', field(error, 'message')));
+    if (isObject(error))
+      events.push(labelled('failed', field(error, 'message')));
     return events;
   }
 }

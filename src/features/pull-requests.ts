@@ -10,11 +10,11 @@ import {
   type PullRequestHost,
   pullRequestHost,
 } from '../git-host/pull-request-host.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { oneJob } from '../runners/job-read.ts';
 import type { Job } from '../runners/job-types.ts';
 import { HOST_CLI_TIMEOUT_MS } from '../team/host-cli.ts';
-import { PROJECT_LOCK } from '../team/remove-project.ts';
+import { withSharedProjectLock } from '../team/remove-project.ts';
 import {
   type AnswerProject,
   answerProject,
@@ -215,16 +215,6 @@ async function checks(
   return { number, found, stored, host: opened.host };
 }
 
-function lockedProject<T>(
-  deps: Deps,
-  work: (tx: Transaction) => Promise<T>,
-): Promise<T> {
-  return deps.db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock_shared(${PROJECT_LOCK})`);
-    return work(tx);
-  });
-}
-
 function mergeRefusal(
   live: LivePullRequest,
   headSha: string,
@@ -239,7 +229,7 @@ function mergeRefusal(
 }
 
 function merge(deps: Deps, request: MergeRequest): Promise<MergeResult> {
-  return lockedProject(deps, async (tx): Promise<MergeResult> => {
+  return withSharedProjectLock(deps.db, async (tx): Promise<MergeResult> => {
     const checked = await checks(deps, tx, request);
     if ('status' in checked) return checked;
     const { found, stored, host } = checked;
@@ -264,8 +254,8 @@ async function changes(
   request: ChangesRequest,
   posted: (commentUrl: string) => void,
 ): Promise<ChangesResult> {
-  const written = await lockedProject(
-    deps,
+  const written = await withSharedProjectLock(
+    deps.db,
     async (tx): Promise<Refusal | { status: 'written'; id: number }> => {
       const checked = await checks(deps, tx, request);
       if ('status' in checked) return checked;

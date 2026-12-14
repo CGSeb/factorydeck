@@ -14,7 +14,7 @@ import type {
 import type { ProjectOption } from '../projects/label.ts';
 import type { FactoryResponse } from '../projects/types.ts';
 import type { RenderLink } from './components/link.ts';
-import { ProjectPill } from './components/ProjectPill.tsx';
+import { ProjectPill, projectLabel } from './components/ProjectPill.tsx';
 import { TableRiseContext } from './components/table-rise.ts';
 import {
   RefreshControl,
@@ -37,7 +37,6 @@ import { useCollection } from './use-collection.ts';
 import { projectOf, projectTarget, withProject } from './project-param.ts';
 import type { LayoutOutletContext } from './layout-outlet.ts';
 import { hasBugTickets, managerLinks, sectionLinks } from './section-links.ts';
-import { projectLabel } from './ProjectSelect.tsx';
 import {
   forgetStoredProject,
   storeProject,

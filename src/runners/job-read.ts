@@ -10,7 +10,7 @@ import {
   project,
 } from '../db/schema.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { projectNames } from '../projects/names.ts';
 import { waitOf } from '../stats/run-wait.ts';
 import { sessionTokens } from '../stats/run-tokens.ts';

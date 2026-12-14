@@ -1,4 +1,5 @@
 import { defaultFetch } from './api-client.ts';
+import { never } from './never.ts';
 
 export interface SessionGate {
   onSignedOut: (listener: () => void) => () => void;
@@ -30,10 +31,6 @@ function requestOf(
 
 function isSignIn(request: { method: string; path: string }): boolean {
   return request.method === 'POST' && request.path === '/api/auth/sign-in';
-}
-
-function never(): Promise<Response> {
-  return new Promise<Response>(() => undefined);
 }
 
 export function authGate(fetchImpl: typeof fetch = defaultFetch): AuthGate {

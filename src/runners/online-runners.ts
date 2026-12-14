@@ -1,7 +1,7 @@
 import { and, gt } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { runner } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { runnerSelections } from './projects-store.ts';
 import { runnerAlive } from './runner-owner.ts';
 import { ONLINE_SECONDS } from './types.ts';

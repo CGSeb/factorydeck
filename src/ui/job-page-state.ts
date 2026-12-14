@@ -9,6 +9,7 @@ import {
 } from './job-view.ts';
 import { ACTIVE_REFRESH_SECONDS } from './jobs-view.ts';
 import { useRefreshing } from './skills-api.ts';
+import { never } from './never.ts';
 
 export interface JobState {
   view: JobView | undefined;
@@ -16,7 +17,7 @@ export interface JobState {
   reload: () => void;
 }
 
-const NO_REQUEST: LoadJob = () => new Promise<undefined>(() => undefined);
+const NO_REQUEST: LoadJob = never;
 
 export function useJob(load: LoadJob, id: number | undefined): JobState {
   const [version, setVersion] = useState(0);

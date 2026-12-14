@@ -1,6 +1,6 @@
 import type { Database } from '../db/client.ts';
 import { project, projectRoot } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { type ProjectOption, duplicateLabel, folderName } from './label.ts';
 
 export interface ProjectNames {

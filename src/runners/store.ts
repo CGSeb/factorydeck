@@ -7,7 +7,7 @@ import {
   runner,
   runnerToken,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { Heartbeat } from './heartbeat.ts';
 import { endJobsOfLostRuns, leaseEnd } from './run-end.ts';
 import {

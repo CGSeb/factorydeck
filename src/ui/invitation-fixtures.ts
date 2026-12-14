@@ -12,6 +12,7 @@ import type {
 } from './invitations-api.ts';
 import type { TeamView } from './team-api.ts';
 import { TEAM_NOW } from './team-fixtures.ts';
+import { never } from './never.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -102,7 +103,7 @@ export function readerSequence(
 }
 
 export function pendingReader(): ReadInvitation {
-  return () => new Promise<InvitationRead>(() => undefined);
+  return never;
 }
 
 export const PENDING_READ: InvitationRead = {
@@ -116,7 +117,7 @@ export function accepterOf(outcome: AcceptOutcome): AcceptInvitation {
 }
 
 export function pendingAccepter(): AcceptInvitation {
-  return () => new Promise<AcceptOutcome>(() => undefined);
+  return never;
 }
 
 export const NEW_ACCOUNT = {

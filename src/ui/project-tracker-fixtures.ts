@@ -9,6 +9,7 @@ import type {
   SwitchToGitHost,
   TrackerLoad,
 } from './project-tracker-api.ts';
+import { never } from './never.ts';
 
 export const linearFactory: ProjectTrackerFactory = {
   kind: 'linear',
@@ -94,7 +95,7 @@ export function trackerLoaderOf(load: TrackerLoad): LoadProjectTracker {
 }
 
 export function pendingTracker(): LoadProjectTracker {
-  return () => new Promise<TrackerLoad>(() => undefined);
+  return never;
 }
 
 export const linearOptions: LinearOptions = {

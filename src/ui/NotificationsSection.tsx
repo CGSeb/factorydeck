@@ -9,7 +9,7 @@ import {
 } from './components/row-motion.ts';
 import { StatusLine } from './components/StatusLine.tsx';
 import { useReportChanged } from './leave-guard.ts';
-import { RemoveWebhookDialog } from './RemoveWebhookDialog.tsx';
+import { RemoveDialog } from './components/RemoveDialog.tsx';
 import { type WebhookFormState, useWebhookForm } from './use-webhook-form.ts';
 import { useNow } from './use-now.ts';
 import { useWebhookFocus } from './webhook-focus.ts';
@@ -29,6 +29,7 @@ import {
   NO_LINKS,
   NO_SECRET_KEY,
   NO_WEBHOOK,
+  REMOVE_WEBHOOK_TEXT,
   webhookRowKey,
 } from './webhooks-view.ts';
 import { WebhookRow } from './WebhookRow.tsx';
@@ -184,8 +185,9 @@ function Removal({
   const current = removal.removal;
   if (current === undefined) return undefined;
   return (
-    <RemoveWebhookDialog
-      name={current.webhook.name}
+    <RemoveDialog
+      title={`Remove ${current.webhook.name}?`}
+      text={REMOVE_WEBHOOK_TEXT}
       removing={current.state === 'removing'}
       message={current.message}
       onCancel={removal.close}

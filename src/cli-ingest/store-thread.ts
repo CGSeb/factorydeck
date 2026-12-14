@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { apiCall, session, subAgent } from '../db/schema.ts';
 import { TOKEN_COUNT_KEY } from '../ingest/codex-usage.ts';
-import { type Transaction, insertChunks } from '../ingest/store.ts';
+import { type Transaction, insertChunks } from '../db/transaction.ts';
 import { parseRemote } from '../team/remote.ts';
 import type { BatchApiCall, BatchThread } from './batch.ts';
 import { storeFrictions } from './store-frictions.ts';

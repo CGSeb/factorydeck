@@ -1,29 +1,18 @@
 import { SECRET, maskSecrets } from '../../../src/ingest/mask-secrets.ts';
+import { cutText } from '../../../src/runners/cut-text.ts';
 
 export const MAX_MESSAGE = 4000;
 export const MAX_RESULT = 4000;
 export const MAX_FAILURE = 500;
 const ELLIPSIS = '…';
-const HIGH_SURROGATE_START = 0xd8_00;
-const HIGH_SURROGATE_END = 0xdb_ff;
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-function sliceWhole(text: string, length: number): string {
-  if (length <= 0) return '';
-  const last = text.charCodeAt(length - 1);
-  const end =
-    last >= HIGH_SURROGATE_START && last <= HIGH_SURROGATE_END
-      ? length - 1
-      : length;
-  return text.slice(0, end);
-}
-
 export function cut(text: string, length: number): string {
   if (text.length <= length) return text;
-  return `${sliceWhole(text, length - ELLIPSIS.length)}${ELLIPSIS}`;
+  return `${cutText(text, Math.max(0, length - ELLIPSIS.length))}${ELLIPSIS}`;
 }
 
 export function firstLine(text: string): string {

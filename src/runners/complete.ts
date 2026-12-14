@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { job, jobRun } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { lockOwnedRun } from './events.ts';
 import type { RunnerOwner } from './runner-owner.ts';
 import { queueJobFailed } from '../notifications/job-failed.ts';
