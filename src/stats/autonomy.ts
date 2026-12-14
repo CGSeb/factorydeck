@@ -58,10 +58,6 @@ export const MERGED_STAGES: ReadonlySet<IssueStage> = new Set([
   'merged-by-person',
 ]);
 
-function time(value: string): number {
-  return Date.parse(value);
-}
-
 export function mergeTime(
   requests: readonly Pick<RequestRow, 'state' | 'mergedAt' | 'updatedAt'>[],
 ): number | null {
@@ -88,8 +84,9 @@ export function issueFacts(
     issue.needsSpec,
     closedMerge(issue, mergedAt),
   ).map((episode) => ({
-    at: time(episode.at),
-    removedAt: episode.removedAt === null ? null : time(episode.removedAt),
+    at: Date.parse(episode.at),
+    removedAt:
+      episode.removedAt === null ? null : Date.parse(episode.removedAt),
   }));
   const open = issue.state !== 'closed';
   const reports = storedReports(requests);
@@ -97,7 +94,9 @@ export function issueFacts(
     open || issue.closedAt === null ? null : issue.closedAt.getTime();
   const helped = mergedAt !== null && stage !== 'merged';
   const refused = helped
-    ? reports.filter((report) => refusing(report) && time(report.at) < mergedAt)
+    ? reports.filter(
+        (report) => refusing(report) && Date.parse(report.at) < mergedAt,
+      )
     : [];
   return {
     open,
@@ -278,7 +277,9 @@ export async function loadIssues<T>(
   for (const request of requests) {
     for (const ref of request.closes) {
       const key = `${ref} ${request.project}`;
-      requestsOf.set(key, [...(requestsOf.get(key) ?? []), request]);
+      const list = requestsOf.get(key);
+      if (list === undefined) requestsOf.set(key, [request]);
+      else list.push(request);
     }
   }
   return issues.flatMap((issue) => {
