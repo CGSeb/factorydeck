@@ -1,4 +1,11 @@
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  OFFLINE,
+  defaultFetch,
+  failed,
+  type Reply,
+  send,
+  unreachableOf,
+} from './api-client.ts';
 
 export const CODE_INVALID = 'This code is not valid or has expired.';
 
@@ -53,59 +60,39 @@ export function cliLoginOf(body: unknown): CliLogin | undefined {
   return { machine, userCode, account: { name, email } };
 }
 
-function failure(response: Response): { status: 'failed'; message: string } {
-  return {
-    status: 'failed',
-    message:
-      response.status === 503 ? DATABASE_UNREACHABLE : SERVER_UNREACHABLE,
-  };
-}
-
 function post(
   fetchImpl: typeof fetch,
   path: string,
   code: string,
-): Promise<Response> {
-  return fetchImpl(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code }),
-  });
+): Promise<Reply | typeof OFFLINE> {
+  return send(fetchImpl, path, { method: 'POST', json: { code } });
 }
 
 export function cliLoginReader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ReadCliLogin {
   return async (code) => {
-    try {
-      const response = await post(fetchImpl, '/api/auth/cli', code);
-      if (response.status === 410 || response.status === 400) {
-        return { status: 'invalid' };
-      }
-      if (response.status !== 200) return failure(response);
-      const login = cliLoginOf(await response.json());
-      return login === undefined
-        ? { status: 'failed', message: SERVER_UNREACHABLE }
-        : { status: 'ok', login };
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await post(fetchImpl, '/api/auth/cli', code);
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 410 || reply.status === 400) {
+      return { status: 'invalid' };
     }
+    if (reply.status !== 200) return failed(unreachableOf(reply.status));
+    const login = cliLoginOf(reply.body);
+    return login === undefined ? failed() : { status: 'ok', login };
   };
 }
 
 export function cliLoginDecider(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): DecideCliLogin {
   return async (code, decision) => {
-    try {
-      const response = await post(fetchImpl, `/api/auth/cli/${decision}`, code);
-      if (response.status === 204) return { status: 'done' };
-      if (response.status === 410 || response.status === 400) {
-        return { status: 'invalid' };
-      }
-      return failure(response);
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await post(fetchImpl, `/api/auth/cli/${decision}`, code);
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204) return { status: 'done' };
+    if (reply.status === 410 || reply.status === 400) {
+      return { status: 'invalid' };
     }
+    return failed(unreachableOf(reply.status));
   };
 }

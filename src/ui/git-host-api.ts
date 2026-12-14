@@ -1,12 +1,18 @@
 import type { CollectionResponse } from '../git-host/types.ts';
-import { fetchJson, isResponse } from './skills-api.ts';
+import {
+  OFFLINE,
+  defaultFetch,
+  fetchJson,
+  isResponse,
+  send,
+} from './api-client.ts';
 
 export type LoadCollection = () => Promise<CollectionResponse | undefined>;
 
 export type RefreshCollection = () => Promise<CollectionResponse | undefined>;
 
 export function collectionLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadCollection {
   return async () => {
     const body = await fetchJson(fetchImpl, '/api/git-host');
@@ -15,17 +21,13 @@ export function collectionLoader(
 }
 
 export function collectionRefresher(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RefreshCollection {
   return async () => {
-    try {
-      const response = await fetchImpl('/api/git-host/refresh', {
-        method: 'POST',
-      });
-      const body: unknown = await response.json();
-      return isResponse<CollectionResponse>(body) ? body : undefined;
-    } catch {
-      return undefined;
-    }
+    const reply = await send(fetchImpl, '/api/git-host/refresh', {
+      method: 'POST',
+    });
+    if (reply === OFFLINE) return undefined;
+    return isResponse<CollectionResponse>(reply.body) ? reply.body : undefined;
   };
 }

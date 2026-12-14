@@ -1,4 +1,10 @@
-import { SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  isRecord,
+  send,
+} from './api-client.ts';
 import {
   type FlowState,
   type ProjectTracker,
@@ -48,10 +54,6 @@ const MISSING_KEYS: readonly MissingKey[] = [
   'done',
 ];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function fieldOf(value: unknown): TrackerFormField | undefined {
   return FIELDS.find((field) => field === value);
 }
@@ -79,23 +81,19 @@ function refusalOf(status: number, body: unknown): SaveTrackerChoice {
 }
 
 export function projectTrackerSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveProjectTracker {
   return async (id, body) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(trackerUrl(id), {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-    } catch {
+    const reply = await send(fetchImpl, trackerUrl(id), {
+      method: 'PUT',
+      json: body,
+    });
+    if (reply === OFFLINE) {
       return { status: 'failed', message: SERVER_UNREACHABLE, missing: [] };
     }
-    const answer: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200 && isProjectTracker(answer)) {
-      return { status: 'saved', tracker: answer };
+    if (reply.status === 200 && isProjectTracker(reply.body)) {
+      return { status: 'saved', tracker: reply.body };
     }
-    return refusalOf(response.status, answer);
+    return refusalOf(reply.status, reply.body);
   };
 }

@@ -7,6 +7,7 @@ import {
   type JobList,
   type JobState,
 } from '../runners/job-types.ts';
+import { defaultFetch, fetchAdminView, isRecord } from './api-client.ts';
 import {
   hasKindFields,
   isJobIssue,
@@ -30,10 +31,6 @@ export interface JobsQuery {
 }
 
 export type LoadJobs = (query: JobsQuery) => Promise<JobsView | undefined>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isText(value: unknown): value is string {
   return typeof value === 'string';
@@ -116,14 +113,10 @@ function isCounts(value: unknown): value is JobCounts {
   );
 }
 
-function viewOf(body: unknown): JobsView | undefined {
-  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-    return undefined;
-  }
-  const refreshSeconds = body['refreshSeconds'];
-  if (body['status'] === 'unreachable') {
-    return { status: 'unreachable', refreshSeconds };
-  }
+function okView(
+  body: Record<string, unknown>,
+  refreshSeconds: number,
+): JobsView | undefined {
   const { jobs, queue, counts } = body;
   if (
     body['status'] !== 'ok' ||
@@ -150,16 +143,6 @@ export function stateOf(params: URLSearchParams): JobFilter | undefined {
   return JOB_FILTERS.find((filter) => filter === value);
 }
 
-export function jobsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): LoadJobs {
-  return async (query) => {
-    try {
-      const response = await fetchImpl(jobsUrl(query));
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      return viewOf(await response.json());
-    } catch {
-      return undefined;
-    }
-  };
+export function jobsLoader(fetchImpl: typeof fetch = defaultFetch): LoadJobs {
+  return (query) => fetchAdminView(fetchImpl, jobsUrl(query), okView);
 }

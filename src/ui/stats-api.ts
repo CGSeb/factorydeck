@@ -8,12 +8,12 @@ import type {
   WaitingResponse,
 } from '../stats/types.ts';
 import {
-  type SkillFilters,
   browserTimeZone,
+  defaultFetch,
   fetchJson,
   isResponse,
-  queryOf,
-} from './skills-api.ts';
+} from './api-client.ts';
+import { type SkillFilters, queryOf } from './skills-api.ts';
 
 type KindLoad<T> = (
   filters: SkillFilters,
@@ -39,7 +39,7 @@ function statsLoader<T>(
 export type LoadAutonomy = KindLoad<AutonomyResponse>;
 
 export function autonomyLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadAutonomy {
   return statsLoader('autonomy', fetchImpl, timeZone);
@@ -48,7 +48,7 @@ export function autonomyLoader(
 export type LoadQuality = KindLoad<QualityResponse>;
 
 export function qualityLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadQuality {
   return statsLoader('quality', fetchImpl, timeZone);
@@ -57,7 +57,7 @@ export function qualityLoader(
 export type LoadFlow = KindLoad<FlowResponse>;
 
 export function flowLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadFlow {
   return statsLoader('flow', fetchImpl, timeZone);
@@ -68,7 +68,7 @@ export type LoadBugStats = (
 ) => Promise<BugResponse | undefined>;
 
 export function bugStatsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadBugStats {
   const load = statsLoader<BugResponse>('bugs', fetchImpl, timeZone);
@@ -80,7 +80,7 @@ export type LoadWaiting = (
 ) => Promise<WaitingResponse | undefined>;
 
 export function waitingLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadWaiting {
   return async (project) => {
     const query = new URLSearchParams();
@@ -96,7 +96,7 @@ export type LoadJobStats = (
 ) => Promise<JobStatsResponse | undefined>;
 
 export function jobStatsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadJobStats {
   const load = statsLoader<JobStatsResponse>('jobs', fetchImpl, timeZone);

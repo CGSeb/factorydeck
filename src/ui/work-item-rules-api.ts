@@ -3,6 +3,7 @@ import {
   WORK_ITEM_SOURCES,
 } from '../roles/default-work-items.ts';
 import type { WorkItemRuleField } from '../roles/rule-fields.ts';
+import { defaultFetch } from './api-client.ts';
 import {
   type LoadRules,
   type RulesEndpoint,
@@ -48,13 +49,13 @@ const WORK_ITEM_RULES: RulesEndpoint<StoredWorkItemRule, WorkItemRuleField> = {
 };
 
 export function workItemRulesLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadWorkItemRules {
   return rulesLoader(WORK_ITEM_RULES, fetchImpl);
 }
 
 export function workItemRulesSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveWorkItemRules {
   return rulesSaver(WORK_ITEM_RULES, fetchImpl);
 }

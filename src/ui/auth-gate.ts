@@ -1,3 +1,5 @@
+import { defaultFetch } from './api-client.ts';
+
 export interface SessionGate {
   onSignedOut: (listener: () => void) => () => void;
   reopen: () => void;
@@ -34,9 +36,7 @@ function never(): Promise<Response> {
   return new Promise<Response>(() => undefined);
 }
 
-export function authGate(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): AuthGate {
+export function authGate(fetchImpl: typeof fetch = defaultFetch): AuthGate {
   let generation = 0;
   let closed = false;
   const listeners = new Set<() => void>();

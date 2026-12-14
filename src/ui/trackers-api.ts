@@ -2,8 +2,18 @@ import type {
   TrackerConnection,
   TrackerKind,
 } from '../trackers/connection-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
-import { REFUSED_RETRY_SECONDS } from './team-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  failed,
+  isRecord,
+  refusedOn403,
+  send,
+  type Reply,
+  unreachableOf,
+} from './api-client.ts';
 
 export type { TrackerConnection };
 
@@ -73,10 +83,6 @@ export type RemoveTrackerOutcome =
 
 export type RemoveTracker = (id: number) => Promise<RemoveTrackerOutcome>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isAccount(value: unknown): boolean {
   return (
     value === null ||
@@ -102,14 +108,13 @@ export function isConnection(value: unknown): value is TrackerConnection {
 }
 
 export function trackersLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadTrackers {
   return async () => {
     try {
       const response = await fetchImpl(TRACKERS_URL);
-      if (response.status === 403) {
-        return { status: 'refused', refreshSeconds: REFUSED_RETRY_SECONDS };
-      }
+      const refused = refusedOn403(response.status);
+      if (refused !== undefined) return refused;
       if (response.status !== 200 && response.status !== 503) return undefined;
       const body: unknown = await response.json();
       if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
@@ -161,19 +166,15 @@ function fieldOf(
 }
 
 function refusalOf(status: number, body: unknown): TrackerRefusal {
-  if (status === 401 || !isRecord(body)) {
-    return { status: 'failed', message: SERVER_UNREACHABLE };
-  }
+  if (status === 401 || !isRecord(body)) return failed();
   if (status === 503 && body['status'] === 'unreachable') {
-    return { status: 'failed', message: DATABASE_UNREACHABLE };
+    return failed(DATABASE_UNREACHABLE);
   }
   const message = body['message'];
-  if (typeof message !== 'string' || message === '') {
-    return { status: 'failed', message: SERVER_UNREACHABLE };
-  }
+  if (typeof message !== 'string' || message === '') return failed();
   const field = fieldOf(status, body);
   return field === undefined
-    ? { status: 'failed', message }
+    ? failed(message)
     : { status: 'invalid', field, message };
 }
 
@@ -191,24 +192,18 @@ export function addedBody({
 }
 
 export function trackerAdder(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): AddTracker {
   return async (input) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(TRACKERS_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(addedBody(input)),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, TRACKERS_URL, {
+      method: 'POST',
+      json: addedBody(input),
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 201 && isConnection(reply.body)) {
+      return { status: 'added', connection: reply.body };
     }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 201 && isConnection(body)) {
-      return { status: 'added', connection: body };
-    }
-    return refusalOf(response.status, body);
+    return refusalOf(reply.status, reply.body);
   };
 }
 
@@ -217,32 +212,24 @@ function connectionUrl(id: number): string {
 }
 
 export function trackerSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveTracker {
   return async (id, changes) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(connectionUrl(id), {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(changes),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, connectionUrl(id), {
+      method: 'PATCH',
+      json: changes,
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 404) return { status: 'missing' };
+    if (reply.status === 200 && isConnection(reply.body)) {
+      return { status: 'saved', connection: reply.body };
     }
-    if (response.status === 404) return { status: 'missing' };
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200 && isConnection(body)) {
-      return { status: 'saved', connection: body };
-    }
-    return refusalOf(response.status, body);
+    return refusalOf(reply.status, reply.body);
   };
 }
 
-async function removalRefusal(response: Response): Promise<string> {
-  if (response.status === 503) return DATABASE_UNREACHABLE;
-  if (response.status !== 409) return SERVER_UNREACHABLE;
-  const body: unknown = await response.json().catch(() => undefined);
+function removalRefusal({ status, body }: Reply): string {
+  if (status !== 409) return unreachableOf(status);
   const message = isRecord(body) ? body['message'] : undefined;
   return typeof message === 'string' && message !== ''
     ? message
@@ -250,17 +237,15 @@ async function removalRefusal(response: Response): Promise<string> {
 }
 
 export function trackerRemover(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RemoveTracker {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(connectionUrl(id), { method: 'DELETE' });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204) return { status: 'removed' };
-    if (response.status === 404) return { status: 'missing' };
-    return { status: 'failed', message: await removalRefusal(response) };
+    const reply = await send(fetchImpl, connectionUrl(id), {
+      method: 'DELETE',
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204) return { status: 'removed' };
+    if (reply.status === 404) return { status: 'missing' };
+    return failed(removalRefusal(reply));
   };
 }

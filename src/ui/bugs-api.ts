@@ -1,18 +1,18 @@
 import type { BugListResponse } from '../bugs/types.ts';
 import {
-  type SkillFilters,
   browserTimeZone,
+  defaultFetch,
   fetchJson,
   isResponse,
-  queryOf,
-} from './skills-api.ts';
+} from './api-client.ts';
+import { type SkillFilters, queryOf } from './skills-api.ts';
 
 export type LoadBugs = (
   filters: SkillFilters,
 ) => Promise<BugListResponse | undefined>;
 
 export function bugsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadBugs {
   return async (filters) => {
