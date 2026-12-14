@@ -21,10 +21,12 @@ import {
 import type { TeamCliConnections } from '../team/cli-connections.ts';
 import type { InvitationSource } from '../team/invitations.ts';
 import type { ApiContext } from './api-context.ts';
+import { managersOnly } from './auth-guard.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { teamInvitationRoutes } from './invitation-routes.ts';
 import { type CreateResetLink, addResetLinkRoute } from './reset-link-route.ts';
 import { addTeamCliRoutes } from './team-cli-routes.ts';
+import { NOT_FOUND, okOr503 } from './route-helpers.ts';
 
 export interface TeamSource {
   accounts: () => Promise<TeamAccount[]>;
@@ -68,7 +70,7 @@ function sendChange(
 }
 
 function notFound(c: Context): Response {
-  return c.json({ error: 'Not found' }, 404);
+  return c.json(NOT_FOUND, 404);
 }
 
 function roleChangeAnswer(
@@ -100,12 +102,7 @@ export function teamRoutes(
   { refreshSeconds, fromDatabase }: ApiContext,
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
-  routes.use('*', async (c, next) => {
-    if (c.get('account').role !== 'manager') {
-      return c.json({ error: MANAGERS_ONLY }, 403);
-    }
-    return next();
-  });
+  routes.use('*', managersOnly);
   if (team !== undefined) {
     routes.get('/accounts', async (c) => {
       const you = c.get('account').id;
@@ -117,7 +114,7 @@ export function teamRoutes(
           you: row.id === you,
         })),
       }));
-      return c.json(body, body.status === 'ok' ? 200 : 503);
+      return okOr503(c, body);
     });
   }
   if (team !== undefined) {

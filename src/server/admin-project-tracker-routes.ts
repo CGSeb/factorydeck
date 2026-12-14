@@ -1,5 +1,4 @@
 import { type Context, Hono } from 'hono';
-import { isRecord } from '../team/token-check.ts';
 import {
   decryptConnectionToken,
   encryptProjectTrackerToken,
@@ -44,15 +43,9 @@ import type { AuthEnv } from './auth-routes.ts';
 import { trackerOptions } from './admin-project-tracker-options.ts';
 import { pathId } from './path-id.ts';
 import { keyOf } from './project-tracker-key.ts';
+import { NOT_FOUND, jsonObject } from './route-helpers.ts';
 
 type TrackerContext = TrackerSource & ApiContext;
-
-const NOT_FOUND = { error: 'Not found' };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 async function answer(
   c: Context<AuthEnv>,

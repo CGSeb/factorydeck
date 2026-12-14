@@ -6,6 +6,7 @@ import {
 } from '../team/reset-links.ts';
 import type { ApiContext } from './api-context.ts';
 import { sessionToken, setSessionCookie } from './auth-routes.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export interface ResetSource {
   read: (token: unknown) => Promise<ResetReadOutcome>;
@@ -13,15 +14,6 @@ export interface ResetSource {
     body: Record<string, unknown>,
     previousSession: string | undefined,
   ) => Promise<ResetSaveOutcome>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
 }
 
 function gone(c: Context): Response {

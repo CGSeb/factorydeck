@@ -1,4 +1,4 @@
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import {
   type DefaultToken,
   type DefaultTokenStore,
@@ -7,10 +7,10 @@ import {
 } from '../team/default-git-host-token.ts';
 import { NO_SECRET_KEY, tokenField } from '../team/git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
-import { isRecord } from '../team/token-check.ts';
 import { type SecretKey, encryptDefaultToken } from '../team/token-cipher.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { NOT_FOUND, jsonObject, okOr503 } from './route-helpers.ts';
 
 export interface DefaultTokenSource {
   secretKey: SecretKey;
@@ -27,13 +27,6 @@ export type DefaultTokensResponse =
     }
   | { status: 'unreachable'; refreshSeconds: number };
 
-const NOT_FOUND = { error: 'Not found' };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
-
 export function defaultTokenRoutes(
   { secretKey, store, run }: DefaultTokenSource,
   { refreshSeconds, fromDatabase }: ApiContext,
@@ -46,7 +39,7 @@ export function defaultTokenRoutes(
       secretKey: secretKey.status === 'ok',
       tokens: await store.list(),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.put('/:host', async (c) => {
     const host = defaultTokenHost(c.req.param('host'));

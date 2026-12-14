@@ -8,7 +8,7 @@ import { displayReference } from '../issues/reference.ts';
 import { MAX_ANSWER_LENGTH, issueOf } from './answer-routes.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
-import { jsonObject } from './cli-body.ts';
+import { jsonObject } from './route-helpers.ts';
 
 type Refusal = Exclude<
   MergeResult | ChangesResult,
