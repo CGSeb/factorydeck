@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { readRange } from './files.ts';
 import {
   type LogRecord,
   isSidechain,
@@ -29,10 +30,33 @@ function notice(found: LogStart, record: LogRecord, main: boolean): boolean {
   return found.cwd !== undefined && (main || found.firstAt !== undefined);
 }
 
+const HEAD_BYTES = 64 * 1024;
+
+/** Scans the first bytes of a log without a stream; `more` when its start lies further than they reach. */
+async function scanHead(
+  path: string,
+  main: boolean,
+): Promise<LogStart | 'more' | undefined> {
+  const head = await readRange(path, 0, HEAD_BYTES).catch(() => undefined);
+  if (head === undefined) return undefined;
+  const whole = head.length < HEAD_BYTES;
+  const lines = head.toString('utf8').split('\n');
+  if (!whole) lines.pop();
+  const found: LogStart = { cwd: undefined, firstAt: undefined };
+  for (const line of lines) {
+    const record = parseRecord(line.trim());
+    if (record === undefined || (main && isSidechain(record))) continue;
+    if (notice(found, record, main)) return found;
+  }
+  return whole ? found : 'more';
+}
+
 async function scanLog(
   path: string,
   main: boolean,
 ): Promise<LogStart | undefined> {
+  const head = await scanHead(path, main);
+  if (head !== 'more') return head;
   const found: LogStart = { cwd: undefined, firstAt: undefined };
   const lines = createInterface({
     input: createReadStream(path, { encoding: 'utf8' }),
