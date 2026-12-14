@@ -13,7 +13,6 @@ import {
   type ForgetControl,
   type SubmitManifest,
   useCreateForm,
-  useFocusRequest,
   useForget,
   useGithubApp,
 } from './github-app-state.ts';
@@ -31,7 +30,7 @@ import {
 } from './github-app-view.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { ForgetDialog, GithubAppDetails } from './GithubAppDetails.tsx';
-import { useOnce } from './github-app-return.ts';
+import { useFocusRequest, useOnce } from './hooks.ts';
 import { useHashScroll } from './use-questions-block.ts';
 import './invitations.css';
 import './projects.css';

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import type { IssueComment } from '../git-host/issue-host.ts';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { GitHostKind } from '../team/host-cli.ts';
@@ -9,8 +9,15 @@ import type {
   QuestionsOutcome,
   QuestionsSources,
   QuestionsTracker,
-  ReadQuestions,
 } from './questions-api.ts';
+import { useLatest, useOnce } from './hooks.ts';
+import {
+  type Update as BlockUpdate,
+  headerJobOf,
+  keyOf,
+  useIssueState,
+  useRead,
+} from './use-issue-block.ts';
 
 export type QuestionsView =
   | { state: 'loading' }
@@ -65,10 +72,6 @@ interface IssueState {
 
 const LOADING: QuestionsView = { state: 'loading' };
 
-function keyOf({ project, reference }: BuildKey): string {
-  return `${reference} ${project}`;
-}
-
 function fresh(issue: string, round: number): IssueState {
   return {
     issue,
@@ -100,10 +103,7 @@ function settled(
     : { ...current, wanted: false };
 }
 
-type Update = (
-  issueId: string,
-  change: (previous: IssueState) => IssueState,
-) => void;
+type Update = BlockUpdate<IssueState>;
 
 function viewOf(outcome: QuestionsOutcome): QuestionsView {
   return outcome.status === 'ok'
@@ -138,55 +138,12 @@ function answered(
   };
 }
 
-function useIssueState(
-  id: string,
-  needsSpec: boolean | undefined,
-): [IssueState, Update] {
-  const [stored, setStored] = useState<IssueState>(() =>
-    settled(fresh(id, 0), id, needsSpec),
-  );
-  const state = settled(stored, id, needsSpec);
-  if (state !== stored) setStored(state);
-  const update = useCallback<Update>((issueId, change) => {
-    setStored((previous) =>
-      previous.issue === issueId ? change(previous) : previous,
-    );
-  }, []);
-  return [state, update];
-}
-
-function useRead(
-  read: ReadQuestions | undefined,
-  { project, reference }: BuildKey,
-  { issue, wanted, round }: IssueState,
-  update: Update,
-): void {
-  useEffect(() => {
-    if (!wanted || read === undefined) return undefined;
-    let live = true;
-    void read({ project, reference }).then((outcome) => {
-      if (!live) return;
-      update(issue, (previous) =>
-        previous.round === round
-          ? { ...previous, view: viewOf(outcome) }
-          : previous,
-      );
-    });
-    return () => {
-      live = false;
-    };
-  }, [read, project, reference, issue, wanted, round, update]);
-}
-
 function useSend(
   { sources, issue, data, reload }: QuestionsInput,
   state: IssueState,
   update: Update,
 ): Questions['send'] {
-  const latest = useRef({ id: state.issue, data });
-  useEffect(() => {
-    latest.current = { id: state.issue, data };
-  });
+  const latest = useLatest({ id: state.issue, data });
   const answer = sources?.answerQuestions;
   const { project, reference } = issue;
   const { issue: id, text, sending } = state;
@@ -203,26 +160,22 @@ function useSend(
         if (outcome.status === 'posted') reload();
       });
     },
-    [answer, id, project, reference, reload, sending, text, update],
+    [answer, id, latest, project, reference, reload, sending, text, update],
   );
-}
-
-function useScrollOnce(id: string): () => boolean {
-  const scrolled = useRef<string | null>(null);
-  return useCallback(() => {
-    if (scrolled.current === id) return false;
-    scrolled.current = id;
-    return true;
-  }, [id]);
 }
 
 export function useQuestions(input: QuestionsInput): Questions {
   const { sources, needsSpec, data } = input;
   const id = keyOf(input.issue);
-  const [state, update] = useIssueState(id, needsSpec);
-  useRead(sources?.readQuestions, input.issue, state, update);
+  const [state, update] = useIssueState(id, needsSpec, fresh, settled);
+  useRead(
+    { read: sources?.readQuestions, wants: state.wanted, viewOf },
+    input.issue,
+    state,
+    update,
+  );
   const send = useSend(input, state, update);
-  const scrollOnce = useScrollOnce(id);
+  const scrollOnce = useOnce(id);
   const { posted } = state;
   return {
     shown:
@@ -236,10 +189,7 @@ export function useQuestions(input: QuestionsInput): Questions {
       posted === null
         ? null
         : { jobId: posted.jobId, job: posted.job, warning: posted.warning },
-    headerJob:
-      posted !== null && posted.data === data
-        ? (posted.job ?? undefined)
-        : undefined,
+    headerJob: headerJobOf(posted, data),
     setText: (text) => {
       update(id, (previous) => ({ ...previous, text }));
     },
