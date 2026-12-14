@@ -10,12 +10,6 @@ import type { LogRecord } from './records.ts';
 
 const AT = '2026-01-05T09:00:00.000Z';
 const HOME = '/home/dev';
-const SOURCE = {
-  sourcePath: '/logs/p/s.jsonl',
-  sessionId: 's',
-  subAgentId: null,
-  home: HOME,
-};
 
 function toolUse(id: string, name: string, input: unknown): LogRecord {
   return {
@@ -43,7 +37,7 @@ function rowsOf(records: LogRecord[]): ReturnType<typeof frictionRows> {
   return frictionRows(
     readFrictions(
       records.map((record, offset) => ({ record, offset })),
-      SOURCE,
+      HOME,
       0,
     ),
   );
@@ -58,9 +52,8 @@ describe('Claude Code reader', () => {
     ]);
     expect(rows).toEqual([
       expect.objectContaining({
-        recordUuid: 'result-t1',
+        recordId: 'result-t1',
         position: 0,
-        agent: 'claude-code',
         kind: 'tool-error',
         tool: 'Bash',
         category: 'command-failed',
@@ -68,7 +61,7 @@ describe('Claude Code reader', () => {
         exitCode: 1,
       }),
       expect.objectContaining({
-        recordUuid: 'result-lost',
+        recordId: 'result-lost',
         tool: 'unknown',
         category: 'tool-misuse',
         program: null,
@@ -184,9 +177,9 @@ describe('Claude Code reader', () => {
 
   it('counts a friction record without time instead of storing it', () => {
     const collector = frictionCollector();
-    collectFrictions(collector, SOURCE, {
+    collectFrictions(collector, HOME, {
       record: { type: 'system', subtype: 'compact_boundary' },
-      recordUuid: 'c',
+      recordId: 'c',
       at: undefined,
     });
     expect(collector.untimed).toBe(1);

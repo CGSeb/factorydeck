@@ -1,15 +1,14 @@
-import { CODEX, CODEX_SHELL_TOOLS } from './codex-format.ts';
+import type { BatchFriction } from '../cli-ingest/batch.ts';
+import { CODEX_SHELL_TOOLS, field } from './codex-format.ts';
 import {
   type CodexRows,
   type Entry,
-  type FrictionBase,
   type Reading,
   eventType,
-  field,
   offsetKey,
   textAt,
 } from './codex-reading.ts';
-import type { FrictionRow } from './friction-rows.ts';
+import { type FrictionBase, frictionOf } from './friction-rows.ts';
 import {
   type FrictionFields,
   type KnownCall,
@@ -20,18 +19,6 @@ import {
 import type { LogRecord } from './records.ts';
 
 const EXEC_COMMAND = 'exec_command';
-
-const EMPTY_FIELDS = {
-  tool: null,
-  category: null,
-  program: null,
-  exitCode: null,
-  commandHash: null,
-  hookCommand: null,
-  trigger: null,
-  preTokens: null,
-  postTokens: null,
-} satisfies Partial<FrictionRow>;
 
 const EXIT_CODE_LINES = [
   /^Exit code:? (-?\d+)/m,
@@ -109,10 +96,6 @@ function otherFailure(tool: string): FrictionFields {
   };
 }
 
-function frictionRow(base: FrictionBase, fields: FrictionFields): FrictionRow {
-  return { ...base, ...EMPTY_FIELDS, ...fields, agent: CODEX };
-}
-
 export function outputFriction(
   output: unknown,
   call: KnownCall | undefined,
@@ -134,15 +117,8 @@ function mcpToolName(server: unknown, tool: unknown): string {
     : UNKNOWN_TOOL;
 }
 
-function baseOf(reading: Reading, entry: Entry, key: string): FrictionBase {
-  return {
-    sourcePath: reading.source.sourcePath,
-    sessionId: reading.source.sessionId,
-    subAgentId: reading.source.subAgentId,
-    recordUuid: key,
-    position: 0,
-    at: entry.at,
-  };
+function baseOf(entry: Entry, key: string): FrictionBase {
+  return { recordId: key, position: 0, at: entry.at.toISOString() };
 }
 
 function callKey(callId: string | undefined, entry: Entry): string {
@@ -157,7 +133,7 @@ function pushFriction(
 ): void {
   if (reading.frictionKeys.has(key)) return;
   reading.frictionKeys.add(key);
-  reading.rows.frictions.push(frictionRow(baseOf(reading, entry, key), fields));
+  reading.rows.frictions.push(frictionOf(baseOf(entry, key), fields));
 }
 
 function execCommandEnd(reading: Reading, entry: Entry): void {
@@ -261,7 +237,7 @@ function readResponseItem(reading: Reading, entry: Entry): void {
   const callId = textAt(entry.payload, 'call_id');
   if (itemType !== 'function_call_output' || callId === undefined) return;
   reading.rows.outputs.push({
-    base: baseOf(reading, entry, `call:${callId}`),
+    base: baseOf(entry, `call:${callId}`),
     callId,
     output: field(entry.payload, 'output'),
   });
@@ -288,18 +264,18 @@ export function readFriction(reading: Reading, entry: Entry): void {
 export function codexFrictionRows(
   rows: CodexRows,
   earlier: ReadonlyMap<string, KnownCall> = new Map(),
-): FrictionRow[] {
-  const keys = new Set(rows.frictions.map((row) => row.recordUuid));
+): BatchFriction[] {
+  const keys = new Set(rows.frictions.map((row) => row.recordId));
   const frictions = [...rows.frictions];
   for (const { base, callId, output } of rows.outputs) {
-    if (keys.has(base.recordUuid)) continue;
+    if (keys.has(base.recordId)) continue;
     const fields = outputFriction(
       output,
       rows.toolCalls.get(callId) ?? earlier.get(callId),
     );
     if (fields === undefined) continue;
-    keys.add(base.recordUuid);
-    frictions.push(frictionRow(base, fields));
+    keys.add(base.recordId);
+    frictions.push(frictionOf(base, fields));
   }
   return frictions;
 }

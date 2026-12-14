@@ -19,6 +19,30 @@ export const TOOL_ERROR_CATEGORIES = [
 ] as const;
 export type ToolErrorCategory = (typeof TOOL_ERROR_CATEGORIES)[number];
 
+export const COMPACTION_TRIGGERS = ['auto', 'manual'] as const;
+export type CompactionTrigger = (typeof COMPACTION_TRIGGERS)[number];
+
+export function isCompactionTrigger(
+  value: string | null,
+): value is CompactionTrigger | null {
+  return (
+    value === null || (COMPACTION_TRIGGERS as readonly string[]).includes(value)
+  );
+}
+
+/** The kind-specific fields of a friction, all null, for a kind to fill in its own. */
+export const NO_FRICTION_FIELDS = {
+  tool: null,
+  category: null,
+  program: null,
+  exitCode: null,
+  commandHash: null,
+  hookCommand: null,
+  trigger: null,
+  preTokens: null,
+  postTokens: null,
+} as const;
+
 export const UNKNOWN_TOOL = 'unknown';
 
 export const SHELL_TOOLS: ReadonlySet<string> = new Set(['Bash']);
@@ -52,10 +76,15 @@ export interface StopBlockedFields {
 
 export interface CompactionFields {
   kind: 'compaction';
-  trigger: string | null;
+  trigger: CompactionTrigger | null;
   preTokens: number | null;
   postTokens: number | null;
 }
+
+/** A compaction as the log writes it, whose trigger may be one the batch does not take. */
+export type LoggedCompaction = Omit<CompactionFields, 'trigger'> & {
+  trigger: string | null;
+};
 
 export type FrictionFields =
   ToolErrorFields | StopBlockedFields | CompactionFields;
@@ -72,9 +101,14 @@ function contentBlocks(record: LogRecord): Record<string, unknown>[] {
   return Array.isArray(content) ? content.filter(isObject) : [];
 }
 
-export function toolCallsOf(record: LogRecord): [string, ToolCall][] {
+export interface ToolUse extends ToolCall {
+  id: string;
+  input: unknown;
+}
+
+export function toolUsesOf(record: LogRecord): ToolUse[] {
   if (record.type !== 'assistant') return [];
-  return contentBlocks(record).flatMap((block): [string, ToolCall][] => {
+  return contentBlocks(record).flatMap((block): ToolUse[] => {
     const id = block['id'];
     const name = block['name'];
     if (
@@ -87,12 +121,21 @@ export function toolCallsOf(record: LogRecord): [string, ToolCall][] {
     const input = block['input'];
     const command = isObject(input) ? input['command'] : undefined;
     return [
-      [
+      {
         id,
-        { name, command: typeof command === 'string' ? command : undefined },
-      ],
+        name,
+        input,
+        command: typeof command === 'string' ? command : undefined,
+      },
     ];
   });
+}
+
+export function toolCallsOf(record: LogRecord): [string, ToolCall][] {
+  return toolUsesOf(record).map(({ id, name, command }) => [
+    id,
+    { name, command },
+  ]);
 }
 
 export function resultText(content: unknown): string {
@@ -262,7 +305,7 @@ function tokens(metadata: Record<string, unknown>, key: string): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-export function compactionOf(record: LogRecord): CompactionFields | undefined {
+export function compactionOf(record: LogRecord): LoggedCompaction | undefined {
   if (record.type !== 'system' || record['subtype'] !== 'compact_boundary') {
     return undefined;
   }

@@ -28,12 +28,10 @@ export {
 export { codexFrictionRows, codexToolCalls } from './codex-frictions.ts';
 export { TOKEN_COUNT_KEY } from './codex-usage.ts';
 
-function promptOf(reading: Reading, entry: Entry, recordUuid: string): void {
+function promptOf(reading: Reading, entry: Entry, recordId: string): void {
   reading.rows.prompts.push({
-    sourcePath: reading.source.sourcePath,
-    sessionId: reading.source.sessionId,
-    at: entry.at,
-    recordUuid,
+    recordId,
+    at: entry.at.toISOString(),
     promptId: null,
     command: null,
   });
@@ -49,10 +47,8 @@ function taskComplete(reading: Reading, entry: Entry, main: TurnState): void {
   const line = message === undefined ? undefined : closingLineOfText(message);
   if (line === undefined) return;
   reading.rows.closingLines.push({
-    sourcePath: reading.source.sourcePath,
-    sessionId: reading.source.sessionId,
-    at: entry.at,
-    recordUuid: offsetKey(entry),
+    recordId: offsetKey(entry),
+    at: entry.at.toISOString(),
     position: entry.position,
     line,
   });

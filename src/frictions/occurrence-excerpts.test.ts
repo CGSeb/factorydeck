@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CODEX } from '../ingest/codex-files.ts';
+import { CODEX } from '../ingest/codex-format.ts';
 import { CLAUDE_CODE } from '../ingest/frictions.ts';
 import { isShellTool } from './occurrence-excerpts.ts';
 

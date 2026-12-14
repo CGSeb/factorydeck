@@ -5,6 +5,7 @@ import {
   codexMetaOf,
   parseCodexRecord,
 } from './codex-format.ts';
+import { earliestCwd } from './factory.ts';
 import type { LogFile } from './files.ts';
 import { wslPath } from './wsl.ts';
 
@@ -153,19 +154,17 @@ export function codexSessionCwd(files: readonly LogFile[]): string | null {
     (file) => file.codex !== undefined && file.codex.subAgentId === undefined,
   );
   if (root?.codex?.cwd != null) return root.codex.cwd;
-  const candidates = files.flatMap((file) =>
-    file.codex?.cwd == null
-      ? []
-      : [
-          {
-            cwd: file.codex.cwd,
-            id: file.codex.meta.id,
-            at: file.codex.meta.firstAt?.getTime() ?? Number.POSITIVE_INFINITY,
-          },
-        ],
+  return earliestCwd(
+    files.flatMap((file) =>
+      file.codex?.cwd == null
+        ? []
+        : [
+            {
+              id: file.codex.meta.id,
+              cwd: file.codex.cwd,
+              firstAt: file.codex.meta.firstAt,
+            },
+          ],
+    ),
   );
-  candidates.sort(
-    (a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
-  return candidates[0]?.cwd ?? null;
 }

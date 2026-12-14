@@ -221,7 +221,7 @@ type ParsedBatch = z.infer<typeof batchSchema>;
 export type _ParsedIsPlain = Assignable<ParsedBatch, Batch>;
 export type _PlainIsParsed = Assignable<Batch, ParsedBatch>;
 
-function recordsOf(thread: BatchThread): number {
+export function recordsOf(thread: BatchThread): number {
   return (
     thread.apiCalls.length +
     thread.skillLaunches.length +

@@ -65,19 +65,30 @@ export async function sessionCwd(
     if (main === undefined) return undefined;
     if (main.cwd !== undefined) return main.cwd;
   }
-  const candidates: { id: string; cwd: string; firstAt: number }[] = [];
+  const candidates: CwdCandidate[] = [];
   for (const agent of logs.subAgents) {
     const start = await scanLog(agent.path, false);
     if (start === undefined) return undefined;
     if (start.cwd === undefined) continue;
-    candidates.push({
-      id: agent.id,
-      cwd: start.cwd,
-      firstAt: start.firstAt?.getTime() ?? Number.POSITIVE_INFINITY,
-    });
+    candidates.push({ id: agent.id, cwd: start.cwd, firstAt: start.firstAt });
   }
-  candidates.sort(
-    (a, b) => a.firstAt - b.firstAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  return earliestCwd(candidates);
+}
+
+export interface CwdCandidate {
+  id: string;
+  cwd: string;
+  firstAt: Date | undefined;
+}
+
+/** Working directory of the sub-agent that started first, by id on a tie; one without a time comes last. */
+export function earliestCwd(
+  candidates: readonly CwdCandidate[],
+): string | null {
+  const time = (candidate: CwdCandidate): number =>
+    candidate.firstAt?.getTime() ?? Number.POSITIVE_INFINITY;
+  const sorted = candidates.toSorted(
+    (a, b) => time(a) - time(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
-  return candidates[0]?.cwd ?? null;
+  return sorted[0]?.cwd ?? null;
 }
