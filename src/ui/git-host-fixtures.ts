@@ -5,6 +5,7 @@ import type {
   IssueDetail,
 } from '../git-host/types.ts';
 import type { LoadCollection, RefreshCollection } from './git-host-api.ts';
+import { never } from './never.ts';
 
 const HOUR = 3_600_000;
 
@@ -160,5 +161,5 @@ export function refresherOf(
 }
 
 export function pendingRefresher(): RefreshCollection {
-  return () => new Promise<CollectionResponse | undefined>(() => undefined);
+  return never;
 }

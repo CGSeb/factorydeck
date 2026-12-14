@@ -1,11 +1,4 @@
-import {
-  type FormEvent,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type RefObject, useRef, useState } from 'react';
 import type {
   ForgetGithubApp,
   GithubApp,
@@ -84,18 +77,6 @@ export function useGithubApp(load: LoadGithubApp): GithubAppData {
       setNoKeyFor(read);
     },
   };
-}
-
-export function useFocusRequest(
-  target: RefObject<HTMLInputElement | null>,
-): () => void {
-  const [request, setRequest] = useState(0);
-  useEffect(() => {
-    if (request > 0) target.current?.focus();
-  }, [request, target]);
-  return useCallback(() => {
-    setRequest((previous) => previous + 1);
-  }, []);
 }
 
 export interface CreateErrors {

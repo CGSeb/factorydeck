@@ -22,6 +22,8 @@ import {
   NO_PROJECT,
   PROJECTS_REFUSED,
   projectRowKey,
+  removeMessage,
+  removeText,
 } from './projects-view.ts';
 import {
   RowMotionContext,
@@ -35,7 +37,7 @@ import {
   useFocusedRemoval,
   type useRemoval,
 } from './project-removal.ts';
-import { RemoveProjectDialog } from './RemoveProjectDialog.tsx';
+import { RemoveDialog } from './components/RemoveDialog.tsx';
 import { type ListView, useProjects } from './use-projects.ts';
 import { useNow } from './use-now.ts';
 import { PROJECTS_TABLE } from './table-layouts.ts';
@@ -108,10 +110,11 @@ function RemovalDialog({
   const current = removal.removal;
   if (current === undefined) return undefined;
   return (
-    <RemoveProjectDialog
-      name={current.project.name}
-      sessions={current.sessions}
-      state={current.state}
+    <RemoveDialog
+      title={`Remove ${current.project.name}?`}
+      text={removeText(current.sessions)}
+      removing={current.state === 'removing'}
+      message={removeMessage(current.state, current.project.name)}
       onCancel={removal.close}
       onConfirm={() => void removal.confirm(current)}
     />

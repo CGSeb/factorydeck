@@ -3,13 +3,18 @@ import type { Blocker } from 'react-router';
 import { AddTrackerDialog } from './AddTrackerDialog.tsx';
 import { Dialog } from './components/Dialog.tsx';
 import { EditTrackerDialog } from './EditTrackerDialog.tsx';
-import { RemoveTrackerDialog } from './RemoveTrackerDialog.tsx';
+import { RemoveDialog } from './components/RemoveDialog.tsx';
 import type {
   AddTracker,
   SaveTracker,
   TrackerConnection,
 } from './trackers-api.ts';
-import { CONNECTION_NOT_SAVED, LEAVE_CONNECTION } from './trackers-view.ts';
+import {
+  CONNECTION_NOT_SAVED,
+  LEAVE_CONNECTION,
+  REMOVE_TEXT,
+  removeTitle,
+} from './trackers-view.ts';
 import type { During, OpenDialog, Removal } from './use-tracker-actions.ts';
 
 export interface TrackerDialogsProps {
@@ -85,8 +90,9 @@ export function TrackerDialogs(props: TrackerDialogsProps): ReactElement {
     <>
       <FormDialog {...props} />
       {removal !== undefined && (
-        <RemoveTrackerDialog
-          name={removal.connection.name}
+        <RemoveDialog
+          title={removeTitle(removal.connection.name)}
+          text={REMOVE_TEXT}
           removing={removal.removing}
           message={removal.message}
           onCancel={cancel}

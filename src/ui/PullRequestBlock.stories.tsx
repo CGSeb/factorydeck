@@ -3,7 +3,7 @@ import { expect, fn, within } from 'storybook/test';
 import { RUNNING_JOB } from './build-fixtures.ts';
 import type { ReadPullRequest } from './pull-request-api.ts';
 import { liveWith } from './pull-request-fixtures.ts';
-import { never } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import {
   PullRequestFrame,
   PullRequestHarness,

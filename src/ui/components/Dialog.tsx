@@ -14,6 +14,7 @@ import './layout.css';
 export interface DialogDanger {
   label: string;
   onClick: () => void;
+  /** Defaults to `waiting`. */
   disabled?: boolean;
   waitingLabel?: string | undefined;
   waiting?: boolean | undefined;
@@ -28,7 +29,11 @@ export interface DialogProps {
   danger?: DialogDanger | undefined;
   children?: ReactNode;
   withLinks?: boolean;
+  /** Ignores cancel (button, backdrop and Escape) while the danger action is waiting. */
+  holdCancel?: boolean;
 }
+
+function stayOpen(): void {}
 
 function DangerLabel({ danger }: { danger: DialogDanger }): ReactNode {
   return danger.waitingLabel === undefined ? (
@@ -68,7 +73,7 @@ function DialogActions({
           type="button"
           className="fd-control fd-dialog-button"
           data-danger="true"
-          disabled={danger.disabled === true}
+          disabled={danger.disabled ?? danger.waiting === true}
           onClick={danger.onClick}
         >
           <DangerLabel danger={danger} />
@@ -87,17 +92,19 @@ export function Dialog({
   danger,
   children,
   withLinks = false,
+  holdCancel = false,
 }: DialogProps): ReactElement {
+  const cancelOf = holdCancel && danger?.waiting === true ? stayOpen : onCancel;
   const titleId = useId();
   const textId = useId();
   const dialog = useRef<HTMLDivElement>(null);
-  const cancel = useDialogFocus(onCancel, dialog, withLinks);
+  const cancel = useDialogFocus(cancelOf, dialog, withLinks);
   return (
     <DialogShell
       panel={dialog}
       labelledBy={titleId}
       describedBy={textId}
-      onBackdrop={onCancel}
+      onBackdrop={cancelOf}
     >
       <h2 id={titleId} className="fd-dialog-title" title={titleTooltip}>
         {title}
@@ -111,7 +118,7 @@ export function Dialog({
       <DialogActions
         cancel={cancel}
         cancelLabel={cancelLabel}
-        onCancel={onCancel}
+        onCancel={cancelOf}
         danger={danger}
       />
     </DialogShell>

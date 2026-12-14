@@ -1,3 +1,4 @@
+import type { Maybe } from './maybe.ts';
 import type { LinearOptions } from '../trackers/linear-options.ts';
 import type {
   FlowState,
@@ -227,6 +228,4 @@ export function gitHostTrackerSetter(
   };
 }
 
-export type MaybeTrackerSources = {
-  [K in keyof ProjectTrackerSources]?: ProjectTrackerSources[K] | undefined;
-};
+export type MaybeTrackerSources = Maybe<ProjectTrackerSources>;

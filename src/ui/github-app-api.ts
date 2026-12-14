@@ -1,3 +1,4 @@
+import type { Maybe } from './maybe.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import {
   DATABASE_UNREACHABLE,
@@ -66,9 +67,7 @@ export interface GithubAppSources {
   forgetGithubApp: ForgetGithubApp;
 }
 
-export type MaybeGithubAppSources = {
-  [K in keyof GithubAppSources]?: GithubAppSources[K] | undefined;
-};
+export type MaybeGithubAppSources = Maybe<GithubAppSources>;
 
 function isText(value: unknown): value is string {
   return typeof value === 'string';

@@ -12,7 +12,7 @@ import {
 import { featureResponse } from './feature-detail-fixtures.ts';
 import type { LoadFeature } from './features-api.ts';
 import { reviewFeature } from './pull-request-fixtures.ts';
-import { never } from './questions-fixtures.ts';
+import { never } from './never.ts';
 
 afterEach(() => {
   cleanup();

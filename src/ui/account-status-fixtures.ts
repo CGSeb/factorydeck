@@ -2,6 +2,7 @@ import type { TeamAccountRow } from '../team/types.ts';
 import type { ChangeActive } from './account-status-api.ts';
 import type { AccountChangeOutcome } from './role-change-api.ts';
 import { someTeam } from './team-fixtures.ts';
+import { never } from './never.ts';
 
 function rowOf(id: number): TeamAccountRow {
   const row = someTeam.find((account) => account.id === id);
@@ -19,7 +20,7 @@ export function changeAnswering(answer: AccountChangeOutcome): ChangeActive {
 }
 
 export function pendingChange(): ChangeActive {
-  return () => new Promise<AccountChangeOutcome>(() => undefined);
+  return never;
 }
 
 export function changeFailing(message: string): ChangeActive {

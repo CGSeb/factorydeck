@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IssueJob } from '../runners/job-types.ts';
 import type { BuildIssue, BuildKey, BuildOutcome } from './build-api.ts';
+import { keyOf } from './use-issue-block.ts';
 
 export type BuildView =
   | { state: 'queuing' }
@@ -28,10 +29,6 @@ export const NO_BUILDS: Builds = {
   viewOf: () => undefined,
   start: () => Promise.resolve(),
 };
-
-function keyOf({ project, reference }: BuildKey): string {
-  return `${reference} ${project}`;
-}
 
 function useGeneration(data: unknown): number {
   const [seen, setSeen] = useState({ data, generation: 0 });

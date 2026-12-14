@@ -11,6 +11,7 @@ import type {
   LoadProjects,
   ProjectAutomation,
 } from './projects-api.ts';
+import { never } from './never.ts';
 
 export const SETTINGS_PATH = '/projects/billing-service';
 
@@ -46,7 +47,7 @@ export function automationAnswer(
 }
 
 export function pendingAutomation(): SaveAutomation {
-  return () => new Promise<SaveAutomationOutcome>(() => undefined);
+  return never;
 }
 
 export function automationServer(start: ListedProject): {

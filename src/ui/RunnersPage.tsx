@@ -92,8 +92,6 @@ function NoRunner({
   );
 }
 
-function stayOpen(): void {}
-
 function RemoveDialog({
   confirming,
   onCancel,
@@ -110,13 +108,13 @@ function RemoveDialog({
       title={removeTitle(item.name)}
       text={REMOVE_TEXT}
       cancelLabel="Cancel"
-      onCancel={busy ? stayOpen : onCancel}
+      onCancel={onCancel}
+      holdCancel
       danger={{
         label: REMOVE,
         waitingLabel: REMOVING,
         waiting: busy,
         onClick: onConfirm,
-        disabled: busy,
       }}
     >
       {error === undefined ? undefined : (

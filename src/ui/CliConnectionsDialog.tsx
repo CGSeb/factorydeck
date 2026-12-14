@@ -36,8 +36,6 @@ export function cliDialogTitle(name: string): string {
   return `${name}'s CLI connections`;
 }
 
-function stayOpen(): void {}
-
 function ConnectionRow({
   connection,
   now,
@@ -174,13 +172,13 @@ function ConfirmDialog({
       title={`${DISCONNECT} ${connection.machine}?`}
       text="Its CLI stops sending until you log in again."
       cancelLabel="Cancel"
-      onCancel={sending ? stayOpen : onCancel}
+      onCancel={onCancel}
+      holdCancel
       danger={{
         label: DISCONNECT,
         waitingLabel: 'Disconnecting…',
         waiting: sending,
         onClick: onConfirm,
-        disabled: sending,
       }}
     >
       <Answer className="fd-invitation-error" text={error} />

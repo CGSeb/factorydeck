@@ -10,6 +10,7 @@ import type {
   TrackerInput,
   TrackersView,
 } from './trackers-api.ts';
+import { never } from './never.ts';
 
 export const someConnections: TrackerConnection[] = [
   {
@@ -100,7 +101,7 @@ export function trackersLoaderOf(view: TrackersView | undefined): LoadTrackers {
 }
 
 export function pendingTrackers(): LoadTrackers {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function addingTracker(outcome: AddTrackerOutcome): AddTracker {
@@ -108,7 +109,7 @@ export function addingTracker(outcome: AddTrackerOutcome): AddTracker {
 }
 
 export function pendingAdd(): AddTracker {
-  return () => new Promise<AddTrackerOutcome>(() => undefined);
+  return never;
 }
 
 export function savingTracker(outcome: SaveTrackerOutcome): SaveTracker {
@@ -116,7 +117,7 @@ export function savingTracker(outcome: SaveTrackerOutcome): SaveTracker {
 }
 
 export function pendingSave(): SaveTracker {
-  return () => new Promise<SaveTrackerOutcome>(() => undefined);
+  return never;
 }
 
 export function removingTracker(outcome: RemoveTrackerOutcome): RemoveTracker {
@@ -124,7 +125,7 @@ export function removingTracker(outcome: RemoveTrackerOutcome): RemoveTracker {
 }
 
 export function pendingRemove(): RemoveTracker {
-  return () => new Promise<RemoveTrackerOutcome>(() => undefined);
+  return never;
 }
 
 export const renamedConnection: TrackerConnection = {
