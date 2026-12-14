@@ -7,6 +7,7 @@ import type { Setup } from '../auth/setup.ts';
 import type { Account } from '../auth/types.ts';
 import type { ApiContext } from './api-context.ts';
 import { securesCookies } from './instance-address.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export type AuthSource = Pick<Setup, 'needed' | 'run'> &
   SignInSessions & { signInLimit?: SignInLimit };
@@ -50,10 +51,6 @@ export function setSessionCookie(
   });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function tooManyAttempts(c: Context, retryAfterMs: number) {
   const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
   c.header('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
@@ -63,11 +60,6 @@ function tooManyAttempts(c: Context, retryAfterMs: number) {
     },
     429,
   );
-}
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
 }
 
 export function authRoutes(

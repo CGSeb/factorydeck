@@ -6,10 +6,10 @@ import { UNTIL_ERROR, checkPause } from '../runners/pause.ts';
 import type { RunnerRuns } from '../runners/protocol.ts';
 import { RUN_ENDED, RUN_NOT_FOUND } from '../runners/run-end.ts';
 import type { ApiContext } from './api-context.ts';
-import { jsonObject } from './cli-body.ts';
 import type { CliEnv } from './cli-routes.ts';
 import { pathId } from './path-id.ts';
 import { RESTARTED_ELSEWHERE } from './runner-routes.ts';
+import { jsonObject } from './route-helpers.ts';
 
 const NOT_FOUND = { error: RUN_NOT_FOUND };
 const ENDED = { error: RUN_ENDED };

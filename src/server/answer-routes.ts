@@ -7,7 +7,7 @@ import {
 } from '../issues/reference.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
-import { jsonObject } from './cli-body.ts';
+import { jsonObject } from './route-helpers.ts';
 
 export const MAX_ANSWER_LENGTH = 20_000;
 const PROJECT_NOT_FOUND = { error: 'Project not found' };

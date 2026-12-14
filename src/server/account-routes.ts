@@ -6,6 +6,7 @@ import {
 } from '../cli-login/connection-types.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
+import { okOr503 } from './route-helpers.ts';
 
 const ID = /^[1-9]\d{0,15}$/;
 
@@ -27,7 +28,7 @@ export function accountRoutes(
       refreshSeconds,
       connections: await connections.list(accountId),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.delete('/cli-connections/:id', async (c) => {
     const id = idOf(c.req.param('id'));
