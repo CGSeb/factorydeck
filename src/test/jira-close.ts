@@ -6,9 +6,9 @@ import type { FakeJiraTicketData } from '../demo/fake-jira-tickets.ts';
 import type { FakeJiraWorkflow } from '../demo/fake-jira-writes.ts';
 import { everyWay } from '../demo/jira-demo-questions.ts';
 import { collect } from '../git-host/collect.ts';
+import type { Clock } from '../trackers/deadline.ts';
 import type {
   JiraAnswer,
-  JiraClock,
   JiraRequest,
   JiraTransport,
 } from '../trackers/jira.ts';
@@ -142,7 +142,7 @@ export async function collectClosing(
   }: {
     at?: string;
     transport?: (inner: JiraTransport) => JiraTransport;
-    jiraClock?: JiraClock;
+    jiraClock?: Clock;
   } = {},
 ): Promise<JiraRun> {
   const calls: JiraRequest[] = [];

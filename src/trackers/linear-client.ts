@@ -1,8 +1,9 @@
+import { isJson } from '../git-host/parse.ts';
 import {
+  LINEAR_UNREACHABLE,
   type LinearAnswer,
   type LinearTransport,
   askLinear,
-  isRecord,
   refusalOf,
 } from './linear.ts';
 
@@ -13,7 +14,6 @@ export const LINEAR_PAGE_SIZE = 50;
 export const LINEAR_KEY_REFUSED = "Linear refused the project's API key.";
 export const LINEAR_RATE_LIMIT_REACHED =
   "Linear's rate limit is reached; the next collection will try again.";
-export const LINEAR_NO_ANSWER = 'Linear did not answer.';
 export const LINEAR_KEY_UNREADABLE =
   'The Linear API key cannot be decrypted: set it again.';
 export const LINEAR_TOO_MANY_REQUESTS = `Linear has more tickets than one collection reads (${String(LINEAR_REQUEST_LIMIT)} requests); add a Linear project or label filter.`;
@@ -43,11 +43,11 @@ export interface LinearClientOptions {
 }
 
 function firstErrorMessage(body: unknown): string | undefined {
-  if (!isRecord(body) || !Array.isArray(body['errors'])) return undefined;
+  if (!isJson(body) || !Array.isArray(body['errors'])) return undefined;
   const errors: unknown[] = body['errors'];
   if (errors.length === 0) return undefined;
   const first = errors[0];
-  const message = isRecord(first) ? first['message'] : undefined;
+  const message = isJson(first) ? first['message'] : undefined;
   return typeof message === 'string' && message.trim() !== ''
     ? message.trim()
     : 'unknown error';
@@ -65,9 +65,9 @@ export function dataOf(answer: LinearAnswer): Record<string, unknown> {
   if (message !== undefined) {
     throw new LinearFailure(linearRefusedRequest(message));
   }
-  const data = isRecord(answer.body) ? answer.body['data'] : undefined;
-  if (answer.status !== 200 || !isRecord(data)) {
-    throw new LinearFailure(LINEAR_NO_ANSWER);
+  const data = isJson(answer.body) ? answer.body['data'] : undefined;
+  if (answer.status !== 200 || !isJson(data)) {
+    throw new LinearFailure(LINEAR_UNREACHABLE);
   }
   return data;
 }
@@ -88,7 +88,7 @@ export function linearClient({
         { key, query, variables },
         timeoutMs,
       );
-      if (answer === undefined) throw new LinearFailure(LINEAR_NO_ANSWER);
+      if (answer === undefined) throw new LinearFailure(LINEAR_UNREACHABLE);
       return dataOf(answer);
     },
   };

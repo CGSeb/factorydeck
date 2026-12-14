@@ -4,9 +4,9 @@ import {
   otherWorkspace,
 } from '../trackers/connection-types.ts';
 import type { StoredConnection } from '../trackers/connections.ts';
+import type { Clock } from '../trackers/deadline.ts';
 import {
   type JiraCheck,
-  type JiraClock,
   type JiraTransport,
   checkJiraCredentials,
 } from '../trackers/jira.ts';
@@ -19,7 +19,7 @@ import {
 export interface CheckTransports {
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
 }
 
 export interface CheckRefusal {

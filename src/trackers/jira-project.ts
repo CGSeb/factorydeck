@@ -1,83 +1,29 @@
+import { isJson, jsonOf } from '../git-host/parse.ts';
 import {
-  type JiraClock,
-  type JiraCredentials,
   type JiraFailure,
-  type JiraTransport,
+  type JiraStatus,
+  type JiraTarget,
   UNREACHABLE,
-  answerFailure,
-  askJira,
-  jsonOf,
-  realJiraClock,
+  jiraCheckFailures,
+  jiraProjectPath,
+  jiraSend,
+  jiraStatusesOf,
 } from './jira.ts';
-import { isRecord } from './linear.ts';
-
-export interface JiraReader {
-  transport: JiraTransport;
-  credentials: JiraCredentials;
-  clock?: JiraClock;
-}
-
-export interface JiraStatus {
-  name: string;
-  type: string | null;
-}
 
 export type JiraRead<T> = { status: 'ok'; value: T } | JiraFailure;
 
-function ask(
-  reader: JiraReader,
-  path: string,
-  query?: Record<string, string>,
-): ReturnType<typeof askJira> {
-  return askJira(
-    reader.transport,
-    {
-      ...reader.credentials,
-      method: 'GET',
-      path,
-      ...(query === undefined ? {} : { query }),
-    },
-    reader.clock ?? realJiraClock,
-  );
-}
-
-function statusOf(value: unknown): JiraStatus | undefined {
-  if (!isRecord(value) || typeof value['name'] !== 'string') return undefined;
-  const category = value['statusCategory'];
-  const key = isRecord(category) ? category['key'] : undefined;
-  return { name: value['name'], type: typeof key === 'string' ? key : null };
-}
-
-function statusesOf(body: string): JiraStatus[] | undefined {
-  const types = jsonOf(body);
-  if (!Array.isArray(types)) return undefined;
-  const found: JiraStatus[] = [];
-  for (const type of types) {
-    const statuses = isRecord(type) ? type['statuses'] : undefined;
-    if (!Array.isArray(statuses)) return undefined;
-    for (const value of statuses) {
-      const status = statusOf(value);
-      if (status === undefined) return undefined;
-      found.push(status);
-    }
-  }
-  return found;
-}
-
 export async function readJiraStatuses(
-  reader: JiraReader,
+  reader: JiraTarget,
   projectKey: string,
 ): Promise<JiraRead<JiraStatus[]>> {
   const key = projectKey.toUpperCase();
-  const answer = await ask(
+  const sent = await jiraSend(
     reader,
-    `/rest/api/3/project/${encodeURIComponent(key)}/statuses`,
+    { method: 'GET', path: `${jiraProjectPath(key)}/statuses` },
+    jiraCheckFailures(key),
   );
-  const failure = answerFailure(answer, key);
-  if (failure !== undefined || answer === undefined) {
-    return failure ?? UNREACHABLE;
-  }
-  const statuses = statusesOf(answer.body);
+  if (!sent.ok) return sent.failure;
+  const statuses = jiraStatusesOf(jsonOf(sent.answer.body));
   return statuses === undefined
     ? UNREACHABLE
     : { status: 'ok', value: statuses };
@@ -99,7 +45,7 @@ interface JiraPage {
 
 function pageOf(body: string): JiraPage | undefined {
   const page = jsonOf(body);
-  if (!isRecord(page)) return undefined;
+  if (!isJson(page)) return undefined;
   const { values, isLast } = page;
   return Array.isArray(values) && typeof isLast === 'boolean'
     ? { values, isLast }
@@ -107,22 +53,27 @@ function pageOf(body: string): JiraPage | undefined {
 }
 
 export async function readJiraList<T>(
-  reader: JiraReader,
+  reader: JiraTarget,
   { path, pageSize, query, itemOf }: JiraList<T>,
 ): Promise<JiraRead<T[]>> {
   const items: T[] = [];
   let startAt = 0;
   for (;;) {
-    const answer = await ask(reader, path, {
-      startAt: String(startAt),
-      maxResults: String(pageSize),
-      ...query,
-    });
-    const failure = answerFailure(answer);
-    if (failure !== undefined || answer === undefined) {
-      return failure ?? UNREACHABLE;
-    }
-    const page = pageOf(answer.body);
+    const sent = await jiraSend(
+      reader,
+      {
+        method: 'GET',
+        path,
+        query: {
+          startAt: String(startAt),
+          maxResults: String(pageSize),
+          ...query,
+        },
+      },
+      jiraCheckFailures(),
+    );
+    if (!sent.ok) return sent.failure;
+    const page = pageOf(sent.answer.body);
     if (page === undefined) return UNREACHABLE;
     const read = page.values.map((value) => itemOf(value));
     if (read.includes(undefined)) return UNREACHABLE;

@@ -1,13 +1,13 @@
 import {
   effectiveTeamOf,
-  linearProjectOf,
+  trackerProjectOf,
   openLinearKey,
 } from '../git-host/collect-linear.ts';
 import {
   isJiraProject,
   openJiraCredentials,
 } from '../git-host/collect-jira.ts';
-import type { LinearProject } from '../git-host/collect-linear.ts';
+import type { TrackerProject } from '../git-host/collect-linear.ts';
 import type { GithubAppTokens } from '../github-app/service.ts';
 import type { IssueCliFactory } from '../git-host/issue-cli.ts';
 import { type IssueHost, issueHost } from '../git-host/issue-host.ts';
@@ -50,7 +50,7 @@ const NO_ISSUE: Opened = { ok: false, missing: true, error: '' };
 function openJira(
   deps: HostDeps,
   found: AnswerProject,
-  jira: LinearProject,
+  jira: TrackerProject,
   reference: string,
 ): Opened {
   const opened = openJiraCredentials(deps.secretKey, jira);
@@ -74,7 +74,7 @@ async function openTracker(
   reference: string,
 ): Promise<Opened | undefined> {
   if (!found.tracked) return undefined;
-  const linear = await linearProjectOf(db, found.id);
+  const linear = await trackerProjectOf(db, found.id);
   if (linear === undefined) return undefined;
   if (isJiraProject(linear)) return openJira(deps, found, linear, reference);
   const opened = openLinearKey(deps.secretKey, linear);

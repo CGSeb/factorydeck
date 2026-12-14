@@ -1,11 +1,12 @@
 import type { Database } from '../db/client.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
-import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { closeMergedJiraTickets } from './close-jira-tickets.ts';
 import { closeMergedTickets } from './close-tickets.ts';
 import { isJiraProject } from './collect-jira.ts';
-import type { LinearProject } from './collect-linear.ts';
+import type { TrackerProject } from './collect-linear.ts';
 import {
   type CollectedProject,
   cleanAfterCollection,
@@ -19,7 +20,7 @@ export interface AfterSaveRun {
   issueCli: IssueCliFactory;
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
 }
 
 export interface SavedProject extends CollectedProject {
@@ -34,7 +35,7 @@ export interface AfterSave {
 export async function afterSave(
   run: AfterSaveRun,
   saved: SavedProject,
-  linear: LinearProject | undefined,
+  linear: TrackerProject | undefined,
   read: { token: string; settings: ProjectOutcomeSettings },
 ): Promise<AfterSave> {
   if (linear === undefined) {

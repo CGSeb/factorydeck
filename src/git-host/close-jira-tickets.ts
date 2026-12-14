@@ -3,31 +3,29 @@ import type { Database } from '../db/client.ts';
 import { gitHostProject, project, trackerConnection } from '../db/schema.ts';
 import { compareReferences } from '../issues/reference.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
-import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraTarget, JiraTransport } from '../trackers/jira.ts';
 import {
-  type JiraCloseTarget,
   JiraCloseFailure,
   MAX_JIRA_CLOSED_TICKETS,
   readJiraTicket,
   transitionJiraTicket,
 } from '../trackers/jira-close.ts';
-import { closeLine, storedInOrder } from './close-tickets.ts';
+import { closeLine, messageOf, storedInOrder } from './close-tickets.ts';
 import { effectiveJiraKey, openJiraCredentials } from './collect-jira.ts';
-import type { LinearProject } from './collect-linear.ts';
-import { firstLine } from './command.ts';
+import type { TrackerProject } from './collect-linear.ts';
 import { lockedRemote } from './store.ts';
 
 export interface JiraClosePass {
   db: Database;
   secretKey: SecretKey;
   transport: JiraTransport;
-  jira: LinearProject;
+  jira: TrackerProject;
   slug: string;
   remote: string;
   trackerChanges: number;
   done: string | null;
-  clock?: JiraClock;
-  timeoutMs?: number;
+  clock?: Clock;
 }
 
 export function jiraClosePassLine(project: string, message: string): string {
@@ -105,19 +103,6 @@ async function saveUnclosed(
   });
 }
 
-function secretsOut(message: string, secrets: readonly string[]): string {
-  return secrets
-    .filter((secret) => secret !== '')
-    .reduce((found, secret) => found.replaceAll(secret, '***'), message);
-}
-
-function messageOf(error: unknown, secrets: readonly string[]): string {
-  const message =
-    firstLine(error instanceof Error ? error.message : String(error)) ||
-    'unknown error';
-  return secretsOut(message, secrets);
-}
-
 interface Attempts {
   unclosable: string[];
   settled: Set<string>;
@@ -127,7 +112,7 @@ type Fail = (ref: string, error: unknown) => void;
 
 async function attempt(
   pass: JiraClosePass,
-  target: JiraCloseTarget,
+  target: JiraTarget,
   ref: string,
   attempts: Attempts,
 ): Promise<'next' | 'stop'> {
@@ -145,7 +130,7 @@ async function attempt(
 
 async function attemptAll(
   pass: JiraClosePass,
-  target: JiraCloseTarget,
+  target: JiraTarget,
   refs: readonly string[],
   fail: Fail,
 ): Promise<Attempts> {
@@ -171,7 +156,7 @@ function sameList(left: readonly string[], right: readonly string[]): boolean {
 
 async function closeAll(
   pass: JiraClosePass,
-  target: JiraCloseTarget,
+  target: JiraTarget,
   fail: Fail,
 ): Promise<void> {
   const key = effectiveJiraKey(pass.jira);
@@ -201,11 +186,10 @@ export async function closeMergedJiraTickets(
   const fail: Fail = (ref, error) => {
     lines.push(closeLine(ref, pass.slug, messageOf(error, secrets)));
   };
-  const target: JiraCloseTarget = {
+  const target: JiraTarget = {
     transport: pass.transport,
     credentials,
     ...(pass.clock === undefined ? {} : { clock: pass.clock }),
-    ...(pass.timeoutMs === undefined ? {} : { timeoutMs: pass.timeoutMs }),
   };
   try {
     await closeAll(pass, target, fail);
