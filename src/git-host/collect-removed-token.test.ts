@@ -12,7 +12,7 @@ import {
 } from '../demo/fake-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
-import { encryptToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import {
   addProject,
   github,
@@ -44,9 +44,9 @@ async function setToken(slug: string, token: string): Promise<void> {
   await db
     .update(projectTable)
     .set({
-      tokenCiphertext: encryptToken(
+      tokenCiphertext: encryptSecret(
         Buffer.from(FAKE_SECRET_KEY, 'base64'),
-        await idOf(slug),
+        { kind: 'project', projectId: await idOf(slug) },
         token,
       ),
     })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encryptToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import {
   accessTokenAnswer,
   installationAnswer,
@@ -27,7 +27,11 @@ const t: AppTokensTest = useAppTokens();
 describe('the effective token with a GitHub App', () => {
   it("keeps the project's own token, without calling GitHub", async () => {
     await storeApp(t.db, { key: KEY });
-    const own = encryptToken(KEY, 7, 'own-token');
+    const own = encryptSecret(
+      KEY,
+      { kind: 'project', projectId: 7 },
+      'own-token',
+    );
     expect(await t.opened(t.service(), { ciphertext: own })).toEqual({
       ok: true,
       token: 'own-token',

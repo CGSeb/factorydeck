@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { decryptConnectionToken } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import {
   KEY_UNREADABLE,
   NO_SECRET_KEY,
@@ -69,9 +69,9 @@ async function jiraOptions(
   key: Buffer,
   { connection, team }: Target,
 ): Promise<OptionsRead | undefined> {
-  const token = decryptConnectionToken(
+  const token = decryptSecret(
     key,
-    connection.id,
+    { kind: 'connection', connectionId: connection.id },
     connection.tokenCiphertext,
   );
   if (token === undefined) return undefined;

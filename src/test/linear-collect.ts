@@ -18,10 +18,7 @@ import {
   fakeLinear,
 } from '../demo/fake-linear.ts';
 import { type CollectResult, collect } from '../git-host/collect.ts';
-import {
-  encryptConnectionToken,
-  encryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import type { LinearRequest, LinearTransport } from '../trackers/linear.ts';
 import { T0, T2, addProject } from './git-host.ts';
 import type { OutcomeContext } from './outcome.ts';
@@ -181,7 +178,11 @@ export async function onLinear(
     .set({
       tokenCiphertext:
         choice.connectionCiphertext ??
-        encryptConnectionToken(KEY, connection.id, DEMO_LINEAR_KEY),
+        encryptSecret(
+          KEY,
+          { kind: 'connection', connectionId: connection.id },
+          DEMO_LINEAR_KEY,
+        ),
     })
     .where(eq(trackerConnection.id, connection.id));
   const [linked] = await db
@@ -201,9 +202,9 @@ export async function onLinear(
       ...(choice.ownKey === undefined
         ? {}
         : {
-            trackerTokenCiphertext: encryptProjectTrackerToken(
+            trackerTokenCiphertext: encryptSecret(
               KEY,
-              linked.id,
+              { kind: 'project-tracker', projectId: linked.id },
               choice.ownKey,
             ),
             trackerTokenSetAt: new Date(T0),

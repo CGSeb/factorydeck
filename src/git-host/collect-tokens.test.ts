@@ -11,7 +11,7 @@ import {
   fakeCollection,
   fakeCollectionInProcess,
 } from '../demo/fake-git-host-token.ts';
-import { encryptToken, secretKey } from '../team/token-cipher.ts';
+import { secretKey, encryptSecret } from '../team/token-cipher.ts';
 import {
   T1,
   addProject,
@@ -104,9 +104,9 @@ async function setToken(slug: string, token: string): Promise<void> {
   await db
     .update(projectTable)
     .set({
-      tokenCiphertext: encryptToken(
+      tokenCiphertext: encryptSecret(
         Buffer.from(FAKE_SECRET_KEY, 'base64'),
-        row?.id ?? 0,
+        { kind: 'project', projectId: row?.id ?? 0 },
         token,
       ),
     })

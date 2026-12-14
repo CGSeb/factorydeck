@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { account, githubApp, gitHostProject } from '../db/schema.ts';
-import { decryptGithubAppSecret } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { signedIn } from '../test/auth-app.ts';
 import {
   APP_PEM,
@@ -108,19 +108,23 @@ describe('GET /api/admin/github-app/callback', () => {
     });
     expect(row?.privateKeyCiphertext).not.toContain('PRIVATE KEY');
     expect(
-      decryptGithubAppSecret(KEY_BYTES, 'key', row?.privateKeyCiphertext ?? ''),
+      decryptSecret(
+        KEY_BYTES,
+        { kind: 'github-app', secret: 'key' },
+        row?.privateKeyCiphertext ?? '',
+      ),
     ).toBe(APP_PEM);
     expect(
-      decryptGithubAppSecret(
+      decryptSecret(
         KEY_BYTES,
-        'secret',
+        { kind: 'github-app', secret: 'secret' },
         row?.clientSecretCiphertext ?? '',
       ),
     ).toBe('client-secret-value');
     expect(
-      decryptGithubAppSecret(
+      decryptSecret(
         KEY_BYTES,
-        'secret',
+        { kind: 'github-app', secret: 'secret' },
         row?.privateKeyCiphertext ?? '',
       ),
     ).toBeUndefined();

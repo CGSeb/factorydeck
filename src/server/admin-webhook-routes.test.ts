@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { notificationDelivery } from '../db/schema.ts';
-import { decryptWebhookUrl } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { type AuthHarness, START, authHarness } from '../test/auth-app.ts';
 import {
   NEW_SLACK,
@@ -55,12 +55,20 @@ describe('webhook routes', () => {
     expect(body).toEqual({ id: body.id, ...ADDED });
     const row = await webhookRow(h.db, body.id);
     expect(row?.urlCiphertext).not.toContain('secretTOKEN');
-    expect(decryptWebhookUrl(KEY, id, row?.urlCiphertext ?? '')).toBe(
-      SLACK_URL,
-    );
-    expect(decryptWebhookUrl(KEY, id + 1, row?.urlCiphertext ?? '')).toBe(
-      undefined,
-    );
+    expect(
+      decryptSecret(
+        KEY,
+        { kind: 'notification-webhook', projectId: id },
+        row?.urlCiphertext ?? '',
+      ),
+    ).toBe(SLACK_URL);
+    expect(
+      decryptSecret(
+        KEY,
+        { kind: 'notification-webhook', projectId: id + 1 },
+        row?.urlCiphertext ?? '',
+      ),
+    ).toBe(undefined);
   });
 
   it('lists the webhooks in creation order with the key and links flags', async () => {

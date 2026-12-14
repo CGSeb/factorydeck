@@ -16,7 +16,7 @@ import {
 } from '../demo/fake-git-host-token.ts';
 import { defaultTokenStore } from '../team/default-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
-import { encryptDefaultToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import { addProject, calls, github } from '../test/git-host.ts';
 import { createTestDatabase } from '../test/postgres.ts';
 import { type CollectOptions, collect } from './collect.ts';
@@ -67,7 +67,11 @@ async function addOnGitHubCom(
 }
 
 async function setDefault(host: string, plaintext: string): Promise<void> {
-  const tokenCiphertext = encryptDefaultToken(KEY, host, plaintext);
+  const tokenCiphertext = encryptSecret(
+    KEY,
+    { kind: 'default', host: host },
+    plaintext,
+  );
   await db
     .insert(defaultGitHostToken)
     .values({ host, tokenCiphertext })

@@ -22,86 +22,55 @@ export function secretKey(value: string | undefined): SecretKey {
     : { status: 'invalid' };
 }
 
-function projectData(projectId: number): string {
-  return `project:${String(projectId)}`;
-}
-
-function defaultData(host: string): string {
-  return `default:${host}`;
-}
-
-export function encryptToken(
-  key: Buffer,
-  projectId: number,
-  token: string,
-): string {
-  return encrypt(key, projectData(projectId), token);
-}
-
-export function encryptDefaultToken(
-  key: Buffer,
-  host: string,
-  token: string,
-): string {
-  return encrypt(key, defaultData(host), token);
-}
-
-export function decryptToken(
-  key: Buffer,
-  projectId: number,
-  stored: string,
-): string | undefined {
-  return decrypt(key, projectData(projectId), stored);
-}
-
-export function decryptDefaultToken(
-  key: Buffer,
-  host: string,
-  stored: string,
-): string | undefined {
-  return decrypt(key, defaultData(host), stored);
-}
-
-function connectionData(connectionId: number): string {
-  return `connection:${String(connectionId)}`;
-}
-
-export function encryptConnectionToken(
-  key: Buffer,
-  connectionId: number,
-  token: string,
-): string {
-  return encrypt(key, connectionData(connectionId), token);
-}
-
-export function decryptConnectionToken(
-  key: Buffer,
-  connectionId: number,
-  stored: string,
-): string | undefined {
-  return decrypt(key, connectionData(connectionId), stored);
-}
-
 export type GithubAppSecret = 'key' | 'secret';
 
-function githubAppData(secret: GithubAppSecret): string {
-  return `github-app:github.com:${secret}`;
+/**
+ * What a secret belongs to. Its associated data binds each ciphertext to that
+ * owner, so a value stored for one scope never decrypts under another.
+ */
+export type SecretScope =
+  | { kind: 'project'; projectId: number }
+  | { kind: 'default'; host: string }
+  | { kind: 'connection'; connectionId: number }
+  | { kind: 'github-app'; secret: GithubAppSecret }
+  | { kind: 'project-tracker'; projectId: number }
+  | { kind: 'notification-webhook'; projectId: number };
+
+/**
+ * The AES-GCM associated data of a scope. Every stored secret depends on these
+ * exact strings: changing one makes the secrets of that scope unreadable.
+ */
+function associatedData(scope: SecretScope): string {
+  switch (scope.kind) {
+    case 'project':
+      return `project:${String(scope.projectId)}`;
+    case 'default':
+      return `default:${scope.host}`;
+    case 'connection':
+      return `connection:${String(scope.connectionId)}`;
+    case 'github-app':
+      return `github-app:github.com:${scope.secret}`;
+    case 'project-tracker':
+      return `project-tracker:${String(scope.projectId)}`;
+    case 'notification-webhook':
+      return `notification-webhook:${String(scope.projectId)}`;
+  }
 }
 
-export function encryptGithubAppSecret(
+export function encryptSecret(
   key: Buffer,
-  secret: GithubAppSecret,
+  scope: SecretScope,
   value: string,
 ): string {
-  return encrypt(key, githubAppData(secret), value);
+  return encrypt(key, associatedData(scope), value);
 }
 
-export function decryptGithubAppSecret(
+export function decryptSecret(
   key: Buffer,
-  secret: GithubAppSecret,
+  scope: SecretScope,
   stored: string,
 ): string | undefined {
-  return decrypt(key, githubAppData(secret), stored);
+  return decrypt(key, associatedData(scope), stored);
 }
 
 function encrypt(key: Buffer, data: string, token: string): string {
@@ -149,44 +118,4 @@ function decrypt(
   } catch {
     return undefined;
   }
-}
-
-function projectTrackerData(projectId: number): string {
-  return `project-tracker:${String(projectId)}`;
-}
-
-export function encryptProjectTrackerToken(
-  key: Buffer,
-  projectId: number,
-  token: string,
-): string {
-  return encrypt(key, projectTrackerData(projectId), token);
-}
-
-export function decryptProjectTrackerToken(
-  key: Buffer,
-  projectId: number,
-  stored: string,
-): string | undefined {
-  return decrypt(key, projectTrackerData(projectId), stored);
-}
-
-function webhookData(projectId: number): string {
-  return `notification-webhook:${String(projectId)}`;
-}
-
-export function encryptWebhookUrl(
-  key: Buffer,
-  projectId: number,
-  url: string,
-): string {
-  return encrypt(key, webhookData(projectId), url);
-}
-
-export function decryptWebhookUrl(
-  key: Buffer,
-  projectId: number,
-  stored: string,
-): string | undefined {
-  return decrypt(key, webhookData(projectId), stored);
 }

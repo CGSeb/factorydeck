@@ -19,7 +19,7 @@ import {
   fakeCollectionInProcess,
 } from '../demo/fake-git-host-token.ts';
 import { hostCliRunner } from '../team/host-cli.ts';
-import { encryptToken, secretKey } from '../team/token-cipher.ts';
+import { secretKey, encryptSecret } from '../team/token-cipher.ts';
 import { addProject, calls, hostCalls } from '../test/git-host.ts';
 import { githubData, labelled, outcomeContext } from '../test/outcome.ts';
 import { collect, collectSummary } from './collect.ts';
@@ -144,9 +144,9 @@ describe('factory settings read through the git host', () => {
       .db()
       .update(projectTable)
       .set({
-        tokenCiphertext: encryptToken(
+        tokenCiphertext: encryptSecret(
           Buffer.from(FAKE_SECRET_KEY, 'base64'),
-          await projectId(root),
+          { kind: 'project', projectId: await projectId(root) },
           'not-a-token',
         ),
       });

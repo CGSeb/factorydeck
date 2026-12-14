@@ -2,10 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { trackerConnection } from '../db/schema.ts';
 import { DEMO_LINEAR, fakeLinear } from '../demo/fake-linear.ts';
-import {
-  decryptConnectionToken,
-  encryptConnectionToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret, encryptSecret } from '../team/token-cipher.ts';
 import { DAY_MS, START } from '../test/auth-app.ts';
 import { h, useHarness } from '../test/team-status.ts';
 import {
@@ -125,7 +122,11 @@ describe('PATCH /api/admin/trackers/<id>', () => {
     expect(keys).toEqual([GOOD_KEY, NEW_KEY]);
     const row = await stored(id);
     expect(
-      decryptConnectionToken(SECRET_BYTES, id, row?.tokenCiphertext ?? ''),
+      decryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id },
+        row?.tokenCiphertext ?? '',
+      ),
     ).toBe(NEW_KEY);
     expect(row).toMatchObject({ tokenSetAt: LATER, defaultScope: 'ENG' });
   });
@@ -167,7 +168,11 @@ describe('PATCH /api/admin/trackers/<id>', () => {
     await h.db
       .update(trackerConnection)
       .set({
-        tokenCiphertext: encryptConnectionToken(SECRET_BYTES, id + 1, GOOD_KEY),
+        tokenCiphertext: encryptSecret(
+          SECRET_BYTES,
+          { kind: 'connection', connectionId: id + 1 },
+          GOOD_KEY,
+        ),
       })
       .where(eq(trackerConnection.id, id));
     const unreadable = {
@@ -183,7 +188,11 @@ describe('PATCH /api/admin/trackers/<id>', () => {
     await h.db
       .update(trackerConnection)
       .set({
-        tokenCiphertext: encryptConnectionToken(SECRET_BYTES, id, GOOD_KEY),
+        tokenCiphertext: encryptSecret(
+          SECRET_BYTES,
+          { kind: 'connection', connectionId: id },
+          GOOD_KEY,
+        ),
       })
       .where(eq(trackerConnection.id, id));
     expect(await change(cookie, id, { team: 'OPS' })).toEqual(unreadable);
