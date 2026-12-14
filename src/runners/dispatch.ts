@@ -12,7 +12,7 @@ import { kindOf } from '../git-host/kind.ts';
 import { type RequestRow, outcomeOf } from '../git-host/query.ts';
 import { storedRequestColumns } from '../git-host/request-texts.ts';
 import type { IssueStage } from '../git-host/types.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { hasEffectiveToken } from '../team/effective-token.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import { DEFAULT_AGENT } from './agent-name.ts';

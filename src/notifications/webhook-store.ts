@@ -5,7 +5,7 @@ import {
   notificationWebhook,
   project,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { type Target, type WebhookResult, recordOnWebhook } from './claim.ts';
 import type { NewWebhook, WebhookChanges } from './fields.ts';
 import {

@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { errorCode } from '../cli-ingest/store-batch.ts';
 import type { Database } from '../db/client.ts';
+import { FOREIGN_KEY_VIOLATION, errorCode } from '../db/errors.ts';
 import {
   gitHostIssue,
   gitHostMilestone,
@@ -8,8 +8,8 @@ import {
   project,
   trackerConnection,
 } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
-import type { Transaction } from '../ingest/store.ts';
+import { LOCK_KEY } from '../db/locks.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { PROJECT_LOCK } from '../team/remove-project.ts';
 import type { ProjectRef } from './connection-types.ts';
 import {
@@ -20,8 +20,6 @@ import {
   settingOf,
   trackerChanged,
 } from './project-tracker-read.ts';
-
-const FOREIGN_KEY_VIOLATION = '23503';
 
 export type NewProjectTracker =
   | { connection: null }

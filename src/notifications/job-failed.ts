@@ -6,7 +6,7 @@ import {
   jobRun,
   project,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { issueKindOfRow, jobIssueJoin } from '../runners/job-read.ts';
 import { jobKindOf } from '../runners/job-types.ts';
 import { jobFailedMessage } from './job-failed-message.ts';

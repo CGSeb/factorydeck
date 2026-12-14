@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { gitHostRequest } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { refusalReasons } from '../git-host/outcome.ts';
 import type { ReportText, SerenityReport } from '../git-host/types.ts';
 import type { CollectedSave, FoundNotification } from './found.ts';

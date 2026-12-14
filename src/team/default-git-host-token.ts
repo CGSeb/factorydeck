@@ -7,7 +7,7 @@ import {
   gitHostProject,
   project,
 } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
+import { LOCK_KEY } from '../db/locks.ts';
 import { CLI_OF, type GitHostKind, type RunHostCli } from './host-cli.ts';
 import {
   BAD_TOKEN,
