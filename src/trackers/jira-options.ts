@@ -1,13 +1,11 @@
 import { TEAM_KEY } from './connection-fields.ts';
-import { UNREACHABLE } from './jira.ts';
+import { isJson } from '../git-host/parse.ts';
+import { type JiraStatus, type JiraTarget, UNREACHABLE } from './jira.ts';
 import {
   type JiraRead,
-  type JiraReader,
-  type JiraStatus,
   readJiraList,
   readJiraStatuses,
 } from './jira-project.ts';
-import { isRecord } from './linear.ts';
 import type { LinearOptions } from './linear-options.ts';
 
 export const JIRA_PROJECT_PAGE = 100;
@@ -16,7 +14,7 @@ export const JIRA_LABEL_PAGE = 1_000;
 type Team = LinearOptions['teams'][number];
 
 function teamOf(value: unknown): Team | null | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isJson(value)) return undefined;
   const { key, name } = value;
   if (typeof key !== 'string' || typeof name !== 'string') return undefined;
   return TEAM_KEY.test(key) ? { key, name } : null;
@@ -52,7 +50,7 @@ function statesOf(statuses: JiraStatus[]): LinearOptions['states'] | undefined {
 }
 
 export async function readJiraOptions(
-  reader: JiraReader,
+  reader: JiraTarget,
   projectKey: string,
 ): Promise<JiraRead<LinearOptions>> {
   const teams = await readJiraList(reader, {

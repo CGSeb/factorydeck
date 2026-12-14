@@ -1,13 +1,12 @@
-import { isJson } from '../git-host/parse.ts';
+import { isJson, jsonOf } from '../git-host/parse.ts';
+import type { Clock } from './deadline.ts';
 import {
   JIRA_UNREACHABLE,
   type JiraAnswer,
-  type JiraClock,
   type JiraCredentials,
   type JiraTransport,
-  askJira,
-  jsonOf,
-  realJiraClock,
+  isJiraSuccess,
+  jiraSend,
 } from './jira.ts';
 
 export const JIRA_READ_TIMEOUT_MS = 30_000;
@@ -50,12 +49,11 @@ export function jiraRefusal({ status, body }: JiraAnswer): string {
 }
 
 export function jiraReadFailure(
-  answer: JiraAnswer | undefined,
+  answer: JiraAnswer,
   notFound?: string,
 ): string | undefined {
-  if (answer === undefined) return JIRA_UNREACHABLE;
+  if (isJiraSuccess(answer)) return undefined;
   const { status } = answer;
-  if (status >= 200 && status < 300) return undefined;
   if (status === 401) return JIRA_CREDENTIALS_REFUSED;
   if (status === 404 && notFound !== undefined) return notFound;
   if (status === 429) return JIRA_READ_RATE_LIMITED;
@@ -78,7 +76,7 @@ export interface JiraClient {
 export interface JiraClientOptions {
   transport: JiraTransport;
   credentials: JiraCredentials;
-  clock?: JiraClock;
+  clock?: Clock;
   timeoutMs?: number;
   limit?: number;
 }
@@ -86,30 +84,27 @@ export interface JiraClientOptions {
 export function jiraClient({
   transport,
   credentials,
-  clock = realJiraClock,
+  clock,
   timeoutMs = JIRA_READ_TIMEOUT_MS,
   limit = JIRA_MAX_REQUESTS,
 }: JiraClientOptions): JiraClient {
-  let sent = 0;
+  const target = {
+    transport,
+    credentials,
+    timeoutMs,
+    ...(clock === undefined ? {} : { clock }),
+  };
+  let count = 0;
   return {
-    read: async ({ method, path, query, body, notFound }) => {
-      if (sent >= limit) throw new JiraReadFailure(JIRA_TOO_MANY_REQUESTS);
-      sent += 1;
-      const answer = await askJira(
-        transport,
-        {
-          ...credentials,
-          method,
-          path,
-          ...(query === undefined ? {} : { query }),
-          ...(body === undefined ? {} : { body }),
-        },
-        clock,
-        timeoutMs,
-      );
-      const failure = jiraReadFailure(answer, notFound);
-      if (failure !== undefined) throw new JiraReadFailure(failure);
-      const parsed = jsonOf(answer?.body ?? '');
+    read: async ({ notFound, ...request }) => {
+      if (count >= limit) throw new JiraReadFailure(JIRA_TOO_MANY_REQUESTS);
+      count += 1;
+      const sent = await jiraSend(target, request, {
+        unreachable: JIRA_UNREACHABLE,
+        of: (answer) => jiraReadFailure(answer, notFound),
+      });
+      if (!sent.ok) throw new JiraReadFailure(sent.failure);
+      const parsed = jsonOf(sent.answer.body);
       if (parsed === undefined) throw new JiraReadFailure(JIRA_UNREACHABLE);
       return parsed;
     },

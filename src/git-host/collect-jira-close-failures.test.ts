@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { project, trackerConnection } from '../db/schema.ts';
 import { FAKE_JIRA_HANG } from '../demo/fake-jira.ts';
 import { everyWay } from '../demo/jira-demo-questions.ts';
-import type { JiraClock, JiraRequest } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraRequest } from '../trackers/jira.ts';
 import { projectTrackerStore } from '../trackers/project-trackers.ts';
 import {
   OPEN_STATUSES,
@@ -145,7 +146,7 @@ describe('failures while closing Jira tickets', () => {
       answers: { '/rest/api/3/issue/ABC-13': FAKE_JIRA_HANG },
     });
     const timers: { ms: number; fire: () => void }[] = [];
-    const jiraClock: JiraClock = (ms) => {
+    const jiraClock: Clock = (ms) => {
       let fire = () => {};
       const elapsed = new Promise<void>((resolve) => {
         fire = resolve;

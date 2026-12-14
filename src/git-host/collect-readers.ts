@@ -9,13 +9,14 @@ import type {
   SandboxTarget,
 } from '../team/host-cli.ts';
 import type { SecretKey } from '../team/token-cipher.ts';
-import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import type { RunCli } from './command.ts';
 import type { Readers } from './collect-changes.ts';
 import { isJiraProject, jiraIssues } from './collect-jira.ts';
 import {
-  type LinearProject,
+  type TrackerProject,
   effectiveTeamOf,
   linearIssues,
 } from './collect-linear.ts';
@@ -32,7 +33,7 @@ export interface ReaderContext {
   readerCli: (target: SandboxTarget) => RunCli;
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
 }
 
 export interface ReaderTarget {
@@ -54,7 +55,7 @@ async function issueReaderFor(
     settings,
     startedAt = new Date(),
     linear,
-  }: Omit<ReadAccess, 'token'> & { linear?: LinearProject },
+  }: Omit<ReadAccess, 'token'> & { linear?: TrackerProject },
 ): Promise<IssueReader> {
   if (linear !== undefined && isJiraProject(linear)) {
     return jiraIssues(linear, {
@@ -81,7 +82,7 @@ async function issueReaderFor(
 function codeReaderFor(
   { gitHost, remote }: ReaderTarget,
   runCli: RunCli,
-  linear: LinearProject | undefined,
+  linear: TrackerProject | undefined,
 ): CodeReader {
   const repository = repositoryPathOf(remote);
   const team = linear === undefined ? null : effectiveTeamOf(linear);
@@ -94,7 +95,7 @@ export async function readersFor(
   context: ReaderContext,
   target: ReaderTarget,
   { token, ...access }: ReadAccess,
-  linear: LinearProject | undefined,
+  linear: TrackerProject | undefined,
 ): Promise<Readers> {
   const { gitHost, remote } = target;
   const runCli = context.readerCli({ gitHost, host: hostOf(remote), token });

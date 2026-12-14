@@ -27,7 +27,8 @@ import type {
   TrackerConnectionStore,
   UpdateResult,
 } from '../trackers/connections.ts';
-import type { JiraClock, JiraTransport } from '../trackers/jira.ts';
+import type { Clock } from '../trackers/deadline.ts';
+import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { connectionInUse } from '../trackers/project-tracker-types.ts';
 import type { ProjectTrackerStore } from '../trackers/project-trackers.ts';
@@ -41,7 +42,7 @@ export interface TrackerSource {
   store: TrackerConnectionStore;
   linear: LinearTransport;
   jira: JiraTransport;
-  jiraClock?: JiraClock;
+  jiraClock?: Clock;
   projects: ProjectTrackerStore;
 }
 

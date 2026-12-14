@@ -1,10 +1,10 @@
+import { isJson } from '../git-host/parse.ts';
 import {
   LINEAR_TIMEOUT_MS,
   type LinearCheck,
   type LinearTransport,
   UNREACHABLE,
   askLinear,
-  isRecord,
   noLinearTeam,
   refusalOf,
 } from './linear.ts';
@@ -80,14 +80,14 @@ interface Reader {
 type ItemOf<T> = (node: Record<string, unknown>) => T | undefined;
 
 function pageOf(connection: unknown): Page | undefined {
-  if (!isRecord(connection) || !Array.isArray(connection['nodes'])) {
+  if (!isJson(connection) || !Array.isArray(connection['nodes'])) {
     return undefined;
   }
   const info = connection['pageInfo'];
-  const cursor = isRecord(info) ? info['endCursor'] : undefined;
-  const more = isRecord(info) && info['hasNextPage'] === true;
+  const cursor = isJson(info) ? info['endCursor'] : undefined;
+  const more = isJson(info) && info['hasNextPage'] === true;
   return {
-    nodes: connection['nodes'].filter(isRecord),
+    nodes: connection['nodes'].filter(isJson),
     next: more && typeof cursor === 'string' ? cursor : null,
   };
 }
@@ -95,10 +95,10 @@ function pageOf(connection: unknown): Page | undefined {
 function teamPage(list: string): PageOf {
   return (data) => {
     const teams = data['teams'];
-    if (!isRecord(teams) || !Array.isArray(teams['nodes'])) return undefined;
+    if (!isJson(teams) || !Array.isArray(teams['nodes'])) return undefined;
     const team: unknown = teams['nodes'][0];
     if (team === undefined) return null;
-    return isRecord(team) ? pageOf(team[list]) : undefined;
+    return isJson(team) ? pageOf(team[list]) : undefined;
   };
 }
 
@@ -156,8 +156,8 @@ async function readList<T>(
     if (answer === undefined) return UNREACHABLE;
     const refusal = refusalOf(answer);
     if (refusal !== undefined) return refusal;
-    const data = isRecord(answer.body) ? answer.body['data'] : undefined;
-    if (answer.status !== 200 || !isRecord(data) || !isRecord(data['viewer'])) {
+    const data = isJson(answer.body) ? answer.body['data'] : undefined;
+    if (answer.status !== 200 || !isJson(data) || !isJson(data['viewer'])) {
       return UNREACHABLE;
     }
     const found = page(data);

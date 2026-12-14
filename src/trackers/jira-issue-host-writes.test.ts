@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { JiraClock } from './jira.ts';
+import type { Clock } from './deadline.ts';
 import { adfFromText } from './jira-adf.ts';
 import {
   BULK,
@@ -41,7 +41,7 @@ describe('posting on a Jira ticket', () => {
 
   it('gives up after 30 seconds', async () => {
     const limits: number[] = [];
-    const clock: JiraClock = (ms) => {
+    const clock: Clock = (ms) => {
       limits.push(ms);
       return { elapsed: Promise.resolve(), clear: () => undefined };
     };
@@ -59,7 +59,7 @@ describe('moving a Jira ticket', () => {
 
   it('reads the status, picks the first transition to the status and sends it', async () => {
     const limits: number[] = [];
-    const clock: JiraClock = (ms) => {
+    const clock: Clock = (ms) => {
       limits.push(ms);
       return { elapsed: new Promise(() => undefined), clear: () => undefined };
     };
@@ -101,7 +101,7 @@ describe('moving a Jira ticket', () => {
       [status('Needs spec'), transitions, 'hang' as const],
     ]) {
       const limits: number[] = [];
-      const clock: JiraClock = (ms) => {
+      const clock: Clock = (ms) => {
         limits.push(ms);
         return {
           elapsed:
