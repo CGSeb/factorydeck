@@ -4,6 +4,7 @@ import type {
   SessionResponse,
   SessionState,
 } from '../sessions/types.ts';
+import { browserTimeZone, defaultFetch, fetchJson } from './api-client.ts';
 
 export interface SessionFilters {
   period: Period;
@@ -17,10 +18,6 @@ export type LoadSessions = (
 ) => Promise<SessionListResponse | undefined>;
 
 export type LoadSession = (id: string) => Promise<SessionResponse | undefined>;
-
-function browserTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
 
 function hasStatus(body: unknown, statuses: readonly string[]): boolean {
   return (
@@ -40,21 +37,8 @@ function isSessionResponse(body: unknown): body is SessionResponse {
   return hasStatus(body, ['ok', 'not-found', 'unreachable']);
 }
 
-async function fetchJson(
-  fetchImpl: typeof fetch,
-  url: string,
-): Promise<unknown> {
-  try {
-    const response = await fetchImpl(url);
-    const body: unknown = await response.json();
-    return body;
-  } catch {
-    return undefined;
-  }
-}
-
 export function sessionsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadSessions {
   return async ({ period, project, state }, limit) => {
@@ -71,7 +55,7 @@ export function sessionsLoader(
 }
 
 export function sessionLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadSession {
   return async (id) => {
     const body = await fetchJson(

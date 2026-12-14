@@ -10,10 +10,11 @@ import { DEFAULT_PERIOD, type Period, isPeriod } from '../overview/types.ts';
 import { PROJECT_PARAM, projectOf } from './project-param.ts';
 import {
   browserTimeZone,
+  defaultFetch,
   fetchJson,
   isResponse,
-  queryOf,
-} from './skills-api.ts';
+} from './api-client.ts';
+import { queryOf } from './skills-api.ts';
 
 export const KIND_PARAM = 'kind';
 export const ROLE_PARAM = 'role';
@@ -55,7 +56,7 @@ export type LoadFrictions = (
 ) => Promise<FrictionsResponse | undefined>;
 
 export function frictionsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadFrictions {
   return async (filters) => {
@@ -86,14 +87,14 @@ function reportFetcher(
 }
 
 export function frictionReportLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadReport {
   return reportFetcher('/api/frictions/report', {}, fetchImpl, timeZone);
 }
 
 export function frictionReportMarker(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadReport {
   return reportFetcher(

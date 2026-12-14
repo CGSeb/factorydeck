@@ -7,8 +7,19 @@ import {
   isEvent,
   isKind,
 } from '../notifications/types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
-import { PROJECTS_URL, errorOf } from './projects-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  errorOf,
+  failed,
+  failureOf,
+  isRecord,
+  send,
+  unreachableOf,
+} from './api-client.ts';
+import { PROJECTS_URL } from './projects-api.ts';
 
 export type { Webhook, WebhookList };
 
@@ -104,10 +115,6 @@ function webhookUrl(projectId: number, webhookId: number): string {
   return `${webhooksUrl(projectId)}/${String(webhookId)}`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isTime(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
@@ -144,29 +151,21 @@ function isWebhookList(value: unknown): value is WebhookList {
 
 function loadFailure(status: number, body: unknown): WebhooksLoad {
   if (status === 404) return { status: 'missing' };
-  if (status === 503)
-    return { status: 'failed', message: DATABASE_UNREACHABLE };
+  if (status === 503) return failed(DATABASE_UNREACHABLE);
   const error = errorOf(body);
-  return {
-    status: 'failed',
-    message:
-      error === undefined ? SERVER_UNREACHABLE : `${LOAD_FAILED}: ${error}`,
-  };
+  return failed(
+    error === undefined ? SERVER_UNREACHABLE : `${LOAD_FAILED}: ${error}`,
+  );
 }
 
 export function webhooksLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadWebhooks {
   return async (projectId) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(webhooksUrl(projectId));
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200 && isWebhookList(body)) return body;
-    return loadFailure(response.status, body);
+    const reply = await send(fetchImpl, webhooksUrl(projectId));
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 200 && isWebhookList(reply.body)) return reply.body;
+    return loadFailure(reply.status, reply.body);
   };
 }
 
@@ -176,54 +175,37 @@ function testAnswer(body: unknown): TestOutcome {
   if (isRecord(body) && body['ok'] === false && typeof error === 'string') {
     return { status: 'refused', error };
   }
-  return { status: 'failed', message: SERVER_UNREACHABLE };
+  return failed();
 }
 
 export function webhookTester(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): TestWebhook {
   return async (projectId, webhookId) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${webhookUrl(projectId, webhookId)}/test`, {
-        method: 'POST',
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200) return testAnswer(body);
-    if (response.status === 404) return { status: 'missing' };
-    const error = errorOf(body);
-    if (error !== undefined) return { status: 'failed', message: error };
-    return {
-      status: 'failed',
-      message:
-        response.status === 503 ? DATABASE_UNREACHABLE : SERVER_UNREACHABLE,
-    };
+    const reply = await send(
+      fetchImpl,
+      `${webhookUrl(projectId, webhookId)}/test`,
+      { method: 'POST' },
+    );
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 200) return testAnswer(reply.body);
+    if (reply.status === 404) return { status: 'missing' };
+    return failed(errorOf(reply.body) ?? unreachableOf(reply.status));
   };
 }
 
 export function webhookRemover(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RemoveWebhook {
   return async (projectId, webhookId) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(webhookUrl(projectId, webhookId), {
-        method: 'DELETE',
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204 || response.status === 404) {
+    const reply = await send(fetchImpl, webhookUrl(projectId, webhookId), {
+      method: 'DELETE',
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204 || reply.status === 404) {
       return { status: 'removed' };
     }
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    return { status: 'failed', message: errorOf(body) ?? SERVER_UNREACHABLE };
+    return failureOf(reply);
   };
 }
 
@@ -247,11 +229,7 @@ function saveFailure(status: number, body: unknown): SaveWebhookOutcome {
   if (status === 400 && field !== undefined && error !== undefined) {
     return { status: 'invalid', field, message: error };
   }
-  if (error !== undefined) return { status: 'failed', message: error };
-  return {
-    status: 'failed',
-    message: status === 503 ? DATABASE_UNREACHABLE : SERVER_UNREACHABLE,
-  };
+  return failed(error ?? unreachableOf(status));
 }
 
 async function sendSave(
@@ -259,41 +237,32 @@ async function sendSave(
   url: string,
   [method, body]: ['POST' | 'PATCH', object],
 ): Promise<SaveWebhookOutcome> {
-  let response: Response;
-  try {
-    response = await fetchImpl(url, {
-      method,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+  const reply = await send(fetchImpl, url, { method, json: body });
+  if (reply === OFFLINE) return failed();
+  if (reply.status >= 200 && reply.status < 300) {
+    return isWebhook(reply.body)
+      ? { status: 'saved', webhook: reply.body }
+      : failed();
   }
-  const answer: unknown = await response.json().catch(() => undefined);
-  if (response.ok) {
-    return isWebhook(answer)
-      ? { status: 'saved', webhook: answer }
-      : { status: 'failed', message: SERVER_UNREACHABLE };
-  }
-  return saveFailure(response.status, answer);
+  return saveFailure(reply.status, reply.body);
 }
 
 export function webhookAdder(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): AddWebhook {
   return (projectId, input) =>
     sendSave(fetchImpl, webhooksUrl(projectId), ['POST', input]);
 }
 
 export function webhookEditor(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): EditWebhook {
   return (projectId, webhookId, edits) =>
     sendSave(fetchImpl, webhookUrl(projectId, webhookId), ['PATCH', edits]);
 }
 
 export function webhookSources(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): WebhookSources {
   return {
     loadWebhooks: webhooksLoader(fetchImpl),

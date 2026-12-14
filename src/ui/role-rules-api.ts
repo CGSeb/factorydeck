@@ -1,4 +1,5 @@
 import type { StoredRoleRule } from '../roles/default-roles.ts';
+import { defaultFetch } from './api-client.ts';
 import type { RoleRuleField } from '../roles/rule-fields.ts';
 import {
   type LoadRules,
@@ -44,13 +45,13 @@ const ROLE_RULES: RulesEndpoint<StoredRoleRule, RoleRuleField> = {
 };
 
 export function roleRulesLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadRoleRules {
   return rulesLoader(ROLE_RULES, fetchImpl);
 }
 
 export function roleRulesSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveRoleRules {
   return rulesSaver(ROLE_RULES, fetchImpl);
 }

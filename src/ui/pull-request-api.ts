@@ -1,7 +1,15 @@
 import type { MergeMethod } from '../git-host/pull-request-host.ts';
 import type { ChecksSummary } from '../git-host/types.ts';
 import type { IssueJob } from '../runners/job-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  failed,
+  isRecord,
+  send,
+} from './api-client.ts';
 import type { BuildKey } from './build-api.ts';
 import { isJob } from './job-api.ts';
 import { linkTarget } from './markdown.ts';
@@ -64,17 +72,12 @@ const CHECKS: readonly ChecksSummary[] = [
   'none',
 ];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function issueUrl({ project, reference }: BuildKey, action: string): string {
   const query = new URLSearchParams({ project });
   return `/api/features/${encodeURIComponent(reference)}/${action}?${query.toString()}`;
 }
 
-async function bodyOf(response: Response): Promise<Record<string, unknown>> {
-  const body: unknown = await response.json().catch(() => undefined);
+function recordOf(body: unknown): Record<string, unknown> {
   return isRecord(body) ? body : {};
 }
 
@@ -125,68 +128,48 @@ function messageOf(status: number, body: Record<string, unknown>): string {
   return status >= 400 && error !== undefined ? error : SERVER_UNREACHABLE;
 }
 
-async function reached(
-  fetchImpl: typeof fetch,
-  url: string,
-  init?: RequestInit,
-): Promise<Response | undefined> {
-  try {
-    return await fetchImpl(url, init);
-  } catch {
-    return undefined;
-  }
-}
-
-function posting(body: unknown): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  };
-}
-
 export function pullRequestReader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ReadPullRequest {
   return async (key) => {
-    const response = await reached(fetchImpl, issueUrl(key, 'pull-request'));
-    if (response === undefined) {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    let response: Response;
+    try {
+      response = await fetchImpl(issueUrl(key, 'pull-request'), undefined);
+    } catch {
+      return failed();
     }
     if (response.status === 404) return { status: 'missing' };
-    const body = await bodyOf(response);
-    if (response.status !== 200) {
-      return { status: 'failed', message: messageOf(response.status, body) };
-    }
+    const body = recordOf(
+      await response.json().catch((): unknown => undefined),
+    );
+    if (response.status !== 200)
+      return failed(messageOf(response.status, body));
     const raw = body['pullRequest'];
     if (raw === null) return { status: 'ok', pullRequest: null };
     const pullRequest = pullRequestOf(raw);
-    return pullRequest === undefined
-      ? { status: 'failed', message: SERVER_UNREACHABLE }
-      : { status: 'ok', pullRequest };
+    return pullRequest === undefined ? failed() : { status: 'ok', pullRequest };
   };
 }
 
 export function pullRequestMerger(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): MergePullRequest {
   return async (key, headSha) => {
-    const response = await reached(
-      fetchImpl,
-      issueUrl(key, 'merge'),
-      posting({ headSha }),
-    );
-    if (response === undefined) {
+    const reply = await send(fetchImpl, issueUrl(key, 'merge'), {
+      method: 'POST',
+      json: { headSha },
+    });
+    if (reply === OFFLINE) {
       return { status: 'refused', message: SERVER_UNREACHABLE, reload: false };
     }
-    const body = await bodyOf(response);
-    if (response.status === 200 && body['merged'] === true) {
+    const body = recordOf(reply.body);
+    if (reply.status === 200 && body['merged'] === true) {
       return { status: 'merged' };
     }
     return {
       status: 'refused',
-      message: messageOf(response.status, body),
-      reload: response.status === 409,
+      message: messageOf(reply.status, body),
+      reload: reply.status === 409,
     };
   };
 }
@@ -214,19 +197,18 @@ function changesRefusal(
 }
 
 export function changesAsker(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): AskForChanges {
   return async (key, comment) => {
-    const response = await reached(
-      fetchImpl,
-      issueUrl(key, 'changes'),
-      posting({ comment }),
-    );
-    if (response === undefined) {
+    const reply = await send(fetchImpl, issueUrl(key, 'changes'), {
+      method: 'POST',
+      json: { comment },
+    });
+    if (reply === OFFLINE) {
       return { status: 'refused', message: SERVER_UNREACHABLE };
     }
-    const body = await bodyOf(response);
-    if (response.status !== 201) return changesRefusal(response.status, body);
+    const body = recordOf(reply.body);
+    if (reply.status !== 201) return changesRefusal(reply.status, body);
     if (!isJob(body)) return { status: 'refused', message: SERVER_UNREACHABLE };
     const { id, state, cancelRequested, kind, pausedUntil } = body;
     return {

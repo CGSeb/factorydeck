@@ -3,12 +3,8 @@ import type {
   FeatureResponse,
 } from '../features/types.ts';
 import type { IssueKind, ListKind } from '../git-host/kind.ts';
-import {
-  type SkillFilters,
-  browserTimeZone,
-  fetchJson,
-  queryOf,
-} from './skills-api.ts';
+import { browserTimeZone, defaultFetch, fetchJson } from './api-client.ts';
+import { type SkillFilters, queryOf } from './skills-api.ts';
 
 export type LoadFeatures = (
   filters: SkillFilters,
@@ -41,7 +37,7 @@ function isFeatureResponse(body: unknown): body is FeatureResponse {
 }
 
 export function featuresLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadFeatures {
   return async (filters, kind = null, milestone = null) => {
@@ -70,7 +66,7 @@ export async function loadKindList(
 }
 
 export function featureLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
   timeZone: () => string = browserTimeZone,
 ): LoadFeature {
   return async ({ project, reference }, { period }, version) => {

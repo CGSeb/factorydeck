@@ -1,5 +1,15 @@
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  defaultFetch,
+  errorOf,
+  failed,
+  fetchAdminView,
+  isRecord,
+  send,
+  unreachableOf,
+} from './api-client.ts';
 
 export const GITHUB_APP_URL = '/api/admin/github-app';
 export const GITHUB_APP_MANIFEST_URL = `${GITHUB_APP_URL}/manifest`;
@@ -60,10 +70,6 @@ export type MaybeGithubAppSources = {
   [K in keyof GithubAppSources]?: GithubAppSources[K] | undefined;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isText(value: unknown): value is string {
   return typeof value === 'string';
 }
@@ -111,14 +117,10 @@ export function isGithubApp(value: unknown): value is GithubApp {
   );
 }
 
-function readOf(body: unknown): GithubAppRead | undefined {
-  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-    return undefined;
-  }
-  const refreshSeconds = body['refreshSeconds'];
-  if (body['status'] === 'unreachable') {
-    return { status: 'unreachable', refreshSeconds };
-  }
+function okRead(
+  body: Record<string, unknown>,
+  refreshSeconds: number,
+): GithubAppRead | undefined {
   const app = body['app'];
   if (body['status'] !== 'ok' || (app !== null && !isGithubApp(app))) {
     return undefined;
@@ -132,22 +134,9 @@ function readOf(body: unknown): GithubAppRead | undefined {
 }
 
 export function githubAppLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadGithubApp {
-  return async () => {
-    try {
-      const response = await fetchImpl(GITHUB_APP_URL);
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      return readOf(await response.json());
-    } catch {
-      return undefined;
-    }
-  };
-}
-
-function errorOf(body: unknown): string | undefined {
-  const error = isRecord(body) ? body['error'] : undefined;
-  return isText(error) && error !== '' ? error : undefined;
+  return () => fetchAdminView(fetchImpl, GITHUB_APP_URL, okRead);
 }
 
 function manifestRefusal(status: number, body: unknown): ManifestOutcome {
@@ -159,51 +148,37 @@ function manifestRefusal(status: number, body: unknown): ManifestOutcome {
   if (status === 503) {
     return message === NO_SECRET_KEY
       ? { status: 'no-key' }
-      : { status: 'failed', message: DATABASE_UNREACHABLE };
+      : failed(DATABASE_UNREACHABLE);
   }
-  return { status: 'failed', message: SERVER_UNREACHABLE };
+  return failed();
 }
 
 export function githubAppStarter(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): StartGithubApp {
   return async (owner) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(GITHUB_APP_MANIFEST_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ owner }),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status !== 200) return manifestRefusal(response.status, body);
+    const reply = await send(fetchImpl, GITHUB_APP_MANIFEST_URL, {
+      method: 'POST',
+      json: { owner },
+    });
+    if (reply === OFFLINE) return failed();
+    const { body } = reply;
+    if (reply.status !== 200) return manifestRefusal(reply.status, body);
     const action = isRecord(body) ? body['action'] : undefined;
     const manifest = isRecord(body) ? body['manifest'] : undefined;
-    if (!isText(action) || !isText(manifest) || action === '') {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
+    if (!isText(action) || !isText(manifest) || action === '') return failed();
     return { status: 'ready', action, manifest };
   };
 }
 
 export function githubAppForgetter(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ForgetGithubApp {
   return async () => {
-    let response: Response;
-    try {
-      response = await fetchImpl(GITHUB_APP_URL, { method: 'DELETE' });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204) return { status: 'removed' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, GITHUB_APP_URL, { method: 'DELETE' });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204) return { status: 'removed' };
+    return failed(unreachableOf(reply.status));
   };
 }
 
@@ -223,7 +198,7 @@ export function postManifest(action: string, manifest: string): void {
 }
 
 export function githubAppSources(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): GithubAppSources {
   return {
     loadGithubApp: githubAppLoader(fetchImpl),

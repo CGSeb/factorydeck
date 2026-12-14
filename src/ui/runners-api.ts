@@ -1,5 +1,13 @@
 import type { RunnerListItem, RunningJob } from '../runners/types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  OFFLINE,
+  defaultFetch,
+  failed,
+  failureOf,
+  fetchAdminView,
+  isRecord,
+  send,
+} from './api-client.ts';
 import { isIssueKind } from '../git-host/kind.ts';
 import { isJobIssue, isJobKind } from './job-shape.ts';
 import { isProjectList } from './runner-projects-api.ts';
@@ -19,10 +27,6 @@ export type RemoveOutcome =
   { status: 'removed' } | { status: 'failed'; message: string };
 
 export type RemoveRunner = (id: number) => Promise<RemoveOutcome>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isTextList(value: unknown): value is string[] {
   return (
@@ -108,14 +112,10 @@ function isRunner(value: unknown): value is RunnerItem {
   );
 }
 
-function viewOf(body: unknown): RunnersView | undefined {
-  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-    return undefined;
-  }
-  const refreshSeconds = body['refreshSeconds'];
-  if (body['status'] === 'unreachable') {
-    return { status: 'unreachable', refreshSeconds };
-  }
+function okView(
+  body: Record<string, unknown>,
+  refreshSeconds: number,
+): RunnersView | undefined {
   const runners: unknown = body['runners'];
   if (
     body['status'] !== 'ok' ||
@@ -128,47 +128,22 @@ function viewOf(body: unknown): RunnersView | undefined {
 }
 
 export function runnersLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadRunners {
-  return async () => {
-    try {
-      const response = await fetchImpl(RUNNERS_URL);
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      return viewOf(await response.json());
-    } catch {
-      return undefined;
-    }
-  };
-}
-
-async function errorOf(response: Response): Promise<string | undefined> {
-  const body: unknown = await response.json().catch(() => undefined);
-  if (!isRecord(body)) return undefined;
-  const error = body['error'];
-  return typeof error === 'string' && error !== '' ? error : undefined;
+  return () => fetchAdminView(fetchImpl, RUNNERS_URL, okView);
 }
 
 export function runnerRemover(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): RemoveRunner {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${RUNNERS_URL}/${String(id)}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204 || response.status === 404) {
+    const reply = await send(fetchImpl, `${RUNNERS_URL}/${String(id)}`, {
+      method: 'DELETE',
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204 || reply.status === 404) {
       return { status: 'removed' };
     }
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return {
-      status: 'failed',
-      message: (await errorOf(response)) ?? SERVER_UNREACHABLE,
-    };
+    return failureOf(reply);
   };
 }

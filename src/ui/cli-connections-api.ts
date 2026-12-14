@@ -2,7 +2,15 @@ import type {
   CliConnectionItem,
   CliConnectionsResponse,
 } from '../cli-login/connection-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  OFFLINE,
+  defaultFetch,
+  failed,
+  fetchAdminView,
+  isRecord,
+  send,
+  unreachableOf,
+} from './api-client.ts';
 
 export type { CliConnectionItem };
 
@@ -19,10 +27,6 @@ export type DisconnectCliConnection = (
   id: number,
 ) => Promise<DisconnectOutcome>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isConnection(value: unknown): value is CliConnectionItem {
   return (
     isRecord(value) &&
@@ -33,14 +37,10 @@ function isConnection(value: unknown): value is CliConnectionItem {
   );
 }
 
-function viewOf(body: unknown): CliConnectionsView | undefined {
-  if (!isRecord(body) || typeof body['refreshSeconds'] !== 'number') {
-    return undefined;
-  }
-  const refreshSeconds = body['refreshSeconds'];
-  if (body['status'] === 'unreachable') {
-    return { status: 'unreachable', refreshSeconds };
-  }
+function okView(
+  body: Record<string, unknown>,
+  refreshSeconds: number,
+): CliConnectionsView | undefined {
   const connections: unknown = body['connections'];
   if (
     body['status'] !== 'ok' ||
@@ -53,37 +53,24 @@ function viewOf(body: unknown): CliConnectionsView | undefined {
 }
 
 export function cliConnectionsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadCliConnections {
-  return async () => {
-    try {
-      const response = await fetchImpl(CLI_CONNECTIONS_URL);
-      if (response.status !== 200 && response.status !== 503) return undefined;
-      return viewOf(await response.json());
-    } catch {
-      return undefined;
-    }
-  };
+  return () => fetchAdminView(fetchImpl, CLI_CONNECTIONS_URL, okView);
 }
 
 export function cliConnectionDisconnecter(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): DisconnectCliConnection {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${CLI_CONNECTIONS_URL}/${String(id)}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 204 || response.status === 404) {
+    const reply = await send(
+      fetchImpl,
+      `${CLI_CONNECTIONS_URL}/${String(id)}`,
+      { method: 'DELETE' },
+    );
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 204 || reply.status === 404) {
       return { status: 'disconnected' };
     }
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    return failed(unreachableOf(reply.status));
   };
 }

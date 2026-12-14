@@ -4,7 +4,15 @@ import type {
   ProjectTracker,
   ProjectTrackerFactory,
 } from '../trackers/project-tracker-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  SERVER_UNREACHABLE,
+  defaultFetch,
+  failed,
+  isRecord,
+  send,
+} from './api-client.ts';
 import type { SaveProjectTracker } from './project-tracker-save.ts';
 import type { LoadTrackers } from './trackers-api.ts';
 
@@ -46,10 +54,6 @@ export interface ProjectTrackerSources {
 
 export function trackerUrl(id: number): string {
   return `/api/admin/projects/${String(id)}/tracker`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isText(value: unknown): value is string | null {
@@ -129,29 +133,18 @@ export function isProjectTracker(value: unknown): value is ProjectTracker {
   );
 }
 
-async function bodyOf(response: Response): Promise<unknown> {
-  return response.json().catch(() => undefined);
-}
-
 export function projectTrackerLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadProjectTracker {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(trackerUrl(id));
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(fetchImpl, trackerUrl(id));
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 404) return { status: 'missing' };
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
+    if (reply.status === 200 && isProjectTracker(reply.body)) {
+      return { status: 'ok', tracker: reply.body };
     }
-    if (response.status === 404) return { status: 'missing' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
-    const body = await bodyOf(response);
-    if (response.status === 200 && isProjectTracker(body)) {
-      return { status: 'ok', tracker: body };
-    }
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    return failed();
   };
 }
 
@@ -196,52 +189,41 @@ export function answerMessage(status: number, body: unknown): string {
 }
 
 export function trackerOptionsLoader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): LoadTrackerOptions {
   return async (id, connection, team) => {
     const query = new URLSearchParams({ connection: String(connection), team });
-    let response: Response;
-    try {
-      response = await fetchImpl(
-        `${trackerUrl(id)}/options?${query.toString()}`,
-      );
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+    const reply = await send(
+      fetchImpl,
+      `${trackerUrl(id)}/options?${query.toString()}`,
+    );
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 200 && isLinearOptions(reply.body)) {
+      return { status: 'ok', ...optionsOf(reply.body) };
     }
-    const body = await bodyOf(response);
-    if (response.status === 200 && isLinearOptions(body)) {
-      return { status: 'ok', ...optionsOf(body) };
-    }
-    return { status: 'failed', message: answerMessage(response.status, body) };
+    return failed(answerMessage(reply.status, reply.body));
   };
 }
 
 export function gitHostTrackerSetter(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SwitchToGitHost {
   return async (id) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(trackerUrl(id), {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ connection: null }),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body = await bodyOf(response);
-    if (response.status === 200 && isProjectTracker(body)) {
+    const reply = await send(fetchImpl, trackerUrl(id), {
+      method: 'PUT',
+      json: { connection: null },
+    });
+    if (reply === OFFLINE) return failed();
+    const { body } = reply;
+    if (reply.status === 200 && isProjectTracker(body)) {
       return { status: 'saved', tracker: body };
     }
-    if (response.status === 404) return { status: 'missing' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
+    if (reply.status === 404) return { status: 'missing' };
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
     if (isRecord(body) && body['error'] === 'JOBS_RUNNING') {
-      return { status: 'failed', message: JOBS_RUNNING_MESSAGE };
+      return failed(JOBS_RUNNING_MESSAGE);
     }
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    return failed();
   };
 }
 
