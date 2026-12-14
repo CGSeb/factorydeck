@@ -1,8 +1,5 @@
 import { type Context, Hono } from 'hono';
-import {
-  decryptConnectionToken,
-  encryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret, encryptSecret } from '../team/token-cipher.ts';
 import {
   KEY_UNREADABLE,
   NO_SECRET_KEY,
@@ -132,7 +129,11 @@ function newToken(
   if (token === undefined) return 'keep';
   if (token === null) return null;
   return {
-    ciphertext: encryptProjectTrackerToken(key, id, token),
+    ciphertext: encryptSecret(
+      key,
+      { kind: 'project-tracker', projectId: id },
+      token,
+    ),
     by: c.get('account').id,
   };
 }
@@ -148,9 +149,9 @@ async function jiraChecked(
   { connection, factory }: Ready,
   choice: TrackerChoice,
 ): Promise<Checked | undefined> {
-  const token = decryptConnectionToken(
+  const token = decryptSecret(
     key,
-    connection.id,
+    { kind: 'connection', connectionId: connection.id },
     connection.tokenCiphertext,
   );
   if (token === undefined) return undefined;

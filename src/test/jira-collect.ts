@@ -15,7 +15,7 @@ import {
 import type { FakeJiraTicketData } from '../demo/fake-jira-tickets.ts';
 import { type CollectResult, collect } from '../git-host/collect.ts';
 import { isJson } from '../git-host/parse.ts';
-import { encryptConnectionToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import type { JiraRequest, JiraTransport } from '../trackers/jira.ts';
 import { T0, T2, addProject } from './git-host.ts';
 import { type FactoryTracker, linearFactory } from './linear-collect.ts';
@@ -171,7 +171,11 @@ export async function onJira(
     .set({
       tokenCiphertext:
         choice.connectionCiphertext ??
-        encryptConnectionToken(KEY, connection.id, DEMO_JIRA_TOKEN),
+        encryptSecret(
+          KEY,
+          { kind: 'connection', connectionId: connection.id },
+          DEMO_JIRA_TOKEN,
+        ),
     })
     .where(eq(trackerConnection.id, connection.id));
   const [linked] = await db

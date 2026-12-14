@@ -2,10 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { DEMO_JIRA } from '../demo/fake-jira.ts';
 import { trackerConnection } from '../db/schema.ts';
-import {
-  decryptConnectionToken,
-  encryptConnectionToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret, encryptSecret } from '../team/token-cipher.ts';
 import { DAY_MS, START } from '../test/auth-app.ts';
 import { h, useHarness } from '../test/team-status.ts';
 import {
@@ -36,7 +33,11 @@ async function unreadable(id: number): Promise<void> {
   await h.db
     .update(trackerConnection)
     .set({
-      tokenCiphertext: encryptConnectionToken(SECRET_BYTES, id + 1, JIRA_TOKEN),
+      tokenCiphertext: encryptSecret(
+        SECRET_BYTES,
+        { kind: 'connection', connectionId: id + 1 },
+        JIRA_TOKEN,
+      ),
     })
     .where(eq(trackerConnection.id, id));
 }
@@ -146,9 +147,9 @@ describe('PATCH /api/admin/trackers/<id> of a Jira connection', () => {
       ],
     );
     expect(
-      decryptConnectionToken(
+      decryptSecret(
         SECRET_BYTES,
-        id,
+        { kind: 'connection', connectionId: id },
         (await stored(id))?.tokenCiphertext ?? '',
       ),
     ).toBe(OTHER_TOKEN);

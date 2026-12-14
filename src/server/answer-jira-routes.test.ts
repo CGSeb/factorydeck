@@ -19,7 +19,7 @@ import { START } from '../test/auth-app.ts';
 import { LABELS, SHOP, answersTest } from '../test/answers.ts';
 import { KEY } from '../test/git-host-token.ts';
 import { jiraSite, jiraTicket } from '../test/jira-collect.ts';
-import { encryptConnectionToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import { adfFromText } from '../trackers/jira-adf.ts';
 
 const t = answersTest();
@@ -130,7 +130,11 @@ async function onJira(
     .set({
       tokenCiphertext:
         ciphertext ??
-        encryptConnectionToken(Buffer.from(KEY, 'base64'), id, DEMO_JIRA_TOKEN),
+        encryptSecret(
+          Buffer.from(KEY, 'base64'),
+          { kind: 'connection', connectionId: id },
+          DEMO_JIRA_TOKEN,
+        ),
     })
     .where(eq(trackerConnection.id, id));
   await t.h.db

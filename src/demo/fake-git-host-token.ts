@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, rootRemote } from '../db/schema.ts';
 import { knownGitHost } from '../team/git-host-token.ts';
-import { encryptToken, secretKey } from '../team/token-cipher.ts';
+import { secretKey, encryptSecret } from '../team/token-cipher.ts';
 import {
   type FakeGitHostData,
   FakeGitHostSchema,
@@ -179,9 +179,9 @@ export async function giveFakeToken(db: Database, root: string): Promise<void> {
     .set({
       remote,
       gitHost: knownGitHost(remote) === undefined ? data.host : null,
-      tokenCiphertext: encryptToken(
+      tokenCiphertext: encryptSecret(
         Buffer.from(FAKE_SECRET_KEY, 'base64'),
-        linked.id,
+        { kind: 'project', projectId: linked.id },
         fakeGitHostToken(root),
       ),
     })

@@ -20,10 +20,7 @@ import {
   saveApp,
 } from '../github-app/store.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import {
-  type SecretKey,
-  encryptGithubAppSecret,
-} from '../team/token-cipher.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { ApiContext } from './api-context.ts';
 import { type AuthEnv, type AuthSource, sessionToken } from './auth-routes.ts';
 import { originOf } from './origin.ts';
@@ -191,10 +188,14 @@ async function saveConverted(
     store.save(
       {
         ...app,
-        privateKeyCiphertext: encryptGithubAppSecret(key, 'key', pem),
-        clientSecretCiphertext: encryptGithubAppSecret(
+        privateKeyCiphertext: encryptSecret(
           key,
-          'secret',
+          { kind: 'github-app', secret: 'key' },
+          pem,
+        ),
+        clientSecretCiphertext: encryptSecret(
+          key,
+          { kind: 'github-app', secret: 'secret' },
           clientSecret,
         ),
       },

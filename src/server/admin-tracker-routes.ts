@@ -2,8 +2,8 @@ import { type Context, Hono } from 'hono';
 import { RESTRICT_VIOLATION, errorCode } from '../db/errors.ts';
 import {
   type SecretKey,
-  decryptConnectionToken,
-  encryptConnectionToken,
+  decryptSecret,
+  encryptSecret,
 } from '../team/token-cipher.ts';
 import {
   type ConnectionChanges,
@@ -96,7 +96,12 @@ async function create(
       email: check.email,
       defaultScope: team,
       by: c.get('account').id,
-      ciphertext: (id) => encryptConnectionToken(secretKey.key, id, token),
+      ciphertext: (id) =>
+        encryptSecret(
+          secretKey.key,
+          { kind: 'connection', connectionId: id },
+          token,
+        ),
     }),
   );
   if (created.status === 'unreachable') return c.json(created, 503);
@@ -114,7 +119,11 @@ async function checkedChange(
   if (secretKey.status !== 'ok') return c.json(NO_SECRET_KEY, 503);
   const key =
     token ??
-    decryptConnectionToken(secretKey.key, found.id, found.tokenCiphertext);
+    decryptSecret(
+      secretKey.key,
+      { kind: 'connection', connectionId: found.id },
+      found.tokenCiphertext,
+    );
   if (key === undefined) return c.json(KEY_UNREADABLE, 422);
   const refusal = await checkStored(t, found, {
     email: email ?? found.email ?? '',
@@ -130,7 +139,11 @@ async function checkedChange(
       ...(token === undefined
         ? {}
         : {
-            ciphertext: encryptConnectionToken(secretKey.key, found.id, token),
+            ciphertext: encryptSecret(
+              secretKey.key,
+              { kind: 'connection', connectionId: found.id },
+              token,
+            ),
           }),
       by: c.get('account').id,
     }),

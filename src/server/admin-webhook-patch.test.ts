@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { notificationWebhook } from '../db/schema.ts';
-import { decryptWebhookUrl } from '../team/token-cipher.ts';
+import { decryptSecret } from '../team/token-cipher.ts';
 import { type AuthHarness, START, authHarness } from '../test/auth-app.ts';
 import { call, shop, signIn } from '../test/webhook-routes.ts';
 import { KEY, KEY_TEXT, addWebhook, webhookRow } from '../test/webhooks.ts';
@@ -97,7 +97,13 @@ describe('PATCH /api/admin/projects/:id/webhooks/:webhookId', () => {
       lastFailure: null,
     });
     const row = await webhookRow(h.db, hook);
-    expect(decryptWebhookUrl(KEY, id, row?.urlCiphertext ?? '')).toBe(DISCORD);
+    expect(
+      decryptSecret(
+        KEY,
+        { kind: 'notification-webhook', projectId: id },
+        row?.urlCiphertext ?? '',
+      ),
+    ).toBe(DISCORD);
   });
 
   it('checks a new URL against the kind of the webhook', async () => {

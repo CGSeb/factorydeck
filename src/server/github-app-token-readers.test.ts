@@ -17,7 +17,7 @@ import {
   pullRequestCalls,
   stored,
 } from '../test/pull-requests.ts';
-import { encryptDefaultToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 
 const t = answersTest();
 const answer = answerOf(t);
@@ -91,9 +91,9 @@ describe('answers, merges and change requests with the GitHub App', () => {
     api.answer('GET', LOOKUP, { status: 404, body: {} });
     await t.h.db.insert(defaultGitHostToken).values({
       host: 'github.com',
-      tokenCiphertext: encryptDefaultToken(
+      tokenCiphertext: encryptSecret(
         KEY_BYTES,
-        'github.com',
+        { kind: 'default', host: 'github.com' },
         'ghp_default',
       ),
     });
@@ -116,9 +116,9 @@ describe('answers, merges and change requests with the GitHub App', () => {
     api.answer('GET', LOOKUP, { status: 403, body: {} });
     await t.h.db.insert(defaultGitHostToken).values({
       host: 'github.com',
-      tokenCiphertext: encryptDefaultToken(
+      tokenCiphertext: encryptSecret(
         KEY_BYTES,
-        'github.com',
+        { kind: 'default', host: 'github.com' },
         'ghp_default',
       ),
     });

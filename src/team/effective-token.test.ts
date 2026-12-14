@@ -7,11 +7,7 @@ import {
   openToken,
 } from './effective-token.ts';
 import { NO_SECRET_KEY } from './git-host-kind.ts';
-import {
-  encryptDefaultToken,
-  encryptToken,
-  secretKey,
-} from './token-cipher.ts';
+import { secretKey, encryptSecret } from './token-cipher.ts';
 
 const KEY = Buffer.alloc(32, 5).toString('base64');
 const KEY_BYTES = Buffer.from(KEY, 'base64');
@@ -78,14 +74,22 @@ describe('openToken', () => {
       openToken(key, {
         source: 'project',
         projectId: 7,
-        ciphertext: encryptToken(KEY_BYTES, 7, 'ghp_own'),
+        ciphertext: encryptSecret(
+          KEY_BYTES,
+          { kind: 'project', projectId: 7 },
+          'ghp_own',
+        ),
       }),
     ).toEqual({ ok: true, token: 'ghp_own' });
     expect(
       openToken(key, {
         source: 'default',
         host: 'gitlab.com',
-        ciphertext: encryptDefaultToken(KEY_BYTES, 'gitlab.com', 'glpat'),
+        ciphertext: encryptSecret(
+          KEY_BYTES,
+          { kind: 'default', host: 'gitlab.com' },
+          'glpat',
+        ),
         removals: 0,
       }),
     ).toEqual({ ok: true, token: 'glpat' });
@@ -95,7 +99,11 @@ describe('openToken', () => {
     expect(
       openToken(key, { source: 'project', projectId: 7, ciphertext: 'x' }),
     ).toEqual({ ok: false, error: TOKEN_UNREADABLE });
-    const other = encryptDefaultToken(KEY_BYTES, 'gitlab.com', 'glpat');
+    const other = encryptSecret(
+      KEY_BYTES,
+      { kind: 'default', host: 'gitlab.com' },
+      'glpat',
+    );
     expect(
       openToken(key, {
         source: 'default',

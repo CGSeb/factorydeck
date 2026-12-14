@@ -5,7 +5,7 @@ import {
   FAKE_SECRET_KEY,
   fakeCollectionInProcess,
 } from '../demo/fake-git-host-token.ts';
-import { encryptProjectTrackerToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import { T0, T2 } from '../test/git-host.ts';
 import {
   CLOSED_AT,
@@ -189,9 +189,9 @@ describe('closing Linear tickets after the merge, when something fails or change
           .db()
           .update(project)
           .set({
-            trackerTokenCiphertext: encryptProjectTrackerToken(
+            trackerTokenCiphertext: encryptSecret(
               Buffer.from(FAKE_SECRET_KEY, 'base64'),
-              id,
+              { kind: 'project-tracker', projectId: id },
               'lin_api_other',
             ),
             trackerTokenSetAt: new Date(T0),

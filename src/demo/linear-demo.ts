@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { project, trackerConnection } from '../db/schema.ts';
-import { encryptConnectionToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import type { JiraTransport } from '../trackers/jira.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import {
@@ -256,9 +256,9 @@ export async function linkDemoLinear(
   await db
     .update(trackerConnection)
     .set({
-      tokenCiphertext: encryptConnectionToken(
+      tokenCiphertext: encryptSecret(
         Buffer.from(FAKE_SECRET_KEY, 'base64'),
-        connection.id,
+        { kind: 'connection', connectionId: connection.id },
         DEMO_LINEAR_KEY,
       ),
     })

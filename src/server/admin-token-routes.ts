@@ -11,7 +11,7 @@ import {
 } from '../team/git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
 import { checkToken } from '../team/token-check.ts';
-import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { WriteAccess } from '../team/write-access.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
 import {
@@ -75,7 +75,11 @@ function gitHostTokenRoutes(
     if (check.status === 'refused') {
       return c.json({ error: check.error, field: 'token' }, 422);
     }
-    const ciphertext = encryptToken(secretKey.key, id, fields.token);
+    const ciphertext = encryptSecret(
+      secretKey.key,
+      { kind: 'project', projectId: id },
+      fields.token,
+    );
     const result = await fromDatabase(() =>
       store.save(id, {
         remote: target.remote,

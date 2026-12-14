@@ -22,7 +22,7 @@ import {
 } from '../github-app/service.ts';
 import { removeApp } from '../github-app/store.ts';
 import { defaultTokenStore } from '../team/default-git-host-token.ts';
-import { encryptDefaultToken, secretKey } from '../team/token-cipher.ts';
+import { secretKey, encryptSecret } from '../team/token-cipher.ts';
 import {
   deleteOf,
   labelsOf,
@@ -195,9 +195,9 @@ describe('a collection with the GitHub App', () => {
     api.answer('POST', MINT, { status: 404, body: {} });
     await db.insert(defaultGitHostToken).values({
       host: 'github.com',
-      tokenCiphertext: encryptDefaultToken(
+      tokenCiphertext: encryptSecret(
         KEY,
-        'github.com',
+        { kind: 'default', host: 'github.com' },
         join(work, 'no-such-token'),
       ),
     });

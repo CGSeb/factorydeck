@@ -13,7 +13,7 @@ import type {
   WebhookStore,
 } from '../notifications/webhook-store.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import { type SecretKey, encryptWebhookUrl } from '../team/token-cipher.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { ApiContext } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
@@ -70,7 +70,11 @@ function listRoutes(
     }
     const key = keyOf(source);
     if (key === undefined) return c.json(KEY_MISSING, 503);
-    const urlCiphertext = encryptWebhookUrl(key, id, fields.value.url.url);
+    const urlCiphertext = encryptSecret(
+      key,
+      { kind: 'notification-webhook', projectId: id },
+      fields.value.url.url,
+    );
     const by = c.get('account').id;
     const result = await context.fromDatabase(() =>
       store.add(id, { fields: fields.value, urlCiphertext }, by),
@@ -103,7 +107,11 @@ function encryptedChanges(
     urlCiphertext:
       fields.url === undefined || key === undefined
         ? undefined
-        : encryptWebhookUrl(key, projectId, fields.url.url),
+        : encryptSecret(
+            key,
+            { kind: 'notification-webhook', projectId: projectId },
+            fields.url.url,
+          ),
   };
 }
 
