@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
-import type { BugList } from '../bugs/types.ts';
+import type { BugList, BugListResponse } from '../bugs/types.ts';
 import {
   type FeatureDetail,
   type FeatureList,
+  type FeatureListResponse,
   type FeatureQuery,
   type FeatureResponse,
   INVALID_VERSION,
@@ -65,7 +66,7 @@ export function featureRoutes(
         400,
       );
     }
-    return answerLoaded(c, context, async () => ({
+    return answerLoaded<FeatureListResponse>(c, context, async () => ({
       list: await features.list(withFilters(query, kind, milestone)),
     }));
   });
@@ -112,7 +113,7 @@ export function bugRoutes(features: FeatureSource, context: ApiContext): Hono {
   const routes = new Hono();
   routes.get(
     '/',
-    periodRoute(context, async (query) => ({
+    periodRoute<BugListResponse>(context, async (query) => ({
       list: await features.bugs(query),
     })),
   );

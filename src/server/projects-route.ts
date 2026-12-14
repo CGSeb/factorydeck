@@ -34,9 +34,9 @@ interface ProjectsRoute<P extends Projects | null> {
 function projectsHandler<P extends Projects | null>(
   { idOf, notFound, check, setProjects }: ProjectsRoute<P>,
   { fromDatabase }: ApiContext,
-): (c: Context<AuthEnv>) => Promise<Response> {
+): (c: Context<AuthEnv, '/:id/projects'>) => Promise<Response> {
   return async (c) => {
-    const id = idOf(c.req.param('id') ?? '');
+    const id = idOf(c.req.param('id'));
     if (id === undefined) return c.json({ error: notFound }, 404);
     const checked = checkNotEmpty(check((await jsonObject(c))['projects']));
     if (!checked.ok) {

@@ -6,17 +6,24 @@ import type { FlowQuery } from '../stats/flow.ts';
 import type { JobQuery } from '../stats/jobs.ts';
 import type { QualityQuery } from '../stats/quality.ts';
 import type {
+  AutonomyResponse,
   AutonomyStats,
+  BugResponse,
   BugStats,
+  FlowResponse,
   FlowStats,
   JobStats,
+  JobStatsResponse,
+  QualityResponse,
   QualityStats,
   WaitingList,
+  WaitingResponse,
 } from '../stats/types.ts';
 import type { ApiContext } from './api-context.ts';
 import type { FrictionSource } from './friction-routes.ts';
 import {
   INVALID_QUERY,
+  type OkBody,
   answerLoaded,
   periodRoute,
   skillQuery,
@@ -52,41 +59,55 @@ function statsQuery(read: Read): AutonomyQuery | undefined | null {
   return kind === undefined ? query : { ...query, kind };
 }
 
+function statsRoute<R extends { status: string } = never>(
+  context: ApiContext,
+  load: (query: AutonomyQuery) => Promise<OkBody<R>>,
+): Handler {
+  return async (c) => {
+    const query = statsQuery((name) => c.req.query(name));
+    if (query === undefined) return c.json(INVALID_QUERY, 400);
+    if (query === null) return c.json(INVALID_KIND, 400);
+    return answerLoaded<R>(c, context, () => load(query));
+  };
+}
+
 export function statsRoutes(stats: StatsSource, context: ApiContext): Hono {
   const routes = new Hono();
-  const statsRoute =
-    (load: (query: AutonomyQuery) => Promise<object>): Handler =>
-    async (c) => {
-      const query = statsQuery((name) => c.req.query(name));
-      if (query === undefined) return c.json(INVALID_QUERY, 400);
-      if (query === null) return c.json(INVALID_KIND, 400);
-      return answerLoaded(c, context, () => load(query));
-    };
   routes.get(
     '/autonomy',
-    statsRoute(async (query) => ({ autonomy: await stats.autonomy(query) })),
+    statsRoute<AutonomyResponse>(context, async (query) => ({
+      autonomy: await stats.autonomy(query),
+    })),
   );
   routes.get(
     '/quality',
-    statsRoute(async (query) => ({ quality: await stats.quality(query) })),
+    statsRoute<QualityResponse>(context, async (query) => ({
+      quality: await stats.quality(query),
+    })),
   );
   routes.get(
     '/flow',
-    statsRoute(async (query) => ({ flow: await stats.flow(query) })),
+    statsRoute<FlowResponse>(context, async (query) => ({
+      flow: await stats.flow(query),
+    })),
   );
   routes.get(
     '/bugs',
-    periodRoute(context, async (query) => ({ bugs: await stats.bugs(query) })),
+    periodRoute<BugResponse>(context, async (query) => ({
+      bugs: await stats.bugs(query),
+    })),
   );
   routes.get(
     '/jobs',
-    periodRoute(context, async (query) => ({ jobs: await stats.jobs(query) })),
+    periodRoute<JobStatsResponse>(context, async (query) => ({
+      jobs: await stats.jobs(query),
+    })),
   );
   routes.get('/waiting', async (c) => {
     const project = c.req.query('project') || undefined;
     const kind = kindQuery((name) => c.req.query(name));
     if (kind === null) return c.json(INVALID_KIND, 400);
-    return answerLoaded(c, context, async () => ({
+    return answerLoaded<WaitingResponse>(c, context, async () => ({
       waiting: await stats.waiting(project, kind),
     }));
   });

@@ -31,11 +31,20 @@ export function okOr503(c: Context, body: { status: string }): Response {
   return c.json(body, body.status === 'ok' ? 200 : 503);
 }
 
-/** Loads a body through `fromDatabase` and answers it as `{ status: 'ok', refreshSeconds, ...loaded }`, or 503. */
-export async function answerLoaded(
+/** What `load` returns for a response type `R`: its `ok` body without `status` and `refreshSeconds`. */
+export type OkBody<R> = Omit<
+  Extract<R, { status: 'ok' }>,
+  'status' | 'refreshSeconds'
+>;
+
+/**
+ * Loads a body through `fromDatabase` and answers it as `{ status: 'ok', refreshSeconds, ...loaded }`, or 503.
+ * `R` is the route's response type; leaving it out makes any loaded body a type error.
+ */
+export async function answerLoaded<R extends { status: string } = never>(
   c: Context,
   { refreshSeconds, fromDatabase }: ApiContext,
-  load: () => Promise<object>,
+  load: () => Promise<OkBody<R>>,
 ): Promise<Response> {
   const body = await fromDatabase(async () => ({
     status: 'ok',
@@ -45,14 +54,14 @@ export async function answerLoaded(
   return okOr503(c, body);
 }
 
-/** A GET handler that parses the period query (400 when invalid) and answers what `load` reads for it. */
-export function periodRoute(
+/** A GET handler that parses the period query (400 when invalid) and answers what `load` reads for it as an `R`. */
+export function periodRoute<R extends { status: string } = never>(
   context: ApiContext,
-  load: (query: SkillQuery, c: Context) => Promise<object>,
+  load: (query: SkillQuery, c: Context) => Promise<OkBody<R>>,
 ): Handler {
   return async (c) => {
     const query = skillQuery((name) => c.req.query(name));
     if (query === undefined) return c.json(INVALID_QUERY, 400);
-    return answerLoaded(c, context, () => load(query, c));
+    return answerLoaded<R>(c, context, () => load(query, c));
   };
 }
