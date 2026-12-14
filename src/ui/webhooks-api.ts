@@ -1,3 +1,4 @@
+import { type Maybe, allDefined } from './maybe.ts';
 import type { Field } from '../notifications/fields.ts';
 import {
   type NotificationEvent,
@@ -84,24 +85,24 @@ export interface WebhookSources {
   editWebhook: EditWebhook;
 }
 
-export type MaybeWebhookSources = {
-  [K in keyof WebhookSources]?: WebhookSources[K] | undefined;
-};
+export type MaybeWebhookSources = Maybe<WebhookSources>;
 
 export function webhookSourcesOf(
   sources: MaybeWebhookSources,
 ): WebhookSources | undefined {
-  const { loadWebhooks, testWebhook, removeWebhook } = sources;
-  const { addWebhook, editWebhook } = sources;
   if (
-    loadWebhooks === undefined ||
-    testWebhook === undefined ||
-    removeWebhook === undefined ||
-    addWebhook === undefined ||
-    editWebhook === undefined
+    !allDefined<WebhookSources>(sources, {
+      loadWebhooks: true,
+      testWebhook: true,
+      removeWebhook: true,
+      addWebhook: true,
+      editWebhook: true,
+    })
   ) {
     return undefined;
   }
+  const { loadWebhooks, testWebhook, removeWebhook } = sources;
+  const { addWebhook, editWebhook } = sources;
   return { loadWebhooks, testWebhook, removeWebhook, addWebhook, editWebhook };
 }
 

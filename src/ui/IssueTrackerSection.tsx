@@ -1,3 +1,4 @@
+import { allDefined } from './maybe.ts';
 import type { ReactElement } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import type { RenderLink } from './components/link.ts';
@@ -257,7 +258,7 @@ export function IssueTrackerSection(
 export function IssueTrackerSlot({
   project,
   refreshSeconds,
-  sources: { loadProjectTracker, loadTrackerOptions, switchToGitHost, ...edit },
+  sources,
   onChanged,
   renderLink,
   onTrackerSaved,
@@ -270,9 +271,11 @@ export function IssueTrackerSlot({
   onTrackerSaved?: (() => void) | undefined;
 }): ReactElement | undefined {
   if (
-    loadProjectTracker === undefined ||
-    loadTrackerOptions === undefined ||
-    switchToGitHost === undefined
+    !allDefined<ProjectTrackerSources>(sources, {
+      loadProjectTracker: true,
+      loadTrackerOptions: true,
+      switchToGitHost: true,
+    })
   ) {
     return undefined;
   }
@@ -281,11 +284,11 @@ export function IssueTrackerSlot({
       project={project}
       gitHost={project.gitHost ?? readOnlyHost(project.remote)}
       refreshSeconds={refreshSeconds}
-      loadProjectTracker={loadProjectTracker}
-      loadTrackerOptions={loadTrackerOptions}
-      switchToGitHost={switchToGitHost}
-      loadTrackers={edit.loadTrackers}
-      saveProjectTracker={edit.saveProjectTracker}
+      loadProjectTracker={sources.loadProjectTracker}
+      loadTrackerOptions={sources.loadTrackerOptions}
+      switchToGitHost={sources.switchToGitHost}
+      loadTrackers={sources.loadTrackers}
+      saveProjectTracker={sources.saveProjectTracker}
       onChanged={onChanged}
       renderLink={renderLink}
       onTrackerSaved={onTrackerSaved}

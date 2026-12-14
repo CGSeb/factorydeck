@@ -1,3 +1,4 @@
+import { allDefined } from './maybe.ts';
 import { type ReactElement, type RefObject, useId, useRef } from 'react';
 import { Answer } from './components/Answer.tsx';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
@@ -227,24 +228,26 @@ export function GithubAppSection({
 }
 
 export function GithubAppSlot({
-  sources: { loadGithubApp, startGithubApp, forgetGithubApp },
+  sources,
   ...props
 }: {
   sources: MaybeGithubAppSources;
 } & Omit<GithubAppSectionProps, keyof GithubAppSources>):
   ReactElement | undefined {
   if (
-    loadGithubApp === undefined ||
-    startGithubApp === undefined ||
-    forgetGithubApp === undefined
+    !allDefined<GithubAppSources>(sources, {
+      loadGithubApp: true,
+      startGithubApp: true,
+      forgetGithubApp: true,
+    })
   ) {
     return undefined;
   }
   return (
     <GithubAppSection
-      loadGithubApp={loadGithubApp}
-      startGithubApp={startGithubApp}
-      forgetGithubApp={forgetGithubApp}
+      loadGithubApp={sources.loadGithubApp}
+      startGithubApp={sources.startGithubApp}
+      forgetGithubApp={sources.forgetGithubApp}
       {...props}
     />
   );

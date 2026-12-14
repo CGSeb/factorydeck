@@ -1,3 +1,4 @@
+import { allDefined } from './maybe.ts';
 import { type ReactElement, useId } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { Panel } from './components/Panel.tsx';
@@ -269,7 +270,7 @@ export function DefaultTokensSection({
 }
 
 export function DefaultTokensSlot({
-  sources: { loadDefaultTokens, saveDefaultToken, removeDefaultToken },
+  sources,
   onChanged,
   locked,
 }: {
@@ -278,17 +279,19 @@ export function DefaultTokensSlot({
   locked?: boolean;
 }): ReactElement | undefined {
   if (
-    loadDefaultTokens === undefined ||
-    saveDefaultToken === undefined ||
-    removeDefaultToken === undefined
+    !allDefined<DefaultTokensSources>(sources, {
+      loadDefaultTokens: true,
+      saveDefaultToken: true,
+      removeDefaultToken: true,
+    })
   ) {
     return undefined;
   }
   return (
     <DefaultTokensSection
-      loadDefaultTokens={loadDefaultTokens}
-      saveDefaultToken={saveDefaultToken}
-      removeDefaultToken={removeDefaultToken}
+      loadDefaultTokens={sources.loadDefaultTokens}
+      saveDefaultToken={sources.saveDefaultToken}
+      removeDefaultToken={sources.removeDefaultToken}
       onChanged={onChanged}
       locked={locked}
     />
