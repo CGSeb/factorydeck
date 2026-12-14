@@ -1,3 +1,4 @@
+import { isObject } from '../json.ts';
 import type { AgentEvent } from './agent-event.ts';
 
 type Item = Record<string, unknown>;
@@ -10,13 +11,9 @@ const TYPE_NAMES = new Map([
 const ACCOUNT_TYPES = new Set(['five_hour', 'seven_day']);
 const MILLISECONDS_FROM = 100_000_000_000;
 
-function isItem(value: unknown): value is Item {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function infoOf(record: Item): Item {
   const info = record['rate_limit_info'];
-  return isItem(info) ? info : {};
+  return isObject(info) ? info : {};
 }
 
 function typeName(info: Item): string {

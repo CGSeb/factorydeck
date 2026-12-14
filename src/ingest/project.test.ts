@@ -29,6 +29,16 @@ describe('project resolution', () => {
     expect(projects.get('/gone/elsewhere')).toBe('/gone/elsewhere');
   });
 
+  it('puts a gone folder whose name starts with two dots in the project that contains it', async () => {
+    const known = '/gone/work/shop';
+    const projects = await resolveProjects(
+      ['/gone/work/shop/..cache'],
+      [known],
+      () => Promise.resolve(undefined),
+    );
+    expect(projects.get('/gone/work/shop/..cache')).toBe(known);
+  });
+
   it('lets a folder resolved in the same run make its project known', async () => {
     const base = await realpath(
       await mkdtemp(join(tmpdir(), 'factorydeck-known-')),
