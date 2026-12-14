@@ -52,3 +52,15 @@ export function useHoverAnchor<T>(): [T | null, (next: T | null) => void] {
   }, [hovered]);
   return [hovered, setHovered];
 }
+
+/** Where a fixed tooltip points: the middle of a mark's top edge, in viewport px. */
+export interface TooltipAnchor {
+  x: number;
+  top: number;
+}
+
+/** The anchor above a hit area that reaches `slopPx` beyond the top of its mark. */
+export function anchorAbove(element: Element, slopPx: number): TooltipAnchor {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width / 2, top: box.top + slopPx };
+}
