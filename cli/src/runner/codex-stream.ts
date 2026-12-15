@@ -16,7 +16,8 @@ type Item = Record<string, unknown>;
 const COMMAND_LENGTH = 160;
 const TEXT_LENGTH = 120;
 const FAILURE_LENGTH = 200;
-const SHELL_WRAPPER = /^\s*(?:\S*\/)?(?:bash|sh|zsh)\s+-l?c\s+([\s\S]*)$/;
+const SHELL_CALL = /^\s*(\S+)\s+-l?c\s+/;
+const SHELLS = new Set(['bash', 'sh', 'zsh']);
 const WAITING_ITEMS = new Set([
   'command_execution',
   'collab_tool_call',
@@ -46,10 +47,17 @@ function unquoted(text: string): string {
   return text;
 }
 
+function wrappedScript(command: string): string | undefined {
+  const call = SHELL_CALL.exec(command);
+  const program = call?.[1];
+  if (call === null || program === undefined) return undefined;
+  const name = program.slice(program.lastIndexOf('/') + 1);
+  return SHELLS.has(name) ? command.slice(call[0].length) : undefined;
+}
+
 export function shownCommand(command: string): string {
-  const wrapped = SHELL_WRAPPER.exec(command);
-  const inner =
-    wrapped === null ? command : unquoted((wrapped[1] ?? '').trim());
+  const wrapped = wrappedScript(command);
+  const inner = wrapped === undefined ? command : unquoted(wrapped.trim());
   return short(inner, COMMAND_LENGTH);
 }
 

@@ -4,6 +4,8 @@ import { text } from './parse.ts';
 export const MAX_TICKET_CLOSES = 50;
 
 const TEAM_FORM = /^[A-Z][A-Z0-9]{0,9}$/;
+const BODY_CLOSE =
+  /(?<![\w/-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+([A-Za-z][A-Za-z0-9]*-[0-9]+)(?!\w)/gi;
 
 function branchKeys(team: string, branch: string): string[] {
   const pattern = new RegExp(`(?<=^|[/_-])${team}-([0-9]+)(?=$|[/_-])`, 'gi');
@@ -13,11 +15,7 @@ function branchKeys(team: string, branch: string): string[] {
 }
 
 function bodyKeys(team: string, body: string): string[] {
-  const pattern = new RegExp(
-    `(?<![\\w/-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \\t]+([A-Za-z][A-Za-z0-9]*-[0-9]+)(?!\\w)`,
-    'gi',
-  );
-  return [...body.matchAll(pattern)].flatMap((match) => {
+  return [...body.matchAll(BODY_CLOSE)].flatMap((match) => {
     const key = match[1] ?? '';
     return key.startsWith(`${team}-`) ? [key] : [];
   });

@@ -148,3 +148,19 @@ describe('manifestAction', () => {
     );
   });
 });
+
+describe('the trailing separators of the app name host', () => {
+  it('drops the dots, dashes and spaces that end the kept host', () => {
+    expect(appName('deck.example. -', 'ab2c')).toBe(
+      'FactoryDeck deck.example ab2c',
+    );
+    expect(appName('.- ', 'ab2c')).toBe('FactoryDeck ab2c');
+  });
+
+  it('drops a long run of dots cut before the character that ends it', () => {
+    expect(appName(`${'.'.repeat(10_000)}x`, 'ab2c')).toBe('FactoryDeck ab2c');
+    expect(appName(`a${'-'.repeat(10_000)}x`, 'ab2c')).toBe(
+      'FactoryDeck a ab2c',
+    );
+  });
+});

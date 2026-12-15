@@ -3,7 +3,9 @@ import { cut, firstLine, masked } from './texts.ts';
 
 const COMMAND_LENGTH = 160;
 const PATTERN_LENGTH = 120;
-const MCP = /^mcp__(.+?)__(.+)$/;
+const MCP_PREFIX = 'mcp__';
+const MCP_SEPARATOR = '__';
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
 
 type Input = Record<string, unknown>;
 
@@ -38,9 +40,13 @@ const TEXT_ACTIONS = new Map<string, [string, string]>([
 ]);
 
 function mcpAction(name: string): string | undefined {
-  const match = MCP.exec(name);
-  if (match === null) return undefined;
-  return `Use ${match[1] ?? ''} ${match[2] ?? ''}`;
+  if (!name.startsWith(MCP_PREFIX)) return undefined;
+  const rest = name.slice(MCP_PREFIX.length);
+  if (LINE_TERMINATOR.test(rest)) return undefined;
+  const split = rest.indexOf(MCP_SEPARATOR, 1);
+  const tool = split + MCP_SEPARATOR.length;
+  if (split === -1 || tool === rest.length) return undefined;
+  return `Use ${rest.slice(0, split)} ${rest.slice(tool)}`;
 }
 
 function actionOf(name: string, input: Input, places: PathPlaces): string {

@@ -1,3 +1,4 @@
+import { trailingLength } from '../text/trailing.ts';
 import { type ResolvedLink, resolvedLinks } from './message.ts';
 import type { DeliveryEvent, Message, WebhookKind } from './types.ts';
 
@@ -64,7 +65,7 @@ export function cutDiscord(content: string): string {
   let kept = content.slice(0, DISCORD_LIMIT - 1);
   const last = kept.charCodeAt(kept.length - 1);
   if (last >= 0xd800 && last <= 0xdbff) kept = kept.slice(0, -1);
-  const backslashes = /\\*$/.exec(kept)?.[0].length ?? 0;
+  const backslashes = trailingLength(kept, '\\');
   if (backslashes % 2 === 1) kept = kept.slice(0, -1);
   return `${kept}…`;
 }
