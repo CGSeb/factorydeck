@@ -1,4 +1,5 @@
 import {
+  type KeyboardEvent,
   type ReactElement,
   type RefObject,
   useCallback,
@@ -86,11 +87,13 @@ function ActionsMenu({
   account,
   actions,
   onDone,
+  onKeyDown,
 }: {
   id: string;
   account: TeamAccountRow;
   actions: readonly TeamAction[];
   onDone: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }): ReactElement {
   const menu = useRef<HTMLUListElement>(null);
   useLeaveSoftly(menu, 'menu');
@@ -100,7 +103,10 @@ function ActionsMenu({
       id={id}
       role="menu"
       className="fd-team-actions-menu"
-      onKeyDown={moveFocus}
+      onKeyDown={(event) => {
+        moveFocus(event);
+        onKeyDown(event);
+      }}
     >
       {actions.map((action) => (
         <li key={action.label} role="none">
@@ -146,14 +152,11 @@ export function TeamRowActions({
     if (open)
       box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [open]);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    if (open) closeOnKey(event, setOpen, button);
+  };
   return (
-    <div
-      ref={box}
-      className="fd-team-actions"
-      onKeyDown={(event) => {
-        if (open) closeOnKey(event, setOpen, button);
-      }}
-    >
+    <div ref={box} className="fd-team-actions">
       <button
         ref={button}
         type="button"
@@ -165,6 +168,7 @@ export function TeamRowActions({
         aria-controls={open ? id : undefined}
         aria-busy={busy || undefined}
         disabled={busy}
+        onKeyDown={onKeyDown}
         onClick={() => {
           setOpen((current) => !current);
         }}
@@ -177,6 +181,7 @@ export function TeamRowActions({
           account={account}
           actions={actions}
           onDone={choose}
+          onKeyDown={onKeyDown}
         />
       )}
     </div>

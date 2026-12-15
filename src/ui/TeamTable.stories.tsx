@@ -83,6 +83,34 @@ export const MenuKeyboard: Story = {
   },
 };
 
+export const MenuEscape: Story = {
+  name: 'Menu keyboard: Escape and Tab close it',
+  args: {
+    actionsFor: () => [
+      { label: 'First action', onSelect: fn() },
+      { label: 'Second action', onSelect: fn() },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const chen = canvas.getByRole('button', { name: 'Actions for Chen' });
+    await userEvent.click(chen);
+    await expect(canvas.getAllByRole('menuitem')[0]).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('menu')).toBeNull();
+    await expect(chen).toHaveFocus();
+    await userEvent.click(chen);
+    chen.focus();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('menu')).toBeNull();
+    await expect(chen).toHaveFocus();
+    await userEvent.click(chen);
+    chen.focus();
+    await userEvent.keyboard('{Tab}');
+    await expect(canvas.queryByRole('menu')).toBeNull();
+  },
+};
+
 export const OwnRowAction: Story = {
   name: 'An action for every row, the own row included',
   args: {
