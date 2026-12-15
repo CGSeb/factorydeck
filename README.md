@@ -15,9 +15,8 @@
 <p align="center">
   <a href="#what-you-get">What you get</a> ·
   <a href="#get-started">Get started</a> ·
-  <a href="docs/setup.md">Setup</a> ·
-  <a href="docs/deploy.md">Hosting</a> ·
-  <a href="docs/how-it-works.md">How it works</a> ·
+  <a href="docs/guide/install.md">Install</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -25,7 +24,7 @@ https://github.com/user-attachments/assets/d2f2deaa-ae12-4bb6-bf94-581b3859ade2
 
 FactoryDeck is the dashboard of [**factorydeck-skills**](https://github.com/CGSeb/factorydeck-skills), an AI software factory you install in your projects. It shows how the factory runs: where it stalls, what slows the agents and how autonomous it gets, so you can tune it, retro after retro, until it runs on its own.
 
-It is one dashboard for the whole team, on an instance you host, fed by a CLI on each machine and by your git host or issue tracker. The session logs stay on the machine: [How it works](docs/how-it-works.md) says what is sent.
+It is one dashboard for the whole team, on an instance you host, fed by a CLI on each machine and by your git host or issue tracker. The session logs stay on the machine: [Concepts](docs/guide/concepts.md) says what is sent.
 
 ## What you get
 
@@ -44,19 +43,19 @@ It is one dashboard for the whole team, on an instance you host, fed by a CLI on
 
 ## Get started
 
-Try it first: in a [source checkout](docs/getting-started.md#install), `pnpm build && pnpm demo` serves synthetic data on `http://127.0.0.1:4318`.
+Try it first: in a [source checkout](CONTRIBUTING.md#setup), `pnpm build && pnpm demo` serves synthetic data on `http://127.0.0.1:4318`.
 
-1. **Run an instance** with Docker Compose behind your HTTPS proxy ([hosting guide](docs/deploy.md)), or [from source](docs/getting-started.md).
+1. **Run an instance** with Docker Compose behind your HTTPS proxy ([install guide](docs/guide/install.md)).
 2. **Set it up**: create the first manager account, add your projects with a git host token, invite your team.
 3. **Name the instance in each project**, in `docs/agents/factory.yml`, with `/setup-factory`.
 4. **Connect each machine**: `npm install -g factorydeck`, then `factorydeck login <url>` and `factorydeck hooks install`.
-5. **Add a runner** (optional) to build issues from the site: [Running a runner in Docker](docs/runner.md).
+5. **Add a runner** (optional) to build issues from the site: [Run a runner](docs/guide/runner.md).
 
-[Setting up FactoryDeck](docs/setup.md) gives each step in detail.
+The [install guide](docs/guide/install.md) gives each step in detail.
 
 ## Contributing
 
-Development setup, checks and conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). What each page shows and what each figure means is in the [product documentation](docs/product/README.md).
+Development setup, checks and conventions are in [CONTRIBUTING.md](CONTRIBUTING.md). What each page shows and what each figure means is in the [documentation](docs/README.md).
 
 ## License
 
