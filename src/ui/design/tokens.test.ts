@@ -227,3 +227,46 @@ describe('design tokens', () => {
     },
   );
 });
+
+describe('parseTokens', () => {
+  const LONG = 10_000;
+
+  it('reads each --fd- declaration with its name and its value', () => {
+    expect(
+      parseTokens(
+        ':root { --fd-a: #fff; --fd-b-2 :\n  1px\n  solid; color: red; }',
+      ),
+    ).toEqual([
+      { name: '--fd-a', value: '#fff' },
+      { name: '--fd-b-2', value: '1px solid' },
+    ]);
+  });
+
+  it.each([
+    ['--fd-: 1;', []],
+    ['--fd-a 1;', []],
+    ['--fd-a:;', []],
+    ['--fd-a: 1', []],
+    ['--fd-a:  ;', [{ name: '--fd-a', value: '' }]],
+    ['x--fd-a:1;', [{ name: '--fd-a', value: '1' }]],
+    ['---fd-a:1;', [{ name: '--fd-a', value: '1' }]],
+    ['--fd-a: --fd-b: 1;', [{ name: '--fd-a', value: '--fd-b: 1' }]],
+    ['--fd-a --fd-b: 1;', [{ name: '--fd-b', value: '1' }]],
+    ['--fd-a:1;--fd-b:2', [{ name: '--fd-a', value: '1' }]],
+  ])('reads %j as %j', (css, tokens) => {
+    expect(parseTokens(css)).toEqual(tokens);
+  });
+
+  it('reads nothing from long runs that a missing ; ends', () => {
+    expect(parseTokens(`${'--fd-'.repeat(LONG)}x`)).toEqual([]);
+    expect(parseTokens(`--fd-a:${' '.repeat(LONG)}x`)).toEqual([]);
+    expect(parseTokens(`${'--fd-a:'.repeat(LONG)}x`)).toEqual([]);
+    expect(parseTokens(`${'--fd-a '.repeat(LONG)};`)).toEqual([]);
+  });
+
+  it('reads the declaration after a long run that ends', () => {
+    expect(parseTokens(`${'--fd-'.repeat(LONG)}x:1;`)).toEqual([
+      { name: `${'--fd-'.repeat(LONG)}x`, value: '1' },
+    ]);
+  });
+});

@@ -73,3 +73,15 @@ describe('sign-in path', () => {
     },
   );
 });
+
+describe('the trailing / of a closed path', () => {
+  it('reads a closed path with trailing / as the closed path', () => {
+    expect(safeNext('/setup///')).toBe('/');
+    expect(safeNext('/sign-in/?next=/x')).toBe('/');
+  });
+
+  it('keeps a page whose long run of / a name ends', () => {
+    const next = `/setup${'/'.repeat(10_000)}x`;
+    expect(safeNext(next)).toBe(next);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Env } from '../config/env.ts';
+import { withoutTrailing } from '../text/trailing.ts';
 import { isSemVer } from './semver.ts';
 
 export const CHECK_AFTER_SUCCESS_MS = 6 * 60 * 60 * 1000;
@@ -28,7 +29,7 @@ type Outcome =
   | { status: 'stopped' };
 
 export function distTagsUrl(registry: string): string {
-  return `${registry.replace(/\/+$/, '')}/-/package/factorydeck/dist-tags`;
+  return `${withoutTrailing(registry, '/')}/-/package/factorydeck/dist-tags`;
 }
 
 async function boundedText(response: Response): Promise<string | undefined> {

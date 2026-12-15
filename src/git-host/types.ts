@@ -1,3 +1,5 @@
+import { withoutTrailing } from '../text/trailing.ts';
+
 export const GIT_HOSTS = ['github', 'gitlab'] as const;
 
 export type GitHostName = (typeof GIT_HOSTS)[number];
@@ -267,7 +269,7 @@ export function failureMessage({
       : gitHost === null
         ? 'the git host'
         : GIT_HOST_LABELS[gitHost];
-  return `Could not read ${host} for ${name}: ${reason.replace(/\.+$/, '')}.`;
+  return `Could not read ${host} for ${name}: ${withoutTrailing(reason, '.')}.`;
 }
 
 export function missingTokenMessage({

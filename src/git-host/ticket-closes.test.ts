@@ -229,3 +229,23 @@ describe('a code reader on a ticket project', () => {
     expect(seen.some((path) => path.includes('/notes'))).toBe(true);
   });
 });
+
+describe('the closing keywords of a body, on edge inputs', () => {
+  const LONG = 10_000;
+
+  it.each([
+    ['Fixes ENG-12', ['ENG-12']],
+    ['closes:\tENG-3.', ['ENG-3']],
+    ['resolved  ENG-4', ['ENG-4']],
+    ['fix ENG-12a', []],
+    ['fix ENG-12_', []],
+    ['a/fixes ENG-4', []],
+    ['fixes ENG-', []],
+    [`fixes ENG-${'1'.repeat(LONG)}x`, []],
+    [`fixes${' \t'.repeat(LONG)}_`, []],
+    [`fixes ENG${'-'.repeat(LONG)}1`, []],
+    [`${'fix '.repeat(LONG)}x`, []],
+  ])('reads %j as %j', (text, keys) => {
+    expect(body(text)).toEqual(keys);
+  });
+});

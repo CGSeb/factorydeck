@@ -1,3 +1,5 @@
+import { withoutTrailing } from '../text/trailing.ts';
+
 export const SIGN_IN_PATH = '/sign-in';
 
 const CLOSED_PATHS = new Set([SIGN_IN_PATH, '/setup']);
@@ -10,7 +12,7 @@ function rawPathOf(value: string): string {
 
 function pathOf(value: string): string {
   const path = rawPathOf(value);
-  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return path.length > 1 ? withoutTrailing(path, '/') : path;
 }
 
 export function safeNext(value: string | null | undefined): string {

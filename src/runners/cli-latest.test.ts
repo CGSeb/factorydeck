@@ -5,6 +5,7 @@ import {
   CHECK_TIMEOUT_MS,
   type CliLatest,
   MAX_ANSWER_BYTES,
+  distTagsUrl,
   startCliLatestCheck,
 } from './cli-latest.ts';
 import {
@@ -250,5 +251,23 @@ describe('the latest CLI version check', () => {
     expect(second.calls).toHaveLength(1);
     expect(lines).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('distTagsUrl', () => {
+  it('drops the trailing / of the registry', () => {
+    expect(distTagsUrl('https://npm.example.test//')).toBe(
+      'https://npm.example.test/-/package/factorydeck/dist-tags',
+    );
+    expect(distTagsUrl('https://npm.example.test')).toBe(
+      'https://npm.example.test/-/package/factorydeck/dist-tags',
+    );
+  });
+
+  it('keeps a long run of / that a name ends', () => {
+    const registry = `https://npm.example.test${'/'.repeat(10_000)}npm`;
+    expect(distTagsUrl(registry)).toBe(
+      `${registry}/-/package/factorydeck/dist-tags`,
+    );
   });
 });

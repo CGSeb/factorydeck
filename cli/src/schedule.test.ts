@@ -72,3 +72,24 @@ describe('running a scheduler command', () => {
     });
   });
 });
+
+describe('the reason a schedule could not change', () => {
+  it('ends the reason with one full stop', async () => {
+    const crontab = fakeCrontab();
+    crontab.down = 'Permission denied...\n';
+    h.use('linux', crontab);
+    expect(await h.install()).toEqual(
+      failed('Could not install the schedule: Permission denied.'),
+    );
+  });
+
+  it('keeps a long run of dots that a character ends', async () => {
+    const reason = `${'.'.repeat(10_000)}x`;
+    const crontab = fakeCrontab();
+    crontab.down = reason;
+    h.use('linux', crontab);
+    expect(await h.uninstall()).toEqual(
+      failed(`Could not remove the schedule: ${reason}.`),
+    );
+  });
+});

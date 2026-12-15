@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { withoutTrailing } from '../../src/text/trailing.ts';
 import { CLAUDE_CODE, type Agent } from './agents.ts';
 import {
   type CommandResult,
@@ -39,11 +40,10 @@ export function sourceKey(source: string): string {
             .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
             .replace(/^[^@/]+@/, '');
   }
-  return key
-    .replace(/\/+$/, '')
-    .replace(/\.git$/i, '')
-    .replace(/\/+$/, '')
-    .toLowerCase();
+  return withoutTrailing(
+    withoutTrailing(key, '/').replace(/\.git$/i, ''),
+    '/',
+  ).toLowerCase();
 }
 
 class Deadline {

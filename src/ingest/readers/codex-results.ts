@@ -224,10 +224,19 @@ export function resultOf(
 }
 
 const OUTPUT_HEADER =
-  /^\s*(?:Exit code:? -?\d+|Process exited with code -?\d+|Wall time: .*|Chunk ID: .*|Original token count: \d+|Output:)\s*$/;
+  /^(?:Exit code:? -?\d+|Process exited with code -?\d+|Original token count: \d+|Output:)$/;
+const FREE_HEADERS = ['Wall time: ', 'Chunk ID: '];
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+
+function isOutputHeader(line: string): boolean {
+  const header = line.trimStart();
+  const free = FREE_HEADERS.find((prefix) => header.startsWith(prefix));
+  if (free === undefined) return OUTPUT_HEADER.test(header.trimEnd());
+  return !LINE_TERMINATOR.test(header.slice(free.length).trimEnd());
+}
 
 export function withoutOutputHeader(text: string): string {
   const lines = text.split(/\r?\n/);
-  const start = lines.findIndex((line) => !OUTPUT_HEADER.test(line));
+  const start = lines.findIndex((line) => !isOutputHeader(line));
   return start === -1 ? '' : lines.slice(start).join('\n');
 }
