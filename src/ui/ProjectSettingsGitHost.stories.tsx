@@ -50,9 +50,9 @@ const meta = {
       memoryDataRouter(
         typeof parameters['entry'] === 'string'
           ? parameters['entry']
-          : '/projects/billing-service',
+          : '/projects/billing-service/integrations',
         [
-          { path: '/projects/:slug', element: <Story /> },
+          { path: '/projects/:slug/*', element: <Story /> },
           { path: '/projects', element: <p>Project list</p> },
         ],
       ),
@@ -64,14 +64,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const AfterGeneral: Story = {
-  name: 'Git host: after General, and the refresh keeps a typed token',
+  name: 'Git host: first in Integrations, and the refresh keeps a typed token',
   args: { loadProjects: fn(refreshing(githubWithToken)) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('heading', { level: 2, name: 'Git host' });
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Git host']);
+    ).toEqual(['Git host']);
     await userEvent.type(canvas.getByLabelText('Token'), 'ghp_example');
     await afterRefreshes([args.loadProjects]);
     await expect(canvas.getByLabelText('Token')).toHaveValue('ghp_example');
@@ -81,7 +81,7 @@ export const AfterGeneral: Story = {
 export const RefreshKeepsHost: Story = {
   name: 'Git host: the refresh keeps a changed select',
   args: { loadProjects: fn(refreshing(selfHostedUnknown)) },
-  parameters: { entry: '/projects/atlas' },
+  parameters: { entry: '/projects/atlas/integrations' },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const select = await canvas.findByLabelText('Host');
@@ -110,11 +110,13 @@ function tokenServer() {
 export const SaveKeepsGeneralEdits: Story = {
   name: 'Git host: saving the token leaves the edits of General alone',
   args: tokenServer(),
+  parameters: { entry: '/projects/billing-service' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const name = await canvas.findByLabelText('Name');
     await userEvent.clear(name);
     await userEvent.type(name, 'Billing core');
+    await userEvent.click(canvas.getByRole('tab', { name: 'Integrations' }));
     await userEvent.type(canvas.getByLabelText('Token'), 'ghp_example');
     await userEvent.click(canvas.getByRole('button', { name: 'Save token' }));
     await expect(
@@ -122,10 +124,13 @@ export const SaveKeepsGeneralEdits: Story = {
         'Token checked: main has docs/agents/factory.yml.',
       ),
     ).toBeVisible();
-    await expect(canvas.getByLabelText('Name')).toHaveValue('Billing core');
     await expect(canvas.getByText(/^Token set on/)).toHaveTextContent(
       'Token set on 12 Mar 2026 by Grace',
     );
+    await userEvent.click(
+      canvas.getByRole('tab', { name: 'General, unsaved changes' }),
+    );
+    await expect(canvas.getByLabelText('Name')).toHaveValue('Billing core');
   },
 };
 
@@ -167,7 +172,7 @@ export const LeaveWithTypedToken: Story = {
 export const LeaveWithChangedHost: Story = {
   name: 'Leave prompt: a changed select counts as a change',
   args: { loadProjects: refreshing(selfHostedUnknown, true, 3600) },
-  parameters: { entry: '/projects/atlas' },
+  parameters: { entry: '/projects/atlas/integrations' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await chooseOption(await canvas.findByLabelText('Host'), 'github');
@@ -220,11 +225,11 @@ export const LeaveTokenWithRules: Story = {
   args: withRules,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByRole('table');
+    await userEvent.type(await canvas.findByLabelText('Token'), 'ghp_example');
     await expect(
-      canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Role rules', 'Git host']);
-    await userEvent.type(canvas.getByLabelText('Token'), 'ghp_example');
+      await canvas.findByRole('tab', { name: 'Integrations, unsaved changes' }),
+    ).toBeVisible();
+    await expect(canvas.getByRole('tab', { name: 'Rules' })).toBeVisible();
     await expect(await leaveQuestion(canvasElement)).toBe(
       'Leave without saving the token?',
     );
@@ -234,6 +239,7 @@ export const LeaveTokenWithRules: Story = {
 export const LeaveRulesOnly: Story = {
   name: 'Leave prompt with both sections: only the rules changed asks about the rules',
   args: withRules,
+  parameters: { entry: '/projects/billing-service/rules' },
   play: async ({ canvasElement }) => {
     await renameFirstRule(canvasElement);
     await expect(await leaveQuestion(canvasElement)).toBe(
@@ -245,8 +251,13 @@ export const LeaveRulesOnly: Story = {
 export const LeaveRulesAndToken: Story = {
   name: 'Leave prompt with both sections: both changed asks about the rules',
   args: withRules,
+  parameters: { entry: '/projects/billing-service/rules' },
   play: async ({ canvasElement }) => {
     await renameFirstRule(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole('tab', { name: 'Integrations' }),
+    );
+    await expect(within(canvasElement).queryByRole('dialog')).toBeNull();
     await userEvent.type(
       within(canvasElement).getByLabelText('Token'),
       'ghp_example',

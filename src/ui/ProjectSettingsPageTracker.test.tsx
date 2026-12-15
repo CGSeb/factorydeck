@@ -54,6 +54,10 @@ const ENG_PATTERN = threadPattern('ENG');
 
 const added: StoredWorkItemRule[] = [{ from: 'branch', pattern: '^f/(\\d+)' }];
 
+function openTab(label: string): void {
+  fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${label}`) }));
+}
+
 function workItemPanel(): HTMLElement {
   const heading = screen.getByRole('heading', { name: 'Work item rules' });
   const panel = heading.closest('section');
@@ -85,9 +89,9 @@ function renderPage(
   ),
 ): void {
   render(
-    memoryDataRouter('/projects/atlas', [
+    memoryDataRouter('/projects/atlas/rules', [
       {
-        path: '/projects/:slug',
+        path: '/projects/:slug/*',
         element: (
           <ProjectSettingsPage
             loadProjects={loadProjects}
@@ -164,9 +168,14 @@ describe('ProjectSettingsPage work item rules after a tracker save', () => {
       ENG_PATTERN,
       ENG_PATTERN,
     ]);
+    openTab('Integrations');
     fireEvent.click(screen.getByRole('button', { name: USE_GIT_HOST }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: USE_GIT_HOST }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    openTab('Rules');
     await waitFor(() => {
       expect(builtInPatterns().slice(1)).toEqual([
         GIT_HOST_PATTERN,
@@ -187,6 +196,7 @@ describe('ProjectSettingsPage work item rules after a tracker save', () => {
     });
     await typeUnsavedEngRow();
     const loadsBefore = vi.mocked(load).mock.calls.length;
+    openTab('Integrations');
     const trackerPanel = within(
       screen.getByRole('heading', { name: ISSUE_TRACKER }).closest('section')!,
     );
@@ -201,6 +211,7 @@ describe('ProjectSettingsPage work item rules after a tracker save', () => {
       expect(vi.mocked(load).mock.calls.length).toBeGreaterThan(loadsBefore);
     });
     expect(tracker.current.effectiveTeam).toBe('ENG');
+    openTab('Rules');
     expect(addedPatterns()).toEqual(['^f/(\\d+)', ENG_PATTERN]);
   });
 });

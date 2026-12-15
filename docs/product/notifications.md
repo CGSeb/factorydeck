@@ -47,7 +47,7 @@ Every request is a `POST` with `Content-Type: application/json` and `User-Agent:
 
 ### The test message
 
-Title `Test message`, the line `FactoryDeck can post to this channel.`, and a link `Open the project settings` to `/projects/<slug>`; `data` is `{}` and the generic `event` is `test`.
+Title `Test message`, the line `FactoryDeck can post to this channel.`, and a link `Open the project settings` to the project settings' `Notifications` tab, `/projects/<slug>/notifications`; `data` is `{}` and the generic `event` is `test`.
 
 ### Pull request merged
 

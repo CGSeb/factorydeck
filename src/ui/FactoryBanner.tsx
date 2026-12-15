@@ -39,7 +39,7 @@ function missingTokenLine(
       <span>
         No git host token for{' '}
         {renderLink({
-          href: `/projects/${encodeURIComponent(project)}`,
+          href: `/projects/${encodeURIComponent(project)}/integrations`,
           children: name,
         })}
         : set one in its settings.

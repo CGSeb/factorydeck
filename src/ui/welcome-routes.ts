@@ -3,7 +3,7 @@ import { matchPath } from 'react-router';
 const OPEN_UNDER_WELCOME = [
   '/team',
   '/projects',
-  '/projects/:slug',
+  '/projects/:slug/*',
   '/trackers',
   '/account/cli',
   '/jobs',

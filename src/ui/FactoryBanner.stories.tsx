@@ -73,6 +73,6 @@ export const MissingTokens: Story = {
     ]);
     await expect(
       canvas.getByRole('link', { name: 'Shop web' }),
-    ).toHaveAttribute('href', '/projects/shop-web');
+    ).toHaveAttribute('href', '/projects/shop-web/integrations');
   },
 };

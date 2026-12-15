@@ -568,3 +568,49 @@
 .fd-github-app a.fd-dialog-button {
   text-decoration: none;
 }
+
+.fd-settings-tabs {
+  min-width: 0;
+}
+
+.fd-settings-tab-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--fd-warning);
+  border-radius: 50%;
+}
+
+.fd-settings-tab-badge {
+  flex: none;
+  padding: 3px 8px;
+  font-size: var(--fd-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--fd-warning);
+  white-space: nowrap;
+  background: var(--fd-warning-bg);
+  border-radius: var(--fd-radius-pill);
+}
+
+.fd-settings-tab-dot[data-shown='false'],
+.fd-settings-tab-badge[data-shown='false'] {
+  visibility: hidden;
+}
+
+.fd-project-settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fd-space-6);
+}
+
+.fd-project-settings-panel[data-layout='pair'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+}
+
+.fd-project-settings-panel[hidden] {
+  display: none;
+}

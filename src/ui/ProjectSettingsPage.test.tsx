@@ -22,7 +22,9 @@ import type {
 import { gitHostTracker } from './project-tracker-fixtures.ts';
 import { someProjects } from './projects-list-fixtures.ts';
 import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
+import { pendingRules, pendingRulesSave } from './role-rules-fixtures.ts';
 import { memoryDataRouter } from './story-router.ts';
+import { pendingWorkItemRules } from './work-item-rules-fixtures.ts';
 
 const first = someProjects[0];
 if (first === undefined) throw new Error('No project fixture');
@@ -81,7 +83,7 @@ describe('ProjectSettingsPage', () => {
     render(
       memoryDataRouter('/projects/atlas', [
         {
-          path: '/projects/:slug',
+          path: '/projects/:slug/*',
           element: (
             <ProjectSettingsPage
               loadProjects={server.loadProjects}
@@ -155,7 +157,7 @@ async function removeFromSettings(outcome: RemoveTokenOutcome) {
   };
   const server = heldServer({ ...atlas, tokenSet: true });
   render(
-    memoryDataRouter('/projects/atlas', [
+    memoryDataRouter('/projects/atlas/integrations', [
       {
         element: (
           <Layout
@@ -166,7 +168,7 @@ async function removeFromSettings(outcome: RemoveTokenOutcome) {
         ),
         children: [
           {
-            path: '/projects/:slug',
+            path: '/projects/:slug/*',
             element: (
               <ProjectSettingsPage
                 loadProjects={server.loadProjects}
@@ -223,17 +225,21 @@ describe('ProjectSettingsPage under the layout', () => {
 describe('ProjectSettingsPage sections', () => {
   afterEach(cleanup);
 
-  it('puts Issue tracker right after Git host and before Automation', async () => {
+  it('shows each tab with its own cards, in order, and an empty tab for a section it does not get', async () => {
     const server = heldServer();
     const trackerIds: number[] = [];
     render(
       memoryDataRouter('/projects/atlas', [
         {
-          path: '/projects/:slug',
+          path: '/projects/:slug/*',
           element: (
             <ProjectSettingsPage
               loadProjects={server.loadProjects}
               saveProject={server.saveProject}
+              loadRoleRules={pendingRules()}
+              saveRoleRules={pendingRulesSave()}
+              loadWorkItemRules={pendingWorkItemRules()}
+              saveWorkItemRules={() => new Promise(() => undefined)}
               saveToken={() => new Promise(() => undefined)}
               removeToken={() => new Promise(() => undefined)}
               saveAutomation={() => new Promise(() => undefined)}
@@ -252,9 +258,33 @@ describe('ProjectSettingsPage sections', () => {
       ]),
     );
     await screen.findByText(/^Tickets are the issues of /);
-    expect(
-      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Git host', 'Issue tracker', 'Automation']);
+    const cards: Record<string, string[]> = {};
+    for (const tab of [
+      'General',
+      'Rules',
+      'Integrations',
+      'Automation',
+      'Notifications',
+    ]) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      await waitFor(() => {
+        expect(
+          screen
+            .getByRole('tab', { selected: true })
+            .getAttribute('aria-label'),
+        ).toBe(tab);
+      });
+      cards[tab] = screen
+        .queryAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent);
+    }
+    expect(cards).toEqual({
+      General: ['General'],
+      Rules: ['Role rules', 'Work item rules'],
+      Integrations: ['Git host', 'Issue tracker'],
+      Automation: ['Automation'],
+      Notifications: [],
+    });
     expect(new Set(trackerIds)).toEqual(new Set([atlas.id]));
   });
 });

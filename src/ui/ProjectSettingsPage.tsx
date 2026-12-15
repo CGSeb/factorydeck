@@ -1,67 +1,40 @@
-import { type ReactElement, type RefObject, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from 'react';
 import { useParams } from 'react-router';
-import type { SaveAutomation } from './automation-api.ts';
-import { AutomationSection } from './AutomationSection.tsx';
-import { ProjectGeneralSection } from './ProjectGeneralSection.tsx';
-import { ProjectRuleSections } from './ProjectRuleSections.tsx';
 import { PageHeader } from './components/PageHeader.tsx';
 import { SkeletonSwap } from './components/Skeleton.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { SettingsSkeleton, headerSummary } from './PageSkeletons.tsx';
-import { GitHostSection } from './GitHostSection.tsx';
-import { IssueTrackerSlot } from './IssueTrackerSection.tsx';
-import type { RemoveToken, SaveToken } from './git-host-token-api.ts';
 import { renderRouterLink } from './Layout.tsx';
 import { useAnnouncedTokenRemoval } from './layout-outlet.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { useProject, withProject } from './project-param.ts';
-import type { MaybeTrackerSources } from './project-tracker-api.ts';
 import {
   PROJECTS_PATH,
   type SettingsContext,
   settingsContext,
 } from './project-settings-context.ts';
-import type {
-  ListedProject,
-  LoadProjects,
-  ProjectsView,
-  SaveProject,
-} from './projects-api.ts';
+import type { ListedProject, ProjectsView } from './projects-api.ts';
+import type { ProjectSettingsPageProps } from './project-settings-sources.ts';
 import {
   PROJECTS_REFUSED,
   noProject,
   projectSummary,
 } from './projects-view.ts';
-import type { LoadRoleRules, SaveRoleRules } from './role-rules-api.ts';
 import { SettingsLeavePrompt, useUnsaved } from './SettingsLeavePrompt.tsx';
 import { useSettings } from './project-settings-load.ts';
-import type {
-  LoadWorkItemRules,
-  SaveWorkItemRules,
-} from './work-item-rules-api.ts';
+import { useSettingsTabRoute } from './project-settings-tab-route.ts';
+import { unsavedTabs } from './project-settings-tabs.ts';
+import { ProjectSettingsPanels } from './ProjectSettingsPanels.tsx';
+import { settingsTabList } from './ProjectSettingsTabs.tsx';
 import { useTabItem } from './tab-title.ts';
-import { NotificationsSection } from './NotificationsSection.tsx';
-import { type MaybeWebhookSources, webhookSourcesOf } from './webhooks-api.ts';
 import './invitations.css';
 import './projects.css';
-
-export interface ProjectSettingsPageProps
-  extends MaybeTrackerSources, MaybeWebhookSources {
-  loadProjects: LoadProjects;
-  saveProject: SaveProject;
-  loadRoleRules?: LoadRoleRules | undefined;
-  saveRoleRules?: SaveRoleRules | undefined;
-  loadWorkItemRules?: LoadWorkItemRules | undefined;
-  saveWorkItemRules?: SaveWorkItemRules | undefined;
-  saveToken?: SaveToken | undefined;
-  removeToken?: RemoveToken | undefined;
-  saveAutomation?: SaveAutomation | undefined;
-}
-
-export type ProjectSettingsSections = Omit<
-  ProjectSettingsPageProps,
-  'loadProjects' | 'saveProject'
->;
 
 const SETTINGS_SKELETON = <SettingsSkeleton />;
 
@@ -89,137 +62,20 @@ function SettingsContent({
   return section(project, settingsContext(view, selected));
 }
 
-type SectionChanges = Omit<ReturnType<typeof useUnsaved>, 'unsaved'>;
-
-function LaterSections({
-  project,
-  gitHost,
-  sources,
-  onSaved,
-  changes,
-}: {
-  project: ListedProject;
-  gitHost: SettingsContext & { onReload: () => void };
-  sources: Omit<ProjectSettingsSections, 'saveAutomation'>;
-  onSaved: (project: ListedProject) => void;
-  changes: SectionChanges;
-}): ReactElement {
-  const { saveToken, removeToken } = sources;
-  const [trackerSaves, setTrackerSaves] = useState(0);
-  return (
-    <>
-      <ProjectRuleSections
-        project={project}
-        sources={sources}
-        reload={trackerSaves}
-        onRulesChanged={changes.onRulesChanged}
-        onWorkItemRulesChanged={changes.onWorkItemRulesChanged}
-      />
-      {saveToken !== undefined && removeToken !== undefined && (
-        <GitHostSection
-          key={`git-host-${String(project.id)}`}
-          project={project}
-          {...gitHost}
-          saveToken={saveToken}
-          removeToken={removeToken}
-          onSaved={onSaved}
-          onChanged={changes.onGitHostChanged}
-          renderLink={renderRouterLink}
-        />
-      )}
-      <IssueTrackerSlot
-        project={project}
-        refreshSeconds={gitHost.refreshSeconds}
-        onTrackerSaved={() => {
-          setTrackerSaves((count) => count + 1);
-        }}
-        sources={sources}
-        onChanged={changes.onTrackerChanged}
-        renderLink={renderRouterLink}
-      />
-    </>
-  );
-}
-
-function NotificationsSlot({
-  project,
-  refreshSeconds,
-  titleRef,
-  onChanged,
-  sources,
-}: {
-  project: ListedProject;
-  refreshSeconds: number;
-  titleRef: RefObject<HTMLHeadingElement | null>;
-  onChanged: (changed: boolean) => void;
-  sources: MaybeWebhookSources;
-}): ReactElement | undefined {
-  const webhooks = webhookSourcesOf(sources);
-  if (webhooks === undefined) return undefined;
-  return (
-    <NotificationsSection
-      project={project}
-      refreshSeconds={refreshSeconds}
-      titleRef={titleRef}
-      {...webhooks}
-      onChanged={onChanged}
-    />
-  );
-}
-
-function LastSections({
-  project,
-  refreshSeconds,
-  titleRef,
-  sources,
-  onSaved,
-  changes,
-}: {
-  project: ListedProject;
-  refreshSeconds: number;
-  titleRef: RefObject<HTMLHeadingElement | null>;
-  sources: MaybeWebhookSources & {
-    saveAutomation?: SaveAutomation | undefined;
-  };
-  onSaved: (project: ListedProject) => void;
-  changes: SectionChanges;
-}): ReactElement {
-  const { saveAutomation } = sources;
-  return (
-    <>
-      {saveAutomation !== undefined && (
-        <AutomationSection
-          key={`automation-${String(project.id)}`}
-          project={project}
-          saveAutomation={saveAutomation}
-          onSaved={onSaved}
-          onChanged={changes.onAutomationChanged}
-        />
-      )}
-      <NotificationsSlot
-        key={`notifications-${String(project.id)}`}
-        project={project}
-        refreshSeconds={refreshSeconds}
-        titleRef={titleRef}
-        onChanged={changes.onWebhookChanged}
-        sources={sources}
-      />
-    </>
-  );
-}
-
 function SettingsHeader({
   loading,
   slug,
   project,
   selected,
   titleRef,
+  tabs,
 }: {
   loading: boolean;
   slug: string;
   project: ListedProject | undefined;
   selected: string | undefined;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  tabs: ReactNode;
 }): ReactElement {
   useTabItem(project?.name);
   return (
@@ -231,6 +87,7 @@ function SettingsHeader({
         loading,
         project === undefined ? undefined : projectSummary(project),
       )}
+      controls={tabs}
       renderLink={renderRouterLink}
     />
   );
@@ -240,15 +97,16 @@ export function ProjectSettingsPage({
   loadProjects,
   saveProject,
   removeToken,
-  saveAutomation,
   ...sources
 }: ProjectSettingsPageProps): ReactElement {
   const title = useRef<HTMLHeadingElement>(null);
   const announcedRemoval = useAnnouncedTokenRemoval(removeToken);
-  const { slug = '' } = useParams();
+  const { slug = '', '*': rest } = useParams();
   const selected = useProject();
   const { view, project, onSaved, reload } = useSettings(loadProjects, slug);
   const { unsaved, ...changes } = useUnsaved();
+  const [generalChanged, setGeneralChanged] = useState(false);
+  const route = useSettingsTabRoute(rest, slug, title);
   return (
     <div className="fd-projects-page fd-project-settings-page">
       <SettingsHeader
@@ -257,6 +115,12 @@ export function ProjectSettingsPage({
         project={project}
         selected={selected}
         titleRef={title}
+        tabs={settingsTabList(
+          view,
+          project,
+          route,
+          unsavedTabs(unsaved, generalChanged),
+        )}
       />
       <SkeletonSwap ready={view !== undefined} skeleton={SETTINGS_SKELETON}>
         <SettingsContent
@@ -265,34 +129,20 @@ export function ProjectSettingsPage({
           slug={slug}
           project={project}
           section={(shown, context) => (
-            <>
-              <ProjectGeneralSection
-                key={shown.id}
-                project={shown}
-                saveProject={saveProject}
-                onSaved={onSaved}
-              />
-              <LaterSections
-                key={`later-${String(shown.id)}`}
-                project={shown}
-                gitHost={{ ...context, onReload: reload }}
-                sources={{ ...sources, removeToken: announcedRemoval }}
-                onSaved={onSaved}
-                changes={changes}
-              />
-              <LastSections
-                project={shown}
-                refreshSeconds={context.refreshSeconds}
-                titleRef={title}
-                sources={{ ...sources, saveAutomation }}
-                onSaved={onSaved}
-                changes={changes}
-              />
-            </>
+            <ProjectSettingsPanels
+              project={shown}
+              context={{ ...context, onReload: reload }}
+              sources={{ ...sources, removeToken: announcedRemoval }}
+              saveProject={saveProject}
+              onSaved={onSaved}
+              changes={{ ...changes, onGeneralChanged: setGeneralChanged }}
+              titleRef={title}
+              panels={route}
+            />
           )}
         />
       </SkeletonSwap>
-      <SettingsLeavePrompt unsaved={unsaved} />
+      <SettingsLeavePrompt unsaved={unsaved} stays={route.stays} />
     </div>
   );
 }
