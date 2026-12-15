@@ -5,6 +5,7 @@ import {
   linearTracker,
 } from './project-tracker-fixtures.ts';
 import {
+  browseUrl,
   connectionLine,
   gitHostTickets,
   missingWarning,
@@ -236,5 +237,18 @@ describe('the switch confirmation', () => {
     ).toBe(
       "Collected Linear tickets are removed from FactoryDeck. The project's own Linear key is removed.",
     );
+  });
+});
+
+describe('browseUrl', () => {
+  it('drops the trailing / of the Jira site', () => {
+    expect(browseUrl('https://team.example.test//', 'ENG-1')).toBe(
+      'https://team.example.test/browse/ENG-1',
+    );
+  });
+
+  it('keeps a long run of / that a name ends', () => {
+    const site = `https://team.example.test${'/'.repeat(10_000)}jira`;
+    expect(browseUrl(site, 'ENG-1')).toBe(`${site}/browse/ENG-1`);
   });
 });

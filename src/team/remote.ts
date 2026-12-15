@@ -1,3 +1,5 @@
+import { withoutTrailing } from '../text/trailing.ts';
+
 export const MAX_REMOTE_LENGTH = 500;
 export const MAX_SLUG_LENGTH = 40;
 export const FALLBACK_SLUG = 'project';
@@ -24,11 +26,10 @@ function hostAndPath(remote: string): [string, string] | undefined {
 
 function segmentsOf(path: string): string[] | undefined {
   if (/[?#\\]/.test(path)) return undefined;
-  const trimmed = path
-    .replace(/^\/+/, '')
-    .replace(/\/+$/, '')
-    .replace(/\.git$/i, '')
-    .replace(/\/+$/, '');
+  const trimmed = withoutTrailing(
+    withoutTrailing(path.replace(/^\/+/, ''), '/').replace(/\.git$/i, ''),
+    '/',
+  );
   const segments = trimmed.split('/');
   if (segments.length < 2) return undefined;
   if (segments.some((segment) => ['', '.', '..'].includes(segment))) {
@@ -54,18 +55,23 @@ export function parseRemote(value: string): ParsedRemote | undefined {
 }
 
 export function slugBase(repository: string): string {
-  const slug = repository
+  const dashed = repository
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, MAX_SLUG_LENGTH)
-    .replace(/-+$/, '');
+    .replace(/^-/, '');
+  const slug = withoutTrailing(
+    withoutTrailing(dashed, '-').slice(0, MAX_SLUG_LENGTH),
+    '-',
+  );
   return slug === '' ? FALLBACK_SLUG : slug;
 }
 
 function numbered(base: string, number: number): string {
   const suffix = `-${String(number)}`;
-  const cut = base.slice(0, MAX_SLUG_LENGTH - suffix.length).replace(/-+$/, '');
+  const cut = withoutTrailing(
+    base.slice(0, MAX_SLUG_LENGTH - suffix.length),
+    '-',
+  );
   return `${cut}${suffix}`;
 }
 

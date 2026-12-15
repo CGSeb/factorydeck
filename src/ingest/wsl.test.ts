@@ -13,3 +13,16 @@ describe('wslPath', () => {
     expect(wslPath('\\\\server\\share\\app')).toBe('\\\\server\\share\\app');
   });
 });
+
+describe('the trailing separators of a Windows path', () => {
+  it('drops every trailing / and \\', () => {
+    expect(wslPath('D:\\Dev\\x\\\\/')).toBe('/mnt/d/Dev/x');
+    expect(wslPath('D:\\\\\\')).toBe('/mnt/d');
+  });
+
+  it('keeps a long run of separators that a name ends', () => {
+    expect(wslPath(`D:\\${'\\'.repeat(10_000)}x`)).toBe(
+      `/mnt/d/${'/'.repeat(10_000)}x`,
+    );
+  });
+});

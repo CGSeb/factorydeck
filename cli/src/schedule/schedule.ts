@@ -1,3 +1,4 @@
+import { withoutTrailing } from '../../../src/text/trailing.ts';
 import type { Context } from '../context.ts';
 import { hookArgs } from '../hooks/command.ts';
 import { underWsl } from '../push/logs.ts';
@@ -48,7 +49,7 @@ export async function schedule(
   } catch (error) {
     if (!(error instanceof ScheduleError)) throw error;
     const verb = action === 'install' ? 'install' : 'remove';
-    const reason = error.message.replace(/\.+$/, '');
+    const reason = withoutTrailing(error.message, '.');
     context.output.err(`Could not ${verb} the schedule: ${reason}.`);
     return 1;
   }

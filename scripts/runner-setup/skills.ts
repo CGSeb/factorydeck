@@ -8,6 +8,7 @@ import {
   errorOf,
   value,
 } from './context.ts';
+import { withoutTrailingSlashes } from './trailing.ts';
 
 export const DEFAULT_SKILLS_SOURCE = 'CGSeb/factorydeck-skills';
 const GITHUB_SHORTHAND = /^([\w.-]+\/[\w.-]+)(?:@([^\s/]+))?$/;
@@ -39,11 +40,9 @@ export function sourceKey(source: string): string {
             .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
             .replace(/^[^@/]+@/, '');
   }
-  return key
-    .replace(/\/+$/, '')
-    .replace(/\.git$/i, '')
-    .replace(/\/+$/, '')
-    .toLowerCase();
+  return withoutTrailingSlashes(
+    withoutTrailingSlashes(key).replace(/\.git$/i, ''),
+  ).toLowerCase();
 }
 
 class Deadline {

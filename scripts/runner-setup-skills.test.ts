@@ -245,3 +245,17 @@ describe('the runner setup: skills', () => {
     expect(sourceKey('team/skills')).not.toBe(sourceKey('team/other'));
   });
 });
+
+describe('the trailing / of a skills source key', () => {
+  it('drops the trailing / around a trailing .git', () => {
+    expect(sourceKey('https://git.example.test/team/skills//.git//')).toBe(
+      'git.example.test/team/skills',
+    );
+  });
+
+  it('keeps a long run of / that a name ends', () => {
+    expect(
+      sourceKey(`https://git.example.test/team${'/'.repeat(10_000)}skills`),
+    ).toBe(`git.example.test/team${'/'.repeat(10_000)}skills`);
+  });
+});

@@ -172,3 +172,13 @@ describe('Discord content over 2000 characters', () => {
     expect(cutDiscord(content)).toBe(content);
   });
 });
+
+describe('the trailing backslashes of a cut Discord message', () => {
+  it('drops an odd trailing backslash and keeps an even run', () => {
+    expect(cutDiscord('\\'.repeat(10_000))).toBe(`${'\\'.repeat(1998)}…`);
+    expect(cutDiscord(`a${'\\'.repeat(10_000)}x`)).toBe(
+      `a${'\\'.repeat(1998)}…`,
+    );
+    expect(cutDiscord(`${'\\'.repeat(10_000)}x`)).toBe(`${'\\'.repeat(1998)}…`);
+  });
+});

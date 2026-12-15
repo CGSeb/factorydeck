@@ -1,3 +1,4 @@
+import { withoutTrailing } from '../text/trailing.ts';
 import type { TrackerKind } from '../trackers/connection-types.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
 import { HOST_LABELS } from './git-host-view.ts';
@@ -268,7 +269,7 @@ export interface UnclosedWarning {
 }
 
 export function browseUrl(site: string, key: string): string {
-  return `${site.replace(/\/+$/, '')}/browse/${encodeURIComponent(key)}`;
+  return `${withoutTrailing(site, '/')}/browse/${encodeURIComponent(key)}`;
 }
 
 export function unclosedWarning(

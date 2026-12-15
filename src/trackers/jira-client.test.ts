@@ -6,6 +6,7 @@ import {
   JiraReadFailure,
   jiraClient,
   jiraReadFailure,
+  jiraRefused,
 } from './jira-client.ts';
 
 const CREDENTIALS = {
@@ -93,5 +94,19 @@ describe('a Jira client', () => {
     expect(jiraReadFailure({ status: 302, headers: {}, body: '' })).toBe(
       'Jira refused the request: HTTP 302.',
     );
+  });
+});
+
+describe('jiraRefused', () => {
+  it('ends the message with one full stop', () => {
+    expect(jiraRefused('Field is required...')).toBe(
+      'Jira refused the request: Field is required.',
+    );
+    expect(jiraRefused('...')).toBe('Jira refused the request: .');
+  });
+
+  it('keeps a long run of dots that a character ends', () => {
+    const message = `${'.'.repeat(10_000)}x`;
+    expect(jiraRefused(message)).toBe(`Jira refused the request: ${message}.`);
   });
 });

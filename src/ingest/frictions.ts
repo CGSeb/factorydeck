@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { withoutTrailing } from '../text/trailing.ts';
 import { type LogRecord, isObject } from './records.ts';
 
 export const CLAUDE_CODE = 'claude-code';
@@ -270,7 +271,7 @@ function escapeRegExp(text: string): string {
 }
 
 export function withHomeAsTilde(command: string, home: string): string {
-  const root = home.replace(/\/+$/, '');
+  const root = withoutTrailing(home, '/');
   if (root === '') return command;
   return command.replaceAll(
     new RegExp(`(?<![\\w.~/-])${escapeRegExp(root)}(?=/|$|[^\\w.-])`, 'g'),

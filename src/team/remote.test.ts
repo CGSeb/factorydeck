@@ -96,3 +96,45 @@ describe('freeSlug', () => {
     );
   });
 });
+
+describe('the trailing characters of a remote and a slug', () => {
+  const LONG = 10_000;
+
+  it('drops the trailing / around a trailing .git', () => {
+    expect(parseRemote('https://git.example.test/team/app//.git//')).toEqual({
+      remote: 'git.example.test/team/app',
+      repository: 'app',
+    });
+    expect(parseRemote('git@git.example.test:team/app.GIT/')).toEqual({
+      remote: 'git.example.test/team/app',
+      repository: 'app',
+    });
+  });
+
+  it('refuses a remote with a long run of / that a name ends', () => {
+    expect(
+      parseRemote(`git@git.example.test:team${'/'.repeat(LONG)}x`),
+    ).toBeUndefined();
+  });
+
+  it('strips one leading and one trailing dash after the runs became one', () => {
+    expect(slugBase('--My App--')).toBe('my-app');
+    expect(slugBase('---')).toBe('project');
+    expect(slugBase('-')).toBe('project');
+    expect(slugBase('')).toBe('project');
+    expect(slugBase(`a${'-'.repeat(LONG)}`)).toBe('a');
+    expect(slugBase(`${'-'.repeat(LONG)}x`)).toBe('x');
+    expect(slugBase(`a${'.-_'.repeat(LONG)}b`)).toBe('a-b');
+  });
+
+  it('cuts a slug at 40 characters without a trailing dash', () => {
+    expect(slugBase(`${'a'.repeat(39)}-b`)).toBe('a'.repeat(39));
+    expect(slugBase(`${'a'.repeat(39)}.-_bc`)).toBe('a'.repeat(39));
+  });
+
+  it('cuts the base before a numbered suffix without a trailing dash', () => {
+    const base = `${'a'.repeat(37)}-bc`;
+    expect(freeSlug(base, new Set([base]))).toBe(`${'a'.repeat(37)}-2`);
+    expect(freeSlug('a-b', new Set(['a-b']))).toBe('a-b-2');
+  });
+});

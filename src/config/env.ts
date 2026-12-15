@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { withoutTrailing } from '../text/trailing.ts';
 
 export const DEFAULT_NPM_REGISTRY = 'https://registry.npmjs.org';
 
@@ -71,7 +72,7 @@ const EnvSchema = z.preprocess(
           message:
             'Expected an http:// or https:// URL with a host, and no user, query or fragment',
         })
-        .transform((value) => new URL(value).href.replace(/\/+$/, ''))
+        .transform((value) => withoutTrailing(new URL(value).href, '/'))
         .default(DEFAULT_NPM_REGISTRY),
     ),
   }),

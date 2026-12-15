@@ -213,3 +213,15 @@ describe('Claude Code reader', () => {
     expect(JSON.stringify(rows)).not.toContain(secret);
   });
 });
+
+describe('the trailing / of the home folder', () => {
+  it('reads a home folder with trailing / as the folder', () => {
+    expect(withHomeAsTilde(`cat ${HOME}/a`, `${HOME}///`)).toBe('cat ~/a');
+    expect(withHomeAsTilde('/x', '///')).toBe('/x');
+  });
+
+  it('keeps a home folder whose long run of / a name ends', () => {
+    const home = `${'/'.repeat(10_000)}x`;
+    expect(withHomeAsTilde(`cat ${home}/a`, home)).toBe('cat ~/a');
+  });
+});

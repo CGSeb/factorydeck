@@ -1,4 +1,5 @@
 import { isJson } from '../git-host/parse.ts';
+import { withoutTrailing } from '../text/trailing.ts';
 import {
   LINEAR_UNREACHABLE,
   type LinearAnswer,
@@ -23,7 +24,7 @@ export function linearTeamGone(team: string): string {
 }
 
 export function linearRefusedRequest(message: string): string {
-  return `Linear refused the request: ${message.replace(/\.+$/, '')}.`;
+  return `Linear refused the request: ${withoutTrailing(message, '.')}.`;
 }
 
 export class LinearFailure extends Error {}
