@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { inIssueKeys } from '../db/issue-keys.ts';
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
@@ -76,7 +77,7 @@ function earliest(dates: readonly (string | null)[]): string | null {
   return (
     dates
       .filter((date) => date !== null)
-      .sort()
+      .sort(compareText)
       .at(0) ?? null
   );
 }

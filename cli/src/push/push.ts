@@ -1,3 +1,4 @@
+import { compareText } from '../../../src/text/compare.ts';
 import type { Context, Output } from '../context.ts';
 import { type ServerEntry, readCredentials } from '../credentials.ts';
 import { credentialsPath, homeFile } from '../home.ts';
@@ -113,7 +114,7 @@ async function pushAll(
   tokens: Record<string, PushLogin>,
 ): Promise<number> {
   const { context, state } = run;
-  const origins = [...servers.keys()].sort();
+  const origins = [...servers.keys()].sort(compareText);
   let code = EXIT_OK;
   for (const origin of origins.filter((item) => tokens[item] === undefined)) {
     context.output.err(

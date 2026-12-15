@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { and, eq, isNull, lte, notExists, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
@@ -100,7 +101,7 @@ async function list(db: Database, at: Date): Promise<RunnerItem[]> {
           ...row,
           busy: runningJobs.length,
           runningJobs,
-          trackers: trackers.toSorted(),
+          trackers: trackers.toSorted(compareText),
           ownProjects: own === null ? null : namedList(own, names),
           allowedProjects: namedList(selection?.allowed ?? 'all', names),
           account: { id: accountId, name: accountName },

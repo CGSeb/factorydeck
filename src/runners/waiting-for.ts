@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import {
   type TrackerKind,
   trackerKindOf,
@@ -41,7 +42,7 @@ function labelsWaiting(
       closest = missing;
     }
   }
-  return { ...NOTHING, labels: [...new Set(closest)].toSorted() };
+  return { ...NOTHING, labels: [...new Set(closest)].toSorted(compareText) };
 }
 
 export function waitingFor(

@@ -1,3 +1,4 @@
+import { compareText } from '../src/text/compare.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parseSync } from 'oxc-parser';
@@ -230,7 +231,7 @@ export function checkRealTime(root: string): Finding[] {
         !path.split(sep).some((part) => IGNORED_FOLDERS.has(part)) &&
         isCheckedFile(path),
     )
-    .toSorted()
+    .toSorted(compareText)
     .flatMap((path) =>
       checkSource(path, readFileSync(join(root, path), 'utf8')),
     );

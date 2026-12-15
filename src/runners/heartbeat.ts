@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { agentName } from './agent-name.ts';
 
 export const HEARTBEAT_SECONDS = 30;
@@ -165,8 +166,8 @@ export function checkHeartbeat(
       start,
       version: trimmedVersion,
       agents: reported,
-      labels: labelNames.toSorted(),
-      trackers: trackerNames.toSorted(),
+      labels: labelNames.toSorted(compareText),
+      trackers: trackerNames.toSorted(compareText),
       slots,
       runs,
     },

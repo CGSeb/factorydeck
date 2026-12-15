@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { MAX_RUNNING_ERROR } from '../team/project-types.ts';
 import { priorityLabels } from '../team/priority-labels.ts';
 import type { AutomationSettings } from './automation-api.ts';
@@ -60,7 +61,7 @@ export function labelPieces(text: string): string[] {
 export function normalLabels(text: string): string[] {
   return [
     ...new Set(labelPieces(text).map((piece) => piece.toLowerCase())),
-  ].toSorted();
+  ].toSorted(compareText);
 }
 
 export function jobsValue(text: string): number | null | undefined {
