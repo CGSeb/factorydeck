@@ -227,7 +227,7 @@ async function missingTokens(
 
 export async function collectionStatus(
   db: Database,
-  { manager }: { manager: boolean } = { manager: false },
+  options?: { manager: boolean },
 ): Promise<CollectionStatus> {
   const [finishedAt, rows, names] = await Promise.all([
     runFinishedAt(db),
@@ -267,12 +267,13 @@ export async function collectionStatus(
   return {
     collectedAt: finishedAt?.toISOString() ?? null,
     failures,
-    missingTokens: manager
-      ? await missingTokens(
-          db,
-          names,
-          new Set(failures.map((failure) => failure.project)),
-        )
-      : [],
+    missingTokens:
+      options?.manager === true
+        ? await missingTokens(
+            db,
+            names,
+            new Set(failures.map((failure) => failure.project)),
+          )
+        : [],
   };
 }

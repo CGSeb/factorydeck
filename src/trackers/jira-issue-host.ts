@@ -258,8 +258,8 @@ async function transitionTo(
   return id;
 }
 
-async function move(target: JiraTicketTarget, to: string): Promise<null> {
-  if ((await statusOf(target)) === to) return null;
+async function move(target: JiraTicketTarget, to: string): Promise<void> {
+  if ((await statusOf(target)) === to) return;
   const id = await transitionTo(target, to);
   await within(target, (limit) =>
     send(target, limit, {
@@ -268,7 +268,6 @@ async function move(target: JiraTicketTarget, to: string): Promise<null> {
       body: { transition: { id } },
     }),
   );
-  return null;
 }
 
 export function jiraIssueHost(target: JiraTicketTarget): IssueHost {
@@ -277,6 +276,10 @@ export function jiraIssueHost(target: JiraTicketTarget): IssueHost {
       outcome(() => within(target, (limit) => comments(target, limit))),
     post: (body) =>
       outcome(() => within(target, (limit) => post(target, limit, body))),
-    moveLabels: (_from, to) => outcome(() => move(target, to)),
+    moveLabels: (_from, to) =>
+      outcome(async () => {
+        await move(target, to);
+        return null;
+      }),
   };
 }

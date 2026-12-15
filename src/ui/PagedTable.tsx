@@ -39,7 +39,7 @@ export function PagedTable<T>({
               <thead>
                 <tr>{head}</tr>
               </thead>
-              <tbody>{shown.map(renderRow)}</tbody>
+              <tbody>{shown.map((row, index) => renderRow(row, index))}</tbody>
             </table>
           </DataTable>
           <ShowMore

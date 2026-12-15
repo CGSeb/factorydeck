@@ -37,7 +37,10 @@ export function jobFacts(
   return [...byJob.values()].flatMap((runs) => {
     const first = runs[0];
     if (first?.finishedAt == null) return [];
-    const latest = runs.reduce((a, b) => (b.attempt > a.attempt ? b : a));
+    const latest = runs.reduce(
+      (a, b) => (b.attempt > a.attempt ? b : a),
+      first,
+    );
     return [
       {
         kind: JOB_KINDS.find((known) => known === first.kind) ?? null,
