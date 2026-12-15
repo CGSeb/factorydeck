@@ -3,72 +3,29 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { RouterProvider, createMemoryRouter } from 'react-router';
 import {
   pendingProjects,
   projectsLoaderOf,
   projectsResponse,
-  someProjects,
 } from './projects-list-fixtures.ts';
-import type { ListedProject, LoadProjects } from './projects-api.ts';
 import { PROJECTS_REFUSED } from './projects-view.ts';
-import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
-import {
-  customRules,
-  pendingRulesSave,
-  rulesLoaderOf,
-  rulesView,
-} from './role-rules-fixtures.ts';
 import { LEAVE_QUESTION } from './rules-rows.ts';
-
-const first = someProjects[0];
-if (first === undefined) throw new Error('No project fixture');
-const atlas: ListedProject = { ...first, tokenSource: 'default' };
-
-function renderAt(
-  entry: string,
-  loadProjects: LoadProjects = projectsLoaderOf(projectsResponse([atlas])),
-) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: '/projects/:slug/*',
-        element: (
-          <ProjectSettingsPage
-            loadProjects={loadProjects}
-            saveProject={() => new Promise(() => undefined)}
-            loadRoleRules={rulesLoaderOf(rulesView(customRules))}
-            saveRoleRules={pendingRulesSave()}
-          />
-        ),
-      },
-      { path: '/projects', element: <p>Project list</p> },
-    ],
-    { initialEntries: [entry] },
-  );
-  render(<RouterProvider router={router} />);
-  return router;
-}
-
-function selectedTab(): string | null {
-  return screen.getByRole('tab', { selected: true }).getAttribute('aria-label');
-}
+import {
+  atlas,
+  loaded,
+  renderAt,
+  selectedTab,
+} from './project-settings-route-fixtures.ts';
 
 function shownPanel(): HTMLElement {
   const panels = screen.getAllByRole('tabpanel');
   expect(panels).toHaveLength(1);
   return panels[0] as HTMLElement;
-}
-
-async function loaded(): Promise<void> {
-  await screen.findByRole('heading', { level: 1, name: 'atlas' });
-  await screen.findByText(atlas.remote, { exact: false });
 }
 
 describe('ProjectSettingsPage tabs', () => {

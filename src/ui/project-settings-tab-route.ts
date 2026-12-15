@@ -31,12 +31,26 @@ function stickyBottom(element: Element | null | undefined): number {
     : 0;
 }
 
+function coveredTop(title: HTMLElement | null): number {
+  return Math.max(
+    stickyBottom(title?.closest('.fd-page-header')),
+    stickyBottom(document.querySelector('.fd-mobilebar')),
+  );
+}
+
 function useScrollToPanel(
   tab: SettingsTab,
   panelIdOf: (tab: SettingsTab) => string,
   titleRef: RefObject<HTMLElement | null>,
 ): void {
   const shown = useRef(tab);
+  useEffect(() => {
+    const before = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = before;
+    };
+  }, []);
   useLayoutEffect(() => {
     if (shown.current === tab) return;
     shown.current = tab;
@@ -44,7 +58,7 @@ function useScrollToPanel(
     if (panel === null) return;
     const move = panelScroll(
       panel.getBoundingClientRect().top,
-      stickyBottom(titleRef.current?.closest('.fd-page-header')),
+      coveredTop(titleRef.current),
     );
     if (move !== undefined) window.scrollBy({ top: move });
   }, [tab, panelIdOf, titleRef]);
