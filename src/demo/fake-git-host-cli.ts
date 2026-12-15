@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fakeCliAnswer, withoutHostnameArgs } from './fake-git-host-answer.ts';
@@ -36,7 +37,7 @@ if (data.log !== undefined) {
       cwd: process.cwd(),
       factory:
         fakeFactoryAnswer(data, root, withoutHostnameArgs(given)) !== undefined,
-      env: Object.keys(process.env).sort(),
+      env: Object.keys(process.env).sort(compareText),
       token,
     })}\n`,
   );

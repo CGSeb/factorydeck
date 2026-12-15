@@ -1,3 +1,4 @@
+import { compareText } from '../../../src/text/compare.ts';
 import { isObject } from '../json.ts';
 import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -274,7 +275,7 @@ export async function resolveDestinations(
     changedRoots: [],
   };
   const home = cliHome(context);
-  const sortedRoots = [...new Set(roots.values())].sort();
+  const sortedRoots = [...new Set(roots.values())].sort(compareText);
   const destinations = await mapConcurrent(sortedRoots, GIT_LOOKUPS, (root) => {
     const clone = runnerCloneOf(root, home, loggedIn);
     return clone === undefined
@@ -284,7 +285,7 @@ export async function resolveDestinations(
   for (const [index, root] of sortedRoots.entries()) {
     byRoot.set(root, destinations[index]);
   }
-  lookup.invalidRoots.sort();
+  lookup.invalidRoots.sort(compareText);
   lookup.changedRoots.sort((a, b) => (a.root < b.root ? -1 : 1));
   const bySession = new Map<string, Destination>();
   for (const session of sessions) {

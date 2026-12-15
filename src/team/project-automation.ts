@@ -1,3 +1,4 @@
+import { compareText } from '../text/compare.ts';
 import { eq, inArray } from 'drizzle-orm';
 import {
   gitHostMilestone,
@@ -75,7 +76,7 @@ function labelsOf(value: unknown): string[] | undefined {
     if (label === undefined) return undefined;
     labels.add(label);
   }
-  return [...labels].toSorted();
+  return [...labels].toSorted(compareText);
 }
 
 function priorityLabelsOf(value: unknown): string[] | undefined {
