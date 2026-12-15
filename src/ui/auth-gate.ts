@@ -10,6 +10,8 @@ export interface AuthGate extends SessionGate {
   fetch: typeof fetch;
 }
 
+const RELATIVE_URL_BASE = 'http://factorydeck.invalid';
+
 function requestOf(
   input: Parameters<typeof fetch>[0],
   init: RequestInit | undefined,
@@ -25,7 +27,7 @@ function requestOf(
     (typeof input === 'object' && 'method' in input ? input.method : 'GET');
   return {
     method: method.toUpperCase(),
-    path: new URL(url, 'http://factorydeck.invalid').pathname,
+    path: new URL(url, RELATIVE_URL_BASE).pathname,
   };
 }
 
