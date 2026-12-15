@@ -1,3 +1,4 @@
+import { inIssueKeys } from '../db/issue-keys.ts';
 import {
   type SQL,
   and,
@@ -111,10 +112,7 @@ export async function lookupIssueJobs(
     .where(
       and(
         inArray(job.state, [...OPEN_STATES]),
-        sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.reference})`),
-          sql`, `,
-        )})`,
+        inIssueKeys(project.slug, job.issueRef, keys),
       ),
     );
   const found = new Map<string, IssueJob>();
@@ -161,10 +159,7 @@ export async function lookupFailedJobs(
     .where(
       and(
         eq(job.state, 'failed'),
-        sql`(${project.slug}, ${job.issueRef}) in (${sql.join(
-          keys.map((key) => sql`(${key.project}, ${key.reference})`),
-          sql`, `,
-        )})`,
+        inIssueKeys(project.slug, job.issueRef, keys),
       ),
     )
     .groupBy(project.slug, job.issueRef);

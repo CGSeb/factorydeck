@@ -1,4 +1,5 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { inIssueKeys } from '../db/issue-keys.ts';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, gitHostMilestone, project } from '../db/schema.ts';
 import type {
@@ -44,12 +45,7 @@ export async function lookupMilestones(
         eq(gitHostMilestone.id, gitHostIssue.milestone),
       ),
     )
-    .where(
-      sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${key.reference})`),
-        sql`, `,
-      )})`,
-    );
+    .where(inIssueKeys(project.slug, gitHostIssue.ref, keys));
   const found = new Map(
     rows.map((row) => [
       `${row.ref} ${row.project}`,

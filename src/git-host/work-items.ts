@@ -1,4 +1,5 @@
-import { and, inArray, isNotNull, sql } from 'drizzle-orm';
+import { inIssueKeys } from '../db/issue-keys.ts';
+import { and, inArray, isNotNull } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { numberOf } from '../issues/reference.ts';
 import { projectIssue, projectGitHost } from '../db/schema.ts';
@@ -77,10 +78,11 @@ async function lookupWorkItems(
       })
       .from(projectIssue)
       .where(
-        sql`(${projectIssue.project}, ${projectIssue.ref}) in (${sql.join(
-          wanted.map((key) => sql`(${key.project}, ${key.ref})`),
-          sql`, `,
-        )})`,
+        inIssueKeys(
+          projectIssue.project,
+          projectIssue.ref,
+          wanted.map((key) => ({ project: key.project, reference: key.ref })),
+        ),
       ),
   ]);
   const done = new Map(collected.map((row) => [row.project, row.bugLabel]));

@@ -3,6 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { mapConcurrent } from '../../../src/ingest/concurrent.ts';
 import { FACTORY_FILE } from '../../../src/ingest/factory.ts';
 import { resolveProjects } from '../../../src/ingest/project.ts';
 import { parseRemote } from '../../../src/team/remote.ts';
@@ -11,6 +12,7 @@ import type { DashboardSettings } from '../dashboards.ts';
 import { cliHome } from '../home.ts';
 import { serverOrigin } from '../origin.ts';
 import { instanceFolder } from '../runner/workspace.ts';
+import { plainRepositoryRoot } from './git-root.ts';
 import type { PushSession } from './logs.ts';
 import type { ProjectEntry, PushState } from './state.ts';
 
@@ -75,6 +77,8 @@ export async function gitRoot(
   context: Context,
   cwd: string,
 ): Promise<string | undefined> {
+  const plain = await plainRepositoryRoot(cwd, context.env);
+  if (plain !== undefined) return plain;
   const out = await context.exec(
     'git',
     ['rev-parse', '--path-format=absolute', '--git-common-dir'],
@@ -83,6 +87,8 @@ export async function gitRoot(
   const commonDir = (out ?? '').trim();
   return commonDir === '' ? undefined : path.dirname(commonDir);
 }
+
+const GIT_LOOKUPS = 8;
 
 const SLOT_FOLDER = /^slot-([2-9]|1[0-6])$/;
 
@@ -268,15 +274,18 @@ export async function resolveDestinations(
     changedRoots: [],
   };
   const home = cliHome(context);
-  for (const root of [...new Set(roots.values())].sort()) {
+  const sortedRoots = [...new Set(roots.values())].sort();
+  const destinations = await mapConcurrent(sortedRoots, GIT_LOOKUPS, (root) => {
     const clone = runnerCloneOf(root, home, loggedIn);
-    byRoot.set(
-      root,
-      clone === undefined
-        ? await destinationOf(root, lookup)
-        : await runnerDestination(root, clone, state, context),
-    );
+    return clone === undefined
+      ? destinationOf(root, lookup)
+      : runnerDestination(root, clone, state, context);
+  });
+  for (const [index, root] of sortedRoots.entries()) {
+    byRoot.set(root, destinations[index]);
   }
+  lookup.invalidRoots.sort();
+  lookup.changedRoots.sort((a, b) => (a.root < b.root ? -1 : 1));
   const bySession = new Map<string, Destination>();
   for (const session of sessions) {
     const root = session.cwd === null ? undefined : roots.get(session.cwd);
