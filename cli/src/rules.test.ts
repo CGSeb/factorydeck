@@ -26,6 +26,10 @@ describe('server origin', () => {
     'https://user@deck.example.test',
     'https://user:secret@deck.example.test',
     'https://:secret@deck.example.test',
+    'http://..',
+    'http://%2e%2e',
+    'http://.',
+    'http://%2e',
     '',
   ])('refuses %j', (input) => {
     expect(serverOrigin(input)).toBeUndefined();
