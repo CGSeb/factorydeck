@@ -44,8 +44,8 @@ const meta = {
   },
   decorators: [
     (Story) =>
-      memoryDataRouter(SETTINGS_PATH, [
-        { path: '/projects/:slug', element: <Story /> },
+      memoryDataRouter(`${SETTINGS_PATH}/notifications`, [
+        { path: '/projects/:slug/*', element: <Story /> },
         { path: '/projects', element: <p>Project list</p> },
       ]),
   ],
@@ -70,12 +70,12 @@ function rowNames(canvasElement: HTMLElement): string[] {
 }
 
 export const AfterAutomation: Story = {
-  name: 'Notifications: the last card, after Automation',
+  name: 'Notifications: alone in the last tab',
   play: async ({ args, canvasElement }) => {
     const canvas = await section(canvasElement);
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Automation', 'Notifications']);
+    ).toEqual(['Notifications']);
     await expect(args.loadWebhooks).toHaveBeenCalledWith(1);
   },
 };

@@ -160,7 +160,7 @@ export const MissingTokenBanner: Story = {
     );
     await expect(
       within(banner).getByRole('link', { name: 'example-app' }),
-    ).toHaveAttribute('href', '/projects/example-app');
+    ).toHaveAttribute('href', '/projects/example-app/integrations');
   },
 };
 
