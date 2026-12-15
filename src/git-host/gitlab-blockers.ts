@@ -102,11 +102,11 @@ export function gitlabBlockers(
     const found: Blockers = new Map();
     if (since === null) {
       await readPages({ run, repository, state: 'all', since: null }, found);
-      return found;
-    }
-    await readPages({ run, repository, state: 'opened', since: null }, found);
-    if (closedUpdated) {
-      await readPages({ run, repository, state: 'closed', since }, found);
+    } else {
+      await readPages({ run, repository, state: 'opened', since: null }, found);
+      if (closedUpdated) {
+        await readPages({ run, repository, state: 'closed', since }, found);
+      }
     }
     return found;
   });

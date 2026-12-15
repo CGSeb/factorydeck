@@ -36,6 +36,10 @@ describe('jobFacts', () => {
     });
   });
 
+  it('is empty with no run', () => {
+    expect(jobFacts([], new Map())).toEqual([]);
+  });
+
   it('leaves out a job with no finish and gives an uncollected issue no merge', () => {
     expect(jobFacts([row({ finishedAt: null })], new Map())).toEqual([]);
     expect(jobFacts([row()], new Map())[0]?.mergedAt).toBeNull();

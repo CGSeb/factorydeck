@@ -99,7 +99,7 @@ export function refusedLogin(runner: Runner): string {
 
 export function startJob(runner: Runner, run: ClaimedRun): void {
   const { context } = runner;
-  const job = new Job(run, {
+  const job = Job.start(run, {
     origin: runner.origin,
     token: runner.login.token,
     runner: runner.login.runnerName,

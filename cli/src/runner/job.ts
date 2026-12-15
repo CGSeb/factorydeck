@@ -42,7 +42,7 @@ export interface JobDeps {
 
 export class Job {
   readonly run: ClaimedRun;
-  readonly done: Promise<void>;
+  done: Promise<void> = Promise.resolve();
   readonly #deps: JobDeps;
   readonly #link: Link;
   readonly #queue = new EventQueue();
@@ -59,7 +59,7 @@ export class Job {
   #clone: Clone | undefined;
   #agent: AgentRun | undefined;
 
-  constructor(run: ClaimedRun, deps: JobDeps) {
+  private constructor(run: ClaimedRun, deps: JobDeps) {
     this.run = run;
     this.#deps = deps;
     this.#link = {
@@ -76,7 +76,12 @@ export class Job {
         refused: (error) => this.#refused(error),
       },
     );
-    this.done = this.#main();
+  }
+
+  static start(run: ClaimedRun, deps: JobDeps): Job {
+    const job = new Job(run, deps);
+    job.done = job.#main();
+    return job;
   }
 
   get label(): string {

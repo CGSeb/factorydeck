@@ -85,11 +85,11 @@ export function githubBlockers(
     const found: Blockers = new Map();
     if (since === null) {
       await readPages({ run, repository, states: null, since: null }, found);
-      return found;
-    }
-    await readPages({ run, repository, states: 'OPEN', since: null }, found);
-    if (closedUpdated) {
-      await readPages({ run, repository, states: 'CLOSED', since }, found);
+    } else {
+      await readPages({ run, repository, states: 'OPEN', since: null }, found);
+      if (closedUpdated) {
+        await readPages({ run, repository, states: 'CLOSED', since }, found);
+      }
     }
     return found;
   });

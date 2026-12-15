@@ -55,7 +55,9 @@ export function useFirstPaintRise(
     const rows = dataRows(element).slice(0, STAGGERED_ROWS);
     if (rows.length === 0) return undefined;
     store?.risen?.add(label);
-    rows.forEach(rise);
+    rows.forEach((row, index) => {
+      rise(row, index);
+    });
     const cancel = timer(RISE_MS, () => {
       rows.forEach(settle);
     });
