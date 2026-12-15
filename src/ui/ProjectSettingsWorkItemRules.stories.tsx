@@ -50,8 +50,8 @@ const meta = {
   },
   decorators: [
     (Story) =>
-      memoryDataRouter('/projects/billing-service', [
-        { path: '/projects/:slug', element: <Story /> },
+      memoryDataRouter('/projects/billing-service/rules', [
+        { path: '/projects/:slug/*', element: <Story /> },
         { path: '/projects', element: <p>Project list</p> },
       ]),
   ],
@@ -77,12 +77,12 @@ async function retype(field: HTMLElement | undefined, value: string) {
 }
 
 export const AfterRoleRules: Story = {
-  name: 'Work item rules: after Role rules, before Git host',
+  name: 'Work item rules: in Rules, after Role rules',
   play: async ({ canvasElement }) => {
     const { canvas } = await sections(canvasElement);
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Role rules', 'Work item rules', 'Git host']);
+    ).toEqual(['Role rules', 'Work item rules']);
   },
 };
 

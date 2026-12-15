@@ -13,7 +13,7 @@ export function testMessage(slug: string): Message {
     links: [
       {
         label: 'Open the project settings',
-        path: `/projects/${encodeURIComponent(slug)}`,
+        path: `/projects/${encodeURIComponent(slug)}/notifications`,
       },
     ],
     data: {},

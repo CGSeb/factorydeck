@@ -10,10 +10,8 @@ import type {
   SaveProject,
 } from './projects-api.ts';
 import { ProjectsPage, type ProjectsPageProps } from './ProjectsPage.tsx';
-import {
-  ProjectSettingsPage,
-  type ProjectSettingsSections,
-} from './ProjectSettingsPage.tsx';
+import type { ProjectSettingsSections } from './project-settings-sources.ts';
+import { ProjectSettingsPage } from './ProjectSettingsPage.tsx';
 
 function ProjectsRoutePage({
   addProject,
@@ -70,7 +68,7 @@ export function projectsRoute({
     }),
     saveProject !== undefined &&
       createElement(Route, {
-        path: 'projects/:slug',
+        path: 'projects/:slug/*',
         element: createElement(ProjectSettingsPage, {
           loadProjects,
           saveProject,

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactElement, useRef } from 'react';
 import { SWITCH_OPTION, SlidingSwitch } from './components/SlidingSwitch.tsx';
 import { type RunTab, runState } from './job-view.ts';
+import { nextIndex } from './tab-keys.ts';
 import './job-page.css';
 
 export interface JobRunTabsProps {
@@ -9,27 +10,6 @@ export interface JobRunTabsProps {
   idOf: (attempt: number) => string;
   panelId: string;
   onSelect: (tab: RunTab) => void;
-}
-
-function nextIndex(
-  key: string,
-  index: number,
-  count: number,
-): number | undefined {
-  switch (key) {
-    case 'ArrowRight':
-    case 'ArrowDown':
-      return (index + 1) % count;
-    case 'ArrowLeft':
-    case 'ArrowUp':
-      return (index - 1 + count) % count;
-    case 'Home':
-      return 0;
-    case 'End':
-      return count - 1;
-    default:
-      return undefined;
-  }
 }
 
 export function JobRunTabs({

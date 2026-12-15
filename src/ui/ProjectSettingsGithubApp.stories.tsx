@@ -54,10 +54,13 @@ const meta = {
   },
   decorators: [
     (Story) =>
-      memoryDataRouter('/projects/billing-service?project=billing-service', [
-        { path: '/projects/:slug', element: <Story /> },
-        { path: '/projects', element: <p>Project list</p> },
-      ]),
+      memoryDataRouter(
+        '/projects/billing-service/integrations?project=billing-service',
+        [
+          { path: '/projects/:slug/*', element: <Story /> },
+          { path: '/projects', element: <p>Project list</p> },
+        ],
+      ),
   ],
 } satisfies Meta<typeof ProjectSettingsPage>;
 

@@ -68,7 +68,7 @@ function projectPage(
   saveProject: SaveProject = never,
 ): TestPage {
   return {
-    path: 'projects/:slug',
+    path: 'projects/:slug/*',
     element: (
       <ProjectSettingsPage
         loadProjects={loadProjects}

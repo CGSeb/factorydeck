@@ -34,7 +34,7 @@ export const storyProject: ListedProject = {
 export const rulesFrame: Decorator = (Story) =>
   memoryDataRouter('/projects/atlas', [
     {
-      path: '/projects/:slug',
+      path: '/projects/:slug/*',
       element: createElement(
         'div',
         null,

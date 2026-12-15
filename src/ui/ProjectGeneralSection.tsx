@@ -3,6 +3,7 @@ import { Field } from './AddProjectDialog.tsx';
 import { Answer } from './components/Answer.tsx';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { Panel } from './components/Panel.tsx';
+import { useReportChanged } from './leave-guard.ts';
 import {
   SAVE,
   SAVED,
@@ -50,15 +51,18 @@ export function ProjectGeneralSection({
   project,
   saveProject,
   onSaved,
+  onChanged,
 }: {
   project: ListedProject;
   saveProject: SaveProject;
   onSaved: (project: ListedProject) => void;
+  onChanged?: ((changed: boolean) => void) | undefined;
 }): ReactElement {
   const id = useId();
   const name = useRef<HTMLInputElement | null>(null);
   const remote = useRef<HTMLInputElement | null>(null);
   const form = useSettingsForm(project, saveProject, onSaved, { name, remote });
+  useReportChanged(form.changed, onChanged);
   return (
     <Panel heading="General">
       <form

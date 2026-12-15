@@ -18,8 +18,8 @@ const meta = {
   },
   decorators: [
     (Story) =>
-      memoryDataRouter(SETTINGS_PATH, [
-        { path: '/projects/:slug', element: <Story /> },
+      memoryDataRouter(`${SETTINGS_PATH}/automation`, [
+        { path: '/projects/:slug/*', element: <Story /> },
         { path: '/projects', element: <p>Project list</p> },
       ]),
   ],

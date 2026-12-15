@@ -56,7 +56,7 @@ const PAGE_NAMES: readonly (readonly [string, (params: Params) => string])[] = [
   ['/runners', () => RUNNERS_TITLE],
   ['/team', () => 'Team'],
   ['/projects', () => 'Projects'],
-  ['/projects/:slug', (params) => decoded(params['slug'])],
+  ['/projects/:slug/*', (params) => decoded(params['slug'])],
   ['/trackers', () => TRACKERS_TITLE],
   ['/account/cli', () => CLI_CONNECTIONS_TITLE],
 ];

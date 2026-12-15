@@ -60,7 +60,7 @@ describe('POST /api/admin/projects/:id/webhooks/:webhookId/test', () => {
         links: [
           {
             label: 'Open the project settings',
-            url: 'https://deck.example.test/projects/shop',
+            url: 'https://deck.example.test/projects/shop/notifications',
           },
         ],
         data: {},

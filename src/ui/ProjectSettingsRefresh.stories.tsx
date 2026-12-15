@@ -36,10 +36,13 @@ const meta = {
     saveProject: pendingSave(),
   },
   decorators: [
-    (Story) =>
-      memoryDataRouter('/projects/atlas', [
-        { path: '/projects/:slug', element: <Story /> },
-      ]),
+    (Story, { parameters }) =>
+      memoryDataRouter(
+        typeof parameters['entry'] === 'string'
+          ? parameters['entry']
+          : '/projects/atlas',
+        [{ path: '/projects/:slug/*', element: <Story /> }],
+      ),
   ],
 } satisfies Meta<typeof ProjectSettingsPage>;
 
@@ -166,7 +169,8 @@ function refreshingProjects(): LoadProjects {
 }
 
 export const RoleRulesAfterGeneral: Story = {
-  name: 'Role rules: after General, kept with unsaved changes while the page refreshes',
+  name: 'Role rules: first in Rules, kept with unsaved changes while the page refreshes',
+  parameters: { entry: '/projects/atlas/rules' },
   args: {
     loadProjects: fn(refreshingProjects()),
     loadRoleRules: fn(() => Promise.resolve(rulesView(customRules, 0.05))),
@@ -177,7 +181,7 @@ export const RoleRulesAfterGeneral: Story = {
     const rules = await canvas.findByRole('table');
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Role rules']);
+    ).toEqual(['Role rules']);
     const field = within(rules).getAllByLabelText(/^Name of rule \d+$/)[0];
     if (field === undefined) throw new Error('No rule');
     await userEvent.clear(field);

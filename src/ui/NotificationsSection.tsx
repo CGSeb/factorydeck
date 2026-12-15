@@ -14,7 +14,12 @@ import { type WebhookFormState, useWebhookForm } from './use-webhook-form.ts';
 import { useNow } from './use-now.ts';
 import { useWebhookFocus } from './webhook-focus.ts';
 import { WebhookForm } from './WebhookForm.tsx';
-import type { Webhook, WebhookSources } from './webhooks-api.ts';
+import {
+  type MaybeWebhookSources,
+  type Webhook,
+  type WebhookSources,
+  webhookSourcesOf,
+} from './webhooks-api.ts';
 import {
   type WebhookListState,
   useWebhookList,
@@ -237,4 +242,15 @@ export function NotificationsSection(
       </RowMotionContext>
     </Panel>
   );
+}
+
+export function NotificationsSlot({
+  sources,
+  ...props
+}: Omit<NotificationsSectionProps, keyof WebhookSources> & {
+  sources: MaybeWebhookSources;
+}): ReactElement | undefined {
+  const webhooks = webhookSourcesOf(sources);
+  if (webhooks === undefined) return undefined;
+  return <NotificationsSection {...props} {...webhooks} />;
 }

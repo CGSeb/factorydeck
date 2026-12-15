@@ -37,7 +37,7 @@ const meta = {
           ? parameters['entry']
           : '/projects/atlas',
         [
-          { path: '/projects/:slug', element: <Story /> },
+          { path: '/projects/:slug/*', element: <Story /> },
           { path: '/projects', element: <p>Project list</p> },
         ],
       ),
@@ -81,6 +81,12 @@ export const Loading: Story = {
     await expect(
       canvasElement.querySelector('.fd-page-summary .fd-skeleton-text'),
     ).not.toBeNull();
+    await expect(
+      canvas.getByRole('tablist', { name: 'Project settings' }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('tab', { selected: true, name: 'General' }),
+    ).toBeVisible();
   },
 };
 

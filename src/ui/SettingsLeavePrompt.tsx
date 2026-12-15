@@ -54,11 +54,13 @@ export function leaveWording(unsaved: Unsaved): LeaveWording | undefined {
 
 export function SettingsLeavePrompt({
   unsaved,
+  stays,
 }: {
   unsaved: Unsaved;
+  stays?: ((pathname: string) => boolean) | undefined;
 }): ReactElement | null {
   const wording = leaveWording(unsaved);
-  const blocker = useLeaveGuard(wording !== undefined);
+  const blocker = useLeaveGuard(wording !== undefined, stays);
   if (blocker.state !== 'blocked' || wording === undefined) return null;
   return (
     <Dialog

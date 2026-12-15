@@ -28,8 +28,8 @@ const meta = {
   },
   decorators: [
     (Story) =>
-      memoryDataRouter(SETTINGS_PATH, [
-        { path: '/projects/:slug', element: <Story /> },
+      memoryDataRouter(`${SETTINGS_PATH}/automation`, [
+        { path: '/projects/:slug/*', element: <Story /> },
         { path: '/projects', element: <p>Project list</p> },
       ]),
   ],
@@ -46,12 +46,12 @@ async function section(canvasElement: HTMLElement) {
 }
 
 export const Off: Story = {
-  name: 'Automation: off, after Git host',
+  name: 'Automation: off, alone in its tab',
   play: async ({ canvasElement }) => {
     const canvas = await section(canvasElement);
     await expect(
       canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
-    ).toEqual(['General', 'Git host', 'Automation']);
+    ).toEqual(['Automation']);
     await expect(
       canvas.getByLabelText('Build ready features automatically'),
     ).not.toBeChecked();

@@ -1,10 +1,15 @@
 import { useEffect } from 'react';
 import { type Blocker, useBlocker } from 'react-router';
 
-export function useLeaveGuard(changed: boolean): Blocker {
+export function useLeaveGuard(
+  changed: boolean,
+  stays?: (pathname: string) => boolean,
+): Blocker {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      changed && currentLocation.pathname !== nextLocation.pathname,
+      changed &&
+      currentLocation.pathname !== nextLocation.pathname &&
+      stays?.(nextLocation.pathname) !== true,
   );
   useEffect(() => {
     if (!changed) return undefined;

@@ -31,6 +31,8 @@ describe('the tab title of a path', () => {
     ['/stats/skills/100%25', '100%'],
     ['/stats/skills/bad%E0', 'bad%E0'],
     ['/projects/atlas', 'atlas'],
+    ['/projects/atlas/rules', 'atlas'],
+    ['/projects/atlas/rules/x', 'atlas'],
   ])('names %s %s', (path, name) => {
     expect(pathTitle(path)).toBe(name);
   });
