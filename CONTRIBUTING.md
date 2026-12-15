@@ -85,7 +85,7 @@ Database tests create `factorydeck_test_<run>_<id>` databases and drop them. Tho
 - Every run happens even after a failure. The command then prints each failed test with the number of runs it failed in and their seeds, and exits with 1 (0 when nothing failed). A bad option prints a usage error and exits with 2.
 - Without `pnpm stress`, no delay is added: `pnpm test` and `pnpm check` are unchanged.
 
-Fix a test it finds in its cause (wait for the event, not for the time); never skip it, retry it or lengthen a real wait. The `Stress` workflow (`.github/workflows/stress.yml`) runs `pnpm stress` on the main branch every night, and on demand from the Actions tab with the number of runs as an input. A failure turns the run red and its job summary lists the failed tests; it opens no issue.
+Fix a test it finds in its cause (wait for the event, not for the time); never skip it, retry it or lengthen a real wait. The `Stress` workflow (`.github/workflows/stress.yml`) runs `pnpm stress` on demand from the Actions tab, with the number of runs as an input. A failure turns the run red and its job summary lists the failed tests; it opens no issue.
 
 ## Database
 

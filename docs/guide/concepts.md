@@ -19,7 +19,7 @@ FactoryDeck only shows projects where the factory is installed: those with a `do
 
 FactoryDeck stores figures and labels, not conversations: tokens, models, times, session titles, sub-agent descriptions, branches, skills launched and friction details. No prompt or file content is stored.
 
-FactoryDeck writes to the git host or tracker only what people ask for from the site (answers to spec questions, labels they move, merges), plus one cleanup: it removes flow labels that merged issues still carry, or, with Linear, moves the closed ticket to its done status.
+FactoryDeck writes to the git host or tracker only what people ask for from the site (answers to spec questions, merges, requests for changes), plus one cleanup after a merge: it removes the flow labels the issue still carries or, with Linear or Jira, moves the ticket to its done status.
 
 ## Roles and work items
 
