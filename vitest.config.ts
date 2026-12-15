@@ -9,5 +9,11 @@ export default defineConfig({
     globalSetup: ['src/test/global-setup.ts'],
     setupFiles: ['src/test/setup.ts'],
     css: { include: [/src\/ui\/design\/[\w-]+\.css/] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}', 'cli/src/**/*.ts', 'scripts/**/*.ts'],
+      exclude: ['**/*.test.{ts,tsx}', '**/*.stories.tsx'],
+      reporter: ['lcov', 'text-summary'],
+    },
   },
 });

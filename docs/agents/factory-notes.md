@@ -28,7 +28,7 @@ None. Every source of `specs.product_context` is a file of this repository.
 
 ## Main branch protection
 
-On, through the `main` ruleset on GitHub. `main` cannot be deleted or force-pushed, and changes reach it only through a pull request whose `Check` and `Audit` jobs of `.github/workflows/ci.yml` passed. No approving review is required, so the shipper can merge a pull request that the person's own account opened. A pull request whose required checks failed or have not finished cannot be merged: fix the cause, never work around the ruleset.
+On, through the `main` ruleset on GitHub. `main` cannot be deleted or force-pushed, and changes reach it only through a pull request whose `Check` and `Audit` jobs of `.github/workflows/ci.yml` passed. No approving review is required, so the shipper can merge a pull request that the person's own account opened. A pull request whose required checks failed or have not finished cannot be merged: fix the cause, never work around the ruleset. The `SonarQube Cloud` job and its quality gate are not required: its findings are advice. It does not run on pull requests from forks or from Dependabot, which get no `SONAR_TOKEN`.
 
 ## Reviewer rules
 
