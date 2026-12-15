@@ -20,14 +20,11 @@ import {
   saveApp,
 } from '../github-app/store.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import { isRecord } from '../team/token-check.ts';
-import {
-  type SecretKey,
-  encryptGithubAppSecret,
-} from '../team/token-cipher.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { ApiContext } from './api-context.ts';
 import { type AuthEnv, type AuthSource, sessionToken } from './auth-routes.ts';
 import { originOf } from './origin.ts';
+import { jsonObject, okOr503 } from './route-helpers.ts';
 
 export const APP_EXISTS = 'A GitHub App is already connected';
 
@@ -86,11 +83,6 @@ export function githubAppStore(
   };
 }
 
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
-
 async function viewOf(
   tokens: GithubAppTokens,
   app: StoredApp,
@@ -125,7 +117,7 @@ export function githubAppRoutes(
         app: app === undefined ? null : await viewOf(tokens, app),
       };
     });
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/manifest', async (c) => {
     const reachable = await fromDatabase(() => Promise.resolve(true));
@@ -196,10 +188,14 @@ async function saveConverted(
     store.save(
       {
         ...app,
-        privateKeyCiphertext: encryptGithubAppSecret(key, 'key', pem),
-        clientSecretCiphertext: encryptGithubAppSecret(
+        privateKeyCiphertext: encryptSecret(
           key,
-          'secret',
+          { kind: 'github-app', secret: 'key' },
+          pem,
+        ),
+        clientSecretCiphertext: encryptSecret(
+          key,
+          { kind: 'github-app', secret: 'secret' },
           clientSecret,
         ),
       },

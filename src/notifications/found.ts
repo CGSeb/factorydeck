@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { project } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import type { GitHostName } from '../git-host/types.ts';
 import { compareReferences } from '../issues/reference.ts';

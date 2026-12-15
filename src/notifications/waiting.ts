@@ -1,6 +1,6 @@
 import { and, eq, ne } from 'drizzle-orm';
 import { gitHostIssue } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { openLabelSince } from '../git-host/milestones.ts';
 import type { ProjectState } from '../stats/autonomy.ts';
 import { reasonStarts } from '../stats/waiting.ts';

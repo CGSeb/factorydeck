@@ -7,6 +7,7 @@ import type {
   RunnerTokenItem,
   RunnerTokensView,
 } from './runner-tokens-api.ts';
+import { never } from './never.ts';
 
 export const STORY_TOKEN = 'fdr_c3ludGhldGljLXN0b3J5LXRva2VuLW5vdC1yZWFs';
 
@@ -58,7 +59,7 @@ export function tokensLoaderOf(
 }
 
 export function pendingTokens(): LoadRunnerTokens {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function createAnswer(outcome: CreateTokenOutcome): CreateRunnerToken {
@@ -70,7 +71,7 @@ export function createdToken(name = 'build-fleet-2'): CreateTokenOutcome {
 }
 
 export function pendingCreate(): CreateRunnerToken {
-  return () => new Promise<CreateTokenOutcome>(() => undefined);
+  return never;
 }
 
 export function revokeAnswer(outcome: RemoveOutcome): RevokeRunnerToken {
@@ -78,7 +79,7 @@ export function revokeAnswer(outcome: RemoveOutcome): RevokeRunnerToken {
 }
 
 export function pendingRevoke(): RevokeRunnerToken {
-  return () => new Promise<RemoveOutcome>(() => undefined);
+  return never;
 }
 
 export const limitedToken = token(6, 'limited', {

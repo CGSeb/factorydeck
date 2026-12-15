@@ -7,6 +7,7 @@ import type {
 import { APP, LIB } from './feature-fixtures.ts';
 import { nameOf, optionsOf } from './project-fixtures.ts';
 import type { LoadWaiting } from './stats-api.ts';
+import { never } from './never.ts';
 
 export const WAITING_NOW = new Date('2026-11-24T15:00:00Z');
 
@@ -92,4 +93,4 @@ export function waitingLoaderOf(
 export const unreachableWaiting: LoadWaiting = () =>
   Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 });
 
-export const pendingWaiting: LoadWaiting = () => new Promise(() => undefined);
+export const pendingWaiting: LoadWaiting = () => never();

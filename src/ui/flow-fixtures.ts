@@ -109,5 +109,3 @@ export function flowLoaderOf(flow: FlowStats = flowOf()): LoadFlow {
 
 export const unreachableFlow: LoadFlow = () =>
   Promise.resolve({ status: 'unreachable', refreshSeconds: 3600 });
-
-export const pendingFlow: LoadFlow = () => new Promise(() => undefined);

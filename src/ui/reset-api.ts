@@ -1,9 +1,15 @@
 import type { Account } from '../auth/types.ts';
 import {
   DATABASE_UNREACHABLE,
+  OFFLINE,
   SERVER_UNREACHABLE,
-  isAccount,
-} from './auth-api.ts';
+  defaultFetch,
+  errorOf,
+  failed,
+  isRecord,
+  send,
+} from './api-client.ts';
+import { isAccount } from './auth-api.ts';
 import { accountChangeOutcome } from './role-change-api.ts';
 
 export const LINK_GONE =
@@ -49,15 +55,6 @@ export function resetLink(origin: string, token: string): string {
   return `${origin}/reset/${token}`;
 }
 
-function errorOf(body: unknown): string | undefined {
-  if (typeof body !== 'object' || body === null || !('error' in body)) {
-    return undefined;
-  }
-  return typeof body.error === 'string' && body.error !== ''
-    ? body.error
-    : undefined;
-}
-
 function createdOf(body: unknown): CreatedResetLink | undefined {
   if (
     typeof body === 'object' &&
@@ -72,109 +69,73 @@ function createdOf(body: unknown): CreatedResetLink | undefined {
   return undefined;
 }
 
-function post(
-  fetchImpl: typeof fetch,
-  path: string,
-  body?: unknown,
-): Promise<Response> {
-  return fetchImpl(
-    path,
-    body === undefined
-      ? { method: 'POST' }
-      : {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        },
-  );
-}
-
-async function bodyOf(response: Response): Promise<unknown> {
-  return response.json().catch((): unknown => undefined);
-}
-
 export function resetLinkCreator(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): CreateResetLink {
   return async (accountId) => {
     let response: Response;
     try {
-      response = await post(
-        fetchImpl,
-        `/api/team/accounts/${accountId}/reset-link`,
-      );
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    if (response.status === 201) {
-      const link = createdOf(await bodyOf(response));
-      return link === undefined
-        ? { status: 'failed', message: SERVER_UNREACHABLE }
-        : { status: 'created', link };
-    }
-    const outcome = await accountChangeOutcome(response);
-    return outcome.status === 'changed'
-      ? { status: 'failed', message: SERVER_UNREACHABLE }
-      : outcome;
-  };
-}
-
-export function resetReader(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): ReadReset {
-  return async (token) => {
-    try {
-      const response = await post(fetchImpl, '/api/auth/reset', { token });
-      if (response.status === 410) return { status: 'gone' };
-      if (response.status === 503) {
-        return { status: 'unreachable', message: DATABASE_UNREACHABLE };
-      }
-      const body = await bodyOf(response);
-      if (
-        response.status === 200 &&
-        typeof body === 'object' &&
-        body !== null &&
-        'email' in body &&
-        typeof body.email === 'string'
-      ) {
-        return { status: 'ok', email: body.email };
-      }
-      return { status: 'unreachable', message: SERVER_UNREACHABLE };
-    } catch {
-      return { status: 'unreachable', message: SERVER_UNREACHABLE };
-    }
-  };
-}
-
-export function resetSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
-): SaveReset {
-  return async (token, password) => {
-    let response: Response;
-    try {
-      response = await post(fetchImpl, '/api/auth/reset/save', {
-        token,
-        password,
+      response = await fetchImpl(`/api/team/accounts/${accountId}/reset-link`, {
+        method: 'POST',
       });
     } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+      return failed();
     }
-    if (response.status === 410) return { status: 'gone' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
+    if (response.status === 201) {
+      const link = createdOf(
+        await response.json().catch((): unknown => undefined),
+      );
+      return link === undefined ? failed() : { status: 'created', link };
     }
-    const body = await bodyOf(response);
-    if (response.status === 200) {
-      if (!isAccount(body)) {
-        return { status: 'failed', message: SERVER_UNREACHABLE };
-      }
+    const outcome = await accountChangeOutcome(response);
+    return outcome.status === 'changed' ? failed() : outcome;
+  };
+}
+
+export function resetReader(fetchImpl: typeof fetch = defaultFetch): ReadReset {
+  return async (token) => {
+    const reply = await send(fetchImpl, '/api/auth/reset', {
+      method: 'POST',
+      json: { token },
+    });
+    if (reply === OFFLINE) {
+      return { status: 'unreachable', message: SERVER_UNREACHABLE };
+    }
+    if (reply.status === 410) return { status: 'gone' };
+    if (reply.status === 503) {
+      return { status: 'unreachable', message: DATABASE_UNREACHABLE };
+    }
+    const { body } = reply;
+    if (
+      reply.status === 200 &&
+      isRecord(body) &&
+      typeof body['email'] === 'string'
+    ) {
+      return { status: 'ok', email: body['email'] };
+    }
+    return { status: 'unreachable', message: SERVER_UNREACHABLE };
+  };
+}
+
+export function resetSaver(fetchImpl: typeof fetch = defaultFetch): SaveReset {
+  return async (token, password) => {
+    const reply = await send(fetchImpl, '/api/auth/reset/save', {
+      method: 'POST',
+      json: { token, password },
+    });
+    if (reply === OFFLINE) return failed();
+    if (reply.status === 410) return { status: 'gone' };
+    if (reply.status === 503) return failed(DATABASE_UNREACHABLE);
+    const { body } = reply;
+    if (reply.status === 200) {
+      if (!isAccount(body)) return failed();
       const { id, email, name, role } = body;
       return { status: 'saved', account: { id, email, name, role } };
     }
     const message = errorOf(body);
-    if (response.status === 400 && message !== undefined) {
+    if (reply.status === 400 && message !== undefined) {
       return { status: 'invalid', message };
     }
-    return { status: 'failed', message: SERVER_UNREACHABLE };
+    return failed();
   };
 }

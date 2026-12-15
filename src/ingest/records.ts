@@ -75,6 +75,14 @@ export function parseLines(
 }
 
 export function parseRecord(line: string): LogRecord | undefined {
+  return parseTypedRecord(line, KNOWN_RECORD_TYPES);
+}
+
+/** The record of a JSON line, when it is an object whose `type` is one of `types`. */
+export function parseTypedRecord(
+  line: string,
+  types: ReadonlySet<string>,
+): LogRecord | undefined {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -85,7 +93,7 @@ export function parseRecord(line: string): LogRecord | undefined {
     return undefined;
   }
   const type = value['type'];
-  return typeof type === 'string' && KNOWN_RECORD_TYPES.has(type)
+  return typeof type === 'string' && types.has(type)
     ? { ...value, type }
     : undefined;
 }

@@ -29,8 +29,6 @@ const TICKET_PATH = /^\/rest\/api\/3\/issue\/([^/]+)\/(comment|transitions)$/;
 const COMMENT_PAGE = 100;
 const FIRST_ID = 10_000;
 
-export const FAKE_JIRA_AUTHOR = 'FactoryDeck';
-
 export function jiraTime(at: Date): string {
   return at.toISOString().replace('Z', '+0000');
 }

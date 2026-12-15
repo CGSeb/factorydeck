@@ -6,7 +6,7 @@ import type {
   TokenSource,
 } from './projects-api.ts';
 import type { GitHostKind } from './git-host-token-api.ts';
-import type { RemoveDialogState } from './RemoveProjectDialog.tsx';
+import type { RemoveDialogState } from './projects-view.ts';
 import {
   type RemovalFocus,
   useFocusAfterRemoval,

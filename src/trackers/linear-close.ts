@@ -1,6 +1,5 @@
 import { field, list, text } from '../git-host/parse.ts';
 import {
-  LINEAR_NO_ANSWER,
   LINEAR_READ_TIMEOUT_MS,
   LinearFailure,
   dataOf,
@@ -9,6 +8,7 @@ import {
 import { ISSUE_STATE_MUTATION, linearNoStatus } from './linear-issue-host.ts';
 import { keyNumbers } from './linear-pages.ts';
 import {
+  LINEAR_UNREACHABLE,
   type LinearTransport,
   askLinear,
   errorCodes,
@@ -81,7 +81,7 @@ export function closeAsk(
       { key, query, variables },
       timeoutMs,
     );
-    if (answer === undefined) throw new CloseFailure(LINEAR_NO_ANSWER, true);
+    if (answer === undefined) throw new CloseFailure(LINEAR_UNREACHABLE, true);
     const stops =
       refusalOf(answer) !== undefined ||
       errorCodes(answer.body).includes('FORBIDDEN');
@@ -195,6 +195,6 @@ export async function moveTicket(
     state: target.id,
   });
   if (field(data['issueUpdate'], 'success') !== true) {
-    throw new CloseFailure(LINEAR_NO_ANSWER, false);
+    throw new CloseFailure(LINEAR_UNREACHABLE, false);
   }
 }

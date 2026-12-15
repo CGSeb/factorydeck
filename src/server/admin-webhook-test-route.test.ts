@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { notificationWebhook } from '../db/schema.ts';
-import { encryptWebhookUrl } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import { type AuthHarness, START, authHarness } from '../test/auth-app.ts';
 import {
   type FakeWebhook,
@@ -112,7 +112,13 @@ describe('POST /api/admin/projects/:id/webhooks/:webhookId/test', () => {
     await hook.next();
     await h.db
       .update(notificationWebhook)
-      .set({ urlCiphertext: encryptWebhookUrl(KEY, id, hook.url('/new')) })
+      .set({
+        urlCiphertext: encryptSecret(
+          KEY,
+          { kind: 'notification-webhook', projectId: id },
+          hook.url('/new'),
+        ),
+      })
       .where(eq(notificationWebhook.id, webhook));
     gate.release(status(200));
 

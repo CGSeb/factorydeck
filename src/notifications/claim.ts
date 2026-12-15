@@ -5,7 +5,7 @@ import {
   notificationWebhook,
   project,
 } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import type { SendResult } from './send.ts';
 import { MAX_ERROR } from './send.ts';
 import {

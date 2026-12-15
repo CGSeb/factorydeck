@@ -1,7 +1,6 @@
 import { formatCount } from './format.ts';
 
 export const CLI_CONNECTIONS_TITLE = 'CLI connections';
-export const CLI_CONNECTIONS_PATH = '/account/cli';
 export const CONNECT_ANOTHER = 'Connect another machine';
 export const DISCONNECT = 'Disconnect';
 export const DISCONNECTING = 'Disconnecting…';

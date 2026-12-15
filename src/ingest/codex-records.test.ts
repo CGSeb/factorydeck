@@ -206,8 +206,8 @@ describe('readCodexChunk main thread', () => {
       userItem(3, 'msg-1'),
     ]);
     expect(
-      rows.prompts.map(({ recordUuid }) =>
-        recordUuid.startsWith('offset:') ? 'offset' : recordUuid,
+      rows.prompts.map(({ recordId }) =>
+        recordId.startsWith('offset:') ? 'offset' : recordId,
       ),
     ).toEqual(['offset', 'item:msg-1']);
     expect(rows.closingLines.map((line) => line.line)).toEqual([

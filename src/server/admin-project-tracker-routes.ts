@@ -1,9 +1,5 @@
 import { type Context, Hono } from 'hono';
-import { isRecord } from '../team/token-check.ts';
-import {
-  decryptConnectionToken,
-  encryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { decryptSecret, encryptSecret } from '../team/token-cipher.ts';
 import {
   KEY_UNREADABLE,
   NO_SECRET_KEY,
@@ -44,15 +40,9 @@ import type { AuthEnv } from './auth-routes.ts';
 import { trackerOptions } from './admin-project-tracker-options.ts';
 import { pathId } from './path-id.ts';
 import { keyOf } from './project-tracker-key.ts';
+import { NOT_FOUND, jsonObject } from './route-helpers.ts';
 
 type TrackerContext = TrackerSource & ApiContext;
-
-const NOT_FOUND = { error: 'Not found' };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
-}
 
 async function answer(
   c: Context<AuthEnv>,
@@ -139,7 +129,11 @@ function newToken(
   if (token === undefined) return 'keep';
   if (token === null) return null;
   return {
-    ciphertext: encryptProjectTrackerToken(key, id, token),
+    ciphertext: encryptSecret(
+      key,
+      { kind: 'project-tracker', projectId: id },
+      token,
+    ),
     by: c.get('account').id,
   };
 }
@@ -155,9 +149,9 @@ async function jiraChecked(
   { connection, factory }: Ready,
   choice: TrackerChoice,
 ): Promise<Checked | undefined> {
-  const token = decryptConnectionToken(
+  const token = decryptSecret(
     key,
-    connection.id,
+    { kind: 'connection', connectionId: connection.id },
     connection.tokenCiphertext,
   );
   if (token === undefined) return undefined;

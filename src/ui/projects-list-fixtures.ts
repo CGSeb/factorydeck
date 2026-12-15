@@ -13,6 +13,7 @@ import type {
   RemoveProjectOutcome,
   TeamProject,
 } from './projects-api.ts';
+import { never } from './never.ts';
 
 export const PROJECTS_NOW = new Date('2026-03-12T12:00:00Z');
 
@@ -103,7 +104,7 @@ export function projectsLoaderOf(view: ProjectsView | undefined): LoadProjects {
 }
 
 export function pendingProjects(): LoadProjects {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function addingAnswer(outcome: AddProjectOutcome): AddProject {
@@ -115,7 +116,7 @@ export function savingAnswer(outcome: SaveProjectOutcome): SaveProject {
 }
 
 export function pendingSave(): SaveProject {
-  return () => new Promise<SaveProjectOutcome>(() => undefined);
+  return never;
 }
 
 export function removerOf(outcome: RemoveProjectOutcome): RemoveProject {
@@ -123,5 +124,5 @@ export function removerOf(outcome: RemoveProjectOutcome): RemoveProject {
 }
 
 export function pendingRemover(): RemoveProject {
-  return () => new Promise<RemoveProjectOutcome>(() => undefined);
+  return never;
 }

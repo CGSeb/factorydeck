@@ -35,14 +35,13 @@ describe('readCodexChunk frictions', () => {
     ]);
     expect(codexFrictionRows(rows)).toEqual([
       expect.objectContaining({
-        agent: 'codex',
         kind: 'tool-error',
         tool: 'shell',
         category: 'command-failed',
         program: 'pnpm',
         exitCode: 2,
         commandHash: commandHash('pnpm test --run'),
-        recordUuid: 'call:call_1',
+        recordId: 'call:call_1',
       }),
     ]);
   });
@@ -65,7 +64,7 @@ describe('readCodexChunk frictions', () => {
         program: 'pwsh.exe',
         exitCode: 1,
         commandHash: commandHash('C:\\tools\\pwsh.exe -Command pnpm test'),
-        recordUuid: 'call:item_2',
+        recordId: 'call:item_2',
       }),
     ]);
   });

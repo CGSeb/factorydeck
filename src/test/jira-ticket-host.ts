@@ -1,6 +1,6 @@
+import type { Clock } from '../trackers/deadline.ts';
 import type {
   JiraAnswer,
-  JiraClock,
   JiraRequest,
   JiraTransport,
 } from '../trackers/jira.ts';
@@ -54,7 +54,7 @@ export function scripted(replies: Reply[]): {
 
 export function host(
   replies: Reply[],
-  clock?: JiraClock,
+  clock?: Clock,
 ): { calls: SentRequest[]; host: IssueHost } {
   const { calls, transport } = scripted(replies);
   return {

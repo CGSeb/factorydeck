@@ -1,3 +1,6 @@
+import { isJson, jsonOf } from '../git-host/parse.ts';
+import { type Clock, realClock, withDeadline } from './deadline.ts';
+
 export const LINEAR_URL = 'https://api.linear.app/graphql';
 export const LINEAR_TIMEOUT_MS = 10_000;
 
@@ -24,17 +27,10 @@ export function fetchLinear(url: string = LINEAR_URL): LinearTransport {
       body: JSON.stringify({ query, variables }),
       signal,
     });
-    const text = await response.text();
-    let body: unknown;
-    try {
-      body = JSON.parse(text) as unknown;
-    } catch {
-      body = undefined;
-    }
     return {
       status: response.status,
       headers: Object.fromEntries(response.headers.entries()),
-      body,
+      body: jsonOf(await response.text()),
     };
   };
 }
@@ -63,23 +59,19 @@ export function noLinearTeam(team: string): string {
   return `Linear has no team ${team} that this key can read.`;
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export function errorCodes(body: unknown): string[] {
-  if (!isRecord(body) || !Array.isArray(body['errors'])) return [];
+  if (!isJson(body) || !Array.isArray(body['errors'])) return [];
   return body['errors'].flatMap((error: unknown) => {
-    if (!isRecord(error) || !isRecord(error['extensions'])) return [];
+    if (!isJson(error) || !isJson(error['extensions'])) return [];
     const code = error['extensions']['code'];
     return typeof code === 'string' ? [code] : [];
   });
 }
 
 function teamKeys(teams: unknown): string[] | undefined {
-  if (!isRecord(teams) || !Array.isArray(teams['nodes'])) return undefined;
+  if (!isJson(teams) || !Array.isArray(teams['nodes'])) return undefined;
   return teams['nodes'].flatMap((node: unknown) =>
-    isRecord(node) && typeof node['key'] === 'string' ? [node['key']] : [],
+    isJson(node) && typeof node['key'] === 'string' ? [node['key']] : [],
   );
 }
 
@@ -109,11 +101,11 @@ export function refusalOf(
 function workspaceOf(
   answer: LinearAnswer,
 ): { urlKey: string; teams: string[] } | undefined {
-  if (answer.status !== 200 || !isRecord(answer.body)) return undefined;
+  if (answer.status !== 200 || !isJson(answer.body)) return undefined;
   const data = answer.body['data'];
-  if (!isRecord(data) || !isRecord(data['viewer'])) return undefined;
+  if (!isJson(data) || !isJson(data['viewer'])) return undefined;
   const organization = data['organization'];
-  const urlKey = isRecord(organization) ? organization['urlKey'] : undefined;
+  const urlKey = isJson(organization) ? organization['urlKey'] : undefined;
   const teams = teamKeys(data['teams']);
   if (typeof urlKey !== 'string' || urlKey === '' || teams === undefined) {
     return undefined;
@@ -136,25 +128,13 @@ export async function askLinear(
   transport: LinearTransport,
   request: Omit<LinearRequest, 'signal'>,
   timeoutMs: number = LINEAR_TIMEOUT_MS,
+  clock: Clock = realClock,
 ): Promise<LinearAnswer | undefined> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      resolve(undefined);
-    }, timeoutMs);
-  });
-  try {
-    return await Promise.race([
-      transport({ ...request, signal: controller.signal }),
-      timedOut,
-    ]);
-  } catch {
-    return undefined;
-  } finally {
-    clearTimeout(timer);
-  }
+  return withDeadline(
+    (signal) => transport({ ...request, signal }),
+    timeoutMs,
+    clock,
+  );
 }
 
 export async function checkLinearKey(

@@ -5,6 +5,7 @@ import {
   codexSessionCwd,
   findCodexFiles,
 } from '../../../src/ingest/codex-files.ts';
+import { mapConcurrent } from '../../../src/ingest/concurrent.ts';
 import { sessionCwd } from '../../../src/ingest/factory.ts';
 import { type LogFile, findLogFiles } from '../../../src/ingest/files.ts';
 import { wslPath } from '../../../src/ingest/wsl.ts';
@@ -33,6 +34,8 @@ export interface LogHome {
   claude: string;
   codex: string;
 }
+
+const FILE_READS = 32;
 
 function lastLine(text: string | undefined): string {
   return (text ?? '').trim().split(/\r?\n/).at(-1)?.trim() ?? '';
@@ -128,12 +131,10 @@ async function logsOfHome(home: LogHome, wsl: boolean): Promise<PushLog[]> {
     ...(await findLogFiles(home.claude).catch((): LogFile[] => [])),
     ...(await findCodexFiles(home.codex, { wsl })),
   ];
-  const logs: PushLog[] = [];
-  for (const file of files) {
-    const log = await pushLogOf(file, home.home);
-    if (log !== undefined) logs.push(log);
-  }
-  return logs;
+  const logs = await mapConcurrent(files, FILE_READS, (file) =>
+    pushLogOf(file, home.home),
+  );
+  return logs.filter((log) => log !== undefined);
 }
 
 function largestByKey(logs: readonly PushLog[]): PushLog[] {
@@ -164,7 +165,9 @@ function groupBySession(logs: readonly PushLog[]): Map<string, PushLog[]> {
   const groups = new Map<string, PushLog[]>();
   for (const log of logs) {
     const key = `${log.agent}/${log.sessionId}`;
-    groups.set(key, [...(groups.get(key) ?? []), log]);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [log]);
+    else group.push(log);
   }
   return groups;
 }
@@ -177,16 +180,11 @@ export async function sessionsOfHomes(
   for (const home of homes) {
     found.push(...(await logsOfHome(home, wsl)));
   }
-  const sessions: PushSession[] = [];
-  for (const [key, logs] of groupBySession(largestByKey(found))) {
+  const groups = [...groupBySession(largestByKey(found))];
+  return mapConcurrent(groups, FILE_READS, async ([key, logs]) => {
     const cwd = await cwdOf(logs);
-    sessions.push({
-      key,
-      logs,
-      cwd: cwd === null || !wsl ? cwd : wslPath(cwd),
-    });
-  }
-  return sessions;
+    return { key, logs, cwd: cwd === null || !wsl ? cwd : wslPath(cwd) };
+  });
 }
 
 export async function findSessions(context: Context): Promise<PushSession[]> {

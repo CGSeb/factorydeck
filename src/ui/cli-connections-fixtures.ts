@@ -5,6 +5,7 @@ import type {
   DisconnectOutcome,
   LoadCliConnections,
 } from './cli-connections-api.ts';
+import { never } from './never.ts';
 
 export const CONNECTIONS_NOW = new Date('2026-03-12T10:00:00Z');
 export const DEMO_ORIGIN = 'https://deck.example.test';
@@ -43,7 +44,7 @@ export function connectionsLoaderOf(
 }
 
 export function pendingConnections(): LoadCliConnections {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function disconnectAnswer(
@@ -53,5 +54,5 @@ export function disconnectAnswer(
 }
 
 export function pendingDisconnect(): DisconnectCliConnection {
-  return () => new Promise<DisconnectOutcome>(() => undefined);
+  return never;
 }

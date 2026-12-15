@@ -1,5 +1,6 @@
 import type { TrackerRefusal } from './connection-types.ts';
-import { type JiraReader, readJiraStatuses } from './jira-project.ts';
+import type { JiraTarget } from './jira.ts';
+import { readJiraStatuses } from './jira-project.ts';
 import { type ProjectCheck, wantedStates } from './project-check.ts';
 import {
   FACTORY_NOT_JIRA,
@@ -34,7 +35,7 @@ function factoryRefusal(
 }
 
 export async function checkJiraProjectTracker(
-  reader: JiraReader,
+  reader: JiraTarget,
   factory: ProjectTrackerFactory,
   choice: JiraChoice,
 ): Promise<ProjectCheck> {

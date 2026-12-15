@@ -9,6 +9,7 @@ import {
 } from './auth-routes.ts';
 import { CLI_PATH_PREFIX } from './cli-routes.ts';
 import { INGEST_PATH } from './ingest-routes.ts';
+import { MANAGERS_ONLY } from '../team/types.ts';
 
 const OPEN_ROUTES = new Set([
   'GET /api/health',
@@ -88,3 +89,11 @@ export function sessionGuard(
     return next();
   };
 }
+
+/** Answers 403 to any account that is not a manager. */
+export const managersOnly: MiddlewareHandler<AuthEnv> = async (c, next) => {
+  if (c.get('account').role !== 'manager') {
+    return c.json({ error: MANAGERS_ONLY }, 403);
+  }
+  return next();
+};

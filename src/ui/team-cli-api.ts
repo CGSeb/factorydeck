@@ -2,8 +2,15 @@ import type {
   TeamCliConnection,
   TeamCliConnectionsResponse,
 } from '../team/types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
-import { isResponse } from './skills-api.ts';
+import {
+  OFFLINE,
+  type Reply,
+  defaultFetch,
+  failed,
+  isResponse,
+  send,
+  unreachableOf,
+} from './api-client.ts';
 
 export type CliConnectionsView =
   | { status: 'ok'; connections: readonly TeamCliConnection[] }
@@ -23,65 +30,43 @@ export interface TeamCliActions {
   ) => Promise<DisconnectOutcome>;
 }
 
-const SERVER_FAILED = {
-  status: 'failed',
-  message: SERVER_UNREACHABLE,
-} as const;
-const DATABASE_FAILED = {
-  status: 'failed',
-  message: DATABASE_UNREACHABLE,
-} as const;
-
 function pathOf(accountId: number, connectionId?: number): string {
   const base = `/api/team/accounts/${String(accountId)}/cli-connections`;
   return connectionId === undefined ? base : `${base}/${String(connectionId)}`;
 }
 
-async function viewOf(response: Response): Promise<CliConnectionsView> {
-  if (response.status === 403) return { status: 'refused' };
-  if (response.status === 503) return DATABASE_FAILED;
-  if (response.status !== 200) return SERVER_FAILED;
-  const body: unknown = await response.json().catch(() => undefined);
+function viewOf({ status, body }: Reply): CliConnectionsView {
+  if (status === 403) return { status: 'refused' };
+  if (status !== 200) return failed(unreachableOf(status));
   if (
     !isResponse<TeamCliConnectionsResponse>(body) ||
     body.status !== 'ok' ||
     !Array.isArray(body.connections)
   ) {
-    return SERVER_FAILED;
+    return failed();
   }
   return { status: 'ok', connections: body.connections };
 }
 
-function disconnectOutcomeOf(response: Response): DisconnectOutcome {
-  if (response.status === 204 || response.status === 404) {
-    return { status: 'done' };
-  }
-  if (response.status === 403) return { status: 'refused' };
-  if (response.status === 503) return DATABASE_FAILED;
-  return SERVER_FAILED;
+function disconnectOutcomeOf({ status }: Reply): DisconnectOutcome {
+  if (status === 204 || status === 404) return { status: 'done' };
+  if (status === 403) return { status: 'refused' };
+  return failed(unreachableOf(status));
 }
 
 export function teamCliActions(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): TeamCliActions {
   return {
     load: async (accountId) => {
-      try {
-        return await viewOf(await fetchImpl(pathOf(accountId)));
-      } catch {
-        return SERVER_FAILED;
-      }
+      const reply = await send(fetchImpl, pathOf(accountId));
+      return reply === OFFLINE ? failed() : viewOf(reply);
     },
     disconnect: async (accountId, connectionId) => {
-      try {
-        return disconnectOutcomeOf(
-          await fetchImpl(pathOf(accountId, connectionId), {
-            method: 'DELETE',
-          }),
-        );
-      } catch {
-        return SERVER_FAILED;
-      }
+      const reply = await send(fetchImpl, pathOf(accountId, connectionId), {
+        method: 'DELETE',
+      });
+      return reply === OFFLINE ? failed() : disconnectOutcomeOf(reply);
     },
   };
 }

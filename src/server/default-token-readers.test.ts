@@ -17,7 +17,7 @@ import {
   pullRequestCalls,
   stored,
 } from '../test/pull-requests.ts';
-import { encryptDefaultToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 
 const t = answersTest();
 const answer = answerOf(t);
@@ -30,7 +30,11 @@ const DEFAULT_UNREADABLE = {
 async function storeDefault(host: string, ciphertext?: string): Promise<void> {
   const tokenCiphertext =
     ciphertext ??
-    encryptDefaultToken(Buffer.from(KEY, 'base64'), host, 'ghp_default');
+    encryptSecret(
+      Buffer.from(KEY, 'base64'),
+      { kind: 'default', host: host },
+      'ghp_default',
+    );
   await t.h.db.insert(defaultGitHostToken).values({ host, tokenCiphertext });
 }
 

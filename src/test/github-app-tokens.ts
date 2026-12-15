@@ -8,7 +8,7 @@ import {
   githubAppTokens,
 } from '../github-app/service.ts';
 import type { OpenedToken, TokenRow } from '../team/effective-token.ts';
-import { encryptDefaultToken, secretKey } from '../team/token-cipher.ts';
+import { secretKey, encryptSecret } from '../team/token-cipher.ts';
 import { type FakeGithubApi, fakeGithubApi } from './github-app.ts';
 import { createTestDatabase } from './postgres.ts';
 
@@ -18,9 +18,9 @@ export const REMOTE = 'github.com/example-org/shop';
 export const LOOKUP = '/repos/example-org/shop/installation';
 export const START = new Date('2026-03-12T10:00:00.000Z');
 export const LATER = '2026-03-12T11:00:00Z';
-export const DEFAULT_CIPHERTEXT = encryptDefaultToken(
+export const DEFAULT_CIPHERTEXT = encryptSecret(
   KEY,
-  'github.com',
+  { kind: 'default', host: 'github.com' },
   'default-token',
 );
 

@@ -28,8 +28,7 @@ import { withProjectRules } from '../roles/project-rules.ts';
 import { listRoles } from '../roles/query.ts';
 import { listSessions, sessionDetail } from '../sessions/query.ts';
 import { jobCounts } from '../sidebar/jobs.ts';
-import { yourMoveCount } from '../sidebar/your-move.ts';
-import { readyCounts } from '../sidebar/ready.ts';
+import { issueCounts } from '../sidebar/issues.ts';
 import { listSkills, skillDetail } from '../skills/query.ts';
 import { deliveries } from '../notifications/deliver.ts';
 import {
@@ -57,6 +56,13 @@ import {
 import { applyMigrations, migrateUntilApplied } from './migrations.ts';
 import { MIGRATIONS_DIR, UI_DIST_DIR } from './paths.ts';
 
+function logFailure(what: string): (error: unknown) => void {
+  return (error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`${what}: ${message}`);
+  };
+}
+
 function startCollection(
   db: Database,
   intervalMinutes: number,
@@ -74,10 +80,7 @@ function startCollection(
       }
     }, collected),
     intervalMs: intervalMinutes * 60_000,
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`Git host collection failed: ${message}`);
-    },
+    onError: logFailure('Git host collection failed'),
   });
 }
 
@@ -85,10 +88,7 @@ function startDispatch(db: Database): DispatchLoop {
   return startDispatchLoop({
     run: () => dispatchAll(db),
     intervalMs: DISPATCH_INTERVAL_MS,
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`Automatic dispatch failed: ${message}`);
-    },
+    onError: logFailure('Automatic dispatch failed'),
   });
 }
 
@@ -121,10 +121,7 @@ function startDeliveries(
       sender: defaultSender(),
       publicUrl: () => publicUrl,
     }),
-    (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`Notification delivery failed: ${message}`);
-    },
+    logFailure('Notification delivery failed'),
   );
 }
 
@@ -170,18 +167,12 @@ function startLeaseSweep(
   return startCollectLoop({
     run: leaseSweep(db, checkDatabase),
     intervalMs: SWEEP_INTERVAL_MS,
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`Run lease sweep failed: ${message}`);
-    },
+    onError: logFailure('Run lease sweep failed'),
   });
 }
 
 async function startSetup(setup: Setup): Promise<void> {
-  await setup.start().catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Could not check for accounts: ${message}`);
-  });
+  await setup.start().catch(logFailure('Could not check for accounts'));
 }
 
 async function migrateSchema(
@@ -217,7 +208,7 @@ async function main(): Promise<void> {
     secretKey: secretKey(env.FACTORYDECK_SECRET_KEY),
   });
   let schemaReady = false;
-  const loops: { collection?: CollectLoop; leases?: CollectLoop } = {};
+  const loops: { collection?: CollectLoop } = {};
   const setup = firstManagerSetup(db, { log: (line) => console.log(line) });
   const app = createApp({
     checkDatabase,
@@ -244,9 +235,8 @@ async function main(): Promise<void> {
     },
     stats: statsSource(db, rules),
     sidebar: {
-      ready: (project) => readyCounts(db, project),
+      issues: (project) => issueCounts(db, project),
       jobs: (project) => jobCounts(db, project),
-      yourMove: (project) => yourMoveCount(db, project),
     },
     runners: runnerList(db),
     cliLatestVersion: cliLatest.version,
@@ -259,7 +249,7 @@ async function main(): Promise<void> {
   const applied = await migrateSchema(env.DATABASE_URL, checkDatabase);
   schemaReady = true;
   console.log(`Database schema up to date (${applied} migrations applied).`);
-  loops.leases = startLeaseSweep(db, checkDatabase);
+  startLeaseSweep(db, checkDatabase);
   await startSetup(setup);
   loops.collection = startBackgroundLoops(db, env, githubApp, address);
 }

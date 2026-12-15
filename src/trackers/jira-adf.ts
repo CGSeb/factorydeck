@@ -1,4 +1,4 @@
-import { isRecord } from './linear.ts';
+import { isJson } from '../git-host/parse.ts';
 
 export const ADF_MAX_DEPTH = 100;
 
@@ -43,7 +43,7 @@ function childrenOf(node: Node): unknown[] {
 
 function attr(node: Node, name: string): unknown {
   const attrs = node['attrs'];
-  return isRecord(attrs) ? attrs[name] : undefined;
+  return isJson(attrs) ? attrs[name] : undefined;
 }
 
 function nonEmpty(value: unknown): string {
@@ -51,7 +51,7 @@ function nonEmpty(value: unknown): string {
 }
 
 function isBlock(node: unknown, depth: number): boolean {
-  if (!isRecord(node) || depth > ADF_MAX_DEPTH) return false;
+  if (!isJson(node) || depth > ADF_MAX_DEPTH) return false;
   const type = nonEmpty(node['type']);
   if (BLOCKS.has(type)) return true;
   if (INLINES.has(type)) return false;
@@ -100,7 +100,7 @@ function textOf(node: Node): string {
   const text = nonEmpty(node['text']);
   const marks = Array.isArray(node['marks']) ? node['marks'] : [];
   const link = marks.find(
-    (mark): mark is Node => isRecord(mark) && mark['type'] === 'link',
+    (mark): mark is Node => isJson(mark) && mark['type'] === 'link',
   );
   const href = link === undefined ? '' : nonEmpty(attr(link, 'href'));
   return href === '' || href === text ? text : `${text} (${href})`;
@@ -130,7 +130,7 @@ function listOf(node: Node, depth: number, ordered: boolean): string {
   return childrenOf(node)
     .map((item, index) => {
       const prefix = ordered ? `${String(start + index)}. ` : '- ';
-      const content = isRecord(item)
+      const content = isJson(item)
         ? blocks(childrenOf(item), depth + 2).join('\n')
         : '';
       return indented(content, prefix);
@@ -154,14 +154,14 @@ function quoteOf(node: Node, depth: number): string {
 }
 
 function cellOf(cell: unknown, depth: number): string {
-  if (!isRecord(cell)) return '';
+  if (!isJson(cell)) return '';
   return container(cell, depth).replaceAll(/\n+/g, ' ').trim();
 }
 
 function tableOf(node: Node, depth: number): string {
   return childrenOf(node)
     .map((row) =>
-      isRecord(row)
+      isJson(row)
         ? childrenOf(row)
             .map((cell) => cellOf(cell, depth + 2))
             .join(' | ')
@@ -201,7 +201,7 @@ const RENDERERS: Readonly<Record<string, Renderer>> = {
 };
 
 function render(node: unknown, depth: number): string {
-  if (!isRecord(node) || depth > ADF_MAX_DEPTH) return '';
+  if (!isJson(node) || depth > ADF_MAX_DEPTH) return '';
   const renderer = Object.hasOwn(RENDERERS, nonEmpty(node['type']))
     ? RENDERERS[nonEmpty(node['type'])]
     : undefined;
@@ -219,7 +219,7 @@ function tidy(text: string): string {
 }
 
 export function adfToText(doc: unknown): string {
-  if (!isRecord(doc) || doc['type'] !== 'doc') return '';
+  if (!isJson(doc) || doc['type'] !== 'doc') return '';
   return tidy(render(doc, 0));
 }
 

@@ -1,13 +1,15 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { isLockNotAvailable } from '../db/errors.ts';
 import { ingestFile, removedSession } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
-import type { Transaction } from '../ingest/store.ts';
+import { LOCK_KEY } from '../db/locks.ts';
+import { type Transaction, insertChunks } from '../db/transaction.ts';
 import type { Batch, BatchCounts, BatchThread } from './batch.ts';
 import type { OffsetMismatch } from './offsets-schema.ts';
 import { type OlderParser, offsetMismatches, olderParser } from './offsets.ts';
-import { forgetThread } from './replace-thread.ts';
-import { type Sender, storeThread, useSubAgentCwds } from './store-thread.ts';
+import { forgetThreads } from './replace-thread.ts';
+import { storedCodexKeys } from './codex-keys.ts';
+import { type Sender, storeThreads, useSubAgentCwds } from './store-thread.ts';
 
 export type { Sender } from './store-thread.ts';
 
@@ -23,20 +25,8 @@ export type StoreResult =
   | { status: 'mismatch'; mismatches: OffsetMismatch[] };
 
 export const LOCK_WAIT_MS = 30_000;
-const LOCK_NOT_AVAILABLE = '55P03';
 
 class Busy extends Error {}
-
-export function errorCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  while (typeof current === 'object' && current !== null) {
-    if ('code' in current && typeof current.code === 'string') {
-      return current.code;
-    }
-    current = 'cause' in current ? current.cause : undefined;
-  }
-  return undefined;
-}
 
 async function takeLock(tx: Transaction, waitMs: number): Promise<void> {
   await tx.execute(
@@ -47,31 +37,67 @@ async function takeLock(tx: Transaction, waitMs: number): Promise<void> {
   try {
     await tx.execute(sql`select pg_advisory_xact_lock(${LOCK_KEY})`);
   } catch (error) {
-    if (errorCode(error) === LOCK_NOT_AVAILABLE) throw new Busy();
+    if (isLockNotAvailable(error)) throw new Busy();
     throw error;
   }
   await tx.execute(sql`set local lock_timeout to default`);
 }
 
-async function storeOffset(
+async function storeOffsets(
   tx: Transaction,
-  thread: BatchThread,
+  threads: readonly BatchThread[],
   parserVersion: number,
   now: Date,
 ): Promise<void> {
-  const values = {
-    readTo: thread.readTo,
-    readerState: thread.readerState,
-    sessionId: thread.sessionId,
-    updatedAt: now,
+  const resent = {
+    readTo: sql`excluded.read_to`,
+    readerState: sql`excluded.reader_state`,
+    sessionId: sql`excluded.session_id`,
+    updatedAt: sql`excluded.updated_at`,
   };
-  await tx
-    .insert(ingestFile)
-    .values({ fileKey: thread.fileKey, parserVersion, ...values })
-    .onConflictDoUpdate({
-      target: ingestFile.fileKey,
-      set: thread.from === 0 ? { ...values, parserVersion } : values,
-    });
+  for (const fromStart of [true, false]) {
+    const rows = threads
+      .filter((thread) => (thread.from === 0) === fromStart)
+      .map((thread) => ({
+        fileKey: thread.fileKey,
+        parserVersion,
+        readTo: thread.readTo,
+        readerState: thread.readerState,
+        sessionId: thread.sessionId,
+        updatedAt: now,
+      }));
+    await insertChunks(rows, (chunk) =>
+      tx
+        .insert(ingestFile)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: ingestFile.fileKey,
+          set: fromStart
+            ? { ...resent, parserVersion: sql`excluded.parser_version` }
+            : resent,
+        })
+        .returning({ fileKey: ingestFile.fileKey }),
+    );
+  }
+}
+
+/** Cuts the threads, in order, into runs where no (session, sub-agent) pair comes twice, so each run can be stored at once. */
+function runsOf(threads: readonly BatchThread[]): BatchThread[][] {
+  const runs: BatchThread[][] = [];
+  let run: BatchThread[] = [];
+  let pairs = new Set<string>();
+  for (const thread of threads) {
+    const pair = JSON.stringify([thread.sessionId, thread.subAgentId]);
+    if (pairs.has(pair)) {
+      runs.push(run);
+      run = [];
+      pairs = new Set();
+    }
+    run.push(thread);
+    pairs.add(pair);
+  }
+  if (run.length > 0) runs.push(run);
+  return runs;
 }
 
 async function removedOf(
@@ -107,11 +133,15 @@ export async function storeBatch(
       if (older !== undefined) return { status: 'too-old', ...older };
       const mismatches = await offsetMismatches(tx, threads);
       if (mismatches.length > 0) return { status: 'mismatch', mismatches };
-      for (const thread of threads) {
-        sessionIds.add(thread.sessionId);
-        if (thread.from === 0) await forgetThread(tx, thread);
-        apiCalls += (await storeThread(tx, thread, sender)).apiCalls;
-        await storeOffset(tx, thread, batch.parserVersion, at);
+      for (const run of runsOf(threads)) {
+        for (const thread of run) sessionIds.add(thread.sessionId);
+        const stored = await storedCodexKeys(tx, run);
+        await forgetThreads(
+          tx,
+          run.filter((thread) => thread.from === 0),
+        );
+        apiCalls += await storeThreads(tx, run, sender, stored);
+        await storeOffsets(tx, run, batch.parserVersion, at);
       }
       await useSubAgentCwds(tx, [...sessionIds]);
       return {

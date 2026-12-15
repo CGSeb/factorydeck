@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isRecord } from './api-client.ts';
 
 export type GroupFold = 'open' | 'folded';
 
@@ -26,10 +27,6 @@ function parseJson(value: string): unknown {
   } catch {
     return undefined;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function validFolds<G extends string>(

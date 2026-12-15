@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { isRecord } from '../team/token-check.ts';
 import { assertEventKey, assertMessage } from './message.ts';
 import { type Message, type NotificationEvent, isEvent } from './types.ts';

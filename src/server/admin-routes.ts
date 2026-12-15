@@ -1,4 +1,4 @@
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import type {
   RoleRuleStore,
   WorkItemRuleStore,
@@ -14,8 +14,6 @@ import {
   projectChanges,
   projectFields,
 } from '../team/projects.ts';
-import { isRecord } from '../team/token-check.ts';
-import { MANAGERS_ONLY } from '../team/types.ts';
 import type { GithubAppSource } from './admin-github-app-routes.ts';
 import { roleRuleRoutes, workItemRuleRoutes } from './admin-rule-routes.ts';
 import { projectTrackerRoutes } from './admin-project-tracker-routes.ts';
@@ -25,9 +23,11 @@ import {
 } from './admin-token-routes.ts';
 import { type TrackerSource, trackerRoutes } from './admin-tracker-routes.ts';
 import type { ApiContext } from './api-context.ts';
+import { managersOnly } from './auth-guard.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
 import { type WebhookSource, webhookRoutes } from './admin-webhook-routes.ts';
+import { NOT_FOUND, jsonObject, okOr503 } from './route-helpers.ts';
 
 export type { GitHostTokenSource };
 
@@ -39,13 +39,6 @@ export interface AdminSource {
   trackers?: TrackerSource | undefined;
   githubApp?: GithubAppSource | undefined;
   webhooks?: WebhookSource | undefined;
-}
-
-const NOT_FOUND = { error: 'Not found' };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
 }
 
 function projectRoutes(
@@ -64,7 +57,7 @@ function projectRoutes(
       githubApp: await store.githubApp(),
       ...(await store.remotesNotAdded()),
     }));
-    return c.json(body, body.status === 'ok' ? 200 : 503);
+    return okOr503(c, body);
   });
   routes.post('/', async (c) => {
     const fields = projectFields(await jsonObject(c));
@@ -135,12 +128,7 @@ export function adminRoutes(
   context: ApiContext,
 ): Hono<AuthEnv> {
   const routes = new Hono<AuthEnv>();
-  routes.use('*', async (c, next) => {
-    if (c.get('account').role !== 'manager') {
-      return c.json({ error: MANAGERS_ONLY }, 403);
-    }
-    return next();
-  });
+  routes.use('*', managersOnly);
   if (admin?.roleRules !== undefined) {
     routes.route('/projects', roleRuleRoutes(admin.roleRules, context));
   }
@@ -163,6 +151,6 @@ export function adminRoutes(
       projectRoutes(admin.projects, context, secretKey),
     );
   }
-  routes.all('*', (c) => c.json({ error: 'Not found' }, 404));
+  routes.all('*', (c) => c.json(NOT_FOUND, 404));
   return routes;
 }

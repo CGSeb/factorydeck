@@ -1,13 +1,14 @@
+import type { InputText } from '../../frictions/log-texts.ts';
+import { field } from '../codex-format.ts';
 import {
   commandText,
   functionCallOf,
   outputFriction,
   parseJson,
-} from '../ingest/codex-frictions.ts';
-import { field, textAt } from '../ingest/codex-reading.ts';
-import type { KnownCall } from '../ingest/frictions.ts';
-import { type LogRecord, isObject } from '../ingest/records.ts';
-import type { InputText } from './log-texts.ts';
+} from '../codex-frictions.ts';
+import { textAt } from '../codex-reading.ts';
+import type { KnownCall } from '../frictions.ts';
+import { type LogRecord, isObject } from '../records.ts';
 
 export interface CodexCalls {
   calls: Map<string, KnownCall>;

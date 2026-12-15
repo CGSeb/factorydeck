@@ -6,7 +6,7 @@ import {
   trackerConnection,
 } from '../db/schema.ts';
 import { compareMilestones } from '../git-host/issue-milestones.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { DEFAULT_AGENT } from '../runners/agent-name.ts';
 import { LABELS_ERROR, MAX_LABELS, labelName } from '../runners/heartbeat.ts';
 import type { Reader } from '../runners/job-read.ts';

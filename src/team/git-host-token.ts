@@ -3,7 +3,7 @@ import type { FieldError } from '../auth/types.ts';
 import type { Database } from '../db/client.ts';
 import { account, project } from '../db/schema.ts';
 import { forgetFailure } from '../git-host/store.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
+import { LOCK_KEY } from '../db/locks.ts';
 import {
   CHOOSE_GIT_HOST,
   NO_SECRET_KEY,

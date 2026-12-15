@@ -27,8 +27,6 @@ export function useRunningJobs(
   return runningFor(useLayoutContext()?.runningJobs, project);
 }
 
-const NO_PROJECTS: ProjectOption[] = [];
-
 function useLayoutContext(): LayoutOutletContext | null | undefined {
   return useOutletContext<LayoutOutletContext | null | undefined>();
 }
@@ -75,8 +73,4 @@ export function useBannerReread(): (() => void) | undefined {
 
 export function useProjectRemoved(): ((slug: string) => void) | undefined {
   return useLayoutContext()?.projectRemoved;
-}
-
-export function useProjectOptions(): ProjectOption[] {
-  return useLayoutContext()?.projects ?? NO_PROJECTS;
 }

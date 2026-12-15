@@ -8,7 +8,17 @@ import type {
   RunEventItem,
   RunStep,
 } from './job-api.ts';
-import { PAUSED_UNTIL, job } from './jobs-fixtures.ts';
+import {
+  PAUSED_UNTIL,
+  cancelledJob,
+  failedJob as failedListJob,
+  finishedJob as finishedListJob,
+  job,
+  runningJob as runningListJob,
+} from './jobs-fixtures.ts';
+import { never } from './never.ts';
+
+export { cancelledJob };
 
 export const JOB_NOW = new Date('2026-03-12T10:00:00Z');
 
@@ -111,14 +121,11 @@ export const heldJobView = job(16, {
   waitingOnReferences: ['12', '14'],
 });
 
-export const runningJob: Job = job(3, {
-  issue: { number: 43, reference: '43', title: 'Group sessions by day' },
-  state: 'running',
+export const runningJob: Job = {
+  ...runningListJob,
   createdAt: '2026-03-12T09:30:00Z',
-  queuedAt: '2026-03-12T09:30:00Z',
-  startedAt: '2026-03-12T09:31:00Z',
-  runner: 'build-box',
-});
+  lastAction: null,
+};
 
 export const pausedJobView: Job = {
   ...runningJob,
@@ -126,16 +133,14 @@ export const pausedJobView: Job = {
   pausedUntil: PAUSED_UNTIL,
 };
 
-export const finishedJob: Job = job(6, {
-  issue: { number: 46, reference: '46', title: 'Show the runner version' },
-  state: 'succeeded',
+export const finishedJob: Job = {
+  ...finishedListJob,
   createdAt: '2026-03-11T07:00:00Z',
   queuedAt: '2026-03-11T07:00:00Z',
   startedAt: '2026-03-11T07:01:00Z',
   finishedAt: '2026-03-11T08:21:00Z',
-  runner: 'build-box',
   result: 'Opened the pull request #52.\nThe checks pass.',
-});
+};
 
 export const finishedRun = run(11, {
   attempt: 1,
@@ -145,15 +150,13 @@ export const finishedRun = run(11, {
   exitCode: 0,
 });
 
-export const failedJob: Job = job(7, {
-  issue: { number: 47, reference: '47', title: null },
-  state: 'failed',
+export const failedJob: Job = {
+  ...failedListJob,
   queuedAt: '2026-03-12T08:00:00Z',
   startedAt: '2026-03-12T08:00:30Z',
   finishedAt: '2026-03-12T08:04:00Z',
-  runner: 'ci-vm',
   failure: 'The agent exited with code 1',
-});
+};
 
 export const failedRun = run(12, {
   attempt: 1,
@@ -162,15 +165,6 @@ export const failedRun = run(12, {
   endedAt: '2026-03-12T08:04:00Z',
   outcome: 'failed',
   exitCode: 1,
-});
-
-export const cancelledJob: Job = job(8, {
-  issue: { number: 48, reference: '48', title: 'Sort the team by name' },
-  state: 'cancelled',
-  queuedAt: '2026-03-12T06:00:00Z',
-  finishedAt: '2026-03-12T06:10:00Z',
-  createdBy: null,
-  failure: 'Cancelled by Grace',
 });
 
 export function okView(item: Job, runs: JobRunItem[] = []): JobView {
@@ -182,7 +176,7 @@ export function jobLoaderOf(view: JobView | undefined): LoadJob {
 }
 
 export function pendingJob(): LoadJob {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function eventsOf(

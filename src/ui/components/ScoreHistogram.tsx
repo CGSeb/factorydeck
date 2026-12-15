@@ -1,6 +1,13 @@
-import { type CSSProperties, type ReactElement, useState } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
+import { type ColumnHover, useColumnHover } from './chart-hover.ts';
 import { COLUMN_STUB_PX, visuallyHidden } from './chart-math.ts';
-import { GROW_UP_CLASS, hoverAndResize, resizing } from './chart-motion.ts';
+import {
+  DIMMED_OPACITY,
+  GROW_UP_CLASS,
+  hoverAndResize,
+  resizing,
+} from './chart-motion.ts';
+import { ChartColumn, ColumnTooltip } from './ColumnChart.tsx';
 import {
   SCORE_BIN_COUNT,
   type ScoreBin,
@@ -14,7 +21,6 @@ import {
   scoreBins,
   thresholdText,
 } from './stats-math.ts';
-import { ColumnTooltip } from './TrendBars.tsx';
 
 export interface ScoreHistogramProps {
   label: string;
@@ -38,16 +44,6 @@ const columns: CSSProperties = {
   height: '100%',
 };
 
-const column: CSSProperties = {
-  position: 'relative',
-  flex: '1 1 0px',
-  minWidth: 0,
-  height: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-  justifyContent: 'flex-end',
-};
-
 function edgeStyle(percent: number): CSSProperties {
   if (percent < 15) return { left: 0 };
   if (percent > 85) return { right: 0 };
@@ -63,38 +59,23 @@ function binHeight(bin: ScoreBin, largest: number, height: number): number {
 interface ColumnProps {
   bin: ScoreBin;
   total: number;
-  hovered: boolean;
-  dimmed: boolean;
+  hover: ColumnHover;
   align: TooltipAlign;
-  onHover: (hovered: boolean) => void;
 }
 
-function BinColumn({
-  bin,
-  total,
-  hovered,
-  dimmed,
-  align,
-  onHover,
-}: ColumnProps): ReactElement {
+function BinColumn({ bin, total, hover, align }: ColumnProps): ReactElement {
   const below = bin.total > 0 ? (bin.below / bin.total) * total : 0;
   return (
-    <div
-      style={column}
-      onPointerEnter={() => {
-        onHover(true);
-      }}
-      onPointerLeave={() => {
-        onHover(false);
-      }}
-    >
-      {hovered ? (
+    <ChartColumn
+      hover={hover}
+      tooltip={() => (
         <ColumnTooltip
           lines={[bin.label, binSummary(bin)]}
           bottom={total}
           align={align}
         />
-      ) : null}
+      )}
+    >
       <div
         data-column=""
         className={GROW_UP_CLASS}
@@ -106,7 +87,7 @@ function BinColumn({
           overflow: 'hidden',
           borderRadius: '4px 4px 0 0',
           background: bin.total === 0 ? 'var(--fd-line)' : 'var(--fd-success)',
-          opacity: dimmed ? 0.45 : 1,
+          opacity: hover.dimmed ? DIMMED_OPACITY : 1,
           transition: hoverAndResize('height'),
         }}
       >
@@ -122,7 +103,7 @@ function BinColumn({
           />
         ) : null}
       </div>
-    </div>
+    </ChartColumn>
   );
 }
 
@@ -153,7 +134,7 @@ function Bins({
   height: number;
   threshold: number | null;
 }): ReactElement {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const hoverAt = useColumnHover();
   const largest = bins.reduce((max, bin) => Math.max(max, bin.total), 0);
   return (
     <div style={{ position: 'relative', height: `${String(height)}px` }}>
@@ -163,14 +144,8 @@ function Bins({
             key={bin.label}
             bin={bin}
             total={binHeight(bin, largest, height)}
-            hovered={hovered === index}
-            dimmed={hovered !== null && hovered !== index}
+            hover={hoverAt(index)}
             align={alignAt((index + 0.5) / SCORE_BIN_COUNT)}
-            onHover={(on) => {
-              setHovered((current) =>
-                on ? index : current === index ? null : current,
-              );
-            }}
           />
         ))}
       </div>

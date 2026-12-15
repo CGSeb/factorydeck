@@ -1,10 +1,5 @@
 import type { Database } from '../db/client.ts';
 import type { Allocation, IssueAccumulator } from '../features/allocate.ts';
-import {
-  type UsageWindow,
-  allocationIn,
-  tokensSince,
-} from '../features/usage.ts';
 import { issueKey } from '../features/values.ts';
 import type { IssueRow, RequestRow } from '../git-host/query.ts';
 import type { WorkflowConfig } from '../roles/config.ts';
@@ -18,6 +13,7 @@ import {
   bucketCounts,
 } from './autonomy.ts';
 import { type StatsBounds, earliestMerge, statsBounds } from './bounds.ts';
+import { flowUsage } from './flow-usage.ts';
 import { type KindScope, kindTotals } from './kind-calls.ts';
 import { kinded, ofKind, valuesOf } from './kinded.ts';
 import { earliestReport, refusing, storedReports } from './stops.ts';
@@ -159,40 +155,6 @@ export function summarizeFlow(
   };
 }
 
-function iso(at: number | null): string | null {
-  return at === null ? null : new Date(at).toISOString();
-}
-
-interface ReworkWindows {
-  current: UsageWindow;
-  previous: UsageWindow | null;
-}
-
-async function reworkTokens(
-  db: Database,
-  config: WorkflowConfig,
-  issues: readonly LoadedIssue[],
-  { current, previous }: ReworkWindows,
-): Promise<FlowUsage['rework']> {
-  const refusals = new Map(
-    issues.flatMap(({ issue, refusedAt }) =>
-      refusedAt === null
-        ? []
-        : [[issueKey(issue.project, issue.ref), refusedAt] as const],
-    ),
-  );
-  const [now, before] = await Promise.all([
-    tokensSince(db, config, current, refusals),
-    previous === null
-      ? Promise.resolve(undefined)
-      : tokensSince(db, config, previous, refusals),
-  ]);
-  return {
-    current: now,
-    ...(before === undefined ? {} : { previous: before }),
-  };
-}
-
 interface FlowIssues {
   issues: LoadedIssue[];
   bounds: StatsBounds;
@@ -233,39 +195,6 @@ export async function flowStats(
 ): Promise<FlowStats> {
   const { project } = query;
   const { issues, bounds, scope } = await flowIssues(db, query);
-  const window = (
-    startAt: number | null,
-    endAt: number | null,
-  ): UsageWindow => ({
-    project,
-    startAt: iso(startAt),
-    endAt: iso(endAt),
-  });
-  const previousWindow =
-    bounds.start === null || bounds.previousStart === null
-      ? null
-      : window(bounds.previousStart, bounds.start);
-  const currentWindow = window(bounds.start, null);
-  const [lifetime, current, previous, rework] = await Promise.all([
-    allocationIn(db, config, window(null, null)),
-    allocationIn(db, config, currentWindow),
-    previousWindow === null
-      ? Promise.resolve(undefined)
-      : allocationIn(db, config, previousWindow),
-    reworkTokens(db, config, issues, {
-      current: currentWindow,
-      previous: previousWindow,
-    }),
-  ]);
-  return summarizeFlow(
-    issues,
-    bounds,
-    {
-      lifetime,
-      current,
-      ...(previous === undefined ? {} : { previous }),
-      rework,
-    },
-    scope,
-  );
+  const usage = await flowUsage(db, config, { project, issues, bounds });
+  return summarizeFlow(issues, bounds, usage, scope);
 }

@@ -21,7 +21,7 @@ import {
   trackerConnection,
 } from '../db/schema.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { numberOf } from '../issues/reference.ts';
 import { INSTANCE_ERROR, agentNames, isInstance } from './heartbeat.ts';
 import { HOLDABLE_KINDS, lookupHeld } from './held.ts';

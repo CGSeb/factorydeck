@@ -36,10 +36,6 @@ export interface RunnerItem {
   allowedProjects: ProjectList;
 }
 
-export type RunnersResponse =
-  | { status: 'ok'; refreshSeconds: number; runners: RunnerItem[] }
-  | { status: 'unreachable'; refreshSeconds: number };
-
 export interface RunnerListItem extends RunnerItem {
   updateAvailable: boolean;
 }

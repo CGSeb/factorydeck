@@ -7,7 +7,8 @@ import {
   FAKE_JIRA_HANG,
   fakeJira,
 } from '../demo/fake-jira.ts';
-import type { JiraClock, JiraRequest } from './jira.ts';
+import type { Clock } from './deadline.ts';
+import type { JiraRequest } from './jira.ts';
 import { readJiraOptions } from './jira-options.ts';
 import { readJiraStatuses } from './jira-project.ts';
 
@@ -24,13 +25,13 @@ const UNREACHABLE = {
 };
 
 function firedClock(): {
-  clock: JiraClock;
+  clock: Clock;
   delays: number[];
   fire: () => void;
 } {
   const delays: number[] = [];
   const pending: (() => void)[] = [];
-  const clock: JiraClock = (ms) => {
+  const clock: Clock = (ms) => {
     delays.push(ms);
     return {
       elapsed: new Promise<void>((resolve) => {

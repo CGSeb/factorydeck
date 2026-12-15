@@ -257,4 +257,42 @@ describe('POST /api/cli/ingest', () => {
       }),
     ).toMatchObject({ status: 200, body: { apiCalls: 1 } });
   });
+
+  it.each([
+    ['the sub-agent first', ['sub', 'main']],
+    ['the main thread first', ['main', 'sub']],
+  ])(
+    'keeps a Codex response in the file that held it when both files are sent again from the start, %s',
+    async (_order, names) => {
+      const threads = {
+        main: mainThread('c-1', { agent: 'codex', calls: [call('resp-1')] }),
+        sub: {
+          ...mainThread('c-1', {
+            agent: 'codex',
+            calls: [call('resp-1'), call('resp-2')],
+          }),
+          fileKey: 'codex/c-1/sub',
+          subAgentId: 'sub',
+          session: undefined,
+          subAgent: { model: 'gpt-5' },
+        },
+      };
+      await send({ parserVersion: 1, threads: [threads.main] });
+
+      expect(
+        await send({
+          parserVersion: 1,
+          threads: names.map((name) =>
+            name === 'main' ? threads.main : threads.sub,
+          ),
+        }),
+      ).toMatchObject({ status: 200, body: { apiCalls: 2 } });
+      expect(
+        (await stored()).calls.map((row) => [row.requestKey, row.sourcePath]),
+      ).toEqual([
+        ['resp-1', 'codex/c-1/main'],
+        ['resp-2', 'codex/c-1/sub'],
+      ]);
+    },
+  );
 });

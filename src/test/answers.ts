@@ -4,7 +4,7 @@ import { afterEach, beforeEach } from 'vitest';
 import { gitHostIssue, gitHostProject, job, project } from '../db/schema.ts';
 import type { StageLabels } from '../git-host/outcome.ts';
 import type { LabelChange } from '../git-host/types.ts';
-import { encryptToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import { type AuthHarness, START, authHarness, signedIn } from './auth-app.ts';
 import type { ScratchOptions } from './postgres.ts';
 import { type FakeHostCli, fakeHostCli } from './fake-host-cli.ts';
@@ -76,7 +76,11 @@ async function addProject(
     await h.db
       .update(project)
       .set({
-        tokenCiphertext: encryptToken(Buffer.from(KEY, 'base64'), id, token),
+        tokenCiphertext: encryptSecret(
+          Buffer.from(KEY, 'base64'),
+          { kind: 'project', projectId: id },
+          token,
+        ),
       })
       .where(eq(project.id, id));
   }

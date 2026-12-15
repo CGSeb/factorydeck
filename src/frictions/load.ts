@@ -3,6 +3,7 @@ import type { Database } from '../db/client.ts';
 import { text } from '../features/values.ts';
 import { lookupIssues } from '../git-host/work-items.ts';
 import { numberOf } from '../issues/reference.ts';
+import { withFirstCalls } from '../overview/first-calls.ts';
 import { periodStart, select } from '../overview/query.ts';
 import type { Period } from '../overview/types.ts';
 import { type ProjectNames, projectNames } from '../projects/names.ts';
@@ -64,10 +65,9 @@ export interface FrictionWindow {
   subject: FrictionSubject | null;
 }
 
-const FIRST_CALLS = sql`left join (
-    select session_id, sub_agent_id, min(at) as first_call_at from api_call
-    where sub_agent_id is not null group by session_id, sub_agent_id
-  ) fc on fc.session_id = sa.session_id and fc.sub_agent_id = sa.id`;
+function hasSubAgent(row: Row): boolean {
+  return row['agent_type'] !== null;
+}
 
 function inScope({ project, sessionId }: Scope) {
   return sql`(${project}::text is null or s.project = ${project}::text)
@@ -75,23 +75,23 @@ function inScope({ project, sessionId }: Scope) {
 }
 
 async function windowFrictions(db: Database, scope: Scope): Promise<Row[]> {
-  return select(
+  const rows = await select(
     db,
     sql`select f.at, f.kind, f.session_id, coalesce(f.sub_agent_id, '') as sub_agent,
         s.project, s.root, s.title, s.git_branch as session_branch,
         sa.agent_type, sa.description, sa.git_branch as agent_branch,
-        coalesce(sa.first_at, fc.first_call_at) as agent_first_at,
+        sa.first_at as agent_first_at,
         f.tool, f.category, f.program, f.exit_code, f.command_hash,
         f.hook_command, f.trigger, f.pre_tokens,
         f.id, f.agent
       from friction f
       join project_session s on s.id = f.session_id
       left join sub_agent sa on sa.session_id = f.session_id and sa.id = f.sub_agent_id
-      ${FIRST_CALLS}
       where ${inScope(scope)}
         and (${scope.windowStart}::timestamptz is null or f.at >= ${scope.windowStart}::timestamptz)
         and (${scope.windowEnd ?? null}::timestamptz is null or f.at < ${scope.windowEnd ?? null}::timestamptz)`,
   );
+  return withFirstCalls(db, rows, hasSubAgent);
 }
 
 function slotOf(unit: 'hour' | 'day', timeZone: string) {
@@ -109,12 +109,12 @@ async function windowCalls(
   markers: SessionMarkers,
 ): Promise<Row[]> {
   const { startAt, previousStart } = window;
-  return select(
+  const rows = await select(
     db,
     sql`select a.session_id, coalesce(a.sub_agent_id, '') as sub_agent, s.project, s.root,
         s.title, s.agent, s.git_branch as session_branch,
         sa.agent_type, sa.description, sa.git_branch as agent_branch,
-        coalesce(sa.first_at, fc.first_call_at) as agent_first_at, marker.idx as marker,
+        sa.first_at as agent_first_at, marker.idx as marker,
         (${startAt}::timestamptz is null or a.at >= ${startAt}::timestamptz) as in_period,
         coalesce(${previousStart}::timestamptz is not null
           and a.at >= ${previousStart}::timestamptz
@@ -125,14 +125,14 @@ async function windowCalls(
       from api_call a
       join project_session s on s.id = a.session_id
       left join sub_agent sa on sa.session_id = a.session_id and sa.id = a.sub_agent_id
-      ${FIRST_CALLS}
       ${markerSegments(markers)}
       where ${inScope(scope)}
         and (${scope.windowStart}::timestamptz is null or a.at >= ${scope.windowStart}::timestamptz)
       group by a.session_id, a.sub_agent_id, s.project, s.root, s.title, s.agent, s.git_branch,
-        sa.agent_type, sa.description, sa.git_branch, sa.first_at, fc.first_call_at,
+        sa.agent_type, sa.description, sa.git_branch, sa.first_at,
         marker.idx, in_period, in_previous, slot`,
   );
+  return withFirstCalls(db, rows, hasSubAgent);
 }
 
 function earliest(values: readonly (number | null)[]): string | null {

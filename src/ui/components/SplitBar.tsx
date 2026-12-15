@@ -10,13 +10,18 @@ import {
   splitParts,
   visuallyHidden,
 } from './chart-math.ts';
-import { GROW_CLASS, hoverAndResize, labelKeys } from './chart-motion.ts';
 import {
-  chartTooltip,
-  chartTooltipLabel,
-  chartTooltipValue,
+  DIMMED_OPACITY,
+  GROW_CLASS,
+  hoverAndResize,
+  labelKeys,
+} from './chart-motion.ts';
+import {
+  type TooltipAnchor,
+  anchorAbove,
   useHoverAnchor,
 } from './chart-tooltip.ts';
+import { SwatchTooltip } from './SwatchTooltip.tsx';
 
 export type SplitBarHeight = 'thin' | 'medium' | 'tall';
 
@@ -73,51 +78,8 @@ function segmentStyle(weight: number, color: string): CSSProperties {
 /** Extra px above and below the bar that still count as hovering it. */
 const HIT_SLOP_PX = 6;
 
-interface Hovered {
+interface Hovered extends TooltipAnchor {
   index: number;
-  x: number;
-  top: number;
-}
-
-const tipLine: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 'var(--fd-space-2)',
-};
-
-function SegmentTooltip({
-  part,
-  hovered,
-}: {
-  part: SplitPart<ChartSegment>;
-  hovered: Hovered;
-}): ReactElement {
-  return (
-    <span
-      data-tooltip=""
-      aria-hidden="true"
-      style={{
-        ...chartTooltip,
-        position: 'fixed',
-        left: hovered.x,
-        top: hovered.top,
-        transform: 'translate(-50%, calc(-100% - var(--fd-space-2)))',
-      }}
-    >
-      <span style={{ ...tipLine, ...chartTooltipLabel }}>
-        <span
-          style={{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: part.color,
-          }}
-        />
-        {part.label}
-      </span>
-      <span style={chartTooltipValue}>{part.share}%</span>
-    </span>
-  );
 }
 
 function HitZones({
@@ -149,11 +111,9 @@ function HitZones({
             minWidth: `${String(MIN_SEGMENT_PX)}px`,
           }}
           onPointerEnter={(event) => {
-            const box = event.currentTarget.getBoundingClientRect();
             onHover({
               index,
-              x: box.left + box.width / 2,
-              top: box.top + HIT_SLOP_PX,
+              ...anchorAbove(event.currentTarget, HIT_SLOP_PX),
             });
           }}
         />
@@ -190,7 +150,7 @@ function Track({
           data-segment={part.label}
           style={{
             ...segmentStyle(part.weight, part.color),
-            opacity: hovered !== null && hovered !== index ? 0.45 : 1,
+            opacity: hovered !== null && hovered !== index ? DIMMED_OPACITY : 1,
             transition: hoverAndResize('flex-grow'),
           }}
         >
@@ -234,7 +194,12 @@ export function SplitBar({
         <HitZones parts={parts} onHover={setHovered} />
       ) : null}
       {hovered !== null && hoveredPart !== undefined ? (
-        <SegmentTooltip part={hoveredPart} hovered={hovered} />
+        <SwatchTooltip
+          anchor={hovered}
+          label={hoveredPart.label}
+          color={hoveredPart.color}
+          value={`${String(hoveredPart.share)}%`}
+        />
       ) : null}
       {parts.length > 0 ? (
         <ul style={visuallyHidden}>

@@ -1,3 +1,4 @@
+import type { Maybe } from './maybe.ts';
 import { useRef, useState } from 'react';
 import type { GitHostKind } from '../team/host-cli.ts';
 import type {
@@ -119,6 +120,4 @@ export function useDefaultTokens(
   };
 }
 
-export type MaybeDefaultTokensSources = {
-  [K in keyof DefaultTokensSources]?: DefaultTokensSources[K] | undefined;
-};
+export type MaybeDefaultTokensSources = Maybe<DefaultTokensSources>;

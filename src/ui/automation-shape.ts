@@ -3,11 +3,8 @@ import type {
   ProjectMilestone,
 } from '../team/project-types.ts';
 import { isEffort } from '../team/project-model.ts';
+import { isRecord } from './api-client.ts';
 import { isWaitingFor } from './job-shape.ts';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isNumberOrNull(value: unknown): value is number | null {
   return value === null || typeof value === 'number';

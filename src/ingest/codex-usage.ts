@@ -1,8 +1,8 @@
+import { field } from './codex-format.ts';
 import {
   type Entry,
   type Reading,
   eventType,
-  field,
   textAt,
 } from './codex-reading.ts';
 import { isObject } from './records.ts';
@@ -42,11 +42,8 @@ function pushCall(
   if (!isObject(usage) || reading.callKeys.has(requestKey)) return;
   reading.callKeys.add(requestKey);
   reading.rows.calls.push({
-    sourcePath: reading.source.sourcePath,
-    sessionId: reading.source.sessionId,
-    subAgentId: reading.source.subAgentId,
     requestKey,
-    at: entry.at,
+    at: entry.at.toISOString(),
     model: reading.state.model,
     ...tokensOf(usage),
   });

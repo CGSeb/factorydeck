@@ -17,7 +17,7 @@ import {
 } from '../demo/fake-git-host-token.ts';
 import { defaultTokenStore } from '../team/default-git-host-token.ts';
 import { gitHostTokenStore } from '../team/git-host-token.ts';
-import { encryptDefaultToken } from '../team/token-cipher.ts';
+import { encryptSecret } from '../team/token-cipher.ts';
 import {
   ISSUES,
   REVIEW,
@@ -67,9 +67,9 @@ async function onDefaultToken(): Promise<string> {
     .where(eq(projectTable.slug, slug));
   await db.insert(defaultGitHostToken).values({
     host: 'github.com',
-    tokenCiphertext: encryptDefaultToken(
+    tokenCiphertext: encryptSecret(
       Buffer.from(FAKE_SECRET_KEY, 'base64'),
-      'github.com',
+      { kind: 'default', host: 'github.com' },
       fakeGitHostToken(slug),
     ),
   });

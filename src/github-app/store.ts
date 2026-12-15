@@ -7,8 +7,8 @@ import {
   gitHostProject,
   project,
 } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
-import type { Transaction } from '../ingest/store.ts';
+import { LOCK_KEY } from '../db/locks.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { remoteHost } from '../team/effective-token.ts';
 import { GITHUB_APP_HOST } from './sql.ts';
 

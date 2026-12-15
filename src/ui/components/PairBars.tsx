@@ -1,19 +1,21 @@
-import { type CSSProperties, type ReactElement, useState } from 'react';
-import { COLUMN_STUB_PX, visuallyHidden } from './chart-math.ts';
-import { GROW_UP_CLASS, resizing } from './chart-motion.ts';
-import { dotStyle } from './label-styles.ts';
-import { type TooltipAlign, alignAt } from './stats-math.ts';
+import type { CSSProperties, ReactElement } from 'react';
+import { type ColumnHover, useColumnHover } from './chart-hover.ts';
+import { COLUMN_STUB_PX } from './chart-math.ts';
 import {
-  COLUMN_GAP,
-  ColumnTooltip,
   DIMMED_OPACITY,
-  TrendLabels,
-} from './TrendBars.tsx';
+  GROW_UP_CLASS,
+  HOVER_FADE,
+  resizing,
+} from './chart-motion.ts';
+import {
+  type ChartSeries,
+  ChartColumn,
+  ColumnChart,
+  ColumnTooltip,
+} from './ColumnChart.tsx';
+import { type TooltipAlign, alignAt } from './stats-math.ts';
 
-export interface PairSeries {
-  label: string;
-  color: string;
-}
+export type PairSeries = ChartSeries;
 
 export interface PairBucket {
   label: string;
@@ -28,29 +30,6 @@ export interface PairBarsProps {
   buckets: readonly PairBucket[];
   height: number;
 }
-
-const legend: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '6px 18px',
-  margin: '0 0 var(--fd-space-2)',
-  padding: 0,
-  listStyle: 'none',
-  fontSize: 'var(--fd-text-xs)',
-  color: 'var(--fd-ink-2)',
-};
-
-const legendItem: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-};
-
-const columns: CSSProperties = {
-  display: 'flex',
-  alignItems: 'flex-end',
-  gap: COLUMN_GAP,
-};
 
 const column: CSSProperties = {
   position: 'relative',
@@ -105,90 +84,38 @@ function Bar({
   );
 }
 
-function Legend({ series }: { series: readonly PairSeries[] }): ReactElement {
-  return (
-    <ul data-legend="" style={legend}>
-      {series.map((item) => (
-        <li key={item.label} style={legendItem}>
-          <span aria-hidden="true" style={dotStyle(9, '2px', item.color)} />
-          {item.label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Table({
-  label,
-  series,
-  buckets,
-}: Omit<PairBarsProps, 'height'>): ReactElement {
-  const [first, second] = series;
-  return (
-    <div style={visuallyHidden}>
-      <table aria-label={label}>
-        <thead>
-          <tr>
-            <td />
-            <th scope="col">{first.label}</th>
-            <th scope="col">{second.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {buckets.map((bucket, index) => (
-            <tr key={`${String(index)} ${bucket.label}`}>
-              <th scope="row">{bucket.label}</th>
-              <td>{bucket.first}</td>
-              <td>{bucket.second}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function Column({
   bucket,
   heights,
   series,
-  hovered,
-  dimmed,
+  hover,
   align,
-  onHover,
 }: {
   bucket: PairBucket;
   heights: [number, number];
   series: readonly [PairSeries, PairSeries];
-  hovered: boolean;
-  dimmed: boolean;
+  hover: ColumnHover;
   align: TooltipAlign;
-  onHover: (hovered: boolean) => void;
 }): ReactElement {
   const [first, second] = series;
   const [firstHeight, secondHeight] = heights;
   return (
-    <div
-      data-column=""
+    <ChartColumn
+      marked
+      hover={hover}
       style={{
         ...column,
-        opacity: dimmed ? DIMMED_OPACITY : 1,
-        transition: 'opacity var(--fd-motion-press) var(--fd-ease)',
+        opacity: hover.dimmed ? DIMMED_OPACITY : 1,
+        transition: HOVER_FADE,
       }}
-      onPointerEnter={() => {
-        onHover(true);
-      }}
-      onPointerLeave={() => {
-        onHover(false);
-      }}
-    >
-      {hovered ? (
+      tooltip={() => (
         <ColumnTooltip
           lines={[bucket.label, bucket.text]}
           bottom={Math.max(firstHeight, secondHeight)}
           align={align}
         />
-      ) : null}
+      )}
+    >
       <Bar
         value={bucket.first}
         height={firstHeight}
@@ -201,7 +128,7 @@ function Column({
         color={second.color}
         series={second.label}
       />
-    </div>
+    </ChartColumn>
   );
 }
 
@@ -211,35 +138,28 @@ export function PairBars({
   buckets,
   height,
 }: PairBarsProps): ReactElement {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const hoverAt = useColumnHover();
   const heights = pairHeights(buckets, height);
   return (
-    <div style={{ position: 'relative', minWidth: 0 }}>
-      <Legend series={series} />
-      <div role="img" aria-label={label}>
-        <div style={{ ...columns, height: `${String(height)}px` }}>
-          {buckets.map((bucket, index) => (
-            <Column
-              key={index}
-              bucket={bucket}
-              heights={heights[index] ?? [COLUMN_STUB_PX, COLUMN_STUB_PX]}
-              series={series}
-              hovered={hovered === index}
-              dimmed={hovered !== null && hovered !== index}
-              align={alignAt((index + 0.5) / buckets.length)}
-              onHover={(on) => {
-                setHovered((current) =>
-                  on ? index : current === index ? null : current,
-                );
-              }}
-            />
-          ))}
-        </div>
-        <TrendLabels buckets={buckets} />
-      </div>
-      {buckets.length > 0 ? (
-        <Table label={label} series={series} buckets={buckets} />
-      ) : null}
-    </div>
+    <ColumnChart
+      label={label}
+      height={height}
+      series={series}
+      rows={buckets.map((bucket) => ({
+        label: bucket.label,
+        cells: [bucket.first, bucket.second],
+      }))}
+    >
+      {buckets.map((bucket, index) => (
+        <Column
+          key={index}
+          bucket={bucket}
+          heights={heights[index] ?? [COLUMN_STUB_PX, COLUMN_STUB_PX]}
+          series={series}
+          hover={hoverAt(index)}
+          align={alignAt((index + 0.5) / buckets.length)}
+        />
+      ))}
+    </ColumnChart>
   );
 }

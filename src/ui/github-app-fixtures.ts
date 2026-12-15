@@ -8,6 +8,7 @@ import type {
   ManifestOutcome,
   StartGithubApp,
 } from './github-app-api.ts';
+import { never } from './never.ts';
 
 export const someInstallation: AppInstallation = {
   id: 11,
@@ -72,7 +73,7 @@ export function appLoaderOf(read: GithubAppRead | undefined): LoadGithubApp {
 }
 
 export function pendingAppLoad(): LoadGithubApp {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export const MANIFEST_ACTION =
@@ -90,7 +91,7 @@ export function starterOf(outcome: ManifestOutcome): StartGithubApp {
 }
 
 export function pendingStart(): StartGithubApp {
-  return () => new Promise<ManifestOutcome>(() => undefined);
+  return never;
 }
 
 export function forgetterOf(outcome: ForgetGithubAppOutcome): ForgetGithubApp {
@@ -98,7 +99,7 @@ export function forgetterOf(outcome: ForgetGithubAppOutcome): ForgetGithubApp {
 }
 
 export function pendingForget(): ForgetGithubApp {
-  return () => new Promise<ForgetGithubAppOutcome>(() => undefined);
+  return never;
 }
 
 export function forgettingStore(): {

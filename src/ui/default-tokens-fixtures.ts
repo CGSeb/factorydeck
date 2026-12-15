@@ -10,6 +10,7 @@ import type {
   SaveDefaultTokenOutcome,
 } from './default-tokens-api.ts';
 import { defaultTokenTitle } from './git-host-view.ts';
+import { never } from './never.ts';
 
 export const githubNone: DefaultToken = {
   host: 'github.com',
@@ -68,7 +69,7 @@ export function defaultTokensLoaderOf(
 }
 
 export function pendingDefaultTokens(): LoadDefaultTokens {
-  return () => new Promise<undefined>(() => undefined);
+  return never;
 }
 
 export function defaultSaverOf(
@@ -78,7 +79,7 @@ export function defaultSaverOf(
 }
 
 export function pendingDefaultSave(): SaveDefaultToken {
-  return () => new Promise<SaveDefaultTokenOutcome>(() => undefined);
+  return never;
 }
 
 export function defaultRemoverOf(
@@ -88,7 +89,7 @@ export function defaultRemoverOf(
 }
 
 export function pendingDefaultRemove(): RemoveDefaultToken {
-  return () => new Promise<RemoveDefaultTokenOutcome>(() => undefined);
+  return never;
 }
 
 export async function tokenBlock(

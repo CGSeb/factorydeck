@@ -1,11 +1,8 @@
 import type { Database } from '../db/client.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
 import { repositoryPathOf } from '../team/git-host-token.ts';
-import {
-  type SecretKey,
-  decryptGithubAppSecret,
-} from '../team/token-cipher.ts';
+import { type SecretKey, decryptSecret } from '../team/token-cipher.ts';
 import { type GithubRequest, githubRequest } from './api.ts';
 import {
   APP_CREDENTIALS_REFUSED,
@@ -90,9 +87,9 @@ type Signed = { ok: true; jwt: string } | { ok: false; error: string };
 
 function jwtOf({ secretKey, now }: State, app: StoredApp): Signed {
   if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
-  const pem = decryptGithubAppSecret(
+  const pem = decryptSecret(
     secretKey.key,
-    'key',
+    { kind: 'github-app', secret: 'key' },
     app.privateKeyCiphertext,
   );
   if (pem === undefined) return { ok: false, error: APP_KEY_UNREADABLE };

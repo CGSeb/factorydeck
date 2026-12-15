@@ -250,33 +250,26 @@ export async function listFeatures(
     project: query.project,
     startAt: await periodStart(db, query),
   };
-  const [rows, names, bugTickets, collected] = await Promise.all([
+  const [rows, names, bugTickets, collected, lifetime] = await Promise.all([
     windowRows(db, window, markers),
     projectNames(db),
     hasBugTickets(db, query.project),
     collectedIssuesIn(db, window),
+    window.startAt === null
+      ? null
+      : allTimeAllocation(db, config, markers, query.project),
   ]);
   const allocation = allocate(config, rows, markers);
   const issues = listedIssues(allocation, collected);
-  const [
-    outcomeOf,
-    milestoneOf,
-    assigneesOf,
-    blockersOf,
-    jobs,
-    milestones,
-    allTime,
-  ] = await Promise.all([
-    lookupOutcomes(db, issues),
-    lookupMilestones(db, issues),
-    lookupAssignees(db, issues),
-    lookupFeatureBlockers(db, issues),
-    jobLookups(db, issues),
-    projectMilestones(db, query.project),
-    window.startAt === null
-      ? allocation
-      : allTimeAllocation(db, config, markers, query.project),
-  ]);
+  const [outcomeOf, milestoneOf, assigneesOf, blockersOf, jobs, milestones] =
+    await Promise.all([
+      lookupOutcomes(db, issues),
+      lookupMilestones(db, issues),
+      lookupAssignees(db, issues),
+      lookupFeatureBlockers(db, issues),
+      jobLookups(db, issues),
+      projectMilestones(db, query.project),
+    ]);
   const all = featureRows(issues, {
     outcomeOf,
     milestoneOf,
@@ -284,7 +277,7 @@ export async function listFeatures(
     blockersOf,
     ...jobs,
     names,
-    allTime,
+    allTime: lifetime ?? allocation,
   });
   const { inMilestone, features, ofKind } = filtered(all, query);
   return {

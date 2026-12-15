@@ -5,7 +5,6 @@ import type { RunnerItem, RunningJob } from './runners-api.ts';
 import { SOURCE_URL } from './source-url.ts';
 
 export const RUNNERS_TITLE = 'Runners';
-export const RUNNERS_PATH = '/runners';
 export const ONLINE = 'Online';
 export const NOT_RESPONDING = 'Not responding';
 export const NO_AGENT = 'None';

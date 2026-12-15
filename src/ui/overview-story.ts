@@ -18,6 +18,7 @@ import { fullBoardFeatures } from './overview-fixtures.ts';
 import { rolesLoader, someRoles } from './role-fixtures.ts';
 import { autonomyLoaderOf, qualityLoaderOf } from './stats-fixtures.ts';
 import { waitingLoaderOf } from './waiting-fixtures.ts';
+import { never } from './never.ts';
 
 export const UNREACHABLE = {
   status: 'unreachable',
@@ -26,7 +27,7 @@ export const UNREACHABLE = {
 
 export const UNREACHABLE_TEXT = 'Database unreachable. Try again in a moment.';
 
-export const pending = (): Promise<undefined> => new Promise(() => undefined);
+export const pending = (): Promise<undefined> => never();
 
 export const overviewArgs: OverviewPageProps = {
   loadOverview: fixedLoader((period) =>

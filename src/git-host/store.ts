@@ -8,12 +8,12 @@ import {
   gitHostRun,
   project,
 } from '../db/schema.ts';
-import { LOCK_KEY } from '../ingest/lock.ts';
+import { LOCK_KEY } from '../db/locks.ts';
 import { compareReferences, referenceOf } from '../issues/reference.ts';
 import { queueCollectedFacts } from '../notifications/collected.ts';
 import { saveBlockers } from './blocker-store.ts';
 import type { ReadBlockers } from './blockers.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { replaceMilestones } from './milestone-store.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
 import { saveChanges } from './changes-store.ts';

@@ -1,9 +1,10 @@
-import { eq, sql } from 'drizzle-orm';
+import { inIssueKeys } from '../db/issue-keys.ts';
+import { eq } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { gitHostIssue, project } from '../db/schema.ts';
 import { compareReferences, numberOf } from '../issues/reference.ts';
 import { lookupOutcomes, type OutcomeLookup } from './query.ts';
-import type { IssueBlocker, IssueStage, WorkItemIssue } from './types.ts';
+import type { IssueBlocker, IssueStage } from './types.ts';
 
 export type BlockerLookup = (key: {
   project: string;
@@ -43,12 +44,7 @@ async function storedBlockers(
     })
     .from(gitHostIssue)
     .innerJoin(project, eq(project.remote, gitHostIssue.remote))
-    .where(
-      sql`(${project.slug}, ${gitHostIssue.ref}) in (${sql.join(
-        keys.map((key) => sql`(${key.project}, ${key.reference})`),
-        sql`, `,
-      )})`,
-    );
+    .where(inIssueKeys(project.slug, gitHostIssue.ref, keys));
   return new Map(
     rows.map((row) => [
       `${row.ref} ${row.project}`,
@@ -135,12 +131,4 @@ export async function lookupBlockerChains(
     outcomeOf,
     ownBlockersOf: blockersFrom(ownStored, outcomeOf),
   };
-}
-
-export function foundBlockers(
-  lookup: BlockerLookup,
-  key: Key,
-  issue: WorkItemIssue,
-): IssueBlocker[] {
-  return issue.status === 'found' ? lookup(key) : [];
 }

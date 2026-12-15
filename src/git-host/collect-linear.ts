@@ -1,11 +1,7 @@
 import type { Database } from '../db/client.ts';
 import { TOKEN_UNREADABLE } from '../team/effective-token.ts';
 import { NO_SECRET_KEY } from '../team/git-host-kind.ts';
-import {
-  type SecretKey,
-  decryptConnectionToken,
-  decryptProjectTrackerToken,
-} from '../team/token-cipher.ts';
+import { type SecretKey, decryptSecret } from '../team/token-cipher.ts';
 import {
   LINEAR_KEY_UNREADABLE,
   type LinearClient,
@@ -34,17 +30,17 @@ import type { IssueReader } from './parse.ts';
 import type { ProjectOutcomeSettings } from './outcome-settings.ts';
 import type { StageLabels } from './outcome.ts';
 
-export interface LinearProject {
+export interface TrackerProject {
   projectId: number;
   tracker: StoredProjectTracker & {
     connection: NonNullable<StoredProjectTracker['connection']>;
   };
 }
 
-export async function linearProjectOf(
+export async function trackerProjectOf(
   db: Pick<Database, 'select'>,
   projectId: number,
-): Promise<LinearProject | undefined> {
+): Promise<TrackerProject | undefined> {
   const tracker = await findTracker(db, projectId);
   if (tracker?.connection == null) return undefined;
   return { projectId, tracker: { ...tracker, connection: tracker.connection } };
@@ -53,18 +49,18 @@ export async function linearProjectOf(
 export const NOT_A_LINEAR_CONNECTION =
   "This project's tracker is not a Linear connection, and FactoryDeck does not read its tickets yet.";
 
-function keyOf(secretKey: SecretKey, { projectId, tracker }: LinearProject) {
+function keyOf(secretKey: SecretKey, { projectId, tracker }: TrackerProject) {
   if (secretKey.status !== 'ok') return undefined;
   if (tracker.connection.kind !== 'linear') return undefined;
   return tracker.ownToken === null
-    ? decryptConnectionToken(
+    ? decryptSecret(
         secretKey.key,
-        tracker.connection.id,
+        { kind: 'connection', connectionId: tracker.connection.id },
         tracker.connection.tokenCiphertext,
       )
-    : decryptProjectTrackerToken(
+    : decryptSecret(
         secretKey.key,
-        projectId,
+        { kind: 'project-tracker', projectId: projectId },
         tracker.ownToken.ciphertext,
       );
 }
@@ -74,7 +70,7 @@ export type OpenedLinearKey =
 
 export function openLinearKey(
   secretKey: SecretKey,
-  linear: LinearProject,
+  linear: TrackerProject,
 ): OpenedLinearKey {
   if (secretKey.status !== 'ok') return { ok: false, error: NO_SECRET_KEY };
   if (linear.tracker.connection.kind !== 'linear') {
@@ -86,12 +82,12 @@ export function openLinearKey(
     : { ok: true, key };
 }
 
-export function effectiveTeamOf({ tracker }: LinearProject): string {
+export function effectiveTeamOf({ tracker }: TrackerProject): string {
   return tracker.team ?? tracker.connection.defaultScope;
 }
 
 function factoryDrift(
-  linear: LinearProject,
+  linear: TrackerProject,
   settings: ProjectOutcomeSettings,
 ): string | undefined {
   const factory = settings.tracker;
@@ -139,7 +135,7 @@ export function mappedStatuses(labels: StageLabels): Set<string> {
 }
 
 export async function linearIssues(
-  linear: LinearProject,
+  linear: TrackerProject,
   {
     secretKey,
     transport,

@@ -16,8 +16,8 @@ import {
   POSTED_WITH_WARNING,
   QUESTIONS_NOW,
   SHOWN,
-  never,
 } from './questions-fixtures.ts';
+import { never } from './never.ts';
 import { QuestionsBlock } from './QuestionsBlock.tsx';
 import { useQuestions } from './use-questions.ts';
 

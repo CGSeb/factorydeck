@@ -10,7 +10,7 @@ import {
   project,
 } from '../db/schema.ts';
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { projectNames } from '../projects/names.ts';
 import { waitOf } from '../stats/run-wait.ts';
 import { sessionTokens } from '../stats/run-tokens.ts';
@@ -31,8 +31,6 @@ import { projectTrackerKind } from './project-tracker-kind.ts';
 import { storedEffort } from '../team/project-model.ts';
 import { type HeldLookup, lookupHeld, mayBeHeld } from './held.ts';
 import { type LatestRun, lastActions, latestRuns } from './latest-runs.ts';
-
-export const ONLINE_MS = 90_000;
 
 export type Reader = Database | Transaction;
 

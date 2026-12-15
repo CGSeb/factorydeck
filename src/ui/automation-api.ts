@@ -3,15 +3,19 @@ import type {
   AutomationSettings,
   ProjectAutomation,
 } from '../team/project-types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  OFFLINE,
+  defaultFetch,
+  errorOf,
+  failed,
+  isRecord,
+  send,
+} from './api-client.ts';
 import { isAutomation } from './automation-shape.ts';
-import { PROJECTS_URL, errorOf } from './projects-api.ts';
+import { PROJECTS_URL } from './projects-api.ts';
 
 export type { AutomationField, AutomationSettings };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export type SaveAutomationOutcome =
   | { status: 'saved'; automation: ProjectAutomation }
@@ -43,36 +47,26 @@ function automationFieldOf(body: unknown): AutomationField | undefined {
 }
 
 export function automationSaver(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): SaveAutomation {
   return async (id, settings) => {
-    let response: Response;
-    try {
-      response = await fetchImpl(`${PROJECTS_URL}/${String(id)}/automation`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(settings),
-      });
-    } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
-    }
-    const body: unknown = await response.json().catch(() => undefined);
-    if (response.status === 200 && isAutomation(body)) {
+    const reply = await send(
+      fetchImpl,
+      `${PROJECTS_URL}/${String(id)}/automation`,
+      { method: 'PUT', json: settings },
+    );
+    if (reply === OFFLINE) return failed();
+    const { status, body } = reply;
+    if (status === 200 && isAutomation(body)) {
       return { status: 'saved', automation: body };
     }
-    if (response.status === 404) return { status: 'missing' };
-    if (response.status === 503) {
-      return { status: 'failed', message: DATABASE_UNREACHABLE };
-    }
+    if (status === 404) return { status: 'missing' };
+    if (status === 503) return failed(DATABASE_UNREACHABLE);
     const message = errorOf(body);
     const field = automationFieldOf(body);
-    if (
-      response.status === 400 &&
-      message !== undefined &&
-      field !== undefined
-    ) {
+    if (status === 400 && message !== undefined && field !== undefined) {
       return { status: 'invalid', field, message };
     }
-    return { status: 'failed', message: message ?? SERVER_UNREACHABLE };
+    return failed(message);
   };
 }

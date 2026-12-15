@@ -26,7 +26,7 @@ import { numberOfKey } from '../trackers/linear-pages.ts';
 import type { LinearTransport } from '../trackers/linear.ts';
 import { firstLine } from './command.ts';
 import {
-  type LinearProject,
+  type TrackerProject,
   effectiveTeamOf,
   openLinearKey,
 } from './collect-linear.ts';
@@ -84,12 +84,11 @@ export interface ClosePass {
   db: Database;
   secretKey: SecretKey;
   transport: LinearTransport;
-  linear: LinearProject;
+  linear: TrackerProject;
   slug: string;
   remote: string;
   trackerChanges: number;
   done: string | null;
-  timeoutMs?: number;
 }
 
 export async function storedInOrder(
@@ -152,11 +151,14 @@ async function unchanged(pass: ClosePass): Promise<boolean> {
   );
 }
 
-function messageOf(error: unknown, key: string): string {
+/** The first line of `error`'s message, each of `secrets` masked. */
+export function messageOf(error: unknown, secrets: readonly string[]): string {
   const message =
     firstLine(error instanceof Error ? error.message : String(error)) ||
     'unknown error';
-  return key === '' ? message : message.replaceAll(key, '***');
+  return secrets
+    .filter((secret) => secret !== '')
+    .reduce((found, secret) => found.replaceAll(secret, '***'), message);
 }
 
 interface Live {
@@ -225,7 +227,7 @@ async function closeAll(pass: ClosePass, key: string, fail: Fail) {
     MAX_CLOSED_TICKETS,
   );
   if (refs.length === 0 || !(await unchanged(pass))) return;
-  const ask = closeAsk(pass.transport, key, pass.timeoutMs);
+  const ask = closeAsk(pass.transport, key);
   const live = await readLive(ask, team, refs, pass.done).catch(
     (error: unknown) => {
       for (const ref of refs) fail(ref, error);
@@ -241,12 +243,12 @@ export async function closeMergedTickets(pass: ClosePass): Promise<string[]> {
   const { key } = opened;
   const lines: string[] = [];
   const fail: Fail = (ref, error) => {
-    lines.push(closeLine(ref, pass.slug, messageOf(error, key)));
+    lines.push(closeLine(ref, pass.slug, messageOf(error, [key])));
   };
   try {
     await closeAll(pass, key, fail);
   } catch (error) {
-    lines.push(closePassLine(pass.slug, messageOf(error, key)));
+    lines.push(closePassLine(pass.slug, messageOf(error, [key])));
   }
   return lines;
 }

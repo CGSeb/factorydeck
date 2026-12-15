@@ -1,7 +1,7 @@
 import { and, eq, inArray, max } from 'drizzle-orm';
 import { z } from 'zod';
 import { jobEvent, jobRun, runner } from '../db/schema.ts';
-import type { Transaction } from '../ingest/store.ts';
+import type { Transaction } from '../db/transaction.ts';
 import { type RunnerOwner, ownedBy } from './runner-owner.ts';
 
 export const EVENT_KINDS = [

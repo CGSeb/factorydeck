@@ -1,10 +1,5 @@
-import {
-  type FormEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type RefObject, useRef, useState } from 'react';
+import { useFocusRequest, useLatest } from './hooks.ts';
 import { CHOOSE_GIT_HOST } from '../team/git-host-kind.ts';
 import type {
   GitHostField,
@@ -81,26 +76,6 @@ function withoutToken(project: ListedProject): ListedProject {
     tokenSetBy: null,
     tokenSource: null,
   };
-}
-
-function useFocusRequest(
-  target: RefObject<HTMLInputElement | null>,
-): () => void {
-  const [request, setRequest] = useState(0);
-  useEffect(() => {
-    if (request > 0) target.current?.focus();
-  }, [request, target]);
-  return () => {
-    setRequest((previous) => previous + 1);
-  };
-}
-
-function useLatest<T>(value: T): RefObject<T> {
-  const latest = useRef(value);
-  useEffect(() => {
-    latest.current = value;
-  }, [value]);
-  return latest;
 }
 
 function useRemoval(

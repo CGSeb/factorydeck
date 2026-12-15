@@ -1,6 +1,11 @@
 import type { Role } from '../auth/types.ts';
 import type { TeamAccountRow } from '../team/types.ts';
-import { DATABASE_UNREACHABLE, SERVER_UNREACHABLE } from './auth-api.ts';
+import {
+  DATABASE_UNREACHABLE,
+  defaultFetch,
+  errorOf,
+  failed,
+} from './api-client.ts';
 
 export type AccountChangeOutcome =
   | { status: 'changed'; account: TeamAccountRow }
@@ -49,34 +54,20 @@ function isTeamRow(body: unknown): body is TeamAccountRow {
   );
 }
 
-function messageOf(body: unknown): string | undefined {
-  if (typeof body !== 'object' || body === null || !('error' in body)) {
-    return undefined;
-  }
-  return typeof body.error === 'string' && body.error !== ''
-    ? body.error
-    : undefined;
-}
-
 export async function accountChangeOutcome(
   response: Response,
 ): Promise<AccountChangeOutcome> {
   if (response.status === 403) return { status: 'refused' };
-  if (response.status === 503) {
-    return { status: 'failed', message: DATABASE_UNREACHABLE };
-  }
+  if (response.status === 503) return failed(DATABASE_UNREACHABLE);
   const body: unknown = await response.json().catch(() => undefined);
   if (response.status === 200) {
-    return isTeamRow(body)
-      ? { status: 'changed', account: body }
-      : { status: 'failed', message: SERVER_UNREACHABLE };
+    return isTeamRow(body) ? { status: 'changed', account: body } : failed();
   }
-  const message = response.status === 404 ? undefined : messageOf(body);
-  return { status: 'failed', message: message ?? SERVER_UNREACHABLE };
+  return failed(response.status === 404 ? undefined : errorOf(body));
 }
 
 export function roleChanger(
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: typeof fetch = defaultFetch,
 ): ChangeRole {
   return async (accountId, role) => {
     try {
@@ -87,7 +78,7 @@ export function roleChanger(
       });
       return await accountChangeOutcome(response);
     } catch {
-      return { status: 'failed', message: SERVER_UNREACHABLE };
+      return failed();
     }
   };
 }

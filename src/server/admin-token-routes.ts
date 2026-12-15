@@ -10,8 +10,8 @@ import {
   tokenFields,
 } from '../team/git-host-token.ts';
 import type { RunHostCli } from '../team/host-cli.ts';
-import { checkToken, isRecord } from '../team/token-check.ts';
-import { type SecretKey, encryptToken } from '../team/token-cipher.ts';
+import { checkToken } from '../team/token-check.ts';
+import { type SecretKey, encryptSecret } from '../team/token-cipher.ts';
 import type { WriteAccess } from '../team/write-access.ts';
 import { defaultTokenRoutes } from './admin-default-token-routes.ts';
 import {
@@ -21,19 +21,13 @@ import {
 import type { ApiContext, Unreachable } from './api-context.ts';
 import type { AuthEnv } from './auth-routes.ts';
 import { pathId } from './path-id.ts';
+import { NOT_FOUND, jsonObject } from './route-helpers.ts';
 
 export interface GitHostTokenSource {
   secretKey: SecretKey;
   store: GitHostTokenStore;
   run: RunHostCli;
   defaults?: DefaultTokenStore | undefined;
-}
-
-const NOT_FOUND = { error: 'Not found' };
-
-async function jsonObject(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => undefined);
-  return isRecord(body) ? body : {};
 }
 
 function savedAnswer(
@@ -81,7 +75,11 @@ function gitHostTokenRoutes(
     if (check.status === 'refused') {
       return c.json({ error: check.error, field: 'token' }, 422);
     }
-    const ciphertext = encryptToken(secretKey.key, id, fields.token);
+    const ciphertext = encryptSecret(
+      secretKey.key,
+      { kind: 'project', projectId: id },
+      fields.token,
+    );
     const result = await fromDatabase(() =>
       store.save(id, {
         remote: target.remote,
