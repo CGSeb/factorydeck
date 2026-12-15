@@ -39,7 +39,7 @@ Then `factorydeck push` sends what is new in your sessions of those projects. Th
 
 ## Documentation
 
-Commands, files and exit codes: [docs/product/cli.md](https://github.com/CGSeb/factorydeck/blob/main/docs/product/cli.md).
+Commands, files and exit codes: [docs/guide/cli.md](https://github.com/CGSeb/factorydeck/blob/main/docs/guide/cli.md).
 
 ## License
 

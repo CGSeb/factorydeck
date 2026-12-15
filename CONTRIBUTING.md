@@ -93,17 +93,33 @@ Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>`
 
 ## Releasing the instance
 
-Pushing a tag `v<version>` runs the `Release image` workflow: `pnpm check`, then the image for `linux/amd64` and `linux/arm64`, published to `ghcr.io/<owner>/<repository>`. A stable version is tagged `<version>`, `<major>.<minor>` and `latest`, so push stable tags in version order; a version holding `-` is tagged `<version>` only. The CLI has its own releases, tagged `cli-v<version>`, which also publish the runner image, `ghcr.io/<owner>/<repository>-runner` ([Releasing the CLI](docs/product/cli.md#releasing)).
+Pushing a tag `v<version>` runs the `Release image` workflow: `pnpm check`, then the image for `linux/amd64` and `linux/arm64`, published to `ghcr.io/<owner>/<repository>`. A stable version is tagged `<version>`, `<major>.<minor>` and `latest`, so push stable tags in version order; a version holding `-` is tagged `<version>` only. The CLI has its own releases, tagged `cli-v<version>`, which also publish the runner image, `ghcr.io/<owner>/<repository>-runner` ([Releasing the CLI](#releasing-the-cli)).
 
 1. Raise `version` in the root `package.json`. A version holding `+` is refused.
 2. Bump `GH_VERSION` and `GLAB_VERSION` in the `Dockerfile` when needed: Dependabot cannot update build arguments. The build checks each download against the checksums file of its release.
 3. Merge, then push the tag `v<version>`. A tag that does not match the version fails. The workflow does not check which branch the tag is on: tag the merged commit.
 4. The first time, make the package public: in the settings of the GHCR package, change its visibility to public.
 
+## Releasing the CLI
+
+`cli/package.json` holds the version. Pushing a tag `cli-v<version>` runs the `Release CLI` workflow (`.github/workflows/release-cli.yml`): `pnpm check`, the pack test on Node 22, then `npm publish --provenance` through npm Trusted Publishing, with no token. A version holding `-` (`1.3.0-beta.1`) goes to the `next` dist-tag, any other to `latest`. The workflow fails when the tag does not match the version of `cli/package.json`, or when that version is already on npm.
+
+Its `Runner image` job then builds `Dockerfile.runner` for `linux/amd64` and `linux/arm64`, with the CLI packed at the same commit, and publishes it to `ghcr.io/<owner>/<repository>-runner`, tagged like the instance image. A pull request that touches `cli/`, `src/cli-ingest/`, `Dockerfile.runner`, `.dockerignore` or `deploy/runner/` runs a dry run of both, without publishing; so does a manual run from the Actions tab.
+
+1. Raise `version` in `cli/package.json` and merge.
+2. Push the tag, for example `git tag cli-v1.2.0 && git push origin cli-v1.2.0`.
+3. The first time, make the `factorydeck-runner` package public and link it to the repository in its package settings.
+
 ## Commits
 
 Commit messages follow `type: :gitmoji: Subject`, for example `feat: :sparkles: Add the cost-per-issue view`. A `commit-msg` hook checks them.
 
-## Specs and product documentation
+## Specs and documentation
 
-Each feature starts as a spec in its GitHub issue: a user story with testable acceptance criteria. [`docs/product`](docs/product/README.md) describes the product as it is; a change of what a user sees or of what a figure means updates its page there in the same pull request. The agent workflow that builds the issues is described in [`docs/agents`](docs/agents).
+Each feature starts as a spec in its GitHub issue: a user story with testable acceptance criteria. Once built, the precise behaviour lives in the tests and the Storybook stories.
+
+- [`docs/guide`](docs/README.md) is the functional documentation: what each page shows, what a user can do and what each figure means. A change of what a user sees updates its page in the same pull request. Keep it short: no pixel sizes, API routes, JSON or storage.
+- [`docs/reference/runner-protocol.md`](docs/reference/runner-protocol.md) is the contract between the runner and the server, which are released separately.
+- `docs/adr/` records the technical decisions and why they were taken.
+
+The agent workflow that builds the issues is described in [`docs/agents`](docs/agents).

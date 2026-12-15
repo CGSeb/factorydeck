@@ -5,7 +5,7 @@ import { isInside } from './inside.ts';
 const ROOT_LOOKUPS = 8;
 
 /**
- * Resolves the project of working directories (docs/product/data.md). Folders that still
+ * Resolves the project of working directories (docs/guide/concepts.md). Folders that still
  * exist are resolved first, so that a gone folder can fall inside a project they made known.
  */
 export async function resolveProjects(

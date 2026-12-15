@@ -217,23 +217,14 @@ describe("the tests inside a runner's job", () => {
 });
 
 describe('the documented variables', () => {
-  it('match .env.example in the Variables table of docs/runner.md', async () => {
-    expect(await tableNames('docs/runner.md', '### Variables')).toEqual(
+  it('match .env.example in the Variables table of docs/guide/runner.md', async () => {
+    expect(await tableNames('docs/guide/runner.md', '### Variables')).toEqual(
       await exampleNames(),
     );
   });
-
-  it('match .env.example in the list of docs/product/runners.md', async () => {
-    expect(
-      await tableNames(
-        'docs/product/runners.md',
-        "### The runner's environment",
-      ),
-    ).toEqual(await exampleNames());
-  });
 });
 
-describe('docs/runner.md', () => {
+describe('docs/guide/runner.md', () => {
   it.each([
     ['commented out', '# FACTORYDECK_RUNNER_NAME=\n'],
     ['empty', 'FACTORYDECK_RUNNER_NAME=\n'],
@@ -243,7 +234,7 @@ describe('docs/runner.md', () => {
     'names each runner of one machine when the name is %s in the copied .env',
     async (_form, line) => {
       const script = /```bash\n(for name in [\s\S]*?)```/.exec(
-        await text('docs/runner.md'),
+        await text('docs/guide/runner.md'),
       )?.[1];
       const folder = await mkdtemp(path.join(tmpdir(), 'runners-'));
       const source = path.join(folder, 'factorydeck-runner');
@@ -270,7 +261,7 @@ describe('docs/runner.md', () => {
   );
 
   it('follows the order of a first deployment', async () => {
-    const headings = (await text('docs/runner.md'))
+    const headings = (await text('docs/guide/runner.md'))
       .split('\n')
       .filter((line) => line.startsWith('## '))
       .map((line) => line.slice(3));
