@@ -10,7 +10,7 @@ export interface AuthGate extends SessionGate {
   fetch: typeof fetch;
 }
 
-const RELATIVE_URL_BASE = 'http://factorydeck.invalid';
+const RELATIVE_URL_BASE = 'https://factorydeck.invalid';
 
 function requestOf(
   input: Parameters<typeof fetch>[0],
