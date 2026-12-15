@@ -67,8 +67,9 @@ specs:
   folder: none
   file_name: none
   product_context:
-    - docs/product/
-    - docs/how-it-works.md
+    - docs/guide/
+    - docs/reference/
+    - docs/adr/
   # The exact text this repository uses for each part of a spec.
   format:
     status_line: 'Status:'

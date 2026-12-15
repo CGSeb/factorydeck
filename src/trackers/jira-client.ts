@@ -1,4 +1,5 @@
 import { isJson, jsonOf } from '../git-host/parse.ts';
+import { withoutTrailing } from '../text/trailing.ts';
 import type { Clock } from './deadline.ts';
 import {
   JIRA_UNREACHABLE,
@@ -23,7 +24,7 @@ export const JIRA_TOO_MANY_REQUESTS = `Jira has more tickets than one collection
 export class JiraReadFailure extends Error {}
 
 export function jiraRefused(message: string): string {
-  return `Jira refused the request: ${message.replace(/\.+$/, '')}.`;
+  return `Jira refused the request: ${withoutTrailing(message, '.')}.`;
 }
 
 export function jiraRenamed(key: string, renamed: string): string {

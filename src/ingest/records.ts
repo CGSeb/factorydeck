@@ -353,7 +353,7 @@ export function nextTurnState(state: TurnState, record: LogRecord): TurnState {
   return state;
 }
 
-/** Whether the last assistant turn has ended (« Turn ended » in docs/product/data.md). */
+/** Whether the last assistant turn has ended: an ending stop reason with no model-reaching prompt after it, or an interruption. */
 export function turnEnded(state: TurnState): boolean {
   const assistantEnded =
     state.lastStopReason !== null &&

@@ -1,3 +1,4 @@
+import { compareText } from '../../../src/text/compare.ts';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { instanceFolder } from './workspace.ts';
@@ -28,7 +29,7 @@ export async function forgetStack(folder: string, name: string): Promise<void> {
 export async function recordedStacks(folder: string): Promise<string[]> {
   try {
     const names = await readdir(folder);
-    return names.filter((name) => STACK_NAME.test(name)).sort();
+    return names.filter((name) => STACK_NAME.test(name)).sort(compareText);
   } catch {
     return [];
   }

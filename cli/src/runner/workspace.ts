@@ -76,11 +76,11 @@ async function cloneInto(
     workspace.project,
     place,
   );
-  if (cloned.status !== 'ok') {
+  if (cloned.status === 'ok') {
+    await rename(temporary, workspace.repo);
+  } else {
     await rm(temporary, { recursive: true, force: true });
-    return cloned;
   }
-  await rename(temporary, workspace.repo);
   return cloned;
 }
 

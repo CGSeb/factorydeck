@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { withoutTrailing } from '../text/trailing.ts';
 
 export const NOT_AN_ACCOUNT = 'Not a GitHub account name';
 export const MAX_NAME_CODE_POINTS = 34;
@@ -36,10 +37,10 @@ export function appName(hostname: string, suffix: string): string {
     Array.from(NAME_PREFIX).length -
     Array.from(suffix).length -
     2;
-  const host = Array.from(hostname)
-    .slice(0, Math.max(room, 0))
-    .join('')
-    .replace(/[.\- ]+$/u, '');
+  const host = withoutTrailing(
+    Array.from(hostname).slice(0, Math.max(room, 0)).join(''),
+    '.- ',
+  );
   return host === ''
     ? `${NAME_PREFIX} ${suffix}`
     : `${NAME_PREFIX} ${host} ${suffix}`;

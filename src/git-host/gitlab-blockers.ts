@@ -9,6 +9,7 @@ import {
   withoutBlockerField,
 } from './blockers.ts';
 import type { RunCli } from './command.ts';
+import { DIGITS, trailingLength } from '../text/trailing.ts';
 import { type Json, field, list, positive, text } from './parse.ts';
 
 const FIELD = 'blockedByIssues';
@@ -37,8 +38,9 @@ function iidOf(node: Json): number | undefined {
 
 function projectIdOf(value: unknown): number | undefined {
   if (typeof value === 'number') return positive(value);
-  const id = /(\d+)$/.exec(text(value))?.[1];
-  return id === undefined ? undefined : positive(Number(id));
+  const id = text(value);
+  const digits = trailingLength(id, DIGITS);
+  return digits === 0 ? undefined : positive(Number(id.slice(-digits)));
 }
 
 function args(
@@ -102,11 +104,11 @@ export function gitlabBlockers(
     const found: Blockers = new Map();
     if (since === null) {
       await readPages({ run, repository, state: 'all', since: null }, found);
-      return found;
-    }
-    await readPages({ run, repository, state: 'opened', since: null }, found);
-    if (closedUpdated) {
-      await readPages({ run, repository, state: 'closed', since }, found);
+    } else {
+      await readPages({ run, repository, state: 'opened', since: null }, found);
+      if (closedUpdated) {
+        await readPages({ run, repository, state: 'closed', since }, found);
+      }
     }
     return found;
   });

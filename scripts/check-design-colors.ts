@@ -1,3 +1,4 @@
+import { compareText } from '../src/text/compare.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -38,7 +39,7 @@ export function checkDesignColors(root: string): ColorLiteral[] {
     .filter((entry) => entry.isFile() && CHECKED_FILE.test(entry.name))
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
     .filter((path) => !isExempt(path))
-    .toSorted()
+    .toSorted(compareText)
     .flatMap((path) =>
       colorLiterals(path, readFileSync(join(root, path), 'utf8')),
     );

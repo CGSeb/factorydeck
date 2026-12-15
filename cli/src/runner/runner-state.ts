@@ -1,3 +1,4 @@
+import { compareText } from '../../../src/text/compare.ts';
 import type { Context } from '../context.ts';
 import { cliHome } from '../home.ts';
 import { startPush } from '../push/background.ts';
@@ -61,7 +62,7 @@ export function blockedAgents(runner: Runner): string[] {
   return [...runner.blocked]
     .filter(([, until]) => until > now)
     .map(([agent]) => agent)
-    .sort();
+    .sort(compareText);
 }
 
 export function haltRunner(runner: Runner, fatal: string): void {
@@ -99,7 +100,7 @@ export function refusedLogin(runner: Runner): string {
 
 export function startJob(runner: Runner, run: ClaimedRun): void {
   const { context } = runner;
-  const job = new Job(run, {
+  const job = Job.start(run, {
     origin: runner.origin,
     token: runner.login.token,
     runner: runner.login.runnerName,

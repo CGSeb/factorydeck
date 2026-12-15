@@ -7,6 +7,7 @@ import {
   LINEAR_TOO_MANY_REQUESTS,
   LinearFailure,
   linearClient,
+  linearRefusedRequest,
 } from './linear-client.ts';
 import {
   LINEAR_UNREACHABLE,
@@ -124,6 +125,21 @@ describe('linearClient', () => {
     expect(transport).toHaveBeenCalledTimes(LINEAR_REQUEST_LIMIT);
     expect(LINEAR_TOO_MANY_REQUESTS).toBe(
       'Linear has more tickets than one collection reads (400 requests); add a Linear project or label filter.',
+    );
+  });
+});
+
+describe('linearRefusedRequest', () => {
+  it('ends the message with one full stop', () => {
+    expect(linearRefusedRequest('Argument not valid..')).toBe(
+      'Linear refused the request: Argument not valid.',
+    );
+  });
+
+  it('keeps a long run of dots that a character ends', () => {
+    const message = `${'.'.repeat(10_000)}x`;
+    expect(linearRefusedRequest(message)).toBe(
+      `Linear refused the request: ${message}.`,
     );
   });
 });

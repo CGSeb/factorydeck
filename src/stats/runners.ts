@@ -25,21 +25,27 @@ export function runnerRows(runs: readonly RunFacts[]): RunnerRow[] {
     groups.set(key, [...(groups.get(key) ?? []), run]);
   }
   return [...groups.entries()]
-    .map(([key, group]) => {
-      const latest = group.reduce((a, b) =>
-        b.endedAt > a.endedAt ||
-        (b.endedAt === a.endedAt && b.startedAt > a.startedAt)
-          ? b
-          : a,
+    .flatMap(([key, group]) => {
+      const [first] = group;
+      if (first === undefined) return [];
+      const latest = group.reduce(
+        (a, b) =>
+          b.endedAt > a.endedAt ||
+          (b.endedAt === a.endedAt && b.startedAt > a.startedAt)
+            ? b
+            : a,
+        first,
       );
-      return {
-        key,
-        name: latest.runnerName,
-        runs: group.length,
-        busyMs: group.reduce((sum, run) => sum + (run.durationMs ?? 0), 0),
-        failed: group.filter((run) => run.group === 'failed').length,
-        peak: peakOf(group),
-      };
+      return [
+        {
+          key,
+          name: latest.runnerName,
+          runs: group.length,
+          busyMs: group.reduce((sum, run) => sum + (run.durationMs ?? 0), 0),
+          failed: group.filter((run) => run.group === 'failed').length,
+          peak: peakOf(group),
+        },
+      ];
     })
     .sort(
       (a, b) => b.runs - a.runs || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),

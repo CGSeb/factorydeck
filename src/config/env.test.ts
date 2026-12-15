@@ -310,3 +310,24 @@ describe('FACTORYDECK_NPM_REGISTRY', () => {
     );
   });
 });
+
+describe('the trailing / of FACTORYDECK_NPM_REGISTRY', () => {
+  const registry = (value: string): string =>
+    validateEnv({
+      DATABASE_URL: 'postgres://user:secret@localhost:5434/factorydeck',
+      FACTORYDECK_NPM_REGISTRY: value,
+    }).FACTORYDECK_NPM_REGISTRY;
+
+  it('keeps a long run of / that a path name ends', () => {
+    const path = `${'/'.repeat(10_000)}npm`;
+    expect(registry(`https://npm.example.test${path}`)).toBe(
+      `https://npm.example.test${path}`,
+    );
+  });
+
+  it('drops a long run of trailing /', () => {
+    expect(registry(`https://npm.example.test/a${'/'.repeat(10_000)}`)).toBe(
+      'https://npm.example.test/a',
+    );
+  });
+});

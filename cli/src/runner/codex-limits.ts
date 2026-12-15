@@ -128,7 +128,8 @@ export async function lastRateLimits(
     const record = parseObjectLine(line);
     if (record === undefined) continue;
     const timestamp = record['timestamp'];
-    const time = typeof timestamp === 'string' ? Date.parse(timestamp) : NaN;
+    const time =
+      typeof timestamp === 'string' ? Date.parse(timestamp) : Number.NaN;
     if (time < startedAt) return undefined;
     const limits = rateLimitsOf(record);
     if (limits !== undefined && !Number.isNaN(time)) return limits;

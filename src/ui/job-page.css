@@ -339,6 +339,7 @@
 }
 
 .fd-job-output {
+  position: relative;
   box-sizing: border-box;
   height: 440px;
   overflow-y: auto;

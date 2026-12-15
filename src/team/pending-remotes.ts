@@ -7,7 +7,7 @@ import {
   rootRemote,
   session,
 } from '../db/schema.ts';
-import { compareText } from './project-order.ts';
+import { compareText } from '../text/compare.ts';
 import type { PendingRemote, RemotesNotAdded } from './project-types.ts';
 
 export function byLastSession(

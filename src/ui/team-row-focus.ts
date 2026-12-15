@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 export function closeOnKey(
-  event: KeyboardEvent<HTMLDivElement>,
+  event: KeyboardEvent<HTMLElement>,
   setOpen: (open: boolean) => void,
   button: RefObject<HTMLButtonElement | null>,
 ): void {

@@ -41,8 +41,12 @@ export function qualityDemo(): {
   reopened: number[];
 } {
   return {
-    issues: CLOSED_DAYS_AGO.map(closedIssue),
-    requests: REWORKED_BY_REQUEST.map(abandonedRequest),
+    issues: CLOSED_DAYS_AGO.map((daysAgo, index) =>
+      closedIssue(daysAgo, index),
+    ),
+    requests: REWORKED_BY_REQUEST.map((index, offset) =>
+      abandonedRequest(index, offset),
+    ),
     reopened: REOPENED_INDEXES.map((index) => FIRST_ISSUE + index),
   };
 }

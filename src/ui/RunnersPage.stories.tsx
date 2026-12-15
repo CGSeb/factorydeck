@@ -152,7 +152,7 @@ export const Empty: Story = {
     });
     await expect(guide).toHaveAttribute(
       'href',
-      'https://github.com/CGSeb/factorydeck/blob/main/docs/runner.md',
+      'https://github.com/CGSeb/factorydeck/blob/main/docs/guide/runner.md',
     );
     await expect(guide).toHaveAttribute('target', '_blank');
     await expect(guide).toHaveAttribute('rel', 'noreferrer');

@@ -260,3 +260,41 @@ describe('the events of a Codex stream', () => {
     ]);
   });
 });
+
+describe('the shell wrapper of a Codex command', () => {
+  const LONG = 10_000;
+
+  it.each([
+    ['  /usr/local/bin/bash \t -c \n ls', 'ls'],
+    ['zsh -lc    pwd', 'pwd'],
+    ['./sh -c x', 'x'],
+    ['bin//bash -c x', 'x'],
+  ])('shows the command %j as %j', (raw, shown) => {
+    expect(shownCommand(raw)).toBe(shown);
+  });
+
+  it.each([
+    'bash -c',
+    'bash -cx',
+    'bash -lcx y',
+    'bash/ -c x',
+    'bash- -c x',
+    '/bin/bash-c x',
+    'bash -l -c x',
+  ])('keeps %j as it is', (raw) => {
+    expect(shownCommand(raw)).toBe(raw);
+  });
+
+  it('keeps a command whose long runs a character ends', () => {
+    const slashes = `${'/'.repeat(LONG)}x -c ls`;
+    expect(shownCommand(slashes)).toBe(`${'/'.repeat(159)}…`);
+    const spaces = `bash${' '.repeat(LONG)}-cx`;
+    expect(shownCommand(spaces)).toBe(`bash${' '.repeat(155)}…`);
+  });
+});
+
+describe('an empty wrapped command', () => {
+  it('shows nothing for a shell call whose script is only spaces', () => {
+    expect(shownCommand(`bash -c${' '.repeat(10_000)}`)).toBe('');
+  });
+});

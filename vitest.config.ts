@@ -12,7 +12,17 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}', 'cli/src/**/*.ts', 'scripts/**/*.ts'],
-      exclude: ['**/*.test.{ts,tsx}', '**/*.stories.tsx'],
+      exclude: [
+        '**/*.test.{ts,tsx}',
+        '**/*.stories.tsx',
+        '**/test/**',
+        '**/*fixtures.ts',
+        '**/*-fixture.ts',
+        '**/*-story.ts',
+        '**/story-*.ts',
+        '**/stories-slice.tsx',
+        '**/*-harness.ts',
+      ],
       reporter: ['lcov', 'text-summary'],
     },
   },
