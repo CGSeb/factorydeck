@@ -42,7 +42,7 @@ export interface JobDeps {
 
 export class Job {
   readonly run: ClaimedRun;
-  done: Promise<void> = Promise.resolve();
+  #done: Promise<void> = Promise.resolve();
   readonly #deps: JobDeps;
   readonly #link: Link;
   readonly #queue = new EventQueue();
@@ -80,8 +80,12 @@ export class Job {
 
   static start(run: ClaimedRun, deps: JobDeps): Job {
     const job = new Job(run, deps);
-    job.done = job.#main();
+    job.#done = job.#main();
     return job;
+  }
+
+  get done(): Promise<void> {
+    return this.#done;
   }
 
   get label(): string {
