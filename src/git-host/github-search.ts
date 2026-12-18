@@ -1,6 +1,15 @@
+import { RUN_MARGIN_MS } from '../notifications/found.ts';
 import type { RunCli } from './command.ts';
 import { searchTime } from './github-timeline.ts';
 import { type Json, PAGE_SIZE, objects, time } from './parse.ts';
+
+/**
+ * Where an incremental read starts. GitHub's search index can show a change after a read that started
+ * later than the change, so each read covers again the same margin as the notifications' window.
+ */
+export function rereadFrom(since: Date | null): Date | null {
+  return since === null ? null : new Date(since.getTime() - RUN_MARGIN_MS);
+}
 
 export interface Search {
   run: RunCli;

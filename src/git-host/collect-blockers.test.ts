@@ -122,7 +122,7 @@ describe('collecting the blockers of GitHub issues', () => {
     expect(later[0]).toContain('states: [OPEN]');
     expect(later[0]).not.toContain('since=');
     expect(later[1]).toContain('states: [CLOSED]');
-    expect(later[1]).toContain('since=2026-03-05T10:00:00+00:00');
+    expect(later[1]).toContain('since=2026-03-05T09:50:00+00:00');
   });
 
   it('reads only the open issues when no closed issue was updated', async () => {

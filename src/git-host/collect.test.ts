@@ -158,7 +158,7 @@ describe('collect', () => {
     expect(result).toMatchObject({ projects: 1, issues: 1, requests: 1 });
     const log = await calls(root);
     expect(log[0]?.args).toContain(
-      'sort:updated-asc updated:>=2026-03-03T08:00:00+00:00',
+      'sort:updated-asc updated:>=2026-03-03T07:50:00+00:00',
     );
     expect(
       log
@@ -240,7 +240,7 @@ describe('collect', () => {
     await rm(join(app, 'calls.log'));
     await collectAll();
     expect((await calls(app))[0]?.args).toContain(
-      'sort:updated-asc updated:>=2026-03-03T08:00:00+00:00',
+      'sort:updated-asc updated:>=2026-03-03T07:50:00+00:00',
     );
   });
 

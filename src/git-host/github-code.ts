@@ -1,7 +1,7 @@
 import { numberReferences } from '../issues/reference.ts';
 import { githubChecks } from './checks.ts';
 import type { RunCli } from './command.ts';
-import { searchAll } from './github-search.ts';
+import { rereadFrom, searchAll } from './github-search.ts';
 import { requestReports } from './report.ts';
 import { webUrl } from './report-text.ts';
 import {
@@ -110,7 +110,7 @@ export function githubCodeReader(
       const at = now();
       const rows = await searchAll(
         { run, repository, kind: 'pr', fields: REQUEST_FIELDS },
-        since,
+        rereadFrom(since),
       );
       return byNumber(
         rows.flatMap((row) => githubRequest(row, repository, at, team) ?? []),
