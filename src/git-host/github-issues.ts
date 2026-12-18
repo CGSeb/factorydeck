@@ -2,7 +2,7 @@ import type { RunCli } from './command.ts';
 import { assigneesOf } from './assignees.ts';
 import { numberBlockers } from './blockers.ts';
 import { githubBlockers } from './github-blockers.ts';
-import { searchAll } from './github-search.ts';
+import { rereadFrom, searchAll } from './github-search.ts';
 import { type IssueTimeline, issueTimelines } from './github-timeline.ts';
 import { stateOf } from './state-events.ts';
 import {
@@ -96,20 +96,26 @@ export function githubIssueReader(
   return {
     issues: async (since) => {
       const at = now();
+      const from = rereadFrom(since);
       const rows = await searchAll(
         { run, repository, kind: 'issue', fields: ISSUE_FIELDS },
-        since,
+        from,
       );
       const timelines =
         rows.length === 0
           ? new Map<number, IssueTimeline>()
-          : await issueTimelines(run, repository, since);
+          : await issueTimelines(run, repository, from);
       return byNumber(
         rows.flatMap((row) => githubIssue(row, at, timelines) ?? []),
       );
     },
     milestones: () => milestonesOf(run, repository),
     blockers: async (read) =>
-      numberBlockers(await githubBlockers(run, repository, read)),
+      numberBlockers(
+        await githubBlockers(run, repository, {
+          ...read,
+          since: rereadFrom(read.since),
+        }),
+      ),
   };
 }

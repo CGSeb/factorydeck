@@ -175,7 +175,7 @@ describe('kind of each collected issue', () => {
       now: () => new Date(T2),
     });
     expect((await calls(root))[0]?.args).toContain(
-      'sort:updated-asc updated:>=2026-03-03T08:00:00+00:00',
+      'sort:updated-asc updated:>=2026-03-03T07:50:00+00:00',
     );
     expect(await kinds(root)).toEqual({
       1: 'feature',
@@ -195,7 +195,7 @@ describe('kind of each collected issue', () => {
       now: () => new Date(T2),
     });
     expect((await calls(root))[0]?.args).toContain(
-      'sort:updated-asc updated:>=2026-03-05T10:00:00+00:00',
+      'sort:updated-asc updated:>=2026-03-05T09:50:00+00:00',
     );
     expect(await storedBugLabel(root)).toBe('Defect');
     expect(await kinds(root)).toEqual({

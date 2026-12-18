@@ -81,7 +81,7 @@ describe('GitHub close and reopen events', () => {
         '-f',
         'name=example-app',
         '-f',
-        'since=2026-03-01T00:00:00+00:00',
+        'since=2026-02-28T23:50:00+00:00',
       ],
       [
         'api',
@@ -91,7 +91,7 @@ describe('GitHub close and reopen events', () => {
         '-f',
         'name=example-app',
         '-f',
-        'since=2026-03-01T00:00:00+00:00',
+        'since=2026-02-28T23:50:00+00:00',
         '-f',
         'after=c1',
       ],

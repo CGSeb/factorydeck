@@ -177,7 +177,7 @@
           "--limit",
           "100",
           "--search",
-          "sort:updated-asc updated:>=2026-03-03T08:00:00+00:00",
+          "sort:updated-asc updated:>=2026-03-03T07:50:00+00:00",
           "--json",
           "number,title,state,labels,url,createdAt,closedAt,updatedAt,milestone,assignees"
         ],
@@ -206,7 +206,7 @@
           "-f",
           "name=example-app",
           "-f",
-          "since=2026-03-03T08:00:00+00:00"
+          "since=2026-03-03T07:50:00+00:00"
         ],
         "env": [
           "GH_CONFIG_DIR",
@@ -231,7 +231,7 @@
           "--limit",
           "100",
           "--search",
-          "sort:updated-asc updated:>=2026-03-03T08:00:00+00:00",
+          "sort:updated-asc updated:>=2026-03-03T07:50:00+00:00",
           "--json",
           "number,title,state,isDraft,headRefName,url,createdAt,mergedAt,closedAt,updatedAt,body,closingIssuesReferences,statusCheckRollup,comments"
         ],
@@ -326,7 +326,7 @@
           "-f",
           "name=example-app",
           "-f",
-          "since=2026-03-03T08:00:00+00:00"
+          "since=2026-03-03T07:50:00+00:00"
         ],
         "env": [
           "GH_CONFIG_DIR",
