@@ -31,6 +31,7 @@ import {
 import type { Workspace } from './workspace.ts';
 
 export const IDLE_MS = 30 * 60 * 1000;
+export const POLL_MS = 2000;
 
 export class RunStops {
   reason: StopReason | undefined;
@@ -161,13 +162,15 @@ export class AgentRun {
     const watching = new AbortController();
     const pumping = this.#host.pump.run(watching.signal, this.#host.finish);
     const watchingIdle = this.#watchIdle(turn.stream, watching.signal);
+    const polling = this.#pollStream(turn, watching.signal);
     const exit = await running.exited;
     const exitedAt = deps.now();
     await stopGroup(running.group, deps.sleep);
     await running.drained;
     watching.abort();
-    await Promise.all([pumping, watchingIdle]);
+    await Promise.all([pumping, watchingIdle, polling]);
     stops.group = undefined;
+    await this.#polled(turn);
     const { stream, startedAt, env } = turn;
     await stream.settle?.({ code: exit.code, startedAt, exitedAt, env });
     this.#blockClaims(turn.adapter, stream);
@@ -252,6 +255,21 @@ export class AgentRun {
     }
     waiting.abort();
     await pumping;
+  }
+
+  async #pollStream(turn: Turn, signal: AbortSignal): Promise<void> {
+    if (turn.stream.poll === undefined) return;
+    for (;;) {
+      await this.#host.deps.sleep(POLL_MS, signal);
+      if (signal.aborted) return;
+      await this.#polled(turn);
+    }
+  }
+
+  async #polled({ stream, startedAt, env }: Turn): Promise<void> {
+    const events = (await stream.poll?.({ startedAt, env })) ?? [];
+    const time = this.#time();
+    for (const event of events) this.#host.queue.add(event, time);
   }
 
   async #watchIdle(stream: AgentStream, signal: AbortSignal): Promise<void> {

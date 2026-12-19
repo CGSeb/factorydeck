@@ -1,5 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
+import { CODEX } from '../ingest/codex-format.ts';
 import { select } from '../overview/query.ts';
 import {
   MAIN_ROLE,
@@ -83,21 +84,52 @@ export async function loadMarkers(
   const sessions =
     sessionIds === undefined
       ? sql`true`
-      : sql`c.session_id in (${sql.join(
+      : sql`s.id in (${sql.join(
           sessionIds.map((id) => sql`${id}`),
           sql`, `,
         )})`;
-  const rows = await select(
-    db,
-    sql`select c.session_id, s.project, s.root, c.at, c.line
+  const inProject = sql`(${project ?? null}::text is null or s.project = ${project ?? null}::text)`;
+  const [rows, jobRows] = await Promise.all([
+    select(
+      db,
+      sql`select c.session_id, s.project, s.root, c.at, c.line
       from closing_line c
       join project_session s on s.id = c.session_id
       where c.line ~ '[0-9]'
-        and (${project ?? null}::text is null or s.project = ${project ?? null}::text)
+        and ${inProject}
         and ${sessions}
       order by c.session_id, c.at, c.position`,
-  );
-  return markersOf(config, rows);
+    ),
+    select(
+      db,
+      sql`select s.id as session_id, min(r.started_at) as at,
+        min(j.issue_ref) as issue_ref
+      from job_run r
+      join job j on j.id = r.job_id
+      join project p on p.id = j.project_id
+      join project_session s on s.id = r.session_id and s.project = p.slug
+      where s.agent = ${CODEX}
+        and ${inProject}
+        and ${sessions}
+      group by s.id
+      having count(distinct j.issue_ref) = 1`,
+    ),
+  ]);
+  return withJobMarkers(markersOf(config, rows), jobRows);
+}
+
+function withJobMarkers(
+  markers: SessionMarkers,
+  rows: readonly Record<string, unknown>[],
+): SessionMarkers {
+  for (const row of rows) {
+    const sessionId = String(row['session_id']);
+    const at = time(row['at']);
+    const workItem = workItemReference(String(row['issue_ref']));
+    if (markers.has(sessionId) || at === null || workItem === null) continue;
+    markers.set(sessionId, [{ at, workItem, role: MAIN_ROLE }]);
+  }
+  return markers;
 }
 
 export function markerAt(

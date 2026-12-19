@@ -1,6 +1,11 @@
 import { isObject, parseObjectLine } from '../json.ts';
 import type { AgentEvent } from './agent-event.ts';
-import type { AgentExit, AgentStream, ProcessEnded } from './adapters.ts';
+import type {
+  AgentExit,
+  AgentStream,
+  ProcessEnded,
+  StreamTurn,
+} from './adapters.ts';
 import {
   type CodexLimit,
   type CodexLimitKind,
@@ -8,6 +13,7 @@ import {
   codexLimit,
   usageLimitKind,
 } from './codex-limits.ts';
+import { RolloutTail, startedSubAgent } from './codex-rollout.ts';
 import { type PathPlaces, shownPath } from './paths.ts';
 import { cut, duration, firstLine, masked } from './texts.ts';
 
@@ -73,6 +79,10 @@ function labelled(label: string, message: string): AgentEvent {
   };
 }
 
+function spawnBanner(name: string): AgentEvent {
+  return { kind: 'action', message: `Start a subagent: ${name}`.trimEnd() };
+}
+
 function turnsText(turns: number): string {
   return turns === 1 ? '1 turn' : `${String(turns)} turns`;
 }
@@ -87,6 +97,7 @@ export class CodexStream implements AgentStream {
   #sessionId: string | null = null;
   #limitKind: CodexLimitKind | undefined;
   #limit: CodexLimit | undefined;
+  #rollout: RolloutTail | undefined;
 
   constructor(places: PathPlaces) {
     this.#places = places;
@@ -115,6 +126,39 @@ export class CodexStream implements AgentStream {
   get claimsBlockedUntil(): number | null {
     if (this.#limitKind !== 'account') return null;
     return this.#limit?.resetsAt ?? null;
+  }
+
+  async poll(turn: StreamTurn): Promise<AgentEvent[]> {
+    const threadId = this.#sessionId;
+    if (threadId === null || threadId === '') return [];
+    this.#rollout ??= new RolloutTail(
+      codexHomeOf(turn.env, this.#places.repo, this.#places.home),
+      threadId,
+    );
+    const events: AgentEvent[] = [];
+    for (const line of await this.#rollout.newLines()) {
+      const record = parseObjectLine(line);
+      const item =
+        record === undefined
+          ? undefined
+          : startedSubAgent(record, turn.startedAt);
+      if (item !== undefined) events.push(...this.#subAgent(item));
+    }
+    return events;
+  }
+
+  #subAgent(item: Item): AgentEvent[] {
+    if (!this.#firstSpawn(field(item, 'id'))) return [];
+    const agentPath = field(item, 'agent_path');
+    const name = agentPath.slice(agentPath.lastIndexOf('/') + 1);
+    return [spawnBanner(short(name, TEXT_LENGTH))];
+  }
+
+  #firstSpawn(id: string): boolean {
+    if (id === '') return true;
+    if (this.#spawnsShown.has(id)) return false;
+    this.#spawnsShown.add(id);
+    return true;
   }
 
   async settle(ended: ProcessEnded): Promise<void> {
@@ -211,15 +255,8 @@ export class CodexStream implements AgentStream {
 
   #spawn(item: Item): AgentEvent[] {
     if (field(item, 'tool') !== 'spawn_agent') return [];
-    const id = field(item, 'id');
-    if (id !== '') {
-      if (this.#spawnsShown.has(id)) return [];
-      this.#spawnsShown.add(id);
-    }
-    const prompt = short(field(item, 'prompt'), TEXT_LENGTH);
-    return [
-      { kind: 'action', message: `Start a subagent: ${prompt}`.trimEnd() },
-    ];
+    if (!this.#firstSpawn(field(item, 'id'))) return [];
+    return [spawnBanner(short(field(item, 'prompt'), TEXT_LENGTH))];
   }
 
   #completed(item: unknown): AgentEvent[] {
