@@ -66,11 +66,17 @@ describe('Codex sub-agent task names', () => {
         '/root/ship_12',
         '/root/debug_12',
         '/root/check_spec_12',
+        '/root/check_bug_12',
       ].map((path) => attribution(path)),
     ).toEqual(
-      ['builder', 'reviewer', 'shipper', 'debugger', 'spec-checker'].map(
-        (role) => ({ role, workItem: '12' }),
-      ),
+      [
+        'builder',
+        'reviewer',
+        'shipper',
+        'debugger',
+        'spec-checker',
+        'bug-checker',
+      ].map((role) => ({ role, workItem: '12' })),
     );
   });
 
@@ -86,6 +92,17 @@ describe('Codex sub-agent task names', () => {
     expect(attribution('/root/review_eng_12')).toEqual({
       role: 'reviewer',
       workItem: null,
+    });
+  });
+
+  it('reads the same role and issue from the numbered name of a later round', () => {
+    expect(attribution('/root/review_12_2')).toEqual({
+      role: 'reviewer',
+      workItem: '12',
+    });
+    expect(attribution('/root/worker_for_eng_12_3', TRACKER_RULES)).toEqual({
+      role: 'builder',
+      workItem: 'ENG-12',
     });
   });
 

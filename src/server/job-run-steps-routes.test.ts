@@ -102,6 +102,19 @@ describe('steps of GET /api/jobs/<id>/runs/<run id>/events', () => {
     ]);
   });
 
+  it('names the Codex subagents by their task name, with the job issue when it gives only a role', async () => {
+    const [id, run] = await runWith([
+      ['action', 'Start a subagent: worker_for_12'],
+      ['action', 'Start a subagent: review'],
+      ['action', 'Start a subagent: explore'],
+    ]);
+    expect(await stepsOf(id, run)).toEqual([
+      subagent('builder', 'builder', '12'),
+      subagent('reviewer', 'reviewer', '1'),
+      subagent('subagent', null, null),
+    ]);
+  });
+
   it('keeps the steps out of the other projects and of the job issue', async () => {
     await roleRuleStore(t.h.db).replace(t.storeId, [
       { name: 'auditor', description: '^Look', agentType: null },

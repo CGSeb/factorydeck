@@ -19,7 +19,7 @@ interface EventRow {
 
 async function withSteps(
   db: Database,
-  projectId: number,
+  { projectId, issueRef }: { projectId: number; issueRef: string },
   rows: readonly EventRow[],
 ): Promise<RunEventItem[]> {
   const rules = rows.some(isSubagentStart)
@@ -28,7 +28,7 @@ async function withSteps(
   return rows.map((row) => ({
     ...row,
     time: row.time.toISOString(),
-    step: stepOf(row, rules),
+    step: stepOf(row, rules, issueRef),
   }));
 }
 
@@ -39,7 +39,7 @@ export async function runEvents(
   after: number,
 ): Promise<RunEventsResult> {
   const [found] = await db
-    .select({ projectId: job.projectId })
+    .select({ projectId: job.projectId, issueRef: job.issueRef })
     .from(job)
     .where(eq(job.id, jobId));
   if (found === undefined) return { status: 'no-job' };
@@ -68,7 +68,7 @@ export async function runEvents(
   return {
     status: 'ok',
     cursor: rows.at(-1)?.sequence ?? after,
-    events: await withSteps(db, found.projectId, rows),
+    events: await withSteps(db, found, rows),
     ended: run.endedAt !== null,
   };
 }
