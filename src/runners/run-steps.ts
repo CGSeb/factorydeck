@@ -1,3 +1,4 @@
+import { codexTaskDescription } from '../ingest/codex-task-name.ts';
 import { type WorkflowRules, workItemReference } from '../roles/config.ts';
 
 export const STEP_KINDS = [
@@ -65,9 +66,14 @@ export function isSubagentStart({ kind, message }: StepSource): boolean {
   );
 }
 
-function subagentStep(rules: WorkflowRules, message: string): RunStep {
-  const description = subagentDescription(message);
-  if (description === '') return runnerStep('subagent', SUBAGENT_LABEL);
+function subagentStep(
+  rules: WorkflowRules,
+  message: string,
+  jobIssue: string,
+): RunStep {
+  const name = subagentDescription(message);
+  if (name === '') return runnerStep('subagent', SUBAGENT_LABEL);
+  const description = codexTaskDescription(name, jobIssue);
   const role = roleNamed(rules, description);
   return {
     kind: 'subagent',
@@ -105,9 +111,12 @@ function laterStep({ kind, message }: StepSource): RunStep | null {
 export function stepOf(
   event: StepSource,
   rules: WorkflowRules,
+  jobIssue: string,
 ): RunStep | null {
   const plain = plainStep(event);
   if (plain !== null) return plain;
-  if (isSubagentStart(event)) return subagentStep(rules, event.message);
+  if (isSubagentStart(event)) {
+    return subagentStep(rules, event.message, jobIssue);
+  }
   return laterStep(event);
 }

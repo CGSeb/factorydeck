@@ -13,7 +13,7 @@ const runner = (kind: string, label: string) => ({
 describe('stepOf', () => {
   it('marks the runner steps on their exact message, and nothing else', () => {
     const step = (kind: string, message: string) =>
-      stepOf({ kind, message }, DEFAULT_RULES);
+      stepOf({ kind, message }, DEFAULT_RULES, '1');
     expect(step('text', 'Claude Code started with claude-opus')).toEqual(
       runner('agent', 'Agent started'),
     );
@@ -60,7 +60,7 @@ describe('stepOf', () => {
       workItems: DEFAULT_RULES.workItems,
     };
     const step = (message: string) =>
-      stepOf({ kind: 'action', message }, rules);
+      stepOf({ kind: 'action', message }, rules, '1');
     expect(step('Start a subagent: Review #12')).toEqual({
       kind: 'subagent',
       label: 'reviewer',
@@ -102,11 +102,62 @@ describe('stepOf', () => {
       stepOf(
         { kind: 'action', message: 'Start a subagent: Build ENG-123' },
         rules,
+        '1',
       ),
     ).toMatchObject({ role: 'builder', workItem: 'ENG-123' });
     expect(
-      stepOf({ kind: 'action', message: 'Start a subagent: Build 45' }, rules),
+      stepOf(
+        { kind: 'action', message: 'Start a subagent: Build 45' },
+        rules,
+        '1',
+      ),
     ).toMatchObject({ role: 'builder', workItem: null });
+  });
+});
+
+describe('stepOf with a Codex task name', () => {
+  const step = (name: string, jobIssue: string, rules = DEFAULT_RULES) => {
+    const message = `Start a subagent: ${name}`;
+    const found = stepOf({ kind: 'action', message }, rules, jobIssue);
+    return [found?.label, found?.workItem];
+  };
+
+  it('reads the role and the issue from the task name', () => {
+    expect(step('worker_for_12', '1')).toEqual(['builder', '12']);
+    expect(step('review_12', '1')).toEqual(['reviewer', '12']);
+    expect(step('review_12_2', '1')).toEqual(['reviewer', '12']);
+    expect(step('ship_12', '1')).toEqual(['shipper', '12']);
+  });
+
+  it('takes the issue of the job when the task name gives only the role', () => {
+    expect(
+      ['worker', 'review', 'ship', 'debug', 'check_spec', 'check_bug'].map(
+        (name) => step(name, '12'),
+      ),
+    ).toEqual(
+      [
+        'builder',
+        'reviewer',
+        'shipper',
+        'debugger',
+        'spec-checker',
+        'bug-checker',
+      ].map((role) => [role, '12']),
+    );
+    const tracker: WorkflowRules = {
+      roles: DEFAULT_RULES.roles,
+      workItems: workItemRules({
+        from: 'description',
+        pattern: '\\b(ENG-[1-9][0-9]*)',
+      }),
+    };
+    expect(step('review', 'ENG-7', tracker)).toEqual(['reviewer', 'ENG-7']);
+  });
+
+  it('leaves any other name a plain subagent', () => {
+    for (const name of ['explore', 'reviews', 'review_12_retry']) {
+      expect(step(name, '12')).toEqual(['subagent', null]);
+    }
   });
 });
 
