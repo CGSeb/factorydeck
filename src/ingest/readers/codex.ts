@@ -1,5 +1,6 @@
 import { fileKeyOf } from '../../cli-ingest/batch.ts';
 import { CODEX, codexMetaOf, parseCodexRecord } from '../codex-format.ts';
+import { codexSubAgentDescription } from '../codex-task-name.ts';
 import {
   type CodexState,
   codexFrictionRows,
@@ -63,7 +64,7 @@ function threadFields(
       subAgent: {
         toolUseId: '',
         agentType: meta.agentRole,
-        description: meta.agentPath,
+        description: codexSubAgentDescription(meta.agentPath),
         model: state.firstModel,
         cwd: log.cwd,
         gitBranch: meta.gitBranch,
