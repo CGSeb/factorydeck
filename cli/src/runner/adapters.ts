@@ -17,6 +17,11 @@ export interface ProcessEnded {
   env: Record<string, string | undefined>;
 }
 
+export interface StreamTurn {
+  startedAt: number;
+  env: Record<string, string | undefined>;
+}
+
 export interface AgentStream {
   readonly busy: boolean;
   readonly result: string | null;
@@ -25,6 +30,7 @@ export interface AgentStream {
   readonly limitResetsAt?: number | null;
   readonly claimsBlockedUntil?: number | null;
   eventsOf: (line: string) => AgentEvent[];
+  poll?: (turn: StreamTurn) => Promise<AgentEvent[]>;
   settle?: (ended: ProcessEnded) => Promise<void>;
   endEvents: (exit: AgentExit) => AgentEvent[];
 }

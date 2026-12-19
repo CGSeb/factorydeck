@@ -5,6 +5,7 @@ import type { Database } from '../db/client.ts';
 import { job, jobRun, project } from '../db/schema.ts';
 import { featureDetail } from '../features/query.ts';
 import { DEFAULT_CONFIG } from '../roles/config.ts';
+import { sessionDetail } from '../sessions/query.ts';
 import { sessionTokens } from '../stats/run-tokens.ts';
 import {
   rolloutPath,
@@ -143,5 +144,43 @@ describe('a Codex build started by a runner job', () => {
     expect(await sessionTokens(db, ['root-1'])).toEqual(
       new Map([['root-1', 5610]]),
     );
+  });
+
+  it('shows the role and the work item of each named sub-agent on the session detail', async () => {
+    await writeLog(rolloutPath(codex, 'root-1'), rootLines());
+    await writeLog(
+      rolloutPath(codex, 'w-1'),
+      child('w-1', '/root/worker_for_12', 3000),
+    );
+    await writeLog(
+      rolloutPath(codex, 'r-1'),
+      child('r-1', '/root/review_12', 2000),
+    );
+    await writeLog(
+      rolloutPath(codex, 's-1'),
+      child('s-1', '/root/ship_12', 500),
+    );
+    await sync();
+    await linkJob();
+    const detail = await sessionDetail(
+      db,
+      'root-1',
+      { inactiveAfterMinutes: 30, now: NOW },
+      DEFAULT_CONFIG,
+    );
+    expect(detail?.workItemReference).toBe('12');
+    expect(
+      detail?.subAgents
+        .map(({ role, workItemReference, tokens }) => ({
+          role,
+          workItemReference,
+          tokens,
+        }))
+        .sort((a, b) => a.role.localeCompare(b.role)),
+    ).toEqual([
+      { role: 'builder', workItemReference: '12', tokens: 3000 },
+      { role: 'reviewer', workItemReference: '12', tokens: 2000 },
+      { role: 'shipper', workItemReference: '12', tokens: 500 },
+    ]);
   });
 });
