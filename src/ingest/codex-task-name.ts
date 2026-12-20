@@ -2,6 +2,7 @@ import { displayReference } from '../issues/reference.ts';
 
 const TASK_ROLES: ReadonlyMap<string, string> = new Map([
   ['worker_for', 'Worker for'],
+  ['worker', 'Worker for'],
   ['review', 'Review'],
   ['ship', 'Ship'],
   ['debug', 'Debug'],
@@ -9,13 +10,8 @@ const TASK_ROLES: ReadonlyMap<string, string> = new Map([
   ['check_bug', 'check-bug'],
 ]);
 
-const ROLE_ONLY_NAMES: ReadonlyMap<string, string> = new Map([
-  ...TASK_ROLES,
-  ['worker', 'Worker for'],
-]);
-
 const TASK_NAME =
-  /^(worker_for|review|ship|debug|check_spec|check_bug)_(?:([1-9][0-9]{0,9})|([a-z][a-z0-9]{0,9})_([1-9][0-9]{0,8}))(?:_[1-9][0-9]{0,2})?$/;
+  /^(worker_for|worker|review|ship|debug|check_spec|check_bug)_(?:([1-9][0-9]{0,9})|([a-z][a-z0-9]{0,9})_([1-9][0-9]{0,8}))(?:_[a-z0-9]{1,20}){0,3}$/;
 
 export function codexSubAgentDescription(agentPath: string): string {
   const name = agentPath.slice(agentPath.lastIndexOf('/') + 1);
@@ -29,7 +25,7 @@ export function codexSubAgentDescription(agentPath: string): string {
 }
 
 export function codexTaskDescription(name: string, jobIssue: string): string {
-  const role = ROLE_ONLY_NAMES.get(name);
+  const role = TASK_ROLES.get(name);
   if (role === undefined) return codexSubAgentDescription(name);
   return `${role} ${displayReference(jobIssue)}`;
 }
