@@ -11,7 +11,12 @@ import {
   okView,
   run,
 } from './job-fixtures.ts';
-import { buildStepEvents, plainEvents } from './job-step-fixtures.ts';
+import {
+  buildStepEvents,
+  currentRows,
+  insideMenu,
+  plainEvents,
+} from './job-step-fixtures.ts';
 import { JobPage } from './JobPage.tsx';
 
 const meta = {
@@ -51,26 +56,35 @@ function steps(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('navigation', { name: 'Steps' });
 }
 
+async function lastRowCurrent(canvasElement: HTMLElement): Promise<void> {
+  const nav = steps(canvasElement);
+  const last = within(nav).getAllByRole('button').at(-1);
+  if (last === undefined) throw new Error('No step row');
+  await expect(last).toHaveTextContent('Ended');
+  await expect(currentRows(nav)).toEqual([last]);
+  await waitFor(() => expect(insideMenu(nav, last)).toBe(true));
+}
+
 export const StepsOfEachRun: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const pageScroll = window.scrollY;
     const second = await canvas.findByRole('tab', { name: 'Run 2' });
     await waitFor(() =>
       expect(steps(canvasElement)).toHaveTextContent('shipper · #12'),
     );
-    const scroller = steps(canvasElement).querySelector('.fd-job-steps-scroll');
-    if (scroller !== null) scroller.scrollTop = scroller.scrollHeight;
+    await lastRowCurrent(canvasElement);
     second.focus();
     await userEvent.keyboard('{ArrowLeft}');
     await waitFor(() =>
       expect(steps(canvasElement)).toHaveTextContent('No steps.'),
     );
+    await expect(currentRows(steps(canvasElement))).toEqual([]);
     await userEvent.click(second);
     await waitFor(() =>
       expect(steps(canvasElement)).toHaveTextContent('Agent started'),
     );
-    await expect(
-      steps(canvasElement).querySelector('.fd-job-steps-scroll')?.scrollTop,
-    ).toBe(0);
+    await lastRowCurrent(canvasElement);
+    await expect(window.scrollY).toBe(pageScroll);
   },
 };

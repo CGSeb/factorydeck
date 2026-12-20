@@ -3,8 +3,11 @@ import { type ReactElement, useEffect, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { heldMotionTimer } from './components/motion-timer.ts';
 import { heldMotionFrame } from './components/story-motion.ts';
+import type { RunEventItem } from './job-api.ts';
 import {
   buildStepEvents,
+  currentRows,
+  insideMenu,
   newStepEvent,
   plainEvents,
   runningStepEvents,
@@ -162,19 +165,77 @@ function ArrivingStep(): ReactElement {
 export const NewStepArrives: Story = {
   render: () => <ArrivingStep />,
   play: async ({ canvasElement }) => {
-    await expect(rowNames(canvasElement)).toHaveLength(5);
+    const pageScroll = window.scrollY;
+    const before = rowNames(canvasElement);
+    await expect(before).toHaveLength(5);
     const list = steps(canvasElement);
-    const first = within(list).getAllByRole('button')[0];
-    const before = first?.getBoundingClientRect().top;
-    const scrolled = list.querySelector('.fd-job-steps-scroll')?.scrollTop;
+    await expect(currentRows(list)).toHaveLength(1);
+    await expect(currentRows(list)[0]).toHaveTextContent(
+      /^reviewer · #12 \(2\)/,
+    );
     arrival.open();
     await waitFor(() =>
       expect(rowNames(canvasElement).at(-1)).toBe('reviewer · #12 (3)'),
     );
-    await expect(first?.getBoundingClientRect().top).toBe(before);
-    await expect(list.querySelector('.fd-job-steps-scroll')?.scrollTop).toBe(
-      scrolled,
+    await expect(rowNames(canvasElement).slice(0, 5)).toEqual(before);
+    const last = within(list).getAllByRole('button').at(-1);
+    if (last === undefined) throw new Error('No step row');
+    await expect(currentRows(list)).toEqual([last]);
+    await waitFor(() => expect(insideMenu(list, last)).toBe(true));
+    await expect(window.scrollY).toBe(pageScroll);
+  },
+};
+
+const loaded = storyGate();
+const shipping = buildStepEvents.slice(0, 33);
+
+function LoadedAtTheEnd(): ReactElement {
+  const [lines, setLines] = useState<readonly RunEventItem[]>(() => {
+    loaded.close();
+    return [];
+  });
+  useEffect(() => {
+    let active = true;
+    void loaded.passed().then(() => {
+      if (active) setLines(shipping);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <JobOutput
+      lines={lines}
+      dropped={0}
+      total={lines.length}
+      empty={undefined}
+      ended={false}
+      labelledBy="output-heading"
+    />
+  );
+}
+
+export const RunningAtTheEnd: Story = {
+  render: () => <LoadedAtTheEnd />,
+  play: async ({ canvasElement }) => {
+    loaded.open();
+    await waitFor(() =>
+      expect(rowNames(canvasElement).at(-1)).toBe('shipper · #12'),
     );
+    const box = log(canvasElement);
+    await expect(
+      box.scrollHeight - box.clientHeight - box.scrollTop,
+    ).toBeLessThanOrEqual(24);
+    const shipper = banner(canvasElement, 29).getBoundingClientRect();
+    await expect(shipper.top).toBeGreaterThanOrEqual(logTop(box));
+    await expect(shipper.bottom).toBeLessThanOrEqual(
+      box.getBoundingClientRect().bottom,
+    );
+    const list = steps(canvasElement);
+    const last = within(list).getAllByRole('button').at(-1);
+    if (last === undefined) throw new Error('No step row');
+    await expect(currentRows(list)).toEqual([last]);
+    await waitFor(() => expect(insideMenu(list, last)).toBe(true));
   },
 };
 

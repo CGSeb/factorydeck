@@ -2,6 +2,7 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -122,12 +123,14 @@ function useStickyScroll(total: number): {
   box: RefObject<HTMLDivElement | null>;
   unseen: boolean;
   settle: () => boolean;
+  following: () => boolean;
   toBottom: () => void;
 } {
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const seen = useRef(total);
   const [unseen, setUnseen] = useState(false);
+  const following = useCallback(() => stick.current, []);
   useLayoutEffect(() => {
     const element = box.current;
     if (element === null || total === seen.current) return;
@@ -145,6 +148,7 @@ function useStickyScroll(total: number): {
       if (stick.current) setUnseen(false);
       return stick.current;
     },
+    following,
     toBottom: () => {
       const element = box.current;
       if (element === null) return;
@@ -192,6 +196,18 @@ function Lines({
   );
 }
 
+function NewOutputButton({ onClick }: { onClick: () => void }): ReactElement {
+  return (
+    <button
+      type="button"
+      className="fd-control fd-job-output-new"
+      onClick={onClick}
+    >
+      {NEW_OUTPUT}
+    </button>
+  );
+}
+
 export function JobOutput({
   lines,
   dropped,
@@ -200,10 +216,10 @@ export function JobOutput({
   ended,
   labelledBy,
 }: JobOutputProps): ReactElement {
-  const { box, unseen, settle, toBottom } = useStickyScroll(total);
-  const steps = useStepJump(box, settle);
-  const narrow = useNarrowOutput();
+  const { box, unseen, settle, following, toBottom } = useStickyScroll(total);
   const [entries, bySequence] = useStepEntries(lines);
+  const steps = useStepJump(box, settle, following, entries);
+  const narrow = useNarrowOutput();
   const shown = lines.length > 0 || empty !== undefined;
   return (
     <div className="fd-job-output-body">
@@ -238,13 +254,12 @@ export function JobOutput({
           />
         </div>
         {unseen && (
-          <button
-            type="button"
-            className="fd-control fd-job-output-new"
-            onClick={toBottom}
-          >
-            {NEW_OUTPUT}
-          </button>
+          <NewOutputButton
+            onClick={() => {
+              toBottom();
+              steps.toEnd();
+            }}
+          />
         )}
       </div>
     </div>
