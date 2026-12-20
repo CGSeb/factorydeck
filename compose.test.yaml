@@ -37,7 +37,7 @@ services:
       [
         'npx',
         '--yes',
-        'playwright@1.66.0',
+        'playwright@1.66.1',
         'run-server',
         '--port',
         '3000',
