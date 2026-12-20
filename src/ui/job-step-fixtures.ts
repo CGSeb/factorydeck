@@ -69,3 +69,15 @@ export const newStepEvent: RunEventItem = event(
 );
 
 export const plainEvents: RunEventItem[] = work(1, 6, 'Read the code');
+
+export function currentRows(nav: HTMLElement): HTMLElement[] {
+  return [...nav.querySelectorAll<HTMLElement>('[aria-current="step"]')];
+}
+
+export function insideMenu(nav: HTMLElement, row: HTMLElement): boolean {
+  const scroller = nav.querySelector('.fd-job-steps-scroll');
+  if (scroller === null) return false;
+  const shown = scroller.getBoundingClientRect();
+  const place = row.getBoundingClientRect();
+  return place.top >= shown.top - 1 && place.bottom <= shown.bottom + 1;
+}

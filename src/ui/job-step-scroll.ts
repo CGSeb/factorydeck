@@ -1,4 +1,11 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useMotionTimer } from './components/motion-timer.ts';
 import type { RunEventItem } from './job-api.ts';
 import {
@@ -26,6 +33,7 @@ export interface StepJump {
   current: number | null;
   highlight: Highlight | null;
   jump: (sequence: number) => void;
+  toEnd: () => void;
   onScroll: () => void;
 }
 
@@ -94,17 +102,62 @@ function useHighlight(): [Highlight | null, (sequence: number) => void] {
   ];
 }
 
+type Reading =
+  | { kind: 'end' }
+  | { kind: 'read'; step: number | null }
+  | { kind: 'jump'; step: number };
+
+const AT_END: Reading = { kind: 'end' };
+
+function currentStep(
+  reading: Reading,
+  entries: readonly StepEntry[],
+): number | null {
+  if (reading.kind === 'end') return entries.at(-1)?.sequence ?? null;
+  const { step } = reading;
+  return entries.some(({ sequence }) => sequence === step) ? step : null;
+}
+
+type Jumped = { top: number; following: boolean };
+
+function useBackToEnd(
+  reading: Reading,
+  entries: readonly StepEntry[],
+  following: () => boolean,
+  setReading: (reading: Reading) => void,
+): RefObject<Jumped | undefined> {
+  const jumped = useRef<Jumped | undefined>(undefined);
+  const newest = entries.at(-1)?.sequence ?? null;
+  const seen = useRef(newest);
+  const jumpShown =
+    reading.kind !== 'jump' ||
+    entries.some(({ sequence }) => sequence === reading.step);
+  useLayoutEffect(() => {
+    const arrived = newest !== seen.current;
+    seen.current = newest;
+    if (
+      (arrived || !jumpShown) &&
+      jumped.current !== undefined &&
+      following()
+    ) {
+      jumped.current = undefined;
+      setReading(AT_END);
+    }
+  }, [newest, jumpShown, jumped, following, setReading]);
+  return jumped;
+}
+
 export function useStepJump(
   box: RefObject<HTMLElement | null>,
   settle: () => boolean,
+  following: () => boolean,
+  entries: readonly StepEntry[],
 ): StepJump {
-  const [current, setCurrent] = useState<number | null>(null);
+  const [reading, setReading] = useState<Reading>(AT_END);
   const [highlight, flash] = useHighlight();
-  const jumped = useRef<{ top: number; following: boolean } | undefined>(
-    undefined,
-  );
+  const jumped = useBackToEnd(reading, entries, following, setReading);
   return {
-    current,
+    current: currentStep(reading, entries),
     highlight,
     jump: (sequence) => {
       const element = box.current;
@@ -112,24 +165,28 @@ export function useStepJump(
       if (element === null || banner === null) return;
       element.scrollTop += banner.getBoundingClientRect().top - logTop(element);
       jumped.current = { top: element.scrollTop, following: settle() };
-      setCurrent(sequence);
+      setReading({ kind: 'jump', step: sequence });
       flash(sequence);
       banner.focus({ preventScroll: true });
+    },
+    toEnd: () => {
+      jumped.current = undefined;
+      setReading(AT_END);
     },
     onScroll: () => {
       const element = box.current;
       if (element === null) return;
-      const following = settle();
+      const atEnd = settle();
       const last = jumped.current;
       if (
         last !== undefined &&
-        (last.top === element.scrollTop || (last.following && following))
+        (last.top === element.scrollTop || (last.following && atEnd))
       ) {
         last.top = element.scrollTop;
         return;
       }
       jumped.current = undefined;
-      setCurrent(stepAtTop(element));
+      setReading(atEnd ? AT_END : { kind: 'read', step: stepAtTop(element) });
     },
   };
 }
