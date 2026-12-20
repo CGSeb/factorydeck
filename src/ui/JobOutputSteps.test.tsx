@@ -240,6 +240,40 @@ describe('the steps of JobOutput', () => {
     expect(current()).toBe('34');
   });
 
+  it('marks the last step shown when the chosen one is no longer shown after a jump to the end', () => {
+    const running = buildStepEvents.slice(0, 33);
+    const { rerender } = render(output(running));
+    let lines = running;
+    const log = laidOut(running);
+    Object.defineProperty(log, 'scrollHeight', {
+      configurable: true,
+      get: () => lines.length * LINE_PX,
+    });
+    Object.defineProperty(log, 'clientHeight', {
+      configurable: true,
+      value: 400,
+    });
+    let top = 0;
+    Object.defineProperty(log, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(value, log.scrollHeight - log.clientHeight));
+      },
+    });
+    const nav = screen.getByRole('navigation', { name: 'Steps' });
+    fireEvent.click(
+      within(nav).getByRole('button', { name: /^reviewer · #12 \(2\)/ }),
+    );
+    expect(log.scrollTop).toBe(lines.length * LINE_PX - 400);
+    expect(current()).toBe('17');
+    lines = [...running.slice(20), event(34, 'text', 'Shipping')];
+    rerender(output(lines, { dropped: 20 }));
+    expect(current()).toBe('29');
+    fireEvent.scroll(log);
+    expect(current()).toBe('29');
+  });
+
   it('keeps a step chosen in the middle current when a new step arrives', () => {
     const { rerender } = render(output(runningStepEvents));
     laidOut([...runningStepEvents, newStepEvent]);

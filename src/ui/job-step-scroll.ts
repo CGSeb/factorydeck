@@ -118,6 +118,35 @@ function currentStep(
   return entries.some(({ sequence }) => sequence === step) ? step : null;
 }
 
+type Jumped = { top: number; following: boolean };
+
+function useBackToEnd(
+  reading: Reading,
+  entries: readonly StepEntry[],
+  following: () => boolean,
+  setReading: (reading: Reading) => void,
+): RefObject<Jumped | undefined> {
+  const jumped = useRef<Jumped | undefined>(undefined);
+  const newest = entries.at(-1)?.sequence ?? null;
+  const seen = useRef(newest);
+  const jumpShown =
+    reading.kind !== 'jump' ||
+    entries.some(({ sequence }) => sequence === reading.step);
+  useLayoutEffect(() => {
+    const arrived = newest !== seen.current;
+    seen.current = newest;
+    if (
+      (arrived || !jumpShown) &&
+      jumped.current !== undefined &&
+      following()
+    ) {
+      jumped.current = undefined;
+      setReading(AT_END);
+    }
+  }, [newest, jumpShown, jumped, following, setReading]);
+  return jumped;
+}
+
 export function useStepJump(
   box: RefObject<HTMLElement | null>,
   settle: () => boolean,
@@ -126,19 +155,7 @@ export function useStepJump(
 ): StepJump {
   const [reading, setReading] = useState<Reading>(AT_END);
   const [highlight, flash] = useHighlight();
-  const jumped = useRef<{ top: number; following: boolean } | undefined>(
-    undefined,
-  );
-  const newest = entries.at(-1)?.sequence ?? null;
-  const seen = useRef(newest);
-  useLayoutEffect(() => {
-    if (newest === seen.current) return;
-    seen.current = newest;
-    if (jumped.current !== undefined && following()) {
-      jumped.current = undefined;
-      setReading(AT_END);
-    }
-  }, [newest, following]);
+  const jumped = useBackToEnd(reading, entries, following, setReading);
   return {
     current: currentStep(reading, entries),
     highlight,
