@@ -151,9 +151,11 @@ const CODEX_PLUGINS: AgentPlugins = {
     return found;
   },
   installed: async (deadline, id) => {
-    const body = parsed(
-      await deadline.run('codex', ['plugin', 'list', '--json']),
-    );
+    // Without a marketplace, Codex also asks its remote ones, which can take
+    // minutes.
+    const marketplace = id.slice(id.lastIndexOf('@') + 1);
+    const args = ['plugin', 'list', '--marketplace', marketplace, '--json'];
+    const body = parsed(await deadline.run('codex', args));
     const entry = list(body, 'installed').find(
       (item) => text(item, 'pluginId') === id,
     );
