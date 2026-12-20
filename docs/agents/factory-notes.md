@@ -10,6 +10,15 @@ What agents must know about this repository that `docs/agents/factory.yml` canno
 - Narrower checks while building: `pnpm vitest run <file>`, `pnpm typecheck`, `pnpm lint`. UI stories: `pnpm vitest run src/ui/stories` (runs the six slice files and the library check), and `pnpm build-storybook` (part of `pnpm check`).
 - Schema changes go in `src/db/schema.ts`, then `pnpm db:generate --name <change>`; never edit a generated migration.
 
+### Working on the runner
+
+Applies to every builder, debugger and reviewer of a change in `cli/src/runner*`, `Dockerfile.runner` or `scripts/runner-*`. The agent may itself run inside a runner's job, with that runner's real URL and token in its environment: a second runner started with them replaces the first, and the job is lost.
+
+- Run the tests from the root of the checkout or worktree: `pnpm vitest run cli/src/<file>`. From `cli/`, Vitest does not load `vitest.config.ts`, so the setup that removes the job's variables does not run. This also holds for a reviewer who runs the new tests against `main` in a temporary worktree.
+- Reproduce and prove with the fixtures of `cli/src/test/` (`jobTest`, a fake server, fake agents), not with a real runner.
+- When only a real runner can prove the work, start it against a local `pnpm demo` with a token made there, and remove the job's variables first: `env -u FACTORYDECK_URL -u FACTORYDECK_RUNNER_TOKEN -u FACTORYDECK_RUNNER_NAME …`. Never copy the runner's `.env` or its environment.
+- A test helper that passes `process.env` on imports `cli/src/test/fake-context.ts`, or calls `clearJobEnvironment` (`src/test/job-environment.ts`) first.
+
 ### Proving work in the real app
 
 - Prove on synthetic data, never on the person's sessions: `pnpm build`, then `pnpm demo [--port <n>]` (default port 4318). It recreates the `factorydeck_demo_<port>` database, writes the synthetic sessions of `src/demo/sessions.ts` and serves them; parallel workers each pick their own port. Screenshots of it can go in a pull request. A case the demo lacks goes in `src/demo/sessions.ts`, with its assertion in `src/demo/sessions.test.ts`.

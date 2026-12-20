@@ -1,9 +1,13 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { clearJobEnvironment } from '../../../src/test/job-environment.ts';
 import type { Context } from '../context.ts';
 import { execCommand } from '../exec.ts';
 import { run } from '../run.ts';
+
+/** Vitest started from `cli/` loads no setup file: without this, a fake runner registers with the job's real token and ends that job. */
+clearJobEnvironment(process.env);
 
 export interface FakeContext extends Context {
   home: string;
