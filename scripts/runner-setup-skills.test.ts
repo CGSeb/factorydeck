@@ -41,11 +41,11 @@ describe('the runner setup: skills', () => {
       'claude plugin marketplace add CGSeb/factorydeck-skills',
       'claude plugin install deck-skills@deck-market',
       'claude plugin list --json',
-      'codex plugin list --json',
+      'codex plugin list --marketplace deck-market --json',
       'codex plugin marketplace list --json',
       'codex plugin marketplace add CGSeb/factorydeck-skills',
       'codex plugin add deck-skills@deck-market',
-      'codex plugin list --json',
+      'codex plugin list --marketplace deck-market --json',
     ]);
     expect(t.out.at(-1)).toBe(
       'Runner container-1: Claude Code, Codex · git host none · skills 0.30.0',
@@ -66,11 +66,11 @@ describe('the runner setup: skills', () => {
       'claude plugin marketplace update factorydeck',
       'claude plugin update factorydeck-skills@factorydeck',
       'claude plugin list --json',
-      'codex plugin list --json',
+      'codex plugin list --marketplace factorydeck --json',
       'codex plugin marketplace list --json',
       'codex plugin marketplace upgrade factorydeck',
       'codex plugin add factorydeck-skills@factorydeck',
-      'codex plugin list --json',
+      'codex plugin list --marketplace factorydeck --json',
     ]);
     expect(t.out.at(-1)).toContain('skills 0.31.0');
   });
