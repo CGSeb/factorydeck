@@ -57,3 +57,9 @@ export const LIMIT_MESSAGE =
 export function modelLimitMessage(name: string): string {
   return `You’ve hit your usage limit for ${name}. Switch to another model now, or try again at 8:00 AM.`;
 }
+
+export const SOON_MESSAGE =
+  'You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:00 AM.';
+
+export const NO_TIME_MESSAGE =
+  'You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again later.';

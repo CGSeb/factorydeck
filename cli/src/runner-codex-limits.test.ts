@@ -53,6 +53,7 @@ function query(changes: Partial<CodexLimitQuery> = {}): CodexLimitQuery {
     codexHome: home,
     threadId: THREAD_ID,
     kind: 'account',
+    message: '',
     startedAt: START,
     exitedAt: EXIT,
     ...changes,
@@ -278,5 +279,34 @@ describe('the reset time of a Codex usage limit', () => {
     expect(
       await noticeOf([tokenCount(START, limits(null, null))]),
     ).toBeUndefined();
+  });
+});
+
+describe('a token count without a window', () => {
+  it('is skipped for the line before it', async () => {
+    const lines = [
+      tokenCount(START, limits(windowAt(RESET))),
+      tokenCount(START + 1000, limits(null, null)),
+    ];
+    expect((await noticeOf(lines))?.endsWith('2026-01-02 08:00 UTC')).toBe(
+      true,
+    );
+  });
+
+  it('is never searched before the start of the process', async () => {
+    const lines = [
+      tokenCount(START - 1, limits(windowAt(RESET))),
+      tokenCount(START + 1000, limits(null, null)),
+    ];
+    expect(await noticeOf(lines)).toBeUndefined();
+  });
+
+  it('gives the reset time of the message when the snapshot has none', async () => {
+    const at = new Date(EXIT);
+    const message = `try again at ${String(at.getHours() % 12 || 12)}:${String(at.getMinutes() + 1).padStart(2, '0')} ${at.getHours() < 12 ? 'AM' : 'PM'}.`;
+    await session([tokenCount(START, limits(windowAt(RESET, FIVE_HOURS, 63)))]);
+    expect((await codexLimit(query({ message })))?.notice.message).toMatch(
+      /^Hit the usage rate limit, resets at /,
+    );
   });
 });

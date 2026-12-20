@@ -2,6 +2,7 @@ import { isObject, parseObjectLine } from '../json.ts';
 import { type FileHandle, open, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { AgentEvent } from './agent-event.ts';
+import { messageReset } from './codex-message-time.ts';
 import { minuteTime } from './rate-limits.ts';
 
 type Item = Record<string, unknown>;
@@ -17,6 +18,7 @@ export interface CodexLimitQuery {
   codexHome: string;
   threadId: string;
   kind: CodexLimitKind;
+  message: string;
   startedAt: number;
   exitedAt: number;
 }
@@ -132,7 +134,10 @@ export async function lastRateLimits(
       typeof timestamp === 'string' ? Date.parse(timestamp) : Number.NaN;
     if (time < startedAt) return undefined;
     const limits = rateLimitsOf(record);
-    if (limits !== undefined && !Number.isNaN(time)) return limits;
+    if (limits === undefined || Number.isNaN(time)) continue;
+    if (isObject(limits['primary']) || isObject(limits['secondary'])) {
+      return limits;
+    }
   }
   return undefined;
 }
@@ -177,25 +182,39 @@ function typeName(window: Window, limits: Item, kind: CodexLimitKind): string {
   return `${type} ${name}`;
 }
 
-export async function codexLimit(
+async function snapshotWindow(
   query: CodexLimitQuery,
-): Promise<CodexLimit | undefined> {
+): Promise<{ window: Window; limits: Item } | undefined> {
   try {
     const file = await sessionFileOf(query.codexHome, query.threadId);
     if (file === undefined) return undefined;
     const limits = await lastRateLimits(file, query.startedAt);
     if (limits === undefined) return undefined;
     const window = limitWindow(limits, query.exitedAt);
-    if (window === undefined) return undefined;
-    const type = typeName(window, limits, query.kind);
-    return {
-      resetsAt: window.resetsAt,
-      notice: {
-        kind: 'notice',
-        message: `Hit the ${type} rate limit, resets at ${minuteTime(window.resetsAt)}`,
-      },
-    };
+    return window === undefined ? undefined : { window, limits };
   } catch {
     return undefined;
   }
+}
+
+function limitOf(resetsAt: number, type: string): CodexLimit {
+  return {
+    resetsAt,
+    notice: {
+      kind: 'notice',
+      message: `Hit the ${type} rate limit, resets at ${minuteTime(resetsAt)}`,
+    },
+  };
+}
+
+export async function codexLimit(
+  query: CodexLimitQuery,
+): Promise<CodexLimit | undefined> {
+  const snapshot = await snapshotWindow(query);
+  if (snapshot !== undefined) {
+    const { window, limits } = snapshot;
+    return limitOf(window.resetsAt, typeName(window, limits, query.kind));
+  }
+  const resetsAt = messageReset(query.message, query.exitedAt);
+  return resetsAt === undefined ? undefined : limitOf(resetsAt, 'usage');
 }
