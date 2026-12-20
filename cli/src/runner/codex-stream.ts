@@ -95,7 +95,7 @@ export class CodexStream implements AgentStream {
   #turns = 0;
   #failedItself = false;
   #sessionId: string | null = null;
-  #limitKind: CodexLimitKind | undefined;
+  #limitFailure: { kind: CodexLimitKind; message: string } | undefined;
   #limit: CodexLimit | undefined;
   #rollout: RolloutTail | undefined;
 
@@ -124,7 +124,7 @@ export class CodexStream implements AgentStream {
   }
 
   get claimsBlockedUntil(): number | null {
-    if (this.#limitKind !== 'account') return null;
+    if (this.#limitFailure?.kind !== 'account') return null;
     return this.#limit?.resetsAt ?? null;
   }
 
@@ -162,14 +162,14 @@ export class CodexStream implements AgentStream {
   }
 
   async settle(ended: ProcessEnded): Promise<void> {
-    const kind = this.#limitKind;
+    const failure = this.#limitFailure;
     const threadId = this.#sessionId;
-    if (ended.code === 0 || kind === undefined) return;
+    if (ended.code === 0 || failure === undefined) return;
     if (threadId === null || threadId === '') return;
     this.#limit = await codexLimit({
       codexHome: codexHomeOf(ended.env, this.#places.repo, this.#places.home),
       threadId,
-      kind,
+      ...failure,
       startedAt: ended.startedAt,
       exitedAt: ended.exitedAt,
     });
@@ -221,7 +221,8 @@ export class CodexStream implements AgentStream {
   #turnFailed(message: string): AgentEvent[] {
     this.#failedItself = true;
     this.#openItems.clear();
-    this.#limitKind = usageLimitKind(message) ?? this.#limitKind;
+    const kind = usageLimitKind(message);
+    if (kind !== undefined) this.#limitFailure = { kind, message };
     return [labelled('Stopped', message)];
   }
 
