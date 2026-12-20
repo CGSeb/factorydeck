@@ -106,11 +106,29 @@ describe('Codex sub-agent task names', () => {
     });
   });
 
+  it('reads a worker named without "for", and a name with words after the issue', () => {
+    for (const [path, role] of [
+      ['/root/worker_12', 'builder'],
+      ['/root/worker_12_2', 'builder'],
+      ['/root/worker_for_12_retry', 'builder'],
+      ['/root/review_12_second', 'reviewer'],
+      ['/root/ship_12_rebase_2', 'shipper'],
+    ] as const) {
+      expect(attribution(path)).toEqual({ role, workItem: '12' });
+    }
+    expect(attribution('/root/worker_eng_12_retry', TRACKER_RULES)).toEqual({
+      role: 'builder',
+      workItem: 'ENG-12',
+    });
+  });
+
   it('matches only the complete last segment of the agent path', () => {
     for (const path of [
       '/root/worker',
       '/root/review',
-      '/root/worker_for_12_retry',
+      '/root/worker_12x',
+      '/root/review_12_',
+      '/root/worker_helper',
       '/root/preview_12',
       '/root/review_0',
       '/root/Review_12',

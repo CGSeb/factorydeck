@@ -124,8 +124,10 @@ describe('stepOf with a Codex task name', () => {
 
   it('reads the role and the issue from the task name', () => {
     expect(step('worker_for_12', '1')).toEqual(['builder', '12']);
+    expect(step('worker_12', '1')).toEqual(['builder', '12']);
     expect(step('review_12', '1')).toEqual(['reviewer', '12']);
     expect(step('review_12_2', '1')).toEqual(['reviewer', '12']);
+    expect(step('review_12_second', '1')).toEqual(['reviewer', '12']);
     expect(step('ship_12', '1')).toEqual(['shipper', '12']);
   });
 
@@ -155,7 +157,7 @@ describe('stepOf with a Codex task name', () => {
   });
 
   it('leaves any other name a plain subagent', () => {
-    for (const name of ['explore', 'reviews', 'review_12_retry']) {
+    for (const name of ['explore', 'reviews', 'preview_12']) {
       expect(step(name, '12')).toEqual(['subagent', null]);
     }
   });
