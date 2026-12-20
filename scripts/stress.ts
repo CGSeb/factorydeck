@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -59,10 +58,5 @@ try {
 }
 
 const summary = summarize(outcomes);
-const text = formatSummary(summary);
-console.log(`\n${text}`);
-const summaryFile = process.env['GITHUB_STEP_SUMMARY'];
-if (summaryFile !== undefined && summaryFile !== '') {
-  appendFileSync(summaryFile, `${text}\n`);
-}
+console.log(`\n${formatSummary(summary)}`);
 process.exit(exitCodeOf(summary));

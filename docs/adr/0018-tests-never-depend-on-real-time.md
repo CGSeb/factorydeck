@@ -18,7 +18,7 @@ The interface has the same need for proof without a person watching: a builder c
 
 - `scripts/check-real-time.ts`, run by `pnpm lint`, fails on a fixed wait or a time bound. When only real time can prove a behaviour, the line above declares it with `// real-time-ok: <why>`, and the reviewer refuses a reason that a gate or a clock could replace.
 - A poll, and a fake program that waits to be killed, are allowed.
-- `pnpm stress` runs the suite many times in a shuffled order, with every program a test starts waiting a random delay, to find the tests that still depend on speed. Its workflow runs on demand.
+- `pnpm stress` runs the suite many times in a shuffled order, with every program a test starts waiting a random delay, to find the tests that still depend on speed.
 - Code under test takes an injectable clock or loader.
 - `src/ui/stories.test.tsx` fails when a component has no stories; six slice files render every story with happy-dom in parallel, run its `play` function and fail on any axe violation. Colour contrast is not checked there, since happy-dom computes no colours.
 - A story renders a small data set, so it stays within the test timeout on a slow runner.
