@@ -50,7 +50,7 @@ These jobs read `Automatic` in `Started by`.
 - The title, linked to the issue, then the state, agent, model, effort, who started it and when.
 - **Life of the job**: queued, running, ended.
 - The latest run's `Runner`, `Started`, `Ended`, `Duration`, `Waited`, `Tokens`, then `Exit code` and `Reason`.
-- **Output**: what the agent does, live. A banner marks each step (the agent starting, each sub-agent, a pause, the end); the `Steps` menu jumps to one and selects the step being read: the last one while the output is at its end, otherwise the one at the top of the output.
+- **Output** shows what the agent does live. A banner marks each step (the agent starting, each sub-agent, a pause, the end). The `Steps` menu jumps to a step and highlights the last step at the end of the output or the top visible step elsewhere. Codex task names identify the role even when followed by instructions. For example, `ship_12 — Ship #12` appears as `shipper · #12` with the default rules.
 - **Result**: the agent's last message, once ended.
 - One tab per run when the job ran more than once.
 
