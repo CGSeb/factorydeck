@@ -24,8 +24,14 @@ export function codexSubAgentDescription(agentPath: string): string {
   return `${role} ${reference}`;
 }
 
-export function codexTaskDescription(name: string, jobIssue: string): string {
+export function codexTaskDescription(
+  message: string,
+  jobIssue: string,
+): string {
+  // A spawn prompt can include instructions after the task name.
+  const name = /^(\S+) [-–—] /u.exec(message)?.[1] ?? message;
   const role = TASK_ROLES.get(name);
-  if (role === undefined) return codexSubAgentDescription(name);
-  return `${role} ${displayReference(jobIssue)}`;
+  if (role !== undefined) return `${role} ${displayReference(jobIssue)}`;
+  const description = codexSubAgentDescription(name);
+  return description === name ? message : description;
 }

@@ -131,6 +131,19 @@ describe('stepOf with a Codex task name', () => {
     expect(step('ship_12', '1')).toEqual(['shipper', '12']);
   });
 
+  it('recognizes task names followed by spawn instructions', () => {
+    expect(step('ship_12 — Ship #12. Push the branch…', '1')).toEqual([
+      'shipper',
+      '12',
+    ]);
+    expect(step('review_12_2 – Compare with #3', '1')).toEqual([
+      'reviewer',
+      '12',
+    ]);
+    expect(step('worker - Build the feature', '12')).toEqual(['builder', '12']);
+    expect(step('explore — Review #7', '1')).toEqual(['subagent', '7']);
+  });
+
   it('takes the issue of the job when the task name gives only the role', () => {
     expect(
       ['worker', 'review', 'ship', 'debug', 'check_spec', 'check_bug'].map(
