@@ -37,6 +37,17 @@ describe('parseFactorySettings', () => {
     expect(settings.list('agents.used')).toEqual(['Codex', 'claude-code']);
   });
 
+  it('reads a raw value with its YAML aliases resolved', () => {
+    const settings = parseFactorySettings(
+      'shared: &roles\n  worker: codex\none: &agent claude-code\nagents:\n  by_role: *roles\n  nested:\n    reviewer: *agent\n',
+    );
+    expect(settings.value('agents.by_role')).toEqual({ worker: 'codex' });
+    expect(settings.value('agents.nested')).toEqual({
+      reviewer: 'claude-code',
+    });
+    expect(settings.value('agents.missing')).toBeUndefined();
+  });
+
   it('names the key a required reader misses', () => {
     const settings = parseFactorySettings(SETTINGS);
     expect(() => settings.requireText('issues.labels.ready')).toThrow(
@@ -49,6 +60,20 @@ describe('parseFactorySettings', () => {
 
   it('reports invalid YAML', () => {
     expect(() => parseFactorySettings('repository: [unclosed')).toThrow(
+      new FactorySettingsError('docs/agents/factory.yml is not valid YAML'),
+    );
+  });
+
+  it('reports a raw value whose aliases expand too far as invalid YAML', () => {
+    const lines = ['a0: &a0 [x, x, x, x, x, x, x, x, x, x]'];
+    for (let level = 1; level < 8; level += 1) {
+      lines.push(
+        `a${level}: &a${level} [${Array.from({ length: 10 }, () => `*a${level - 1}`).join(', ')}]`,
+      );
+    }
+    lines.push('agents:', '  by_role: *a7');
+    const settings = parseFactorySettings(lines.join('\n'));
+    expect(() => settings.value('agents.by_role')).toThrow(
       new FactorySettingsError('docs/agents/factory.yml is not valid YAML'),
     );
   });

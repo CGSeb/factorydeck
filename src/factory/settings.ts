@@ -23,6 +23,10 @@ function missing(key: string): FactorySettingsError {
   return new FactorySettingsError(`${FACTORY_FILE} has no ${key}`);
 }
 
+function invalidYaml(): FactorySettingsError {
+  return new FactorySettingsError(`${FACTORY_FILE} is not valid YAML`);
+}
+
 function settingsOf(document: Document): FactorySettings {
   const text = (key: string): string | undefined => {
     const value = valueAt(document, key);
@@ -47,7 +51,12 @@ function settingsOf(document: Document): FactorySettings {
     integer,
     value: (key) => {
       const value = valueAt(document, key);
-      return isNode(value) ? (value.toJSON() as unknown) : value;
+      if (!isNode(value)) return value;
+      try {
+        return value.toJS(document) as unknown;
+      } catch {
+        throw invalidYaml();
+      }
     },
     list,
     requireText: (key) => {
@@ -66,8 +75,6 @@ function settingsOf(document: Document): FactorySettings {
 
 export function parseFactorySettings(source: string): FactorySettings {
   const document = parseDocument(source);
-  if (document.errors.length > 0) {
-    throw new FactorySettingsError(`${FACTORY_FILE} is not valid YAML`);
-  }
+  if (document.errors.length > 0) throw invalidYaml();
   return settingsOf(document);
 }
