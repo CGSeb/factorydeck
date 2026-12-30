@@ -88,6 +88,31 @@ describe('agents.by_role', () => {
     ).toEqual({ agent: 'claude-code', roleAgents: ['claude-code', 'codex'] });
   });
 
+  it('resolves YAML aliases in agents.used', () => {
+    expect(
+      agentsWith(
+        [
+          '  second: &second codex',
+          '  used: [claude-code, *second]',
+          '  by_role:',
+          '    worker: codex',
+          '',
+        ].join('\n'),
+      ),
+    ).toEqual({ agent: 'claude-code', roleAgents: ['claude-code', 'codex'] });
+    expect(
+      agentsWith(
+        [
+          '  shared: &used [codex, claude-code]',
+          '  used: *used',
+          '  by_role:',
+          '    worker: claude-code',
+          '',
+        ].join('\n'),
+      ),
+    ).toEqual({ agent: 'codex', roleAgents: ['codex', 'claude-code'] });
+  });
+
   it('keeps the orchestrator first for a partial override, in worker, reviewer, shipper order', () => {
     expect(
       agentsWith(

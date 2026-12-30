@@ -1,4 +1,4 @@
-import { type Document, isNode, isScalar, isSeq, parseDocument } from 'yaml';
+import { type Document, isNode, isScalar, parseDocument } from 'yaml';
 import { FACTORY_FILE } from '../ingest/factory.ts';
 
 const INTEGER = /^[+-]?[0-9]+$/;
@@ -42,22 +42,23 @@ function settingsOf(document: Document): FactorySettings {
     if (!isScalar(node) || typeof node.value !== 'number') return undefined;
     return INTEGER.test(node.source ?? '') ? node.value : undefined;
   };
+  const value = (key: string): unknown => {
+    const found = valueAt(document, key);
+    if (!isNode(found)) return found;
+    try {
+      return found.toJS(document) as unknown;
+    } catch {
+      throw invalidYaml();
+    }
+  };
   const list = (key: string): unknown[] | undefined => {
-    const value = valueAt(document, key);
-    return isSeq(value) ? value.toJSON() : undefined;
+    const found = value(key);
+    return Array.isArray(found) ? found : undefined;
   };
   return {
     text,
     integer,
-    value: (key) => {
-      const value = valueAt(document, key);
-      if (!isNode(value)) return value;
-      try {
-        return value.toJS(document) as unknown;
-      } catch {
-        throw invalidYaml();
-      }
-    },
+    value,
     list,
     requireText: (key) => {
       const value = text(key);

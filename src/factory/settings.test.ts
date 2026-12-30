@@ -37,6 +37,15 @@ describe('parseFactorySettings', () => {
     expect(settings.list('agents.used')).toEqual(['Codex', 'claude-code']);
   });
 
+  it('reads a list with its YAML aliases resolved', () => {
+    const settings = parseFactorySettings(
+      'c: &c codex\nu: &u [claude-code, codex]\nm: &m {a: 1}\nagents:\n  used: [claude-code, *c]\n  aliased: *u\n  mapping: *m\n',
+    );
+    expect(settings.list('agents.used')).toEqual(['claude-code', 'codex']);
+    expect(settings.list('agents.aliased')).toEqual(['claude-code', 'codex']);
+    expect(settings.list('agents.mapping')).toBeUndefined();
+  });
+
   it('reads a raw value with its YAML aliases resolved', () => {
     const settings = parseFactorySettings(
       'shared: &roles\n  worker: codex\none: &agent claude-code\nagents:\n  by_role: *roles\n  nested:\n    reviewer: *agent\n',
