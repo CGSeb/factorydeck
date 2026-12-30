@@ -128,7 +128,7 @@ Give each service a healthcheck and publish ports without a host port (`'5432'`)
 The image holds Node only. For another toolchain, build on it and set `build: .` in `compose.yml`:
 
 ```dockerfile
-FROM ghcr.io/cgseb/factorydeck-runner:2.8.1
+FROM ghcr.io/cgseb/factorydeck-runner:2.9.0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
