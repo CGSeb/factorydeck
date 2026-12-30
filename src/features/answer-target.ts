@@ -38,6 +38,7 @@ export interface AnswerProject {
   slug: string;
   remote: string;
   agent: string;
+  roleAgents: string[];
   mergeMethod: string | null;
   runnerLabels: string[];
   model: string | null;
@@ -65,6 +66,7 @@ export async function answerProject(
       slug: project.slug,
       remote: project.remote,
       agent: gitHostProject.agent,
+      roleAgents: gitHostProject.roleAgents,
       mergeMethod: gitHostProject.mergeMethod,
       runnerLabels: project.runnerLabels,
       model: project.model,
@@ -84,6 +86,7 @@ export async function answerProject(
     slug: row.slug,
     remote: row.remote,
     agent: row.agent ?? DEFAULT_AGENT,
+    roleAgents: row.roleAgents ?? [],
     mergeMethod: row.mergeMethod,
     runnerLabels: row.runnerLabels,
     model: row.model,

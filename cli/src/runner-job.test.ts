@@ -110,7 +110,10 @@ describe('factorydeck runner start: a job', () => {
       expect(routesOf(t, CLAIM).length).toBeGreaterThan(1),
     );
     for (const claim of routesOf(t, CLAIM)) {
-      expect(Object.keys(claim.body as object)).toEqual(['instance']);
+      expect(Object.keys(claim.body as object)).toEqual([
+        'instance',
+        'roleAgents',
+      ]);
     }
   });
 

@@ -1,4 +1,4 @@
-import { type Document, isScalar, isSeq, parseDocument } from 'yaml';
+import { type Document, isNode, isScalar, isSeq, parseDocument } from 'yaml';
 import { FACTORY_FILE } from '../ingest/factory.ts';
 
 const INTEGER = /^[+-]?[0-9]+$/;
@@ -11,6 +11,7 @@ export interface FactorySettings {
   flag(key: string): boolean | undefined;
   integer(key: string): number | undefined;
   list(key: string): unknown[] | undefined;
+  value(key: string): unknown;
   requireFlag(key: string): boolean;
 }
 
@@ -44,6 +45,10 @@ function settingsOf(document: Document): FactorySettings {
   return {
     text,
     integer,
+    value: (key) => {
+      const value = valueAt(document, key);
+      return isNode(value) ? (value.toJSON() as unknown) : value;
+    },
     list,
     requireText: (key) => {
       const value = text(key);

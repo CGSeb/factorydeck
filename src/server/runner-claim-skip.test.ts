@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkClaim } from '../runners/claim.ts';
+import { checkClaim } from '../runners/claim-check.ts';
 import { at } from '../test/jobs.ts';
 import { runnerRunsTest } from '../test/runner-runs.ts';
 
@@ -18,7 +18,12 @@ describe('skipAgents in POST /api/cli/runner/claim', () => {
   it('reads each name as a heartbeat agent name, once, and none when missing', () => {
     expect(checkClaim({ instance: INSTANCE })).toEqual({
       ok: true,
-      claim: { instance: INSTANCE, exclude: [], skipAgents: [] },
+      claim: {
+        instance: INSTANCE,
+        exclude: [],
+        skipAgents: [],
+        roleAgents: false,
+      },
     });
     expect(
       checkClaim({
@@ -31,6 +36,7 @@ describe('skipAgents in POST /api/cli/runner/claim', () => {
         instance: INSTANCE,
         exclude: [],
         skipAgents: ['claude-code', 'codex', 'x'.repeat(40)],
+        roleAgents: false,
       },
     });
     expect(

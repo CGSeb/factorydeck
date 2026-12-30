@@ -148,6 +148,7 @@ export const job = pgTable(
     auto: boolean().notNull().default(false),
     model: text(),
     effort: text(),
+    roleAgents: text('role_agents').array().notNull().default([]),
   },
   (table) => [
     check(

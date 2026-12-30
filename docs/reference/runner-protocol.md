@@ -5,8 +5,8 @@ The contract between the `factorydeck` CLI, and the runner it starts, and the se
 ## Compatibility rules
 
 - Both sides ignore unknown fields, so a newer side can add some.
-- A field an older side does not send takes its "none" value: no `trackers` means none, no `kind` means `build`, no `model` or `effort` means `null`, no `sessionId` means `null`, no `reference` means the number in `issue`.
-- A runner ignores a `404` to a pause; an older server ignores `skipAgents`.
+- A field an older side does not send takes its "none" value: no `trackers` means none, no `kind` means `build`, no `model` or `effort` means `null`, no `roleAgents` in a run means `[]`, no `roleAgents` in a claim means `false`, no `sessionId` means `null`, no `reference` means the number in `issue`.
+- A runner ignores a `404` to a pause; an older server ignores `skipAgents` and `roleAgents`.
 - A runner refuses a job kind it does not know: the run fails with `This runner cannot run <kind> jobs: update the factorydeck CLI.`
 
 ## Authentication
@@ -47,7 +47,7 @@ Errors are `{ "error", "field"? }`. Nothing is stored unless the answer is `2xx`
 | `POST /api/cli/ingest/offsets`            | `{ fileKeys }`                            | `{ offsets }`, `null` for a key never sent                       |
 | `POST /api/cli/ingest`                    | a batch of session figures, gzip allowed  | `{ sessions, threads, apiCalls }`                                |
 | `POST /api/cli/runner/heartbeat`          | see [Heartbeat](#heartbeat)               | `{ runnerId, heartbeatSeconds, cancel, drop }`                   |
-| `POST /api/cli/runner/claim`              | `{ instance, skipAgents }`                | `200` `{ run }`, or `204` with no job                            |
+| `POST /api/cli/runner/claim`              | `{ instance, skipAgents, roleAgents }`    | `200` `{ run }`, or `204` with no job                            |
 | `POST /api/cli/runner/runs/<id>/events`   | `{ events }`                              | `{ cursor }`                                                     |
 | `POST /api/cli/runner/runs/<id>/pause`    | `{ until }`                               | `{}`                                                             |
 | `POST /api/cli/runner/runs/<id>/complete` | see [Completing a run](#completing-a-run) | `{}`                                                             |
@@ -82,26 +82,29 @@ The answer renews the lease of each listed run, lists in `cancel` the runs to st
 
 ## Claiming a job
 
-A runner with an agent and a free slot claims every 5 seconds, and at once when a run ends. `skipAgents` lists agents on a usage limit until it resets. The server gives the oldest queued job whose project is allowed, agent offered and not skipped, labels all held, tracker reported, and that no open blocker holds. `run`:
+A runner with an agent and a free slot claims every 5 seconds, and at once when a run ends. `skipAgents` lists agents on a usage limit until it resets. The server gives the oldest queued job whose project is allowed, agent offered and not skipped, labels all held, tracker reported, and that no open blocker holds. `roleAgents: true` says the runner can run a job whose roles need several agents; any value other than a boolean answers `400` `roleAgents must be a boolean`. A job queued for a project with `agents.by_role` goes only to such a runner, offering every agent of the job's `roleAgents`, none of them skipped; other jobs are left queued without a run. `run`:
 
-| Field         | Value                                                 |
-| ------------- | ----------------------------------------------------- |
-| `id`          | the run id                                            |
-| `jobId`       | the job id                                            |
-| `attempt`     | from 1                                                |
-| `project`     | `{ slug, remote }`, remote as `github.com/owner/repo` |
-| `reference`   | the issue reference, `"12"` or `"ENG-123"`            |
-| `issue`       | the number, only for a number reference               |
-| `agent`       | `claude-code` or `codex`                              |
-| `kind`        | `build`, `fix`, `answer` or `changes`                 |
-| `commentUrl`  | comment of an `answer` or `changes` job, else `null`  |
-| `pullRequest` | pull request of a `changes` job, else `null`          |
-| `issueKind`   | `bug`, `feature` or `null`                            |
-| `model`       | model, or `null` for the agent's default              |
-| `effort`      | `low`, `medium`, `high`, `xhigh`, `max` or `null`     |
-| `tracker`     | `null` for the git host, else `{ kind, site, team }`  |
+| Field         | Value                                                   |
+| ------------- | ------------------------------------------------------- |
+| `id`          | the run id                                              |
+| `jobId`       | the job id                                              |
+| `attempt`     | from 1                                                  |
+| `project`     | `{ slug, remote }`, remote as `github.com/owner/repo`   |
+| `reference`   | the issue reference, `"12"` or `"ENG-123"`              |
+| `issue`       | the number, only for a number reference                 |
+| `agent`       | `claude-code` or `codex`                                |
+| `kind`        | `build`, `fix`, `answer` or `changes`                   |
+| `commentUrl`  | comment of an `answer` or `changes` job, else `null`    |
+| `pullRequest` | pull request of a `changes` job, else `null`            |
+| `issueKind`   | `bug`, `feature` or `null`                              |
+| `model`       | model, or `null` for the agent's default                |
+| `effort`      | `low`, `medium`, `high`, `xhigh`, `max` or `null`       |
+| `roleAgents`  | `[]`, or the agents the job's roles need, `agent` first |
+| `tracker`     | `null` for the git host, else `{ kind, site, team }`    |
 
-No tracker key or token is ever sent. `409` `Send a heartbeat first`: wait. `409` `This runner was restarted elsewhere`: stop. The runner fails the run on an unknown kind, a `commentUrl` outside the project's remote or tracker site, a missing `pullRequest`, an agent without adapter, or an invalid `model` or `effort`.
+No tracker key or token is ever sent. `409` `Send a heartbeat first`: wait. `409` `This runner was restarted elsewhere`: stop. The runner fails the run on an unknown kind, a `commentUrl` outside the project's remote or tracker site, a missing `pullRequest`, an agent without adapter, or an invalid `model` or `effort`. It then fails it with `Invalid role agents` when `roleAgents` is not a list of one or two different agents among `claude-code` and `codex` starting with `agent`, or names an agent it did not offer on this claim (not reported, or in `skipAgents`). For a nonempty `roleAgents` it sets `FACTORYDECK_ROLE_AGENTS` to the list joined by commas for the agent it starts, and removes any inherited value otherwise; the skills start the roles' sessions inside that one agent process.
+
+Before a project adds `agents.by_role`, upgrade its skills, then the instance, then the runners that should take its jobs, and give those runners both logins (`OPENAI_API_KEY`, and `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`): an older instance runs the job on any runner of its first agent, an older runner never claims it, and older skills ignore the variable.
 
 ## Reporting events
 

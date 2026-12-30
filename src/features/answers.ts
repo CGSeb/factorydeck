@@ -195,6 +195,7 @@ export async function insertJob(
           projectId: found.id,
           issueRef: ref,
           agent: found.agent,
+          roleAgents: found.roleAgents,
           kind,
           commentUrl,
           pullRequest,

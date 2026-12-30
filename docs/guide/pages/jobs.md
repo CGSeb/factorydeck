@@ -30,7 +30,7 @@ These jobs read `Automatic` in `Started by`.
 - A strip of `Queued`, `Running` and `Ended` with their counts; beside `Ended`, how many finished, failed and were cancelled.
 - While jobs wait: `<q> queued · oldest waiting <duration>`.
 - **Running**: one card per job, with its last action, runner and how long it runs.
-- **Queued**: oldest first. When no online runner can take a job, a line says what is missing: a runner with its agent, with some labels, that takes its project, or with a Linear or Jira key. `Waiting on #<n>` means its issue waits on other open issues: no runner takes it until they close or merge.
+- **Queued**: oldest first. When no online runner can take a job, a line says what is missing: a runner with its agent (or with every agent of its roles), with some labels, that takes its project, or with a Linear or Jira key. `Waiting on #<n>` means its issue waits on other open issues: no runner takes it until they close or merge.
 - **Ended**: the 200 latest, folded at first, each failed or cancelled job with its reason.
 
 ### Job states

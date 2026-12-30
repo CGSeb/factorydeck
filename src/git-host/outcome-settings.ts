@@ -1,5 +1,6 @@
 import type { FactorySettings } from '../factory/settings.ts';
 import { projectAgentOf } from '../runners/agent-name.ts';
+import { roleAgentsOf } from '../runners/role-agents.ts';
 import {
   type FactoryTracker,
   factoryTrackerOf,
@@ -13,6 +14,7 @@ export interface ProjectOutcomeSettings {
   autoMerge: boolean | null;
   bugLabel: string | null;
   agent: string;
+  roleAgents: string[];
   parallelWorkers: number | null;
   mergeMethod: MergeMethod | null;
   tracker: FactoryTracker;
@@ -59,6 +61,10 @@ export function outcomeSettingsOf(
       ...Object.values(labels),
     ]),
     agent: projectAgentOf(settings.list('agents.used')),
+    roleAgents: roleAgentsOf(
+      settings.value('agents.by_role'),
+      settings.list('agents.used'),
+    ),
     parallelWorkers: parallelWorkersOf(
       settings.integer('build.parallel_workers'),
     ),

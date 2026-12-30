@@ -187,6 +187,25 @@ describe('waitingFor', () => {
     expect(await jobOf(id)).toMatchObject({ waitingFor: null });
   });
 
+  it('waits for the saved role agents of a queued job, not the current ones of its project', async () => {
+    const id = await t.addJob({
+      issueNumber: 12,
+      agent: 'claude-code',
+      roleAgents: ['claude-code', 'codex'],
+    });
+    await t.h.db
+      .update(gitHostProject)
+      .set({ agent: 'claude-code', roleAgents: [] })
+      .where(eq(gitHostProject.remote, SHOP));
+    await addRunner('claude-box', ['claude-code'], []);
+    await addRunner('codex-box', ['codex'], []);
+    expect(await jobOf(id)).toMatchObject({
+      waitingFor: { agent: 'codex', labels: [], project: false, tracker: null },
+    });
+    await addRunner('dual-box', ['codex', 'claude-code'], []);
+    expect(await jobOf(id)).toMatchObject({ waitingFor: null });
+  });
+
   it('is null for a job without labels once a runner reports its agent', async () => {
     const id = await t.addJob({ issueNumber: 11, agent: 'codex' });
     await addRunner('codex-box', ['codex'], ['gpu']);

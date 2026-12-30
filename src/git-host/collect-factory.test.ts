@@ -124,6 +124,45 @@ describe('factory settings read through the git host', () => {
     expect(await agent()).toBe('codex');
   });
 
+  it('stores the role agents of agents.by_role, keeps them when the mapping is invalid and clears them when it is removed', async () => {
+    const { root, data } = await app();
+    const stored = async () => {
+      const [row] = await ctx.db().select().from(gitHostProject);
+      return { agent: row?.agent, roleAgents: row?.roleAgents };
+    };
+    const withAgents = (agents: string) =>
+      writeFakeGitHostData(root, {
+        ...data,
+        remoteFactory: `${remoteWorkflow('github', 'wip')}\nagents:\n${agents}`,
+      });
+    expect((await run()).failures).toEqual([]);
+    expect(await stored()).toEqual({ agent: 'claude-code', roleAgents: [] });
+
+    await withAgents(
+      '  used: [claude-code, codex]\n  by_role:\n    worker: codex\n    reviewer: claude-code\n    shipper: claude-code\n',
+    );
+    expect((await run()).failures).toEqual([]);
+    expect(await stored()).toEqual({
+      agent: 'claude-code',
+      roleAgents: ['claude-code', 'codex'],
+    });
+
+    await withAgents(
+      '  used: [codex, claude-code]\n  by_role:\n    worker: Codex\n',
+    );
+    expect((await run()).failures.map((failure) => failure.reason)).toEqual([
+      'Invalid agents.by_role: worker must be claude-code or codex',
+    ]);
+    expect(await stored()).toEqual({
+      agent: 'claude-code',
+      roleAgents: ['claude-code', 'codex'],
+    });
+
+    await withAgents('  used: [codex, claude-code]\n');
+    expect((await run()).failures).toEqual([]);
+    expect(await stored()).toEqual({ agent: 'codex', roleAgents: [] });
+  });
+
   it('reports a missing secret key, a token it cannot decrypt and a bad token without collecting', async () => {
     const { root } = await app();
     await run();

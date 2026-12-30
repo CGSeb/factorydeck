@@ -1,3 +1,4 @@
+import { isClaimedRoleAgents } from '../../../src/runners/role-agents.ts';
 import { type Adapter, adapterFor } from './adapters.ts';
 import { type Task, taskOf } from './job-kinds.ts';
 import { type ModelChoice, modelChoiceOf } from './job-model.ts';
@@ -17,12 +18,15 @@ export interface ClaimedRun {
   pullRequest?: unknown;
   model?: unknown;
   effort?: unknown;
+  roleAgents?: unknown;
+  offeredAgents: readonly string[];
 }
 
 export interface Plan {
   task: Task;
   adapter: Adapter;
   choice: ModelChoice;
+  roleAgents: string[];
 }
 
 export type PlanRead =
@@ -37,8 +41,15 @@ export function planOf(run: ClaimedRun): PlanRead {
   }
   const chosen = modelChoiceOf(run);
   if (chosen.status === 'failed') return chosen;
+  const roleAgents = run.roleAgents === undefined ? [] : run.roleAgents;
+  if (
+    !isClaimedRoleAgents(roleAgents, run.agent) ||
+    !roleAgents.every((agent) => run.offeredAgents.includes(agent))
+  ) {
+    return { status: 'failed', failure: 'Invalid role agents' };
+  }
   return {
     status: 'ok',
-    plan: { task: read.task, adapter, choice: chosen.choice },
+    plan: { task: read.task, adapter, choice: chosen.choice, roleAgents },
   };
 }

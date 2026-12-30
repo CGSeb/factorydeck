@@ -95,6 +95,20 @@ Running jobs end `failed`: run them again. To free the disk space of the checks'
 docker compose exec runner docker system prune -af
 ```
 
+## One agent per role
+
+A project can give its builder, reviewer and shipper their own coding agent with `agents.by_role` in `docs/agents/factory.yml`, for example Codex to build and Claude Code to review and ship. Such a job needs one runner that runs every agent its roles name. A runner with only one of them leaves the job to another one, and the job says which agent it waits for.
+
+Before you add `agents.by_role`, upgrade in this order:
+
+1. The factorydeck skills of the project, to a release that reads `agents.by_role`: older skills ignore it.
+2. The instance, so that it stores the roles' agents and gives the job only to a runner that runs them all.
+3. Each runner that should take these jobs: an older runner never takes them.
+
+Then give that runner both logins in its `.env`: `OPENAI_API_KEY` for Codex, and `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` for Claude Code. Restart it and check that the `Runners` page lists both agents.
+
+The job still takes one slot, one clone and one test stack. Its page shows the agent of the first entry of `agents.used`, which leads the job and starts the other roles' sessions. A job already queued keeps the agents it was queued with: after you change the roles, wait until the instance has read the new settings, then use `Run again`.
+
 ## The test stack of a project
 
 A project whose checks need services describes them in a Compose file. The runner starts it before each job and removes it afterwards. In `docs/agents/factory.yml`:

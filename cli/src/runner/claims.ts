@@ -38,6 +38,7 @@ const claimSchema = z.object({
     pullRequest: z.unknown().optional(),
     model: z.unknown().optional(),
     effort: z.unknown().optional(),
+    roleAgents: z.unknown().optional(),
   }),
 });
 
@@ -49,9 +50,8 @@ function claimable(runner: Runner): boolean {
   );
 }
 
-function claim(runner: Runner): Promise<Answer> {
+function claim(runner: Runner, skipAgents: string[]): Promise<Answer> {
   const { context } = runner;
-  const skipAgents = blockedAgents(runner);
   return request(
     { fetch: context.fetch, timeoutMs: context.runnerTimeoutMs },
     `${runner.origin}${CLAIM_PATH}`,
@@ -63,16 +63,20 @@ function claim(runner: Runner): Promise<Answer> {
       body: {
         instance: runner.instance,
         ...(skipAgents.length === 0 ? {} : { skipAgents }),
+        roleAgents: true,
       },
     },
   );
 }
 
-function claimedRun(body: unknown): ClaimedRun | undefined {
+function claimedRun(
+  body: unknown,
+  offeredAgents: string[],
+): ClaimedRun | undefined {
   const parsed = claimSchema.safeParse(body);
   if (!parsed.success) return undefined;
   const { kind, ...run } = parsed.data.run;
-  return { ...run, kind: kind ?? 'build' };
+  return { ...run, kind: kind ?? 'build', offeredAgents };
 }
 
 function refusal(runner: Runner, status: number, body: unknown): void {
@@ -91,7 +95,11 @@ function refusal(runner: Runner, status: number, body: unknown): void {
   }
 }
 
-function handle(runner: Runner, answer: Answer): void {
+function handle(
+  runner: Runner,
+  answer: Answer,
+  skipAgents: readonly string[],
+): void {
   if (!answer.reached || isOutage(answer.status)) {
     cannotReach(runner);
     return;
@@ -101,7 +109,10 @@ function handle(runner: Runner, answer: Answer): void {
     refusal(runner, answer.status, answer.body);
     return;
   }
-  const run = claimedRun(answer.body);
+  const run = claimedRun(
+    answer.body,
+    runner.agents.filter((agent) => !skipAgents.includes(agent)),
+  );
   if (run === undefined) {
     showOnce(runner, `Could not read the job sent by ${runner.origin}.`);
     return;
@@ -143,9 +154,10 @@ export async function claims(runner: Runner): Promise<void> {
     }
     // This claim answers every wake received so far; only a later one skips the pause.
     runner.woken = false;
-    const answer = await claim(runner);
+    const skipAgents = blockedAgents(runner);
+    const answer = await claim(runner, skipAgents);
     if (runner.halt.signal.aborted) return;
-    handle(runner, answer);
+    handle(runner, answer, skipAgents);
     await pause(runner, CLAIM_EVERY_MS);
   }
 }

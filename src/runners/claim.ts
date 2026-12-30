@@ -23,23 +23,12 @@ import {
 import { type IssueKind, kindOf } from '../git-host/kind.ts';
 import type { Transaction } from '../db/transaction.ts';
 import { numberOf } from '../issues/reference.ts';
-import { INSTANCE_ERROR, agentNames, isInstance } from './heartbeat.ts';
+import type { Claim } from './claim-check.ts';
 import { HOLDABLE_KINDS, lookupHeld } from './held.ts';
 import type { Projects } from './projects.ts';
 import { runnerSelections } from './projects-store.ts';
 import { leaseEnd } from './run-end.ts';
 import { type RunnerOwner, ownedBy } from './runner-owner.ts';
-
-const MAX_EXCLUDE = 16;
-
-export interface Claim {
-  instance: string;
-  exclude: string[];
-  skipAgents: string[];
-}
-
-export type CheckedClaim =
-  { ok: true; claim: Claim } | { ok: false; error: string; field: keyof Claim };
 
 export interface ClaimedTracker {
   kind: string;
@@ -61,6 +50,7 @@ export interface ClaimedRun {
   issueKind: IssueKind | null;
   model: string | null;
   effort: string | null;
+  roleAgents: string[];
   tracker: ClaimedTracker | null;
 }
 
@@ -70,39 +60,9 @@ export type ClaimResult =
   | { status: 'no-runner' }
   | { status: 'restarted-elsewhere' };
 
-function isSlugList(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.length <= MAX_EXCLUDE &&
-    (value as unknown[]).every((slug) => typeof slug === 'string')
-  );
-}
-
-export function checkClaim(body: Record<string, unknown>): CheckedClaim {
-  const { instance, exclude = [], skipAgents = [] } = body;
-  if (!isInstance(instance)) {
-    return { ok: false, error: INSTANCE_ERROR, field: 'instance' };
-  }
-  if (!isSlugList(exclude)) {
-    return {
-      ok: false,
-      error: 'Exclude must be a list of project slugs',
-      field: 'exclude',
-    };
-  }
-  const skipped = agentNames(skipAgents);
-  if (skipped === undefined) {
-    return {
-      ok: false,
-      error: 'Skip agents must be a list of agent names',
-      field: 'skipAgents',
-    };
-  }
-  return { ok: true, claim: { instance, exclude, skipAgents: skipped } };
-}
-
 interface Taker {
   agents: string[];
+  roleAgents: boolean;
   labels: string[];
   trackers: string[];
   projects: Projects;
@@ -133,6 +93,8 @@ function takerFilter(taker: Taker, exclude: string[]): SQL | undefined {
   return and(
     eq(job.state, 'queued'),
     inArray(job.agent, taker.agents),
+    sql`${job.roleAgents} <@ ${new Param(taker.agents)}::text[]`,
+    taker.roleAgents ? undefined : sql`cardinality(${job.roleAgents}) = 0`,
     sql`${job.runsOn} <@ ${new Param(taker.labels)}::text[]`,
     trackerFilter(taker.trackers),
     exclude.length === 0 ? undefined : notInArray(project.slug, exclude),
@@ -184,6 +146,7 @@ async function nextJob(tx: Transaction, taker: Taker, exclude: string[]) {
       pullRequest: job.pullRequest,
       model: job.model,
       effort: job.effort,
+      roleAgents: job.roleAgents,
       slug: project.slug,
       remote: project.remote,
       labels: gitHostIssue.labels,
@@ -256,6 +219,7 @@ function claimedRun(
         : kindOf({ labels: found.labels }, found.bugLabel),
     model: found.model,
     effort: found.effort,
+    roleAgents: found.roleAgents,
     tracker: trackerOf(found),
   };
 }
@@ -263,7 +227,7 @@ function claimedRun(
 export async function claimJob(
   tx: Transaction,
   owner: RunnerOwner,
-  { instance, exclude, skipAgents }: Claim,
+  { instance, exclude, skipAgents, roleAgents }: Claim,
   at: Date,
 ): Promise<ClaimResult> {
   const [stored] = await tx
@@ -293,7 +257,7 @@ export async function claimJob(
   }
   const found = await nextJob(
     tx,
-    await takerOf(tx, { ...stored, agents }),
+    await takerOf(tx, { ...stored, agents, roleAgents }),
     exclude,
   );
   if (found === undefined) return { status: 'nothing' };

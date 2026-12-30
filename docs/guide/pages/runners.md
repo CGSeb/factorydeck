@@ -4,7 +4,7 @@ The Runners page shows the machines that run your [jobs](jobs.md): which are onl
 
 ## What a runner is
 
-A **runner** is a machine where the factorydeck CLI waits for jobs and runs a coding agent on them. It reports which agents it can run (Claude Code, Codex), its labels (such as `gpu`) and its **slots**: how many jobs it runs at once. A runner takes a queued job only when it runs the job's agent, holds every runner label the project asks for, takes the job's project, and has a free slot.
+A **runner** is a machine where the factorydeck CLI waits for jobs and runs a coding agent on them. It reports which agents it can run (Claude Code, Codex), its labels (such as `gpu`) and its **slots**: how many jobs it runs at once. A runner takes a queued job only when it runs the job's agent (every agent of its roles, for a project with [one agent per role](../runner.md#one-agent-per-role)), holds every runner label the project asks for, takes the job's project, and has a free slot.
 
 A runner lets its agents run every command without asking. Run it only in a container or a virtual machine. To set one up, see [Run a runner](../runner.md).
 

@@ -1,5 +1,5 @@
 import type { Hono } from 'hono';
-import { checkClaim } from '../runners/claim.ts';
+import { checkClaim } from '../runners/claim-check.ts';
 import { checkCompletion } from '../runners/complete.ts';
 import { checkEvents } from '../runners/events.ts';
 import { UNTIL_ERROR, checkPause } from '../runners/pause.ts';

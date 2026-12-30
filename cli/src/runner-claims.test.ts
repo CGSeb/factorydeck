@@ -42,6 +42,7 @@ describe('factorydeck runner start: claiming jobs', () => {
     const firstBeat = routesOf(t, BEAT)[0]?.body as { instance: string };
     expect(routesOf(t, CLAIM)[0]?.body).toEqual({
       instance: firstBeat.instance,
+      roleAgents: true,
     });
   });
 
