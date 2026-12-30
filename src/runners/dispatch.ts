@@ -228,6 +228,7 @@ async function queue(
         projectId: target.id,
         issueRef: candidate.reference,
         agent: host.agent ?? DEFAULT_AGENT,
+        roleAgents: host.roleAgents,
         kind: candidate.kind,
         runsOn: target.runnerLabels,
         model: target.model,

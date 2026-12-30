@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { job, project } from '../db/schema.ts';
+import { gitHostProject, job, project } from '../db/schema.ts';
 import { BARE, LAB, SHOP, answersTest } from '../test/answers.ts';
 import { START } from '../test/auth-app.ts';
 import {
@@ -34,11 +34,18 @@ describe('POST /api/features/<n>/changes', () => {
       .update(project)
       .set({ runnerLabels: ['gpu'], model: 'opus', effort: 'medium' })
       .where(eq(project.slug, 'shop'));
+    await t.h.db
+      .update(gitHostProject)
+      .set({ roleAgents: ['codex', 'claude-code'] })
+      .where(eq(gitHostProject.remote, SHOP));
     await shopReady();
     const sent = await changes(12, {
       comment: '  Rename the button.\u0000\n',
       extra: true,
     });
+    expect(
+      await t.h.db.select({ roleAgents: job.roleAgents }).from(job),
+    ).toEqual([{ roleAgents: ['codex', 'claude-code'] }]);
     expect(sent).toEqual({
       status: 201,
       body: {

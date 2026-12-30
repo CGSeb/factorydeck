@@ -1,6 +1,7 @@
 import type { Database } from '../db/client.ts';
 import type { RunnerOwner } from './runner-owner.ts';
-import { type Claim, type ClaimResult, claimJob } from './claim.ts';
+import type { Claim } from './claim-check.ts';
+import { type ClaimResult, claimJob } from './claim.ts';
 import {
   type CompleteResult,
   type Completion,

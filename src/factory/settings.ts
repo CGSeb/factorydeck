@@ -1,4 +1,4 @@
-import { type Document, isScalar, isSeq, parseDocument } from 'yaml';
+import { type Document, isNode, isScalar, parseDocument } from 'yaml';
 import { FACTORY_FILE } from '../ingest/factory.ts';
 
 const INTEGER = /^[+-]?[0-9]+$/;
@@ -11,6 +11,7 @@ export interface FactorySettings {
   flag(key: string): boolean | undefined;
   integer(key: string): number | undefined;
   list(key: string): unknown[] | undefined;
+  value(key: string): unknown;
   requireFlag(key: string): boolean;
 }
 
@@ -20,6 +21,10 @@ function valueAt(document: Document, key: string): unknown {
 
 function missing(key: string): FactorySettingsError {
   return new FactorySettingsError(`${FACTORY_FILE} has no ${key}`);
+}
+
+function invalidYaml(): FactorySettingsError {
+  return new FactorySettingsError(`${FACTORY_FILE} is not valid YAML`);
 }
 
 function settingsOf(document: Document): FactorySettings {
@@ -37,13 +42,23 @@ function settingsOf(document: Document): FactorySettings {
     if (!isScalar(node) || typeof node.value !== 'number') return undefined;
     return INTEGER.test(node.source ?? '') ? node.value : undefined;
   };
+  const value = (key: string): unknown => {
+    const found = valueAt(document, key);
+    if (!isNode(found)) return found;
+    try {
+      return found.toJS(document) as unknown;
+    } catch {
+      throw invalidYaml();
+    }
+  };
   const list = (key: string): unknown[] | undefined => {
-    const value = valueAt(document, key);
-    return isSeq(value) ? value.toJSON() : undefined;
+    const found = value(key);
+    return Array.isArray(found) ? found : undefined;
   };
   return {
     text,
     integer,
+    value,
     list,
     requireText: (key) => {
       const value = text(key);
@@ -61,8 +76,6 @@ function settingsOf(document: Document): FactorySettings {
 
 export function parseFactorySettings(source: string): FactorySettings {
   const document = parseDocument(source);
-  if (document.errors.length > 0) {
-    throw new FactorySettingsError(`${FACTORY_FILE} is not valid YAML`);
-  }
+  if (document.errors.length > 0) throw invalidYaml();
   return settingsOf(document);
 }

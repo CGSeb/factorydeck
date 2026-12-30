@@ -169,6 +169,29 @@ describe('GET /api/admin/projects automation', () => {
     expect((await listed('shop'))?.automation['waitingFor']).toBeNull();
   });
 
+  it('waits for the current role agents of the project on one runner', async () => {
+    const id = await addProject(SHOP, 'shop');
+    await h.db.insert(gitHostProject).values({
+      remote: SHOP,
+      agent: 'claude-code',
+      roleAgents: ['claude-code', 'codex'],
+    });
+    await put(id, { ...SETTINGS, runnerLabels: [] });
+    await addRunner('claude-box', ['claude-code'], []);
+    await addRunner('codex-box', ['codex'], []);
+
+    expect((await listed('shop'))?.automation['waitingFor']).toEqual({
+      agent: 'codex',
+      labels: [],
+      project: false,
+      tracker: null,
+    });
+
+    await h.db.update(gitHostProject).set({ roleAgents: [] });
+
+    expect((await listed('shop'))?.automation['waitingFor']).toBeNull();
+  });
+
   it('orders the milestones of the own remote: open by earliest due, then closed by latest due', async () => {
     await addProject(SHOP, 'shop');
     const rows = [

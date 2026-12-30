@@ -189,6 +189,7 @@ function savedState(
     autoMerge: settings.autoMerge,
     bugLabel: settings.bugLabel,
     agent: settings.agent,
+    roleAgents: settings.roleAgents,
     parallelWorkers: settings.parallelWorkers,
     mergeMethod: settings.mergeMethod,
     trackerKind: settings.tracker.kind,

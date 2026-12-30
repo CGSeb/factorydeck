@@ -45,6 +45,7 @@ const jobColumns = {
   projectId: job.projectId,
   trackerKind: projectTrackerKind,
   agent: job.agent,
+  roleAgents: job.roleAgents,
   model: job.model,
   effort: job.effort,
   kind: job.kind,

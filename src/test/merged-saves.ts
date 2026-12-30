@@ -35,6 +35,7 @@ export const SETTINGS: ProjectOutcomeSettings = {
   autoMerge: true,
   bugLabel: 'bug',
   agent: 'claude-code',
+  roleAgents: [],
   parallelWorkers: null,
   mergeMethod: null,
   tracker: NO_FACTORY_TRACKER,

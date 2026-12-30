@@ -130,6 +130,7 @@ export const gitHostProject = pgTable(
     assigneesRead: boolean('assignees_read').notNull().default(false),
     blockersRead: boolean('blockers_read').notNull().default(false),
     agent: text(),
+    roleAgents: text('role_agents').array().notNull().default([]),
     parallelWorkers: integer('parallel_workers'),
     mergeMethod: text('merge_method'),
     readyRead: boolean('ready_read').notNull().default(false),

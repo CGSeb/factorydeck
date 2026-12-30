@@ -16,6 +16,7 @@ export interface OnlineRunner {
 
 export interface WaitingJob {
   agent: string;
+  roleAgents: readonly string[];
   runsOn: readonly string[];
   projectId: number;
   tracker: TrackerKind | null;
@@ -49,10 +50,12 @@ export function waitingFor(
   job: WaitingJob,
   runners: readonly OnlineRunner[],
 ): WaitingFor | null {
-  const reporting = runners.filter((runner) =>
-    runner.agents.includes(job.agent),
-  );
-  if (reporting.length === 0) return { ...NOTHING, agent: job.agent };
+  let reporting = runners;
+  const required = job.roleAgents.length === 0 ? [job.agent] : job.roleAgents;
+  for (const agent of required) {
+    reporting = reporting.filter((runner) => runner.agents.includes(agent));
+    if (reporting.length === 0) return { ...NOTHING, agent };
+  }
   const allowed = reporting.filter((runner) =>
     allows(runner.projects, job.projectId),
   );

@@ -143,6 +143,7 @@ export interface AutomationRow {
 
 export interface RemoteSettings {
   agent: string | null;
+  roleAgents: string[];
   parallelWorkers: number | null;
 }
 
@@ -174,6 +175,7 @@ export async function automationContext(
     .select({
       remote: gitHostProject.remote,
       agent: gitHostProject.agent,
+      roleAgents: gitHostProject.roleAgents,
       parallelWorkers: gitHostProject.parallelWorkers,
     })
     .from(gitHostProject)
@@ -238,6 +240,7 @@ export function automationOf(
     waitingFor: waitingFor(
       {
         agent,
+        roleAgents: settings?.roleAgents ?? [],
         runsOn: row.runnerLabels,
         projectId: row.id,
         tracker: trackerOf(row, context),

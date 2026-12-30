@@ -21,6 +21,7 @@ import type { Removal } from './stack.ts';
 import { type Workspace, isSafeSlug, updateClone } from './workspace.ts';
 
 export { IDLE_MS } from './agent-run.ts';
+export const ROLE_AGENTS_VARIABLE = 'FACTORYDECK_ROLE_AGENTS';
 export const STOP_DEADLINE_MS = 10_000;
 
 export interface JobDeps {
@@ -242,12 +243,17 @@ export class Job {
       stops: this.#stops,
       stopIdle: () => this.stop('idle'),
     });
-    return this.#agent.run(plan, workspace, {
+    const env: Record<string, string | undefined> = {
       ...this.#deps.env,
       ...stackEnv,
       FACTORYDECK_JOB_ID: String(this.run.jobId),
       FACTORYDECK_RUN_ID: String(this.run.id),
-    });
+    };
+    delete env[ROLE_AGENTS_VARIABLE];
+    if (plan.roleAgents.length > 0) {
+      env[ROLE_AGENTS_VARIABLE] = plan.roleAgents.join(',');
+    }
+    return this.#agent.run(plan, workspace, env);
   }
 
   async #complete(completion: Completion): Promise<void> {

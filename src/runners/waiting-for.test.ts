@@ -6,7 +6,7 @@ const job = (
   agent = 'codex',
   projectId = 1,
   tracker: 'linear' | null = null,
-) => ({ agent, runsOn, projectId, tracker });
+) => ({ agent, roleAgents: [] as string[], runsOn, projectId, tracker });
 
 describe('waitingFor', () => {
   it('names the agent when no online runner reports it', () => {
