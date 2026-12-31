@@ -1,6 +1,12 @@
 import { spawn } from 'node:child_process';
 import type { CommandResult, Run } from './context.ts';
 
+const running = new Set<number>();
+
+export function stopRunning(): void {
+  for (const pid of running) killGroup(pid);
+}
+
 export const run: Run = (program, args, options = {}) =>
   new Promise<CommandResult>((resolve) => {
     const child = spawn(program, args, {
@@ -10,9 +16,11 @@ export const run: Run = (program, args, options = {}) =>
     let stdout = '';
     let stderr = '';
     let settled = false;
+    if (child.pid !== undefined) running.add(child.pid);
     const settle = (result: CommandResult): void => {
       if (settled) return;
       settled = true;
+      if (child.pid !== undefined) running.delete(child.pid);
       clearTimeout(timer);
       resolve(result);
     };

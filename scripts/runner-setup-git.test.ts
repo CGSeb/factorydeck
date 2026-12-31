@@ -77,7 +77,7 @@ describe('the runner setup: git host', () => {
     t.env['GH_TOKEN'] = '  ';
     const result = await setup([], t.context());
     expect(result.code).toBe(0);
-    expect(t.out[0]).toBe('No git host token: jobs cannot clone or push.');
+    expect(t.out[2]).toBe('No git host token: jobs cannot clone or push.');
     expect(gitCalls()).toEqual([]);
     expect(t.out.at(-1)).toContain('· git host none ·');
   });

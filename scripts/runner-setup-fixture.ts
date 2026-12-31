@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
@@ -22,6 +22,26 @@ type Reply = (
 interface Marketplace {
   name: string;
   source: string;
+}
+
+export const PACKAGES = {
+  claude: '@anthropic-ai/claude-code',
+  codex: '@openai/codex',
+} as const;
+
+export function branded(program: 'claude' | 'codex', version: string): string {
+  return program === 'claude'
+    ? `${version} (Claude Code)`
+    : `codex-cli ${version}`;
+}
+
+export function fakeCli(output: string, code = 0): string {
+  return `#!/bin/sh\necho '${output}'\nexit ${String(code)}\n`;
+}
+
+export async function writeCli(file: string, content: string): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, content, { mode: 0o755 });
 }
 
 export class FakeAgent {
@@ -66,7 +86,13 @@ export class FakeAgent {
 }
 
 export class SetupTest {
+  root = '';
   home = '';
+  image = '';
+  latest: Record<string, string> = {
+    [PACKAGES.claude]: '2.1.0',
+    [PACKAGES.codex]: '0.100.0',
+  };
   calls: string[] = [];
   inputs: string[] = [];
   out: string[] = [];
@@ -103,7 +129,9 @@ export class SetupTest {
     options: RunOptions,
   ): Promise<CommandResult> {
     const line = [program, ...args].join(' ');
-    this.calls.push(line.replaceAll(this.home, '~'));
+    this.calls.push(
+      line.replaceAll(this.home, '~').replaceAll(this.root, '<root>'),
+    );
     if (options.input !== undefined) this.inputs.push(options.input);
     const matches = [...this.replies.keys()].filter((prefix) =>
       line.startsWith(prefix),
@@ -112,9 +140,50 @@ export class SetupTest {
     if (longest !== undefined) {
       return (this.replies.get(longest) ?? (() => OK))(args, options);
     }
+    if (path.isAbsolute(program) && args[0] === '--version') {
+      return this.#version(program, options);
+    }
+    if (program === 'npm') return this.#npm(args);
     if (program === 'git' && args[0] === 'clone') return this.#clone(args);
     if (program === 'claude') return this.#agent(this.claude, args);
     if (program === 'codex') return this.#agent(this.codex, args);
+    return OK;
+  }
+
+  async #version(program: string, options: RunOptions): Promise<CommandResult> {
+    let content: string;
+    try {
+      content = await readFile(program, 'utf8');
+    } catch {
+      return { failure: `${program} was not found` };
+    }
+    if (content.includes('# hang')) {
+      this.clock += options.timeoutMs ?? 0;
+      return { failure: 'timed out' };
+    }
+    const output = /echo '([^']*)'/.exec(content)?.[1];
+    if (output === undefined) return failed('cannot execute binary file', 126);
+    const code = Number(/exit (\d+)/.exec(content)?.[1] ?? '0');
+    return { code, stdout: `${output}\n`, stderr: '' };
+  }
+
+  async #npm(args: string[]): Promise<CommandResult> {
+    const [command, given] = args;
+    if (command === 'view') {
+      const version = this.latest[given ?? ''];
+      return version === undefined
+        ? failed('npm error 404 Not Found')
+        : { ...OK, stdout: `${version}\n` };
+    }
+    if (command !== 'install') return OK;
+    const prefix = args[args.indexOf('--prefix') + 1] ?? '';
+    const spec = args.at(-1) ?? '';
+    const version = spec.slice(spec.lastIndexOf('@') + 1);
+    const program = spec.startsWith(PACKAGES.claude) ? 'claude' : 'codex';
+    await writeCli(
+      path.join(prefix, 'bin', program),
+      fakeCli(branded(program, version)),
+    );
     return OK;
   }
 
@@ -181,10 +250,20 @@ export function setupTest(): SetupTest {
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), 'runner-setup-'));
     Object.assign(t, new SetupTest());
+    t.root = root;
     t.home = path.join(root, 'home');
+    t.image = path.join(root, 'image');
+    await writeCli(
+      path.join(t.image, 'claude'),
+      fakeCli(branded('claude', '2.1.0')),
+    );
+    await writeCli(
+      path.join(t.image, 'codex'),
+      fakeCli(branded('codex', '0.100.0')),
+    );
     t.hostHostnameFile = path.join(root, 'host-hostname');
     await mkdir(t.home);
-    t.env = { ...BASE_ENV };
+    t.env = { ...BASE_ENV, PATH: t.image };
   });
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });

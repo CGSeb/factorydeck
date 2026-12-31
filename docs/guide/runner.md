@@ -64,6 +64,20 @@ docker compose logs -f runner
 
 The log ends with `Runner <name> connected to <url>`. An agent without a login is left out.
 
+### Agent updates
+
+On every start or restart, before it connects, the runner checks npm once for the latest stable Claude Code and Codex. When one is newer than the version it has, it installs and checks it first, then the setup and every job use it. This adds a few seconds to the start, up to one minute per agent when npm is slow.
+
+The log says, for each agent, before the runner summary:
+
+- `Claude Code CLI updated from <old> to <new>.`, or `installed <new>.` when the image had no working copy;
+- `Claude Code CLI unchanged at <version>.` when it is up to date;
+- `Could not update Claude Code CLI (<reason>). Keeping <version>.` when npm cannot be reached, the version is invalid, or the install or its check fails: the runner keeps the version it had and starts normally.
+
+When no working copy is left, the line ends with `Agent unavailable.` and the runner starts without that agent. A runner never moves an agent to an older version.
+
+Updates live in the runner's home volume: a restart reuses them without installing again. A newer image brings its own versions, used when they are newer; a fresh home starts from the image's versions.
+
 ## Check the Runners page
 
 The runner shows `Online` on the `Runners` page. Queue a job: it takes it within seconds.

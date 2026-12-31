@@ -1,0 +1,278 @@
+import { mkdir, mkdtemp, rename, rm, symlink } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  type AgentCli,
+  AGENT_CLIS,
+  agentClisBin,
+  agentClisRoot,
+  brandedVersion,
+  compareVersions,
+  entries,
+  imageExecutable,
+  stableVersion,
+} from './agent-cli-copies.ts';
+import type { Agent } from './agents.ts';
+import type { CommandResult, SetupContext } from './context.ts';
+
+export const UPDATE_BUDGET_MS = 60_000;
+export const PROBE_TIMEOUT_MS = 5_000;
+const STAGING = '.staging-';
+
+type Reason =
+  | 'lookup failed'
+  | 'invalid version'
+  | 'install failed'
+  | 'verification failed'
+  | 'activation failed'
+  | 'timed out after 60 seconds';
+
+class UpdateFailure extends Error {
+  readonly reason: Reason;
+
+  constructor(reason: Reason) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+interface Copy {
+  version: string;
+  executable: string;
+  privateFolder: string | undefined;
+}
+
+class CliUpdate {
+  readonly #context: SetupContext;
+  readonly #cli: AgentCli;
+  readonly #folder: string;
+  readonly #deadline: number;
+
+  constructor(context: SetupContext, cli: AgentCli) {
+    this.#context = context;
+    this.#cli = cli;
+    this.#folder = path.join(agentClisRoot(context.home), cli.agent.id);
+    this.#deadline = context.now() + UPDATE_BUDGET_MS;
+  }
+
+  get #program(): string {
+    return this.#cli.agent.program;
+  }
+
+  #remaining(): number {
+    return this.#deadline - this.#context.now();
+  }
+
+  async #run(
+    program: string,
+    args: string[],
+    capMs: number,
+  ): Promise<CommandResult> {
+    const remaining = this.#remaining();
+    if (remaining <= 0) throw new UpdateFailure('timed out after 60 seconds');
+    const result = await this.#context.run(program, args, {
+      timeoutMs: Math.min(capMs, remaining),
+    });
+    if ('failure' in result && this.#remaining() <= 0) {
+      throw new UpdateFailure('timed out after 60 seconds');
+    }
+    return result;
+  }
+
+  async #probe(file: string): Promise<string | undefined> {
+    if (this.#remaining() <= 0) return undefined;
+    const result = await this.#context.run(file, ['--version'], {
+      timeoutMs: Math.min(PROBE_TIMEOUT_MS, this.#remaining()),
+    });
+    return brandedVersion(this.#cli, result);
+  }
+
+  async #privateCopies(): Promise<Copy[]> {
+    const names = await entries(this.#folder);
+    for (const name of names.filter((entry) => entry.startsWith(STAGING))) {
+      await rm(path.join(this.#folder, name), { recursive: true, force: true });
+    }
+    return names
+      .flatMap((name) => {
+        const version = stableVersion(name);
+        if (version === undefined) return [];
+        const privateFolder = path.join(this.#folder, name);
+        return [
+          {
+            version,
+            privateFolder,
+            executable: path.join(privateFolder, 'bin', this.#program),
+          },
+        ];
+      })
+      .sort((a, b) => compareVersions(b.version, a.version));
+  }
+
+  async #working(): Promise<Copy | undefined> {
+    const image = await imageExecutable(this.#context, this.#program);
+    const imageVersion =
+      image === undefined ? undefined : await this.#probe(image);
+    let own: Copy | undefined;
+    for (const copy of await this.#privateCopies()) {
+      if ((await this.#probe(copy.executable)) === copy.version) {
+        own = copy;
+        break;
+      }
+    }
+    if (image !== undefined && imageVersion !== undefined) {
+      if (
+        own === undefined ||
+        compareVersions(imageVersion, own.version) >= 0
+      ) {
+        return {
+          version: imageVersion,
+          executable: image,
+          privateFolder: undefined,
+        };
+      }
+    }
+    return own;
+  }
+
+  async #select(copy: Copy | undefined): Promise<void> {
+    const bin = agentClisBin(this.#context.home);
+    const link = path.join(bin, this.#program);
+    await mkdir(bin, { recursive: true });
+    if (copy === undefined) {
+      await rm(link, { force: true });
+      return;
+    }
+    const next = path.join(bin, `.${this.#program}-${String(process.pid)}`);
+    await rm(next, { force: true });
+    await symlink(copy.executable, next);
+    await rename(next, link);
+  }
+
+  async #keepOnly(copy: Copy | undefined): Promise<void> {
+    for (const name of await entries(this.#folder)) {
+      const folder = path.join(this.#folder, name);
+      if (stableVersion(name) === undefined || folder === copy?.privateFolder) {
+        continue;
+      }
+      await rm(folder, { recursive: true, force: true });
+    }
+  }
+
+  async #latest(): Promise<string> {
+    const result = await this.#run(
+      'npm',
+      ['view', this.#cli.npmPackage, 'dist-tags.latest'],
+      UPDATE_BUDGET_MS,
+    );
+    if ('failure' in result || result.code !== 0) {
+      throw new UpdateFailure('lookup failed');
+    }
+    const version = stableVersion(result.stdout.trim());
+    if (version === undefined) throw new UpdateFailure('invalid version');
+    return version;
+  }
+
+  async #install(version: string): Promise<Copy> {
+    await mkdir(this.#folder, { recursive: true });
+    const staging = await mkdtemp(path.join(this.#folder, STAGING));
+    try {
+      const installed = await this.#run(
+        'npm',
+        [
+          'install',
+          '--global',
+          '--prefix',
+          staging,
+          '--no-audit',
+          '--no-fund',
+          '--no-update-notifier',
+          '--loglevel=error',
+          `${this.#cli.npmPackage}@${version}`,
+        ],
+        UPDATE_BUDGET_MS,
+      );
+      if ('failure' in installed || installed.code !== 0) {
+        throw new UpdateFailure('install failed');
+      }
+      const verified = brandedVersion(
+        this.#cli,
+        await this.#run(
+          path.join(staging, 'bin', this.#program),
+          ['--version'],
+          UPDATE_BUDGET_MS,
+        ),
+      );
+      if (verified !== version) throw new UpdateFailure('verification failed');
+      const privateFolder = path.join(this.#folder, version);
+      try {
+        await rm(privateFolder, { recursive: true, force: true });
+        await rename(staging, privateFolder);
+      } catch {
+        throw new UpdateFailure('activation failed');
+      }
+      return {
+        version,
+        privateFolder,
+        executable: path.join(privateFolder, 'bin', this.#program),
+      };
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
+
+  async #activate(copy: Copy): Promise<void> {
+    try {
+      await this.#select(copy);
+    } catch {
+      if (copy.privateFolder !== undefined) {
+        await rm(copy.privateFolder, { recursive: true, force: true });
+      }
+      throw new UpdateFailure('activation failed');
+    }
+  }
+
+  async update(): Promise<boolean> {
+    const name = `${this.#cli.agent.name} CLI`;
+    let current: Copy | undefined;
+    try {
+      current = await this.#working();
+      await this.#select(current);
+      await this.#keepOnly(current);
+      const latest = await this.#latest();
+      if (
+        current !== undefined &&
+        compareVersions(latest, current.version) <= 0
+      ) {
+        this.#context.out(`${name} unchanged at ${current.version}.`);
+        return true;
+      }
+      const installed = await this.#install(latest);
+      await this.#activate(installed);
+      await this.#keepOnly(installed);
+      this.#context.out(
+        current === undefined
+          ? `${name} installed ${latest}.`
+          : `${name} updated from ${current.version} to ${latest}.`,
+      );
+      return true;
+    } catch (error) {
+      const reason =
+        error instanceof UpdateFailure ? error.reason : 'activation failed';
+      const kept =
+        current === undefined
+          ? 'Agent unavailable.'
+          : `Keeping ${current.version}.`;
+      this.#context.err(`Could not update ${name} (${reason}). ${kept}`);
+      return current !== undefined;
+    }
+  }
+}
+
+export async function updateAgentClis(
+  context: SetupContext,
+): Promise<Set<Agent>> {
+  const working = new Set<Agent>();
+  for (const cli of AGENT_CLIS) {
+    if (await new CliUpdate(context, cli).update()) working.add(cli.agent);
+  }
+  return working;
+}

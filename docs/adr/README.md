@@ -50,3 +50,4 @@ What becomes easier, what becomes harder, what we gave up.
 | [0018](0018-tests-never-depend-on-real-time.md)         | Tests never depend on real time                               |
 | [0019](0019-image-and-cli-released-separately.md)       | The image and the CLI are released separately                 |
 | [0020](0020-functional-guide-and-adrs.md)               | A functional guide and ADRs instead of a living spec          |
+| [0021](0021-runner-updates-agent-clis-on-start.md)      | The runner updates its agent CLIs on every start              |
