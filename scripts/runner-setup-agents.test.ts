@@ -23,12 +23,24 @@ describe('the runner setup: agents', () => {
   it('leaves out each agent with no login, and the runner connects with none', async () => {
     expect((await plan()).slice(1)).toEqual(['--agent', 'none']);
     expect(t.out).toEqual([
+      'Claude Code CLI unchanged at 2.1.0.',
+      'Codex CLI unchanged at 0.100.0.',
       'No git host token: jobs cannot clone or push.',
       'Claude Code: no login, left out.',
       'Codex: no login, left out.',
       'Runner container-1: none · git host none · skills none',
     ]);
-    expect(t.calls).toEqual(['factorydeck hooks install']);
+    expect(t.calls).toEqual([
+      '<root>/image/claude --version',
+      expect.stringMatching(
+        /^npm view @anthropic-ai\/claude-code dist-tags\.latest --cache \S+$/,
+      ),
+      '<root>/image/codex --version',
+      expect.stringMatching(
+        /^npm view @openai\/codex dist-tags\.latest --cache \S+$/,
+      ),
+      'factorydeck hooks install',
+    ]);
   });
 
   it.each([

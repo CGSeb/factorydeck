@@ -92,6 +92,7 @@ async function codexUsable(
 export async function usableAgents(
   context: SetupContext,
   state: SetupState,
+  working: Set<Agent>,
 ): Promise<Agent[]> {
   const found: Agent[] = [];
   const checks: [Agent, () => Promise<boolean>][] = [
@@ -99,6 +100,7 @@ export async function usableAgents(
     [CODEX, () => codexUsable(context, state)],
   ];
   for (const [agent, usable] of checks) {
+    if (!working.has(agent)) continue;
     if (await usable()) found.push(agent);
     else context.out(`${agent.name}: no login, left out.`);
   }

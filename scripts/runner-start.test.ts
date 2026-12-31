@@ -1,101 +1,9 @@
-import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { ENV, fake, start, startTest } from './runner-start-harness.ts';
 
-const script = path.join(import.meta.dirname, 'runner-start.sh');
-const setupMain = path.join(import.meta.dirname, 'runner-setup', 'main.ts');
-
-const stubs: Record<string, string> = {
-  factorydeck: [
-    'echo "factorydeck $* NAME=${FACTORYDECK_RUNNER_NAME-unset} GH=${GH_TOKEN-unset} GHE=${GH_ENTERPRISE_TOKEN-unset}" >> "$FAKE/calls"',
-    'if [ "$1" = runner ]; then echo "JIRA_EMAIL=${JIRA_EMAIL-unset} JIRA_API_TOKEN=${JIRA_API_TOKEN-unset}" > "$FAKE/jira"; exit "${FAKE_RUNNER_EXIT:-0}"; fi',
-  ].join('\n'),
-  gh: 'echo "gh $*" >> "$FAKE/calls"; [ "$1" != api ] || echo \'{"id":1,"login":"octo"}\'',
-  git: 'echo "git $*" >> "$FAKE/calls"',
-};
-
-let fake: string;
-
-beforeEach(async () => {
-  fake = await mkdtemp(path.join(tmpdir(), 'runner-start-'));
-  const bin = path.join(fake, 'bin');
-  await mkdir(bin);
-  await mkdir(path.join(fake, 'home'));
-  for (const [name, body] of Object.entries(stubs)) {
-    await writeFile(path.join(bin, name), `#!/bin/bash\n${body}\n`, {
-      mode: 0o755,
-    });
-  }
-  const copy = (await readFile(script, 'utf8')).replace(
-    /^setup=.*$/m,
-    `setup=${setupMain}`,
-  );
-  await writeFile(path.join(fake, 'runner-start'), copy, { mode: 0o755 });
-  await writeFile(path.join(fake, 'calls'), '');
-});
-
-afterEach(async () => {
-  await rm(fake, { recursive: true, force: true });
-});
-
-interface Run {
-  code: number | null;
-  stdout: string;
-  stderr: string;
-  calls: string[];
-}
-
-async function calls(): Promise<string[]> {
-  return (await readFile(path.join(fake, 'calls'), 'utf8'))
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => line.replaceAll(fake, '<fake>'));
-}
-
-async function start(
-  args: string[],
-  env: Record<string, string>,
-): Promise<Run> {
-  const child = spawn(path.join(fake, 'runner-start'), args, {
-    env: {
-      PATH: [
-        path.join(fake, 'bin'),
-        path.dirname(process.execPath),
-        '/usr/bin',
-        '/bin',
-      ].join(':'),
-      HOME: path.join(fake, 'home'),
-      FAKE: fake,
-      ...env,
-    },
-  });
-  let stdout = '';
-  let stderr = '';
-  child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
-  child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
-  const code = await new Promise<number | null>((resolve) =>
-    child.on('close', resolve),
-  );
-  for (let i = 0; i < 100; i += 1) {
-    const found = await calls();
-    if (
-      code !== 0 ||
-      found.some((line) => line.startsWith('factorydeck push'))
-    ) {
-      break;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  return { code, stdout, stderr, calls: await calls() };
-}
-
-const ENV = {
-  FACTORYDECK_URL: 'https://deck.example.test',
-  FACTORYDECK_RUNNER_TOKEN: 'fdr_example-token',
-  FACTORYDECK_RUNNER_NAME: 'box-1',
-};
+startTest();
 
 describe('the runner start script', () => {
   it('runs the setup, starts one push in the background, then the runner with the setup arguments', async () => {
@@ -107,16 +15,19 @@ describe('the runner start script', () => {
     expect(run.code).toBe(0);
     expect(run.stderr).toBe('');
     expect(run.stdout.split('\n')).toEqual([
+      'Claude Code CLI unchanged at 2.1.0.',
+      'Codex CLI unchanged at 0.100.0.',
       'No git host token: jobs cannot clone or push.',
       'Claude Code: no login, left out.',
       'Codex: no login, left out.',
       'Runner box-1: none · git host none · skills none',
       '',
     ]);
-    expect(run.calls.slice(0, 1)).toEqual([
+    const own = run.calls.filter((call) => call.startsWith('factorydeck'));
+    expect(own.slice(0, 1)).toEqual([
       'factorydeck hooks install NAME=box-1 GH=unset GHE=unset',
     ]);
-    expect(run.calls.slice(1).sort()).toEqual([
+    expect(own.slice(1).sort()).toEqual([
       'factorydeck push NAME=box-1 GH=unset GHE=unset',
       'factorydeck runner start --slots 2 --agent none NAME=box-1 GH=unset GHE=unset',
     ]);
@@ -158,7 +69,9 @@ describe('the runner start script', () => {
     expect(run.calls).toContain(
       'gh auth setup-git --hostname ghe.example.test',
     );
-    expect(run.calls.at(-1)).toMatch(/GH=ghp_example GHE=ghp_example$/);
+    expect(
+      run.calls.filter((call) => call.startsWith('factorydeck')).at(-1),
+    ).toMatch(/GH=ghp_example GHE=ghp_example$/);
   });
 
   it('prints no secret value', async () => {

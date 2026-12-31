@@ -28,6 +28,8 @@ if [ -n "${GH_TOKEN:-}" ] && [ "${GH_HOST:-github.com}" != github.com ] && [ -z 
   export GH_ENTERPRISE_TOKEN="$GH_TOKEN"
 fi
 
+export PATH="$HOME/.local/share/factorydeck/agent-clis/bin:$PATH"
+
 mkdir -p "$(dirname "$plan")"
 rm -f "$plan"
 node --disable-warning=ExperimentalWarning "$setup" "$plan" "$@"

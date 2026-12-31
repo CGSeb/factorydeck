@@ -4,6 +4,7 @@ import {
   enableCodexSubagents,
   usableAgents,
 } from './agents.ts';
+import { updateAgentClis } from './agent-clis.ts';
 import { type SetupContext, errorOf } from './context.ts';
 import { gitHosts, setUpGitHosts, setUpIdentity } from './git-host.ts';
 import { pluginId, readManifest, skillsFor, skillsSource } from './skills.ts';
@@ -112,11 +113,12 @@ export async function setup(
     for (const line of start.lines) context.err(line);
     return { code: 2 };
   }
+  const working = await updateAgentClis(context);
   const state = await readState(context.home);
   const hosts = gitHosts(context);
   await setUpGitHosts(context, state, hosts);
   await setUpIdentity(context, state, hosts);
-  const agents = await usableAgents(context, state);
+  const agents = await usableAgents(context, state, working);
   if (agents.includes(CODEX)) await enableCodexSubagents(context);
   const skills = await skillsOf(context, agents, state);
   await installHooks(context);
