@@ -14,16 +14,16 @@ import {
   usageLimitKind,
 } from './codex-limits.ts';
 import { RolloutTail, startedSubAgent } from './codex-rollout.ts';
+import { CallIds, SubAgentCommands } from './codex-subagent-calls.ts';
+import { TEXT_LENGTH, short, shownCommand, taskName } from './codex-texts.ts';
 import { type PathPlaces, shownPath } from './paths.ts';
-import { cut, duration, firstLine, masked } from './texts.ts';
+import { duration } from './texts.ts';
+
+export { shownCommand } from './codex-texts.ts';
 
 type Item = Record<string, unknown>;
 
-const COMMAND_LENGTH = 160;
-const TEXT_LENGTH = 120;
 const FAILURE_LENGTH = 200;
-const SHELL_CALL = /^\s*(\S+)\s+-l?c\s+/;
-const SHELLS = new Set(['bash', 'sh', 'zsh']);
 const WAITING_ITEMS = new Set([
   'command_execution',
   'collab_tool_call',
@@ -39,32 +39,6 @@ const FILE_VERBS = new Map([
 function field(item: Item, name: string): string {
   const value = item[name];
   return typeof value === 'string' ? value : '';
-}
-
-function short(text: string, length: number): string {
-  return cut(masked(firstLine(text)), length);
-}
-
-function unquoted(text: string): string {
-  const first = text.at(0);
-  if (text.length >= 2 && (first === "'" || first === '"')) {
-    if (text.endsWith(first)) return text.slice(1, -1);
-  }
-  return text;
-}
-
-function wrappedScript(command: string): string | undefined {
-  const call = SHELL_CALL.exec(command);
-  const program = call?.[1];
-  if (call === null || program === undefined) return undefined;
-  const name = program.slice(program.lastIndexOf('/') + 1);
-  return SHELLS.has(name) ? command.slice(call[0].length) : undefined;
-}
-
-export function shownCommand(command: string): string {
-  const wrapped = wrappedScript(command);
-  const inner = wrapped === undefined ? command : unquoted(wrapped.trim());
-  return short(inner, COMMAND_LENGTH);
 }
 
 function errorMessage(value: unknown): string {
@@ -98,6 +72,8 @@ export class CodexStream implements AgentStream {
   #limitFailure: { kind: CodexLimitKind; message: string } | undefined;
   #limit: CodexLimit | undefined;
   #rollout: RolloutTail | undefined;
+  #commands: SubAgentCommands | undefined;
+  readonly #callIds = new CallIds();
 
   constructor(places: PathPlaces) {
     this.#places = places;
@@ -131,10 +107,13 @@ export class CodexStream implements AgentStream {
   async poll(turn: StreamTurn): Promise<AgentEvent[]> {
     const threadId = this.#sessionId;
     if (threadId === null || threadId === '') return [];
-    this.#rollout ??= new RolloutTail(
-      codexHomeOf(turn.env, this.#places.repo, this.#places.home),
-      threadId,
+    const codexHome = codexHomeOf(
+      turn.env,
+      this.#places.repo,
+      this.#places.home,
     );
+    this.#rollout ??= new RolloutTail(codexHome, threadId);
+    this.#commands ??= new SubAgentCommands(codexHome, threadId, this.#callIds);
     const events: AgentEvent[] = [];
     for (const line of await this.#rollout.newLines()) {
       const record = parseObjectLine(line);
@@ -144,14 +123,13 @@ export class CodexStream implements AgentStream {
           : startedSubAgent(record, turn.startedAt);
       if (item !== undefined) events.push(...this.#subAgent(item));
     }
+    events.push(...(await this.#commands.newCommands(turn.startedAt)));
     return events;
   }
 
   #subAgent(item: Item): AgentEvent[] {
     if (!this.#firstSpawn(field(item, 'id'))) return [];
-    const agentPath = field(item, 'agent_path');
-    const name = agentPath.slice(agentPath.lastIndexOf('/') + 1);
-    return [spawnBanner(short(name, TEXT_LENGTH))];
+    return [spawnBanner(taskName(field(item, 'agent_path')))];
   }
 
   #firstSpawn(id: string): boolean {
@@ -234,12 +212,7 @@ export class CodexStream implements AgentStream {
     }
     switch (item['type']) {
       case 'command_execution':
-        return [
-          {
-            kind: 'action',
-            message: `Run ${shownCommand(field(item, 'command'))}`.trimEnd(),
-          },
-        ];
+        return this.#command(item);
       case 'todo_list':
         return [{ kind: 'action', message: 'Update the plan' }];
       case 'collab_tool_call':
@@ -247,6 +220,17 @@ export class CodexStream implements AgentStream {
       default:
         return [];
     }
+  }
+
+  #command(item: Item): AgentEvent[] {
+    const callId = field(item, 'call_id') || field(item, 'id');
+    if (!this.#callIds.fromStdout(callId)) return [];
+    return [
+      {
+        kind: 'action',
+        message: `Run ${shownCommand(field(item, 'command'))}`.trimEnd(),
+      },
+    ];
   }
 
   #updated(item: unknown): AgentEvent[] {
