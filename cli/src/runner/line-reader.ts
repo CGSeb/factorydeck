@@ -10,11 +10,19 @@ export interface FileLine {
   offset: number;
 }
 
+interface ReaderState {
+  offset: number;
+  parts: Buffer[];
+  size: number;
+  tooLong: boolean;
+  lineStart: number;
+  index: number;
+}
+
 export class LineReader {
   readonly #file: string;
   readonly #maxBytes: number;
   #offset = 0;
-  #unsplit = Buffer.alloc(0);
   #parts: Buffer[] = [];
   #size = 0;
   #tooLong = false;
@@ -28,10 +36,17 @@ export class LineReader {
 
   async lines(limit = Number.POSITIVE_INFINITY): Promise<FileLine[]> {
     const found: FileLine[] = [];
-    const waiting = this.#unsplit;
-    this.#unsplit = Buffer.alloc(0);
-    this.#split(waiting, this.#offset - waiting.length, found, limit);
-    if (found.length >= limit) return found;
+    const before = this.#state();
+    try {
+      await this.#read(found, limit);
+    } catch (error) {
+      this.#restore(before);
+      throw error;
+    }
+    return found;
+  }
+
+  async #read(found: FileLine[], limit: number): Promise<void> {
     const handle = await open(this.#file, 'r');
     try {
       const chunk = Buffer.alloc(READ_BYTES);
@@ -50,7 +65,6 @@ export class LineReader {
     } finally {
       await handle.close();
     }
-    return found;
   }
 
   #split(data: Buffer, at: number, found: FileLine[], limit: number): void {
@@ -66,7 +80,7 @@ export class LineReader {
       from = end + 1;
       this.#lineStart = at + from;
     }
-    this.#unsplit = Buffer.from(data.subarray(from));
+    this.#offset = this.#lineStart;
   }
 
   #take(part: Buffer): void {
@@ -94,5 +108,25 @@ export class LineReader {
     this.#size = 0;
     this.#tooLong = false;
     return line;
+  }
+
+  #state(): ReaderState {
+    return {
+      offset: this.#offset,
+      parts: [...this.#parts],
+      size: this.#size,
+      tooLong: this.#tooLong,
+      lineStart: this.#lineStart,
+      index: this.#index,
+    };
+  }
+
+  #restore(state: ReaderState): void {
+    this.#offset = state.offset;
+    this.#parts = state.parts;
+    this.#size = state.size;
+    this.#tooLong = state.tooLong;
+    this.#lineStart = state.lineStart;
+    this.#index = state.index;
   }
 }
