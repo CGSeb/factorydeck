@@ -1,5 +1,5 @@
 import {
-  chmod,
+  mkdtemp,
   mkdir,
   readFile,
   readlink,
@@ -8,7 +8,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   agentClisBin,
   agentClisRoot,
@@ -30,7 +30,11 @@ import {
 } from './runner-setup-fixture.ts';
 
 const { t, plan, selected, privateVersions, privateCli, logIn } = clisTest();
-const asRoot = process.getuid?.() === 0;
+vi.mock(import('node:fs/promises'), { spy: true });
+
+const denied = Object.assign(new Error('Permission denied'), {
+  code: 'EACCES',
+});
 
 describe('the runner setup: failed agent CLI updates', () => {
   it('keeps the working CLI when npm cannot install, and prints none of npm output', async () => {
@@ -128,24 +132,19 @@ describe('the runner setup: failed agent CLI updates', () => {
     expect(await privateVersions('claude-code')).toEqual([]);
   });
 
-  it.skipIf(asRoot)(
-    'keeps the image copy when an abandoned install cannot be removed',
-    async () => {
-      const folder = path.join(agentClisRoot(t.home), 'claude-code');
-      await mkdir(path.join(folder, '.staging-x1'), { recursive: true });
-      await chmod(folder, 0o555);
-      try {
-        t.latest[PACKAGES.claude] = '2.2.0';
-        await plan();
-      } finally {
-        await chmod(folder, 0o755);
-      }
-      expect(t.err[0]).toBe(
-        'Could not update Claude Code CLI (install failed). Keeping 2.1.0.',
-      );
-      expect(await selected('claude')).toBe('<root>/image/claude');
-    },
-  );
+  it('keeps the image copy when an abandoned install cannot be removed', async () => {
+    const folder = path.join(agentClisRoot(t.home), 'claude-code');
+    await mkdir(path.join(folder, '.staging-x1'), { recursive: true });
+    vi.mocked(rm).mockRejectedValueOnce(denied);
+    vi.mocked(mkdtemp).mockRejectedValueOnce(denied);
+    t.latest[PACKAGES.claude] = '2.2.0';
+    await plan();
+    expect(await privateVersions('claude-code')).toEqual(['.staging-x1']);
+    expect(t.err[0]).toBe(
+      'Could not update Claude Code CLI (install failed). Keeping 2.1.0.',
+    );
+    expect(await selected('claude')).toBe('<root>/image/claude');
+  });
 
   it('falls back to the image when its own copy cannot be selected', async () => {
     await writeCli(
@@ -163,24 +162,33 @@ describe('the runner setup: failed agent CLI updates', () => {
     expect(await privateVersions('claude-code')).toEqual(['2.2.0']);
   });
 
-  it.skipIf(asRoot)(
-    'says the agent is unavailable when a stale link cannot be removed',
-    async () => {
-      const bin = agentClisBin(t.home);
-      await mkdir(bin, { recursive: true });
-      await symlink('/nowhere/claude', path.join(bin, 'claude'));
-      await chmod(bin, 0o555);
-      try {
-        t.latest[PACKAGES.claude] = '2.1.0';
-        await plan();
-      } finally {
-        await chmod(bin, 0o755);
-      }
-      expect(t.err[0]).toBe(
-        'Could not update Claude Code CLI (activation failed). Agent unavailable.',
-      );
-    },
-  );
+  it('says the agent is unavailable when a stale link cannot be removed', async () => {
+    const bin = agentClisBin(t.home);
+    await mkdir(bin, { recursive: true });
+    await symlink('/nowhere/claude', path.join(bin, 'claude'));
+    vi.mocked(rm).mockRejectedValueOnce(denied).mockRejectedValueOnce(denied);
+    await plan();
+    expect(await readlink(path.join(bin, 'claude'))).toBe('/nowhere/claude');
+    expect(t.err[0]).toBe(
+      'Could not update Claude Code CLI (activation failed). Agent unavailable.',
+    );
+  });
+
+  it('keeps the previous private version if the moved binary fails verification', async () => {
+    t.latest[PACKAGES.claude] = '2.2.0';
+    await plan();
+    t.latest[PACKAGES.claude] = '2.3.0';
+    t.reply(
+      privateCli('claude-code', '2.3.0', 'claude'),
+      failed('broken link'),
+    );
+    await plan();
+    expect(t.err).toEqual([
+      'Could not update Claude Code CLI (verification failed). Keeping 2.2.0.',
+    ]);
+    expect(await selected('claude')).toBe(CLAUDE_PRIVATE + '/2.2.0/bin/claude');
+    expect(await privateVersions('claude-code')).toEqual(['2.2.0']);
+  });
 
   it('gives up after 60 seconds for one CLI, discards its install and goes on', async () => {
     logIn();

@@ -17,4 +17,5 @@ Claude Code and Codex release often, and the runner image pinned one version of 
 
 - A restart is enough to get new agent releases; starts need npm reachable to update, and take longer when it is slow.
 - A runner may run a newer agent than its image labels say: the start log names the versions in use.
-- An update interrupted mid-way leaves the previous version selected, and its staging folder is cleared on the next start.
+- The runner checks the exact version again after moving the installation and before switching the link. A failed check leaves the previous version selected.
+- Each agent uses a temporary npm cache for lookup and installation. Cleanup runs after every attempt. The next start clears abandoned cache and staging folders after an interruption.

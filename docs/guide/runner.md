@@ -76,7 +76,7 @@ The log says, for each agent, before the runner summary:
 
 When no working copy is left, the line ends with `Agent unavailable.` and the runner starts without that agent. A runner never moves an agent to an older version.
 
-Updates live in the runner's home volume: a restart reuses them without installing again. A newer image brings its own versions, used when they are newer; a fresh home starts from the image's versions.
+Updates live in the runner's home volume. The runner checks each new version again in its final location before selecting it. It removes the temporary npm cache after each attempt and clears interrupted attempts on the next start. A restart reuses installed versions without downloading them again. A newer image can supply newer versions. A fresh home starts from the image's versions.
 
 ## Check the Runners page
 

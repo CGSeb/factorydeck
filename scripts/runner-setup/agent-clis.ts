@@ -71,15 +71,11 @@ class CliUpdate {
     return this.#deadline - this.#context.now();
   }
 
-  async #run(
-    program: string,
-    args: string[],
-    capMs: number,
-  ): Promise<CommandResult> {
+  async #run(program: string, args: string[]): Promise<CommandResult> {
     const remaining = this.#remaining();
     if (remaining <= 0) throw new UpdateFailure('timed out after 60 seconds');
     const result = await this.#context.run(program, args, {
-      timeoutMs: Math.min(capMs, remaining),
+      timeoutMs: remaining,
     });
     if ('failure' in result && this.#remaining() <= 0) {
       throw new UpdateFailure('timed out after 60 seconds');
@@ -189,12 +185,14 @@ class CliUpdate {
     }
   }
 
-  async #latest(): Promise<string> {
-    const result = await this.#run(
-      'npm',
-      ['view', this.#cli.npmPackage, 'dist-tags.latest'],
-      UPDATE_BUDGET_MS,
-    );
+  async #latest(cache: string): Promise<string> {
+    const result = await this.#run('npm', [
+      'view',
+      this.#cli.npmPackage,
+      'dist-tags.latest',
+      '--cache',
+      cache,
+    ]);
     if ('failure' in result || result.code !== 0) {
       throw new UpdateFailure('lookup failed');
     }
@@ -203,42 +201,42 @@ class CliUpdate {
     return version;
   }
 
-  async #install(version: string): Promise<Copy> {
-    let staging: string;
+  async #verify(executable: string, version: string): Promise<void> {
+    const result = await this.#run(executable, ['--version']);
+    if (brandedVersion(this.#cli, result) !== version) {
+      throw new UpdateFailure('verification failed');
+    }
+  }
+
+  async #temporaryFolder(): Promise<string> {
     try {
       await mkdir(this.#folder, { recursive: true });
-      staging = await mkdtemp(path.join(this.#folder, STAGING));
+      return await mkdtemp(path.join(this.#folder, STAGING));
     } catch {
       throw new UpdateFailure('install failed');
     }
+  }
+
+  async #install(version: string, cache: string): Promise<Copy> {
+    const staging = await this.#temporaryFolder();
     try {
-      const installed = await this.#run(
-        'npm',
-        [
-          'install',
-          '--global',
-          '--prefix',
-          staging,
-          '--no-audit',
-          '--no-fund',
-          '--no-update-notifier',
-          '--loglevel=error',
-          `${this.#cli.npmPackage}@${version}`,
-        ],
-        UPDATE_BUDGET_MS,
-      );
+      const installed = await this.#run('npm', [
+        'install',
+        '--global',
+        '--prefix',
+        staging,
+        '--cache',
+        cache,
+        '--no-audit',
+        '--no-fund',
+        '--no-update-notifier',
+        '--loglevel=error',
+        `${this.#cli.npmPackage}@${version}`,
+      ]);
       if ('failure' in installed || installed.code !== 0) {
         throw new UpdateFailure('install failed');
       }
-      const verified = brandedVersion(
-        this.#cli,
-        await this.#run(
-          path.join(staging, 'bin', this.#program),
-          ['--version'],
-          UPDATE_BUDGET_MS,
-        ),
-      );
-      if (verified !== version) throw new UpdateFailure('verification failed');
+      await this.#verify(path.join(staging, 'bin', this.#program), version);
       const privateFolder = path.join(this.#folder, version);
       try {
         await rm(privateFolder, { recursive: true, force: true });
@@ -252,17 +250,19 @@ class CliUpdate {
         executable: path.join(privateFolder, 'bin', this.#program),
       };
     } finally {
-      await rm(staging, { recursive: true, force: true });
+      await discard(staging);
     }
   }
 
   async #activate(copy: Copy): Promise<void> {
     try {
+      await this.#verify(copy.executable, copy.version);
       await this.#select(copy);
-    } catch {
+    } catch (error) {
       if (copy.privateFolder !== undefined) {
-        await rm(copy.privateFolder, { recursive: true, force: true });
+        await discard(copy.privateFolder);
       }
+      if (error instanceof UpdateFailure) throw error;
       throw new UpdateFailure('activation failed');
     }
   }
@@ -277,9 +277,11 @@ class CliUpdate {
 
   async update(): Promise<boolean> {
     const name = `${this.#cli.agent.name} CLI`;
+    let cache: string | undefined;
     try {
       const current = await this.#prepare();
-      const latest = await this.#latest();
+      cache = await this.#temporaryFolder();
+      const latest = await this.#latest(cache);
       if (
         current !== undefined &&
         compareVersions(latest, current.version) <= 0
@@ -287,7 +289,7 @@ class CliUpdate {
         this.#context.out(`${name} unchanged at ${current.version}.`);
         return true;
       }
-      const installed = await this.#install(latest);
+      const installed = await this.#install(latest, cache);
       await this.#activate(installed);
       await this.#keepOnly(installed);
       this.#context.out(
@@ -306,6 +308,8 @@ class CliUpdate {
           : `Keeping ${current.version}.`;
       this.#context.err(`Could not update ${name} (${reason}). ${kept}`);
       return current !== undefined;
+    } finally {
+      if (cache !== undefined) await discard(cache);
     }
   }
 }

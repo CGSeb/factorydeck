@@ -32,9 +32,13 @@ describe('the runner setup: agents', () => {
     ]);
     expect(t.calls).toEqual([
       '<root>/image/claude --version',
-      'npm view @anthropic-ai/claude-code dist-tags.latest',
+      expect.stringMatching(
+        /^npm view @anthropic-ai\/claude-code dist-tags\.latest --cache \S+$/,
+      ),
       '<root>/image/codex --version',
-      'npm view @openai/codex dist-tags.latest',
+      expect.stringMatching(
+        /^npm view @openai\/codex dist-tags\.latest --cache \S+$/,
+      ),
       'factorydeck hooks install',
     ]);
   });

@@ -6,7 +6,15 @@ on:
   pull_request:
     paths:
       - 'cli/**'
-      - 'src/cli-ingest/**'
+      - 'src/**'
+      - '!src/ui/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'scripts/runner-entrypoint.sh'
+      - 'scripts/runner-start.sh'
+      - 'scripts/runner-setup/**'
+      - 'scripts/release-image.ts'
       - '.github/workflows/release-cli.yml'
       - 'Dockerfile.runner'
       - '.dockerignore'

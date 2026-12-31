@@ -33,7 +33,7 @@ describe('the runner setup: updating the agent CLIs', () => {
     const installs = t.calls.filter((call) => call.startsWith('npm install'));
     expect(installs).toEqual([
       expect.stringMatching(
-        /^npm install --global --prefix ~\/\.local\/share\/factorydeck\/agent-clis\/claude-code\/\.staging-\S+ --no-audit --no-fund --no-update-notifier --loglevel=error @anthropic-ai\/claude-code@2\.2\.0$/,
+        /^npm install --global --prefix ~\/\.local\/share\/factorydeck\/agent-clis\/claude-code\/\.staging-\S+ --cache \S+ --no-audit --no-fund --no-update-notifier --loglevel=error @anthropic-ai\/claude-code@2\.2\.0$/,
       ),
       expect.stringMatching(/ @openai\/codex@0\.101\.0$/),
     ]);
@@ -130,6 +130,20 @@ describe('the runner setup: updating the agent CLIs', () => {
     ]);
     expect(t.out[0]).toBe('Codex CLI updated from 0.100.0 to 0.101.0.');
     expect(await selected('claude')).toBe('<root>/image/claude');
+  });
+
+  it('removes each temporary cache even when a lookup fails', async () => {
+    const caches: string[] = [];
+    t.reply('npm view', async (args) => {
+      const cache = args[args.indexOf('--cache') + 1] ?? '';
+      caches.push(cache);
+      await writeCli(path.join(cache, 'entry'), 'cached data');
+      return { failure: 'offline' };
+    });
+    await plan();
+    expect(new Set(caches).size).toBe(2);
+    expect(await privateVersions('claude-code')).toEqual([]);
+    expect(await privateVersions('codex')).toEqual([]);
   });
 
   it('keeps both CLIs offline', async () => {
