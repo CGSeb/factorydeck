@@ -115,6 +115,40 @@ describe('steps of GET /api/jobs/<id>/runs/<run id>/events', () => {
     ]);
   });
 
+  it('keeps the commands of Codex subagents in the saved output without making them steps', async () => {
+    const [id, run] = await runWith([
+      ['text', 'Codex started'],
+      ['action', 'Run echo main'],
+      ['action', 'Start a subagent: worker_for_12'],
+      ['action', 'Run echo child [worker_for_12]'],
+      ['action', 'Run echo nested [subagent]'],
+      ['summary', 'Finished after 1 turn in 2 s'],
+    ]);
+    const answer = await t.send(
+      'GET',
+      `/api/jobs/${String(id)}/runs/${String(run)}/events`,
+    );
+    const { events } = answer.body as {
+      events: { message: string; step: unknown }[];
+    };
+    expect(events.map(({ message }) => message)).toEqual([
+      'Codex started',
+      'Run echo main',
+      'Start a subagent: worker_for_12',
+      'Run echo child [worker_for_12]',
+      'Run echo nested [subagent]',
+      'Finished after 1 turn in 2 s',
+    ]);
+    expect(events.map(({ step }) => step)).toEqual([
+      runner('agent', 'Agent started'),
+      null,
+      subagent('builder', 'builder', '12'),
+      null,
+      null,
+      runner('ended', 'Ended'),
+    ]);
+  });
+
   it('keeps the steps out of the other projects and of the job issue', async () => {
     await roleRuleStore(t.h.db).replace(t.storeId, [
       { name: 'auditor', description: '^Look', agentType: null },

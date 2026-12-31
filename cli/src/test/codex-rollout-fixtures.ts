@@ -52,3 +52,59 @@ export function spawned(callId: string, taskName: string): object[] {
     subAgentActivity(callId, `/root/${taskName}`),
   ];
 }
+
+export interface ChildMeta {
+  id: string;
+  parent?: string | null;
+  agentPath?: string;
+  timestamp?: string;
+  historyStart?: number;
+}
+
+export function childMeta({
+  id,
+  parent = ROLLOUT_THREAD,
+  agentPath,
+  timestamp = '2026-01-02T03:05:00.000Z',
+  historyStart,
+}: ChildMeta): object {
+  const spawn = {
+    ...(parent === null ? {} : { parent_thread_id: parent }),
+    ...(agentPath === undefined ? {} : { agent_path: agentPath }),
+  };
+  return {
+    timestamp,
+    type: 'session_meta',
+    payload: {
+      id,
+      cwd: '/work/widgets',
+      ...(parent === null
+        ? {}
+        : { source: { subagent: { thread_spawn: spawn } } }),
+      ...(historyStart === undefined
+        ? {}
+        : { subagent_history_start_ordinal: historyStart }),
+    },
+  };
+}
+
+export function execCall(
+  callId: string | undefined,
+  cmd: unknown,
+  timestamp = '2026-01-02T03:06:00.000Z',
+): object {
+  return {
+    timestamp,
+    type: 'response_item',
+    payload: {
+      type: 'function_call',
+      name: 'exec_command',
+      arguments: JSON.stringify({ cmd, justification: 'synthetic reason' }),
+      ...(callId === undefined ? {} : { call_id: callId }),
+    },
+  };
+}
+
+export function childFile(id: string): string {
+  return `${ROLLOUT_DIR}/rollout-2026-01-02T03-05-00-${id}.jsonl`;
+}
