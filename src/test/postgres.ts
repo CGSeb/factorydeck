@@ -88,7 +88,7 @@ async function templateKey(linkRoots: boolean): Promise<string> {
   return hash.digest('hex').slice(0, 16);
 }
 
-function databaseUrl(server: string, name: string): string {
+export function databaseUrl(server: string, name: string): string {
   const url = new URL(server);
   url.pathname = `/${name}`;
   return url.toString();

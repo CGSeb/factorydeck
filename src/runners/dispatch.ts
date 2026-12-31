@@ -71,7 +71,8 @@ async function lockedProject(
     })
     .from(project)
     .where(eq(project.id, id))
-    .for('update');
+    // A stronger lock would block the foreign key check of a person's job insert, and deadlock with it.
+    .for('no key update');
   return row;
 }
 

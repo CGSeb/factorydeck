@@ -1,9 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { createDatabase } from '../db/client.ts';
 import { job } from '../db/schema.ts';
 import type { AuthHarness } from '../test/auth-app.ts';
 import { BUG, dispatchTest, minutes } from '../test/dispatch.ts';
 import { removeProjectOnNextJobWrite } from '../test/jobs.ts';
+import { postgresUrl } from '../test/postgres-url.ts';
+import { databaseUrl } from '../test/postgres.ts';
 import { waitForLockWaiter } from '../test/team-status.ts';
 import { dispatchProject } from './dispatch.ts';
 import { jobStore } from './jobs.ts';
@@ -162,6 +165,78 @@ describe('concurrent automatic dispatches', () => {
     expect((await t.jobs()).filter((row) => row.issueRef === '1')).toEqual([
       expect.objectContaining({ auto: false, createdBy: t.personId }),
     ]);
+  });
+});
+
+describe("a person's Build during an automatic dispatch", () => {
+  const GATE = 7;
+
+  async function lockWaiters(tx: Pick<typeof t.db, 'execute' | 'select'>) {
+    await tx.execute(sql`select pg_stat_clear_snapshot()`);
+    const [row] = await tx
+      .select({ waiting: sql<number>`count(*)::int` })
+      .from(sql`pg_stat_activity`)
+      .where(sql`wait_event_type = 'Lock' and datname = current_database()`);
+    return row?.waiting ?? 0;
+  }
+
+  /** The pool of `t.db` holds two connections: the gate and the dispatch take both. */
+  async function secondPool() {
+    const [row] = await t.db
+      .select({ name: sql<string>`current_database()` })
+      .from(sql`(select 1) as one`);
+    return createDatabase(databaseUrl(postgresUrl(), row?.name ?? ''));
+  }
+
+  it('queues its job at once, without a deadlock, and the dispatch skips the issue', async () => {
+    await t.setProject({ maxRunning: 1 });
+    await t.issue(1);
+    await t.issue(2);
+    await t.db.execute(sql`
+      create function hold_automatic_job() returns trigger
+      language plpgsql as $$
+      begin
+        if new.auto then perform pg_advisory_xact_lock(${sql.raw(String(GATE))}); end if;
+        return new;
+      end $$`);
+    await t.db.execute(sql`
+      create trigger hold_automatic_job before insert on ${job}
+      for each row execute function hold_automatic_job()`);
+    const person = await secondPool();
+    onTestFinished(person.close);
+    const running: Promise<unknown>[] = [];
+    await t.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${GATE})`);
+      running.push(dispatchProject(t.db, t.projectId, minutes(100)));
+      await waitForLockWaiter(tx);
+      let built = false;
+      const request = { project: 'shop', issue: '1', by: t.personId };
+      running.push(
+        jobStore(person.db)
+          .create(request)
+          .finally(() => {
+            built = true;
+          }),
+      );
+      while (!built && (await lockWaiters(tx)) < 2) {
+        await new Promise((done) => setTimeout(done, 10));
+      }
+    });
+    expect(await Promise.allSettled(running)).toEqual([
+      { status: 'fulfilled', value: 1 },
+      {
+        status: 'fulfilled',
+        value: expect.objectContaining({ status: 'created' }) as unknown,
+      },
+    ]);
+    const jobs = await t.jobs();
+    expect(new Map(jobs.map((row) => [row.issueRef, row.auto]))).toEqual(
+      new Map([
+        ['1', false],
+        ['2', true],
+      ]),
+    );
+    expect(jobs).toHaveLength(2);
   });
 });
 
