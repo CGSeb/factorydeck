@@ -1,4 +1,12 @@
-import { access, constants, readdir, realpath, stat } from 'node:fs/promises';
+import {
+  access,
+  constants,
+  lstat,
+  readdir,
+  realpath,
+  rm,
+  stat,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { type Agent, CLAUDE_CODE, CODEX } from './agents.ts';
 import type { CommandResult, SetupContext } from './context.ts';
@@ -95,5 +103,22 @@ export async function entries(folder: string): Promise<string[]> {
     return await readdir(folder);
   } catch {
     return [];
+  }
+}
+
+export async function exists(file: string): Promise<boolean> {
+  try {
+    await lstat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function discard(target: string): Promise<void> {
+  try {
+    await rm(target, { recursive: true, force: true });
+  } catch {
+    return;
   }
 }

@@ -7,7 +7,9 @@ import {
   agentClisRoot,
   brandedVersion,
   compareVersions,
+  discard,
   entries,
+  exists,
   imageExecutable,
   stableVersion,
 } from './agent-cli-copies.ts';
@@ -41,11 +43,18 @@ interface Copy {
   privateFolder: string | undefined;
 }
 
+interface Baseline {
+  image: Copy | undefined;
+  current: Copy | undefined;
+  kept: Copy | undefined;
+}
+
 class CliUpdate {
   readonly #context: SetupContext;
   readonly #cli: AgentCli;
   readonly #folder: string;
   readonly #deadline: number;
+  #current: Copy | undefined;
 
   constructor(context: SetupContext, cli: AgentCli) {
     this.#context = context;
@@ -89,7 +98,7 @@ class CliUpdate {
   async #privateCopies(): Promise<Copy[]> {
     const names = await entries(this.#folder);
     for (const name of names.filter((entry) => entry.startsWith(STAGING))) {
-      await rm(path.join(this.#folder, name), { recursive: true, force: true });
+      await discard(path.join(this.#folder, name));
     }
     return names
       .flatMap((name) => {
@@ -107,35 +116,58 @@ class CliUpdate {
       .sort((a, b) => compareVersions(b.version, a.version));
   }
 
-  async #working(): Promise<Copy | undefined> {
+  async #imageCopy(): Promise<Copy | undefined> {
     const image = await imageExecutable(this.#context, this.#program);
-    const imageVersion =
-      image === undefined ? undefined : await this.#probe(image);
+    const version = image === undefined ? undefined : await this.#probe(image);
+    return image === undefined || version === undefined
+      ? undefined
+      : { version, executable: image, privateFolder: undefined };
+  }
+
+  async #baseline(): Promise<Baseline> {
+    const image = await this.#imageCopy();
+    const copies = await this.#privateCopies();
     let own: Copy | undefined;
-    for (const copy of await this.#privateCopies()) {
+    for (const copy of copies) {
       if ((await this.#probe(copy.executable)) === copy.version) {
         own = copy;
         break;
       }
     }
-    if (image !== undefined && imageVersion !== undefined) {
-      if (
-        own === undefined ||
-        compareVersions(imageVersion, own.version) >= 0
-      ) {
-        return {
-          version: imageVersion,
-          executable: image,
-          privateFolder: undefined,
-        };
-      }
+    const current =
+      own === undefined ||
+      (image !== undefined && compareVersions(image.version, own.version) >= 0)
+        ? image
+        : own;
+    const kept =
+      current?.privateFolder === undefined
+        ? copies.find(
+            (copy) =>
+              current === undefined ||
+              compareVersions(copy.version, current.version) > 0,
+          )
+        : current;
+    return { image, current, kept };
+  }
+
+  get #link(): string {
+    return path.join(agentClisBin(this.#context.home), this.#program);
+  }
+
+  async #selectBaseline({ image, current }: Baseline): Promise<void> {
+    try {
+      await this.#select(current);
+      return;
+    } catch {
+      await discard(this.#link);
     }
-    return own;
+    this.#current = (await exists(this.#link)) ? undefined : image;
+    if (this.#current !== current) throw new UpdateFailure('activation failed');
   }
 
   async #select(copy: Copy | undefined): Promise<void> {
     const bin = agentClisBin(this.#context.home);
-    const link = path.join(bin, this.#program);
+    const link = this.#link;
     await mkdir(bin, { recursive: true });
     if (copy === undefined) {
       await rm(link, { force: true });
@@ -153,7 +185,7 @@ class CliUpdate {
       if (stableVersion(name) === undefined || folder === copy?.privateFolder) {
         continue;
       }
-      await rm(folder, { recursive: true, force: true });
+      await discard(folder);
     }
   }
 
@@ -172,8 +204,13 @@ class CliUpdate {
   }
 
   async #install(version: string): Promise<Copy> {
-    await mkdir(this.#folder, { recursive: true });
-    const staging = await mkdtemp(path.join(this.#folder, STAGING));
+    let staging: string;
+    try {
+      await mkdir(this.#folder, { recursive: true });
+      staging = await mkdtemp(path.join(this.#folder, STAGING));
+    } catch {
+      throw new UpdateFailure('install failed');
+    }
     try {
       const installed = await this.#run(
         'npm',
@@ -230,13 +267,18 @@ class CliUpdate {
     }
   }
 
+  async #prepare(): Promise<Copy | undefined> {
+    const baseline = await this.#baseline();
+    this.#current = baseline.current;
+    await this.#selectBaseline(baseline);
+    await this.#keepOnly(baseline.kept);
+    return this.#current;
+  }
+
   async update(): Promise<boolean> {
     const name = `${this.#cli.agent.name} CLI`;
-    let current: Copy | undefined;
     try {
-      current = await this.#working();
-      await this.#select(current);
-      await this.#keepOnly(current);
+      const current = await this.#prepare();
       const latest = await this.#latest();
       if (
         current !== undefined &&
@@ -255,6 +297,7 @@ class CliUpdate {
       );
       return true;
     } catch (error) {
+      const current = this.#current;
       const reason =
         error instanceof UpdateFailure ? error.reason : 'activation failed';
       const kept =
