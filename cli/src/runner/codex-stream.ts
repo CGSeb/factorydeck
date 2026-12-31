@@ -19,8 +19,6 @@ import { TEXT_LENGTH, short, shownCommand, taskName } from './codex-texts.ts';
 import { type PathPlaces, shownPath } from './paths.ts';
 import { duration } from './texts.ts';
 
-export { shownCommand } from './codex-texts.ts';
-
 type Item = Record<string, unknown>;
 
 const FAILURE_LENGTH = 200;
