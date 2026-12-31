@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POLL_MS } from './runner/agent-run.ts';
 import { SEND_EVERY_MS } from './runner/event-pump.ts';
+import { MAX_LINE_BYTES } from './runner/lines.ts';
 import {
   TURN_DONE,
   command,
@@ -55,9 +56,13 @@ async function part(name: string, ...records: (object | string)[]) {
   await writeFile(path.join(t.fake, name), text);
 }
 
-async function codexJob(body: string[]): Promise<void> {
+async function codexJob(
+  body: string[],
+  env: Record<string, string> = {},
+): Promise<void> {
   t.context.env = {
     ...t.context.env,
+    ...env,
     CODEX_HOME: path.join(t.root, 'codex-home'),
   };
   await makeRemote(t);
@@ -175,5 +180,105 @@ describe('factorydeck runner start: the commands of Codex subagents', () => {
       expect.stringMatching(/^summary: Finished after 1 turn in /),
     ]);
     await stop(t);
+  });
+});
+
+describe('factorydeck runner start: the subagent calls a Codex job filters', () => {
+  async function childJob(
+    records: (object | string)[],
+    env: Record<string, string> = {},
+  ): Promise<void> {
+    await part('child.jsonl', ...records);
+    await codexJob([appends('child.jsonl'), 'wait_for read', ...ending], env);
+  }
+
+  async function finished(last: string): Promise<string[]> {
+    await shows(last);
+    await open(t, 'read');
+    await completed(t);
+    const sent = messages(t);
+    await stop(t);
+    return sent;
+  }
+
+  function sized(callId: string, cmd: string, bytes: number): string {
+    const base = execCall(callId, cmd) as Record<string, unknown>;
+    const empty = JSON.stringify({ ...base, pad: '' }).length;
+    return `${JSON.stringify({ ...base, pad: ' '.repeat(bytes - empty) })}\n`;
+  }
+
+  it('shows repeated identical calls once per call ID, and each call without an ID once', async () => {
+    await childJob([
+      META,
+      execCall('c1', 'pnpm test'),
+      execCall('c2', 'pnpm test'),
+      execCall('c1', 'pnpm test'),
+      execCall(undefined, 'pwd'),
+      execCall(undefined, 'pwd'),
+      execCall('c3', 'echo last'),
+    ]);
+    expect(await finished('action: Run echo last [helper]')).toEqual(
+      saved(
+        'action: Run pnpm test [helper]',
+        'action: Run pnpm test [helper]',
+        'action: Run pwd [helper]',
+        'action: Run pwd [helper]',
+        'action: Run echo last [helper]',
+      ),
+    );
+  });
+
+  it('skips inherited history even when its timestamps tie with the child start', async () => {
+    const at = '2026-01-02T03:05:00.000Z';
+    await childJob([
+      childMeta({
+        id: 'child-a',
+        agentPath: '/root/helper',
+        timestamp: at,
+        historyStart: 3,
+      }),
+      execCall('h1', 'echo copied', at),
+      execCall('h2', 'echo copied too', at),
+      execCall('n1', 'echo own', at),
+    ]);
+    expect(await finished('action: Run echo own [helper]')).toEqual(
+      saved('action: Run echo own [helper]'),
+    );
+  });
+
+  it('shows a record of exactly 16 MiB and skips a longer one through its newline', async () => {
+    await childJob([
+      META,
+      sized('c1', 'echo at the limit', MAX_LINE_BYTES),
+      sized('c2', 'echo over the limit', MAX_LINE_BYTES + 1),
+      execCall('c3', 'echo after'),
+    ]);
+    expect(await finished('action: Run echo after [helper]')).toEqual(
+      saved(
+        'action: Run echo at the limit [helper]',
+        'action: Run echo after [helper]',
+      ),
+    );
+  });
+
+  it('masks secrets in subagent commands and keeps only their first line', async () => {
+    await childJob(
+      [
+        META,
+        execCall('c1', 'echo synthetic-openai-value-42\nsecond line'),
+        execCall('c2', 'echo ghp_abcdefghijklmnopqrstuvwxyz0123456789'),
+        execCall('c3', 'echo last'),
+      ],
+      { OPENAI_API_KEY: 'synthetic-openai-value-42' },
+    );
+    const sent = await finished('action: Run echo last [helper]');
+    expect(sent).toEqual(
+      saved(
+        'action: Run echo [secret] [helper]',
+        'action: Run echo [secret] [helper]',
+        'action: Run echo last [helper]',
+      ),
+    );
+    expect(sent.join('\n')).not.toMatch(/synthetic-openai|ghp_|second line/);
   });
 });
