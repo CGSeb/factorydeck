@@ -102,7 +102,7 @@ function curlUserCut(line: string): number | undefined {
 }
 
 export function jsonLineSpans(line: string, curl: boolean): Span[] {
-  const spans = lineSpans(line, curl);
+  const spans = lineSpans(line, { afterCurl: curl });
   const cuts = [
     assignmentCut(line),
     curl ? curlUserCut(line) : undefined,

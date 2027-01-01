@@ -4,12 +4,8 @@ import {
   shiftSpans,
   type Span,
 } from './mask-spans.ts';
-import {
-  escapedValueEnd,
-  plainValueEnd,
-  quotedValueEnd,
-  type Scan,
-} from './mask-values.ts';
+import { plainValueEnd, type Scan } from './mask-values.ts';
+import { OpenQuotes, secretWord, type SecretWord } from './mask-words.ts';
 
 export const SECRET = '[secret]';
 
@@ -25,16 +21,22 @@ const URL_CREDENTIALS =
   /(?<![A-Za-z0-9+.-])([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/]*@/g;
 
 const CURL_LINE = /\bcurl\b[^\n]*/g;
-const CURL_USER =
-  /(\s(?:-u[ \t]*|--user(?:[ \t]+|=)))("[^"\n:]*:[^"\n]*"|'[^'\n:]*:[^'\n]*'|[^\s:'"]+:[^\s'"]+)/g;
-const CARRIED_CURL_USER =
-  /((?:^|\s)(?:-u[ \t]*|--user(?:[ \t]+|=)))("[^"\n:]*:[^"\n]*"|'[^'\n:]*:[^'\n]*'|[^\s:'"]+:[^\s'"]+)/g;
+const CURL_FLAG = /\s(?:-u[ \t]*|--user(?:[ \t]+|=))/g;
+const CARRIED_CURL_FLAG = /(?:^|\s)(?:-u[ \t]*|--user(?:[ \t]+|=))/g;
+const CURL_WORD = /[^\s'"]*/y;
 
 export const ASSIGNMENT =
   /(?:(?<![A-Za-z0-9_.-])(?:(["'])([A-Za-z0-9_][A-Za-z0-9_.-]*)\1|([A-Za-z0-9_][A-Za-z0-9_.-]*))|\\"([A-Za-z0-9_][A-Za-z0-9_.-]*)\\")[ \t]*[=:][ \t]*|(?<![A-Za-z0-9_.-])--([A-Za-z0-9][A-Za-z0-9_-]*)(?:[ \t]*=[ \t]*|[ \t]+)/g;
 export const SECRET_NAME = /(?:token|secret|key)$|passw(?:or)?d/i;
 export const ESCAPED_QUOTE = '\\"';
 const REFERENCE = /^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[^}\s]*\})$/;
+
+export interface LineContext {
+  /** Whether a curl command came before this line. */
+  afterCurl?: boolean;
+  /** The quotes opened before this line and not closed yet. */
+  open?: readonly string[];
+}
 
 export function secretSpan(start: number, end: number): Span {
   return { start, end, text: SECRET };
@@ -94,64 +96,66 @@ function urlSpans(text: string): Span[] {
   });
 }
 
-function credentialSpans(pattern: RegExp, text: string): Span[] {
-  return matchSpans(pattern, text, (match) => {
-    const [whole, flag = '', credentials = ''] = match;
-    const quotes = credentials[0] === '"' || credentials[0] === "'" ? 1 : 0;
-    return secretSpan(
-      match.index + flag.length + quotes,
-      match.index + whole.length - quotes,
-    );
-  });
+function wordSpans(word: SecretWord): Span[] {
+  const { end, innerStart, innerEnd, close } = word;
+  const spans = [secretSpan(innerStart, innerEnd)];
+  if (close !== '') spans.push({ start: end, end, text: close });
+  return spans;
 }
 
-function curlSpans(text: string, afterCurl: boolean): Span[] {
-  if (afterCurl) return credentialSpans(CARRIED_CURL_USER, text);
+function curlWordEnd(text: string, at: number): number {
+  CURL_WORD.lastIndex = at;
+  return at + (CURL_WORD.exec(text)?.[0].length ?? 0);
+}
+
+function holdsPassword(text: string, at: number, word: SecretWord): boolean {
+  const user = text.slice(word.innerStart, word.innerEnd);
+  const colon = user.indexOf(':');
+  if (word.innerStart > at) return colon !== -1;
+  return colon > 0 && colon < user.length - 1;
+}
+
+function credentialSpans(
+  flag: RegExp,
+  text: string,
+  { from, to, quotes }: { from: number; to: number; quotes: OpenQuotes },
+): Span[] {
+  const spans: Span[] = [];
+  const plainEnd = (at: number) => curlWordEnd(text, at);
+  const separate = () => false;
+  flag.lastIndex = from;
+  for (;;) {
+    const match = flag.exec(text);
+    if (match === null || match.index >= to) return spans;
+    const at = flag.lastIndex;
+    const word = secretWord(text, at, { quotes, separate, plainEnd });
+    if (holdsPassword(text, at, word)) {
+      shiftSpans(spans, wordSpans(word), 0);
+      flag.lastIndex = word.end;
+    } else {
+      // The word may itself be a flag: `-u` without a value, then `--user`.
+      flag.lastIndex = word.innerStart > at ? word.end : at - 1;
+    }
+  }
+}
+
+function curlSpans(text: string, { afterCurl, open }: LineContext): Span[] {
+  const quotes = new OpenQuotes(text, open);
+  if (afterCurl) {
+    const to = text.length;
+    return credentialSpans(CARRIED_CURL_FLAG, text, { from: 0, to, quotes });
+  }
   const spans: Span[] = [];
   for (const { 0: line, index } of text.matchAll(CURL_LINE)) {
-    shiftSpans(spans, credentialSpans(CURL_USER, line), index);
+    const to = index + line.length;
+    const found = credentialSpans(CURL_FLAG, text, { from: index, to, quotes });
+    shiftSpans(spans, found, 0);
   }
   return spans;
 }
 
 export function keptValue(value: string): boolean {
   return value === '' || value === SECRET || REFERENCE.test(value);
-}
-
-function enclosedSpans(
-  text: string,
-  { at, end, quote }: { at: number; end: number; quote: string },
-): Span[] {
-  const value = text.slice(at, end);
-  const closed = value.length > quote.length && value.endsWith(quote);
-  const innerStart = at + quote.length;
-  const innerEnd = closed ? end - quote.length : end;
-  if (keptValue(text.slice(innerStart, innerEnd))) return [];
-  const spans = [secretSpan(innerStart, innerEnd)];
-  if (!closed) spans.push({ start: end, end, text: quote });
-  return spans;
-}
-
-function valueSpans(
-  text: string,
-  at: number,
-  scan: Scan,
-): { end: number; spans: Span[] } {
-  if (text.startsWith(ESCAPED_QUOTE, at)) {
-    const end = escapedValueEnd(text, at);
-    return {
-      end,
-      spans: enclosedSpans(text, { at, end, quote: ESCAPED_QUOTE }),
-    };
-  }
-  const quote = text[at];
-  if (quote === '"' || quote === "'") {
-    const end = quotedValueEnd(text, at, quote);
-    return { end, spans: enclosedSpans(text, { at, end, quote }) };
-  }
-  const end = plainValueEnd(text, at, scan);
-  const kept = keptValue(text.slice(at, end));
-  return { end, spans: kept ? [] : [secretSpan(at, end)] };
 }
 
 export function nextSecretValue(text: string): number | undefined {
@@ -163,20 +167,36 @@ export function nextSecretValue(text: string): number | undefined {
   }
 }
 
-function assignmentSpans(text: string): Span[] {
+function holdsSecretValue(piece: string): boolean {
+  const { lastIndex } = ASSIGNMENT;
+  ASSIGNMENT.lastIndex = 0;
+  const found = nextSecretValue(piece) !== undefined;
+  ASSIGNMENT.lastIndex = lastIndex;
+  return found;
+}
+
+function assignmentSpans(text: string, { open }: LineContext): Span[] {
   const spans: Span[] = [];
   const scan: Scan = { referenceStop: -1 };
+  const quotes = new OpenQuotes(text, open);
+  const plainEnd = (at: number) => plainValueEnd(text, at, scan);
   ASSIGNMENT.lastIndex = 0;
   for (;;) {
     const valueAt = nextSecretValue(text);
     if (valueAt === undefined) return spans;
-    const value = valueSpans(text, valueAt, scan);
-    shiftSpans(spans, value.spans, 0);
-    ASSIGNMENT.lastIndex = Math.max(value.end, valueAt);
+    const word = secretWord(text, valueAt, {
+      quotes,
+      separate: holdsSecretValue,
+      plainEnd,
+    });
+    const value = text.slice(word.innerStart, word.innerEnd);
+    const kept = value === '' || (keptValue(value) && !word.stray);
+    if (!kept) shiftSpans(spans, wordSpans(word), 0);
+    ASSIGNMENT.lastIndex = Math.max(word.end, valueAt);
   }
 }
 
-export function lineSpans(line: string, afterCurl = false): Span[] {
+export function lineSpans(line: string, context: LineContext = {}): Span[] {
   if (line === '') return [];
   let text = line;
   let spans: Span[] = [];
@@ -184,8 +204,8 @@ export function lineSpans(line: string, afterCurl = false): Span[] {
     tokenSpans,
     authSpans,
     urlSpans,
-    (masked: string) => curlSpans(masked, afterCurl),
-    assignmentSpans,
+    (masked: string) => curlSpans(masked, context),
+    (masked: string) => assignmentSpans(masked, context),
   ]) {
     const found = rule(text);
     if (found.length === 0) continue;

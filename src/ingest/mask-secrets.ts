@@ -151,14 +151,16 @@ function jsonSpans(json: string): Span[] {
 function encodedLineSpans(json: string): Span[] {
   const spans: Span[] = [];
   let from = 0;
+  let open: string[] = [];
   for (const { 0: escape, index } of json.matchAll(
     JSON_BACKSLASH_OR_LINE_END,
   )) {
     if (escape === ESCAPED_BACKSLASH) continue;
-    shiftSpans(spans, lineSpans(json.slice(from, index)), from);
+    shiftSpans(spans, lineSpans(json.slice(from, index), { open }), from);
     from = index + escape.length;
+    open = ['"'];
   }
-  shiftSpans(spans, lineSpans(json.slice(from)), from);
+  shiftSpans(spans, lineSpans(json.slice(from), { open }), from);
   return spans;
 }
 

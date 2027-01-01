@@ -20,7 +20,7 @@ describe('what the text rules hide in the JSON encoding', () => {
     ],
     [
       { content: 'token:="token":secret="fake-abc123' },
-      '{"content":"token:[secret]\\"token\\":[secret]\\"[secret]"}',
+      '{"content":"token:[secret]\\"token\\":[secret]"}',
     ],
     [
       { old_string: "token='", new_string: 'fake-abc123' },
