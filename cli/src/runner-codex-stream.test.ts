@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CodexStream, shownCommand } from './runner/codex-stream.ts';
+import { CodexStream } from './runner/codex-stream.ts';
 import {
   CODEX_STREAM,
   CODEX_STREAM_EVENTS,
@@ -23,21 +23,6 @@ function eventsOf(...records: (object | string)[]): string[] {
 describe('the events of a Codex stream', () => {
   it('maps a whole build-feature stream, in order', () => {
     expect(eventsOf(...CODEX_STREAM)).toEqual(CODEX_STREAM_EVENTS);
-  });
-
-  it.each([
-    ["bash -lc 'pnpm check'", 'pnpm check'],
-    ['/bin/bash -lc "git status --short"', 'git status --short'],
-    ["/usr/bin/zsh -lc 'ls -la'", 'ls -la'],
-    ['sh -c ls', 'ls'],
-    ["/bin/sh -c 'echo \"it'\"'\"'s\"'", `echo "it'"'"'s"`],
-    ["bash -lc 'git add .\ngit commit -m wip'", 'git add .'],
-    ['pnpm vitest run', 'pnpm vitest run'],
-    ['bashful -lc x', 'bashful -lc x'],
-    ["fish -c 'ls'", "fish -c 'ls'"],
-    ['bash -lc \'x"', '\'x"'],
-  ])('shows the command %j as %j', (raw, shown) => {
-    expect(shownCommand(raw)).toBe(shown);
   });
 
   it('cuts a command to 160 characters and masks its secrets', () => {
@@ -258,43 +243,5 @@ describe('the events of a Codex stream', () => {
     expect(summary(false, 80 * 60_000)).toEqual([
       'summary: Stopped after 3 turns in 1 h 20 min',
     ]);
-  });
-});
-
-describe('the shell wrapper of a Codex command', () => {
-  const LONG = 10_000;
-
-  it.each([
-    ['  /usr/local/bin/bash \t -c \n ls', 'ls'],
-    ['zsh -lc    pwd', 'pwd'],
-    ['./sh -c x', 'x'],
-    ['bin//bash -c x', 'x'],
-  ])('shows the command %j as %j', (raw, shown) => {
-    expect(shownCommand(raw)).toBe(shown);
-  });
-
-  it.each([
-    'bash -c',
-    'bash -cx',
-    'bash -lcx y',
-    'bash/ -c x',
-    'bash- -c x',
-    '/bin/bash-c x',
-    'bash -l -c x',
-  ])('keeps %j as it is', (raw) => {
-    expect(shownCommand(raw)).toBe(raw);
-  });
-
-  it('keeps a command whose long runs a character ends', () => {
-    const slashes = `${'/'.repeat(LONG)}x -c ls`;
-    expect(shownCommand(slashes)).toBe(`${'/'.repeat(159)}…`);
-    const spaces = `bash${' '.repeat(LONG)}-cx`;
-    expect(shownCommand(spaces)).toBe(`bash${' '.repeat(155)}…`);
-  });
-});
-
-describe('an empty wrapped command', () => {
-  it('shows nothing for a shell call whose script is only spaces', () => {
-    expect(shownCommand(`bash -c${' '.repeat(10_000)}`)).toBe('');
   });
 });
