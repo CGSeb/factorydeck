@@ -8,7 +8,7 @@ import { Dialog } from './components/Dialog.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { CopyBlock } from './CliInstallGuide.tsx';
 import { loginCommand } from './cli-connections-view.ts';
-import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
+import { type WriteClipboard, writeClipboard } from './clipboard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import type {
   LoadRunners,

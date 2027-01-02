@@ -1,7 +1,7 @@
 import { type ReactElement, useEffect, useId, useRef } from 'react';
 import { CopyBlock, COPY } from './CliInstallGuide.tsx';
 import { Icon } from './components/Icon.tsx';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import {
   COPY_LABELS,
   type CopyState,

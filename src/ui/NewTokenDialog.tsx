@@ -2,7 +2,7 @@ import { type ReactElement, useId, useLayoutEffect, useRef } from 'react';
 import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { DialogShell } from './components/DialogShell.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import { errorProps } from './invite-dialog-state.ts';
 import { ProjectsField } from './ProjectsChoice.tsx';
 import {

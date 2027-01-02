@@ -7,7 +7,7 @@ import {
 } from 'react';
 import type { TeamAccountRow } from '../team/types.ts';
 import { Icon } from './components/Icon.tsx';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import {
   type CreateResetLink,
   type CreatedResetLink,

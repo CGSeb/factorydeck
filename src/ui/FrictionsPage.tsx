@@ -8,16 +8,15 @@ import { PeriodPills } from './components/PeriodPills.tsx';
 import { ReloadVeil } from './components/ReloadVeil.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
 import { TrendBars } from './components/TrendBars.tsx';
+import { type WriteClipboard, writeClipboard } from './clipboard.ts';
 import {
   type FrictionFilters,
   type LoadFrictions,
   type LoadReport,
-  type WriteClipboard,
   frictionReportLoader,
   frictionReportMarker,
   useFrictionFilters,
   withoutFilter,
-  writeClipboard,
 } from './frictions-api.ts';
 import {
   ALL_KINDS,

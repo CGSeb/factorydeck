@@ -29,7 +29,7 @@ import {
   machinesSummary,
 } from './cli-connections-view.ts';
 import { formatAgo, formatDateTime } from './format.ts';
-import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
+import { type WriteClipboard, writeClipboard } from './clipboard.ts';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
 import { formatAddedDate } from './projects-view.ts';
 import {

@@ -10,7 +10,7 @@ import { ButtonLabel } from './components/ButtonLabel.tsx';
 import { DialogShell } from './components/DialogShell.tsx';
 import { Select } from './components/Select.tsx';
 import { FORM_STOPS, useDialogFocus } from './components/dialog-focus.ts';
-import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
+import { type WriteClipboard, writeClipboard } from './clipboard.ts';
 import {
   type InviteForm as InviteFormState,
   errorProps,

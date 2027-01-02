@@ -1,7 +1,7 @@
 import { type ReactElement, type ReactNode, useId, useRef } from 'react';
 import { Icon } from './components/Icon.tsx';
 import { loginCommand } from './cli-connections-view.ts';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import {
   COPY_LABELS,
   type CopyState,

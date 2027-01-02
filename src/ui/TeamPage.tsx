@@ -10,7 +10,7 @@ import {
 import { SkeletonSwap } from './components/Skeleton.tsx';
 import { TableCardSkeleton, headerSummary } from './PageSkeletons.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import { type WriteClipboard, writeClipboard } from './frictions-api.ts';
+import { type WriteClipboard, writeClipboard } from './clipboard.ts';
 import type { InvitationActions } from './invitations-api.ts';
 import { InviteDialog } from './InviteDialog.tsx';
 import { UNREACHABLE_MESSAGE } from './overview-api.ts';
