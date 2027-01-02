@@ -27,7 +27,7 @@ openssl rand -base64 32   # for FACTORYDECK_SECRET_KEY
 | `POSTGRES_PASSWORD`                    | Yes      | The database password. It must be URL-safe: use `openssl rand -hex 24`.                       |
 | `FACTORYDECK_SECRET_KEY`               | Yes      | The key that encrypts git host tokens: use `openssl rand -base64 32`.                         |
 | `FACTORYDECK_PUBLIC_URL`               | No       | The URL people use to reach the instance, such as `https://deck.example.test`.                |
-| `FACTORYDECK_VERSION`                  | No       | The image version to run, such as `3.3.0`. Empty means the latest release.                    |
+| `FACTORYDECK_VERSION`                  | No       | The image version to run, such as `3.3.1`. Empty means the latest release.                    |
 | `FACTORYDECK_REFRESH_SECONDS`          | No       | How often pages reload their figures, in seconds (default 10).                                |
 | `FACTORYDECK_COLLECT_INTERVAL_MINUTES` | No       | How often the server collects from the git host, in minutes (default 5).                      |
 | `FACTORYDECK_INACTIVE_AFTER_MINUTES`   | No       | When a quiet session shows as inactive, in minutes (default 30).                              |
