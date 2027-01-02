@@ -1,7 +1,7 @@
 import { type ReactElement, type RefObject, useRef, useState } from 'react';
 import { Dialog } from './components/Dialog.tsx';
 import { StatusLine } from './components/StatusLine.tsx';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import { NewTokenDialog } from './NewTokenDialog.tsx';
 import type { LoadTeamProjects, SaveProjects } from './runner-projects-api.ts';
 import { type EditToken, TokensTable } from './RunnerTokensTable.tsx';

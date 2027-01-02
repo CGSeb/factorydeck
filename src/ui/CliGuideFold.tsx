@@ -3,7 +3,7 @@ import { CliInstallGuide } from './CliInstallGuide.tsx';
 import { CONNECT_ANOTHER } from './cli-connections-view.ts';
 import { type FoldToggle, useFoldToggle } from './components/fold-toggle.ts';
 import { Icon } from './components/Icon.tsx';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import './components/controls.css';
 import './cli-connections.css';
 

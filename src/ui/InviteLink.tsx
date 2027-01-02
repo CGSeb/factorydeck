@@ -6,7 +6,7 @@ import {
   useId,
   useRef,
 } from 'react';
-import type { WriteClipboard } from './frictions-api.ts';
+import type { WriteClipboard } from './clipboard.ts';
 import { COPY_LABELS, linkText, useCopyState } from './invite-dialog-state.ts';
 import { type CreatedInvitation, inviteLink } from './invitations-api.ts';
 import './components/controls.css';

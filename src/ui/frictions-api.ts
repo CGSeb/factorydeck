@@ -105,11 +105,6 @@ export function frictionReportMarker(
   );
 }
 
-export type WriteClipboard = (text: string) => Promise<void>;
-
-export const writeClipboard: WriteClipboard = (text) =>
-  navigator.clipboard.writeText(text);
-
 export function frictionFiltersOf(params: URLSearchParams): FrictionFilters {
   const period = params.get('period');
   const project = projectOf(params);
